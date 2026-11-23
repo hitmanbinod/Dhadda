@@ -47,6 +47,9 @@ service (Kotlin `Service`, three permissions, notification channel, wake/Wi-Fi
 locks, Dart bridge) added **140 bytes** after R8. Still 15,522,579 bytes below
 the pre-cloud baseline and 15.5 MB inside the +450 KB budget.
 
+**Measured after the 6-digit code / copy changes:** release APK **84,000,294
+bytes** — **14,768,283 bytes below** the 98,768,577-byte pre-cloud baseline.
+
 ---
 
 ## 1. Why "Show on PC" and scan-to-sync stopped working

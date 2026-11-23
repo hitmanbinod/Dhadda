@@ -11,6 +11,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../store.dart';
+import '../sync/lan_crypto.dart';
 import '../sync/lan_host.dart';
 import '../sync/lan_server.dart';
 import '../sync/link_sync.dart';
@@ -141,11 +142,6 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
               const SizedBox(height: Spacing.sm),
               Text('$name wants to see your expenses.',
                   style: AppType.body),
-              const SizedBox(height: Spacing.xs),
-              Text(widget.host.trusted.isEmpty
-                  ? 'You can trust it for 30 days so it connects without a code.'
-                  : 'This computer will be trusted for 30 days.',
-                  style: AppType.caption),
               const SizedBox(height: Spacing.lg),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(true),
@@ -214,11 +210,6 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
                 ),
               ],
               const SizedBox(height: Spacing.lg),
-              const Text(
-                'Use only a network you trust, never public or hotel Wi-Fi.',
-                style: TextStyle(fontSize: 12),
-              ),
-              const SizedBox(height: Spacing.md),
               ExpansionTile(
                 title: const Text('More ways to sync'),
                 subtitle: const Text('Phone to phone, or a backup file'),
@@ -257,8 +248,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
         const SizedBox(height: Spacing.sm),
         Text(
           host.hasAddress
-              ? 'Your phone and computer must be on the same Wi-Fi, '
-                  'or the computer on this phone’s hotspot.'
+              ? 'Keep this phone and the computer on the same Wi-Fi.'
               : 'Connect to Wi-Fi first',
           textAlign: TextAlign.center,
           style: AppType.caption,
@@ -350,9 +340,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
 
   Widget _codeCard(LanHostController host, AppColors colors) {
     final code = host.code ?? '';
-    final shown = code.length == 8
-        ? '${code.substring(0, 4)}-${code.substring(4)}'
-        : code;
+    final shown = formatLanCode(code);
     final elapsed = host.codeAt == null
         ? 0
         : DateTime.now().difference(host.codeAt!).inSeconds;

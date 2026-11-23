@@ -10,7 +10,8 @@ import {
   x25519,
 } from './vendor/noble-1.x-min.js';
 
-export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const CODE_ALPHABET = '0123456789';
+export const CODE_LENGTH = 6;
 export const KDF_ITERATIONS = 210000;
 export const PAIRING_INFO = 'dhadda-pair-v1';
 export const QR_INFO = 'dhadda-qr-v1';
@@ -50,10 +51,10 @@ export const pbkdf2Sha256 = (password, salt) =>
 export const x25519Public = seed => x25519.getPublicKey(seed);
 export const x25519Shared = (seed, peerPublic) => x25519.getSharedSecret(seed, peerPublic);
 
-/** Accepts ABCD-EFGH, abcd efgh, abcdefgh; rejects look-alikes and O/0/I/1. */
+/** Accepts 123-456, 123 456, 123456. */
 export function normalizeCode(input) {
-  const s = String(input).toUpperCase().replace(/[\s\-_]/g, '');
-  if (s.length !== 8) throw new Error('code length');
+  const s = String(input).replace(/[\s\-_]/g, '');
+  if (s.length !== CODE_LENGTH) throw new Error('code length');
   for (const c of s) if (!CODE_ALPHABET.includes(c)) throw new Error('code character');
   return s;
 }
@@ -112,7 +113,7 @@ export function randomBytes(n) {
 // Expose to the classic app.js script as well; modules are loaded before it.
 if (typeof window !== 'undefined') {
   window.LanCrypto = {
-    CODE_ALPHABET, KDF_ITERATIONS, PAIRING_INFO, QR_INFO, SESSION_INFO, TRUSTED_INFO,
+    CODE_ALPHABET, CODE_LENGTH, KDF_ITERATIONS, PAIRING_INFO, QR_INFO, SESSION_INFO, TRUSTED_INFO,
     AEAD_CONTEXT, DIR_PC_TO_PHONE, DIR_PHONE_TO_PC,
     utf8, text, concat, hex, unhex, sha256Bytes, hmacSha256, hkdfSha256,
     pbkdf2Sha256, x25519Public, x25519Shared, normalizeCode, codeKey, transcript,

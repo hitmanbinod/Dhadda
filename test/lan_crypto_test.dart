@@ -17,12 +17,14 @@ void main() {
       (hs[handshake] as Map<String, dynamic>)[field] as String;
 
   test('constants and code normalisation', () {
-    expect(lanCodeAlphabet, 'ABCDEFGHJKMNPQRSTUVWXYZ23456789');
+    expect(lanCodeAlphabet, '0123456789');
+    expect(lanCodeLength, 6);
     expect(lanKdfIterations, 210000);
-    expect(LanCrypto.normalizeCode('abcd-efgh'), 'ABCDEFGH');
-    expect(LanCrypto.normalizeCode('AB CD EF GH'), 'ABCDEFGH');
-    expect(() => LanCrypto.normalizeCode('ABCD0FGH'), throwsFormatException);
-    expect(() => LanCrypto.normalizeCode('abcd'), throwsFormatException);
+    expect(LanCrypto.normalizeCode('123-456'), '123456');
+    expect(LanCrypto.normalizeCode('1 2 3 4 5 6'), '123456');
+    expect(() => LanCrypto.normalizeCode('123A56'), throwsFormatException);
+    expect(() => LanCrypto.normalizeCode('12345'), throwsFormatException);
+    expect(formatLanCode('123456'), '123-456');
   });
 
   test('SHA-256 / HMAC / HKDF / PBKDF2 known answers', () async {

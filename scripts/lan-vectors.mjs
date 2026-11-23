@@ -15,9 +15,10 @@ const hs = v.handshakes;
 const ok = (a, b, label) => assert.equal(L.hex(a), b, label);
 
 assert.equal(L.CODE_ALPHABET, v.constants.codeAlphabet);
+assert.equal(L.CODE_LENGTH, 6);
 assert.equal(L.KDF_ITERATIONS, v.constants.kdfIterations);
-assert.equal(L.normalizeCode('abcd-efgh'), 'ABCDEFGH');
-assert.throws(() => L.normalizeCode('ABCD0FGH'));
+assert.equal(L.normalizeCode('123-456'), '123456');
+assert.throws(() => L.normalizeCode('123A56'));
 
 ok(L.sha256Bytes(L.unhex(p.sha256.input)), p.sha256.sha256, 'sha256');
 ok(L.hmacSha256(L.unhex(p.hmacSha256.key), L.unhex(p.hmacSha256.message)), p.hmacSha256.mac, 'hmac');

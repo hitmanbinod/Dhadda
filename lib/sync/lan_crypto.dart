@@ -9,7 +9,14 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 
 /// Look-alike-free pairing alphabet (31 characters).
-const lanCodeAlphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const lanCodeAlphabet = '0123456789';
+const lanCodeLength = 6;
+
+/// The phone displays the code in two groups of three; the web field strips
+/// separators before checking it.
+String formatLanCode(String code) => code.length == lanCodeLength
+    ? '${code.substring(0, 3)}-${code.substring(3)}'
+    : code;
 
 /// PBKDF2 stretch for the typed code. See design/LAN_PLAN.md §5 flaw 1.
 const lanKdfIterations = 210000;
@@ -108,10 +115,10 @@ class LanCrypto {
     );
   }
 
-  /// Accepts `ABCD-EFGH`, `abcd efgh`, `abcdefgh`; rejects look-alikes.
+  /// Accepts `123-456`, `123 456`, `123456`.
   static String normalizeCode(String input) {
-    final cleaned = input.toUpperCase().replaceAll(RegExp(r'[\s\-_]'), '');
-    if (cleaned.length != 8) throw const FormatException('code length');
+    final cleaned = input.replaceAll(RegExp(r'[\s\-_]'), '');
+    if (cleaned.length != lanCodeLength) throw const FormatException('code length');
     for (final c in cleaned.codeUnits) {
       if (!lanCodeAlphabet.codeUnits.contains(c)) {
         throw const FormatException('code character');

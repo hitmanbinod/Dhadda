@@ -1,6 +1,7 @@
 // Phase 3: the calm "Use on computer" screen and its owning controller.
 import 'package:expense/screens/use_on_computer_screen.dart';
 import 'package:expense/store.dart';
+import 'package:expense/sync/lan_crypto.dart';
 import 'package:expense/sync/lan_host.dart';
 import 'package:expense/sync/lan_store_adapter.dart';
 import 'package:expense/theme/app_theme.dart';
@@ -44,9 +45,6 @@ void main() {
       isTrue,
     );
     expect(find.text('On your computer, open'), findsNothing);
-    expect(
-        find.text('Use only a network you trust, never public or hotel Wi-Fi.'),
-        findsOneWidget);
     expect(find.text('More ways to sync'), findsOneWidget);
   });
 
@@ -69,10 +67,10 @@ void main() {
       expect(host.running, isTrue);
       expect(host.url, contains('http://'));
       expect(host.code, isNotNull);
-      expect(host.code!.length, 8);
+      expect(host.code!.length, lanCodeLength);
       final before = host.code;
       expect(host.newCode(), isNot(before));
-      expect(host.newCode().length, 8);
+      expect(host.newCode().length, lanCodeLength);
     } finally {
       await host.stop();
     }

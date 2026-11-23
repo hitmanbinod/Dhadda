@@ -46,7 +46,7 @@ Future<void> main() async {
 
   // ---------- Full code-mode handshake ----------
   final codeSid = 'sid-code-0001';
-  final code = 'ABCD-EFGH';
+  final code = '123-456';
   final codeT = await LanCrypto.transcript(alicePub, bobPub, codeSid);
   final codeKey = await LanCrypto.codeKey(code, codeT);
   final proofPc = await LanCrypto.proof(codeKey, 'pc', codeT);

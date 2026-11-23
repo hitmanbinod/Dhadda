@@ -37,11 +37,10 @@ vectors is lowercase. `‖` means byte concatenation. `utf8(x)` is UTF-8 encodin
 
 ### 1.1 Pairing code
 
-- Alphabet `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (31 chars, no look-alikes).
-- 8 characters shown as `ABCD-EFGH`, from a CSPRNG.
-- Normalisation: uppercase, delete `-`, `_` and whitespace; reject any other
-  character; exactly 8 characters after cleaning. Case and the hyphen are
-  forgiving; look-alikes (`0`, `O`, `1`, `I`) are rejected, not auto-corrected.
+- Alphabet `0123456789` (digits only, as requested for easier entry).
+- 6 digits shown as `123-456`, from a CSPRNG.
+- Normalisation: delete `-`, `_` and whitespace; reject any non-digit;
+  exactly 6 digits after cleaning.
 - Lifetime 120 s, single use, 5 wrong attempts **in total** while displayed,
   then the code dies and the phone says so. Countdown + "New code" on screen.
 - Pairing endpoints answer only while the active pairing screen is open. Mark
@@ -50,9 +49,12 @@ vectors is lowercase. `‖` means byte concatenation. `utf8(x)` is UTF-8 encodin
 
 ### 1.2 Code stretch (deviation from Prompt 3 §5 — approved default)
 
-The 8-char code has ≈39.6 bits. A passive sniffer sees `proof_pc`, `epc`,
-`ephone` and `sid`, can compute `Z` and `T`, and could otherwise brute-force
-the code offline and derive the session key. We therefore stretch it:
+The 6-digit code has ≈19.9 bits. A passive sniffer sees `proof_pc`, `epc`,
+`ephone` and `sid`, can compute `Z` and `T`, and could brute-force
+the code offline and derive the session key. PBKDF2 slows this, but a
+6-digit code offers **far less resistance than the original 8-character
+alphabet (≈39.6 bits)**: treat the pairing transcript as sensitive and pair
+only on a trusted network. We therefore stretch it:
 
 ```
 codeKey = PBKDF2-HMAC-SHA256(password = utf8(code), salt = T,
@@ -217,7 +219,7 @@ dart run tool/gen_lan_vectors.dart       # regenerate from the Dart primitives
 
 | # | Flaw | Resolution |
 | --- | --- | --- |
-| F1 | Offline code recovery from sniffed `proof` + ECDH keys (~39.6-bit code). | PBKDF2 stretch (§1.2). Approved default; conservative alternative would be a longer code. |
+| F1 | Offline code recovery from sniffed `proof` + ECDH keys (now a 6-digit code, ≈19.9 bits). | PBKDF2 stretch (§1.2). Approved default, but 6 digits is knowingly much weaker than the original 31-char alphabet; longer codes are the only real fix. |
 | F2 | Trusted reconnect reuses `T` but §5 defines no `sid` for it. | Define `T_trust = SHA256(epc‖ephone‖nonce)` and `sid = device_id` (§2.3). |
 | F3 | Counter reset on reconnect would be rejected as a replay. | Fresh session key per WS connection; trust secret stays stable (§3). |
 | F4 | AEAD AAD unspecified; cross-context replay possible if keys collide. | Bind context, `sid`, direction and counter into AAD (§1.4). |

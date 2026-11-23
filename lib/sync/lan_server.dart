@@ -198,7 +198,7 @@ class LanServer {
   /// Creates the code shown on the phone. One code at a time.
   String newCode() {
     final raw = List<int>.generate(
-        8, (_) => _random.nextInt(lanCodeAlphabet.length));
+        lanCodeLength, (_) => _random.nextInt(lanCodeAlphabet.length));
     final code = raw.map((i) => lanCodeAlphabet[i]).join();
     _activeCode = code;
     _codeExpires = DateTime.now().add(options.pairingTtl);

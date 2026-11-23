@@ -9,10 +9,10 @@ awake on the phone. The computer page must be opened at
 | --- | --- | --- |
 | 1 | Open Home → Sync icon (or Settings → Data → Use on computer) | Title "Use on computer", one Start button, the "same Wi-Fi / hotspot" line. If there is no Wi-Fi address: "Connect to Wi-Fi first". |
 | 2 | Tap **Start** | Status chip "Ready · wlan0"; a large address; three numbered cards; a code with a countdown; a Stop button. |
-| 3 | On the computer open the shown `http://<phone-ip>:8765` | "Dhadda on your computer", three steps, "Enter code" / "Scan with phone" tabs, trust checkbox. |
+| 3 | On the computer open the shown `http://<phone-ip>:8765` | "Dhadda on your computer", three short steps, "Enter code" / "Scan with phone" tabs, "Trust this device". |
 | 4 | Tap **Copy** / **Share** on the phone; paste into the address bar | Same page loads. (Share sheet works.) |
-| 5 | Tap **New code** on the phone | Code changes; countdown restarts at 120. Old code no longer works. |
-| 6 | Enter the code on the computer with hyphens/lowercase, tick trust, **Connect** | Phone shows "Allow Chrome on Windows (192.168.x.x)? Trusted for 30 days" with Allow / Deny. |
+| 5 | Tap **New code** on the phone | Six-digit code changes; countdown restarts at 120. Old code no longer works. |
+| 6 | Enter the code (e.g. `123 456`) on the computer, tick **Trust this device**, **Connect** | Phone shows "Allow this computer?" with Allow / Deny. |
 | 7 | Tap **Deny** once, then pair again and tap **Allow** | Deny shows a clear refusal; Allow connects to Home with the sidebar "Live". |
 | 8 | Type five wrong codes | Each shows attempts left; the sixth says too many attempts; the phone says the code is dead. Get a new code. |
 | 9 | Let a code expire (>120 s), then try it | "That code expired. Ask your phone for a new one." |

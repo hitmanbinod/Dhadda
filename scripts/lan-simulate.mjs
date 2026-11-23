@@ -69,7 +69,7 @@ async function opened(reply, sid, key) {
 
 try {
   const code = (await call('GET', '/test/code')).body.code;
-  assert.match(code, /^[A-HJ-NP-Z2-9]{8}$/);
+  assert.match(code, /^[0-9]{6}$/);
 
   const epcPriv = L.randomBytes(32);
   const epcPub = L.x25519Public(epcPriv);

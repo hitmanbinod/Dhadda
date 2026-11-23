@@ -426,29 +426,27 @@ function firstRun() {
   let qrHtml = '';
   if (state.pairQr) {
     const q = qrcode(0, 'M'); q.addData(state.pairQr.qr); q.make();
-    qrHtml = `<div class="qr-code">${q.createSvgTag({cellSize:6,margin:2})}</div>
-      <p class="muted" style="font-size:12px">${esc(state.pairQr.text)}</p>`;
+    qrHtml = `<div class="qr-code">${q.createSvgTag({cellSize:6,margin:2})}</div>`;
   }
   return `<div class="content" style="max-width:620px"><div class="page-head"><h1 class="page-title">Dhadda on your computer</h1></div>
-    <div class="card"><p class="muted" style="margin-bottom:18px">Your data stays on your phone. Nothing is uploaded.</p>
+    <div class="card"><p class="muted" style="margin-bottom:18px">Your data stays on your phone.</p>
       <ol style="padding-left:20px;line-height:1.9">
         <li>On your phone, open <strong>Use on computer</strong> and tap <strong>Start</strong>.</li>
-        <li>Make sure your phone and this computer are on the same Wi-Fi.</li>
-        <li>Pair once with the code or the QR below.</li>
+        <li>Keep both on the same Wi-Fi.</li>
+        <li>Pair with the code or QR.</li>
       </ol>
       <div style="display:flex;gap:8px;margin:18px 0">
         <button class="chip" data-act="pair-tab" data-tab="code" ${codeTab?'aria-current="true"':''}>Enter code</button>
         <button class="chip" data-act="pair-tab" data-tab="qr" ${!codeTab?'aria-current="true"':''}>Scan with phone</button>
       </div>
       ${codeTab ? `
-        <label class="field-label">Eight-character code</label>
-        <input id="pair-code" class="input" maxlength="9" placeholder="ABCD-EFGH" autocomplete="off" autocapitalize="characters">
+        <input id="pair-code" class="input" maxlength="7" placeholder="123-456" autocomplete="off" inputmode="numeric">
       ` : `
         <button class="btn-primary" style="width:auto;padding:0 20px" data-act="start-qr">Show pairing QR</button>
-        <div style="margin-top:16px">${qrHtml}</div>
+        <div style="margin-top:16px;display:flex;justify-content:center">${qrHtml}</div>
       `}
       <label style="display:flex;gap:10px;align-items:center;margin-top:18px;color:var(--text-secondary,#666)">
-        <input type="checkbox" id="pair-trust" ${state.pairTrust?'checked':''}> Trust this computer for 30 days
+        <input type="checkbox" id="pair-trust" ${state.pairTrust?'checked':''}> Trust this device
       </label>
       <div id="pair-msg" class="muted" style="margin-top:10px">${esc(state.pairMsg)}</div>
       <div style="display:flex;gap:12px;margin-top:18px;flex-wrap:wrap">
@@ -457,10 +455,8 @@ function firstRun() {
         ${state.backupAvailable?'<button class="chip" data-act="download-backup">Download backup of old web data</button>':''}
       </div>
       <div id="troubleshoot" class="muted" style="margin-top:14px;font-size:12px;display:none">
-        Same Wi-Fi? Phone awake with Dhadda open? Guest networks can block devices from seeing each other.
-        Try the exact address shown on your phone.
+        Same Wi-Fi? Phone awake with Dhadda open? Use the address shown on your phone.
       </div>
-      <p class="muted" style="margin-top:20px;font-size:12px">Use only a network you trust. Never public or hotel Wi-Fi.</p>
     </div></div>`;
 }
 
