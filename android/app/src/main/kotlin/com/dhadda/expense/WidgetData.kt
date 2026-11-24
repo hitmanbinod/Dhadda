@@ -38,6 +38,10 @@ data class WidgetData(
     val topCategories: List<WidgetCategory> = emptyList(),
     val recent: List<WidgetEntry> = emptyList(),
     val people: List<WidgetPerson> = emptyList(),
+    val weekTotal: Double = 0.0,
+    val weekValues: List<Int> = emptyList(),
+    val weekToday: Int = -1,
+    val weekLabels: List<String> = emptyList(),
 ) {
     /** Grouped currency, e.g. "रू 2,000". */
     fun amount(value: Double): String =
@@ -107,6 +111,10 @@ object WidgetSnapshot {
         val topCategories = ArrayList<WidgetCategory>()
         val recent = ArrayList<WidgetEntry>()
         val people = ArrayList<WidgetPerson>()
+        var weekTotal = 0.0
+        var weekToday = -1
+        val weekValues = IntArray(7)
+        val weekLabels = ArrayList<String>(7)
 
         try {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -176,6 +184,49 @@ object WidgetSnapshot {
                                 "income" -> income = value
                             }
                         }
+                    }
+
+                    // Seven-day spending, Monday-first (matches the app's
+                    // date-picker week). Bars are normalized to the peak day
+                    // so the chart always uses the full 0..100 range.
+                    val weekCal = Calendar.getInstance().apply {
+                        set(Calendar.HOUR_OF_DAY, 0)
+                        set(Calendar.MINUTE, 0)
+                        set(Calendar.SECOND, 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }
+                    weekToday = (weekCal.get(Calendar.DAY_OF_WEEK) + 5) % 7
+                    weekCal.add(Calendar.DAY_OF_MONTH, -weekToday)
+                    val starts = LongArray(8)
+                    for (i in 0..7) {
+                        starts[i] = weekCal.timeInMillis
+                        weekCal.add(Calendar.DAY_OF_MONTH, 1)
+                    }
+                    val daily = DoubleArray(7)
+                    for (i in 0..6) {
+                        db.rawQuery(
+                            "SELECT IFNULL(SUM(amount), 0) FROM transactions " +
+                                "WHERE type = 'expense' AND date >= ? AND date < ?",
+                            arrayOf(starts[i].toString(), starts[i + 1].toString()),
+                        ).use { c ->
+                            if (c.moveToFirst()) daily[i] = c.getDouble(0)
+                        }
+                    }
+                    weekTotal = daily.sum()
+                    val peak = daily.maxOrNull() ?: 0.0
+                    for (i in 0..6) {
+                        weekValues[i] = if (peak <= 0.0) 0
+                        else Math.min(100, Math.round(daily[i] / peak * 100.0).toInt())
+                        val dayCal = Calendar.getInstance().apply { timeInMillis = starts[i] }
+                        weekLabels.add(
+                            (
+                                dayCal.getDisplayName(
+                                    Calendar.DAY_OF_WEEK,
+                                    Calendar.SHORT,
+                                    Locale.getDefault(),
+                                ) ?: ""
+                                ).take(1),
+                        )
                     }
 
                     db.rawQuery(
@@ -262,6 +313,10 @@ object WidgetSnapshot {
             hidden, symbol, today, spent, income, receive, ret,
             monthLabel, todayLabel, topCategories = topCategories,
             recent = recent, people = people.take(3),
+            weekTotal = weekTotal,
+            weekValues = weekValues.toList(),
+            weekToday = weekToday,
+            weekLabels = weekLabels,
         )
     }
 }

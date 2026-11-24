@@ -35,7 +35,7 @@ object WeekChart {
         for (i in 0 until SLOTS) {
             val raw = values.getOrNull(i) ?: 0
             val value = Math.max(0, Math.min(100, raw))
-            val height = Math.max(6f, (BASE - TOP) * value / 100f)
+            val height = Math.max(18f, (BASE - TOP) * value / 100f)
             bar.color = context.getColor(
                 if (i == todayIndex) R.color.wg_expense else R.color.wg_pill,
             )

@@ -53,6 +53,16 @@ class MainActivity : FlutterFragmentActivity() {
                             )
                             .apply()
                     }
+                    // Week widget keys: computed from the same snapshot the
+                    // other widgets read, so its chart and total stay in sync.
+                    val week = WidgetSnapshot.load(this)
+                    getSharedPreferences("HomeWidgetPreferences", MODE_PRIVATE)
+                        .edit()
+                        .putString("wg_week_total", week.amount(week.weekTotal))
+                        .putString("wg_week_values", week.weekValues.joinToString(","))
+                        .putString("wg_week_today", week.weekToday.toString())
+                        .putString("wg_week_labels", week.weekLabels.joinToString(","))
+                        .apply()
                     refreshWidgets(this)
                     result.success(null)
                 }
