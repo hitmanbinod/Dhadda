@@ -1,0 +1,255 @@
+# Dhadda — UI reference for the four main tabs (paste-ready)
+
+> Use this with the screenshots of Home, History, Insights and Lent. It describes
+> the **current source** (including staged, not-yet-committed changes) on branch
+> `widgets-v2`. Older prose docs (`docs/DESIGN_STATUS.md`,
+> `docs/REPORT_APP_DESIGN.md`) are partly stale; this file follows the code.
+> Source files live under `lib/`; tokens come from `design/tokens.json`.
+
+## 0. App shell — `lib/main.dart`
+
+- One Flutter codebase for Android and web. `RootShell` = 4 tabs in an
+  `IndexedStack` (state, scroll offsets and filters survive tab switches):
+  Home (0) / History (1) / Insights (2) / Lent (3).
+- Phone: bottom Material 3 `NavigationBar` (icons `home`, `receipt_long`,
+  `bar_chart`, `handshake`, labels as above). Width > 900 dp: left
+  `NavigationRail` (224 dp, extended, brand + footer) and no bottom bar;
+  wide top bar has page title, `Search entries` field, theme cycle button,
+  `Add` button and the avatar.
+- Settings is a **pushed route** from the per-tab avatar, never a 5th tab.
+  PIN/biometric lock gates the whole shell when configured.
+- Content max width 960 dp (`kPageMaxWidth`), page margin 16 dp, phone
+  horizontal gutter 20 dp (`Spacing.screen`). Scroll-bottom padding
+  `tabScrollBottomPadding` = system inset + 50 dp Add pill + 40 dp.
+- Home gets a phone-only floating **Add** pill (50 dp, accent, elevation 6,
+  20 dp plus icon). Hidden at >= 900 dp (wide top bar has an Add button).
+- Keyboard shortcuts (`N` = Add, etc.) are disabled while typing.
+
+## 1. Shared design language
+
+- **Palette** (`lib/theme/palette.dart`, roles from `tokens.g.dart`):
+  `background`, `card`, `surface2`, `cardBorder`, `hairline`,
+  `textPrimary`, `textSecondary`, `accent`, `onAccent`, `expense`, `income`,
+  `warn`, `lent`, `track`, `field`, `selectedFill`.
+  Dark "Ink": bg `#0B100F`, surface `#121A18`, surface2 `#18221F`,
+  text `#ECF3F0` / `#8E9E99`, accent `#7BDCC0`, expense `#F2A092`,
+  income `#8FD3A9`, warn `#E9C27A`, lent `#A9A6F0`.
+  Light "Paper": bg `#F5F3EE`, surface `#FFFFFF`, surface2 `#EFEDE7`,
+  text `#14201D` / `#5C6B67`, accent `#0E8C76`, expense `#B84B3C`,
+  income `#23784A`, warn `#8A6411`, lent `#5B57C9`.
+  Accent can be re-seeded by the user (`ColorScheme.fromSeed`); 12 accents
+  plus Material You on Android. Direction is carried by colour, not sign
+  alone where possible; amounts use tabular figures.
+- **Spacing** 4/8/12/16/24/32; **radii** icon 10, field/input 12, card 18,
+  large card 20, sheet 24, segmented 10, pill 999; **sizes** min tap 48 dp,
+  icon tile 36 dp, glyph 19 dp, segmented height 48 dp.
+- **Type roles** (`lib/theme/typography.dart`): `largeTitle` 34/700/−0.6,
+  `heroAmount` 56/700/−2, `sectionTitle` 20/600, `title` 17/600,
+  `body` 16/400, `statValue` 17/600, `amount` 15/600, `caption` 13/400,
+  `captionStrong` 13/600, `button` 15/600. Amounts are tabular.
+- **Motion** (`Motion.fast/base/slow` = 150/250/350 ms, `easeOutCubic`,
+  sheets/rows may use `easeOutBack`); zero duration under reduced motion.
+- **Components**: `AppCard` / `AppCard.group` (flat card, 1 px border,
+  radius 18, no elevation; dividers only *between* rows), `SegmentedTabs`
+  (48 dp track, `field` fill, raised `selectedFill` pill, haptic on change),
+  `MoneyText` (currency symbol 0.62× size in `textSecondary`, grouping, no
+  decimals by default; default symbol `रू`), `AmountText` (signed −/+ with
+  expense/income colour), `EmptyState` (44 px tinted circle, 20 px icon,
+  caption, optional action), `CategoryTile` (36 px tile at 14 % category
+  tint), `ProfileAvatar` / `SettingsAvatarButton`, `SectionHeader`,
+  `EventBranchGroup`, `showEntryActions` (shared edit dialog).
+- **No glass / blur / gradients** in these tabs. Depth = flat surfaces +
+  hairlines + the Add pill's shadow. Status bar is transparent via
+  `AnnotatedRegion`.
+
+## 2. Collapsing top bar — all four tabs
+
+`lib/widgets/collapsing_top_bar.dart`, tokens in `lib/theme/top_bar_tokens.dart`.
+
+- Pinned `SliverPersistentHeader`: 132 dp expanded → 56 dp collapsed over the
+  first 76 px of scroll (`t = offset / 76`). Background = `colors.background`,
+  1 dp bottom divider (dark `#1E2623`, light `#DCE5E1`) whose alpha = `t`.
+- Title (38/700, letter spacing −0.8) scales 1 → 0.55 (~21 sp) from the left
+  using `Transform.scale` — **never** by animating font size; bottom padding
+  16 → 8. Accessibility font scale capped at 1.15.
+- Trailing icons scale 1 → 0.88 from the right; 56 dp layout tap targets keep
+  a >= 48 dp visual target when collapsed.
+- On scroll end it snaps past 34 dp (45 %) to either end: 200 ms
+  `easeOutCubic`; reduced motion jumps. A new touch cancels the snap.
+- `scrollSlack` = one viewport of extra scroll so even an empty tab can
+  collapse the bar fully.
+
+## 3. Home — `lib/screens/home_screen.dart`
+
+**Top → bottom:** collapsing bar → profile row → optional BS-calendar note →
+sections → `Edit Home` button → scroll slack + floating Add pill.
+
+- Bar title = tappable month (`monthStr`: "November 2026" AD / "Mangsir 2083"
+  BS; year in `textSecondary`), semantics "Choose month. Swipe left or right
+  to browse months." Trailing: `dashboard_customize_outlined` "Edit Home",
+  `sync` "Sync".
+- Profile row: 44 dp avatar, name or "Set your name", time-aware greeting
+  ("Good morning/afternoon/evening/night"); tap opens Settings.
+- Sections are user-reorderable/hideable via persisted `store.homeLayout`
+  (`lib/home_layout.dart`). Default visible: Balance, Stats, By category,
+  Budgets, Events, Recent. Hidden by default: Today, Daily rhythm, Forecast.
+  Balance is locked first; Budgets/Events are skipped when empty. 24 dp gaps;
+  Stats sits tight under Balance.
+- **Balance**: caption "Balance", 56 sp hero amount (`MoneyText`) coloured by
+  sign only (deficit = expense, surplus = income, zero = primary; no minus
+  sign); hidden mode shows `रू ••••`; 36 dp tinted eye icon toggles it.
+- **Stats**: one card, 3 columns "Spent" / "Income" / "Lent out", inset
+  hairlines, `statValue` figures, masked when balance is hidden.
+- **By category**: section header + large card with a proportional tappable
+  segment bar (top 6 categories + "Others", 9 dp tall, 4 dp gaps, 8 dp min
+  segment, unselected alpha 0.38, selected glow), divider, then rows with
+  32 px tinted icon tile, name, percent (`<1%` for fractions), amount;
+  selected row uses `surface2`.
+- **Budgets**: grouped card rows — 32 px tile, name, "Over by X" or
+  "X of Y", percent, 6 dp progress bar (category colour, expense when over).
+- **Events**: card of `EventBranchGroup`s, collapsed initially.
+- **Recent** (untagged entries, max 5): "See all" text button → History;
+  one grouped card (20 dp first/last corners, inset dividers); row =
+  `CategoryTile`, note or category, "day · category · account", amount
+  (max 120 wide), optional `attach_file` marker.
+- Optional **Today**: 64×64 ring (6 dp stroke), `%` or today icon, "Today"
+  + 24 sp amount + "Today X" / "X over today" / "X left today". Non-current
+  month: "Today only appears in the current month."
+- Optional **Daily rhythm**: 64 dp daily bar chart (radius 2, capped height);
+  future/zero = `track`, >2× average = expense, today = accent, else muted;
+  footer "Tap a day to open History" and "1 – N".
+- Optional **Forecast**: "Projected month end" + amount + days-left copy;
+  before day 5 "A forecast appears after five days.", closed months show
+  "Month total" / "Closed month".
+
+**Interactions:** tap month → date picker ("Jump to month"); horizontal drag
+>= 56 px pages months (haptics, slide/scale/fade 350 ms); category bar/row
+tap or long-press toggles spotlight (tapping active clears); eye toggles
+hidden balance; Recent tap/long-press → edit dialog; swipe left (0.32
+threshold) → Delete + Undo snackbar; rhythm tap → `onOpenDay` (History);
+pull-to-refresh → sync + SnackBar. Empty Recent: `EmptyState` "No entries
+yet." with "Add expense" action.
+
+## 4. History — `lib/screens/history_screen.dart`
+
+**Top → bottom:** collapsing bar → `SegmentedTabs` (Entries / Categories /
+Events) → view content. Views fade + rise 6 px over 250 ms on change.
+
+- Bar title "History"; trailing: optional "Sync", `calendar_today_outlined`
+  "Jump to date", `file_download_outlined` "Export CSV" (dim when no
+  results), `SettingsAvatarButton`.
+- Segments sit under the bar, but move to just above the bottom nav when
+  `store.oneHanded` is on (`oneHandedBottomPadding` = 8 dp).
+- **Entries**: collapsible search + filter block fades/shrinks away over the
+  first 220 px of scroll. Search hint "Search notes, categories, modes",
+  300 ms debounce. Filter pills (horizontal scroll): All / Expense / Income /
+  Category (popup), plus conditional date pill and account pill with close
+  icons, plus "Clear" text button.
+- Entries list: day headers "TODAY"/"YESTERDAY"/short date (12 sp caps,
+  letter spacing 0.5) with net amount; grouped card rows = `CategoryTile`,
+  note or category, subtitle, amount (<= 120), `attach_file` 14 if receipt.
+  Days newest-first. Event-tagged entries fold into an `EventBranchGroup` at
+  their newest position; untagged stay chronological.
+- Empty: "No entries yet. Add one from Home." or `search_off` "Nothing
+  found." + "Clear filters" action.
+- **Categories** view: header "Categories & budgets" + "New"; reorderable
+  cards (34 px tile/18 px icon), name, "X spent · Budget Y" or "No budget"
+  (red when over), "Customize" edit icon, `drag_handle`; drag reorder via
+  `ReorderableDragStartListener` (lift scale +1.5 %). Empty: "No categories
+  yet." / "Add category".
+- **Events** view: header "Events" + "New"; per event an `EventBranchGroup`
+  + divider + "Share", "Edit", "Delete event" (red) text buttons. Empty:
+  "No events yet." / "New event".
+- **Dialogs**: new/edit event (Name "(Trekking, Outing...)", Note, 6-column
+  icon/colour grids); delete event confirm ("Its entries stay in History,
+  just untagged."); new/edit category (Name, "Monthly budget (0 = none)",
+  icon/colour grids, Delete except "other", confirm "N entries move to
+  Other."); date picker; CSV export `expense-yyyy-m.csv`.
+- Row tap/long-press → shared edit dialog ("Edit expense"/"Edit income":
+  Amount, Note, Category, Account, Event, date/time, `ReceiptField`,
+  "View receipt", Delete/Cancel/Save, "Always put …?" rule snackbar). Swipe
+  delete → "Deleted …" + Undo. No loading spinner on this tab.
+
+## 5. Insights — `lib/screens/insights_screen.dart`
+
+**Top → bottom:** collapsing bar ("Insights" + avatar) → period segments →
+summary → forecast → category donut → "How you pay" → monthly rhythm →
+money on loan → largest expenses.
+
+- Period `SegmentedTabs` (hidden in one-handed mode, then pinned at the
+  bottom in an opaque `AppCard`): `Month`, `3 months`, `6 months`, `Year`,
+  plus `Fiscal year` when supported. Fiscal shows a caption like
+  `FY 2083/84 · 1 Jan 2026 to 31 Dec 2026` (BS dates/Nepali month names in
+  BS mode). Width <= 420 dp, left aligned.
+- Empty period: `EmptyState(query_stats)` "No activity in this period."
+- **Summary card**: caption "Spent this month" / "Spent in the last 3/6/12
+  months" / "Spent this fiscal year"; 56 sp `MoneyText` in `expense`;
+  comparison line vs previous period; hairline; mini stats "Income" /
+  "Net" / "Daily average" (11 px captions + 15 px values).
+- **Forecast card** (only while the window is running): `trending_up` 20 dp
+  in accent, "Month-end forecast", amount, "At the current daily pace".
+- **"Where it went"**: 168×168 donut (`_RingPainter`, 14 dp thickness,
+  0.018 rad gaps, track = `colors.track`), centre = total spend + "spent";
+  legend rows; > 5 categories fold into "<n> smaller categories" at 45 %
+  `textSecondary`.
+- **"How you pay"**: stacked 8 dp bar (3 px gaps, radius 4, flex ∝ amount)
+  + account legend; top 5 accounts plus "Other accounts" tail
+  (`computeHowYouPay` in `lib/insights.dart`).
+- **"Monthly rhythm"**: paired spend/income bars (5–12 dp wide, <= 88 dp
+  high, radius 3, current month full colour, others 35 % alpha), 10 px
+  labels (current month accent/w600), legend "Spent"/"Earned", footer
+  "Highest: <money> · <month>".
+- **"Money on loan"** (trailing "Now"): grouped card rows "To receive" /
+  "To return" with pending totals.
+- **"Largest expenses"**: up to 8 rows in one grouped card — `CategoryTile`,
+  note or category, "day · category", amount in `expense`.
+- Interactions: period tap = haptic + re-render; account legend tap (except
+  "Other accounts") opens History filtered to that account; expense row tap
+  → shared `showEntryActions` edit dialog. No drag/reorder, no spinner.
+
+## 6. Lent — `lib/screens/lent_screen.dart`
+
+**Top → bottom:** collapsing bar ("Lent" + avatar) → summary card → two
+segment toggles → loan list.
+
+- **Summary** (`AppCard.group`): two rows "To receive" (`handshake_outlined`)
+  and "To return" (`outbox_outlined`), each = 36 dp tinted icon tile,
+  caption, 20 sp `MoneyText`, and an accent-tinted pill button (78×36,
+  radius 999) "Lent" / "Borrowed" that opens the new-entry dialog.
+- Toggles (hidden in one-handed mode, then pinned at the bottom):
+  `SegmentedTabs(['Lent','Borrowed'])` and
+  `SegmentedTabs(['Pending','Settled','All'])`.
+- Loan card (`AppCard`, key `loan-<id>`): header row = 40 dp avatar, person
+  name, "<Lent|Borrowed> <money> · <day>" caption, pending amount (green if
+  settled, red otherwise), chevron; 4 dp progress bar
+  `(totalLent - pending)/totalLent` on `track`, filled income/accent.
+  `AnimatedSize` (250 ms) expands to: optional "Note: …", principal line,
+  repayment lines ("Returned/Paid back …"), top-up lines ("Lent more /
+  Borrowed more …"), a reminder row ("No reminder" or "Once · day · time",
+  trailing "Change"), and buttons "Lend more"/"Borrow more",
+  "Repayment"/"Paid back" (only when not settled), and red "Delete".
+- **Dialogs**: person entry (`Autocomplete` "Person name", "Amount (रू …)",
+  "Note (optional)", date picker; invalid → "Need a name and a valid
+  amount"); top-up ("Still pending: <money>"); repayment (amount prefilled
+  with pending; "<name> settled up!" when fully paid); reminder ("Remind me
+  to ask <name>" / "Remind me to return to <name>", `SwitchListTile` "Remind
+  once", date + time pickers, default tomorrow 9:00, exact-alarm guidance
+  with "Open settings" if needed). Delete is immediate, no confirmation.
+- Empty: `EmptyState(handshake_outlined)` "No lent money here yet." /
+  "No borrowed money here yet.". No FAB belongs to this tab.
+
+## 7. Rules to keep when refining these tabs
+
+1. Change tokens in `design/tokens.json` (run `python3 scripts/sync_tokens.py`)
+   or edit `lib/theme/{tokens,palette,typography,app_theme}.dart` — never
+   hard-code a colour, radius or spacing in a widget.
+2. Keep the 132 → 56 dp bar, its 38 → ~21 sp title scale and the 34 dp snap;
+   use `TopBarTokens` rather than new numbers.
+3. Keep 48 dp minimum tap targets, tabular amounts, group-card hairlines and
+   reduced-motion behaviour. Do not introduce blur/glass into these tabs.
+4. Labels shown here are the current English strings; currency symbol `रू`
+   and BS calendar strings come from `lib/format.dart` / `lib/app_dates.dart`.
+5. Android leads and web follows: `design/PARITY.md` maps each screen to the
+   same Flutter files; web changes are presentation only.
+6. The collapsing-top-bar refactor is currently staged but uncommitted —
+   verify against the screenshots before treating any spacing as final.

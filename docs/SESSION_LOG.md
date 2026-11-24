@@ -12,3 +12,10 @@
 - Brought in from elsewhere: none
 - Gates: check pass, build pass; installed dev: yes (debug APK on 4750a3bc, PeopleWidgetProvider receiver present); installed production: yes (release APK on 4750a3bc, receiver present)
 - Next: Add a writer for the wg_p{1..3}_* keys (nothing populates them yet, so rows stay hidden at runtime).
+
+## 2026-11-24 - Paste-ready UI guide for the four tabs
+- Commit: 7e2f537
+- Done: Added design/UI_TABS_GUIDE.md — a compact, paste-ready MD reference for Home/History/Insights/Lent built from current source (including the staged collapsing-top-bar work): shell, tokens, shared bar, per-tab layout, interactions, empty states and redecoration rules.
+- Brought in from elsewhere: none
+- Gates: docs-only (no widget check applicable); build pass; installed dev: yes (4750a3bc, debug APK); installed production: not needed
+- Next: Paste the guide into Claude alongside the four tab screenshots; commit the staged top-bar work separately.
