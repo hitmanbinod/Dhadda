@@ -77,7 +77,7 @@
 - **Security**: 4-digit PIN (`lib/security.dart`, SHA-256 + static salt, key
   `expense_pin_hash_v1`), lock screen (`lib/screens/lock_screen.dart`), biometric-only
   unlock fast-path (`local_auth`), lock check on launch (`lib/main.dart`).
-- **Appearance**: Light/System/Dark, 12 preset accents + `flex_color_picker` custom
+- **Appearance**: Light/System/Dark, 15 preset accents + `flex_color_picker` custom
   wheel, Material You dynamic seed on Android (`dynamic_color`), 10-currency selector
   (default NPR), editable user name. All in `MenuScreen` + `ExpenseStore`.
 - **File backup/sync** (`lib/sync/file_sync.dart`): export snapshot JSON via share

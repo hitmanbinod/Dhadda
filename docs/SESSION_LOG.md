@@ -68,3 +68,10 @@
 - Brought in from elsewhere: none. A concurrent docs session added bf61bf2/e186bef/91e0e3c while this work was in progress; those commits were left intact and the pending commit was made on top of them.
 - Gates: flutter test 404/404 pass (one flaky lan_server lockout test failed once in a full run, passed in isolation and on rerun), flutter analyze --no-fatal-infos pass (14 pre-existing infos), debug + release builds pass; aapt2 and on-device `cmd shortcut get-shortcuts` confirm exactly three shortcuts with ranks 0..2 in both apps. Verified on device that Settings → Widgets opens the nine-widget picker. Installed dev: yes (4750a3bc, debug APK); installed production: yes (4750a3bc, release APK).
 - Next: Manual launcher long-press icon check and a pin-confirmation tap remain (not automated to avoid placing a widget).
+
+## 2026-11-24 - Settings captions removed, widgets in Preferences, 3 accents
+- Commit: 03ddd07
+- Done: Removed the topic-description captions from Settings rows; moved the Android-only Home-screen widgets row into Preferences after Edit Home (Widgets section gone); Theme row is now icon + three pills with no label; Allowed senders shows the inline field with "(eSewa, Nabil..)" placeholder and suffix +; passphrase note shortened to "Needs a separate passphrase"; added Copper/Coffee/Euca presets (15 accents). Web shares the same Flutter screen; PARITY and PROJECT_CONTEXT updated. Added the annotated mock docs/settings_refined_preview.html.
+- Brought in from elsewhere: none. The pre-existing staged top-bar work was excluded from commit 03ddd07 (partial index).
+- Gates: flutter test 404/404 pass, flutter analyze --no-fatal-infos pass (14 pre-existing infos), debug + release builds pass; installed dev and production on 4750a3bc.
+- Next: If the user dislikes the change, `git revert 03ddd07` restores the old Settings without touching app data; the three new accent names would then read "Custom".
