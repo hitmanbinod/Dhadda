@@ -28,7 +28,7 @@
 - Next: The device's loans table is empty (verified read-only: 0 loans), so the widget correctly shows only its header and Net ₹0 until loans are added in the Lent tab.
 
 ## 2026-11-24 - Week home-screen widget (seven-day chart)
-- Commit: 0b669de
+- Commit: 867d70e
 - Done: Added widget_week (4x2, 250x110dp): "This week" header + w_total and a single w_chart ImageView. WeekWidgetProvider reads wg_week_total/values/today/labels from HomeWidgetPreferences and sets the bitmap from WeekChart; WeekChart draws a fixed 480x160 ARGB_8888 canvas with 7 rounded bars (wg_pill, today's wg_expense) and day letters in wg_text2, returning null on any error. Registered receiver/strings/refresh list; w_root opens route "insights".
 - Brought in from elsewhere: none
 - Gates: check pass, build pass (debug and release); installed dev: yes (debug APK on 4750a3bc, WeekWidgetProvider receiver present); installed production: yes (release APK on 4750a3bc, receiver present)
