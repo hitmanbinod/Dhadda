@@ -61,3 +61,10 @@
 - Brought in from elsewhere: none
 - Gates: docs-only (widget check pass, debug build pass); installed dev: yes (debug APK on 4750a3bc); installed production: not needed (docs only)
 - Next: Keep the catalogue in sync whenever a widget layout, palette or provider changes.
+
+## 2026-11-24 - Shortcut polish: Settings widgets entry, matching icons, no Lent shortcut
+- Commit: d0e6c86
+- Done: Removed the Lent launcher shortcut (its action/extra/strings are gone; the widget `lent` quick action still opens the Lent tab). Shortcut glyphs now match the in-app icons: `add`, `laptop_mac_outlined` (Link to PC) and `widgets_outlined` (Widgets). Added Android-only Settings → Widgets → Home-screen widgets entry that opens the same WidgetPickerScreen. Documented that Android has no public API for choosing the home-screen page/cell of a pinned widget (launcher decides, here the last page); options are drag-after-place, launcher picker, or an in-app AppWidgetHost.
+- Brought in from elsewhere: none. A concurrent docs session added bf61bf2/e186bef/91e0e3c while this work was in progress; those commits were left intact and the pending commit was made on top of them.
+- Gates: flutter test 404/404 pass (one flaky lan_server lockout test failed once in a full run, passed in isolation and on rerun), flutter analyze --no-fatal-infos pass (14 pre-existing infos), debug + release builds pass; aapt2 and on-device `cmd shortcut get-shortcuts` confirm exactly three shortcuts with ranks 0..2 in both apps. Verified on device that Settings → Widgets opens the nine-widget picker. Installed dev: yes (4750a3bc, debug APK); installed production: yes (4750a3bc, release APK).
+- Next: Manual launcher long-press icon check and a pin-confirmation tap remain (not automated to avoid placing a widget).
