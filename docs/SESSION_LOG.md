@@ -35,7 +35,7 @@
 - Next: No Dart writer populates wg_week_* yet, so the widget shows its sample total and blank day letters until a Dart task normalizes and writes the four keys.
 
 ## 2026-11-24 - Week widget: live data instead of sample values
-- Commit: pending
+- Commit: 389f63d
 - Done: Wired the four wg_week_* keys. WidgetData.load() now computes Monday-first 7-day expense totals, normalizes each day to 0..100 against the peak day, and formats the total with the app currency (PIN-aware). MainActivity's `refresh` channel handler writes those values to HomeWidgetPreferences before broadcasting widget updates. Raised WeekChart's minimum bar height so the empty state still reads as a chart.
 - Brought in from elsewhere: none
 - Gates: check pass, build pass (debug and release); installed dev: yes (debug APK on 4750a3bc, prefs verified: today=1, labels M,T,W,T,F,S,S, total रू 0); installed production: yes (release APK on 4750a3bc)
