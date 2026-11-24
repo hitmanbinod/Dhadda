@@ -14,6 +14,7 @@
 ## Widgets
 - `PeopleWidgetProvider` (`PeopleWidgetProvider.kt`), layout `widget_people`, info `widget_people_info` (4x2, 250x110dp); fills a Net chip and three letter-avatar rows from `WidgetSnapshot.load()` (`WidgetData.people` = top 3 pending loans, direction `in` = owes you / `out` = you owe; `netAmount()` = toReceive - toReturn). No prefs keys needed.
 - Resources it introduced: `wg_colors.xml` (values + values-night) and drawables `wg_bg_surface`, `wg_bg_income`, `wg_bg_expense`, `wg_bg_pill`, `wg_ic_swap`.
+- `WeekWidgetProvider` (`WeekWidgetProvider.kt`), layout `widget_week`, info `widget_week_info` (4x2, 250x110dp); reads `wg_week_total`, `wg_week_values`, `wg_week_today`, `wg_week_labels` from `HomeWidgetPreferences` and paints a bitmap from `WeekChart.kt` (7 rounded bars on a fixed 480x160 ARGB_8888 canvas). Root opens route "insights".
 
 ---
 

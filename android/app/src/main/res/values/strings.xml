@@ -16,6 +16,8 @@
     <string name="widget_recent_desc">Your latest entries</string>
     <string name="widget_people_label">Dhadda - People</string>
     <string name="widget_people_desc">Three people you owe or who owe you</string>
+    <string name="widget_week_label">Dhadda - Week</string>
+    <string name="widget_week_desc">Seven-day spending chart for this week</string>
     <string name="widget_expense">Expense</string>
     <string name="widget_income">Income</string>
     <string name="widget_lent">Lent</string>

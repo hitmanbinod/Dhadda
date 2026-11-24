@@ -242,6 +242,7 @@ fun refreshWidgets(context: Context) {
         TopSpendWidget::class.java,
         RecentWidget::class.java,
         PeopleWidgetProvider::class.java,
+        WeekWidgetProvider::class.java,
     )) {
         val ids = manager.getAppWidgetIds(ComponentName(context, provider))
         if (ids.isEmpty()) continue
