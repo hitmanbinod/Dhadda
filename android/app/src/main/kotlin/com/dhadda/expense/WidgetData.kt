@@ -18,6 +18,8 @@ private val widgetNumberFormat: NumberFormat = NumberFormat.getNumberInstance(Lo
  * When a PIN lock is enabled the numeric values are masked. The widget never
  * unlocks anything: tapping it only opens the app, which shows the lock gate.
  */
+data class WidgetCategory(val name: String, val amount: Double)
+
 data class WidgetData(
     val hidden: Boolean,
     val symbol: String,
@@ -28,6 +30,7 @@ data class WidgetData(
     val toReturn: Double,
     val monthLabel: String = "This month",
     val todayLabel: String = "Today",
+    val topCategories: List<WidgetCategory> = emptyList(),
 ) {
     /** Grouped currency, e.g. "रू 2,000". */
     fun amount(value: Double): String =
@@ -87,6 +90,7 @@ object WidgetSnapshot {
         var snapMonthEnd = -1L
         var snapDayStart = -1L
         var snapDayEnd = -1L
+        val topCategories = ArrayList<WidgetCategory>()
 
         try {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -173,6 +177,18 @@ object WidgetSnapshot {
                             if (c.getString(0) == "borrowed") ret += pending else receive += pending
                         }
                     }
+
+                    db.rawQuery(
+                        "SELECT IFNULL(c.name, 'Other'), SUM(t.amount) AS total FROM transactions t " +
+                            "LEFT JOIN categories c ON c.id = t.category_id " +
+                            "WHERE t.type = 'expense' AND t.date >= ? AND t.date < ? " +
+                            "GROUP BY t.category_id ORDER BY total DESC LIMIT 3",
+                        arrayOf(fromMonth.toString(), toMonth.toString()),
+                    ).use { c ->
+                        while (c.moveToNext()) {
+                            topCategories.add(WidgetCategory(c.getString(0) ?: "Other", c.getDouble(1)))
+                        }
+                    }
                 } finally {
                     db.close()
                 }
@@ -183,7 +199,7 @@ object WidgetSnapshot {
 
         return WidgetData(
             hidden, symbol, today, spent, income, receive, ret,
-            monthLabel, todayLabel,
+            monthLabel, todayLabel, topCategories = topCategories,
         )
     }
 }
