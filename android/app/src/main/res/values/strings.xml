@@ -14,6 +14,8 @@
     <string name="widget_topspend_desc">Your biggest categories this month</string>
     <string name="widget_topspend_label">Dhadda - Top spend</string>
     <string name="widget_recent_desc">Your latest entries</string>
+    <string name="widget_people_label">Dhadda - People</string>
+    <string name="widget_people_desc">Three people you owe or who owe you</string>
     <string name="widget_expense">Expense</string>
     <string name="widget_income">Income</string>
     <string name="widget_lent">Lent</string>

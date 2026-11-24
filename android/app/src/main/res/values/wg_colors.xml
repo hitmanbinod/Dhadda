@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light palette, porcelain (docs/WIDGET_RULES.md section B) -->
+    <color name="wg_surface">#F5F7F5F0</color>
+    <color name="wg_stroke">#FFE3DFD5</color>
+    <color name="wg_tile">#FFFFFFFF</color>
+    <color name="wg_tile_stroke">#FFE8E4DB</color>
+    <color name="wg_pill">#FFEFECE4</color>
+    <color name="wg_text">#FF1B1B1A</color>
+    <color name="wg_text2">#FF7A766E</color>
+    <color name="wg_expense">#FFC8321F</color>
+    <color name="wg_income">#FF1C8A52</color>
+    <color name="wg_lent">#FF3B4A8F</color>
+    <color name="wg_expense_bg">#FFFDECEA</color>
+    <color name="wg_income_bg">#FFE6F3EA</color>
+    <color name="wg_lent_bg">#FFEAEDFB</color>
+    <color name="wg_expense_line">#40C8321F</color>
+    <color name="wg_income_line">#401C8A52</color>
+    <color name="wg_lent_line">#403B4A8F</color>
+    <color name="wg_brand">#FFD4202B</color>
+</resources>

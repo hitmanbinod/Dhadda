@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark palette, graphite (docs/WIDGET_RULES.md section B) -->
+    <color name="wg_surface">#F2161B19</color>
+    <color name="wg_stroke">#FF2A3230</color>
+    <color name="wg_tile">#FF1F2624</color>
+    <color name="wg_tile_stroke">#FF2E3633</color>
+    <color name="wg_pill">#FF262E2C</color>
+    <color name="wg_text">#FFF4F6F5</color>
+    <color name="wg_text2">#FF8E9A95</color>
+    <color name="wg_expense">#FFF28B78</color>
+    <color name="wg_income">#FF4FD1A5</color>
+    <color name="wg_lent">#FFA9B4F2</color>
+    <color name="wg_expense_bg">#FF2D1F1E</color>
+    <color name="wg_income_bg">#FF1B2B25</color>
+    <color name="wg_lent_bg">#FF1E2238</color>
+    <color name="wg_expense_line">#55F28B78</color>
+    <color name="wg_income_line">#554FD1A5</color>
+    <color name="wg_lent_line">#55A9B4F2</color>
+    <color name="wg_brand">#FFD4202B</color>
+</resources>

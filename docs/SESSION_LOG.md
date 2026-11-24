@@ -5,3 +5,10 @@
 - Gates: check pass, build pass; installed: yes (192.168.1.64:5555)
 - On integration branch: yes (cef6fd5)
 - Next: Commit the pending top-bar work in the main folder in its own session; start every later session with "Read docs/WORKFLOW_RULES.md and follow PART A." then the task prompt.
+
+## 2026-11-24 - People home-screen widget
+- Commit: 3d0d5c7
+- Done: Added widget_people (4x2, 250x110dp) with header/swap icon and three person rows with in/out chips; PeopleWidgetProvider reads wg_p{1..3}_name/_amount/_dir, hides the row on empty name, colours the amount by direction, and opens route "lent". Registered receiver/manifest/strings/refresh list and added the wg_* colours and drawables the layout needs.
+- Brought in from elsewhere: none
+- Gates: check pass, build pass; installed dev: yes (debug APK on 4750a3bc, PeopleWidgetProvider receiver present); installed production: yes (release APK on 4750a3bc, receiver present)
+- Next: Add a writer for the wg_p{1..3}_* keys (nothing populates them yet, so rows stay hidden at runtime).
