@@ -44,4 +44,6 @@
     <string name="shortcut_link_pc_long">Pair a computer and show the QR</string>
     <string name="shortcut_lent_short">Lent</string>
     <string name="shortcut_lent_long">Add lent money</string>
+    <string name="shortcut_widgets_short">Widgets</string>
+    <string name="shortcut_widgets_long">Choose a Dhadda widget</string>
 </resources>

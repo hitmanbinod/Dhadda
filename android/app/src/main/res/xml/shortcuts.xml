@@ -46,4 +46,19 @@
             <extra android:name="dhadda_quick_action" android:value="lent_add" />
         </intent>
     </shortcut>
+
+    <shortcut
+        android:shortcutId="widgets"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_widgets"
+        android:shortcutShortLabel="@string/shortcut_widgets_short"
+        android:shortcutLongLabel="@string/shortcut_widgets_long">
+        <intent
+            android:action="com.dhadda.expense.shortcut.WIDGETS"
+            android:targetPackage="com.dhadda.expense"
+            android:targetClass="com.dhadda.expense.MainActivity">
+            <extra android:name="dhadda_shortcut_id" android:value="widgets" />
+            <extra android:name="dhadda_quick_action" android:value="widgets" />
+        </intent>
+    </shortcut>
 </shortcuts>

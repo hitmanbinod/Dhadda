@@ -5,10 +5,14 @@ import 'package:expense/screens/lent_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('the three launcher shortcuts map to their screens', () {
+  test('the three entry shortcuts map to their screens', () {
     expect(appShortcutRoute('expense'), AppShortcutRoute.addExpense);
     expect(appShortcutRoute('link_to_pc'), AppShortcutRoute.linkToPc);
     expect(appShortcutRoute('lent_add'), AppShortcutRoute.addLent);
+  });
+
+  test('the Widgets shortcut maps to the widget picker', () {
+    expect(appShortcutRoute('widgets'), AppShortcutRoute.widgets);
   });
 
   test('existing widget actions keep working', () {

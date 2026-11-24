@@ -17,6 +17,7 @@ import 'screens/lent_screen.dart';
 import 'screens/lock_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/use_on_computer_screen.dart';
+import 'screens/widget_picker_screen.dart';
 import 'receipts.dart';
 import 'security.dart';
 import 'store.dart';
@@ -191,6 +192,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         break;
       case AppShortcutRoute.insights:
         setState(() => _index = 2);
+        break;
+      case AppShortcutRoute.widgets:
+        _openWidgetPicker();
         break;
       case AppShortcutRoute.home:
         break;
@@ -410,6 +414,12 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     );
   }
 
+  void _openWidgetPicker() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const WidgetPickerScreen()),
+    );
+  }
+
   void _openSettings() {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -473,7 +483,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.sm),
       child: Text(
-        'Dhadda 1.5 ┬╖ offline',
+        'Dhadda 1.5 Γö¼Γòû offline',
         textAlign: TextAlign.center,
         style: AppType.caption.copyWith(color: colors.textSecondary),
       ),

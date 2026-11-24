@@ -1,6 +1,6 @@
 # Android app shortcuts
 
-Dhadda publishes three **static** launcher shortcuts from
+Dhadda publishes four **static** launcher shortcuts from
 `android/app/src/main/AndroidManifest.xml`
 (`<meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />`).
 The resource is `res/xml/shortcuts.xml`; the debug app (`com.dhadda.expense.dev`)
@@ -19,6 +19,7 @@ data-flow logic is duplicated for the shortcuts — they reuse the existing
 | 1 | Add expense | Add an expense | `ic_shortcut_add` (new white 24dp vector) |
 | 2 | Link to PC | Pair a computer and show the QR | `ic_shortcut_link` (new white 24dp vector) |
 | 3 | Lent | Add lent money | `wg_ic_swap` (existing widget glyph) |
+| 4 | Widgets | Choose a Dhadda widget | `ic_shortcut_widgets` (new white 24dp vector) |
 
 ## Intent actions and extras
 
@@ -27,6 +28,7 @@ data-flow logic is duplicated for the shortcuts — they reuse the existing
 | Add expense | `com.dhadda.expense.shortcut.ADD_EXPENSE` | `add_expense` | `expense` | `AddScreen(initialIsExpense: true)` |
 | Link to PC | `com.dhadda.expense.shortcut.LINK_TO_PC` | `link_to_pc` | `link_to_pc` | `UseOnComputerScreen(autoStart: true)` |
 | Lent | `com.dhadda.expense.shortcut.LENT` | `lent` | `lent_add` | Lent tab + "Lent money to..." form (borrowed = false) |
+| Widgets | `com.dhadda.expense.shortcut.WIDGETS` | `widgets` | `widgets` | `WidgetPickerScreen` (in-app widget list + pin) |
 
 Actions and extras are defined in
 `android/app/src/main/kotlin/com/dhadda/expense/AppShortcuts.kt`; the Dart
@@ -53,6 +55,16 @@ opening an unrelated screen.
   dialog with the lent direction preset. Nothing is saved automatically; use
   the dialog's Save button. (The app stores loans in the separate loan ledger;
   `AddScreen` only creates expense/income transactions.)
+- **Widgets:** opens `WidgetPickerScreen`, listing every Dhadda AppWidget
+  provider reported by Android (Today, Month, Lent, Quick add, Strip, Top spend,
+  Recent, People, Week) with its description and size. Tapping a row calls
+  `AppWidgetManager.requestPinAppWidget`; the launcher still asks the user to
+  confirm placement, so nothing is added automatically. Android has no public
+  API for an app to open the launcher's own widget picker, hence the in-app
+  list. If the launcher does not support pinning, the screen shows the manual
+  route: long-press home → Widgets → Dhadda. The list and pin calls come from
+  `WidgetPickerBridge.kt` over `expense/widget_picker` and degrade to empty /
+  false off Android.
 - Widget actions `expense`, `income`, `lent` and `insights` keep their existing
   behaviour; `lent` still means "open the Lent tab" for widgets.
 
@@ -65,12 +77,15 @@ Manual (both installed apps, launcher must support long-press shortcuts):
 
 1. Force-stop the app (`adb shell am force-stop com.dhadda.expense[.dev]`),
    long-press its icon and tap each shortcut in order — verify a cold start
-   lands on Add expense / "Use on computer" with QR / Lent dialog.
+   lands on Add expense / "Use on computer" with QR / Lent dialog / Widgets list.
 2. Repeat with the app already in the foreground (warm start) and in the
    background; verify the same destination and no duplicate dialogs.
 3. With PIN enabled, tap a shortcut while locked: the destination must appear
    only after unlock.
 4. For Link to PC, verify no computer appears in the trusted list until the
    user scans and approves; tapping Stop leaves no host running.
-5. Confirm the picker shows all three shortcuts for both the blue dev app and
+5. For Widgets, verify all nine widget names appear, that tapping one shows the
+   launcher's placement confirmation (or the manual hint on unsupported
+   launchers), and that no widget is added before confirmation.
+6. Confirm the picker shows all four shortcuts for both the blue dev app and
    the production app, in the order above.

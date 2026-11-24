@@ -14,6 +14,7 @@ class MainActivity : FlutterFragmentActivity() {
     private val mdns by lazy { MdnsHelper(this) }
     private val sms by lazy { SmsBridge(this) }
     private val media by lazy { MediaBridge(this) }
+    private val widgetPicker by lazy { WidgetPickerBridge(this) }
     private var permResult: MethodChannel.Result? = null
 
     companion object {
@@ -82,6 +83,7 @@ class MainActivity : FlutterFragmentActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             "expense/widget_actions",
         )
+        widgetPicker.install(flutterEngine)
         val hostChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "expense/host_service",

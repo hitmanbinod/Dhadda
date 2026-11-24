@@ -11,6 +11,7 @@ enum AppShortcutRoute {
   addLent,
   lentTab,
   insights,
+  widgets,
   home,
 }
 
@@ -20,6 +21,7 @@ const String quickActionLinkToPc = 'link_to_pc';
 const String quickActionAddLent = 'lent_add';
 const String quickActionLentTab = 'lent';
 const String quickActionInsights = 'insights';
+const String quickActionWidgets = 'widgets';
 
 AppShortcutRoute appShortcutRoute(String? action) {
   if (action == quickActionExpense) return AppShortcutRoute.addExpense;
@@ -28,5 +30,6 @@ AppShortcutRoute appShortcutRoute(String? action) {
   if (action == quickActionAddLent) return AppShortcutRoute.addLent;
   if (action == quickActionLentTab) return AppShortcutRoute.lentTab;
   if (action == quickActionInsights) return AppShortcutRoute.insights;
+  if (action == quickActionWidgets) return AppShortcutRoute.widgets;
   return AppShortcutRoute.home;
 }
