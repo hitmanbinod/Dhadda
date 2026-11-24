@@ -13,6 +13,32 @@
 > presentation-only prototype: do not change Android, sync/packaging or the
 > real store from it. See `design/WEB_V2_REPORT.md` and `design/FEATURE_MATRIX.md`.
 
+## Dev build icon (standing rule — maintain this)
+
+- The dev/debug build (`com.dhadda.expense.dev`, the `.dev` `applicationIdSuffix`)
+  MUST use the **blue** launcher icon. The production app keeps the normal
+  (non-blue) icon. Never swap these, and never ship the blue icon in a release.
+- The blue asset set lives in `android/app/src/debug/res/`: `mipmap-*/ic_launcher.png`
+  and `drawable-*/ic_launcher_foreground.png`. Preserve it whenever launcher or
+  branding assets are changed — if icons are regenerated, regenerate the blue
+  debug set too and verify the installed dev app shows blue.
+- Do not remove or rename the debug resource overlay just because it is absent
+  from a fresh worktree; restore the blue dev icon before shipping a dev build.
+
+## Widget parity across the two installed apps (standing rule — maintain this)
+
+- The production app (`com.dhadda.expense`, red icon) and the dev app
+  (`com.dhadda.expense.dev`, blue icon) MUST offer the **same widget list and
+  the same widget design**. They are separate installed packages built from
+  separate checkouts, so a change to one must be mirrored to the other in the
+  SAME task: provider classes, `refreshWidgets()` registration, manifest
+  receivers, info XMLs, layouts, drawables, preview assets and strings.
+- Current shared widget set: Today, Month, Lent, Quick add, Strip, Top spend, Recent.
+  When adding or changing a widget, update both checkouts, rebuild and reinstall
+  BOTH apps, and verify the picker of each app before reporting done.
+- Do not assume a widget exists just because it shows in one app's picker; the
+  other app is a different package with its own manifest and resources.
+
 ## Android <-> Web design parity (standing rules)
 
 - Android leads, web follows. `design/PARITY.md` is the contract;

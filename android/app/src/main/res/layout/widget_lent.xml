@@ -79,7 +79,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:singleLine="true"
-            android:text="—"
+            android:text="रू 1,000"
             android:textColor="@color/widget_text"
             android:textSize="15sp"
             android:textStyle="bold" />
@@ -124,7 +124,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:singleLine="true"
-            android:text="—"
+            android:text="रू 1,000"
             android:textColor="@color/widget_text"
             android:textSize="15sp"
             android:textStyle="bold" />
