@@ -45,6 +45,18 @@ class _MenuScreenState extends State<MenuScreen> {
   bool _bioSupported = false;
   final _smsSender = TextEditingController();
 
+  /// Created once so store-driven rebuilds (and scrolling back to the row)
+  /// never re-open the receipts store just to re-read the same usage.
+  Future<({int count, int bytes})> _receiptUsage =
+      ReceiptStore.create().then((s) => s.usage());
+
+  void _refreshReceiptUsage() {
+    if (!mounted) return;
+    setState(() {
+      _receiptUsage = ReceiptStore.create().then((s) => s.usage());
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -158,6 +170,8 @@ class _MenuScreenState extends State<MenuScreen> {
       ),
       child: ListView(
         padding: pageInsets(context),
+        // Paint a screen ahead so flings don't hit a build spike at the edge.
+        cacheExtent: 600,
         children: [
           // ---------- account ----------
           AppCard(
@@ -410,7 +424,7 @@ class _MenuScreenState extends State<MenuScreen> {
                 ),
               ),
               FutureBuilder(
-                future: ReceiptStore.create().then((s) => s.usage()),
+                future: _receiptUsage,
                 builder: (context, snapshot) {
                   final usage = snapshot.data;
                   return SettingsRow(
@@ -446,49 +460,94 @@ class _MenuScreenState extends State<MenuScreen> {
           const SizedBox(height: Spacing.lg),
           SettingsCard(
             children: [
-              SettingsRow(
-                icon: Icons.backup_outlined,
-                title: 'Backup & transfer',
-                content: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Spacing.lg,
+                  vertical: Spacing.sm,
+                ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    // Export shares a column with Import on the row below.
+                    const inset = kSettingsTextInset - Spacing.lg;
+                    final buttonWidth =
+                        (constraints.maxWidth - inset - Spacing.md) / 2;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          child: FilledButton.icon(
-                            onPressed: () => _exportBackup(context, store),
-                            icon: const Icon(Icons.upload_outlined),
-                            label: const Text('Export'),
+                        Row(
+                          children: [
+                            const SettingsIconBadge(Icons.backup_outlined),
+                            const SizedBox(width: Spacing.md),
+                            Expanded(
+                              child: Text(
+                                'Backup & Import',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppType.body.copyWith(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.textPrimary,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: Spacing.sm),
+                            SizedBox(
+                              width: buttonWidth,
+                              child: FilledButton.icon(
+                                onPressed: () => _exportBackup(context, store),
+                                icon: const Icon(Icons.upload_outlined),
+                                label: const Text('Export'),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: Spacing.sm),
+                        Padding(
+                          padding: const EdgeInsets.only(left: inset),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () =>
+                                      _exportEncrypted(context, store),
+                                  icon: const Icon(Icons.lock_outline),
+                                  label: const Text(
+                                    'Encrypted export',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 11.5),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: Spacing.md),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () => _importBackup(context, store),
+                                  icon: const Icon(Icons.download_outlined),
+                                  label: const Text(
+                                    'Import',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: Spacing.md),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => _importBackup(context, store),
-                            icon: const Icon(Icons.download_outlined),
-                            label: const Text('Import'),
+                        const SizedBox(height: Spacing.xs),
+                        Padding(
+                          padding: const EdgeInsets.only(left: inset),
+                          child: Text(
+                            'Needs a separate passphrase',
+                            style: AppType.caption.copyWith(
+                              fontSize: 11.5,
+                              color: colors.textSecondary,
+                            ),
                           ),
                         ),
                       ],
-                    ),
-                    const SizedBox(height: Spacing.sm),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () => _exportEncrypted(context, store),
-                        icon: const Icon(Icons.lock_outline),
-                        label: const Text('Encrypted backup…'),
-                      ),
-                    ),
-                    const SizedBox(height: Spacing.xs),
-                    Text(
-                      'Needs a separate passphrase',
-                      style: AppType.caption.copyWith(
-                        fontSize: 11.5,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
+                    );
+                  },
                 ),
               ),
             ],
@@ -879,6 +938,7 @@ class _MenuScreenState extends State<MenuScreen> {
     if (sure != true || !context.mounted) return;
     await (await ReceiptStore.create()).clearAll();
     if (!context.mounted) return;
+    _refreshReceiptUsage();
     _say('All receipts cleared.');
   }
 

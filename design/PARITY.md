@@ -61,8 +61,10 @@ thumbnails, and a sticky Save pill. Receipt downscaling runs on a background
 isolate; thumbnails never decode full-resolution images in the form. Tokens
 gained `cardLarge` (20) and were re-synced. Settings dropped its topic captions,
 moved the Android-only Home-screen widgets row into Preferences, shows the theme
-control without a label, and gained Copper/Coffee/Euca accents (15 presets); the
-web uses the same Flutter screen.
+control without a label, gained Copper/Coffee/Euca accents (15 presets), renames
+the backup card to Backup &amp; Import with Export beside the icon and Encrypted
+export + Import below, and caches receipt usage / paints ahead for smoother
+scrolling; the web uses the same Flutter screen.
 
 ## Intentional differences
 

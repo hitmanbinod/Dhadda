@@ -133,7 +133,7 @@
 <div class="wrap">
   <div class="kicker">Design proposal · not applied to the app</div>
   <h2>Dhadda Settings — refined</h2>
-  <p class="lede">Captions removed; original icons, badges, colours, radii and chevrons kept. The Theme row is icon + pills only; Allowed senders now has the field on the same line, to the right of the label, with placeholder "(eSewa, Nabil..)" and a minimal accent + inside it. Clear all uses the app accent TextButton style, the passphrase note reads "Needs a separate passphrase", and the three extra accents live inside the picker (shown below). <strong>Home-screen widgets</strong> moves into Preferences.</p>
+  <p class="lede">Captions removed; original icons, badges, colours, radii and chevrons kept. The Theme row is icon + pills only; Allowed senders now has the field on the same line, to the right of the label, with placeholder "(eSewa, Nabil..)" and a minimal accent + inside it. Clear all uses the app accent TextButton style; Backup &amp; Import has Export beside the icon and Encrypted export + Import side by side below; the passphrase note reads "Needs a separate passphrase". The three extra accents live inside the picker (shown below). <strong>Home-screen widgets</strong> moves into Preferences.</p>
   <span class="pill">Dark theme · Pink accent (current) · preview only — not applied</span>
 
   <div class="stage">
@@ -267,16 +267,17 @@
             </div>
           </div>
           <div class="card">
-            <div class="row" style="align-items:flex-start">
-              <div class="badge" style="margin-top:2px"><svg class="ic"><use href="#i-backup"/></svg></div>
-              <div class="body">
-                <div class="title" style="margin-bottom:10px">Backup &amp; transfer</div>
-                <div class="two contentblock">
-                  <div class="btn fill">↑ &nbsp;Export</div><div class="btn outline">↓ &nbsp;Import</div>
+            <div class="row">
+              <div class="badge"><svg class="ic"><use href="#i-backup"/></svg></div>
+              <div class="body"><div class="title">Backup &amp; Import</div></div>
+              <div class="btn fill" style="flex-shrink:0;width:133px">↑ &nbsp;Export</div>
+            </div>
+            <div class="row" style="padding-top:0">
+              <div class="two" style="flex:1;margin-left:48px">
+                <div class="btn outline" style="display:flex;justify-content:center;gap:6px;padding:0 8px;font-size:11.5px;white-space:nowrap">
+                  <svg class="ic" style="width:15px;height:15px"><use href="#i-lock"/></svg>Encrypted export
                 </div>
-                <div class="btn outline contentblock" style="width:100%;display:flex;justify-content:center;gap:8px">
-                  <svg class="ic" style="width:16px;height:16px"><use href="#i-lock"/></svg>Encrypted backup…
-                </div>
+                <div class="btn outline">↓ &nbsp;Import</div>
               </div>
             </div>
             <div class="note">Needs a separate passphrase</div>
