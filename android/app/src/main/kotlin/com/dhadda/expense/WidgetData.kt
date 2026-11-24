@@ -22,6 +22,9 @@ data class WidgetCategory(val name: String, val amount: Double)
 
 data class WidgetEntry(val kind: String, val title: String, val meta: String, val amount: Double)
 
+/** One person's outstanding balance. direction: "in" = owes you, "out" = you owe. */
+data class WidgetPerson(val name: String, val amount: Double, val direction: String)
+
 data class WidgetData(
     val hidden: Boolean,
     val symbol: String,
@@ -34,6 +37,7 @@ data class WidgetData(
     val todayLabel: String = "Today",
     val topCategories: List<WidgetCategory> = emptyList(),
     val recent: List<WidgetEntry> = emptyList(),
+    val people: List<WidgetPerson> = emptyList(),
 ) {
     /** Grouped currency, e.g. "रू 2,000". */
     fun amount(value: Double): String =
@@ -46,6 +50,13 @@ data class WidgetData(
         val sign = if (value < 0) "-" else ""
         return "$sign$symbol " +
             widgetNumberFormat.format(Math.round(Math.abs(value)))
+    }
+
+    /** Net balance with an explicit sign, e.g. "+रू 1,200". */
+    fun netAmount(value: Double): String {
+        if (hidden) return "••••"
+        val sign = if (value < 0) "-" else "+"
+        return "$sign$symbol " + widgetNumberFormat.format(Math.round(Math.abs(value)))
     }
 }
 
@@ -95,6 +106,7 @@ object WidgetSnapshot {
         var snapDayEnd = -1L
         val topCategories = ArrayList<WidgetCategory>()
         val recent = ArrayList<WidgetEntry>()
+        val people = ArrayList<WidgetPerson>()
 
         try {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -171,14 +183,26 @@ object WidgetSnapshot {
                             "(SELECT IFNULL(SUM(amount), 0) FROM loan_topups t " +
                             " WHERE t.loan_id = l.id) AS topups, " +
                             "(SELECT IFNULL(SUM(amount), 0) FROM loan_repayments r " +
-                            " WHERE r.loan_id = l.id) AS repaid " +
+                            " WHERE r.loan_id = l.id) AS repaid, " +
+                            "l.person " +
                             "FROM loans l",
                         null,
                     ).use { c ->
                         while (c.moveToNext()) {
                             val pending = c.getDouble(1) + c.getDouble(2) - c.getDouble(3)
                             if (pending <= 0.005) continue
-                            if (c.getString(0) == "borrowed") ret += pending else receive += pending
+                            val borrowed = c.getString(0) == "borrowed"
+                            if (borrowed) ret += pending else receive += pending
+                            val name = (c.getString(4) ?: "").trim()
+                            if (name.isNotEmpty()) {
+                                people.add(
+                                    WidgetPerson(
+                                        name,
+                                        pending,
+                                        if (borrowed) "out" else "in",
+                                    ),
+                                )
+                            }
                         }
                     }
 
@@ -233,10 +257,11 @@ object WidgetSnapshot {
             // A widget must never crash the launcher or leak a stack trace.
         }
 
+        people.sortByDescending { it.amount }
         return WidgetData(
             hidden, symbol, today, spent, income, receive, ret,
             monthLabel, todayLabel, topCategories = topCategories,
-            recent = recent,
+            recent = recent, people = people.take(3),
         )
     }
 }

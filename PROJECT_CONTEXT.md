@@ -12,8 +12,8 @@
 > no code was modified.
 
 ## Widgets
-- `PeopleWidgetProvider` (`PeopleWidgetProvider.kt`), layout `widget_people`, info `widget_people_info` (4x2, 250x110dp); reads `wg_p{1..3}_name/_amount/_dir` from `HomeWidgetPreferences`.
-- Resources it introduced: `wg_colors.xml` (values + values-night) and drawables `wg_bg_surface`, `wg_bg_income`, `wg_bg_expense`, `wg_ic_swap`.
+- `PeopleWidgetProvider` (`PeopleWidgetProvider.kt`), layout `widget_people`, info `widget_people_info` (4x2, 250x110dp); fills a Net chip and three letter-avatar rows from `WidgetSnapshot.load()` (`WidgetData.people` = top 3 pending loans, direction `in` = owes you / `out` = you owe; `netAmount()` = toReceive - toReturn). No prefs keys needed.
+- Resources it introduced: `wg_colors.xml` (values + values-night) and drawables `wg_bg_surface`, `wg_bg_income`, `wg_bg_expense`, `wg_bg_pill`, `wg_ic_swap`.
 
 ---
 

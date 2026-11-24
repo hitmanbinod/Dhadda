@@ -19,3 +19,10 @@
 - Brought in from elsewhere: none
 - Gates: docs-only (no widget check applicable); build pass; installed dev: yes (4750a3bc, debug APK); installed production: not needed
 - Next: Paste the guide into Claude alongside the four tab screenshots; commit the staged top-bar work separately.
+
+## 2026-11-24 - People widget: real data and net-chip design
+- Commit: ae12144
+- Done: PeopleWidgetProvider now reads the top 3 outstanding loans from WidgetSnapshot (WidgetData.people, direction in = owes you / out = you owe) instead of empty prefs keys. Redesigned widget_people to match the supplied mock: Net chip (toReceive - toReturn) with signed amount, letter avatars, name + owes-you/you-owe subtitle and coloured amounts. Added WidgetData.netAmount() and the wg_bg_pill drawable; PIN hiding is respected.
+- Brought in from elsewhere: none
+- Gates: check pass, build pass; installed dev: yes (debug APK on 4750a3bc, new layout visible on home screen); installed production: yes (release APK on 4750a3bc)
+- Next: The device's loans table is empty (verified read-only: 0 loans), so the widget correctly shows only its header and Net ₹0 until loans are added in the Lent tab.
