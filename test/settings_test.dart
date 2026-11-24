@@ -141,8 +141,11 @@ void main() {
         b.categories.where((c) => c.id == 'fuel').length, 1);
   });
 
-  test('twelve accent choices, username round-trips', () async {
-    expect(ExpenseStore.accentChoices.length, 12);
+  test('fifteen accent choices, username round-trips', () async {
+    expect(ExpenseStore.accentChoices.length, 15);
+    expect(ExpenseStore.accentName(0xFFB9784F), 'Copper');
+    expect(ExpenseStore.accentName(0xFF98715B), 'Coffee');
+    expect(ExpenseStore.accentName(0xFF789B91), 'Euca');
     SharedPreferences.setMockInitialValues({});
     final a = ExpenseStore();
     await a.load();

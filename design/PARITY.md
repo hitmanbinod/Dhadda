@@ -59,7 +59,10 @@ track, hero amount card, 3-column category grid, 4-column account tiles, a
 consolidated details card, dashed/solid receipt card with cached 128px
 thumbnails, and a sticky Save pill. Receipt downscaling runs on a background
 isolate; thumbnails never decode full-resolution images in the form. Tokens
-gained `cardLarge` (20) and were re-synced.
+gained `cardLarge` (20) and were re-synced. Settings dropped its topic captions,
+moved the Android-only Home-screen widgets row into Preferences, shows the theme
+control without a label, and gained Copper/Coffee/Euca accents (15 presets); the
+web uses the same Flutter screen.
 
 ## Intentional differences
 

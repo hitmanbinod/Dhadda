@@ -110,7 +110,10 @@ class SettingsRow extends StatelessWidget {
   final IconData icon;
   final Color? iconColor;
   final bool destructive;
-  final String title;
+
+  /// Nullable so a control-only row (Theme's icon + segments) can drop the
+  /// label without leaving a blank text line.
+  final String? title;
   final String? subtitle;
   final String? note;
   final Widget? trailing;
@@ -120,7 +123,7 @@ class SettingsRow extends StatelessWidget {
   const SettingsRow({
     super.key,
     required this.icon,
-    required this.title,
+    this.title,
     this.iconColor,
     this.destructive = false,
     this.subtitle,
@@ -133,6 +136,7 @@ class SettingsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final hasTitle = title != null && title!.isNotEmpty;
     final body = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: Spacing.lg,
@@ -153,19 +157,20 @@ class SettingsRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.body.copyWith(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: destructive
-                          ? colors.expense
-                          : colors.textPrimary,
+                  if (hasTitle)
+                    Text(
+                      title!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.body.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: destructive
+                            ? colors.expense
+                            : colors.textPrimary,
+                      ),
                     ),
-                  ),
-                  if (subtitle != null) ...[
+                  if (hasTitle && subtitle != null) ...[
                     const SizedBox(height: 2),
                     Text(
                       subtitle!,
@@ -177,7 +182,7 @@ class SettingsRow extends StatelessWidget {
                       ),
                     ),
                   ],
-                  if (note != null) ...[
+                  if (hasTitle && note != null) ...[
                     const SizedBox(height: 2),
                     Text(
                       note!,
@@ -188,7 +193,7 @@ class SettingsRow extends StatelessWidget {
                     ),
                   ],
                   if (content != null) ...[
-                    const SizedBox(height: Spacing.md),
+                    if (hasTitle) const SizedBox(height: Spacing.md),
                     content!,
                   ],
                 ],

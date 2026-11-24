@@ -198,8 +198,6 @@ class _MenuScreenState extends State<MenuScreen> {
             children: [
               SettingsRow(
                 icon: Icons.brightness_6_outlined,
-                title: 'Theme',
-                subtitle: 'Light, Auto or Dark',
                 content: PillSegments(
                   fullWidth: true,
                   labels: const ['Light', 'Auto', 'Dark'],
@@ -253,7 +251,6 @@ class _MenuScreenState extends State<MenuScreen> {
                 SettingsSwitchRow(
                   icon: Icons.wallpaper_outlined,
                   title: 'Match wallpaper',
-                  subtitle: 'Material You, Android 12+',
                   value: store.materialYou,
                   onChanged: (v) => store.setMaterialYou(v),
                 ),
@@ -267,7 +264,6 @@ class _MenuScreenState extends State<MenuScreen> {
               SettingsRow(
                 icon: Icons.calendar_month_outlined,
                 title: 'Calendar',
-                subtitle: 'Date display and grouping',
                 note: store.calendarSystem == 'bs'
                     ? 'Calendar data for 2084 onward is an estimate and may '
                         'be corrected in an update.'
@@ -293,7 +289,6 @@ class _MenuScreenState extends State<MenuScreen> {
                 switchKey: const Key('settings-hide-balance'),
                 icon: Icons.visibility_off_outlined,
                 title: 'Hide balance on launch',
-                subtitle: 'Mask amounts until tapped',
                 value: store.hideBalance,
                 onChanged: (v) => store.setHideBalance(v),
               ),
@@ -301,7 +296,6 @@ class _MenuScreenState extends State<MenuScreen> {
                 switchKey: const Key('settings-one-handed'),
                 icon: Icons.front_hand_outlined,
                 title: 'One-handed mode',
-                subtitle: 'Tabs and toggles near the thumb',
                 value: store.oneHanded,
                 onChanged: (v) => store.setOneHanded(v),
               ),
@@ -309,25 +303,17 @@ class _MenuScreenState extends State<MenuScreen> {
                 key: const Key('settings-edit-home'),
                 icon: Icons.dashboard_customize_outlined,
                 title: 'Edit Home',
-                subtitle: 'Choose sections and their order',
                 trailing: const SettingsChevron(),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const EditHomeScreen()),
                 ),
               ),
-            ],
-          ),
-
-          // ---------- home-screen widgets (Android only) ----------
-          if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) ...[
-            const SettingsSectionTitle('Widgets'),
-            SettingsCard(
-              children: [
+              if (!kIsWeb &&
+                  defaultTargetPlatform == TargetPlatform.android)
                 SettingsRow(
                   key: const Key('settings-widgets'),
                   icon: Icons.widgets_outlined,
                   title: 'Home-screen widgets',
-                  subtitle: 'Add any Dhadda widget to your home screen',
                   trailing: const SettingsChevron(),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
@@ -335,10 +321,8 @@ class _MenuScreenState extends State<MenuScreen> {
                     ),
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: Spacing.lg),
-          ],
+            ],
+          ),
 
           // ---------- money ----------
           const SettingsSectionTitle('Money'),
@@ -347,16 +331,26 @@ class _MenuScreenState extends State<MenuScreen> {
               SettingsRow(
                 icon: Icons.currency_exchange_outlined,
                 title: 'Display currency',
-                subtitle:
-                    '${store.currency} - ${ExpenseStore.currencyNames[store.currency]}',
-                trailing: const SettingsChevron(),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      store.currency,
+                      style: AppType.caption.copyWith(
+                        fontSize: 12,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(width: Spacing.xs),
+                    const SettingsChevron(),
+                  ],
+                ),
                 onTap: () => _currencyDialog(context, store),
               ),
               SettingsRow(
                 key: const Key('settings-accounts'),
                 icon: Icons.account_balance_wallet_outlined,
                 title: 'Accounts',
-                subtitle: 'Name the ways you pay',
                 trailing: const SettingsChevron(),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const AccountsScreen()),
@@ -366,7 +360,6 @@ class _MenuScreenState extends State<MenuScreen> {
                 key: const Key('settings-auto-category'),
                 icon: Icons.auto_awesome_outlined,
                 title: 'Auto-category rules',
-                subtitle: 'Suggest categories from note text',
                 trailing: const SettingsChevron(),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
@@ -386,11 +379,6 @@ class _MenuScreenState extends State<MenuScreen> {
                 title: vault == null
                     ? 'PIN lock'
                     : (vault.isEnabled ? 'PIN lock is on' : 'PIN lock is off'),
-                subtitle: vault == null
-                    ? 'Checking…'
-                    : (vault.isEnabled
-                        ? '4 digits'
-                        : 'Protect the app on launch'),
                 trailing: const SettingsChevron(),
                 onTap: vault == null ? null : () => _pinDialog(context, vault),
               ),
@@ -398,7 +386,6 @@ class _MenuScreenState extends State<MenuScreen> {
                 SettingsSwitchRow(
                   icon: Icons.fingerprint,
                   title: 'Fingerprint',
-                  subtitle: 'Unlock without typing the PIN',
                   value: vault.biometric,
                   onChanged: (v) => _toggleBio(vault, v),
                 ),
@@ -412,7 +399,6 @@ class _MenuScreenState extends State<MenuScreen> {
               SettingsRow(
                 icon: Icons.laptop_mac_outlined,
                 title: 'Use on computer',
-                subtitle: 'See your expenses on a bigger screen',
                 trailing: const SettingsChevron(),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
@@ -430,14 +416,27 @@ class _MenuScreenState extends State<MenuScreen> {
                   return SettingsRow(
                     icon: Icons.receipt_long_outlined,
                     title: 'Receipts',
-                    subtitle: usage == null
-                        ? 'Photos stay on this phone'
-                        : '${usage.count} photos · ${formatBytes(usage.bytes)}',
-                    trailing: TextButton(
-                      onPressed: usage == null || usage.count == 0
-                          ? null
-                          : () => _clearReceipts(context),
-                      child: const Text('Clear all'),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          usage == null
+                              ? ''
+                              : '${usage.count} photos · '
+                                  '${formatBytes(usage.bytes)}',
+                          style: AppType.caption.copyWith(
+                            fontSize: 12,
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(width: Spacing.xs),
+                        TextButton(
+                          onPressed: usage == null || usage.count == 0
+                              ? null
+                              : () => _clearReceipts(context),
+                          child: const Text('Clear all'),
+                        ),
+                      ],
                     ),
                   );
                 },
@@ -450,7 +449,6 @@ class _MenuScreenState extends State<MenuScreen> {
               SettingsRow(
                 icon: Icons.backup_outlined,
                 title: 'Backup & transfer',
-                subtitle: 'Export to share or archive, import on any device',
                 content: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -484,7 +482,7 @@ class _MenuScreenState extends State<MenuScreen> {
                     ),
                     const SizedBox(height: Spacing.xs),
                     Text(
-                      'Encrypted backups need a passphrase, not the app PIN.',
+                      'Needs a separate passphrase',
                       style: AppType.caption.copyWith(
                         fontSize: 11.5,
                         color: colors.textSecondary,
@@ -506,11 +504,6 @@ class _MenuScreenState extends State<MenuScreen> {
                 title: store.linked
                     ? 'Linked with ${store.linkPeer}'
                     : 'Not linked',
-                subtitle: store.linked
-                    ? (store.linkStatus.isEmpty
-                        ? 'Auto-sync is on'
-                        : store.linkStatus)
-                    : 'Pair once, then auto-sync on the same WiFi',
                 trailing: FilledButton(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(
@@ -531,7 +524,6 @@ class _MenuScreenState extends State<MenuScreen> {
                 SettingsRow(
                   icon: Icons.sms_outlined,
                   title: 'SMS import',
-                  subtitle: 'Auto adds on open · Manual asks first',
                   trailing: PillSegments(
                     compact: true,
                     labels: const ['Manual', 'Auto'],
@@ -543,35 +535,31 @@ class _MenuScreenState extends State<MenuScreen> {
                 SettingsRow(
                   icon: Icons.block_outlined,
                   title: 'Allowed senders',
-                  subtitle: 'Only these senders are scanned',
-                  content: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _smsSender,
-                              textCapitalization:
-                                  TextCapitalization.characters,
-                              decoration: const InputDecoration(
-                                labelText: 'Sender (eSewa, Nabil…)',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                              onSubmitted: (_) => _addSmsSender(store),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Add sender',
-                            icon: const Icon(Icons.add),
-                            onPressed: () => _addSmsSender(store),
-                          ),
-                        ],
+                  trailing: SizedBox(
+                    width: 150,
+                    child: TextField(
+                      controller: _smsSender,
+                      textCapitalization: TextCapitalization.characters,
+                      decoration: InputDecoration(
+                        hintText: '(eSewa, Nabil..)',
+                        border: const OutlineInputBorder(),
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: Spacing.sm,
+                          vertical: Spacing.sm,
+                        ),
+                        suffixIcon: IconButton(
+                          tooltip: 'Add sender',
+                          icon: const Icon(Icons.add, size: 18),
+                          onPressed: () => _addSmsSender(store),
+                        ),
                       ),
-                      if (store.smsSenders.isNotEmpty) ...[
-                        const SizedBox(height: Spacing.xs),
-                        Wrap(
+                      onSubmitted: (_) => _addSmsSender(store),
+                    ),
+                  ),
+                  content: store.smsSenders.isEmpty
+                      ? null
+                      : Wrap(
                           spacing: Spacing.sm,
                           runSpacing: 0,
                           children: [
@@ -586,14 +574,10 @@ class _MenuScreenState extends State<MenuScreen> {
                               ),
                           ],
                         ),
-                      ],
-                    ],
-                  ),
                 ),
                 SettingsRow(
                   icon: Icons.download_outlined,
                   title: 'Scan SMS now',
-                  subtitle: 'Import bank and wallet texts',
                   trailing: const SettingsChevron(),
                   onTap: () => _importSms(context, store),
                 ),
@@ -608,13 +592,18 @@ class _MenuScreenState extends State<MenuScreen> {
               SettingsRow(
                 icon: Icons.info_outlined,
                 title: 'Dhadda Expense $kAppVersion',
-                subtitle: 'Local-first · offline · free forever',
                 note: 'Built $kBuildStamp',
               ),
               SettingsRow(
                 icon: Icons.person_outline,
                 title: 'Developer',
-                subtitle: 'Binod Acharya',
+                trailing: Text(
+                  'Binod Acharya',
+                  style: AppType.caption.copyWith(
+                    fontSize: 12,
+                    color: colors.textSecondary,
+                  ),
+                ),
                 content: const SelectableText(
                   'binod.acharya@example.com',
                   style: TextStyle(fontSize: 12),
@@ -630,7 +619,6 @@ class _MenuScreenState extends State<MenuScreen> {
                 icon: Icons.delete_forever_outlined,
                 destructive: true,
                 title: 'Erase all data',
-                subtitle: 'Wipes everything on THIS device only',
                 trailing: const SettingsChevron(destructive: true),
                 onTap: () => _erase(context, store),
               ),

@@ -845,6 +845,9 @@ class ExpenseStore extends ChangeNotifier {
     0xFF795548, // brown
     0xFF827717, // lime
     0xFF3949AB, // indigo
+    0xFFB9784F, // copper
+    0xFF98715B, // coffee
+    0xFF789B91, // euca
   ];
 
   static const accentNames = {
@@ -860,6 +863,9 @@ class ExpenseStore extends ChangeNotifier {
     0xFF795548: 'Brown',
     0xFF827717: 'Lime',
     0xFF3949AB: 'Indigo',
+    0xFFB9784F: 'Copper',
+    0xFF98715B: 'Coffee',
+    0xFF789B91: 'Euca',
   };
 
   static String accentName(int v) => accentNames[v] ?? 'Custom';
