@@ -40,3 +40,10 @@
 - Brought in from elsewhere: none
 - Gates: check pass, build pass (debug and release); installed dev: yes (debug APK on 4750a3bc, prefs verified: today=1, labels M,T,W,T,F,S,S, total रू 0); installed production: yes (release APK on 4750a3bc)
 - Next: The device's newest expense is 2026-11-16, so this week is genuinely empty; add a this-week expense to see bars. A pure-Dart normalizer ahead of the channel call is still pending.
+
+## 2026-11-24 - Android launcher shortcuts (Add expense / Link to PC / Lent)
+- Commit: 48cff53
+- Done: Added three static shortcuts via res/xml/shortcuts.xml (+ .dev debug overlay) and AndroidManifest meta-data. AppShortcuts.kt maps unique actions/extras to quick actions; MainActivity handles cold/warm start through the existing widget channel. lib/app_shortcuts.dart routes them: Add expense -> AddScreen(expense), Link to PC -> UseOnComputerScreen(autoStart: true, QR only, no pairing), Lent -> Lent tab + "Lent money to..." dialog via one-shot LoanAddRequest. Unknown actions stay on Home. Docs: docs/SHORTCUTS.md; PARITY notes Android-only OS shortcuts.
+- Brought in from elsewhere: none. The pre-existing staged top-bar work was deliberately NOT included in commit 48cff53 (partial index used); it remains staged/unstaged exactly as before.
+- Gates: flutter test 402/402 pass (incl. test/app_shortcuts_test.dart), flutter analyze --no-fatal-infos pass (14 pre-existing infos only), debug build pass, release build pass; aapt2 confirms the shortcut meta-data and all three shortcuts with correct target packages in both APKs. Installed dev: no (adb devices empty; 192.168.1.64:5555 refused); installed production: no (same reason).
+- Next: With a device attached, install both APKs and run the manual cold/warm/PIN/launcher-picker checks in docs/SHORTCUTS.md.
