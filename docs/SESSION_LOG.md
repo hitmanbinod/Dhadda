@@ -47,3 +47,10 @@
 - Brought in from elsewhere: none. The pre-existing staged top-bar work was deliberately NOT included in commit 48cff53 (partial index used); it remains staged/unstaged exactly as before.
 - Gates: flutter test 402/402 pass (incl. test/app_shortcuts_test.dart), flutter analyze --no-fatal-infos pass (14 pre-existing infos only), debug build pass, release build pass; aapt2 confirms the shortcut meta-data and all three shortcuts with correct target packages in both APKs. Installed dev: no (adb devices empty; 192.168.1.64:5555 refused); installed production: no (same reason).
 - Next: With a device attached, install both APKs and run the manual cold/warm/PIN/launcher-picker checks in docs/SHORTCUTS.md.
+
+## 2026-11-24 - Widgets launcher shortcut (in-app widget picker)
+- Commit: 43d3fd8
+- Done: Added a fourth static shortcut "Widgets" (action `com.dhadda.expense.shortcut.WIDGETS`, extras `widgets`) routed through AppShortcuts.kt / app_shortcuts.dart to a new `WidgetPickerScreen`. It lists all nine AppWidget providers via `WidgetPickerBridge.kt` (`expense/widget_picker`) and calls `requestPinAppWidget` on tap; the launcher still confirms placement, and a manual long-press hint covers unsupported launchers. Updated res/xml shortcuts (both variants), strings, icon, docs/SHORTCUTS.md, PARITY (web pending) and tests. The unrelated staged top-bar work was again excluded from the commit.
+- Brought in from elsewhere: none
+- Gates: flutter test 404/404 pass (incl. new widget_picker_test.dart), flutter analyze --no-fatal-infos pass (14 pre-existing infos), debug + release builds pass; aapt2 shows all four shortcuts with correct target packages in both APKs; on-device `cmd shortcut get-shortcuts` confirms ranks 0..3 in both apps; cold-starting the Widgets intent in both installed apps showed the picker with all nine widgets. Installed dev: yes (4750a3bc, debug APK); installed production: yes (4750a3bc, release APK).
+- Next: Manual launcher long-press / warm-start / PIN-gate checks and the pin-confirmation tap remain on-device; pin tap is covered by a mocked widget test but was not confirmed on the launcher to avoid placing a widget.
