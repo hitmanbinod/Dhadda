@@ -15,11 +15,12 @@
 - `PeopleWidgetProvider` (`PeopleWidgetProvider.kt`), layout `widget_people`, info `widget_people_info` (4x2, 250x110dp); fills a Net chip and three letter-avatar rows from `WidgetSnapshot.load()` (`WidgetData.people` = top 3 pending loans, direction `in` = owes you / `out` = you owe; `netAmount()` = toReceive - toReturn). No prefs keys needed.
 - Resources it introduced: `wg_colors.xml` (values + values-night) and drawables `wg_bg_surface`, `wg_bg_income`, `wg_bg_expense`, `wg_bg_pill`, `wg_ic_swap`.
 - `WeekWidgetProvider` (`WeekWidgetProvider.kt`), layout `widget_week`, info `widget_week_info` (4x2, 250x110dp); reads `wg_week_total`, `wg_week_values`, `wg_week_today`, `wg_week_labels` from `HomeWidgetPreferences` and paints a bitmap from `WeekChart.kt` (7 rounded bars on a fixed 480x160 ARGB_8888 canvas). Root opens route "insights". The four keys are written on `WidgetBridge.refresh()` by `MainActivity`; their values come from `WidgetData.load()` (Monday-first 7-day expense totals normalized 0..100 against the peak day).
+- All nine widgets, their exact sizes, layouts, sample text, palettes, shapes, type scale and spacing are catalogued in `docs/WIDGETS_CATALOG.md` (paste-ready for preview generation). Keep it updated with widget changes.
 
 ## Android app shortcuts
-- Static shortcuts in `res/xml/shortcuts.xml` (debug overlay in `src/debug/res/xml/shortcuts.xml` for the `.dev` package): Add expense / Link to PC / Lent / Widgets. Actions, extras, mapping and verification: `docs/SHORTCUTS.md`.
-- `AppShortcuts.kt` maps unique actions/extras to Dart quick actions; `lib/app_shortcuts.dart` maps those to `AppShortcutRoute`. `LoanAddRequest` (`lib/screens/lent_screen.dart`) is a one-shot request for the Lent shortcut; `UseOnComputerScreen.autoStart` shows the QR without pairing.
-- Widgets shortcut opens `WidgetPickerScreen`, an in-app list of all nine providers; `WidgetPickerBridge.kt` (`expense/widget_picker`) lists them and calls `requestPinAppWidget`. Android has no public API to open the launcher's own widget picker, so a manual long-press hint is always shown.
+- Static shortcuts in `res/xml/shortcuts.xml` (debug overlay in `src/debug/res/xml/shortcuts.xml` for the `.dev` package): Add expense / Link to PC / Widgets. Shortcut glyphs match the in-app icons (add, laptop_mac_outlined, widgets_outlined). Actions, extras, mapping and verification: `docs/SHORTCUTS.md`.
+- `AppShortcuts.kt` maps unique actions/extras to Dart quick actions; `lib/app_shortcuts.dart` maps those to `AppShortcutRoute`. `UseOnComputerScreen.autoStart` shows the QR without pairing. The old Lent shortcut is gone; the widget `lent` action still opens the Lent tab.
+- Widgets opens `WidgetPickerScreen` from the shortcut and from Settings → Widgets on Android; `WidgetPickerBridge.kt` (`expense/widget_picker`) lists all nine providers and calls `requestPinAppWidget`. Launcher decides placement (no public page/coordinate API), so a manual long-press hint is always shown.
 
 ---
 

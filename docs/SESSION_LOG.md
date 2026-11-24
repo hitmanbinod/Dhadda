@@ -54,3 +54,10 @@
 - Brought in from elsewhere: none
 - Gates: flutter test 404/404 pass (incl. new widget_picker_test.dart), flutter analyze --no-fatal-infos pass (14 pre-existing infos), debug + release builds pass; aapt2 shows all four shortcuts with correct target packages in both APKs; on-device `cmd shortcut get-shortcuts` confirms ranks 0..3 in both apps; cold-starting the Widgets intent in both installed apps showed the picker with all nine widgets. Installed dev: yes (4750a3bc, debug APK); installed production: yes (4750a3bc, release APK).
 - Next: Manual launcher long-press / warm-start / PIN-gate checks and the pin-confirmation tap remain on-device; pin tap is covered by a mocked widget test but was not confirmed on the launcher to avoid placing a widget.
+
+## 2026-11-24 - Widgets catalogue for AI previews
+- Commit: pending
+- Done: Added docs/WIDGETS_CATALOG.md — one paste-ready reference for all nine home-screen widgets: sizes/cells, exact layout trees and IDs, sample text, data sources, click routes, both colour palettes (light/dark hex), shape radii, type scale, spacing, copy/paste CSS tokens and a source-file index. Derived from the actual XML/Kotlin sources for the requesting AI to build a minimal preview.
+- Brought in from elsewhere: none
+- Gates: docs-only (widget check pass, debug build pass); installed dev: pending; installed production: not needed (docs only)
+- Next: Keep the catalogue in sync whenever a widget layout, palette or provider changes.
