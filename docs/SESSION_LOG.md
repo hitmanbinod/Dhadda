@@ -56,7 +56,7 @@
 - Next: Manual launcher long-press / warm-start / PIN-gate checks and the pin-confirmation tap remain on-device; pin tap is covered by a mocked widget test but was not confirmed on the launcher to avoid placing a widget.
 
 ## 2026-11-24 - Widgets catalogue for AI previews
-- Commit: pending
+- Commit: bf61bf2
 - Done: Added docs/WIDGETS_CATALOG.md — one paste-ready reference for all nine home-screen widgets: sizes/cells, exact layout trees and IDs, sample text, data sources, click routes, both colour palettes (light/dark hex), shape radii, type scale, spacing, copy/paste CSS tokens and a source-file index. Derived from the actual XML/Kotlin sources for the requesting AI to build a minimal preview.
 - Brought in from elsewhere: none
 - Gates: docs-only (widget check pass, debug build pass); installed dev: pending; installed production: not needed (docs only)
