@@ -39,7 +39,7 @@ often the same file; that is expected and listed under Intentional differences.
 | Toasts / sheets | `lib/widgets/app_snack_bar.dart`, theme | same | ✅ synced |
 | Embedded bundle | `lib/sync/phone_host_io.dart` | `assets/webapp/` (rebuild with `dart tool/build_embedded_web.dart`) | ✅ synced 1.5.0+4 |
 | Use on computer (phone-hosted LAN) | `lib/screens/use_on_computer_screen.dart`, `lib/sync/lan_host.dart` | `webapp/index.html`, `app.js` (pairing page), `lan-sync.js` (remote store), `lan-crypto.js` | ✅ synced — same three-step flow, 6-digit numeric code, "Trust this device", centred QR; short copy on both sides; no new tokens |
-| Widget picker (launcher shortcut) | `lib/screens/widget_picker_screen.dart`, `lib/widget_picker_bridge.dart`, `WidgetPickerBridge.kt` | — | web pending: Android-only OS entry point; web has no home-screen widgets |
+| Widget picker (launcher shortcut + Settings → Widgets) | `lib/screens/menu_screen.dart`, `lib/screens/widget_picker_screen.dart`, `lib/widget_picker_bridge.dart`, `WidgetPickerBridge.kt` | — | web pending: Android-only OS entry point; the Settings row is Android-gated and web has no home-screen widgets |
 
 Latest UI changes (both platforms share the same Flutter files): Home's By
 category card dropped its duplicated featured header for a proportional,

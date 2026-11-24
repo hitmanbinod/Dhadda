@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- White 24dp glyph, same style as the existing widget vector drawables. -->
+<!-- Material Icons add, the plus used by the in-app Add button. White 24dp in
+     the same style as the other shortcuts. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"

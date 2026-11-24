@@ -33,21 +33,6 @@
     </shortcut>
 
     <shortcut
-        android:shortcutId="lent"
-        android:enabled="true"
-        android:icon="@drawable/wg_ic_swap"
-        android:shortcutShortLabel="@string/shortcut_lent_short"
-        android:shortcutLongLabel="@string/shortcut_lent_long">
-        <intent
-            android:action="com.dhadda.expense.shortcut.LENT"
-            android:targetPackage="com.dhadda.expense"
-            android:targetClass="com.dhadda.expense.MainActivity">
-            <extra android:name="dhadda_shortcut_id" android:value="lent" />
-            <extra android:name="dhadda_quick_action" android:value="lent_add" />
-        </intent>
-    </shortcut>
-
-    <shortcut
         android:shortcutId="widgets"
         android:enabled="true"
         android:icon="@drawable/ic_shortcut_widgets"

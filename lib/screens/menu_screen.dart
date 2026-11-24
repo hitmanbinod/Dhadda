@@ -27,6 +27,7 @@ import 'category_rules_screen.dart';
 import 'edit_home_screen.dart';
 import 'sync_screen.dart';
 import 'use_on_computer_screen.dart';
+import 'widget_picker_screen.dart';
 
 /// Menu tab: sync entry, appearance, security, currency, data, about.
 class MenuScreen extends StatefulWidget {
@@ -316,6 +317,28 @@ class _MenuScreenState extends State<MenuScreen> {
               ),
             ],
           ),
+
+          // ---------- home-screen widgets (Android only) ----------
+          if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) ...[
+            const SettingsSectionTitle('Widgets'),
+            SettingsCard(
+              children: [
+                SettingsRow(
+                  key: const Key('settings-widgets'),
+                  icon: Icons.widgets_outlined,
+                  title: 'Home-screen widgets',
+                  subtitle: 'Add any Dhadda widget to your home screen',
+                  trailing: const SettingsChevron(),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const WidgetPickerScreen(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: Spacing.lg),
+          ],
 
           // ---------- money ----------
           const SettingsSectionTitle('Money'),

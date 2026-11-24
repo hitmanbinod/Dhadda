@@ -40,6 +40,7 @@ void main() {
     for (final title in [
       'Appearance',
       'Preferences',
+      'Widgets',
       'Money',
       'Security',
       'Data',
@@ -49,7 +50,8 @@ void main() {
     ]) {
       expect(find.text(title), findsOneWidget, reason: title);
     }
-    expect(find.byType(SettingsSectionTitle), findsNWidgets(8));
+    expect(find.byType(SettingsSectionTitle), findsNWidgets(9));
+    expect(find.byKey(const Key('settings-widgets')), findsOneWidget);
     expect(find.byType(SettingsCard), findsWidgets);
     expect(find.byType(SettingsIconBadge), findsWidgets);
     // Theme selector + calendar toggle + SMS mode, all accent-bound pills.
