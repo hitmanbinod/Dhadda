@@ -18,6 +18,10 @@ private val widgetNumberFormat: NumberFormat = NumberFormat.getNumberInstance(Lo
  * When a PIN lock is enabled the numeric values are masked. The widget never
  * unlocks anything: tapping it only opens the app, which shows the lock gate.
  */
+data class WidgetCategory(val name: String, val amount: Double)
+
+data class WidgetEntry(val kind: String, val title: String, val meta: String, val amount: Double)
+
 data class WidgetData(
     val hidden: Boolean,
     val symbol: String,
@@ -28,6 +32,8 @@ data class WidgetData(
     val toReturn: Double,
     val monthLabel: String = "This month",
     val todayLabel: String = "Today",
+    val topCategories: List<WidgetCategory> = emptyList(),
+    val recent: List<WidgetEntry> = emptyList(),
 ) {
     /** Grouped currency, e.g. "रू 2,000". */
     fun amount(value: Double): String =
@@ -87,6 +93,8 @@ object WidgetSnapshot {
         var snapMonthEnd = -1L
         var snapDayStart = -1L
         var snapDayEnd = -1L
+        val topCategories = ArrayList<WidgetCategory>()
+        val recent = ArrayList<WidgetEntry>()
 
         try {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -173,6 +181,50 @@ object WidgetSnapshot {
                             if (c.getString(0) == "borrowed") ret += pending else receive += pending
                         }
                     }
+
+                    db.rawQuery(
+                        "SELECT IFNULL(c.name, 'Other'), SUM(t.amount) AS total FROM transactions t " +
+                            "LEFT JOIN categories c ON c.id = t.category_id " +
+                            "WHERE t.type = 'expense' AND t.date >= ? AND t.date < ? " +
+                            "GROUP BY t.category_id ORDER BY total DESC LIMIT 3",
+                        arrayOf(fromMonth.toString(), toMonth.toString()),
+                    ).use { c ->
+                        while (c.moveToNext()) {
+                            topCategories.add(WidgetCategory(c.getString(0) ?: "Other", c.getDouble(1)))
+                        }
+                    }
+
+                    db.rawQuery(
+                        "SELECT 'txn', t.type, IFNULL(c.name, ''), t.note, t.amount, t.date " +
+                            "FROM transactions t LEFT JOIN categories c ON c.id = t.category_id WHERE t.date < ? " +
+                            "UNION ALL " +
+                            "SELECT 'loan', l.kind, '', l.person, l.principal, l.date_lent FROM loans l WHERE l.date_lent < ? " +
+                            "ORDER BY 6 DESC LIMIT 3",
+                        arrayOf(toDay.toString(), toDay.toString()),
+                    ).use { c ->
+                        val dayMs = 86_400_000L
+                        while (c.moveToNext()) {
+                            val isLoan = c.getString(0) == "loan"
+                            val date = c.getLong(5)
+                            val days = if (date >= fromDay) 0 else ((fromDay - date + dayMs - 1) / dayMs).toInt()
+                            val day = when (days) {
+                                0 -> "Today"
+                                1 -> "Yesterday"
+                                else -> "${days}d ago"
+                            }
+                            val note = (c.getString(3) ?: "").trim()
+                            if (isLoan) {
+                                val label = if (c.getString(1) == "borrowed") "Borrowed" else "Lent"
+                                recent.add(WidgetEntry("loan", note, label + " · " + day, c.getDouble(4)))
+                            } else {
+                                val cat = (c.getString(2) ?: "").trim()
+                                val kind = if (c.getString(1) == "income") "income" else "expense"
+                                val title = if (note.isNotEmpty()) note else if (cat.isNotEmpty()) cat else "Entry"
+                                val meta = if (note.isNotEmpty() && cat.isNotEmpty()) cat + " · " + day else day
+                                recent.add(WidgetEntry(kind, title, meta, c.getDouble(4)))
+                            }
+                        }
+                    }
                 } finally {
                     db.close()
                 }
@@ -183,7 +235,8 @@ object WidgetSnapshot {
 
         return WidgetData(
             hidden, symbol, today, spent, income, receive, ret,
-            monthLabel, todayLabel,
+            monthLabel, todayLabel, topCategories = topCategories,
+            recent = recent,
         )
     }
 }
