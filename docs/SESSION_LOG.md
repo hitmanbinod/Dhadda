@@ -75,3 +75,10 @@
 - Brought in from elsewhere: none. The pre-existing staged top-bar work was excluded from commit 03ddd07 (partial index).
 - Gates: flutter test 404/404 pass, flutter analyze --no-fatal-infos pass (14 pre-existing infos), debug + release builds pass; installed dev and production on 4750a3bc.
 - Next: If the user dislikes the change, `git revert 03ddd07` restores the old Settings without touching app data; the three new accent names would then read "Custom".
+
+## 2026-11-25 - Settings backup card alignment and smoother scrolling
+- Commit: 6b1606d
+- Done: Renamed the backup card to Backup & Import with Export in a column above Import, and Encrypted export + Import on one aligned row (same button width, centred icon/label, note on the same inset). Cached the receipts usage Future in MenuScreen state (refreshed after Clear all) and set ListView cacheExtent to 600 so rebuilds and flings do not re-open receipts storage or hit a build spike. PARITY updated; preview mock brought in line.
+- Brought in from elsewhere: none. The pre-existing staged top-bar work was excluded from commit 6b1606d (partial index).
+- Gates: flutter test 404/404 pass, flutter analyze --no-fatal-infos pass (14 pre-existing infos), debug + release builds pass; installed dev and production on 4750a3bc.
+- Next: On-device feel of the scroll change is subjective; check the Settings fling on the phone and adjust cacheExtent if needed.
