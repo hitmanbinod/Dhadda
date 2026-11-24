@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static shortcuts in display order: Add expense, Link to PC, Lent.
+     The debug variant overrides this file with the .dev target package. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="add_expense"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_add"
+        android:shortcutShortLabel="@string/shortcut_add_expense_short"
+        android:shortcutLongLabel="@string/shortcut_add_expense_long">
+        <intent
+            android:action="com.dhadda.expense.shortcut.ADD_EXPENSE"
+            android:targetPackage="com.dhadda.expense"
+            android:targetClass="com.dhadda.expense.MainActivity">
+            <extra android:name="dhadda_shortcut_id" android:value="add_expense" />
+            <extra android:name="dhadda_quick_action" android:value="expense" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="link_to_pc"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_link"
+        android:shortcutShortLabel="@string/shortcut_link_pc_short"
+        android:shortcutLongLabel="@string/shortcut_link_pc_long">
+        <intent
+            android:action="com.dhadda.expense.shortcut.LINK_TO_PC"
+            android:targetPackage="com.dhadda.expense"
+            android:targetClass="com.dhadda.expense.MainActivity">
+            <extra android:name="dhadda_shortcut_id" android:value="link_to_pc" />
+            <extra android:name="dhadda_quick_action" android:value="link_to_pc" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="lent"
+        android:enabled="true"
+        android:icon="@drawable/wg_ic_swap"
+        android:shortcutShortLabel="@string/shortcut_lent_short"
+        android:shortcutLongLabel="@string/shortcut_lent_long">
+        <intent
+            android:action="com.dhadda.expense.shortcut.LENT"
+            android:targetPackage="com.dhadda.expense"
+            android:targetClass="com.dhadda.expense.MainActivity">
+            <extra android:name="dhadda_shortcut_id" android:value="lent" />
+            <extra android:name="dhadda_quick_action" android:value="lent_add" />
+        </intent>
+    </shortcut>
+</shortcuts>

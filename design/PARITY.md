@@ -63,6 +63,8 @@ gained `cardLarge` (20) and were re-synced.
 ## Intentional differences
 
 - Android home-screen widgets are N/A on web.
+- Android launcher app shortcuts (Add expense / Link to PC / Lent) are OS-level
+  and N/A on web; they reuse the same Flutter screens, not separate web UI.
 - Desktop uses a sidebar + top bar; phone uses a bottom tab bar + FAB.
 - Sheets are centred modals on desktop, bottom sheets on phone.
 - Avatar opens Settings; desktop also has an avatar in the topbar.

@@ -16,6 +16,10 @@
 - Resources it introduced: `wg_colors.xml` (values + values-night) and drawables `wg_bg_surface`, `wg_bg_income`, `wg_bg_expense`, `wg_bg_pill`, `wg_ic_swap`.
 - `WeekWidgetProvider` (`WeekWidgetProvider.kt`), layout `widget_week`, info `widget_week_info` (4x2, 250x110dp); reads `wg_week_total`, `wg_week_values`, `wg_week_today`, `wg_week_labels` from `HomeWidgetPreferences` and paints a bitmap from `WeekChart.kt` (7 rounded bars on a fixed 480x160 ARGB_8888 canvas). Root opens route "insights". The four keys are written on `WidgetBridge.refresh()` by `MainActivity`; their values come from `WidgetData.load()` (Monday-first 7-day expense totals normalized 0..100 against the peak day).
 
+## Android app shortcuts
+- Static shortcuts in `res/xml/shortcuts.xml` (debug overlay in `src/debug/res/xml/shortcuts.xml` for the `.dev` package): Add expense / Link to PC / Lent. Actions, extras, mapping and verification: `docs/SHORTCUTS.md`.
+- `AppShortcuts.kt` maps unique actions/extras to Dart quick actions; `lib/app_shortcuts.dart` maps those to `AppShortcutRoute`. `LoanAddRequest` (`lib/screens/lent_screen.dart`) is a one-shot request for the Lent shortcut; `UseOnComputerScreen.autoStart` shows the QR without pairing.
+
 ---
 
 ## 1. Project Overview

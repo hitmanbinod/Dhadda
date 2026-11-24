@@ -7,6 +7,7 @@ import 'package:flutter/services.dart'
 import 'package:local_auth/local_auth.dart';
 import 'package:provider/provider.dart';
 
+import 'app_shortcuts.dart';
 import 'screens/add_screen.dart';
 import 'screens/database_problem_screen.dart';
 import 'screens/history_screen.dart';
@@ -91,6 +92,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   final LanHostController _lanHost = lanHost;
   final HistoryDayRequest _historyDay = HistoryDayRequest();
   final HistorySearchRequest _historySearch = HistorySearchRequest();
+  /// One-shot request from the Lent launcher shortcut: open the loan form
+  /// with "lent" (money to receive) preselected.
+  final LoanAddRequest _loanAdd = LoanAddRequest();
   final HomeMonthRequest _homeMonth = HomeMonthRequest();
   final TextEditingController _topSearch = TextEditingController();
   bool _smsBootDone = false;
@@ -154,23 +158,43 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) => _applyQuickAction());
   }
 
-  /// A widget tap never bypasses the PIN gate: it waits until unlock.
+  /// A widget tap or launcher shortcut never bypasses the PIN gate: it waits
+  /// until unlock. Unknown routes are ignored so the app stays on Home.
   void _applyQuickAction() {
     final action = _quickAction;
     if (action == null || !mounted || _locked) return;
     _quickAction = null;
-    if (action == 'lent') {
-      setState(() => _index = 3);
-      return;
+    final route = appShortcutRoute(action);
+    switch (route) {
+      case AppShortcutRoute.addExpense:
+      case AppShortcutRoute.addIncome:
+        kRootNavigatorKey.currentState?.push(
+          MaterialPageRoute(
+            builder: (_) => AddScreen(
+              initialIsExpense: route == AppShortcutRoute.addExpense,
+              onSaved: () => kRootNavigatorKey.currentState?.pop(),
+            ),
+          ),
+        );
+        break;
+      case AppShortcutRoute.linkToPc:
+        // Shows the QR/pairing flow; a computer is only connected after the
+        // user scans and approves it. Never auto-connects.
+        _openSync(autoStart: true);
+        break;
+      case AppShortcutRoute.addLent:
+        setState(() => _index = 3);
+        _loanAdd.open();
+        break;
+      case AppShortcutRoute.lentTab:
+        setState(() => _index = 3);
+        break;
+      case AppShortcutRoute.insights:
+        setState(() => _index = 2);
+        break;
+      case AppShortcutRoute.home:
+        break;
     }
-    kRootNavigatorKey.currentState?.push(
-      MaterialPageRoute(
-        builder: (_) => AddScreen(
-          initialIsExpense: action != 'income',
-          onSaved: () => kRootNavigatorKey.currentState?.pop(),
-        ),
-      ),
-    );
   }
 
   Future<void> _cleanReceipts(ExpenseStore store) async {
@@ -271,6 +295,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     _historyDay.dispose();
     _historySearch.dispose();
     _homeMonth.dispose();
+    _loanAdd.dispose();
     _topSearch.dispose();
     try {
       context.read<ExpenseStore>().removeListener(_maybeAutoSms);
@@ -373,10 +398,14 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     );
   }
 
-  void _openSync() {
+  void _openSync({bool autoStart = false}) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => UseOnComputerScreen(host: _lanHost, engine: _link),
+        builder: (_) => UseOnComputerScreen(
+          host: _lanHost,
+          engine: _link,
+          autoStart: autoStart,
+        ),
       ),
     );
   }
@@ -444,7 +473,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.sm),
       child: Text(
-        'Dhadda 1.5 · offline',
+        'Dhadda 1.5 ┬╖ offline',
         textAlign: TextAlign.center,
         style: AppType.caption.copyWith(color: colors.textSecondary),
       ),
@@ -574,7 +603,10 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         onOpenSettings: _openSettings,
         onOpenAccount: _openHistoryAccount,
       ),
-      LentScreen(onOpenSettings: _openSettings),
+      LentScreen(
+        onOpenSettings: _openSettings,
+        addRequest: _loanAdd,
+      ),
     ];
     final wide = MediaQuery.widthOf(context) > 900;
     // Every tab draws its own large title now (Settings is a pushed route),

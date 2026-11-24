@@ -36,4 +36,12 @@
     <string name="widget_on_loan">On loan</string>
     <string name="widget_to_receive">To receive</string>
     <string name="widget_to_return">To return</string>
+
+    <!-- Launcher shortcuts (order in res/xml/shortcuts.xml) -->
+    <string name="shortcut_add_expense_short">Add expense</string>
+    <string name="shortcut_add_expense_long">Add an expense</string>
+    <string name="shortcut_link_pc_short">Link to PC</string>
+    <string name="shortcut_link_pc_long">Pair a computer and show the QR</string>
+    <string name="shortcut_lent_short">Lent</string>
+    <string name="shortcut_lent_long">Add lent money</string>
 </resources>

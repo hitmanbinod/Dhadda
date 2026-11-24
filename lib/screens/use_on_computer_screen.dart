@@ -28,7 +28,18 @@ const _pairingSeconds = 120;
 class UseOnComputerScreen extends StatefulWidget {
   final LanHostController host;
   final LinkEngine? engine;
-  const UseOnComputerScreen({super.key, required this.host, this.engine});
+
+  /// Launcher shortcut: open straight into the QR/pairing flow. This only
+  /// starts the phone-hosted server so the code and QR are visible; a computer
+  /// is paired only after the user scans and approves it.
+  final bool autoStart;
+
+  const UseOnComputerScreen({
+    super.key,
+    required this.host,
+    this.engine,
+    this.autoStart = false,
+  });
 
   @override
   State<UseOnComputerScreen> createState() => _UseOnComputerScreenState();
@@ -42,8 +53,13 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
   @override
   void initState() {
     super.initState();
-    // Populate the Wi-Fi / hotspot check so Start is enabled on entry.
-    unawaited(widget.host.refreshNetwork());
+    // Populate the Wi-Fi / hotspot check so Start is enabled on entry, or
+    // start hosting for the "Link to PC" shortcut.
+    if (widget.autoStart) {
+      unawaited(_autoStart());
+    } else {
+      unawaited(widget.host.refreshNetwork());
+    }
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       setState(() {});
@@ -64,6 +80,13 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
   void dispose() {
     _tick?.cancel();
     super.dispose();
+  }
+
+  /// Shortcut entry: publish the URL/QR but never approve or pair a device.
+  Future<void> _autoStart() async {
+    await widget.host.refreshNetwork();
+    if (!mounted || widget.host.running || !widget.host.hasAddress) return;
+    await _start();
   }
 
   Future<void> _start() async {

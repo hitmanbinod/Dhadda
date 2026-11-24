@@ -24,9 +24,13 @@ class MainActivity : FlutterFragmentActivity() {
         var actionChannel: MethodChannel? = null
     }
 
+    /** Shortcuts use their own action/id; widget taps use the older extra. */
+    private fun quickActionFrom(intent: Intent): String? =
+        AppShortcuts.quickAction(intent) ?: intent.getStringExtra(QUICK_ACTION_EXTRA)
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.getStringExtra(QUICK_ACTION_EXTRA)?.let { action ->
+        quickActionFrom(intent)?.let { action ->
             pendingQuickAction = action
             actionChannel?.invokeMethod("action", action, null)
         }
@@ -34,7 +38,8 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        intent.getStringExtra(QUICK_ACTION_EXTRA)?.let {
+        // Cold start: Flutter consumes this once via takeQuickAction.
+        quickActionFrom(intent)?.let {
             pendingQuickAction = it
         }
         MethodChannel(

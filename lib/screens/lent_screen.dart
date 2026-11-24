@@ -18,12 +18,33 @@ import '../widgets/page.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/profile_avatar.dart';
 
+/// One-shot request from the Lent launcher shortcut: open the "Lent money
+/// to..." form with the lent direction preselected. A notifier rather than an
+/// initial value because the shell keeps this tab mounted in an IndexedStack
+/// and rebuilds it often.
+class LoanAddRequest extends ChangeNotifier {
+  int _tick = 0;
+  int get tick => _tick;
+
+  void open() {
+    _tick++;
+    notifyListeners();
+  }
+}
+
 /// Lent-money ledger: who owes you, partial repayments, settled history.
 class LentScreen extends StatefulWidget {
   /// Opens Settings from the small avatar in the title row.
   final VoidCallback? onOpenSettings;
 
-  const LentScreen({super.key, this.onOpenSettings});
+  /// Shortcut request to open the add-loan form preset to "lent".
+  final LoanAddRequest? addRequest;
+
+  const LentScreen({
+    super.key,
+    this.onOpenSettings,
+    this.addRequest,
+  });
 
   @override
   State<LentScreen> createState() => _LentScreenState();
@@ -33,6 +54,46 @@ class _LentScreenState extends State<LentScreen> {
   String _dir = 'lent'; // lent | borrowed
   String _filter = 'pending'; // pending | settled | all
   final Set<String> _expanded = {};
+  int _lastAddTick = 0;
+  bool _addDialogOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastAddTick = widget.addRequest?.tick ?? 0;
+    widget.addRequest?.addListener(_applyAddRequest);
+  }
+
+  @override
+  void didUpdateWidget(covariant LentScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.addRequest != widget.addRequest) {
+      oldWidget.addRequest?.removeListener(_applyAddRequest);
+      widget.addRequest?.addListener(_applyAddRequest);
+    }
+  }
+
+  /// The Lent launcher shortcut lands here: switch to the lent direction and
+  /// open the existing person/amount dialog. Nothing is saved automatically.
+  Future<void> _applyAddRequest() async {
+    final request = widget.addRequest;
+    if (request == null || !mounted || request.tick == _lastAddTick) return;
+    _lastAddTick = request.tick;
+    if (_addDialogOpen) return;
+    _addDialogOpen = true;
+    setState(() => _dir = 'lent');
+    try {
+      await _personDialog(context, context.read<ExpenseStore>(), borrowed: false);
+    } finally {
+      _addDialogOpen = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.addRequest?.removeListener(_applyAddRequest);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -319,7 +380,7 @@ class _LentScreenState extends State<LentScreen> {
                             const SizedBox(height: 2),
                             Text(
                               '${l.isBorrowed ? 'Borrowed' : 'Lent'} '
-                              '${money(l.totalLent)} · '
+                              '${money(l.totalLent)} ┬╖ '
                               '${dayStr(DateTime.fromMillisecondsSinceEpoch(l.dateLent))}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -437,7 +498,7 @@ class _LentScreenState extends State<LentScreen> {
                         title: Text(
                           l.remindAt <= 0
                               ? 'No reminder'
-                              : 'Once · ${_remindLabel(l.remindAt)}',
+                              : 'Once ┬╖ ${_remindLabel(l.remindAt)}',
                           style: AppType.body.copyWith(fontSize: 14),
                         ),
                         trailing: TextButton(
@@ -776,7 +837,7 @@ class _LentScreenState extends State<LentScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
-                    'Once · ${_remindLabel(picked!.millisecondsSinceEpoch)}',
+                    'Once ┬╖ ${_remindLabel(picked!.millisecondsSinceEpoch)}',
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -808,7 +869,7 @@ class _LentScreenState extends State<LentScreen> {
           content: Text(
             !enabled || picked == null
                 ? 'Reminder off.'
-                : 'Will remind once · ${_remindLabel(picked!.millisecondsSinceEpoch)}',
+                : 'Will remind once ┬╖ ${_remindLabel(picked!.millisecondsSinceEpoch)}',
           ),
         ),
       );
@@ -828,7 +889,7 @@ class _LentScreenState extends State<LentScreen> {
     messenger.showSnackBar(
       SnackBar(
         content: const Text(
-          'For on-time reminders, allow “Alarms & reminders” for Dhadda in system settings. Without it, reminders may arrive late.',
+          'For on-time reminders, allow ΓÇ£Alarms & remindersΓÇ¥ for Dhadda in system settings. Without it, reminders may arrive late.',
         ),
         action: SnackBarAction(
           label: 'Open settings',
@@ -841,7 +902,7 @@ class _LentScreenState extends State<LentScreen> {
 
   String _remindLabel(int ms) {
     final d = DateTime.fromMillisecondsSinceEpoch(ms);
-    return '${dayStr(d)} · ${TimeOfDay.fromDateTime(d).format(context)}';
+    return '${dayStr(d)} ┬╖ ${TimeOfDay.fromDateTime(d).format(context)}';
   }
 
   Future<void> _repaymentDialog(
