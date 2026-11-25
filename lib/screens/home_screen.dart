@@ -630,7 +630,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: DesignTokens.homeAvatar,
                 height: DesignTokens.homeAvatar,
                 child: Icon(
-                  Icons.switch_account_outlined,
+                  Icons.account_balance_outlined,
                   size: DesignTokens.homeSwitchIcon,
                   color: colors.textSecondary,
                 ),

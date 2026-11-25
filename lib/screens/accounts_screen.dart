@@ -11,11 +11,13 @@ import '../widgets/page.dart';
 const _types = ['cash', 'bank', 'card', 'wallet', 'other'];
 
 IconData _iconFor(String type) => switch (type) {
+      'cash' => Icons.money_outlined,
       'bank' => Icons.account_balance_outlined,
       'card' => Icons.credit_card_outlined,
       'wallet' => Icons.account_balance_wallet_outlined,
       'other' => Icons.account_circle_outlined,
-      _ => Icons.money_outlined,
+      // No icon chosen: use the bank glyph.
+      _ => Icons.account_balance_outlined,
     };
 
 /// Soft tint for an account icon/dot. Zero colour falls back to the accent.
