@@ -303,20 +303,23 @@ money on loan → largest expenses.
   ellipsised label. Icons are one outlined family at one size, category colour
   when unselected, `onAccent` when selected; "Other" uses `textSecondary`.
   Long-press still enters reorder mode.
-- Payment tiles: "Account" is now "Payment" in the UI only (data keys unchanged).
-  Four equal 72 dp `ChoiceTile`s, radius 16, 8 dp gaps; a 24 dp icon above a
-  13 sp label with an 8 dp gap, centred, no inner squares. Icons:
-  `payments_outlined`, `account_balance_outlined`, `credit_card_outlined`,
+- Payment tiles: "Payment" is the section and payment-method label (data keys
+  unchanged); the bank glyph is only for ledger accounts. Four equal 72 dp
+  `ChoiceTile`s, radius 16, 8 dp gaps; a 24 dp icon above a 13 sp label with an
+  8 dp gap, centred, no inner squares. Icons: `money_outlined` (cash/default),
+  `account_balance_outlined`, `credit_card_outlined`,
   `account_balance_wallet_outlined`; unselected icon/label are `textSecondary`
   at full opacity.
 - Details card (`FormGroupCard`, hairlines inset 48 dp): row 1 has two equal
   halves with a 1 dp vertical hairline — `calendar_today_outlined` + date and
   `schedule` + time, each opening its own existing picker. Row 2:
-  `event_outlined`, "Event" 15 sp/500, right-hand value 15 sp (`textSecondary`
-  "No event" or event name in `textPrimary`) and a chevron; the underlined
-  dropdown is gone and the existing event picker still opens. Row 3:
-  `notes_outlined` + borderless, unfilled 15 sp note field, hint
-  "Note (optional)", 1–4 lines, 16 dp vertical padding, accent cursor.
+  `account_balance_outlined`, "Account", the active ledger's name and a
+  chevron; tapping opens the account sheet to pick a book for this entry.
+  Row 3: `event_outlined`, "Event" 15 sp/500, right-hand value 15 sp
+  (`textSecondary` "No event" or event name in `textPrimary`) and a chevron;
+  the underlined dropdown is gone and the existing event picker still opens.
+  Row 4: `notes_outlined` + borderless, unfilled 15 sp note field,
+  hint "Note (optional)", 1–4 lines, 16 dp vertical padding, accent cursor.
 - Receipt: one `AppCard`; 56 dp top row with `attach_file`, "Add receipt" /
   "1 receipt" / "2 receipts", and two minimal 48 dp icon buttons (22 dp
   `image_outlined` gallery, `photo_camera_outlined` camera), no plus. With
@@ -346,8 +349,9 @@ money on loan → largest expenses.
   28 dp icon), 20 sp/600 category name, 48 sp/700 expense/income amount with
   −/+ and a 0.62× symbol, then a 14 sp textSecondary "date · time" caption.
 - 28 dp below: read-only `FormGroupCard` with 20 dp leading icons and
-  textSecondary labels / 500-weight textPrimary values for Category, Payment,
-  Event and Note ("No note" / "No event" muted; long notes wrap).
+  textSecondary labels / 500-weight textPrimary values for Category, Account
+  (bank icon, ledger name), Payment (method-specific money/bank/card/wallet
+  icon), Event and Note ("No note" / "No event" muted; long notes wrap).
 - 24 dp below: "Receipt" header with one 22 dp `more_horiz` button (48 dp,
   label "Receipt options"). Its 232 dp popup (shared `AppPopupMenu`, Home-menu
   surface) offers Add receipt (Camera/Gallery chooser), Replace receipt and,

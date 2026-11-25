@@ -1236,6 +1236,7 @@ class ExpenseStore extends ChangeNotifier {
     String mode = 'cash',
     String accountId = '',
     String projectId = '',
+    String? ledgerId,
     String? id,
   }) async {
     final before = _snapshotDomain();
@@ -1250,7 +1251,7 @@ class ExpenseStore extends ChangeNotifier {
       mode: mode,
       accountId: accountId,
       projectId: projectId,
-      ledgerId: currentLedgerId,
+      ledgerId: ledgerId ?? currentLedgerId,
     );
     transactions.add(txn);
     _sortTxns();
@@ -1273,6 +1274,7 @@ class ExpenseStore extends ChangeNotifier {
     String? categoryId,
     String? mode,
     String? accountId,
+    String? ledgerId,
     DateTime? date,
     String? projectId,
   }) async {
@@ -1291,7 +1293,7 @@ class ExpenseStore extends ChangeNotifier {
       mode: mode ?? t.mode,
       accountId: accountId ?? t.accountId,
       projectId: projectId ?? t.projectId,
-      ledgerId: t.ledgerId,
+      ledgerId: ledgerId ?? t.ledgerId,
     );
     transactions[i] = updated;
     _sortTxns();

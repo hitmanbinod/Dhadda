@@ -12,9 +12,18 @@ class AccountSwitcherSheet extends StatefulWidget {
   const AccountSwitcherSheet({
     super.key,
     required this.store,
+    this.selectedId,
+    this.onPick,
   });
 
   final ExpenseStore store;
+
+  /// Marks this id instead of the global active book (form-field mode).
+  final String? selectedId;
+
+  /// When set, tapping a row picks a ledger for a form field and leaves the
+  /// active book untouched. Without it the sheet is Home's account switcher.
+  final ValueChanged<String>? onPick;
 
   static Future<void> show(BuildContext context, ExpenseStore store) {
     final colors = AppColors.of(context);
@@ -29,6 +38,32 @@ class AccountSwitcherSheet extends StatefulWidget {
       ),
       builder: (context) => SafeArea(
         child: AccountSwitcherSheet(store: store),
+      ),
+    );
+  }
+
+  /// Pick a ledger for an entry. Returns null when the sheet is dismissed.
+  static Future<String?> pick(
+    BuildContext context,
+    ExpenseStore store,
+    String selectedId,
+  ) {
+    final colors = AppColors.of(context);
+    return showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: colors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(DesignTokens.accountSheetRadius),
+        ),
+      ),
+      builder: (context) => SafeArea(
+        child: AccountSwitcherSheet(
+          store: store,
+          selectedId: selectedId,
+          onPick: (id) => Navigator.of(context).pop(id),
+        ),
       ),
     );
   }
@@ -48,6 +83,10 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
   }
 
   Future<void> _choose(String id) async {
+    if (widget.onPick != null) {
+      widget.onPick!(id);
+      return;
+    }
     final ok = await widget.store.setCurrentLedger(id);
     if (!ok || !mounted) return;
     Navigator.of(context).pop();
@@ -95,14 +134,18 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
             const SizedBox(height: Spacing.md),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
-              child: Text('Accounts', style: AppType.title),
+              child: Text(
+                widget.onPick != null ? 'Account' : 'Accounts',
+                style: AppType.title,
+              ),
             ),
             const SizedBox(height: Spacing.sm),
             for (final ledger in store.ledgers())
               _row(
                 colors: colors,
                 label: ledger.name,
-                selected: ledger.id == store.currentLedgerId,
+                selected: ledger.id ==
+                    (widget.selectedId ?? store.currentLedgerId),
                 onTap: () => _choose(ledger.id),
               ),
             const SizedBox(height: Spacing.sm),

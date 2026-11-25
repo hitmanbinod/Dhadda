@@ -363,7 +363,7 @@ class _MenuScreenState extends State<MenuScreen> {
               SettingsRow(
                 key: const Key('settings-accounts'),
                 icon: Icons.account_balance_wallet_outlined,
-                title: 'Accounts',
+                title: 'Payment methods',
                 trailing: const SettingsChevron(),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const AccountsScreen()),

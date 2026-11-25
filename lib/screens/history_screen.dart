@@ -592,7 +592,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             Semantics(
               button: true,
               selected: true,
-              label: 'Clear account filter',
+              label: 'Clear payment filter',
               child: AppChip(
                 label: store.accountName(_accountFilter!),
                 trailingIcon: Icons.close,

@@ -78,7 +78,7 @@ void main() {
     expect(result.slices.single.amount, 10);
   });
 
-  test('tail accounts fold into Other accounts after the top slices', () {
+  test('tail payments fold into Other payments after the top slices', () {
     final txns = [
       for (var i = 1; i <= 7; i++)
         expense('e$i', i * 10.0, DateTime(2026, 6, i), account: 'a$i'),
@@ -89,7 +89,7 @@ void main() {
     expect(result.slices.length, 4);
     expect(result.slices.take(3).map((s) => s.amount), [70, 60, 50]);
     expect(result.slices.last.id, kOtherAccountsId);
-    expect(result.slices.last.label, 'Other accounts');
+    expect(result.slices.last.label, 'Other payments');
     expect(result.slices.last.amount, 100);
     expect(result.total, 280);
     expect(

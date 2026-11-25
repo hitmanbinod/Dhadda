@@ -42,7 +42,7 @@ class HowYouPay {
 ///
 /// Income is excluded, loans are not transactions at all, archived accounts
 /// are included when they have spend, and only non-zero accounts appear.
-/// Accounts beyond [top] are folded into one "Other accounts" slice. The
+/// Payment methods beyond [top] are folded into one "Other payments" slice. The
 /// [accountIdFor] resolver lets callers map legacy mode-only entries onto
 /// the user's active accounts without coupling this function to the store.
 HowYouPay computeHowYouPay(
@@ -78,7 +78,7 @@ HowYouPay computeHowYouPay(
     for (final e in sorted.take(top))
       PaymentSlice(
         id: e.key,
-        label: byId[e.key]?.name ?? 'Unknown account',
+        label: byId[e.key]?.name ?? 'Unknown payment',
         color: byId[e.key]?.color ?? 0,
         amount: e.value,
       ),
@@ -87,7 +87,7 @@ HowYouPay computeHowYouPay(
     slices.add(
       PaymentSlice(
         id: kOtherAccountsId,
-        label: 'Other accounts',
+        label: 'Other payments',
         color: 0,
         amount: sorted.skip(top).fold<double>(0, (sum, e) => sum + e.value),
       ),

@@ -7,23 +7,16 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/page.dart';
+import '../widgets/payment_icon.dart';
 
 const _types = ['cash', 'bank', 'card', 'wallet', 'other'];
 
-IconData _iconFor(String type) => switch (type) {
-      'bank' => Icons.account_balance_outlined,
-      'card' => Icons.credit_card_outlined,
-      'wallet' => Icons.account_balance_wallet_outlined,
-      'other' => Icons.account_circle_outlined,
-      _ => Icons.money_outlined,
-    };
-
-/// Soft tint for an account icon/dot. Zero colour falls back to the accent.
+/// Soft tint for a payment-method dot. Zero colour falls back to the accent.
 Color accountTint(AppColors colors, Account a) =>
     a.color == 0 ? colors.accent : Color(a.color);
 
-/// Settings > Money > Accounts. Ordered, per-device account labels — no
-/// balances are stored or shown here.
+/// Settings > Money > Payment methods. Ordered, per-device labels for how you
+/// pay — no balances are stored or shown here.
 class AccountsScreen extends StatelessWidget {
   const AccountsScreen({super.key});
 
@@ -58,7 +51,7 @@ class AccountsScreen extends StatelessWidget {
                   const SizedBox(width: Spacing.xs),
                   Expanded(
                     child: Text(
-                      'Accounts',
+                      'Payment methods',
                       style: AppType.largeTitle.copyWith(
                         color: colors.textPrimary,
                       ),
@@ -72,17 +65,17 @@ class AccountsScreen extends StatelessWidget {
                 padding: pageInsets(context),
                 children: [
                   Text(
-                    'Accounts label how you pay. They hold no balance.',
+                    'Payment methods label how you pay. They hold no balance.',
                     style: AppType.caption.copyWith(color: colors.textSecondary),
                   ),
                   const SizedBox(height: Spacing.md),
                   if (sorted.isEmpty)
                     Semantics(
-                      label: 'No active accounts. Add one below.',
+                      label: 'No active payment methods. Add one below.',
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: Spacing.lg),
                         child: Text(
-                          'No active accounts. Add one below.',
+                          'No active payment methods. Add one below.',
                           style: AppType.body.copyWith(
                             color: colors.textSecondary,
                           ),
@@ -155,7 +148,7 @@ class AccountsScreen extends StatelessWidget {
                                   onPressed: lastActive
                                       ? () => _say(
                                           context,
-                                          'Keep at least one active account.',
+                                          'Keep at least one active payment method.',
                                         )
                                       : () => store.archiveAccount(a.id),
                                 ),
@@ -174,12 +167,13 @@ class AccountsScreen extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: () => _edit(context, store, null),
                     icon: const Icon(Icons.add),
-                    label: const Text('Add account'),
+                    label: const Text('Add payment method'),
                   ),
                   const SizedBox(height: Spacing.lg),
                   Text(
-                    'An account with entries cannot be hard-deleted — archive '
-                    'or merge it instead. The last active account is kept.',
+                    'A payment method with entries cannot be hard-deleted — '
+                    'archive or merge it instead. The last active payment '
+                    'method is kept.',
                     style: AppType.caption.copyWith(color: colors.textSecondary),
                   ),
                   if (archived.isNotEmpty) ...[
@@ -247,19 +241,21 @@ class AccountsScreen extends StatelessWidget {
       _say(
         context,
         'Has $entries ${entries == 1 ? 'entry' : 'entries'}: '
-        'archive it or merge it into another account.',
+        'archive it or merge it into another payment method.',
       );
       return;
     }
     if (store.activeAccounts.length <= 1) {
-      _say(context, 'The last active account cannot be deleted.');
+      _say(context, 'The last active payment method cannot be deleted.');
       return;
     }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Delete ${a.name}?'),
-        content: const Text('This account has no entries. It will be removed.'),
+        content: const Text(
+          'This payment method has no entries. It will be removed.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -276,7 +272,7 @@ class AccountsScreen extends StatelessWidget {
     if (ok == true) {
       final done = await store.deleteAccount(a.id);
       if (!done && context.mounted) {
-        _say(context, 'This account can no longer be deleted.');
+        _say(context, 'This payment method can no longer be deleted.');
       }
     }
   }
@@ -294,7 +290,9 @@ class AccountsScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          title: Text(account == null ? 'Add account' : 'Edit account'),
+          title: Text(account == null
+              ? 'Add payment method'
+              : 'Edit payment method'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -322,7 +320,7 @@ class AccountsScreen extends StatelessWidget {
                         value: t,
                         child: Row(
                           children: [
-                            Icon(_iconFor(t), size: 18),
+                            Icon(paymentIconForType(t), size: 18),
                             const SizedBox(width: Spacing.sm),
                             Text(t),
                           ],
@@ -406,7 +404,7 @@ class AccountsScreen extends StatelessWidget {
   ) async {
     final targets = store.activeAccounts.where((a) => a.id != source.id).toList();
     if (targets.isEmpty) {
-      _say(context, 'There is no other active account to merge into.');
+      _say(context, 'There is no other active payment method to merge into.');
       return;
     }
     String target = targets.first.id;
@@ -419,7 +417,7 @@ class AccountsScreen extends StatelessWidget {
             initialValue: target,
             isExpanded: true,
             decoration: const InputDecoration(
-              labelText: 'Target account',
+              labelText: 'Target payment method',
               border: OutlineInputBorder(),
             ),
             items: [

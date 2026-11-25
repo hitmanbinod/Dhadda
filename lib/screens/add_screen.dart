@@ -14,18 +14,11 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import '../widgets/account_switcher_sheet.dart';
 import '../widgets/form/form.dart';
+import '../widgets/payment_icon.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/receipt_field.dart';
-
-IconData _accountIcon(String type) => switch (type) {
-      'cash' => Icons.money_outlined,
-      'bank' => Icons.account_balance_outlined,
-      'card' => Icons.credit_card_outlined,
-      'wallet' => Icons.account_balance_wallet_outlined,
-      'other' => Icons.account_circle_outlined,
-      _ => Icons.money_outlined,
-    };
 
 /// 3-tap entry: amount + category + date. Everything else optional.
 class AddScreen extends StatefulWidget {
@@ -62,6 +55,7 @@ class _AddScreenState extends State<AddScreen>
   TimeOfDay _time = TimeOfDay.now();
   String _mode = 'cash';
   String _accountId = 'acct_cash';
+  String _ledgerId = kPersonalLedgerId;
   bool _reordering = false;
   bool _categoryChosen = false;
   bool _categoryChanged = false;
@@ -77,12 +71,14 @@ class _AddScreenState extends State<AddScreen>
   @override
   void initState() {
     super.initState();
+    final store = context.read<ExpenseStore>();
     final t = widget.txn;
+    // New entries belong to the active ledger; edits keep their own book.
+    _ledgerId = t == null ? store.currentLedgerId : t.ledgerId;
     if (t == null) {
       _isExpense = widget.initialIsExpense;
       return;
     }
-    final store = context.read<ExpenseStore>();
     _isExpense = t.isExpense;
     _amount.text = t.amount.toStringAsFixed(
       t.amount.truncateToDouble() == t.amount ? 0 : 2,
@@ -396,7 +392,7 @@ class _AddScreenState extends State<AddScreen>
   Widget _paymentTile(Account a, AppColors colors) {
     final selected = _accountId == a.id;
     final foreground = selected ? colors.onAccent : colors.textSecondary;
-    final icon = _accountIcon(a.type);
+    final icon = paymentIconForType(a.type);
     return SizedBox(
       height: DesignTokens.formPaymentTileHeight,
       child: ChoiceTile(
@@ -497,7 +493,20 @@ class _AddScreenState extends State<AddScreen>
     );
   }
 
-  /// Date + Time + Event + Note share one card with inset hairlines.
+  /// Ledger chosen for this entry, with a safe fallback if the id is unknown.
+  String _ledgerName(ExpenseStore store) {
+    for (final ledger in store.ledgers()) {
+      if (ledger.id == _ledgerId) return ledger.name;
+    }
+    return store.currentLedger.name;
+  }
+
+  Future<void> _pickAccount(ExpenseStore store) async {
+    final picked = await AccountSwitcherSheet.pick(context, store, _ledgerId);
+    if (picked != null && mounted) setState(() => _ledgerId = picked);
+  }
+
+  /// Date + Time + Account + Event + Note share one card with inset hairlines.
   Widget _detailsCard(
     BuildContext context,
     AppColors colors,
@@ -551,6 +560,43 @@ class _AddScreenState extends State<AddScreen>
                 ),
               ),
             ],
+          ),
+        ),
+        FormRow(
+          icon: Icons.account_balance_outlined,
+          child: InkWell(
+            key: const Key('add-account-row'),
+            onTap: () => _pickAccount(store),
+            child: Row(
+              children: [
+                Text(
+                  'Account',
+                  style: AppType.body.copyWith(
+                    fontSize: DesignTokens.formDetailLabelSize,
+                    fontWeight: FontWeight.w500,
+                    color: colors.textPrimary,
+                  ),
+                ),
+                const Spacer(),
+                Flexible(
+                  child: Text(
+                    _ledgerName(store),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.body.copyWith(
+                      fontSize: DesignTokens.formDetailLabelSize,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: Spacing.xs),
+                Icon(
+                  Icons.keyboard_arrow_down,
+                  size: DesignTokens.formRowIcon,
+                  color: colors.textSecondary,
+                ),
+              ],
+            ),
           ),
         ),
         FormRow(
@@ -801,6 +847,7 @@ class _AddScreenState extends State<AddScreen>
           note: _note.text.trim(),
           mode: _mode,
           accountId: _accountId,
+          ledgerId: _ledgerId,
           projectId: _projectId,
           id: _txnId,
         );
@@ -835,6 +882,7 @@ class _AddScreenState extends State<AddScreen>
       categoryId: _categoryId!,
       mode: _mode,
       accountId: _accountId,
+      ledgerId: _ledgerId,
       date: DateTime(_date.year, _date.month, _date.day, _time.hour, _time.minute),
       projectId: _projectId,
     );

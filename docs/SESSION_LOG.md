@@ -201,3 +201,10 @@
 - Brought in from elsewhere: none. Concurrent Add-loan edits in PROJECT_CONTEXT.md, PARITY.md, SESSION_LOG.md, tokens and the UI guide were left unstaged.
 - Gates: `flutter analyze` pass (15 pre-existing infos, 0 errors/warnings), `flutter test` 410/410 pass; build: not run (user asked not to build/install); installed dev: no; installed production: no (not needed).
 - Next: wire History, Insights and Lent to the active ledger; Home is the first switched screen.
+
+## 2026-11-25 - Phone: account and payment labels
+- Commit: 1ed080c
+- Done: Add/Edit keeps the four Payment chips and gains an "Account" row (bank icon, active ledger name, chevron) whose tap opens the account sheet in pick mode — `AccountSwitcherSheet.pick` marks the chosen book and returns its id without calling `setCurrentLedger`. New entries save that ledgerId (default: active ledger); edits save their chosen book via new optional `ledgerId` args on `addTransaction`/`updateTransaction`. Entry details now shows both "Account" (bank icon, ledger name) and "Payment" rows; the Payment row and payment tiles use `paymentIconForType` (money/bank/card/wallet, cash fallback), reverting the a29afb1 bank-default so the bank glyph stays on Home's account button and account rows. Legacy payment labels now read "Payment" — Settings row/screen "Payment methods", its add/edit/merge/delete copy, History's filter chip and Insights' "Other payments"/"Unknown payment"; code classes/keys untouched. PARITY, context and UI guide updated; no tokens changed.
+- Brought in from elsewhere: none.
+- Gates: `flutter analyze --no-fatal-infos` pass (15 pre-existing infos, 0 errors/warnings), `flutter test` 410/410 pass; build: not run (user asked not to build/install); installed dev: no; installed production: no (not needed).
+- Next: History, Insights and Lent still need to be wired to the active ledger for browsing (this task only scoped the entry form/details).

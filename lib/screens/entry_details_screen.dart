@@ -14,6 +14,7 @@ import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import '../widgets/delete.dart';
 import '../widgets/form/form.dart';
+import '../widgets/payment_icon.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/receipt_viewer.dart';
 import 'add_screen.dart';
@@ -435,6 +436,14 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
     );
   }
 
+  /// The ledger this entry belongs to, with a fallback for unknown ids.
+  String _ledgerName(ExpenseStore store) {
+    for (final ledger in store.ledgers()) {
+      if (ledger.id == _txn.ledgerId) return ledger.name;
+    }
+    return store.currentLedger.name;
+  }
+
   Widget _detailsCard(AppColors colors, Category category) {
     final store = widget.store;
     final note = _txn.note;
@@ -445,7 +454,13 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
           child: _valueRow('Category', category.name, colors),
         ),
         FormRow(
-          icon: Icons.payments_outlined,
+          icon: Icons.account_balance_outlined,
+          child: _valueRow('Account', _ledgerName(store), colors),
+        ),
+        FormRow(
+          icon: paymentIconForType(
+            store.accountOf(_txn.effectiveAccountId).type,
+          ),
           child: _valueRow(
             'Payment',
             store.accountName(_txn.effectiveAccountId),

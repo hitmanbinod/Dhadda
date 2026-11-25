@@ -171,6 +171,20 @@ existing "Need a name and a valid amount" validation as a caption above it.
 Loan data, `parseAmount` validation and the other loan dialogs are unchanged.
 `form.dividerWidth` was added and synced to CSS/Dart; web shares the Flutter
 screen, so no separate web UI edit.
+The Add/Edit form keeps its four Payment chips (Cash, Bank, Card, E-wallet)
+but adds an "Account" row in the details card: it shows the active ledger,
+and tapping it opens the account sheet in pick mode (check on the chosen book)
+without switching the app's active ledger. New entries still default to — and
+save — the active ledger; edits keep their own book. Payment tiles and the
+entry details Payment row use `paymentIconForType` (`lib/widgets/payment_icon.
+dart`): money/bank/card/wallet with a cash fallback, so the bank glyph stays on
+the Home account button and account rows only. Every legacy payment-method
+label now reads "Payment": Settings → "Payment methods" (formerly Accounts),
+that screen's add/edit/merge/delete copy, the History filter chip and the
+Insights "Other payments"/"Unknown payment" legend labels; ledger labels stay
+"Account". Entry details shows both an Account row (bank icon, ledger name)
+and a Payment row (method-specific icon). No tokens changed; both platforms
+share these Flutter files, so no separate web edit.
 
 ## Intentional differences
 
