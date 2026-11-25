@@ -126,7 +126,7 @@
 - Next: Prompt 6 moves the date picker into the History search field and restyles the shared event group.
 
 ## 2026-11-25 - Prompt 6: History and shared event group
-- Commit: pending
+- Commit: dc99c8c
 - Done: History tabs sit 20 dp under the bar (one-handed position unchanged) with the search field 12 dp below; the field is a 44 dp card-fill surface with 14 dp padding, 18 dp search icon, 15 sp hint and the "Jump to date" calendar as a 48 dp trailing button (clear button joins it while typing), keeping the 300 ms debounce and scroll collapse. Filters are `AppChip`s, day groups use 22/8 dp header spacing with tabular net amounts and one clipped card of `AppListRow`s (receipt marker preserved via a new optional `trailing`). `EventBranchGroup` lost its tree connectors for 36 dp event tiles, 15 sp names, up/down chevrons and 32 dp hairline-separated indented rows; Categories/Events keep actions with accent "New" buttons. New `history` / `eventGroup` metrics synced to CSS/Dart.
 - Brought in from elsewhere: none.
 - Gates: `python scripts/sync_tokens.py --check` pass, flutter analyze pass (15 pre-existing infos), `flutter test` 404/404 pass, debug build pass; installed dev: yes (4750a3bc, launched, no fatal logcat); installed production: not needed (no widget change).
