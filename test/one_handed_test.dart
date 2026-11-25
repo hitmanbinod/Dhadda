@@ -5,6 +5,7 @@ import 'package:expense/screens/insights_screen.dart';
 import 'package:expense/screens/lent_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/widgets/floating_bottom_bar.dart';
 import 'package:expense/widgets/segmented_tabs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -92,15 +93,21 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.build(const Color(0xFF009688), Brightness.light),
           home: Scaffold(
-            body: const HistoryScreen(),
-            bottomNavigationBar: NavigationBar(
-              selectedIndex: 1,
-              onDestinationSelected: (_) {},
-              destinations: const [
-                NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
-                NavigationDestination(
-                  icon: Icon(Icons.history),
-                  label: 'History',
+            body: Stack(
+              children: [
+                const HistoryScreen(),
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: 18,
+                  child: SizedBox(
+                    height: 64,
+                    child: FloatingBottomBar(
+                      selectedIndex: 1,
+                      onDestinationSelected: (_) {},
+                      onAdd: () {},
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -110,11 +117,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     final tabsBottom = tester.getBottomLeft(find.byType(SegmentedTabs)).dy;
-    final navTop = tester.getTopLeft(find.byType(NavigationBar)).dy;
-    // The Scaffold body already ends at the nav bar; the pinned controls
-    // should leave only a small gap (the bar's own bottom padding plus the
-    // wrapper), not a whole nav-bar height.
-    expect(navTop - tabsBottom, lessThan(24));
+    final navTop = tester.getTopLeft(find.byType(FloatingBottomBar)).dy;
+    // Pinned controls clear the floating bar (12dp wrapper gap plus the
+    // segmented control's own 12dp pad), so the visible gap is at most 24dp.
+    expect(navTop - tabsBottom, lessThanOrEqualTo(24));
   });
 
   testWidgets('Lent toggles move to the bottom', (tester) async {

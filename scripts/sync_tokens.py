@@ -41,7 +41,7 @@ def render_css(data):
             "text3": "--text-3", "accent": "--accent", "onAccent": "--on-accent",
             "accentTint": "--accent-tint", "expense": "--expense",
             "income": "--income", "warn": "--warn", "lent": "--lent",
-            "scrim": "--scrim",
+            "scrim": "--scrim", "shadow": "--shadow",
         }
         for key, var in mapping.items():
             lines.append(f"  {var}:{css_color(c[key])};")
@@ -111,7 +111,8 @@ def render_dart(data):
         c = data["colors"][theme]
         suffix = "" if theme == "dark" else "Light"
         for key in ("bg", "surface", "surface2", "hairline", "text", "text2",
-                    "text3", "accent", "onAccent", "expense", "income", "warn", "lent"):
+                    "text3", "accent", "onAccent", "expense", "income", "warn", "lent",
+                    "shadow"):
             lines.append(f"  static const Color {camel(theme, key)} = Color({dart_int(c[key])});")
         lines.append("")
     lines.append("  static const List<Color> category = [")

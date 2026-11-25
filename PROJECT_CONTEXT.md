@@ -18,6 +18,7 @@
 - All nine widgets, their exact sizes, layouts, sample text, palettes, shapes, type scale and spacing are catalogued in `docs/WIDGETS_CATALOG.md` (paste-ready for preview generation). Keep it updated with widget changes.
 - Shared Flutter UI: `AppChip` (`lib/widgets/app_chip.dart`) and `AppListRow` (`lib/widgets/app_list_row.dart`) are the new token-driven chip and category-row widgets; `AppChip.gap` is the 8dp inter-chip spacing.
 - `design/tokens.json` now has a `metrics` block; `scripts/sync_tokens.py` generates `DesignTokens.<group><Key>` Dart doubles (and CSS vars) from it — read sizes from there for new shared widgets.
+- Phone navigation is `FloatingBottomBar` (`lib/widgets/floating_bottom_bar.dart`): four `assets/icons/nav_*.svg` glyphs drawn via `flutter_svg` with `ColorFilter.mode`, a capsule + round Add button overlaid by `RootShell`; wide layouts still use the NavigationRail. `AppColors.shadow` is the token-backed 35 % black shadow role.
 
 ## Android app shortcuts
 - Static shortcuts in `res/xml/shortcuts.xml` (debug overlay in `src/debug/res/xml/shortcuts.xml` for the `.dev` package): Add expense / Link to PC / Widgets. Shortcut glyphs match the in-app icons (add, laptop_mac_outlined, widgets_outlined). Actions, extras, mapping and verification: `docs/SHORTCUTS.md`.

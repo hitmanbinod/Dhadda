@@ -11,18 +11,22 @@
 - One Flutter codebase for Android and web. `RootShell` = 4 tabs in an
   `IndexedStack` (state, scroll offsets and filters survive tab switches):
   Home (0) / History (1) / Insights (2) / Lent (3).
-- Phone: bottom Material 3 `NavigationBar` (icons `home`, `receipt_long`,
-  `bar_chart`, `handshake`, labels as above). Width > 900 dp: left
-  `NavigationRail` (224 dp, extended, brand + footer) and no bottom bar;
-  wide top bar has page title, `Search entries` field, theme cycle button,
-  `Add` button and the avatar.
+- Phone: one floating bar on all four tabs (`FloatingBottomBar`): a capsule
+  with four equal items using `assets/icons/nav_*.svg`, a 12 dp gap and a
+  64 dp round Add button. Width > 900 dp: left `NavigationRail` unchanged
+  (224 dp, extended, brand + footer) and no floating bar; wide top bar has
+  page title, `Search entries` field, theme cycle button, `Add` button and
+  the avatar.
 - Settings is a **pushed route** from the per-tab avatar, never a 5th tab.
   PIN/biometric lock gates the whole shell when configured.
 - Content max width 960 dp (`kPageMaxWidth`), page margin 16 dp, phone
   horizontal gutter 20 dp (`Spacing.screen`). Scroll-bottom padding
-  `tabScrollBottomPadding` = system inset + 50 dp Add pill + 40 dp.
-- Home gets a phone-only floating **Add** pill (50 dp, accent, elevation 6,
-  20 dp plus icon). Hidden at >= 900 dp (wide top bar has an Add button).
+  `tabScrollBottomPadding` = system inset + 64 dp bar + 18 dp + 24 dp;
+  one-handed pinned controls use inset + 64 + 18 + 12.
+- The round **Add** button is part of the shared phone bar on every tab:
+  accent fill, 28 dp `Icons.add`, 18 blur / 6 y shadow; it opens the Add
+  flow on Home/History/Insights and the new-loan dialog on Lent. Wide uses
+  the top-bar Add button.
 - Keyboard shortcuts (`N` = Add, etc.) are disabled while typing.
 
 ## 1. Shared design language
@@ -59,9 +63,9 @@
   caption, optional action), `CategoryTile` (36 px tile at 14 % category
   tint), `ProfileAvatar` / `SettingsAvatarButton`, `SectionHeader`,
   `EventBranchGroup`, `showEntryActions` (shared edit dialog).
-- **No glass / blur / gradients** in these tabs. Depth = flat surfaces +
-  hairlines + the Add pill's shadow. Status bar is transparent via
-  `AnnotatedRegion`.
+- **No glass / blur** in these tabs. Depth = flat surfaces + hairlines + the
+  Add button's shadow; the only gradient is the 120 dp background scrim
+  behind the floating bar. Status bar is transparent via `AnnotatedRegion`.
 
 ## 2. Collapsing top bar — all four tabs
 
@@ -83,7 +87,7 @@
 ## 3. Home — `lib/screens/home_screen.dart`
 
 **Top → bottom:** collapsing bar → profile row → optional BS-calendar note →
-sections → `Edit Home` button → scroll slack + floating Add pill.
+sections → `Edit Home` button → scroll slack (Add is in the shared bar).
 
 - Bar title = tappable month (`monthStr`: "November 2026" AD / "Mangsir 2083"
   BS; year in `textSecondary`), semantics "Choose month. Swipe left or right

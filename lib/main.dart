@@ -29,7 +29,9 @@ import 'sync/sms.dart';
 import 'theme/app_theme.dart';
 import 'theme/palette.dart';
 import 'theme/tokens.dart';
+import 'theme/tokens.g.dart';
 import 'theme/typography.dart';
+import 'widgets/floating_bottom_bar.dart';
 import 'widgets/profile_avatar.dart';
 import 'widget_bridge.dart';
 
@@ -650,7 +652,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       },
       child: Focus(
         autofocus: true,
-        child: Scaffold(
+        child: Stack(
+          children: [
+            Scaffold(
       body: AnnotatedRegion<SystemUiOverlayStyle>(
         value:
             (Theme.of(context).brightness == Brightness.dark
@@ -695,13 +699,27 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
           ),
         ),
       ),
-      bottomNavigationBar: wide
-          ? null
-          : NavigationBar(
-              selectedIndex: _index,
-              onDestinationSelected: _go,
-              destinations: _destinations,
-            ),
+          ),
+            if (!wide) FloatingBottomBar.scrim(colors),
+            if (!wide)
+              Positioned(
+                left: DesignTokens.navSideMargin,
+                right: DesignTokens.navSideMargin,
+                bottom: MediaQuery.paddingOf(context).bottom +
+                    DesignTokens.navBottomMargin,
+                child: FloatingBottomBar(
+                  selectedIndex: _index,
+                  onDestinationSelected: _go,
+                  onAdd: () {
+                    if (_index == 3) {
+                      _loanAdd.open();
+                    } else {
+                      _openAdd();
+                    }
+                  },
+                ),
+              ),
+          ],
         ),
       ),
     );

@@ -52,13 +52,21 @@ void main() {
     VoidCallback? onSeeAll,
     VoidCallback? onOpenSync,
   }) {
+    final add = onAdd ?? () {};
     return ChangeNotifierProvider<ExpenseStore>.value(
       value: store,
       child: MaterialApp(
         theme: AppTheme.build(const Color(0xFF009688), brightness),
         home: Scaffold(
+          // The real shell now owns the floating Add button; this stand-in
+          // keeps the screen-level callback test focused on HomeScreen.
+          floatingActionButton: FloatingActionButton(
+            key: const Key('home-add'),
+            onPressed: add,
+            child: const Icon(Icons.add),
+          ),
           body: HomeScreen(
-            onAdd: onAdd ?? () {},
+            onAdd: add,
             onSync: () async => 'Up to date.',
             onOpenSync: onOpenSync,
             onSeeAll: onSeeAll,

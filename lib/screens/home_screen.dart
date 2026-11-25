@@ -577,14 +577,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       : null,
                 ),
               ),
-              // On desktop, Add lives in the top bar; the floating pill is
-              // a phone-only affordance (mock: .fab hidden >= 900px).
-              if (constraints.maxWidth < 900)
-                Positioned(
-                  right: hPad,
-                  bottom: Spacing.xl,
-                  child: _addPill(context, colors),
-                ),
+              // Add now lives in the shared floating bar on phones and in
+              // the top bar on desktop.
             ],
           ),
         );
@@ -1815,45 +1809,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// 50dp floating Add pill, aligned with the right edge of the column.
-  Widget _addPill(BuildContext context, AppColors colors) {
-    return Semantics(
-      button: true,
-      label: 'Add expense',
-      child: Material(
-        color: colors.accent,
-        borderRadius: Radii.pillRadius,
-        elevation: 6,
-        shadowColor: Colors.black.withValues(alpha: 0.35),
-        child: InkWell(
-          key: const Key('home-add'),
-          borderRadius: Radii.pillRadius,
-          onTap: () {
-            Haptics.tap();
-            widget.onAdd();
-          },
-          child: SizedBox(
-            height: 50,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Spacing.xl),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.add, size: 20, color: colors.onAccent),
-                  const SizedBox(width: Spacing.sm),
-                  Text(
-                    'Add',
-                    style: AppType.button.copyWith(color: colors.onAccent),
-                  ),
-                ],
-              ),
-            ),
           ),
         ),
       ),

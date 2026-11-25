@@ -15,6 +15,7 @@
   --warn:#E9C27A;
   --lent:#A9A6F0;
   --scrim:rgba(4,10,9,0.55);
+  --shadow:rgba(0,0,0,0.35);
 }
 [data-theme="light"]{
   --bg:#F5F3EE;
@@ -32,6 +33,7 @@
   --warn:#8A6411;
   --lent:#5B57C9;
   --scrim:rgba(20,30,28,0.32);
+  --shadow:rgba(0,0,0,0.35);
 }
 :root{
   --r-tile:10px;
@@ -58,9 +60,18 @@
   --nav-item-radius:26px;
   --nav-icon:22px;
   --nav-label:10.5px;
+  --nav-item-height:52px;
+  --nav-icon-label-gap:3px;
+  --nav-capsule-fill-alpha:0.94px;
+  --nav-border-alpha:0.08px;
+  --nav-shadow-blur:18px;
+  --nav-shadow-y:6px;
+  --nav-scroll-pad:24px;
+  --nav-pinned-pad:12px;
   --add-size:64px;
   --add-icon:28px;
   --scrim-height:120px;
+  --scrim-stop:0.7px;
   --segmented-height:44px;
   --segmented-radius:14px;
   --segmented-pill-radius:11px;

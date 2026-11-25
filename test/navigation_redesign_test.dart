@@ -1,6 +1,7 @@
 import 'package:expense/main.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/widgets/floating_bottom_bar.dart';
 import 'package:expense/widgets/profile_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,7 +40,7 @@ void main() {
   }
 
   Finder navLabel(String label) {
-    final bar = find.byType(NavigationBar);
+    final bar = find.byType(FloatingBottomBar);
     final rail = find.byType(NavigationRail);
     return find.descendant(
       of: bar.evaluate().isNotEmpty ? bar : rail,
@@ -66,7 +67,7 @@ void main() {
     final store = await readyStore();
     await pumpApp(tester, store);
 
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(FloatingBottomBar), findsOneWidget);
     for (final label in ['Home', 'History', 'Insights', 'Lent']) {
       expect(navLabel(label), findsOneWidget);
     }
@@ -119,7 +120,9 @@ void main() {
         );
         final wide = size.width > 900;
         expect(
-          wide ? find.byType(NavigationRail) : find.byType(NavigationBar),
+          wide
+              ? find.byType(NavigationRail)
+              : find.byType(FloatingBottomBar),
           findsOneWidget,
         );
         for (final label in ['History', 'Insights', 'Lent', 'Home']) {

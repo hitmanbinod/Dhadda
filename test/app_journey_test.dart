@@ -20,10 +20,22 @@ Future<ExpenseStore> _readyStore() async {
 
 // Provider sits ABOVE MaterialApp so pushed routes (AddScreen) keep
 // access to the store, exactly like the real ExpenseApp wiring.
-Widget _shell(ExpenseStore store, Widget body) =>
+Widget _shell(ExpenseStore store, Widget body, {VoidCallback? onAdd}) =>
     ChangeNotifierProvider<ExpenseStore>.value(
       value: store,
-      child: MaterialApp(home: Scaffold(body: body)),
+      child: MaterialApp(
+        home: Scaffold(
+          // Stand-in for the shell's shared floating Add button.
+          floatingActionButton: onAdd == null
+              ? null
+              : FloatingActionButton(
+                  key: const Key('home-add'),
+                  onPressed: onAdd,
+                  child: const Icon(Icons.add),
+                ),
+          body: body,
+        ),
+      ),
     );
 
 void main() {
@@ -36,24 +48,25 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     final store = await _readyStore();
     var saved = false;
+    void openAdd() =>
+        Navigator.of(tester.element(find.byType(HomeScreen))).push(
+          MaterialPageRoute(
+            builder: (_) => AddScreen(
+              onSaved: () {
+                saved = true;
+                Navigator.of(tester.element(find.byType(AddScreen))).pop();
+              },
+            ),
+          ),
+        );
     await tester.pumpWidget(
       _shell(
         store,
         HomeScreen(
-          onAdd: () =>
-              Navigator.of(tester.element(find.byType(HomeScreen))).push(
-                MaterialPageRoute(
-                  builder: (_) => AddScreen(
-                    onSaved: () {
-                      saved = true;
-                      Navigator.of(tester.element(find.byType(AddScreen)))
-                          .pop();
-                    },
-                  ),
-                ),
-              ),
+          onAdd: openAdd,
           onSync: () async => 'Up to date.',
         ),
+        onAdd: openAdd,
       ),
     );
     await tester.pump(const Duration(seconds: 1));

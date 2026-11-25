@@ -16,6 +16,7 @@ abstract final class DesignTokens {
   static const Color darkIncome = Color(0xFF8FD3A9);
   static const Color darkWarn = Color(0xFFE9C27A);
   static const Color darkLent = Color(0xFFA9A6F0);
+  static const Color darkShadow = Color(0x59000000);
 
   static const Color lightBg = Color(0xFFF5F3EE);
   static const Color lightSurface = Color(0xFFFFFFFF);
@@ -30,6 +31,7 @@ abstract final class DesignTokens {
   static const Color lightIncome = Color(0xFF23784A);
   static const Color lightWarn = Color(0xFF8A6411);
   static const Color lightLent = Color(0xFF5B57C9);
+  static const Color lightShadow = Color(0x59000000);
 
   static const List<Color> category = [
     Color(0xFF7BDCC0),
@@ -51,11 +53,20 @@ abstract final class DesignTokens {
   static const double navItemRadius = 26.0;
   static const double navIcon = 22.0;
   static const double navLabel = 10.5;
+  static const double navItemHeight = 52.0;
+  static const double navIconLabelGap = 3.0;
+  static const double navCapsuleFillAlpha = 0.94;
+  static const double navBorderAlpha = 0.08;
+  static const double navShadowBlur = 18.0;
+  static const double navShadowY = 6.0;
+  static const double navScrollPad = 24.0;
+  static const double navPinnedPad = 12.0;
 
   static const double addSize = 64.0;
   static const double addIcon = 28.0;
 
   static const double scrimHeight = 120.0;
+  static const double scrimStop = 0.7;
 
   static const double segmentedHeight = 44.0;
   static const double segmentedRadius = 14.0;

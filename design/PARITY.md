@@ -70,6 +70,12 @@ mirrored to CSS variables and generated Dart doubles; `AppCard` moved to a
 20dp card-radius, `SegmentedTabs` to a full-width 44dp card track with a
 selectedFill pill, and the new `AppChip` / `AppListRow` share those sizes.
 Both platforms render these same Flutter widgets, so no separate web UI edit.
+Phone chrome swapped the Material `NavigationBar` and Home-only Add pill for
+one `FloatingBottomBar` on all four tabs: SVG tab glyphs from
+`assets/icons/nav_*.svg`, a surface2 capsule with a selectedFill pill, and a
+round accent Add button; wide layouts keep the NavigationRail untouched.
+Tokens gained nav/add/scrim metrics and a `shadow` role; scroll and
+one-handed bottom clearances were updated to match the overlaid bar.
 
 ## Intentional differences
 

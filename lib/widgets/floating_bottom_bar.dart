@@ -1,0 +1,216 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+import '../theme/haptics.dart';
+import '../theme/palette.dart';
+import '../theme/tokens.dart';
+import '../theme/tokens.g.dart';
+import '../theme/typography.dart';
+
+/// Phone-only floating bar: four tab items in a capsule plus a round Add
+/// button. Sizes, radii and colours come from tokens and theme roles.
+class FloatingBottomBar extends StatelessWidget {
+  static const _assets = [
+    'assets/icons/nav_home.svg',
+    'assets/icons/nav_history.svg',
+    'assets/icons/nav_insights.svg',
+    'assets/icons/nav_lent.svg',
+  ];
+  static const _labels = ['Home', 'History', 'Insights', 'Lent'];
+
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+  final VoidCallback onAdd;
+
+  const FloatingBottomBar({
+    super.key,
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+    required this.onAdd,
+  });
+
+  /// Full-width fade behind the bar. Transparent to taps.
+  static Widget scrim(AppColors colors) {
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: DesignTokens.scrimHeight,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: const [0, DesignTokens.scrimStop],
+              colors: [
+                colors.background.withValues(alpha: 0),
+                colors.background,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final duration = Motion.of(context, Motion.base);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final border = dark
+        ? colors.hairline.withValues(alpha: DesignTokens.navBorderAlpha)
+        : colors.cardBorder;
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15);
+
+    return MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: scaler),
+      child: Material(
+        type: MaterialType.transparency,
+        child: SizedBox(
+          height: DesignTokens.navHeight,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Container(
+                  height: DesignTokens.navHeight,
+                  padding: const EdgeInsets.all(DesignTokens.navPadding),
+                  decoration: BoxDecoration(
+                    color: colors.surface2.withValues(
+                      alpha: DesignTokens.navCapsuleFillAlpha,
+                    ),
+                    borderRadius: BorderRadius.circular(DesignTokens.navRadius),
+                    border: Border.all(color: border),
+                  ),
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < _labels.length; i++)
+                        Expanded(
+                          child: _item(context, i, colors, duration),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: DesignTokens.navGap),
+              _addButton(colors),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _item(
+    BuildContext context,
+    int index,
+    AppColors colors,
+    Duration duration,
+  ) {
+    final selected = index == selectedIndex;
+    final color = selected ? colors.accent : colors.textSecondary;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: _labels[index],
+      child: InkWell(
+        key: Key('nav-${_labels[index].toLowerCase()}'),
+        borderRadius: BorderRadius.circular(DesignTokens.navItemRadius),
+        onTap: () {
+          if (index == selectedIndex) return;
+          Haptics.selection();
+          onDestinationSelected(index);
+        },
+        child: AnimatedContainer(
+          duration: duration,
+          curve: Motion.ease,
+          decoration: BoxDecoration(
+            color: selected
+                ? colors.selectedFill
+                : colors.selectedFill.withValues(alpha: 0),
+            borderRadius: BorderRadius.circular(DesignTokens.navItemRadius),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              TweenAnimationBuilder<Color?>(
+                duration: duration,
+                curve: Motion.ease,
+                tween: ColorTween(begin: colors.textSecondary, end: color),
+                builder: (context, iconColor, _) => SvgPicture.asset(
+                  _assets[index],
+                  width: DesignTokens.navIcon,
+                  height: DesignTokens.navIcon,
+                  colorFilter: ColorFilter.mode(
+                    iconColor ?? color,
+                    BlendMode.srcIn,
+                  ),
+                ),
+              ),
+              const SizedBox(height: DesignTokens.navIconLabelGap),
+              AnimatedDefaultTextStyle(
+                duration: duration,
+                curve: Motion.ease,
+                style: AppType.caption.copyWith(
+                  fontSize: DesignTokens.navLabel,
+                  fontWeight: FontWeight.w500,
+                  color: color,
+                ),
+                child: Text(
+                  _labels[index],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _addButton(AppColors colors) {
+    return Semantics(
+      button: true,
+      label: 'Add entry',
+      child: Container(
+        width: DesignTokens.addSize,
+        height: DesignTokens.addSize,
+        decoration: BoxDecoration(
+          color: colors.accent,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: colors.shadow,
+              blurRadius: DesignTokens.navShadowBlur,
+              offset: Offset(0, DesignTokens.navShadowY),
+            ),
+          ],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            key: const Key('home-add'),
+            customBorder: const CircleBorder(),
+            onTap: () {
+              Haptics.tap();
+              onAdd();
+            },
+            child: SizedBox(
+              width: DesignTokens.addSize,
+              height: DesignTokens.addSize,
+              child: Icon(
+                Icons.add,
+                size: DesignTokens.addIcon,
+                color: colors.onAccent,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

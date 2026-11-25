@@ -24,6 +24,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.income,
     required this.warn,
     required this.lent,
+    required this.shadow,
     required this.track,
     required this.field,
     required this.selectedFill,
@@ -42,6 +43,7 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color income;
   final Color warn;
   final Color lent;
+  final Color shadow;
   final Color track;
   final Color field;
   final Color selectedFill;
@@ -61,6 +63,7 @@ class AppColors extends ThemeExtension<AppColors> {
     income: DesignTokens.darkIncome,
     warn: DesignTokens.darkWarn,
     lent: DesignTokens.darkLent,
+    shadow: DesignTokens.darkShadow,
     track: Color(0x1AFFFFFF),
     field: Color(0x12FFFFFF),
     selectedFill: Color(0x24FFFFFF),
@@ -81,6 +84,7 @@ class AppColors extends ThemeExtension<AppColors> {
     income: DesignTokens.lightIncome,
     warn: DesignTokens.lightWarn,
     lent: DesignTokens.lightLent,
+    shadow: DesignTokens.lightShadow,
     track: Color(0x14000000),
     field: Color(0x0D000000),
     selectedFill: Color(0x1414201D),
@@ -124,6 +128,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? income,
     Color? warn,
     Color? lent,
+    Color? shadow,
     Color? track,
     Color? field,
     Color? selectedFill,
@@ -142,6 +147,7 @@ class AppColors extends ThemeExtension<AppColors> {
       income: income ?? this.income,
       warn: warn ?? this.warn,
       lent: lent ?? this.lent,
+      shadow: shadow ?? this.shadow,
       track: track ?? this.track,
       field: field ?? this.field,
       selectedFill: selectedFill ?? this.selectedFill,
@@ -165,6 +171,7 @@ class AppColors extends ThemeExtension<AppColors> {
       income: Color.lerp(income, other.income, t)!,
       warn: Color.lerp(warn, other.warn, t)!,
       lent: Color.lerp(lent, other.lent, t)!,
+      shadow: Color.lerp(shadow, other.shadow, t)!,
       track: Color.lerp(track, other.track, t)!,
       field: Color.lerp(field, other.field, t)!,
       selectedFill: Color.lerp(selectedFill, other.selectedFill, t)!,

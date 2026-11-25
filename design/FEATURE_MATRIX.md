@@ -40,7 +40,7 @@ Counts are summarised at the bottom.
 | Home | Daily rhythm | ✅ | Optional section in drawer |
 | Home | Forecast | ✅ | Optional section in drawer |
 | Home | Pull to refresh | 🚫 | Replaced by browser reload / later sync phase |
-| Home | Floating Add pill | ✅ | Sidebar primary button + phone round Add |
+| Home | Shared floating Add button | ✅ | Sidebar primary button + phone round Add in the shared bar |
 | Home | Tap entry → edit sheet | ✅ | Entry modal |
 | Home | Swipe to delete | 🚫 | Hover action + Undo toast on web |
 | Home | One-handed bottom bars / reach zone | 🚫 | Phone-only ergonomics |
