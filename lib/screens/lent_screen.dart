@@ -10,18 +10,18 @@ import '../store.dart';
 import '../sync/reminders.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
+import '../widgets/collapsing_top_bar.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/money_text.dart';
 import '../widgets/page.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/profile_avatar.dart';
 
-/// One-shot request from the Lent launcher shortcut: open the "Lent money
-/// to..." form with the lent direction preselected. A notifier rather than an
-/// initial value because the shell keeps this tab mounted in an IndexedStack
-/// and rebuilds it often.
+/// One-shot request from the Lent launcher shortcut / shared Add button:
+/// open the add-loan form preset to "lent".
 class LoanAddRequest extends ChangeNotifier {
   int _tick = 0;
   int get tick => _tick;
@@ -54,6 +54,10 @@ class _LentScreenState extends State<LentScreen> {
   String _dir = 'lent'; // lent | borrowed
   String _filter = 'pending'; // pending | settled | all
   final Set<String> _expanded = {};
+
+  /// Single source of truth for the shared collapsing top bar.
+  final ScrollController _scrollCtrl = ScrollController();
+
   int _lastAddTick = 0;
   bool _addDialogOpen = false;
 
@@ -92,6 +96,7 @@ class _LentScreenState extends State<LentScreen> {
   @override
   void dispose() {
     widget.addRequest?.removeListener(_applyAddRequest);
+    _scrollCtrl.dispose();
     super.dispose();
   }
 
@@ -110,97 +115,101 @@ class _LentScreenState extends State<LentScreen> {
       return true;
     }).toList();
 
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: pageGutter(context)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(hPad, Spacing.sm, hPad, 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Lent',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.largeTitle.copyWith(
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ),
-                SettingsAvatarButton(
-                  name: store.userName,
-                  style: store.avatarStyle,
-                  onTap: widget.onOpenSettings,
-                ),
-              ],
+    return CollapsingTopBarHost(
+      controller: _scrollCtrl,
+      child: NestedScrollView(
+        controller: _scrollCtrl,
+        headerSliverBuilder: (context, _) => [
+          CollapsingTopBar(
+            title: const TopBarTitle('Lent'),
+            trailing: SettingsAvatarButton(
+              name: store.userName,
+              style: store.avatarStyle,
+              onTap: widget.onOpenSettings,
+              tapSize: TopBarTokens.trailingLayoutTapTarget,
             ),
+            controller: _scrollCtrl,
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(hPad, Spacing.sm, hPad, 0),
-            child: AppCard.group(
-              children: [
-                _summaryRow(
-                  context,
-                  store,
-                  colors,
-                  icon: Icons.handshake_outlined,
-                  label: 'To receive',
-                  value: store.pendingLoansTotal,
-                  borrowed: false,
-                ),
-                _summaryRow(
-                  context,
-                  store,
-                  colors,
-                  icon: Icons.outbox_outlined,
-                  label: 'To return',
-                  value: store.pendingBorrowedTotal,
-                  borrowed: true,
-                ),
-              ],
-            ),
-          ),
-          if (!store.oneHanded) _toggles(colors, hPad),
-          Expanded(
-            child: loans.isEmpty
-                ? Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      hPad,
-                      Spacing.lg,
-                      hPad,
-                      Spacing.lg,
-                    ),
-                    child: AppCard(
-                      child: EmptyState(
-                        icon: Icons.handshake_outlined,
-                        message: _dir == 'lent'
-                            ? 'No lent money here yet.'
-                            : 'No borrowed money here yet.',
-                      ),
-                    ),
-                  )
-                : ListView.builder(
-                    padding: EdgeInsets.only(
-                      bottom: tabScrollBottomPadding(context),
-                    ),
-                    itemCount: loans.length,
-                    itemBuilder: (ctx, i) =>
-                        _loanTile(context, store, loans[i]),
-                  ),
-          ),
-          if (store.oneHanded)
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                hPad,
-                Spacing.sm,
-                hPad,
-                oneHandedBottomPadding(context),
-              ),
-              child: _toggles(colors, 0),
-            ),
         ],
+        body: Padding(
+          padding: EdgeInsets.symmetric(horizontal: pageGutter(context)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(hPad, Spacing.sm, hPad, 0),
+                child: AppCard.group(
+                  children: [
+                    _summaryRow(
+                      context,
+                      store,
+                      colors,
+                      icon: Icons.handshake_outlined,
+                      label: 'To receive',
+                      value: store.pendingLoansTotal,
+                      borrowed: false,
+                    ),
+                    _summaryRow(
+                      context,
+                      store,
+                      colors,
+                      icon: Icons.outbox_outlined,
+                      label: 'To return',
+                      value: store.pendingBorrowedTotal,
+                      borrowed: true,
+                    ),
+                  ],
+                ),
+              ),
+              if (!store.oneHanded) _toggles(colors, hPad),
+              Expanded(
+                child: loans.isEmpty
+                    ? ListView(
+                        // An empty tab must still scroll far enough to collapse.
+                        padding: EdgeInsets.only(
+                          top: Spacing.lg,
+                          bottom:
+                              tabScrollBottomPadding(context) +
+                              TopBarTokens.scrollSlack(context),
+                        ),
+                        children: [
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: hPad),
+                            child: AppCard(
+                              child: EmptyState(
+                                icon: Icons.handshake_outlined,
+                                message: _dir == 'lent'
+                                    ? 'No lent money here yet.'
+                                    : 'No borrowed money here yet.',
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : ListView.builder(
+                        padding: EdgeInsets.only(
+                          bottom:
+                              tabScrollBottomPadding(context) +
+                              TopBarTokens.scrollSlack(context),
+                        ),
+                        itemCount: loans.length,
+                        itemBuilder: (ctx, i) =>
+                            _loanTile(context, store, loans[i]),
+                      ),
+              ),
+              if (store.oneHanded)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    hPad,
+                    Spacing.sm,
+                    hPad,
+                    oneHandedBottomPadding(context),
+                  ),
+                  child: _toggles(colors, 0),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -214,7 +223,8 @@ class _LentScreenState extends State<LentScreen> {
           SegmentedTabs(
             labels: const ['Lent', 'Borrowed'],
             selectedIndex: _dir == 'lent' ? 0 : 1,
-            onChanged: (i) => setState(() => _dir = i == 0 ? 'lent' : 'borrowed'),
+            onChanged: (i) =>
+                setState(() => _dir = i == 0 ? 'lent' : 'borrowed'),
           ),
           const SizedBox(height: Spacing.sm),
           SegmentedTabs(
@@ -293,29 +303,30 @@ class _LentScreenState extends State<LentScreen> {
               width: 78,
               height: 36,
               child: Material(
-              color: colors.accent.withValues(alpha: 0.14),
-              borderRadius: Radii.chipRadius,
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () => _personDialog(context, store, borrowed: borrowed),
-                child: Center(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Text(
-                        borrowed ? 'Borrowed' : 'Lent',
-                        maxLines: 1,
-                        style: AppType.caption.copyWith(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: colors.accent,
+                color: colors.accent.withValues(alpha: 0.14),
+                borderRadius: Radii.chipRadius,
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () =>
+                      _personDialog(context, store, borrowed: borrowed),
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Text(
+                          borrowed ? 'Borrowed' : 'Lent',
+                          maxLines: 1,
+                          style: AppType.caption.copyWith(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: colors.accent,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
               ),
             ),
           ),
@@ -380,7 +391,7 @@ class _LentScreenState extends State<LentScreen> {
                             const SizedBox(height: 2),
                             Text(
                               '${l.isBorrowed ? 'Borrowed' : 'Lent'} '
-                              '${money(l.totalLent)} ┬╖ '
+                              '${money(l.totalLent)} · '
                               '${dayStr(DateTime.fromMillisecondsSinceEpoch(l.dateLent))}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -464,7 +475,8 @@ class _LentScreenState extends State<LentScreen> {
                         icon: l.isBorrowed
                             ? Icons.arrow_downward
                             : Icons.arrow_upward,
-                        label: '${l.isBorrowed ? 'Borrowed' : 'Lent'} '
+                        label:
+                            '${l.isBorrowed ? 'Borrowed' : 'Lent'} '
                             '${money(l.lent)}',
                         detail: dayStr(
                           DateTime.fromMillisecondsSinceEpoch(l.dateLent),
@@ -474,7 +486,8 @@ class _LentScreenState extends State<LentScreen> {
                         _loanLine(
                           colors,
                           icon: Icons.replay,
-                          label: '${l.isBorrowed ? 'Paid back' : 'Returned'} '
+                          label:
+                              '${l.isBorrowed ? 'Paid back' : 'Returned'} '
                               '${money(r.amount)}',
                           detail:
                               '${dayStr(DateTime.fromMillisecondsSinceEpoch(r.date))}${r.note.isEmpty ? '' : ' - ${r.note}'}',
@@ -483,7 +496,8 @@ class _LentScreenState extends State<LentScreen> {
                         _loanLine(
                           colors,
                           icon: Icons.add_circle_outline,
-                          label: '${l.isBorrowed ? 'Borrowed more' : 'Lent more'} '
+                          label:
+                              '${l.isBorrowed ? 'Borrowed more' : 'Lent more'} '
                               '${money(t.amount)}',
                           detail:
                               '${dayStr(DateTime.fromMillisecondsSinceEpoch(t.date))}${t.note.isEmpty ? '' : ' - ${t.note}'}',
@@ -498,7 +512,7 @@ class _LentScreenState extends State<LentScreen> {
                         title: Text(
                           l.remindAt <= 0
                               ? 'No reminder'
-                              : 'Once ┬╖ ${_remindLabel(l.remindAt)}',
+                              : 'Once · ${_remindLabel(l.remindAt)}',
                           style: AppType.body.copyWith(fontSize: 14),
                         ),
                         trailing: TextButton(
@@ -837,7 +851,7 @@ class _LentScreenState extends State<LentScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
-                    'Once ┬╖ ${_remindLabel(picked!.millisecondsSinceEpoch)}',
+                    'Once · ${_remindLabel(picked!.millisecondsSinceEpoch)}',
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -869,7 +883,7 @@ class _LentScreenState extends State<LentScreen> {
           content: Text(
             !enabled || picked == null
                 ? 'Reminder off.'
-                : 'Will remind once ┬╖ ${_remindLabel(picked!.millisecondsSinceEpoch)}',
+                : 'Will remind once · ${_remindLabel(picked!.millisecondsSinceEpoch)}',
           ),
         ),
       );
@@ -889,7 +903,7 @@ class _LentScreenState extends State<LentScreen> {
     messenger.showSnackBar(
       SnackBar(
         content: const Text(
-          'For on-time reminders, allow ΓÇ£Alarms & remindersΓÇ¥ for Dhadda in system settings. Without it, reminders may arrive late.',
+          'For on-time reminders, allow “Alarms & reminders” for Dhadda in system settings. Without it, reminders may arrive late.',
         ),
         action: SnackBarAction(
           label: 'Open settings',
@@ -902,7 +916,7 @@ class _LentScreenState extends State<LentScreen> {
 
   String _remindLabel(int ms) {
     final d = DateTime.fromMillisecondsSinceEpoch(ms);
-    return '${dayStr(d)} ┬╖ ${TimeOfDay.fromDateTime(d).format(context)}';
+    return '${dayStr(d)} · ${TimeOfDay.fromDateTime(d).format(context)}';
   }
 
   Future<void> _repaymentDialog(

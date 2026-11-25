@@ -76,6 +76,10 @@ one `FloatingBottomBar` on all four tabs: SVG tab glyphs from
 round accent Add button; wide layouts keep the NavigationRail untouched.
 Tokens gained nav/add/scrim metrics and a `shadow` role; scroll and
 one-handed bottom clearances were updated to match the overlaid bar.
+The shared `CollapsingTopBar` / `TopBarTokens` (restored from `topbar-oneui`)
+are unchanged: History's bar now holds only Export CSV (dim when empty) and
+the 40 dp avatar; Insights and Lent hold just the avatar. Sync and calendar
+left the History bar (the picker is reserved for the search field).
 
 ## Intentional differences
 

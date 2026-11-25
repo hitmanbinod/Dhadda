@@ -11,9 +11,11 @@ import '../store.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import '../widgets/category_tile.dart';
+import '../widgets/collapsing_top_bar.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/entry_actions.dart';
 import '../widgets/money_text.dart';
@@ -32,11 +34,7 @@ class InsightsScreen extends StatefulWidget {
   /// Opens History filtered to the tapped account ("How you pay" legend).
   final ValueChanged<String>? onOpenAccount;
 
-  const InsightsScreen({
-    super.key,
-    this.onOpenSettings,
-    this.onOpenAccount,
-  });
+  const InsightsScreen({super.key, this.onOpenSettings, this.onOpenAccount});
 
   @override
   State<InsightsScreen> createState() => _InsightsScreenState();
@@ -45,6 +43,15 @@ class InsightsScreen extends StatefulWidget {
 class _InsightsScreenState extends State<InsightsScreen> {
   InsightPeriod _period = InsightPeriod.month;
   List<InsightPeriod> _periods = InsightPeriod.values;
+
+  /// Single source of truth for the shared collapsing top bar.
+  final ScrollController _scrollCtrl = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollCtrl.dispose();
+    super.dispose();
+  }
 
   void _setPeriod(int index) {
     if (index < 0 || index >= _periods.length) return;
@@ -67,136 +74,153 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final projected = projectInsightsEndSpend(data);
     final top = data.topExpenses;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final hPad = math.max(
-          Spacing.screen,
-          (constraints.maxWidth - kPageMaxWidth) / 2,
-        );
-        final scroll = CustomScrollView(
-          slivers: [
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(hPad, Spacing.sm, hPad, 0),
-              sliver: SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _header(colors, store),
-                    const SizedBox(height: Spacing.lg),
-                    if (!store.oneHanded) _periodTabs(colors),
-                    if (_period == InsightPeriod.fiscal)
-                      Padding(
-                        padding: const EdgeInsets.only(top: Spacing.sm),
-                        child: Text(
-                          appFiscalRange(appCalendar.fiscalYearOf(now)),
+    return CollapsingTopBarHost(
+      controller: _scrollCtrl,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final hPad = math.max(
+            Spacing.screen,
+            (constraints.maxWidth - kPageMaxWidth) / 2,
+          );
+          final scroll = CustomScrollView(
+            controller: _scrollCtrl,
+            slivers: [
+              CollapsingTopBar(
+                title: const TopBarTitle('Insights'),
+                trailing: SettingsAvatarButton(
+                  name: store.userName,
+                  style: store.avatarStyle,
+                  onTap: widget.onOpenSettings,
+                  tapSize: TopBarTokens.trailingLayoutTapTarget,
+                ),
+                controller: _scrollCtrl,
+              ),
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 0),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: Spacing.lg),
+                      if (!store.oneHanded) _periodTabs(colors),
+                      if (_period == InsightPeriod.fiscal)
+                        Padding(
+                          padding: const EdgeInsets.only(top: Spacing.sm),
+                          child: Text(
+                            appFiscalRange(appCalendar.fiscalYearOf(now)),
+                            style: AppType.caption.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: Spacing.lg),
+                      if (data.txnCount == 0)
+                        AppCard(
+                          child: EmptyState(
+                            icon: Icons.query_stats,
+                            message: 'No activity in this period.',
+                          ),
+                        )
+                      else ...[
+                        _summaryCard(colors, data),
+                        if (projected != null) ...[
+                          const SizedBox(height: Spacing.lg),
+                          _forecastCard(colors, projected),
+                        ],
+                        if (data.spend > 0) ...[
+                          const SizedBox(height: Spacing.xl),
+                          const SectionHeader('Where it went'),
+                          const SizedBox(height: Spacing.sm),
+                          _categoryCard(context, colors, store, data),
+                          if (pay.total > 0 && pay.slices.isNotEmpty) ...[
+                            const SizedBox(height: Spacing.xl),
+                            const SectionHeader('How you pay'),
+                            const SizedBox(height: Spacing.sm),
+                            _howYouPayCard(colors, pay),
+                          ],
+                          const SizedBox(height: Spacing.xl),
+                          const SectionHeader('Monthly rhythm'),
+                          const SizedBox(height: Spacing.sm),
+                          _trendCard(colors, data),
+                        ] else ...[
+                          const SizedBox(height: Spacing.lg),
+                          AppCard(
+                            child: EmptyState(
+                              icon: Icons.pie_chart_outline,
+                              message: 'No spending in this period.',
+                            ),
+                          ),
+                        ],
+                      ],
+                      const SizedBox(height: Spacing.xl),
+                      SectionHeader(
+                        'Money on loan',
+                        trailing: Text(
+                          'Now',
                           style: AppType.caption.copyWith(
+                            fontSize: 12,
                             color: colors.textSecondary,
                           ),
                         ),
                       ),
-                    const SizedBox(height: Spacing.lg),
-                    if (data.txnCount == 0)
-                      AppCard(
-                        child: EmptyState(
-                          icon: Icons.query_stats,
-                          message: 'No activity in this period.',
-                        ),
-                      )
-                    else ...[
-                      _summaryCard(colors, data),
-                      if (projected != null) ...[
-                        const SizedBox(height: Spacing.lg),
-                        _forecastCard(colors, projected),
-                      ],
-                      if (data.spend > 0) ...[
-                        const SizedBox(height: Spacing.xl),
-                        const SectionHeader('Where it went'),
-                        const SizedBox(height: Spacing.sm),
-                        _categoryCard(context, colors, store, data),
-                        if (pay.total > 0 && pay.slices.isNotEmpty) ...[
-                          const SizedBox(height: Spacing.xl),
-                          const SectionHeader('How you pay'),
-                          const SizedBox(height: Spacing.sm),
-                          _howYouPayCard(colors, pay),
-                        ],
-                        const SizedBox(height: Spacing.xl),
-                        const SectionHeader('Monthly rhythm'),
-                        const SizedBox(height: Spacing.sm),
-                        _trendCard(colors, data),
-                      ] else ...[
-                        const SizedBox(height: Spacing.lg),
-                        AppCard(
-                          child: EmptyState(
-                            icon: Icons.pie_chart_outline,
-                            message: 'No spending in this period.',
-                          ),
-                        ),
-                      ],
-                    ],
-                    const SizedBox(height: Spacing.xl),
-                    SectionHeader(
-                      'Money on loan',
-                      trailing: Text(
-                        'Now',
-                        style: AppType.caption.copyWith(
-                          fontSize: 12,
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: Spacing.sm),
-                    _loanCard(colors, store),
-                    if (top.isNotEmpty) ...[
-                      const SizedBox(height: Spacing.xl),
-                      const SectionHeader('Largest expenses'),
                       const SizedBox(height: Spacing.sm),
+                      _loanCard(colors, store),
+                      if (top.isNotEmpty) ...[
+                        const SizedBox(height: Spacing.xl),
+                        const SectionHeader('Largest expenses'),
+                        const SizedBox(height: Spacing.sm),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
-            ),
-            if (top.isNotEmpty)
-              SliverPadding(
-                padding: EdgeInsets.symmetric(horizontal: hPad),
-                sliver: SliverList.builder(
-                  itemCount: top.length,
-                  itemBuilder: (context, i) {
-                    return _expenseSurface(
-                      colors,
-                      first: i == 0,
-                      last: i == top.length - 1,
-                      child: _expenseRow(context, colors, store, top[i]),
-                    );
-                  },
+              if (top.isNotEmpty)
+                SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: hPad),
+                  sliver: SliverList.builder(
+                    itemCount: top.length,
+                    itemBuilder: (context, i) {
+                      return _expenseSurface(
+                        colors,
+                        first: i == 0,
+                        last: i == top.length - 1,
+                        child: _expenseRow(context, colors, store, top[i]),
+                      );
+                    },
+                  ),
                 ),
+              SliverToBoxAdapter(
+                child: SizedBox(height: tabScrollBottomPadding(context)),
               ),
-            SliverToBoxAdapter(
-              child: SizedBox(height: tabScrollBottomPadding(context)),
-            ),
-          ],
-        );
+              // Invisible slack: even an empty tab can collapse the bar fully.
+              SliverToBoxAdapter(
+                child: SizedBox(height: TopBarTokens.scrollSlack(context)),
+              ),
+            ],
+          );
 
-        if (!store.oneHanded) return scroll;
-        // In one-handed mode the period bar is pinned to the bottom of the
-        // viewport (above the nav), so it stays reachable without scrolling
-        // to the end of the page.
-        return Stack(
-          children: [
-            scroll,
-            Positioned(
-              left: hPad,
-              right: hPad,
-              bottom: oneHandedBottomPadding(context),
-              // Opaque surface so scrolling content never shows through the
-              // pinned bar; matches the solid bars on the other tabs.
-              child: AppCard(
-                padding: const EdgeInsets.all(Spacing.xs),
-                child: _periodTabs(colors),
+          if (!store.oneHanded) return scroll;
+          // In one-handed mode the period bar is pinned to the bottom of the
+          // viewport (above the nav), so it stays reachable without scrolling
+          // to the end of the page.
+          return Stack(
+            children: [
+              scroll,
+              Positioned(
+                left: hPad,
+                right: hPad,
+                bottom: oneHandedBottomPadding(context),
+                // Opaque surface so scrolling content never shows through the
+                // pinned bar; matches the solid bars on the other tabs.
+                child: AppCard(
+                  padding: const EdgeInsets.all(Spacing.xs),
+                  child: _periodTabs(colors),
+                ),
               ),
-            ),
-          ],
-        );
-      },
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -205,26 +229,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
       labels: [for (final p in _periods) p.label],
       selectedIndex: _period.index,
       onChanged: _setPeriod,
-    );
-  }
-
-  Widget _header(AppColors colors, ExpenseStore store) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            'Insights',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppType.largeTitle.copyWith(color: colors.textPrimary),
-          ),
-        ),
-        SettingsAvatarButton(
-          name: store.userName,
-          style: store.avatarStyle,
-          onTap: widget.onOpenSettings,
-        ),
-      ],
     );
   }
 
@@ -382,7 +386,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
       slice.color == 0 ? colors.accent : Color(slice.color);
 
   Widget _payLegendRow(AppColors colors, PaymentSlice slice, double total) {
-    final canOpen = slice.id != kOtherAccountsId && widget.onOpenAccount != null;
+    final canOpen =
+        slice.id != kOtherAccountsId && widget.onOpenAccount != null;
     return Semantics(
       button: canOpen,
       label: canOpen ? 'Show ${slice.label} entries in History' : null,
@@ -441,7 +446,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
               ),
               if (canOpen) ...[
                 const SizedBox(width: Spacing.xs),
-                Icon(Icons.chevron_right, size: 16, color: colors.textSecondary),
+                Icon(
+                  Icons.chevron_right,
+                  size: 16,
+                  color: colors.textSecondary,
+                ),
               ],
             ],
           ),
@@ -801,14 +810,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
         Widget bar(double value, Color color) => Container(
           width: barWidth,
-          height: maxValue <= 0
-              ? 2.0
-              : math.max(2.0, value / maxValue * 88),
+          height: maxValue <= 0 ? 2.0 : math.max(2.0, value / maxValue * 88),
           decoration: BoxDecoration(
             color: color,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(3),
-            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
           ),
         );
 
@@ -840,16 +845,16 @@ class _InsightsScreenState extends State<InsightsScreen> {
                                     data.trend[i].spend,
                                     i == currentIndex
                                         ? colors.expense
-                                        : colors.expense
-                                            .withValues(alpha: 0.35),
+                                        : colors.expense.withValues(
+                                            alpha: 0.35,
+                                          ),
                                   ),
                                   const SizedBox(width: 3),
                                   bar(
                                     data.trend[i].income,
                                     i == currentIndex
                                         ? colors.income
-                                        : colors.income
-                                            .withValues(alpha: 0.35),
+                                        : colors.income.withValues(alpha: 0.35),
                                   ),
                                 ],
                               ),

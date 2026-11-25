@@ -3,6 +3,8 @@ import 'package:expense/screens/home_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/palette.dart';
+import 'package:expense/theme/top_bar_tokens.dart';
+import 'package:expense/widgets/collapsing_top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -58,8 +60,7 @@ void main() {
       child: MaterialApp(
         theme: AppTheme.build(const Color(0xFF009688), brightness),
         home: Scaffold(
-          // The real shell now owns the floating Add button; this stand-in
-          // keeps the screen-level callback test focused on HomeScreen.
+          // Stand-in for the shell's shared floating Add button.
           floatingActionButton: FloatingActionButton(
             key: const Key('home-add'),
             onPressed: add,
@@ -114,13 +115,15 @@ void main() {
     await tester.tap(find.byKey(const Key('home-cat-travel')));
     await tester.pumpAndSettle();
     AnimatedContainer segment(String id) => tester.widget<AnimatedContainer>(
-          find.descendant(
-            of: find.byKey(Key('home-cat-bar-$id')),
-            matching: find.byType(AnimatedContainer),
-          ),
-        );
-    expect((segment('travel').decoration! as BoxDecoration).boxShadow,
-        isNotNull);
+      find.descendant(
+        of: find.byKey(Key('home-cat-bar-$id')),
+        matching: find.byType(AnimatedContainer),
+      ),
+    );
+    expect(
+      (segment('travel').decoration! as BoxDecoration).boxShadow,
+      isNotNull,
+    );
     await tester.tap(find.byKey(const Key('home-cat-travel')));
     await tester.pumpAndSettle();
     expect((segment('travel').decoration! as BoxDecoration).boxShadow, isNull);
@@ -194,7 +197,7 @@ void main() {
     expect(heroColor(550), colors.income);
   });
 
-  testWidgets('compact profile bar appears only after scrolling down', (
+  testWidgets('shared bar collapses on scroll and re-expands at the top', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(420, 800);
@@ -205,16 +208,35 @@ void main() {
     await tester.pumpWidget(shell(store));
     await tester.pumpAndSettle();
 
-    final sticky = find.byKey(const Key('home-sticky-top-bar'));
-    expect(sticky, findsNothing);
+    // The old per-screen compact bar was replaced by the one shared bar.
+    expect(find.byType(CollapsingTopBar), findsOneWidget);
+    double barHeight() => tester
+        .getRect(
+          find
+              .byWidgetPredicate(
+                (w) =>
+                    w is DecoratedBox &&
+                    w.decoration is BoxDecoration &&
+                    (w.decoration as BoxDecoration).border != null,
+              )
+              .first,
+        )
+        .height;
+    expect(barHeight(), TopBarTokens.expandedHeight);
 
-    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -400));
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, -400),
+    );
     await tester.pumpAndSettle();
-    expect(sticky, findsOneWidget);
+    expect(barHeight(), TopBarTokens.collapsedHeight);
 
-    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, 400));
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, 400),
+    );
     await tester.pumpAndSettle();
-    expect(sticky, findsNothing);
+    expect(barHeight(), TopBarTokens.expandedHeight);
   });
 
   testWidgets('classic avatar replaces the initial when selected', (
@@ -316,7 +338,9 @@ void main() {
     await tester.pumpAndSettle();
 
     String label() {
-      final text = tester.widget<Text>(find.byKey(const Key('home-month-label')));
+      final text = tester.widget<Text>(
+        find.byKey(const Key('home-month-label')),
+      );
       return text.data ?? text.textSpan!.toPlainText();
     }
 

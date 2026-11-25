@@ -1,0 +1,69 @@
+import 'package:flutter/material.dart';
+
+/// Single source of truth for the shared collapsing top bar.
+///
+/// Every number used by the bar lives here: screens never repeat a height,
+/// scale, padding or timing. Units are dp/sp; the design preview's px equal dp.
+abstract final class TopBarTokens {
+  // --- geometry -----------------------------------------------------------
+  static const double expandedHeight = 132;
+  static const double collapsedHeight = 56;
+  static const double collapseRange = expandedHeight - collapsedHeight; // 76
+
+  /// Symmetrical gutter: title on the left, trailing widgets on the right.
+  static const double horizontalPadding = 18;
+
+  /// 1dp hairline, alpha driven by the collapse factor t.
+  static const double hairlineWidth = 1;
+
+  // --- title --------------------------------------------------------------
+  static const double titleFontSize = 38;
+  static const FontWeight titleWeight = FontWeight.w700;
+  static const double titleLetterSpacing = -0.8;
+
+  /// Rendered line box; the scale transform shrinks the visual text while the
+  /// box keeps its 40dp layout height (that is what centres it at t = 1).
+  static const double titleLineHeight = 40;
+  static const double titleLineHeightFactor = titleLineHeight / titleFontSize;
+
+  /// Scale is 1 - 0.45 * t: 38sp -> ~21sp, never by animating font size.
+  static const double titleScaleAtCollapsed = 0.55;
+
+  /// Bottom padding is 16 - 8 * t.
+  static const double titleBottomPaddingExpanded = 16;
+  static const double titleBottomPaddingCollapsed = 8;
+
+  /// Large accessibility fonts must never clip or overflow the bar.
+  static const double maxTitleFontScale = 1.15;
+
+  // --- trailing widgets ---------------------------------------------------
+  /// Scale is 1 - 0.12 * t, from the right-centre origin.
+  static const double trailingScaleAtCollapsed = 0.88;
+
+  /// Minimum *visual* tap target at t = 1 after the 0.88 scale is applied.
+  static const double minTapTarget = 48;
+
+  /// Unscaled tap target: 48 / 0.88, rounded up so the scaled target stays >= 48.
+  static const double trailingLayoutTapTarget = 56;
+
+  // --- snap ----------------------------------------------------------------
+  /// 45% of the 76dp collapse range (the spec's authoritative 34dp).
+  static const double snapThreshold = 34;
+  static const Duration snapDuration = Duration(milliseconds: 200);
+  static const Curve snapCurve = Curves.easeOutCubic;
+
+  /// Extra invisible scroll room so even an empty tab can reach t = 1.
+  /// One viewport of slack guarantees extent >= viewportHeight + 76dp.
+  static double scrollSlack(BuildContext context) =>
+      MediaQuery.sizeOf(context).height;
+
+  // --- colours ------------------------------------------------------------
+  // Preview reference (dark): bg #0B0F0E, divider #1E2623, title #F2F5F3.
+  // Background and title come from AppColors so the bar cannot seam against
+  // the screen or break the light theme; the divider is the one role the app
+  // did not already expose at full opacity.
+  static Color dividerOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFF1E2623)
+      : const Color(0xFFDCE5E1);
+}

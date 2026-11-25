@@ -201,23 +201,20 @@ void main() {
     expect(find.text('Delete event'), findsOneWidget);
   });
 
-  testWidgets('sync action is wired only when the shell provides it', (
+  testWidgets('top bar has Export CSV and avatar, but no sync or calendar', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(420, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     final store = await readyStore();
-    var opened = 0;
-
-    await tester.pumpWidget(shell(store, onOpenSync: () => opened++));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Sync'));
-    expect(opened, 1);
 
     await tester.pumpWidget(shell(store));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Sync'), findsNothing);
+    expect(find.byTooltip('Jump to date'), findsNothing);
+    expect(find.byTooltip('Export CSV'), findsOneWidget);
+    expect(find.byTooltip('Settings'), findsOneWidget);
   });
 
   testWidgets('history lays out at phone and desktop widths in both themes', (

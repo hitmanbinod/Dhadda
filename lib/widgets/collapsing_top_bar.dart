@@ -1,0 +1,268 @@
+import 'package:flutter/material.dart';
+
+import '../theme/palette.dart';
+import '../theme/top_bar_tokens.dart';
+import '../theme/typography.dart';
+
+/// The one shared top bar for every top-level tab.
+///
+/// Usage (inside a [CustomScrollView] or a [NestedScrollView] header):
+///
+/// ```dart
+/// CollapsingTopBar(
+///   title: const TopBarTitle('History'),
+///   trailing: SettingsAvatarButton(...),
+///   controller: scrollController,
+/// )
+/// ```
+///
+/// The bar has no state of its own: [t] is derived from the scroll offset on
+/// every frame (via the pinned header's [shrinkOffset]). Scrolling up the list
+/// spends the first 76dp on the bar; scrolling back down returns the list to
+/// its top before the bar grows again. [CollapsingTopBarHost] handles the snap
+/// once the native drag/fling has settled.
+class CollapsingTopBar extends StatelessWidget {
+  const CollapsingTopBar({
+    super.key,
+    required this.title,
+    required this.trailing,
+    required this.controller,
+  });
+
+  /// The title text content. Kept as a widget so a tab can supply its own
+  /// tappable/rich label (Home's month picker) without a second API.
+  final Widget title;
+
+  /// The tab's existing trailing widget(s), unchanged.
+  final Widget trailing;
+
+  /// The scroll source that drives this bar.
+  final ScrollController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverPersistentHeader(
+      pinned: true,
+      floating: false,
+      delegate: _CollapsingTopBarDelegate(
+        title: title,
+        trailing: trailing,
+        controller: controller,
+      ),
+    );
+  }
+}
+
+class _CollapsingTopBarDelegate extends SliverPersistentHeaderDelegate {
+  _CollapsingTopBarDelegate({
+    required this.title,
+    required this.trailing,
+    required this.controller,
+  });
+
+  final Widget title;
+  final Widget trailing;
+  final ScrollController controller;
+
+  @override
+  double get minExtent => TopBarTokens.collapsedHeight;
+
+  @override
+  double get maxExtent => TopBarTokens.expandedHeight;
+
+  @override
+  bool shouldRebuild(covariant _CollapsingTopBarDelegate oldDelegate) => true;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    // The only input is the tab's scroll offset. The pinned header reports the
+    // same value as shrinkOffset; prefer the scroll source when it is attached
+    // so the bar can never drift from the list it belongs to.
+    final scrollOffset = controller.hasClients
+        ? controller.offset
+        : shrinkOffset;
+    final t = (scrollOffset / TopBarTokens.collapseRange).clamp(0.0, 1.0);
+    return _BarContent(t: t, title: title, trailing: trailing);
+  }
+}
+
+class _BarContent extends StatelessWidget {
+  const _BarContent({
+    required this.t,
+    required this.title,
+    required this.trailing,
+  });
+
+  final double t;
+  final Widget title;
+  final Widget trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final height = TopBarTokens.expandedHeight - TopBarTokens.collapseRange * t;
+    final bottomPadding =
+        TopBarTokens.titleBottomPaddingExpanded -
+        (TopBarTokens.titleBottomPaddingExpanded -
+                TopBarTokens.titleBottomPaddingCollapsed) *
+            t;
+    final titleScale = 1 - (1 - TopBarTokens.titleScaleAtCollapsed) * t;
+    final trailingScale = 1 - (1 - TopBarTokens.trailingScaleAtCollapsed) * t;
+
+    // Cap the system font scale for the title only, so very large
+    // accessibility fonts can never clip or overflow the bar.
+    final cappedScale = MediaQuery.textScalerOf(context)
+        .scale(1)
+        .clamp(0.0, TopBarTokens.maxTitleFontScale);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.background,
+        border: Border(
+          bottom: BorderSide(
+            color: TopBarTokens.dividerOf(context).withValues(alpha: t),
+            width: TopBarTokens.hairlineWidth,
+          ),
+        ),
+      ),
+      child: SizedBox(
+        height: height,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: TopBarTokens.horizontalPadding,
+              right: TopBarTokens.horizontalPadding,
+              bottom: bottomPadding,
+              height: TopBarTokens.titleLineHeight,
+              child: MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(cappedScale)),
+                child: DefaultTextStyle(
+                  style: AppType.largeTitle.copyWith(
+                    fontSize: TopBarTokens.titleFontSize,
+                    fontWeight: TopBarTokens.titleWeight,
+                    letterSpacing: TopBarTokens.titleLetterSpacing,
+                    height: TopBarTokens.titleLineHeightFactor,
+                    color: colors.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  child: Transform.scale(
+                    scale: titleScale,
+                    alignment: Alignment.centerLeft,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: 1,
+                      child: title,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              right: TopBarTokens.horizontalPadding,
+              bottom: bottomPadding,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: TopBarTokens.trailingLayoutTapTarget,
+                  minHeight: TopBarTokens.trailingLayoutTapTarget,
+                ),
+                child: Transform.scale(
+                  scale: trailingScale,
+                  alignment: Alignment.centerRight,
+                  child: trailing,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Plain title text for tabs that do not need a custom label widget.
+/// Styling comes entirely from [CollapsingTopBar].
+class TopBarTitle extends StatelessWidget {
+  const TopBarTitle(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(text, maxLines: 1, overflow: TextOverflow.ellipsis);
+}
+
+/// Wraps a tab's scroll view so the shared bar snaps when scrolling settles.
+///
+/// Snap is native [ScrollController.animateTo] (or an instant jump for reduced
+/// motion): the bar follows the scroll offset, so there is no second source of
+/// truth. Starting a new drag cancels the animation through Flutter's normal
+/// scroll-activity hand-off.
+class CollapsingTopBarHost extends StatefulWidget {
+  const CollapsingTopBarHost({
+    super.key,
+    required this.controller,
+    required this.child,
+  });
+
+  final ScrollController controller;
+  final Widget child;
+
+  @override
+  State<CollapsingTopBarHost> createState() => _CollapsingTopBarHostState();
+}
+
+class _CollapsingTopBarHostState extends State<CollapsingTopBarHost> {
+  bool _snapScheduled = false;
+
+  void _settle(BuildContext context) {
+    if (!widget.controller.hasClients) return;
+    final offset = widget.controller.offset;
+    if (offset <= 0 || offset >= TopBarTokens.collapseRange) return;
+    if (_snapScheduled) return;
+    _snapScheduled = true;
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+    // ScrollEndNotification is dispatched from ScrollPosition.beginActivity,
+    // before it installs the new (idle) activity. Animating in that callback
+    // would be overwritten when beginActivity finishes, so defer to the next
+    // frame. A new touch before then leaves scrolling active and cancels snap.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _snapScheduled = false;
+      if (!mounted || !widget.controller.hasClients) return;
+      // If the user touched again before this frame, a new scroll activity is
+      // already running: drop the snap and let the finger win.
+      if (widget.controller.position.isScrollingNotifier.value) return;
+      final offset = widget.controller.offset;
+      final target = offset >= TopBarTokens.snapThreshold
+          ? TopBarTokens.collapseRange
+          : 0.0;
+      if (reduceMotion) {
+        widget.controller.jumpTo(target);
+      } else {
+        widget.controller.animateTo(
+          target,
+          duration: TopBarTokens.snapDuration,
+          curve: TopBarTokens.snapCurve,
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollEndNotification>(
+      onNotification: (_) {
+        _settle(context);
+        return false;
+      },
+      child: widget.child,
+    );
+  }
+}

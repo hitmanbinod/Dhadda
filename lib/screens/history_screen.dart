@@ -14,10 +14,12 @@ import '../sync/file_sync.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/amount_text.dart';
 import '../widgets/app_card.dart';
 import '../widgets/category_tile.dart';
+import '../widgets/collapsing_top_bar.dart';
 import '../widgets/delete.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/entry_actions.dart';
@@ -121,8 +123,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Timer? _debounce;
   bool _hasSearchText = false;
 
-  /// Entries-list scroll position. Drives the slow collapse of the
-  /// title + search + filters: scrolling down hands their space to history.
+  /// Single source of truth for the shared collapsing top bar. Also drives
+  /// this tab's existing search/filter collapse.
   final ScrollController _listCtrl = ScrollController();
   final TextEditingController _searchCtrl = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
@@ -169,8 +171,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       _hasSearchText = false;
       _type = 'all';
       _cat = 'all';
-      _dayFilter =
-          day == null ? null : DateTime(day.year, day.month, day.day);
+      _dayFilter = day == null ? null : DateTime(day.year, day.month, day.day);
       _accountFilter = account;
     });
     widget.searchRequest?.setQuery('');
@@ -219,95 +220,84 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final colors = AppColors.of(context);
     final filtered = _view == 'entries' ? _filtered(store) : const <Txn>[];
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Local 20dp phone margin, centred and capped at 880dp, measured
-        // from the body width so the shell's NavigationRail does not shift
-        // the column on desktop.
-        final hPad = math.max(
-          Spacing.screen,
-          (constraints.maxWidth - kPageMaxWidth) / 2,
-        );
-
-        return Padding(
-          padding: EdgeInsets.symmetric(horizontal: hPad),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _collapsible(_titleBlock(colors, store, filtered)),
-              if (!store.oneHanded) _segmented(),
-              if (_view == 'entries') ...[
-                _collapsible(_searchAndFilters(colors, store)),
-                Expanded(
-                  child: _viewTransition(_entriesBody(colors, store, filtered)),
+    return CollapsingTopBarHost(
+      controller: _listCtrl,
+      child: NestedScrollView(
+        controller: _listCtrl,
+        headerSliverBuilder: (context, _) => [
+          CollapsingTopBar(
+            title: const TopBarTitle('History'),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _headerAction(
+                  colors,
+                  Icons.file_download_outlined,
+                  'Export CSV',
+                  filtered.isEmpty
+                      ? null
+                      : () => _exportCsv(context, store, filtered),
                 ),
-              ] else
-                Expanded(
-                  child: _viewTransition(
-                    _view == 'cats'
-                        ? _categoriesBody(colors, store)
-                        : _projectsBody(colors, store),
-                  ),
+                SettingsAvatarButton(
+                  name: store.userName,
+                  style: store.avatarStyle,
+                  onTap: widget.onOpenSettings,
+                  tapSize: TopBarTokens.trailingLayoutTapTarget,
                 ),
-              if (store.oneHanded)
-                Padding(
-                  padding: EdgeInsets.only(
-                    top: Spacing.sm,
-                    bottom: oneHandedBottomPadding(context),
-                  ),
-                  child: _segmented(),
-                ),
-            ],
+              ],
+            ),
+            controller: _listCtrl,
           ),
-        );
-      },
+        ],
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            // Local 20dp phone margin, centred and capped at 880dp, measured
+            // from the body width so the shell's NavigationRail does not shift
+            // the column on desktop.
+            final hPad = math.max(
+              Spacing.screen,
+              (constraints.maxWidth - kPageMaxWidth) / 2,
+            );
+
+            return Padding(
+              padding: EdgeInsets.symmetric(horizontal: hPad),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!store.oneHanded) _segmented(),
+                  if (_view == 'entries') ...[
+                    _collapsible(_searchAndFilters(colors, store)),
+                    Expanded(
+                      child: _viewTransition(
+                        _entriesBody(colors, store, filtered),
+                      ),
+                    ),
+                  ] else
+                    Expanded(
+                      child: _viewTransition(
+                        _view == 'cats'
+                            ? _categoriesBody(colors, store)
+                            : _projectsBody(colors, store),
+                      ),
+                    ),
+                  if (store.oneHanded)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        top: Spacing.sm,
+                        bottom: oneHandedBottomPadding(context),
+                      ),
+                      child: _segmented(),
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 
   // ---------- header ----------
-
-  /// Large title block. Collapses with the search area on scroll, so only
-  /// the segmented tabs stay pinned while a long history is being read.
-  Widget _titleBlock(AppColors colors, ExpenseStore store, List<Txn> filtered) {
-    return Padding(
-      padding: const EdgeInsets.only(top: Spacing.sm),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              'History',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppType.largeTitle.copyWith(color: colors.textPrimary),
-            ),
-          ),
-          if (widget.onOpenSync != null)
-            _headerAction(colors, Icons.sync, 'Sync', widget.onOpenSync),
-          if (_view == 'entries') ...[
-            _headerAction(
-              colors,
-              Icons.calendar_today_outlined,
-              'Jump to date',
-              () => _pickDay(context),
-            ),
-            _headerAction(
-              colors,
-              Icons.file_download_outlined,
-              'Export CSV',
-              filtered.isEmpty
-                  ? null
-                  : () => _exportCsv(context, store, filtered),
-            ),
-          ],
-          SettingsAvatarButton(
-            name: store.userName,
-            style: store.avatarStyle,
-            onTap: widget.onOpenSettings,
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _headerAction(
     AppColors colors,
@@ -318,8 +308,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return IconButton(
       tooltip: tooltip,
       onPressed: onPressed,
-      visualDensity: VisualDensity.compact,
       iconSize: 20,
+      style: IconButton.styleFrom(
+        minimumSize: const Size(
+          TopBarTokens.trailingLayoutTapTarget,
+          TopBarTokens.trailingLayoutTapTarget,
+        ),
+      ),
       icon: Icon(
         icon,
         color: onPressed == null
@@ -497,7 +492,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Widget _filterRow(AppColors colors, ExpenseStore store) {
-    final hasFilters = _type != 'all' ||
+    final hasFilters =
+        _type != 'all' ||
         _cat != 'all' ||
         _dayFilter != null ||
         _accountFilter != null;
@@ -701,10 +697,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final days = _dayGroups(store, filtered);
     return ListView.builder(
       key: const PageStorageKey('history-entries'),
-      controller: _listCtrl,
       padding: EdgeInsets.only(
         top: Spacing.xs,
-        bottom: tabScrollBottomPadding(context),
+        bottom:
+            tabScrollBottomPadding(context) + TopBarTokens.scrollSlack(context),
       ),
       itemCount: days.length,
       itemBuilder: (context, i) =>
@@ -771,7 +767,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   () {
                     final net = day.items.fold<double>(0, (sum, item) {
                       if (item is! Txn) return sum;
-                      return sum + (item.isExpense ? -item.amount : item.amount);
+                      return sum +
+                          (item.isExpense ? -item.amount : item.amount);
                     });
                     final sign = net >= 0 ? '+' : '\u2212';
                     return '$sign${money(net.abs())}';
@@ -826,7 +823,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
       builder: (context, snap) => snap.data == true
           ? Padding(
               padding: const EdgeInsets.only(left: Spacing.xs),
-              child: Icon(Icons.attach_file, size: 14, color: colors.textSecondary),
+              child: Icon(
+                Icons.attach_file,
+                size: 14,
+                color: colors.textSecondary,
+              ),
             )
           : const SizedBox.shrink(),
     );
@@ -943,7 +944,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
               : ReorderableListView.builder(
                   buildDefaultDragHandles: false,
                   padding: EdgeInsets.only(
-                    bottom: tabScrollBottomPadding(context),
+                    bottom:
+                        tabScrollBottomPadding(context) +
+                        TopBarTokens.scrollSlack(context),
                   ),
                   itemCount: store.categories.length,
                   onReorderItem: (oldI, newI) async {
@@ -1093,7 +1096,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 )
               : ListView.builder(
                   padding: EdgeInsets.only(
-                    bottom: tabScrollBottomPadding(context),
+                    bottom:
+                        tabScrollBottomPadding(context) +
+                        TopBarTokens.scrollSlack(context),
                   ),
                   itemCount: store.projects.length,
                   itemBuilder: (context, i) {
@@ -1196,6 +1201,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   // ---------- actions ----------
 
+  // The calendar action leaves the bar in prompt 3 and moves into the search
+  // field in prompt 6; keep the picker ready for that hookup.
+  // ignore: unused_element
   Future<void> _pickDay(BuildContext context) async {
     final picked = await showAppDatePicker(
       context: context,

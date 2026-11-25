@@ -33,18 +33,14 @@ class ProfileAvatar extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: colors.accent.withValues(alpha: classic ? 0.2 : 0.14),
+        color: colors.accent.withValues(alpha: 0.14),
         shape: BoxShape.circle,
         border: classic
             ? Border.all(color: colors.accent.withValues(alpha: 0.35))
             : null,
       ),
       child: classic
-          ? Icon(
-              Icons.person_rounded,
-              size: size * 0.62,
-              color: colors.accent,
-            )
+          ? Icon(Icons.person_rounded, size: size * 0.62, color: colors.accent)
           : Text(
               initial,
               style: AppType.title.copyWith(
@@ -57,17 +53,23 @@ class ProfileAvatar extends StatelessWidget {
   }
 }
 
-/// 36 dp avatar with a full 48 dp tap target, used in tab title rows.
+/// 40 dp avatar with a 48 dp tap target (56 dp unscaled in the collapsing
+/// top bar, so it still clears 48 dp after the bar's 0.88 trailing scale).
 class SettingsAvatarButton extends StatelessWidget {
   final String name;
   final String style;
   final VoidCallback? onTap;
+
+  /// Top bars pass a larger tap box so it still clears 48dp after the
+  /// trailing-widget scale transform is applied.
+  final double tapSize;
 
   const SettingsAvatarButton({
     super.key,
     required this.name,
     required this.onTap,
     this.style = 'minimal',
+    this.tapSize = Sizes.minTap,
   });
 
   @override
@@ -78,15 +80,15 @@ class SettingsAvatarButton extends StatelessWidget {
         button: true,
         label: 'Open settings',
         child: SizedBox(
-          width: Sizes.minTap,
-          height: Sizes.minTap,
+          width: tapSize,
+          height: tapSize,
           child: Material(
             type: MaterialType.transparency,
             child: InkResponse(
               onTap: onTap,
-              radius: Sizes.minTap / 2,
+              radius: tapSize / 2,
               child: Center(
-                child: ProfileAvatar(name: name, size: 36, style: style),
+                child: ProfileAvatar(name: name, size: 40, style: style),
               ),
             ),
           ),

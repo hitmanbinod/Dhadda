@@ -18,7 +18,10 @@
   page title, `Search entries` field, theme cycle button, `Add` button and
   the avatar.
 - Settings is a **pushed route** from the per-tab avatar, never a 5th tab.
-  PIN/biometric lock gates the whole shell when configured.
+  The shared `SettingsAvatarButton` is a 40 dp circle (accent at 14 % over the
+  surface) with a 48 dp effective tap target; it is the top-right item on
+  History/Insights/Lent, with no name or greeting. PIN/biometric lock gates
+  the whole shell when configured.
 - Content max width 960 dp (`kPageMaxWidth`), page margin 16 dp, phone
   horizontal gutter 20 dp (`Spacing.screen`). Scroll-bottom padding
   `tabScrollBottomPadding` = system inset + 64 dp bar + 18 dp + 24 dp;
@@ -140,11 +143,11 @@ yet." with "Add expense" action.
 **Top → bottom:** collapsing bar → `SegmentedTabs` (Entries / Categories /
 Events) → view content. Views fade + rise 6 px over 250 ms on change.
 
-- Bar title "History"; trailing: optional "Sync", `calendar_today_outlined`
-  "Jump to date", `file_download_outlined` "Export CSV" (dim when no
-  results), `SettingsAvatarButton`.
-- Segments sit under the bar, but move to just above the bottom nav when
-  `store.oneHanded` is on (`oneHandedBottomPadding` = 8 dp).
+- Bar title "History"; trailing: `file_download_outlined` "Export CSV" (dim
+  when no results) then `SettingsAvatarButton`. Sync and the calendar action
+  are no longer in the bar; the date picker moves into the search field.
+- Segments sit under the bar, but move to just above the floating bar when
+  `store.oneHanded` is on (bottom inset + 64 + 18 + 12 dp).
 - **Entries**: collapsible search + filter block fades/shrinks away over the
   first 220 px of scroll. Search hint "Search notes, categories, modes",
   300 ms debounce. Filter pills (horizontal scroll): All / Expense / Income /
