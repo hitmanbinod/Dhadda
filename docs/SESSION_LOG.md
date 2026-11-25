@@ -154,7 +154,7 @@
 - Next: Prompt 10 continues the numbered design refinement series.
 
 ## 2026-11-25 - Prompt 10: Add expense/income part 1
-- Commit: pending
+- Commit: c59f3f1
 - Done: Rebuilt `lib/screens/add_screen.dart` with `FormScaffold`, `SegmentedTabs` (Expense/Income labels only, selected in expense/income colour), `AmountField`, a non-scrolling 3/2-column `ChoiceTile` category grid, four 72 dp payment `ChoiceTile`s and `PinnedSaveBar` labelled "Save expense"/"Save income". Spacing follows 12/16/24/12 dp; "Account" is now "Payment" in the UI only. Added `ChoiceTile` radius/padding/content/long-press overrides, `AmountField` formatter/focus params, `SegmentedTabs.selectedColor` and `FormScaffold.saveBarKey`; `PinnedSaveBar` now uses a `FilledButton` so its disabled look and semantics stay standard. All defaults, validation, category rules, date/time/event/note, receipt capture and save behaviour are unchanged; details/receipt styling is left for prompt 11.
 - Brought in from elsewhere: none. The pre-existing uncommitted cash-icon remap in `add_screen.dart` was preserved (cash now uses `payments_outlined`). Unrelated `accounts_screen.dart` edits were left alone.
 - Gates: `python scripts/sync_tokens.py --check` pass, flutter analyze pass (15 pre-existing infos), `flutter test` 404/404 pass, debug build pass; installed dev: yes (4750a3bc, launched, no fatal logcat); installed production: not needed (no widget change).
