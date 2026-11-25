@@ -35,6 +35,11 @@ zero-dependency PC Node relay), "Show on PC" browser UI over LAN, mDNS,
 opt-in Nepali-bank-tuned SMS import, PIN + biometric lock, Material You
 theming. Distribution: **GitHub Releases + F-Droid only** (no Google Play).
 
+## Accounts vs Payment methods (never mix these up)
+ACCOUNT = whose ledger an entry belongs to. Examples: Personal, Business, or any custom account the user creates (e.g. "Shop", "Family"). Purpose: track personal and business (or other) spending separately. Every entry belongs to exactly ONE account. Home shows the current account; Summary, charts, History, Insights and Lent all filter by it. The user switches account from the bank icon on Home, which opens a card (bottom sheet) listing all accounts with a check on the current one and an "Add account" row. The bank icon is the default account icon. An account has a name (and optionally an icon or colour); it does NOT have a payment type.
+PAYMENT METHOD = how the user paid or received money for one entry: Cash, Bank, Card, E-wallet (plus any others the app defines). It is a separate field on each entry (Add/Edit entry "Payment" chips, "Payment" row in entry details, the Payment breakdown card). It has its own icons (cash, bank, card, wallet).
+RULES: (1) Never store a payment method as an account type or the reverse. (2) An entry has both an account id and a payment method. (3) Filtering by account and breaking down by payment are separate features. (4) UI labels: "Account" for the Personal/Business switcher, "Payment" for Cash/Bank/Card/E-wallet. (5) The web app mirrors this: the bank icon button in the Home header is the account switcher; the Payment card is the payment breakdown.
+
 ## 1b. Cloud sync + web access — SHELVED (Prompt 3)
 
 **Shelved:** the Cloudflare direction is no longer used or deployed. In the
