@@ -403,6 +403,25 @@ money on loan → largest expenses.
   `store.budgetFor`, so each book has its own. Add expense/income, Add loan and
   entry details expose the Account row; new items default to the active book.
 
+## Final QA (prompt 15)
+
+- History, Insights and Lent share `CollapsingTopBar`'s title and avatar
+  placement (History keeps only its Export CSV action); Home keeps the account
+  row with `switch_account_outlined`, `home-account-switch` and `home-more`.
+- One `FloatingBottomBar` is overlaid on all four phone tabs with `nav_home`,
+  `nav_history`, `nav_insights`, `nav_lent` SVGs and `home-add`; list ends keep
+  24 dp clearance (12 dp above the bar in one-handed mode). Wide layouts keep
+  the `NavigationRail` with no phone bar.
+- Every card radius is 20 dp (`AppCard` default, `CardThemeData`, Edit Home
+  rows); SegmentedTabs/AppChip/search/list rows/ChoiceTiles keep their tokens.
+  Add expense category tiles are fixed and unchanged when selected; Payment
+  tiles use `textSecondary` unselected and solid accent selected with no
+  outline or glow; the amount card is plain. Both Lent pills are 104×34.
+- QA fixes: `history.searchLeadingTap` (44), `Motion.base` for the Add jiggle,
+  and theme roles instead of material colours in Category Entries. No features
+  were added; `test/final_qa_test.dart` covers the light/dark, two-accent,
+  360/412 dp, 1.15x text, one-handed, hidden-balance and empty-app matrix.
+
 ## 7. Rules to keep when refining these tabs
 
 1. Change tokens in `design/tokens.json` (run `python3 scripts/sync_tokens.py`)

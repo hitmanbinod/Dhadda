@@ -255,10 +255,18 @@ class CloudSync {
   /// Queues the full local dataset (initial sync or manual resync).
   Future<void> pushAll() async {
     if (!isPaired) return;
-    for (final c in store.categories) await queue('categories', c.id, c.toJson());
-    for (final t in store.transactions) await queue('entries', t.id, t.toJson());
-    for (final p in store.projects) await queue('events', p.id, p.toJson());
-    for (final l in store.loans) await queue('people', l.id, l.toJson());
+    for (final c in store.categories) {
+      await queue('categories', c.id, c.toJson());
+    }
+    for (final t in store.transactions) {
+      await queue('entries', t.id, t.toJson());
+    }
+    for (final p in store.projects) {
+      await queue('events', p.id, p.toJson());
+    }
+    for (final l in store.loans) {
+      await queue('people', l.id, l.toJson());
+    }
     await queue('settings', 'userName', {'value': store.userName});
     await queue('settings', 'currency', {'value': store.currency});
     await queue('settings', 'calendarSystem', {'value': store.calendarSystem});

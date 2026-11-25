@@ -407,8 +407,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   color: colors.textSecondary,
                 ),
                 prefixIconConstraints: const BoxConstraints(
-                  minWidth: 44,
-                  minHeight: 44,
+                  minWidth: DesignTokens.historySearchLeadingTap,
+                  minHeight: DesignTokens.historySearchLeadingTap,
                 ),
                 suffixIcon: Row(
                   mainAxisSize: MainAxisSize.min,

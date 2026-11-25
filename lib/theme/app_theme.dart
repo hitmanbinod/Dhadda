@@ -84,7 +84,7 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: Radii.cardRadius,
+          borderRadius: Radii.cardLargeRadius,
           side: BorderSide(color: colors.cardBorder),
         ),
       ),

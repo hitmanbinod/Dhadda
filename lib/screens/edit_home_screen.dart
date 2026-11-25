@@ -133,7 +133,7 @@ class EditHomeScreen extends StatelessWidget {
     required bool first,
     required bool last,
   }) {
-    const radius = Radius.circular(Radii.card);
+    const radius = Radius.circular(Radii.cardLarge);
     final border = BorderSide(color: colors.cardBorder);
     final locked = setting.section.locked;
     return Container(

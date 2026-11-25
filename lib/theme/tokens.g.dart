@@ -167,6 +167,7 @@ abstract final class DesignTokens {
   static const double historyTabsTop = 20.0;
   static const double historySearchPadding = 14.0;
   static const double historySearchLeadingIcon = 18.0;
+  static const double historySearchLeadingTap = 44.0;
   static const double historySearchHintSize = 15.0;
   static const double historySearchTrailingIcon = 20.0;
   static const double historySearchTap = 48.0;

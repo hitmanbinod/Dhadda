@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 
 import '../format.dart';
 import '../store.dart';
+import '../theme/palette.dart';
+import '../theme/typography.dart';
 import '../widgets/delete.dart';
 import '../widgets/entry_actions.dart';
 
@@ -18,6 +20,7 @@ class CategoryEntriesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
+    final colors = AppColors.of(context);
     final txns = store.transactions
         .where((t) => t.categoryId == category.id)
         .toList();
@@ -47,10 +50,10 @@ class CategoryEntriesScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _stat(
-                          'Spent', money(spent), Colors.red),
+                          colors, 'Spent', money(spent), colors.expense),
                     ),
                     Expanded(
-                      child: _stat('Entries', '${txns.length}', null),
+                      child: _stat(colors, 'Entries', '${txns.length}', null),
                     ),
                   ],
                 ),
@@ -75,8 +78,8 @@ class CategoryEntriesScreen extends StatelessWidget {
                             SlidableAction(
                               onPressed: (_) =>
                                   deleteWithUndo(context, store, t),
-                              backgroundColor: Colors.red,
-                              foregroundColor: Colors.white,
+                              backgroundColor: colors.expense,
+                              foregroundColor: colors.onAccent,
                               icon: Icons.delete,
                               label: 'Delete',
                             ),
@@ -97,8 +100,8 @@ class CategoryEntriesScreen extends StatelessWidget {
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               color: t.isExpense
-                                  ? Colors.red
-                                  : Colors.green,
+                                  ? colors.expense
+                                  : colors.income,
                             ),
                           ),
                         ),
@@ -111,11 +114,11 @@ class CategoryEntriesScreen extends StatelessWidget {
     );
   }
 
-  Widget _stat(String label, String value, Color? color) {
+  Widget _stat(AppColors colors, String label, String value, Color? color) {
     return Column(
       children: [
         Text(label,
-            style: const TextStyle(fontSize: 12, color: Colors.grey)),
+            style: AppType.caption.copyWith(color: colors.textSecondary)),
         const SizedBox(height: 2),
         Text(
           value,

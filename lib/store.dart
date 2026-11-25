@@ -2462,24 +2462,27 @@ class ExpenseStore extends ChangeNotifier {
       final data = Map<String, dynamic>.from(raw);
       switch (t) {
         case 'categories':
-          if (deleted) categories.removeWhere((x) => x.id == id);
-          else {
+          if (deleted) {
+            categories.removeWhere((x) => x.id == id);
+          } else {
             final v = Category.fromJson(data);
             categories.removeWhere((x) => x.id == id);
             categories.add(v);
           }
           break;
         case 'entries':
-          if (deleted) transactions.removeWhere((x) => x.id == id);
-          else {
+          if (deleted) {
+            transactions.removeWhere((x) => x.id == id);
+          } else {
             final v = Txn.fromJson(data);
             transactions.removeWhere((x) => x.id == id);
             transactions.add(v);
           }
           break;
         case 'events':
-          if (deleted) projects.removeWhere((x) => x.id == id);
-          else {
+          if (deleted) {
+            projects.removeWhere((x) => x.id == id);
+          } else {
             final v = Project.fromJson(data);
             projects.removeWhere((x) => x.id == id);
             projects.add(v);
@@ -2496,8 +2499,9 @@ class ExpenseStore extends ChangeNotifier {
           }
           break;
         case 'people':
-          if (deleted) loans.removeWhere((x) => x.id == id);
-          else {
+          if (deleted) {
+            loans.removeWhere((x) => x.id == id);
+          } else {
             final v = Loan.fromJson(data);
             loans.removeWhere((x) => x.id == id);
             loans.add(v);

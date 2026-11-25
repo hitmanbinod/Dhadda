@@ -65,7 +65,7 @@ class _AddScreenState extends State<AddScreen>
   List<String> _storedReceipts = [];
   List<String> _originalReceipts = [];
   late final AnimationController _jiggle = AnimationController(
-      duration: const Duration(milliseconds: 280), vsync: this)
+      duration: Motion.base, vsync: this)
     ..repeat(reverse: true);
 
   @override

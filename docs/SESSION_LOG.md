@@ -215,3 +215,10 @@
 - Brought in from elsewhere: none. Concurrent phone-session commits were left as they landed.
 - Gates: `python scripts/sync_tokens.py --check` pass, flutter analyze pass (15 pre-existing infos, 0 errors), `flutter test` 414/414 pass (4 new account tests), debug build pass; installed dev: yes (launched, no fatal logcat); installed production: not needed (no widget change).
 - Next: Prompt 15 continues the numbered design refinement series.
+
+## 2026-11-25 - Prompt 15: final QA
+- Commit: pending
+- Done: Audited all eight QA points and fixed only deviations. Raw `Card` widgets now use the 20 dp radius via `CardThemeData`, Edit Home reorder rows use `Radii.cardLarge`, the search field's 44 dp leading tap target uses `history.searchLeadingTap`, Add's jiggle uses `Motion.base`, and Category Entries uses expense/income/text theme roles instead of material colours. All remaining analyzer infos were cleared (braces, `ScrollCacheExtent`, CLI `print` ignore), so `flutter analyze` reports no issues. Added `test/final_qa_test.dart` for the 360/412 dp, light/dark, two-accent, 1.15x text, one-handed, hidden-balance, empty-app and >=900 dp matrix. PARITY, UI guide and context updated; no features added.
+- Brought in from elsewhere: none.
+- Gates: `python scripts/sync_tokens.py --check` pass, flutter analyze clean (No issues found), `flutter test` 416/416 pass, debug build pass; installed dev: yes (launched, no fatal logcat); installed production: not needed (no widget change).
+- Next: numbered design refinement series complete.

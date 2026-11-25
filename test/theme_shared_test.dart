@@ -1,6 +1,7 @@
 import 'package:expense/format.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/palette.dart';
+import 'package:expense/theme/tokens.dart';
 import 'package:expense/theme/typography.dart';
 import 'package:expense/widgets/amount_text.dart';
 import 'package:expense/widgets/app_card.dart';
@@ -49,7 +50,7 @@ void main() {
     }
 
     final card = dark.cardTheme.shape! as RoundedRectangleBorder;
-    expect(card.borderRadius, BorderRadius.circular(18));
+    expect(card.borderRadius, BorderRadius.circular(Radii.cardLarge));
     expect(card.side.color, darkColors.cardBorder);
     expect(
       AppType.heroAmount.fontFeatures,

@@ -197,6 +197,19 @@ one book; legacy category budgets migrate into Personal once under marker
 a book filters Home, History, Insights and Lent; Add expense/income and Add
 loan default to it and expose an Account row. New `accountSheet` tokens were
 synced to CSS/Dart; web shares these Flutter files.
+Final QA (prompt 15) confirmed the shared `CollapsingTopBar` title/avatar
+placement on History/Insights/Lent, Home's account row + `switch_account_outlined`
+button + `home-more` menu, one `FloatingBottomBar` with four `nav_*.svg` glyphs
+and `home-add` on every phone tab, and 24 dp end-of-list clearance (12 dp above
+the bar in one-handed mode). Every card uses the 20 dp radius, including raw
+`Card` widgets via `CardThemeData` and the Edit Home reorder rows;
+`SegmentedTabs`, `AppChip`, the search field, list rows and `ChoiceTile` keep
+their prompt 1-11 tokens. QA fixes moved the search field's 44 dp leading tap
+target and the Add jiggle duration to tokens (`history.searchLeadingTap`,
+`Motion.base`) and replaced Category Entries' material colours with expense /
+income / text roles. `flutter analyze --no-fatal-infos` and `flutter test` pass
+across a 360/412 dp, light/dark, two-accent, 1.15x text, one-handed,
+hidden-balance and empty-app matrix; wide layouts keep the rail.
 
 ## Intentional differences
 

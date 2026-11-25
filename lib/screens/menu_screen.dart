@@ -1,6 +1,7 @@
 ﻿import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:provider/provider.dart';
 
@@ -170,7 +171,7 @@ class _MenuScreenState extends State<MenuScreen> {
       child: ListView(
         padding: pageInsets(context),
         // Paint a screen ahead so flings don't hit a build spike at the edge.
-        cacheExtent: 600,
+        scrollCacheExtent: const ScrollCacheExtent.pixels(600),
         children: [
           // ---------- account ----------
           AppCard(

@@ -1060,8 +1060,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final reducible = widths
         .where((w) => w > minWidth)
         .fold<double>(0, (sum, w) => sum + (w - minWidth));
-    if (reducible <= 0)
+    if (reducible <= 0) {
       return List.filled(slices.length, available / slices.length);
+    }
     widths = [
       for (final w in widths)
         w - (w > minWidth ? (w - minWidth) / reducible * excess : 0),
