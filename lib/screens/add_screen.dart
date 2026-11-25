@@ -21,8 +21,7 @@ IconData _accountIcon(String type) => switch (type) {
       'card' => Icons.credit_card_outlined,
       'wallet' => Icons.account_balance_wallet_outlined,
       'other' => Icons.account_circle_outlined,
-      // No icon chosen: use the bank glyph.
-      _ => Icons.account_balance_outlined,
+      _ => Icons.money_outlined,
     };
 
 /// 3-tap entry: amount + category + date. Everything else optional.

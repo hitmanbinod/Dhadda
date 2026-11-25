@@ -99,6 +99,10 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   /// with "lent" (money to receive) preselected.
   final LoanAddRequest _loanAdd = LoanAddRequest();
   final HomeMonthRequest _homeMonth = HomeMonthRequest();
+
+  /// UI-only account selection for the Home switcher; null = all accounts.
+  String? _currentAccountId;
+
   final TextEditingController _topSearch = TextEditingController();
   bool _smsBootDone = false;
   bool _smsBusy = false;
@@ -602,6 +606,8 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         onOpenSync: _openSync,
         onOpenSettings: _openSettings,
         onLinkToPc: () => _openSync(autoStart: true),
+        currentAccountId: _currentAccountId,
+        onAccountChanged: (id) => setState(() => _currentAccountId = id),
         onSeeAll: () => _go(1),
         onOpenDay: _openHistoryDay,
         monthRequest: _homeMonth,

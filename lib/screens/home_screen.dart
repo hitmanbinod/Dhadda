@@ -17,6 +17,7 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
+import '../widgets/account_switcher_sheet.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_list_row.dart';
 import '../widgets/category_tile.dart';
@@ -71,6 +72,12 @@ class HomeScreen extends StatefulWidget {
   /// Shell-driven month paging (keyboard shortcuts).
   final HomeMonthRequest? monthRequest;
 
+  /// Currently selected account id; null means all accounts (default).
+  final String? currentAccountId;
+
+  /// Called with the id chosen in the account switcher sheet.
+  final ValueChanged<String>? onAccountChanged;
+
   const HomeScreen({
     super.key,
     required this.onAdd,
@@ -81,6 +88,8 @@ class HomeScreen extends StatefulWidget {
     this.onSeeAll,
     this.onOpenDay,
     this.monthRequest,
+    this.currentAccountId,
+    this.onAccountChanged,
   });
 
   @override
@@ -159,7 +168,20 @@ class _HomeScreenState extends State<HomeScreen> {
     final isCurrentMonth = period.contains(now);
     final hidden = store.hideBalance;
     final layout = store.homeLayout;
-    final analytics = store.monthly(_month);
+    // Account scoping is presentation-only: the store keeps every entry, and
+    // Home shows the subset belonging to the current account once chosen.
+    final accountId = widget.currentAccountId;
+    final scoped = accountId == null
+        ? store.transactions
+        : store.transactions
+            .where((t) => t.effectiveAccountId == accountId)
+            .toList(growable: false);
+    final analytics = computeMonthlyAnalytics(
+      scoped,
+      _month,
+      periodStart: period.start,
+      periodEnd: period.end,
+    );
     final spend = analytics.spend;
     final income = analytics.income;
     final balance = income - spend;
@@ -201,7 +223,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // one collapsible branch (transactions are newest-first globally, so
     // groups appear newest-event first).
     final monthEvents = <Project, List<Txn>>{};
-    for (final t in store.transactions) {
+    for (final t in scoped) {
       if (t.projectId.isEmpty) continue;
       final d = t.dateTime;
       // Use the active calendar's period, not raw Gregorian month fields:
@@ -217,7 +239,7 @@ class _HomeScreenState extends State<HomeScreen> {
         .toList(growable: false);
     // Event-tagged entries live in the Events branches, so Recent shows
     // only untagged activity.
-    final recent = store.transactions
+    final recent = scoped
         .where((t) => t.projectId.isEmpty)
         .take(5)
         .toList(growable: false);
@@ -233,7 +255,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     final daily = List<double>.filled(days, 0);
     if (needsDaily) {
-      for (final t in store.transactions) {
+      for (final t in scoped) {
         if (!t.isExpense) continue;
         final d = t.dateTime;
         if (!period.contains(d)) continue;
@@ -624,8 +646,16 @@ class _HomeScreenState extends State<HomeScreen> {
             width: DesignTokens.menuDotsTap,
             height: DesignTokens.menuDotsTap,
             child: IconButton(
+              key: const Key('home-account-switch'),
               padding: EdgeInsets.zero,
-              onPressed: () {},
+              onPressed: () async {
+                final chosen = await AccountSwitcherSheet.show(
+                  context,
+                  store,
+                  widget.currentAccountId,
+                );
+                if (chosen != null) widget.onAccountChanged?.call(chosen);
+              },
               icon: SizedBox(
                 width: DesignTokens.homeAvatar,
                 height: DesignTokens.homeAvatar,

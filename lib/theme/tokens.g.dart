@@ -122,6 +122,16 @@ abstract final class DesignTokens {
   static const double homeHeaderTop = 8.0;
   static const double homeExtraHeight = 24.0;
 
+  static const double accountSheetRadius = 28.0;
+  static const double accountSheetHandleWidth = 40.0;
+  static const double accountSheetHandleHeight = 4.0;
+  static const double accountSheetRowHeight = 56.0;
+  static const double accountSheetIcon = 22.0;
+  static const double accountSheetCheck = 20.0;
+  static const double accountSheetHorizontalPadding = 16.0;
+  static const double accountSheetTopPadding = 12.0;
+  static const double accountSheetBottomPadding = 24.0;
+
   static const double homeSectionsStatsPadV = 14.0;
   static const double homeSectionsStatsLabelSize = 12.0;
   static const double homeSectionsStatsLabelGap = 6.0;
@@ -209,5 +219,13 @@ abstract final class DesignTokens {
   static const double formSaveTopGap = 16.0;
   static const double formSaveBottomGap = 16.0;
   static const double formSaveScrimHeight = 24.0;
+  static const double formCategoryGridMinWidth = 340.0;
+  static const double formCategoryTileHeight = 48.0;
+  static const double formCategoryTileRadius = 24.0;
+  static const double formPaymentTileHeight = 72.0;
+  static const double formPaymentTileRadius = 16.0;
+  static const double formPaymentIconSize = 24.0;
+  static const double formNewButtonSize = 15.0;
+  static const double formNewIconSize = 18.0;
 
 }
