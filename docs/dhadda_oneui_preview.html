@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dhadda · One UI Collapsing Header (v2)</title>
+<style>
+:root{--bg:#0B0F0E;--sf:#121816;--ln:#1E2623;--dv:#1D2522;--tx:#F2F5F3;--mu:#8B9691;--ac:#DCD06C;--out:#F29A8B;--in:#58B899}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#141718;color:var(--tx);font-family:system-ui,-apple-system,'Inter',sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+.btn{background:#1E2522;color:#E5EAE7;border:1px solid #2D3632;padding:8px 14px;border-radius:999px;font:600 13px system-ui;cursor:pointer}
+.btn.on{background:var(--ac);color:#2B280D;border-color:var(--ac)}
+.meter{font-size:12px;color:var(--mu);background:#111614;border:1px solid var(--ln);padding:7px 12px;border-radius:999px;font-variant-numeric:tabular-nums}
+
+.phone{width:390px;height:780px;background:var(--bg);border-radius:38px;border:3px solid #2A332F;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.status{height:36px;padding:12px 24px 0;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;flex-shrink:0}
+.batt{width:22px;height:11px;border:1.3px solid #E5EAE7;border-radius:3px;padding:1.5px}
+.batt i{display:block;width:85%;height:100%;background:#9AE66E;border-radius:1px}
+.body{flex:1;position:relative;min-height:0}
+
+/* Collapsing header: one title element that shrinks, never fades */
+header{position:absolute;top:0;left:0;right:0;height:132px;padding:0 18px 16px;display:flex;align-items:flex-end;justify-content:space-between;background:var(--bg);z-index:5;overflow:hidden;border-bottom:1px solid rgba(30,38,35,var(--t,0))}
+h1{font-size:38px;line-height:40px;font-weight:700;letter-spacing:-.8px;transform-origin:left center;will-change:transform}
+.act{display:flex;align-items:center;gap:2px;margin-bottom:4px;transform-origin:right center;will-change:transform}
+.ib{width:40px;height:40px;border:0;background:none;border-radius:50%;color:var(--mu);display:grid;place-items:center;cursor:pointer}
+.av{width:34px;height:34px;border-radius:50%;background:#2A2816;border:1.4px solid #7A7341;color:#D6CB68;display:grid;place-items:center}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+main{position:absolute;inset:0;overflow-y:auto;padding:132px 16px 0;scrollbar-width:none;overscroll-behavior:contain}
+main::-webkit-scrollbar{display:none}
+
+.srch{height:46px;border-radius:15px;background:var(--sf);border:1px solid var(--ln);display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--mu);font-size:14px;margin-bottom:12px}
+.chips{display:flex;gap:8px;margin-bottom:4px}
+.chip{height:34px;padding:0 14px;border-radius:17px;background:var(--sf);border:1px solid var(--ln);color:#C7CFCA;font-size:13px;display:flex;align-items:center;gap:4px}
+.chip .ic{width:16px;height:16px}
+.chip.on{background:#2A302D;color:var(--tx);font-weight:600;border-color:#363D3A}
+
+.grp{display:flex;justify-content:space-between;padding:0 6px;margin:18px 0 8px;font-size:13px;font-weight:600;color:var(--mu)}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:20px;overflow:hidden;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.bd{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex-shrink:0;background:color-mix(in srgb,currentColor 14%,transparent)}
+.bd.rd{border-radius:50%;font-weight:700;font-size:15px}
+.inf{flex:1;min-width:0}
+.inf b{display:block;font-size:15px;font-weight:600}
+.inf small{display:block;font-size:12px;color:var(--mu);margin-top:2px}
+.amt{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--out)}
+.amt.in{color:var(--in)}
+.dv{display:block;height:1px;background:var(--dv);margin:0 16px 0 66px}
+
+.hero{padding:20px}
+.lbl{font-size:12.5px;color:var(--mu)}
+.big{font-size:36px;font-weight:700;letter-spacing:-.6px;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.big span{font-size:20px;color:var(--mu);font-weight:600;margin-right:4px}
+.delta{display:flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--in);margin-bottom:16px}
+.delta .ic{width:14px;height:14px}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--dv);padding-top:14px;text-align:center}
+.cols small{display:block;font-size:11.5px;color:var(--mu);margin-bottom:4px}
+.cols b{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.pad{padding:18px}
+.h{font-size:15px;font-weight:600;margin-bottom:14px}
+.seg{display:flex;gap:3px;height:10px;margin-bottom:12px}
+.seg i{border-radius:5px}
+.leg{display:flex;align-items:center;gap:10px;font-size:13.5px;padding:7px 0}
+.leg i{width:8px;height:8px;border-radius:50%}
+.leg span{flex:1}
+.leg em{font-style:normal;color:var(--mu);font-size:12px;width:34px;text-align:right}
+.leg b{font-weight:600;font-variant-numeric:tabular-nums}
+.bars{display:flex;align-items:flex-end;gap:10px;height:110px}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%}
+.bars i{width:100%;border-radius:6px 6px 3px 3px;background:#26302C}
+.bars .on i{background:var(--ac)}
+.bars small{font-size:11px;color:var(--mu)}
+.split{display:grid;grid-template-columns:1fr 1fr}
+.split div{padding:16px 18px}
+.split div+div{border-left:1px solid var(--dv)}
+.split small{display:block;font-size:12px;color:var(--mu)}
+.split b{display:block;margin-top:4px;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+
+nav{height:64px;background:var(--bg);border-top:1px solid var(--ln);display:grid;grid-template-columns:repeat(3,1fr);flex-shrink:0}
+.nv{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;color:var(--mu);cursor:pointer}
+.nv i{width:52px;height:28px;border-radius:14px;display:grid;place-items:center;transition:background .2s}
+.nv.on{color:var(--tx);font-weight:600}
+.nv.on i{background:rgba(220,208,108,.16);color:var(--ac)}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20v-6M12 20V5M19 20v-9"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 7h12l-3-3M17 17H5l3 3"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M7 7l10 10M17 8v9H8"/></symbol>
+<symbol id="i-food" viewBox="0 0 24 24"><path d="M6 3v7a2 2 0 0 0 2 2v9M10 3v7a2 2 0 0 1-2 2M17 21V3c-2 1-3 4-3 7 0 2 1 3 3 3"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.500-7 10-7 10z"/></symbol>
+<symbol id="i-gym" viewBox="0 0 24 24"><path d="M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4zM10 20v-5h4v5"/></symbol>
+<symbol id="i-bus" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="14" rx="3"/><path d="M5 12h14M8 21v-3M16 21v-3"/></symbol>
+</defs></svg>
+
+<div class="ctl">
+  <button class="btn on" id="auto">Demo scroll: on</button>
+  <span class="meter" id="meter"></span>
+</div>
+
+<div class="phone">
+  <div class="status"><span>4:43</span><div class="batt"><i></i></div></div>
+  <div class="body">
+    <header id="hdr">
+      <h1 id="ttl">History</h1>
+      <div class="act" id="act">
+        <button class="ib" aria-label="Action"><svg class="ic"><use id="ctx" href="#i-cal"/></svg></button>
+        <div class="av" aria-label="Profile"><svg class="ic"><use href="#i-user"/></svg></div>
+      </div>
+    </header>
+    <main id="sc"></main>
+  </div>
+  <nav>
+    <div class="nv on" data-tab="history"><i><svg class="ic"><use href="#i-clock"/></svg></i>History</div>
+    <div class="nv" data-tab="insights"><i><svg class="ic"><use href="#i-chart"/></svg></i>Insights</div>
+    <div class="nv" data-tab="lent"><i><svg class="ic"><use href="#i-swap"/></svg></i>Lent</div>
+  </nav>
+</div>
+
+<script>
+const FULL = 132, BAR = 56, RANGE = FULL - BAR;
+const $ = id => document.getElementById(id);
+const sc = $('sc'), hdr = $('hdr'), ttl = $('ttl'), act = $('act'), meter = $('meter'), autoBtn = $('auto');
+let auto = true, touching = false, snapT, t0 = performance.now();
+
+/* ---------- builders ---------- */
+const ic = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
+const row = (i, c, t, s, a, k = '') => `<div class="row"><div class="bd" style="color:${c}">${ic(i)}</div><div class="inf"><b>${t}</b><small>${s}</small></div><span class="amt ${k}">${a}</span></div>`;
+const person = (l, c, t, s, a, k) => `<div class="row"><div class="bd rd" style="color:${c}">${l}</div><div class="inf"><b>${t}</b><small>${s}</small></div><span class="amt ${k}">${a}</span></div>`;
+const card = (...r) => `<section class="card">${r.join('<i class="dv"></i>')}</section>`;
+const grp = (l, r) => `<div class="grp"><span>${l}</span><span>${r}</span></div>`;
+const C = { food: '#E59A4C', health: '#63D478', gym: '#D95B60', home: '#A8B3AE', bus: '#7CB4F0' };
+const leg = (c, n, p, a) => `<div class="leg"><i style="background:${c}"></i><span>${n}</span><em>${p}%</em><b>${a}</b></div>`;
+
+const TABS = {
+  history: () =>
+    `<div class="srch">${ic('search')}Search notes, categories, modes</div>
+     <div class="chips"><span class="chip on">All</span><span class="chip">Expense</span><span class="chip">Income</span><span class="chip">Category ${ic('chev')}</span></div>`
+    + grp('Today', '-रू 700') + card(row('food', C.food, 'Food', 'Cash', '-रू 500'), row('heart', C.health, 'Health', 'Cash', '-रू 200'))
+    + grp('Yesterday', '-रू 2,000') + card(row('gym', C.gym, 'Gym', 'Cash', '-रू 1,500'), row('food', C.food, 'khaja', 'Cash', '-रू 500'))
+    + grp('Nov 19, 2026', '-रू 3,400') + card(row('home', C.home, 'Rent', 'Bank transfer', '-रू 3,000'), row('food', C.food, 'Dinner', 'E-wallet', '-रू 400'))
+    + grp('Nov 18, 2026', '-रू 850') + card(row('bus', C.bus, 'Travel', 'Cash', '-रू 850')),
+
+  insights: () =>
+    `<section class="card hero"><div class="lbl">Spent this month</div>
+       <div class="big"><span>रू</span>17,652</div>
+       <div class="delta">${ic('down')}82% less than last month</div>
+       <div class="cols"><div><small>Income</small><b style="color:var(--in)">रू 1,500</b></div><div><small>Net</small><b style="color:var(--out)">-रू 16,152</b></div><div><small>Daily average</small><b>रू 802</b></div></div></section>
+     <section class="card pad"><div class="h">Category breakdown</div>
+       <div class="seg"><i style="flex:68;background:${C.gym}"></i><i style="flex:23;background:${C.food}"></i><i style="flex:9;background:${C.health}"></i></div>
+       ${leg(C.gym, 'Gym', 68, 'रू 12,003')}${leg(C.food, 'Food', 23, 'रू 4,060')}${leg(C.health, 'Health', 9, 'रू 1,589')}</section>
+     <section class="card pad"><div class="h">Monthly trend</div>
+       <div class="bars">${[['Jun', 40], ['Jul', 50], ['Aug', 38], ['Sep', 56], ['Oct', 84], ['Nov', 16]].map((m, i) => `<div class="${i == 5 ? 'on' : ''}"><i style="height:${m[1]}px"></i><small>${m[0]}</small></div>`).join('')}</div></section>`,
+
+  lent: () =>
+    `<section class="card split"><div><small>To receive</small><b style="color:var(--in)">रू 2,500</b></div><div><small>To return</small><b style="color:var(--out)">रू 1,000</b></div></section>`
+    + grp('People', '2')
+    + card(person('S', '#DCD06C', 'Samip', 'Lent on Nov 21, 2026', 'रू 2,500', 'in'), person('A', '#7CB4F0', 'Aarav', 'Borrowed on Nov 19, 2026', 'रू 1,000', ''))
+};
+const CTX = { history: 'cal', insights: 'cal', lent: 'plus' };
+
+/* ---------- header: everything derives from scrollTop ---------- */
+function render() {
+  const t = Math.min(1, Math.max(0, sc.scrollTop / RANGE));
+  const s = 1 - .45 * t;                       // 38px -> ~21px
+  hdr.style.height = (FULL - RANGE * t) + 'px';
+  hdr.style.paddingBottom = (16 - 8 * t) + 'px';
+  hdr.style.setProperty('--t', t);
+  ttl.style.transform = `scale(${s.toFixed(3)})`;
+  act.style.transform = `scale(${(1 - .12 * t).toFixed(3)})`;
+  act.style.marginBottom = (4 - t) + 'px';
+  meter.textContent = `Collapse ${Math.round(t * 100)}% · Title ${Math.round(38 * s)}px`;
+}
+
+/* snap to expanded or collapsed when the finger/fling settles */
+function snap() {
+  const y = sc.scrollTop;
+  if (y > 0 && y < RANGE) sc.scrollTo({ top: y >= RANGE * .45 ? RANGE : 0, behavior: 'smooth' });
+}
+const arm = () => { clearTimeout(snapT); if (!auto && !touching) snapT = setTimeout(snap, 140); };
+sc.addEventListener('scroll', () => { render(); arm(); }, { passive: true });
+sc.addEventListener('touchstart', () => { touching = true; stopAuto(); }, { passive: true });
+sc.addEventListener('touchend', () => { touching = false; arm(); }, { passive: true });
+sc.addEventListener('wheel', stopAuto, { passive: true });
+
+/* ---------- demo scroll (time-based, so refresh rate doesn't matter) ---------- */
+function stopAuto() { if (auto) { auto = false; autoBtn.textContent = 'Demo scroll: off'; autoBtn.classList.remove('on'); } }
+autoBtn.onclick = () => {
+  auto = !auto; t0 = performance.now();
+  autoBtn.textContent = 'Demo scroll: ' + (auto ? 'on' : 'off');
+  autoBtn.classList.toggle('on', auto);
+  if (auto) sc.scrollTop = 0;
+};
+(function loop(now) {
+  if (auto) sc.scrollTop = RANGE * (Math.sin((now - t0) / 1300 - Math.PI / 2) + 1) / 2;
+  requestAnimationFrame(loop);
+})(performance.now());
+
+/* ---------- tabs ---------- */
+function switchTab(tab) {
+  sc.innerHTML = TABS[tab]() + '<div id="sp" style="height:24px"></div>';
+  // guarantee enough scroll length to fully collapse, even on short tabs
+  const extra = sc.clientHeight + RANGE - sc.scrollHeight;
+  if (extra > 0) $('sp').style.height = (24 + extra) + 'px';
+  sc.scrollTop = 0;
+  ttl.textContent = tab[0].toUpperCase() + tab.slice(1);
+  $('ctx').setAttribute('href', '#i-' + CTX[tab]);
+  document.querySelectorAll('.nv').forEach(n => n.classList.toggle('on', n.dataset.tab === tab));
+  render();
+}
+document.querySelectorAll('.nv').forEach(n => n.onclick = () => switchTab(n.dataset.tab));
+switchTab('history');
+</script>
+</body>
+</html>
