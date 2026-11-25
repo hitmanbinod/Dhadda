@@ -136,7 +136,10 @@ void main() {
     // Over-budget state is explicit.
     expect(find.textContaining('Over by'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Sync'));
+    await tester.tap(find.byKey(const Key('home-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sync now'));
+    await tester.pumpAndSettle();
     expect(openedSync, 1);
 
     await tester.tap(find.byKey(const Key('home-add')));

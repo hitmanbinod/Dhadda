@@ -89,15 +89,19 @@
 
 ## 3. Home — `lib/screens/home_screen.dart`
 
-**Top → bottom:** collapsing bar → profile row → optional BS-calendar note →
-sections → `Edit Home` button → scroll slack (Add is in the shared bar).
+**Top → bottom:** collapsing bar (account row above the title) → optional
+BS-calendar note → sections → scroll slack (Add is in the shared bar).
 
 - Bar title = tappable month (`monthStr`: "November 2026" AD / "Mangsir 2083"
-  BS; year in `textSecondary`), semantics "Choose month. Swipe left or right
-  to browse months." Trailing: `dashboard_customize_outlined` "Edit Home",
-  `sync` "Sync".
-- Profile row: 44 dp avatar, name or "Set your name", time-aware greeting
-  ("Good morning/afternoon/evening/night"); tap opens Settings.
+  BS; year in `textSecondary`) with a 22 dp `keyboard_arrow_down`; semantics
+  and swipe/tap gestures unchanged. Collapsed bar keeps the title and the
+  `more_vert` button; Edit Home and Sync are no longer bar icons.
+- Account row (above the title, fades out by 50% collapse): 40 dp avatar,
+  name or "Set your name" over the 13 sp greeting, an icon-only
+  `switch_account_outlined` button (no action yet) and the overflow button.
+  Tap on the avatar/name opens Settings.
+- Overflow menu: 224 dp surface2 card with Edit home, Sync now, Scan messages
+  (shared `scanSmsNow` helper), Link to PC (`onLinkToPc`) and Settings.
 - Sections are user-reorderable/hideable via persisted `store.homeLayout`
   (`lib/home_layout.dart`). Default visible: Balance, Stats, By category,
   Budgets, Events, Recent. Hidden by default: Today, Daily rhythm, Forecast.

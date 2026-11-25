@@ -99,6 +99,28 @@ abstract final class DesignTokens {
   static const double menuPadding = 6.0;
   static const double menuItemHeight = 48.0;
   static const double menuItemRadius = 14.0;
+  static const double menuGap = 6.0;
+  static const double menuItemPaddingX = 12.0;
+  static const double menuIcon = 20.0;
+  static const double menuItemGap = 12.0;
+  static const double menuLabelSize = 15.0;
+  static const double menuDots = 24.0;
+  static const double menuDotsTap = 48.0;
+  static const double menuShadowBlur = 32.0;
+  static const double menuShadowY = 16.0;
+  static const double menuShadowAlpha = 0.45;
+  static const double menuOpenDuration = 180.0;
+  static const double menuScaleBegin = 0.92;
+
+  static const double homeAvatar = 40.0;
+  static const double homeGap = 12.0;
+  static const double homeNameSize = 16.0;
+  static const double homeGreetingSize = 13.0;
+  static const double homeTitleChevron = 22.0;
+  static const double homeSwitchIcon = 22.0;
+  static const double homeHeaderFadeEnd = 0.5;
+  static const double homeHeaderTop = 8.0;
+  static const double homeExtraHeight = 24.0;
 
   static const double pillWidth = 104.0;
   static const double pillHeight = 34.0;

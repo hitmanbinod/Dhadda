@@ -601,6 +601,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         onSync: () => _link.syncNow(),
         onOpenSync: _openSync,
         onOpenSettings: _openSettings,
+        onLinkToPc: () => _openSync(autoStart: true),
         onSeeAll: () => _go(1),
         onOpenDay: _openHistoryDay,
         monthRequest: _homeMonth,

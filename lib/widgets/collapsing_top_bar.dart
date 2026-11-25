@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/palette.dart';
+import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 
@@ -27,6 +28,7 @@ class CollapsingTopBar extends StatelessWidget {
     required this.title,
     required this.trailing,
     required this.controller,
+    this.header,
   });
 
   /// The title text content. Kept as a widget so a tab can supply its own
@@ -39,6 +41,10 @@ class CollapsingTopBar extends StatelessWidget {
   /// The scroll source that drives this bar.
   final ScrollController controller;
 
+  /// Optional content in the space above the title. It fades out by 50%
+  /// collapse; when present, [trailing] fades in over the same second half.
+  final Widget? header;
+
   @override
   Widget build(BuildContext context) {
     return SliverPersistentHeader(
@@ -48,6 +54,7 @@ class CollapsingTopBar extends StatelessWidget {
         title: title,
         trailing: trailing,
         controller: controller,
+        header: header,
       ),
     );
   }
@@ -58,11 +65,13 @@ class _CollapsingTopBarDelegate extends SliverPersistentHeaderDelegate {
     required this.title,
     required this.trailing,
     required this.controller,
+    required this.header,
   });
 
   final Widget title;
   final Widget trailing;
   final ScrollController controller;
+  final Widget? header;
 
   @override
   double get minExtent => TopBarTokens.collapsedHeight;
@@ -86,7 +95,12 @@ class _CollapsingTopBarDelegate extends SliverPersistentHeaderDelegate {
         ? controller.offset
         : shrinkOffset;
     final t = (scrollOffset / TopBarTokens.collapseRange).clamp(0.0, 1.0);
-    return _BarContent(t: t, title: title, trailing: trailing);
+    return _BarContent(
+      t: t,
+      title: title,
+      trailing: trailing,
+      header: header,
+    );
   }
 }
 
@@ -95,11 +109,13 @@ class _BarContent extends StatelessWidget {
     required this.t,
     required this.title,
     required this.trailing,
+    required this.header,
   });
 
   final double t;
   final Widget title;
   final Widget trailing;
+  final Widget? header;
 
   @override
   Widget build(BuildContext context) {
@@ -134,6 +150,22 @@ class _BarContent extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
+            if (header != null)
+              Positioned(
+                left: TopBarTokens.horizontalPadding,
+                right: TopBarTokens.horizontalPadding,
+                top: DesignTokens.homeHeaderTop,
+                child: Opacity(
+                  opacity: (1 - t / DesignTokens.homeHeaderFadeEnd).clamp(
+                    0.0,
+                    1.0,
+                  ),
+                  child: IgnorePointer(
+                    ignoring: t >= DesignTokens.homeHeaderFadeEnd,
+                    child: header,
+                  ),
+                ),
+              ),
             Positioned(
               left: TopBarTokens.horizontalPadding,
               right: TopBarTokens.horizontalPadding,
@@ -175,7 +207,17 @@ class _BarContent extends StatelessWidget {
                 child: Transform.scale(
                   scale: trailingScale,
                   alignment: Alignment.centerRight,
-                  child: trailing,
+                  child: header == null
+                      ? trailing
+                      : Opacity(
+                          opacity: ((t - DesignTokens.homeHeaderFadeEnd) /
+                                  (1 - DesignTokens.homeHeaderFadeEnd))
+                              .clamp(0.0, 1.0),
+                          child: IgnorePointer(
+                            ignoring: t < DesignTokens.homeHeaderFadeEnd,
+                            child: trailing,
+                          ),
+                        ),
                 ),
               ),
             ),

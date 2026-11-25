@@ -76,10 +76,14 @@ one `FloatingBottomBar` on all four tabs: SVG tab glyphs from
 round accent Add button; wide layouts keep the NavigationRail untouched.
 Tokens gained nav/add/scrim metrics and a `shadow` role; scroll and
 one-handed bottom clearances were updated to match the overlaid bar.
-The shared `CollapsingTopBar` / `TopBarTokens` (restored from `topbar-oneui`)
-are unchanged: History's bar now holds only Export CSV (dim when empty) and
+The shared `CollapsingTopBar` gained an optional fading header slot but kept
+all its metrics: History's bar now holds only Export CSV (dim when empty) and
 the 40 dp avatar; Insights and Lent hold just the avatar. Sync and calendar
-left the History bar (the picker is reserved for the search field).
+left the History bar (the picker is reserved for the search field). Home's
+account row moved into the expanded bar above the month title; the old
+profile row and bottom Edit Home button are gone. A 224 dp overflow menu
+holds Edit home / Sync now / Scan messages (shared SMS helper) / Link to PC
+(Settings below a hairline); the account switch button is an inert icon.
 
 ## Intentional differences
 

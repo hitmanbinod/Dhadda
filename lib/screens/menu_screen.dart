@@ -7,9 +7,8 @@ import 'package:provider/provider.dart';
 import '../receipts.dart';
 import '../security.dart';
 import '../store.dart';
-import '../sync/sms.dart';
+import '../sync/sms_scan.dart';
 import '../version.dart';
-import '../format.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
@@ -1154,134 +1153,10 @@ class _MenuScreenState extends State<MenuScreen> {
     await store.setSmsSenders([...store.smsSenders, v]);
   }
 
-  /// Opt-in SMS import: reads bank/wallet texts, parses candidates,
-  /// user ticks what to keep. Nothing is saved without confirmation.
-  Future<void> _importSms(BuildContext context, ExpenseStore store) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final allowed = await SmsReader.ensurePermission();
-    if (!mounted) return;
-    if (!allowed) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('SMS permission needed - enable it to scan texts.'),
-        ),
-      );
-      return;
-    }
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Reading SMS…'),
-        duration: Duration(seconds: 1),
-      ),
-    );
-    final rows = await SmsReader.readInbox(limit: 100);
-    if (!mounted) return;
-    final seen = await SmsReader.importedIds();
-    final found = <SmsCandidate>[];
-    for (final r in rows) {
-      final id = '${r['id'] ?? ''}';
-      if (id.isEmpty || seen.contains(id)) continue;
-      final c = parseSms(
-        id: id,
-        sender: '${r['sender'] ?? ''}',
-        body: '${r['body'] ?? ''}',
-        dateMs: r['date'] is int
-            ? r['date'] as int
-            : DateTime.now().millisecondsSinceEpoch,
-        allowedSenders: store.smsSenders,
-      );
-      if (c != null) found.add(c);
-    }
-    if (found.isEmpty) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('No new bank/wallet SMS found.')),
-      );
-      return;
-    }
-    if (!context.mounted) return;
-    final picked = await _pickSmsDialog(context, found);
-    if (picked == null || picked.isEmpty || !mounted) return;
-    for (final c in picked) {
-      await store.addTransaction(
-        type: c.isIncome ? 'income' : 'expense',
-        amount: c.amount,
-        accountId: store.accountIdForModeOrDefault(c.mode),
-        categoryId: store.categoryRuleFor(
-              c.merchant.isEmpty ? c.body : c.merchant,
-              c.isIncome ? 'income' : 'expense',
-            )?.categoryId ??
-            categorizeSms(
-              merchant: c.merchant,
-              body: c.body,
-              candidates: store.categories,
-            ),
-        date: c.date,
-        note: c.merchant.isEmpty ? c.sender : c.merchant,
-        mode: c.mode,
-      );
-    }
-    await SmsReader.markImported(picked.map((c) => c.id));
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          'Added ${picked.length} entr${picked.length == 1 ? 'y' : 'ies'} from SMS.',
-        ),
-      ),
-    );
-  }
-
-  Future<List<SmsCandidate>?> _pickSmsDialog(
-    BuildContext context,
-    List<SmsCandidate> found,
-  ) {
-    final picked = {for (final c in found) c.id};
-    return showDialog<List<SmsCandidate>>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: Text('Add ${picked.length} from SMS?'),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: ListView.builder(
-              shrinkWrap: true,
-              itemCount: found.length,
-              itemBuilder: (ctx, i) {
-                final c = found[i];
-                return CheckboxListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  value: picked.contains(c.id),
-                  onChanged: (v) => setD(() {
-                    if (v == true) {
-                      picked.add(c.id);
-                    } else {
-                      picked.remove(c.id);
-                    }
-                  }),
-                  title: Text(
-                    '${c.isIncome ? '+' : '-'}${money(c.amount)} ${c.merchant.isEmpty ? c.sender : c.merchant}',
-                  ),
-                  subtitle: Text('${c.sender} · ${dayStr(c.date)}'),
-                );
-              },
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(null),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () =>
-                  Navigator.of(ctx)
-                      .pop(found.where((c) => picked.contains(c.id)).toList()),
-              child: const Text('Add'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  /// Opt-in SMS import: the shared helper is also used by Home's overflow
+  /// menu, so both entry points keep the same permission/confirm flow.
+  Future<void> _importSms(BuildContext context, ExpenseStore store) =>
+      scanSmsNow(context, store);
 
   Future<void> _erase(BuildContext context, ExpenseStore store) async {
     final ok = await showDialog<bool>(

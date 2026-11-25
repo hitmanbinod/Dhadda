@@ -314,10 +314,9 @@ void main() {
       expect(find.text('Forecast'), findsNothing);
       expect(find.text('Today'), findsNothing);
 
-      final edit = find.byKey(const Key('home-edit-layout'));
-      await tester.ensureVisible(edit);
+      await tester.tap(find.byKey(const Key('home-more')));
       await tester.pumpAndSettle();
-      await tester.tap(edit);
+      await tester.tap(find.text('Edit home'));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('edit-home-balance')), findsOneWidget);

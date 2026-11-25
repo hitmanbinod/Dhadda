@@ -14,6 +14,7 @@ import '../store.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/amount_text.dart';
@@ -25,9 +26,11 @@ import '../widgets/empty_state.dart';
 import '../widgets/money_text.dart';
 import '../widgets/entry_actions.dart';
 import '../widgets/event_branch_group.dart';
+import '../widgets/home_more_menu.dart';
 import '../widgets/page.dart' show kPageMaxWidth, tabScrollBottomPadding;
 import '../widgets/profile_avatar.dart';
 import '../widgets/section_header.dart';
+import '../sync/sms_scan.dart';
 import 'edit_home_screen.dart';
 
 /// Dashboard: month totals, category distribution, budgets, recent entries.
@@ -56,6 +59,9 @@ class HomeScreen extends StatefulWidget {
   /// Opens Settings from the profile header.
   final VoidCallback? onOpenSettings;
 
+  /// Opens the Link-to-PC flow from the overflow menu.
+  final VoidCallback? onLinkToPc;
+
   /// Switches the shell to History.
   final VoidCallback? onSeeAll;
 
@@ -71,6 +77,7 @@ class HomeScreen extends StatefulWidget {
     this.onSync,
     this.onOpenSync,
     this.onOpenSettings,
+    this.onLinkToPc,
     this.onSeeAll,
     this.onOpenDay,
     this.monthRequest,
@@ -264,31 +271,23 @@ class _HomeScreenState extends State<HomeScreen> {
                   onHorizontalDragStart: _onMonthDragStart,
                   onHorizontalDragUpdate: _onMonthDragUpdate,
                   onHorizontalDragEnd: _onMonthDragEnd,
-                  child: _animatedMonthTitle(colors),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(child: _animatedMonthTitle(colors)),
+                      const SizedBox(width: Spacing.xs),
+                      Icon(
+                        Icons.keyboard_arrow_down,
+                        size: DesignTokens.homeTitleChevron,
+                        color: colors.textSecondary,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _headerIcon(
-                    colors,
-                    Icons.dashboard_customize_outlined,
-                    'Edit Home',
-                    _openEditHome,
-                  ),
-                  _headerIcon(
-                    colors,
-                    Icons.sync,
-                    'Sync',
-                    widget.onOpenSync ?? () => _doSync(),
-                  ),
-                ],
-              ),
+              header: _accountRow(store, colors),
+              trailing: _moreMenu(),
               controller: _scrollCtrl,
-            ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 0),
-              sliver: SliverToBoxAdapter(child: _header(store, colors)),
             ),
             if (fallback)
               SliverPadding(
@@ -542,20 +541,6 @@ class _HomeScreenState extends State<HomeScreen> {
           }
 
           slivers.add(
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(hPad, Spacing.xl, hPad, 0),
-              sliver: SliverToBoxAdapter(
-                child: Center(
-                  child: TextButton(
-                    key: const Key('home-edit-layout'),
-                    onPressed: _openEditHome,
-                    child: const Text('Edit Home'),
-                  ),
-                ),
-              ),
-            ),
-          );
-          slivers.add(
             SliverToBoxAdapter(
               child: SizedBox(height: tabScrollBottomPadding(context)),
             ),
@@ -598,9 +583,9 @@ class _HomeScreenState extends State<HomeScreen> {
         .push(MaterialPageRoute(builder: (_) => const EditHomeScreen()));
   }
 
-  /// Profile row directly below the shared bar. Tapping the avatar/name opens
-  /// Settings. The title and trailing actions now live in [CollapsingTopBar].
-  Widget _header(ExpenseStore store, AppColors colors) {
+  /// Account control in the empty space above the expanded title. It fades
+  /// out with the header slot at 50% collapse, so taps are ignored after that.
+  Widget _accountRow(ExpenseStore store, AppColors colors) {
     final name = store.userName.trim();
     return Row(
       children: [
@@ -611,44 +596,90 @@ class _HomeScreenState extends State<HomeScreen> {
             child: InkWell(
               key: const Key('home-profile'),
               onTap: widget.onOpenSettings,
-              borderRadius: Radii.cardRadius,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
-                child: Row(
-                  children: [
-                    ProfileAvatar(name: name, style: store.avatarStyle),
-                    const SizedBox(width: Spacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            name.isEmpty ? 'Set your name' : name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppType.title.copyWith(
-                              color: colors.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 1),
-                          Text(
-                            homeGreeting('', DateTime.now()),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppType.caption.copyWith(
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                        ],
+              borderRadius: Radii.iconRadius,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ProfileAvatar(
+                    name: name,
+                    style: store.avatarStyle,
+                    size: DesignTokens.homeAvatar,
+                  ),
+                  const SizedBox(width: DesignTokens.homeGap),
+                  Flexible(
+                    child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name.isEmpty ? 'Set your name' : name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.body.copyWith(
+                          fontSize: DesignTokens.homeNameSize,
+                          fontWeight: FontWeight.w600,
+                          color: colors.textPrimary,
+                        ),
                       ),
+                      Text(
+                        homeGreeting('', DateTime.now()),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.caption.copyWith(
+                          fontSize: DesignTokens.homeGreetingSize,
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
                     ),
-                  ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: Spacing.sm),
+        Semantics(
+          button: true,
+          label: 'Switch account',
+          child: SizedBox(
+            width: DesignTokens.menuDotsTap,
+            height: DesignTokens.menuDotsTap,
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              onPressed: () {},
+              icon: SizedBox(
+                width: DesignTokens.homeAvatar,
+                height: DesignTokens.homeAvatar,
+                child: Icon(
+                  Icons.switch_account_outlined,
+                  size: DesignTokens.homeSwitchIcon,
+                  color: colors.textSecondary,
                 ),
               ),
             ),
           ),
         ),
+        const SizedBox(width: Spacing.xs),
+        _moreMenu(buttonKey: const Key('home-more')),
       ],
+    );
+  }
+
+  Widget _moreMenu({Key? buttonKey}) {
+    return HomeMoreMenu(
+      buttonKey: buttonKey,
+      onEditHome: _openEditHome,
+      onSync: () {
+        final open = widget.onOpenSync;
+        if (open != null) {
+          open();
+        } else {
+          _doSync();
+        }
+      },
+      onScanMessages: () => scanSmsNow(context, context.read<ExpenseStore>()),
+      onLinkToPc: widget.onLinkToPc ?? () {},
+      onSettings: () => widget.onOpenSettings?.call(),
     );
   }
 
@@ -684,27 +715,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _headerIcon(
-    AppColors colors,
-    IconData icon,
-    String tooltip,
-    VoidCallback onPressed,
-  ) {
-    // Top-bar trailing action: 56dp unscaled so it stays >=48dp after the
-    // shared bar's 0.88 collapse scale.
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      style: IconButton.styleFrom(
-        minimumSize: const Size(
-          TopBarTokens.trailingLayoutTapTarget,
-          TopBarTokens.trailingLayoutTapTarget,
-        ),
-      ),
-      icon: Icon(icon, size: 20, color: colors.textSecondary),
     );
   }
 
