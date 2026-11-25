@@ -227,5 +227,18 @@ abstract final class DesignTokens {
   static const double formPaymentIconSize = 24.0;
   static const double formNewButtonSize = 15.0;
   static const double formNewIconSize = 18.0;
+  static const double formDetailLabelSize = 15.0;
+  static const double formDetailDividerHeight = 32.0;
+  static const double formNoteSize = 15.0;
+  static const double formNotePadV = 16.0;
+  static const double formReceiptLabelSize = 15.0;
+  static const double formReceiptIconSize = 22.0;
+  static const double formReceiptTap = 48.0;
+  static const double formReceiptTopRowHeight = 56.0;
+  static const double formReceiptThumbSize = 76.0;
+  static const double formReceiptThumbRadius = 12.0;
+  static const double formReceiptThumbGap = 10.0;
+  static const double formReceiptPad = 14.0;
+  static const double formReceiptRemoveSize = 22.0;
 
 }

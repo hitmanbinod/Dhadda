@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,7 +14,6 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
-import '../widgets/app_card.dart';
 import '../widgets/form/form.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/receipt_field.dart';
@@ -33,10 +34,16 @@ class AddScreen extends StatefulWidget {
   /// Quick-add widgets can open the form with income preselected.
   final bool initialIsExpense;
 
+  /// Existing entry: the same form opens prefilled as an edit screen.
+  final Txn? txn;
+  final List<String> initialReceipts;
+
   const AddScreen({
     super.key,
     required this.onSaved,
     this.initialIsExpense = true,
+    this.txn,
+    this.initialReceipts = const [],
   });
 
   @override
@@ -57,9 +64,12 @@ class _AddScreenState extends State<AddScreen>
   String _accountId = 'acct_cash';
   bool _reordering = false;
   bool _categoryChosen = false;
+  bool _categoryChanged = false;
   String? _suggestedCategoryId;
   final String _txnId = const Uuid().v4();
   List<String> _incomingReceipts = [];
+  List<String> _storedReceipts = [];
+  List<String> _originalReceipts = [];
   late final AnimationController _jiggle = AnimationController(
       duration: const Duration(milliseconds: 280), vsync: this)
     ..repeat(reverse: true);
@@ -67,7 +77,31 @@ class _AddScreenState extends State<AddScreen>
   @override
   void initState() {
     super.initState();
-    _isExpense = widget.initialIsExpense;
+    final t = widget.txn;
+    if (t == null) {
+      _isExpense = widget.initialIsExpense;
+      return;
+    }
+    final store = context.read<ExpenseStore>();
+    _isExpense = t.isExpense;
+    _amount.text = t.amount.toStringAsFixed(
+      t.amount.truncateToDouble() == t.amount ? 0 : 2,
+    );
+    _note.text = t.note;
+    _categoryId = store.categories.any((c) => c.id == t.categoryId)
+        ? t.categoryId
+        : (store.categories.isNotEmpty ? store.categories.first.id : null);
+    _mode = const ['cash', 'bank', 'card', 'ewallet'].contains(t.mode)
+        ? t.mode
+        : 'cash';
+    _accountId = t.accountId.isEmpty
+        ? accountIdForMode(t.mode)
+        : t.accountId;
+    _projectId = t.projectId;
+    _date = t.dateTime;
+    _time = TimeOfDay.fromDateTime(t.dateTime);
+    _originalReceipts = [...widget.initialReceipts];
+    _storedReceipts = [...widget.initialReceipts];
   }
 
   @override
@@ -87,11 +121,7 @@ class _AddScreenState extends State<AddScreen>
       label: c.name,
       icon: c.iconData,
       selected: selected,
-      onTap: () => setState(() {
-        _categoryId = c.id;
-        _categoryChosen = true;
-        _suggestedCategoryId = null;
-      }),
+      onTap: () => _selectCategory(c.id),
       onLongPress: () => setState(() => _reordering = true),
       content: _categoryContent(c, colors, selected),
     );
@@ -136,6 +166,7 @@ class _AddScreenState extends State<AddScreen>
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
     final colors = AppColors.of(context);
+    final editing = widget.txn != null;
     _categoryId ??= store.categories.isNotEmpty
         ? store.categories.first.id
         : null;
@@ -143,10 +174,18 @@ class _AddScreenState extends State<AddScreen>
     return Scaffold(
       backgroundColor: colors.background,
       body: FormScaffold(
-        title: _isExpense ? 'Add expense' : 'Add income',
-        saveLabel: _isExpense ? 'Save expense' : 'Save income',
+        title: editing
+            ? (_isExpense ? 'Edit expense' : 'Edit income')
+            : (_isExpense ? 'Add expense' : 'Add income'),
+        saveLabel: editing ? 'Save changes' : (_isExpense ? 'Save expense' : 'Save income'),
         onSave: _save,
         saveBarKey: const Key('add-save'),
+        onBack: () {
+          if (editing && _incomingReceipts.isNotEmpty) {
+            unawaited(cleanupCapturedPaths(_incomingReceipts));
+          }
+          Navigator.of(context).pop();
+        },
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -175,12 +214,14 @@ class _AddScreenState extends State<AddScreen>
             _sectionTitle('Payment'),
             const SizedBox(height: Spacing.md),
             _paymentRow(colors, store),
-            const SizedBox(height: Spacing.lg),
+            const SizedBox(height: Spacing.xl),
             _detailsCard(context, colors, store),
-            const SizedBox(height: Spacing.lg),
+            const SizedBox(height: Spacing.xl),
+            _receiptHeader(colors),
+            const SizedBox(height: Spacing.md),
             ReceiptField(
-              initial: const [],
-              onChanged: (_) {},
+              initial: _originalReceipts,
+              onChanged: (paths) => _storedReceipts = paths,
               onCapturedChanged: (paths) => _incomingReceipts = paths,
             ),
             const SizedBox(height: Spacing.md),
@@ -200,6 +241,15 @@ class _AddScreenState extends State<AddScreen>
           ),
         ),
       );
+
+  void _selectCategory(String id) {
+    setState(() {
+      _categoryId = id;
+      _categoryChosen = true;
+      _suggestedCategoryId = null;
+      if (widget.txn != null) _categoryChanged = true;
+    });
+  }
 
   /// Category header with an accent text button and an even grid of pills.
   Widget _categorySection(
@@ -303,11 +353,7 @@ class _AddScreenState extends State<AddScreen>
                     padding: const EdgeInsets.symmetric(
                       horizontal: Spacing.md,
                     ),
-                    onTap: () => setState(() {
-                      _categoryId = c.id;
-                      _categoryChosen = true;
-                      _suggestedCategoryId = null;
-                    }),
+                    onTap: () => _selectCategory(c.id),
                     onLongPress: () => setState(() => _reordering = true),
                     content: _categoryContent(c, colors, selected),
                   );
@@ -326,11 +372,7 @@ class _AddScreenState extends State<AddScreen>
                 label: Text(
                   '${store.categoryOf(_suggestedCategoryId!).name}?',
                 ),
-                onPressed: () => setState(() {
-                  _categoryId = _suggestedCategoryId;
-                  _categoryChosen = true;
-                  _suggestedCategoryId = null;
-                }),
+                onPressed: () => _selectCategory(_suggestedCategoryId!),
               ),
             ),
           ),
@@ -396,158 +438,28 @@ class _AddScreenState extends State<AddScreen>
     );
   }
 
-  Widget _detailBadge(IconData icon, AppColors colors) => Container(
-        width: 28,
-        height: 28,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: colors.surface2,
-          borderRadius: Radii.iconRadius,
+  Widget _receiptHeader(AppColors colors) => Semantics(
+        header: true,
+        child: RichText(
+          text: TextSpan(
+            children: [
+              TextSpan(
+                text: 'Receipt',
+                style: AppType.title.copyWith(
+                  fontSize: DesignTokens.formTitleSize,
+                  color: colors.textPrimary,
+                ),
+              ),
+              TextSpan(
+                text: ' optional',
+                style: AppType.caption.copyWith(color: colors.textSecondary),
+              ),
+            ],
+          ),
         ),
-        child: Icon(icon, size: 16, color: colors.textSecondary),
       );
 
-  Widget _detailDivider(AppColors colors) => Padding(
-        padding: const EdgeInsets.only(
-          left: Spacing.lg + 28 + Spacing.md,
-          right: Spacing.lg,
-        ),
-        child: Divider(height: 1, thickness: 1, color: colors.hairline),
-      );
-
-  /// Date + Time + Event + Note share one card with inset hairlines.
-  Widget _detailsCard(
-    BuildContext context,
-    AppColors colors,
-    ExpenseStore store,
-  ) {
-    return AppCard(
-      radius: Radii.cardLargeRadius,
-      padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Spacing.lg,
-              vertical: Spacing.xs,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 64,
-                  child: _detailAction(
-                    colors,
-                    icon: Icons.calendar_today_outlined,
-                    label: dayStr(_date),
-                    onTap: () async {
-                      final picked = await showAppDatePicker(
-                        context: context,
-                        firstDate: DateTime(2020),
-                        lastDate: DateTime.now().add(
-                          const Duration(days: 365),
-                        ),
-                        initialDate: _date,
-                      );
-                      if (picked != null && mounted) {
-                        setState(() => _date = picked);
-                      }
-                    },
-                  ),
-                ),
-                const SizedBox(width: Spacing.sm),
-                Expanded(
-                  flex: 36,
-                  child: _detailAction(
-                    colors,
-                    icon: Icons.schedule,
-                    label: _time.format(context),
-                    onTap: () async {
-                      final picked = await showTimePicker(
-                        context: context,
-                        initialTime: _time,
-                      );
-                      if (picked != null && mounted) {
-                        setState(() => _time = picked);
-                      }
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-          _detailDivider(colors),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Spacing.lg,
-              vertical: 2,
-            ),
-            child: Row(
-              children: [
-                _detailBadge(Icons.event_outlined, colors),
-                const SizedBox(width: Spacing.md),
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    isExpanded: true,
-                    initialValue: _projectId,
-                    decoration: const InputDecoration(
-                      labelText: 'Event (optional)',
-                      border: InputBorder.none,
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                    items: [
-                      const DropdownMenuItem(
-                        value: '',
-                        child: Text('No event'),
-                      ),
-                      for (final p in store.projects)
-                        DropdownMenuItem(value: p.id, child: Text(p.name)),
-                      const DropdownMenuItem(
-                        value: _kAddNew,
-                        child: Text('+ Add new event'),
-                      ),
-                    ],
-                    onChanged: _pickProject,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          _detailDivider(colors),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Spacing.lg,
-              vertical: 2,
-            ),
-            child: Row(
-              children: [
-                _detailBadge(Icons.note_outlined, colors),
-                const SizedBox(width: Spacing.md),
-                Expanded(
-                  child: TextField(
-                    controller: _note,
-                    textInputAction: TextInputAction.done,
-                    onChanged: _onNoteChanged,
-                    onSubmitted: (_) => _save(),
-                    style: AppType.body.copyWith(fontSize: 14),
-                    decoration: const InputDecoration(
-                      hintText: 'Note (optional)',
-                      border: InputBorder.none,
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _detailAction(
+  Widget _detailHalf(
     AppColors colors, {
     required IconData icon,
     required String label,
@@ -555,20 +467,26 @@ class _AddScreenState extends State<AddScreen>
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: Radii.iconRadius,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Spacing.lg,
+          vertical: Spacing.xs,
+        ),
         child: Row(
           children: [
-            _detailBadge(icon, colors),
-            const SizedBox(width: Spacing.sm),
+            Icon(
+              icon,
+              size: DesignTokens.formRowIcon,
+              color: colors.textSecondary,
+            ),
+            const SizedBox(width: DesignTokens.formRowGap),
             Expanded(
               child: Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppType.body.copyWith(
-                  fontSize: 13,
+                  fontSize: DesignTokens.formDetailLabelSize,
                   color: colors.textPrimary,
                 ),
               ),
@@ -577,6 +495,161 @@ class _AddScreenState extends State<AddScreen>
         ),
       ),
     );
+  }
+
+  /// Date + Time + Event + Note share one card with inset hairlines.
+  Widget _detailsCard(
+    BuildContext context,
+    AppColors colors,
+    ExpenseStore store,
+  ) {
+    return FormGroupCard(
+      children: [
+        SizedBox(
+          height: DesignTokens.formRowHeight,
+          child: Row(
+            children: [
+              Expanded(
+                child: _detailHalf(
+                  colors,
+                  icon: Icons.calendar_today_outlined,
+                  label: dayStr(_date),
+                  onTap: () async {
+                    final picked = await showAppDatePicker(
+                      context: context,
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime.now().add(
+                        const Duration(days: 365),
+                      ),
+                      initialDate: _date,
+                    );
+                    if (picked != null && mounted) {
+                      setState(() => _date = picked);
+                    }
+                  },
+                ),
+              ),
+              Container(
+                width: 1,
+                height: DesignTokens.formDetailDividerHeight,
+                color: colors.hairline,
+              ),
+              Expanded(
+                child: _detailHalf(
+                  colors,
+                  icon: Icons.schedule,
+                  label: _time.format(context),
+                  onTap: () async {
+                    final picked = await showTimePicker(
+                      context: context,
+                      initialTime: _time,
+                    );
+                    if (picked != null && mounted) {
+                      setState(() => _time = picked);
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+        FormRow(
+          icon: Icons.event_outlined,
+          child: InkWell(
+            onTap: () => _pickEvent(context, store),
+            child: Row(
+              children: [
+                Text(
+                  'Event',
+                  style: AppType.body.copyWith(
+                    fontSize: DesignTokens.formDetailLabelSize,
+                    fontWeight: FontWeight.w500,
+                    color: colors.textPrimary,
+                  ),
+                ),
+                const Spacer(),
+                Flexible(
+                  child: Text(
+                    _projectId.isEmpty
+                        ? 'No event'
+                        : store.projectOf(_projectId).name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.body.copyWith(
+                      fontSize: DesignTokens.formDetailLabelSize,
+                      color: _projectId.isEmpty
+                          ? colors.textSecondary
+                          : colors.textPrimary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: Spacing.xs),
+                Icon(
+                  Icons.keyboard_arrow_down,
+                  size: DesignTokens.formRowIcon,
+                  color: colors.textSecondary,
+                ),
+              ],
+            ),
+          ),
+        ),
+        FormRow(
+          icon: Icons.notes_outlined,
+          child: TextField(
+            controller: _note,
+            minLines: 1,
+            maxLines: 4,
+            textInputAction: TextInputAction.done,
+            onChanged: _onNoteChanged,
+            onSubmitted: (_) => _save(),
+            cursorColor: colors.accent,
+            style: AppType.body.copyWith(
+              fontSize: DesignTokens.formNoteSize,
+            ),
+            decoration: InputDecoration(
+              hintText: 'Note (optional)',
+              hintStyle: AppType.body.copyWith(
+                fontSize: DesignTokens.formNoteSize,
+                color: colors.textSecondary,
+              ),
+              filled: false,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              isDense: false,
+              contentPadding: const EdgeInsets.symmetric(
+                vertical: DesignTokens.formNotePadV,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _pickEvent(BuildContext context, ExpenseStore store) async {
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Event'),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(ctx).pop(''),
+            child: const Text('No event'),
+          ),
+          for (final p in store.projects)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(ctx).pop(p.id),
+              child: Text(p.name),
+            ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(ctx).pop(_kAddNew),
+            child: const Text('+ Add new event'),
+          ),
+        ],
+      ),
+    );
+    if (picked != null) await _pickProject(picked);
   }
 
   /// Event picked from the dropdown - or created inline without
@@ -715,6 +788,10 @@ class _AddScreenState extends State<AddScreen>
           const SnackBar(content: Text('Pick a category')));
       return;
     }
+    if (widget.txn != null) {
+      await _saveEdit(amount);
+      return;
+    }
     final ok = await context.read<ExpenseStore>().addTransaction(
           type: _isExpense ? 'expense' : 'income',
           amount: amount,
@@ -746,5 +823,74 @@ class _AddScreenState extends State<AddScreen>
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Saved')));
     widget.onSaved();
+  }
+
+  Future<void> _saveEdit(double amount) async {
+    final store = context.read<ExpenseStore>();
+    final txn = widget.txn!;
+    final ok = await store.updateTransaction(
+      txn.id,
+      amount: amount,
+      note: _note.text.trim(),
+      categoryId: _categoryId!,
+      mode: _mode,
+      accountId: _accountId,
+      date: DateTime(_date.year, _date.month, _date.day, _time.hour, _time.minute),
+      projectId: _projectId,
+    );
+    if (!ok) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text(
+          'Could not save — storage failed. Your edit was not applied. '
+          'Please try again.',
+        ),
+      ));
+      return;
+    }
+    // Photos are local-only: apply receipt changes only after the edit saved.
+    try {
+      final receipts = await ReceiptStore.create();
+      final plan = planReceiptChanges(_originalReceipts, _storedReceipts);
+      for (final path in plan.removed) {
+        await receipts.removeOne(path);
+      }
+      if (_incomingReceipts.isNotEmpty) {
+        final attached = await receipts.attach(txn.id, _incomingReceipts);
+        _storedReceipts = [
+          ..._storedReceipts.where((p) => !isCapturedReceiptPath(p)),
+          ...attached,
+        ];
+        _incomingReceipts = [];
+      }
+    } catch (_) {
+      // A photo failure must never undo an otherwise successful edit.
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Saved')));
+    final text = _note.text.trim();
+    if (_categoryChanged &&
+        text.length >= 2 &&
+        store.categories.any((c) => c.id == _categoryId)) {
+      final name = store.categoryOf(_categoryId!).name;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Always put "$text" in $name?'),
+            duration: const Duration(seconds: 6),
+            action: SnackBarAction(
+              label: 'Yes',
+              onPressed: () => store.addCategoryRule(
+                text: text,
+                categoryId: _categoryId!,
+                type: txn.type,
+              ),
+            ),
+          ),
+        );
+      }
+    }
+    Navigator.of(context).pop();
   }
 }

@@ -132,6 +132,15 @@ The Add expense/income screen now uses `FormScaffold`, `SegmentedTabs`,
 change). Details card, receipt, defaults, validation, rules and save behaviour
 are unchanged; prompt 11 will restyle the details/receipt. Web shares the
 same Flutter screen, so no separate web edit.
+Part 2 restyles the Add details card as a `FormGroupCard` (split date/time
+tap targets, a chevron event row without the underlined dropdown and a
+borderless multi-line note) and the receipt card (56 dp top row with gallery
+and camera icon buttons, 76 dp thumbnails with per-photo remove buttons).
+`showEntryActions` now pushes the same `AddScreen` prefilled for edits, titled
+"Edit expense"/"Edit income" with "Save changes"; Delete/Cancel were removed
+from the form (Delete moves to prompt 12's details page). Receipt change
+planning, category-rule snackbars, validation and save semantics are
+unchanged; web uses the same Flutter code.
 
 ## Intentional differences
 

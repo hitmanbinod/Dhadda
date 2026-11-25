@@ -7,7 +7,9 @@ import 'package:path/path.dart' as p;
 import '../receipts.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import 'app_card.dart';
 import 'receipt_viewer.dart';
 
 /// Optional receipt row used at the bottom of Add and Edit. Photos are kept
@@ -126,161 +128,83 @@ class _ReceiptFieldState extends State<ReceiptField> {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            'Receipts (optional)',
-            style: AppType.caption.copyWith(color: colors.textSecondary),
-          ),
-        ),
-        const SizedBox(height: Spacing.sm),
-        if (_paths.isEmpty)
-          _emptyCard(colors)
-        else
-          _attachedCard(colors),
-      ],
-    );
-  }
-
-  /// Dashed, low-emphasis affordance before anything is attached.
-  Widget _emptyCard(AppColors colors) {
-    return CustomPaint(
-      painter: _DashedRoundedBorder(
-        color: colors.cardBorder,
-        radius: Radii.card,
-      ),
-      child: Container(
-        height: 60,
-        padding: const EdgeInsets.fromLTRB(
-          Spacing.lg,
-          Spacing.sm,
-          Spacing.sm,
-          Spacing.sm,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Add receipt (optional)',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppType.body.copyWith(
-                  fontSize: 14,
+    final count = _paths.length;
+    return AppCard(
+      padding: const EdgeInsets.all(DesignTokens.formReceiptPad),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: DesignTokens.formReceiptTopRowHeight,
+            child: Row(
+              children: [
+                Icon(
+                  Icons.attach_file,
+                  size: DesignTokens.formReceiptIconSize,
                   color: colors.textSecondary,
                 ),
-              ),
-            ),
-            const SizedBox(width: Spacing.xs),
-            _miniAction(
-              colors,
-              key: const Key('receipt-gallery'),
-              icon: Icons.photo_library_outlined,
-              tooltip: 'Gallery',
-              onPressed: _busy ? null : () => _capture(camera: false),
-            ),
-            const SizedBox(width: Spacing.xs),
-            _miniAction(
-              colors,
-              key: const Key('receipt-camera'),
-              icon: Icons.photo_camera_outlined,
-              tooltip: 'Camera',
-              onPressed: _busy ? null : () => _capture(camera: true),
-            ),
-            if (_busy) ...[
-              const SizedBox(width: Spacing.xs),
-              const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Solid card once photos exist: cached thumbnails, status, add/remove.
-  Widget _attachedCard(AppColors colors) {
-    return Container(
-      height: 60,
-      padding: const EdgeInsets.fromLTRB(
-        Spacing.sm,
-        Spacing.xs,
-        Spacing.xs,
-        Spacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: Radii.cardRadius,
-        border: Border.all(color: colors.cardBorder),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < _paths.length; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
-            _ReceiptThumb(
-              path: _paths[i],
-              store: _store2,
-              onTap: () => _view(_paths[i]),
-            ),
-          ],
-          const SizedBox(width: Spacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'Receipt attached',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.body.copyWith(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: colors.textPrimary,
+                const SizedBox(width: Spacing.md),
+                Expanded(
+                  child: Text(
+                    count == 0
+                        ? 'Add receipt'
+                        : '$count ${count == 1 ? 'receipt' : 'receipts'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.body.copyWith(
+                      fontSize: DesignTokens.formReceiptLabelSize,
+                      color: colors.textPrimary,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  'Tap to view · ${_paths.length} '
-                  '${_paths.length == 1 ? 'file' : 'files'}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.caption.copyWith(
-                    fontSize: 11.5,
-                    color: colors.textSecondary,
-                  ),
+                const SizedBox(width: Spacing.xs),
+                _miniAction(
+                  colors,
+                  key: const Key('receipt-gallery'),
+                  icon: Icons.image_outlined,
+                  tooltip: 'Gallery',
+                  onPressed: _busy ? null : () => _capture(camera: false),
                 ),
+                const SizedBox(width: Spacing.xs),
+                _miniAction(
+                  colors,
+                  key: const Key('receipt-camera'),
+                  icon: Icons.photo_camera_outlined,
+                  tooltip: 'Camera',
+                  onPressed: _busy ? null : () => _capture(camera: true),
+                ),
+                if (_busy) ...[
+                  const SizedBox(width: Spacing.xs),
+                  const SizedBox(
+                    width: DesignTokens.formReceiptRemoveSize,
+                    height: DesignTokens.formReceiptRemoveSize,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ],
               ],
             ),
           ),
-          _miniAction(
-            colors,
-            key: const Key('receipt-gallery'),
-            icon: Icons.photo_library_outlined,
-            tooltip: 'Add from gallery',
-            onPressed: _busy ? null : () => _capture(camera: false),
-          ),
-          const SizedBox(width: 4),
-          _miniAction(
-            colors,
-            key: const Key('receipt-camera'),
-            icon: Icons.photo_camera_outlined,
-            tooltip: 'Take photo',
-            onPressed: _busy ? null : () => _capture(camera: true),
-          ),
-          const SizedBox(width: 4),
-          _miniAction(
-            colors,
-            key: const Key('receipt-remove-last'),
-            icon: Icons.close,
-            tooltip: 'Remove last receipt',
-            onPressed: _busy ? null : () => _removeAt(_paths.length - 1),
-          ),
+          if (count > 0) ...[
+            Divider(height: 1, thickness: 1, color: colors.hairline),
+            const SizedBox(height: Spacing.md),
+            SizedBox(
+              height: DesignTokens.formReceiptThumbSize,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: count,
+                separatorBuilder: (_, _) => const SizedBox(
+                  width: DesignTokens.formReceiptThumbGap,
+                ),
+                itemBuilder: (context, i) => _ReceiptThumb(
+                  key: Key('receipt-thumb-$i'),
+                  path: _paths[i],
+                  store: _store2,
+                  onTap: () => _view(_paths[i]),
+                  onRemove: () => _removeAt(i),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -295,35 +219,38 @@ class _ReceiptFieldState extends State<ReceiptField> {
   }) {
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: colors.surface2,
-        borderRadius: Radii.iconRadius,
-        child: InkWell(
-          key: key,
-          onTap: onPressed,
-          borderRadius: Radii.iconRadius,
-          child: SizedBox(
-            width: 34,
-            height: 34,
-            child: Icon(icon, size: 18, color: colors.textSecondary),
-          ),
+      child: IconButton(
+        key: key,
+        onPressed: onPressed,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(
+          minWidth: DesignTokens.formReceiptTap,
+          minHeight: DesignTokens.formReceiptTap,
+        ),
+        icon: Icon(
+          icon,
+          size: DesignTokens.formReceiptIconSize,
+          color: colors.textSecondary,
         ),
       ),
     );
   }
 }
 
-/// One cached, isolated thumbnail. [cacheWidth]/[cacheHeight] cap decoded
-/// pixels at ~128px so the form never holds a full-resolution bitmap.
+/// One cached thumbnail with its own remove button. [cacheWidth] caps
+/// decoded pixels so the form never holds a full-resolution bitmap.
 class _ReceiptThumb extends StatelessWidget {
   final String path;
   final ReceiptStore? store;
   final VoidCallback onTap;
+  final VoidCallback onRemove;
 
   const _ReceiptThumb({
+    super.key,
     required this.path,
     required this.store,
     required this.onTap,
+    required this.onRemove,
   });
 
   @override
@@ -335,66 +262,63 @@ class _ReceiptThumb extends StatelessWidget {
           : (store == null ? '' : p.join(store!.root.path, path)),
     );
     final exists = path.isNotEmpty && file.existsSync();
+    final radius = BorderRadius.circular(DesignTokens.formReceiptThumbRadius);
+    final removeSize = DesignTokens.formReceiptRemoveSize;
     return RepaintBoundary(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 44,
-          height: 44,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: colors.field,
-            borderRadius: Radii.iconRadius,
-            border: Border.all(color: colors.cardBorder),
-          ),
-          child: exists
-              ? Image.file(
-                  file,
-                  cacheWidth: 128,
-                  cacheHeight: 128,
-                  fit: BoxFit.cover,
-                  filterQuality: FilterQuality.low,
-                )
-              : Icon(Icons.image_outlined,
-                  size: 20, color: colors.textSecondary),
+      child: SizedBox(
+        width: DesignTokens.formReceiptThumbSize,
+        height: DesignTokens.formReceiptThumbSize,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: onTap,
+                child: Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: colors.field,
+                    borderRadius: radius,
+                    border: Border.all(color: colors.cardBorder),
+                  ),
+                  child: exists
+                      ? Image.file(
+                          file,
+                          cacheWidth: 128,
+                          cacheHeight: 128,
+                          fit: BoxFit.cover,
+                          filterQuality: FilterQuality.low,
+                        )
+                      : Icon(
+                          Icons.image_outlined,
+                          size: DesignTokens.formReceiptIconSize,
+                          color: colors.textSecondary,
+                        ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: Spacing.xs,
+              right: Spacing.xs,
+              child: Material(
+                color: colors.shadow,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  onTap: onRemove,
+                  child: SizedBox(
+                    width: removeSize,
+                    height: removeSize,
+                    child: Icon(
+                      Icons.close,
+                      size: removeSize - Spacing.sm,
+                      color: colors.onAccent,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
-}
-
-/// Simple dashed rounded-rectangle outline for the empty receipt card.
-class _DashedRoundedBorder extends CustomPainter {
-  final Color color;
-  final double radius;
-
-  const _DashedRoundedBorder({required this.color, required this.radius});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          Offset.zero & size,
-          Radius.circular(radius),
-        ),
-      );
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    final metric = path.computeMetrics().first;
-    const dash = 5.0;
-    const gap = 4.0;
-    for (double d = 0; d < metric.length; d += dash + gap) {
-      canvas.drawPath(
-        metric.extractPath(d, (d + dash).clamp(0.0, metric.length)),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DashedRoundedBorder old) =>
-      old.color != color || old.radius != radius;
 }

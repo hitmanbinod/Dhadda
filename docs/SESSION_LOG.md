@@ -160,6 +160,13 @@
 - Gates: `python scripts/sync_tokens.py --check` pass, flutter analyze pass (15 pre-existing infos), `flutter test` 404/404 pass, debug build pass; installed dev: yes (4750a3bc, launched, no fatal logcat); installed production: not needed (no widget change).
 - Next: Prompt 11 restyles the Add details card and receipt.
 
+## 2026-11-25 - Prompt 11: Add part 2 and Edit screen
+- Commit: pending
+- Done: Add details are now a `FormGroupCard` (24 dp below payments) with split date/time halves and a 1 dp vertical hairline, a chevron "Event" row replacing the underlined dropdown, and a borderless 1–4 line note field with accent cursor. Receipt header "Receipt optional" sits 24 dp below; `ReceiptField` is one card with a 56 dp top row ("Add receipt"/count, gallery and camera icon buttons, no plus) and 76 dp thumbnails with per-photo remove buttons and an inset hairline. `showEntryActions` now pushes the same `AddScreen` prefilled ("Edit expense"/"Edit income", "Save changes"); update, receipt planning, rule snackbar and capture cleanup are preserved, Delete/Cancel removed.
+- Brought in from elsewhere: none.
+- Gates: `python scripts/sync_tokens.py --check` pass, flutter analyze pass (15 pre-existing infos), `flutter test` 404/404 pass, debug build pass; installed dev: yes (device connected over adb TLS, launched, no fatal logcat); installed production: not needed (no widget change).
+- Next: Prompt 12 moves Delete to the entry details page.
+
 ## 2026-11-25 - Accounts vs payment methods documentation
 - Commit: d858d8f
 - Done: Replaced the earlier "Accounts vs Payment methods" section verbatim in `PROJECT_CONTEXT.md` and `PROJECT_GUIDE.md` (Account = `Ledger` / Personal / Business, payment methods = legacy `Account` class). Rewrote `docs/ACCOUNT_VS_PAYMENT_AUDIT.md` as a full inventory of legacy `Account` files/classes, `Txn.mode`/`accountId`, prefs/SQLite/JSON columns, UI strings, schema versions and migrations, plus the backup/export functions.

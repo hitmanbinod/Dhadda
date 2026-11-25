@@ -192,9 +192,10 @@ change.
   just untagged."); new/edit category (Name, "Monthly budget (0 = none)",
   icon/colour grids, Delete except "other", confirm "N entries move to
   Other."); date picker; CSV export `expense-yyyy-m.csv`.
-- Row tap/long-press → shared edit dialog ("Edit expense"/"Edit income":
-  Amount, Note, Category, Account, Event, date/time, `ReceiptField`,
-  "View receipt", Delete/Cancel/Save, "Always put …?" rule snackbar). Swipe
+- Row tap/long-press → shared edit screen (`AddScreen` prefilled, "Edit
+  expense"/"Edit income", "Save changes", "Always put …?" rule snackbar;
+  Delete/Cancel were removed and Delete moves to prompt 12's details page).
+  Swipe
   delete → "Deleted …" + Undo. No loading spinner on this tab.
 
 ## 5. Insights — `lib/screens/insights_screen.dart`
@@ -287,15 +288,16 @@ money on loan → largest expenses.
   press; `AmountField` accepts the amount formatter and focus behaviour;
   `SegmentedTabs` accepts a semantic `selectedColor`.
 
-## Add expense / Add income (part 1) — `lib/screens/add_screen.dart`
+## Add expense / Add income (part 2) — `lib/screens/add_screen.dart`
 
 - `FormScaffold` bar with "Add expense" / "Add income"; 12 dp → `SegmentedTabs`
   Expense / Income (labels only, selected label in `expense` / `income`);
   16 dp → `AmountField`; 24 dp → "Category" header (20 sp/600) with an accent
   "New" text button (18 dp add icon, 15 sp/500, 48 dp target); 12 dp → grid;
-  24 dp → "Payment" header; 12 dp → payment tiles. Details card and
-  `ReceiptField` follow unchanged (restyled in prompt 11). Save is
-  `PinnedSaveBar` with "Save expense" / "Save income".
+  24 dp → "Payment" header; 12 dp → payment tiles; 24 dp → details
+  `FormGroupCard`; 24 dp → "Receipt optional" header; 12 dp → `ReceiptField`.
+  Save is `PinnedSaveBar` with "Save expense" / "Save income" ("Save changes"
+  when editing).
 - Category grid: non-scrolling `GridView`, 3 columns (2 under 340 dp),
   48 dp extent, 8 dp gaps; fixed-size `ChoiceTile`s with radius 24, 12 dp
   horizontal padding, a 20 dp icon slot (18 dp icon), 6 dp gap and a 13.5 sp
@@ -308,6 +310,25 @@ money on loan → largest expenses.
   `payments_outlined`, `account_balance_outlined`, `credit_card_outlined`,
   `account_balance_wallet_outlined`; unselected icon/label are `textSecondary`
   at full opacity.
+- Details card (`FormGroupCard`, hairlines inset 48 dp): row 1 has two equal
+  halves with a 1 dp vertical hairline — `calendar_today_outlined` + date and
+  `schedule` + time, each opening its own existing picker. Row 2:
+  `event_outlined`, "Event" 15 sp/500, right-hand value 15 sp (`textSecondary`
+  "No event" or event name in `textPrimary`) and a chevron; the underlined
+  dropdown is gone and the existing event picker still opens. Row 3:
+  `notes_outlined` + borderless, unfilled 15 sp note field, hint
+  "Note (optional)", 1–4 lines, 16 dp vertical padding, accent cursor.
+- Receipt: one `AppCard`; 56 dp top row with `attach_file`, "Add receipt" /
+  "1 receipt" / "2 receipts", and two minimal 48 dp icon buttons (22 dp
+  `image_outlined` gallery, `photo_camera_outlined` camera), no plus. With
+  photos, an inset hairline precedes a row of 76 dp/12 dp-radius thumbnails
+  (10 dp gaps, 14 dp padding), each with a 22 dp close-on-shadow remove
+  button; tapping a thumbnail opens the existing viewer.
+- Edit: `showEntryActions` now pushes the same `AddScreen` prefilled from the
+  entry (amount, note, category, payment, date/time, event, receipts) with
+  title "Edit expense"/"Edit income" and "Save changes"; update, receipt
+  change planning, rule snackbar and capture cleanup are unchanged. Delete
+  and Cancel are gone from the form.
 - All existing defaults, amount validation, category rules, date/time/event,
   note, receipt capture and save behaviour are unchanged.
 
