@@ -105,25 +105,30 @@ BS-calendar note → sections → scroll slack (Add is in the shared bar).
 - Sections are user-reorderable/hideable via persisted `store.homeLayout`
   (`lib/home_layout.dart`). Default visible: Balance, Stats, By category,
   Budgets, Events, Recent. Hidden by default: Today, Daily rhythm, Forecast.
-  Balance is locked first; Budgets/Events are skipped when empty. 24 dp gaps;
-  Stats sits tight under Balance.
-- **Balance**: caption "Balance", 56 sp hero amount (`MoneyText`) coloured by
-  sign only (deficit = expense, surplus = income, zero = primary; no minus
-  sign); hidden mode shows `रू ••••`; 36 dp tinted eye icon toggles it.
-- **Stats**: one card, 3 columns "Spent" / "Income" / "Lent out", inset
-  hairlines, `statValue` figures, masked when balance is hidden.
-- **By category**: section header + large card with a proportional tappable
-  segment bar (top 6 categories + "Others", 9 dp tall, 4 dp gaps, 8 dp min
-  segment, unselected alpha 0.38, selected glow), divider, then rows with
-  32 px tinted icon tile, name, percent (`<1%` for fractions), amount;
-  selected row uses `surface2`.
-- **Budgets**: grouped card rows — 32 px tile, name, "Over by X" or
-  "X of Y", percent, 6 dp progress bar (category colour, expense when over).
+  Balance is locked first; Budgets/Events are skipped when empty. Uniform
+  24 dp gap between sections; 12 dp from a section title to its card.
+- **Balance**: caption "Balance" (` · Overspent` in expense colour when the
+  balance is negative and visible), 56 sp hero amount (`MoneyText`) coloured
+  by sign only (deficit = expense, surplus = income, zero = primary; no minus
+  sign); hidden mode shows `रू ••••` with no cue; plain 22 dp eye icon in the
+  right gutter with a 48 dp tap target toggles it.
+- **Stats**: one card, 14 dp vertical padding, 3 equal columns with 16 dp
+  horizontal padding and 1 dp hairline dividers: "Spent" (expense), "Income"
+  (income), "Lent out" (primary); 12 sp labels over 17 sp `statValue` figures,
+  masked when balance is hidden.
+- **By category**: section header + card with a proportional tappable
+  segment bar (top 6 categories + "Others", 6 dp tall, 3 dp gaps, radius 3,
+  6 dp min segment, unselected alpha 0.38, no glow or divider), then 44 dp
+  rows: 32 dp tile, 15 sp/500 name, 13 sp percent (`<1%` for fractions),
+  15 sp/600 amount (76 dp minimum, right aligned); selected row uses
+  `selectedFill` with radius 12.
+- **Budgets**: grouped card rows — same compact 32 dp tile, 15 sp name and
+  13 sp percent, "Over by X" or "X of Y", 6 dp progress bar (category colour,
+  expense when over).
 - **Events**: card of `EventBranchGroup`s, collapsed initially.
-- **Recent** (untagged entries, max 5): "See all" text button → History;
-  one grouped card (20 dp first/last corners, inset dividers); row =
-  `CategoryTile`, note or category, "day · category · account", amount
-  (max 120 wide), optional `attach_file` marker.
+- **Recent** (untagged entries, max 5): "See all" (accent, 14 sp/500) →
+  History; one card using the shared `AppListRow` (note or category,
+  "day · category · account", coloured amount).
 - Optional **Today**: 64×64 ring (6 dp stroke), `%` or today icon, "Today"
   + 24 sp amount + "Today X" / "X over today" / "X left today". Non-current
   month: "Today only appears in the current month."

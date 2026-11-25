@@ -117,3 +117,10 @@
 - Brought in from elsewhere: none.
 - Gates: `python scripts/sync_tokens.py --check` pass, flutter analyze pass (15 infos), `flutter test` 404/404 pass, debug build pass; installed dev: NO — `adb install -r` failed with `INSTALL_FAILED_USER_RESTRICTED: Install canceled by user` (device was connected again; the on-phone confirmation was declined/never accepted); installed production: not needed. The phone still has prompt 2's build.
 - Next: Re-install the debug APK when the install prompt is accepted; verify the account row fade and overflow menu on device. Prompt 14 wires the account button.
+
+## 2026-11-25 - Prompt 5: Home sections
+- Commit: 17b6932
+- Done: Uniform 24 dp gaps between every Home section and 12 dp from each title to its card. Balance caption gains an expense-coloured " · Overspent" cue only when negative and visible (no cue while masked), with a plain 22 dp eye at 48 dp in the right gutter. Stats is one card with 14 dp vertical padding, 16 dp column insets and 1 dp hairlines. By category uses a 6 dp bar (3 dp gaps, radius 3, 6 dp floor, no glow/divider) and 44 dp rows with a selectedFill/12 dp highlight; Budgets share the compact row; Recent is one card of shared `AppListRow`s with an accent "See all". New `homeSections` metrics synced to CSS/Dart.
+- Brought in from elsewhere: none.
+- Gates: `python scripts/sync_tokens.py --check` pass, flutter analyze pass (15 pre-existing infos), `flutter test` 404/404 pass, debug build pass; installed dev: yes (4750a3bc, launched, no fatal logcat); installed production: not needed (no widget change).
+- Next: Prompt 6 moves the date picker into the History search field and restyles the shared event group.

@@ -122,6 +122,27 @@ abstract final class DesignTokens {
   static const double homeHeaderTop = 8.0;
   static const double homeExtraHeight = 24.0;
 
+  static const double homeSectionsStatsPadV = 14.0;
+  static const double homeSectionsStatsLabelSize = 12.0;
+  static const double homeSectionsStatsLabelGap = 6.0;
+  static const double homeSectionsStatsDividerHeight = 36.0;
+  static const double homeSectionsCategoryBarHeight = 6.0;
+  static const double homeSectionsCategoryBarGap = 3.0;
+  static const double homeSectionsCategoryBarRadius = 3.0;
+  static const double homeSectionsCategoryBarMinWidth = 6.0;
+  static const double homeSectionsCategoryDimAlpha = 0.38;
+  static const double homeSectionsCategoryRowHeight = 44.0;
+  static const double homeSectionsCategoryRowRadius = 12.0;
+  static const double homeSectionsCategoryTile = 32.0;
+  static const double homeSectionsCategoryNameSize = 15.0;
+  static const double homeSectionsCategoryPercentSize = 13.0;
+  static const double homeSectionsCategoryAmountMinWidth = 76.0;
+  static const double homeSectionsBudgetBarHeight = 6.0;
+  static const double homeSectionsBudgetBarRadius = 3.0;
+  static const double homeSectionsEyeIcon = 22.0;
+  static const double homeSectionsEyeTap = 48.0;
+  static const double homeSectionsSeeAllSize = 14.0;
+
   static const double pillWidth = 104.0;
   static const double pillHeight = 34.0;
 

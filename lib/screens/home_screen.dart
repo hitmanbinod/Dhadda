@@ -17,8 +17,8 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
-import '../widgets/amount_text.dart';
 import '../widgets/app_card.dart';
+import '../widgets/app_list_row.dart';
 import '../widgets/category_tile.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/delete.dart';
@@ -305,8 +305,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
           ];
-          HomeSection? previous;
-
           void gap(double height) {
             if (height <= 0) return;
             slivers.add(SliverToBoxAdapter(child: SizedBox(height: height)));
@@ -328,11 +326,7 @@ class _HomeScreenState extends State<HomeScreen> {
             if (section == HomeSection.budgets && budgets.isEmpty) continue;
             if (section == HomeSection.events && monthEvents.isEmpty) continue;
 
-            if (section == HomeSection.stats) {
-              if (previous != HomeSection.balance) gap(Spacing.xl);
-            } else if (section != HomeSection.balance) {
-              gap(Spacing.xl);
-            }
+            gap(Spacing.xl);
 
             switch (section) {
               case HomeSection.balance:
@@ -355,7 +349,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SectionHeader('By category'),
-                      const SizedBox(height: Spacing.sm),
+                      const SizedBox(height: Spacing.md),
                       _categoriesCard(
                         context,
                         colors,
@@ -373,7 +367,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SectionHeader('Budgets'),
-                      const SizedBox(height: Spacing.sm),
+                      const SizedBox(height: Spacing.md),
                       AppCard.group(
                         children: [
                           for (final c in budgets)
@@ -396,7 +390,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SectionHeader('Events'),
-                      const SizedBox(height: Spacing.sm),
+                      const SizedBox(height: Spacing.md),
                       AppCard(
                         radius: Radii.cardLargeRadius,
                         padding: const EdgeInsets.fromLTRB(
@@ -423,63 +417,49 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
                 break;
               case HomeSection.recent:
-                slivers.add(
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(hPad, 0, hPad, Spacing.sm),
-                    sliver: SliverToBoxAdapter(
-                      child: SectionHeader(
+                cardSection(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SectionHeader(
                         'Recent',
                         trailing: TextButton(
                           onPressed: widget.onSeeAll,
+                          style: TextButton.styleFrom(
+                            foregroundColor: colors.accent,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Spacing.xs,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            textStyle: AppType.body.copyWith(
+                              fontSize: DesignTokens.homeSectionsSeeAllSize,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                           child: const Text('See all'),
                         ),
                       ),
-                    ),
-                  ),
-                );
-                if (recent.isEmpty) {
-                  slivers.add(
-                    SliverPadding(
-                      padding: EdgeInsets.symmetric(horizontal: hPad),
-                      sliver: SliverToBoxAdapter(
-                        child: AppCard(
+                      const SizedBox(height: Spacing.md),
+                      if (recent.isEmpty)
+                        AppCard(
                           child: EmptyState(
                             icon: Icons.receipt_long_outlined,
                             message: 'No entries yet.',
                             actionLabel: 'Add expense',
                             onAction: widget.onAdd,
                           ),
+                        )
+                      else
+                        AppCard.group(
+                          children: [
+                            for (final txn in recent)
+                              _recentRow(context, colors, store, txn),
+                          ],
                         ),
-                      ),
-                    ),
-                  );
-                } else {
-                  slivers.add(
-                    SliverPadding(
-                      padding: EdgeInsets.symmetric(horizontal: hPad),
-                      // Rows are built on demand and share one grouped
-                      // card: first/last rows round the outer corners.
-                      sliver: SliverList.builder(
-                        itemCount: recent.length,
-                        itemBuilder: (context, i) {
-                          final first = i == 0;
-                          final last = i == recent.length - 1;
-                          return _recentSurface(
-                            colors,
-                            first: first,
-                            last: last,
-                            child: _recentRow(
-                              context,
-                              colors,
-                              store,
-                              recent[i],
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  );
-                }
+                    ],
+                  ),
+                );
                 break;
               case HomeSection.todayRing:
                 cardSection(
@@ -487,7 +467,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SectionHeader('Today'),
-                      const SizedBox(height: Spacing.sm),
+                      const SizedBox(height: Spacing.md),
                       _todayCard(
                         colors,
                         spendToday: todaySpend,
@@ -504,7 +484,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SectionHeader('Daily rhythm'),
-                      const SizedBox(height: Spacing.sm),
+                      const SizedBox(height: Spacing.md),
                       _rhythmCard(
                         context,
                         colors,
@@ -523,7 +503,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SectionHeader('Forecast'),
-                      const SizedBox(height: Spacing.sm),
+                      const SizedBox(height: Spacing.md),
                       _forecastCard(
                         colors,
                         month: _month,
@@ -537,7 +517,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
                 break;
             }
-            previous = section;
           }
 
           slivers.add(
@@ -683,41 +662,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Soft-tinted 36dp rounded-square action, aligned to the card margin.
-  Widget _tintedAction(
-    AppColors colors, {
-    Key? key,
-    required IconData icon,
-    required String tooltip,
-    required VoidCallback onPressed,
-  }) {
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        label: tooltip,
-        child: Material(
-          color: colors.surface2,
-          borderRadius: Radii.iconRadius,
-          child: InkWell(
-            key: key,
-            onTap: onPressed,
-            borderRadius: Radii.iconRadius,
-            child: SizedBox(
-              width: Sizes.iconTile,
-              height: Sizes.iconTile,
-              child: Icon(
-                icon,
-                size: Sizes.iconGlyph,
-                color: colors.textSecondary,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   /// Direction-aware month paging. The outgoing label leaves on the side
   /// opposite to where the incoming one enters, so the date reads as one
   /// surface sliding across instead of two independent fades. Eased in and
@@ -794,56 +738,92 @@ class _HomeScreenState extends State<HomeScreen> {
         : balance > 0
         ? colors.income
         : colors.textPrimary;
-    return Padding(
-      padding: const EdgeInsets.only(top: Spacing.xl, bottom: Spacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Balance',
-            style: AppType.caption.copyWith(color: colors.textSecondary),
-          ),
-          const SizedBox(height: Spacing.xs),
-          Row(
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: hidden
-                        ? Text(
-                            hiddenMoney(),
-                            maxLines: 1,
-                            style: AppType.heroAmount.copyWith(
-                              color: colors.textPrimary,
-                            ),
-                          )
-                        : MoneyText(
-                            value: balance.abs(),
-                            digitsStyle: AppType.heroAmount.copyWith(
-                              color: balanceColor,
-                            ),
-                            semanticsLabel: 'Balance ${money(balance.abs())}',
+    final captionStyle = AppType.caption.copyWith(color: colors.textSecondary);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (balance < 0 && !hidden)
+          Text.rich(
+            TextSpan(
+              text: 'Balance',
+              style: captionStyle,
+              children: [
+                TextSpan(
+                  text: ' · Overspent',
+                  style: captionStyle.copyWith(color: colors.expense),
+                ),
+              ],
+            ),
+          )
+        else
+          Text('Balance', style: captionStyle),
+        const SizedBox(height: Spacing.xs),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: hidden
+                      ? Text(
+                          hiddenMoney(),
+                          maxLines: 1,
+                          style: AppType.heroAmount.copyWith(
+                            color: colors.textPrimary,
                           ),
-                  ),
+                        )
+                      : MoneyText(
+                          value: balance.abs(),
+                          digitsStyle: AppType.heroAmount.copyWith(
+                            color: balanceColor,
+                          ),
+                          semanticsLabel: 'Balance ${money(balance.abs())}',
+                        ),
                 ),
               ),
-              _tintedAction(
-                colors,
-                key: const Key('home-balance-eye'),
-                icon: hidden
+            ),
+            _balanceEye(colors, store: store, hidden: hidden),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// Plain icon-only toggle in the right gutter; no tinted tile.
+  Widget _balanceEye(
+    AppColors colors, {
+    required ExpenseStore store,
+    required bool hidden,
+  }) {
+    final tooltip = hidden ? 'Show balance' : 'Hide balance';
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            key: const Key('home-balance-eye'),
+            onTap: () {
+              Haptics.selection();
+              store.setHideBalance(!hidden);
+            },
+            child: SizedBox(
+              width: DesignTokens.homeSectionsEyeTap,
+              height: DesignTokens.homeSectionsEyeTap,
+              child: Icon(
+                hidden
                     ? Icons.visibility_outlined
                     : Icons.visibility_off_outlined,
-                tooltip: hidden ? 'Show balance' : 'Hide balance',
-                onPressed: () {
-                  Haptics.selection();
-                  store.setHideBalance(!hidden);
-                },
+                size: DesignTokens.homeSectionsEyeIcon,
+                color: colors.textSecondary,
               ),
-            ],
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -886,8 +866,8 @@ class _HomeScreenState extends State<HomeScreen> {
     return Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: Spacing.sm,
-          vertical: Spacing.md,
+          horizontal: Spacing.lg,
+          vertical: DesignTokens.homeSectionsStatsPadV,
         ),
         child: Column(
           children: [
@@ -896,11 +876,11 @@ class _HomeScreenState extends State<HomeScreen> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppType.caption.copyWith(
-                fontSize: 12,
+                fontSize: DesignTokens.homeSectionsStatsLabelSize,
                 color: colors.textSecondary,
               ),
             ),
-            const SizedBox(height: Spacing.xs + 2),
+            const SizedBox(height: DesignTokens.homeSectionsStatsLabelGap),
             FittedBox(
               fit: BoxFit.scaleDown,
               child: masked
@@ -922,7 +902,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _statDivider(AppColors colors) {
-    return Container(width: 1, height: 36, color: colors.hairline);
+    return Container(
+      width: 1,
+      height: DesignTokens.homeSectionsStatsDividerHeight,
+      color: colors.hairline,
+    );
   }
 
   Widget _categoriesCard(
@@ -960,8 +944,6 @@ class _HomeScreenState extends State<HomeScreen> {
             selectedId: selectedId,
           ),
           const SizedBox(height: Spacing.sm),
-          Divider(height: 1, thickness: 1, color: colors.hairline),
-          const SizedBox(height: Spacing.xs),
           for (final slice in slices)
             _categoryRow(
               context,
@@ -989,7 +971,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// Proportional, tappable segment bar. With no selection every segment is
-  /// fully vibrant; a selection dims the rest and glows the active one.
+  /// fully vibrant; a selection dims the rest while the active one stays full.
   Widget _categoryBar(
     AppColors colors, {
     required List<_Slice> slices,
@@ -999,9 +981,9 @@ class _HomeScreenState extends State<HomeScreen> {
     if (spend <= 0) return const SizedBox.shrink();
     return LayoutBuilder(
       builder: (context, constraints) {
-        const gap = 4.0;
-        const minWidth = 8.0;
-        const barHeight = 9.0;
+        final gap = DesignTokens.homeSectionsCategoryBarGap;
+        final minWidth = DesignTokens.homeSectionsCategoryBarMinWidth;
+        final barHeight = DesignTokens.homeSectionsCategoryBarHeight;
         final count = slices.length;
         final available = math.max(
           0.0,
@@ -1016,7 +998,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Row(
               children: [
                 for (var i = 0; i < count; i++) ...[
-                  if (i > 0) const SizedBox(width: gap),
+                  if (i > 0) SizedBox(width: gap),
                   SizedBox(
                     width: widths[i],
                     height: barHeight,
@@ -1036,8 +1018,8 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Share-proportional widths with an 8dp floor; shrink only segments that
-  /// have room above the floor so tiny categories stay visible.
+  /// Share-proportional widths with a minimum segment floor; shrink only
+  /// segments that have room above the floor so tiny categories stay visible.
   List<double> _segmentWidths(
     List<_Slice> slices,
     double spend,
@@ -1094,17 +1076,12 @@ class _HomeScreenState extends State<HomeScreen> {
           duration: Motion.of(context, Motion.base),
           curve: Motion.ease,
           decoration: BoxDecoration(
-            color: slice.color.withValues(alpha: dim ? 0.38 : 1.0),
-            borderRadius: Radii.pillRadius,
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: slice.color.withValues(alpha: 0.55),
-                      blurRadius: 10,
-                      spreadRadius: 1,
-                    ),
-                  ]
-                : null,
+            color: slice.color.withValues(
+              alpha: dim ? DesignTokens.homeSectionsCategoryDimAlpha : 1.0,
+            ),
+            borderRadius: BorderRadius.circular(
+              DesignTokens.homeSectionsCategoryBarRadius,
+            ),
           ),
         ),
       ),
@@ -1124,27 +1101,28 @@ class _HomeScreenState extends State<HomeScreen> {
     required double spend,
     required bool selected,
   }) {
-    // Every row carries the same padding whether selected or not, so the
+    // Every row carries the same height whether selected or not, so the
     // badge, name, percentage and amount share one exact vertical track.
+    final rowRadius = BorderRadius.circular(
+      DesignTokens.homeSectionsCategoryRowRadius,
+    );
     return InkWell(
       key: Key('home-cat-${slice.id}'),
       onTap: () => _setSpotlight(slice.id),
       onLongPress: () => _setSpotlight(slice.id),
-      borderRadius: Radii.iconRadius,
+      borderRadius: rowRadius,
       child: AnimatedContainer(
         duration: Motion.of(context, Motion.fast),
         curve: Motion.ease,
-        padding: const EdgeInsets.symmetric(
-          horizontal: Spacing.sm,
-          vertical: 7,
-        ),
+        height: DesignTokens.homeSectionsCategoryRowHeight,
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
         decoration: BoxDecoration(
-          color: selected ? colors.surface2 : Colors.transparent,
-          borderRadius: Radii.iconRadius,
+          color: selected ? colors.selectedFill : Colors.transparent,
+          borderRadius: rowRadius,
         ),
         child: Row(
           children: [
-            _sliceTile(slice, size: 32),
+            _sliceTile(slice, size: DesignTokens.homeSectionsCategoryTile),
             const SizedBox(width: Spacing.md),
             Expanded(
               child: Text(
@@ -1152,7 +1130,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppType.body.copyWith(
-                  fontSize: 14,
+                  fontSize: DesignTokens.homeSectionsCategoryNameSize,
+                  fontWeight: FontWeight.w500,
                   color: colors.textPrimary,
                 ),
               ),
@@ -1160,15 +1139,26 @@ class _HomeScreenState extends State<HomeScreen> {
             Text(
               _percent(slice.value, spend),
               style: AppType.caption.copyWith(
-                fontSize: 12,
+                fontSize: DesignTokens.homeSectionsCategoryPercentSize,
                 color: colors.textSecondary,
               ),
             ),
             const SizedBox(width: Spacing.md),
-            Text(
-              money(slice.value),
-              maxLines: 1,
-              style: AppType.amount.copyWith(fontSize: 14),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                minWidth: DesignTokens.homeSectionsCategoryAmountMinWidth,
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  money(slice.value),
+                  maxLines: 1,
+                  style: AppType.amount.copyWith(
+                    fontSize: DesignTokens.homeSectionsCategoryNameSize,
+                  ),
+                ),
+              ),
             ),
           ],
         ),
@@ -1585,90 +1575,80 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              CategoryTile(category: category, size: 32, iconSize: 17),
-              const SizedBox(width: Spacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      category.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.title.copyWith(fontSize: 14),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      over
-                          ? 'Over by ${masked ? hiddenMoney() : money(used - category.budget)}'
-                          : '${masked ? hiddenMoney() : money(used)} of '
-                                '${masked ? hiddenMoney() : money(category.budget)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+          SizedBox(
+            height: DesignTokens.homeSectionsCategoryRowHeight,
+            child: Row(
+              children: [
+                CategoryTile(
+                  category: category,
+                  size: DesignTokens.homeSectionsCategoryTile,
+                  iconSize: 17,
+                ),
+                const SizedBox(width: Spacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        category.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.body.copyWith(
+                          fontSize: DesignTokens.homeSectionsCategoryNameSize,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        over
+                            ? 'Over by ${masked ? hiddenMoney() : money(used - category.budget)}'
+                            : '${masked ? hiddenMoney() : money(used)} of '
+                                  '${masked ? hiddenMoney() : money(category.budget)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.caption.copyWith(
+                          color: over ? colors.expense : colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: Spacing.sm),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minWidth:
+                        DesignTokens.homeSectionsCategoryAmountMinWidth,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      '$pct%',
                       style: AppType.caption.copyWith(
-                        color: over ? colors.expense : colors.textSecondary,
+                        fontSize:
+                            DesignTokens.homeSectionsCategoryPercentSize,
+                        color: over
+                            ? colors.expense
+                            : colors.textSecondary,
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: Spacing.sm),
-              Text(
-                '$pct%',
-                style: AppType.captionStrong.copyWith(
-                  fontSize: 12,
-                  color: over ? colors.expense : colors.textSecondary,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: Spacing.sm),
           ClipRRect(
-            borderRadius: BorderRadius.circular(3),
+            borderRadius: BorderRadius.circular(
+              DesignTokens.homeSectionsBudgetBarRadius,
+            ),
             child: LinearProgressIndicator(
               value: ratio,
-              minHeight: 6,
+              minHeight: DesignTokens.homeSectionsBudgetBarHeight,
               backgroundColor: colors.track,
               color: barColor,
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  /// Rounded, grouped surface for one Recent row. The first and last row
-  /// round the outer corners, so the lazily built list reads as one card.
-  Widget _recentSurface(
-    AppColors colors, {
-    required bool first,
-    required bool last,
-    required Widget child,
-  }) {
-    const radius = Radius.circular(Radii.cardLarge);
-    final border = BorderSide(color: colors.cardBorder);
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.vertical(
-          top: first ? radius : Radius.zero,
-          bottom: last ? radius : Radius.zero,
-        ),
-        border: Border(
-          left: border,
-          right: border,
-          top: first ? border : BorderSide.none,
-          bottom: last ? border : BorderSide.none,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          child,
-          if (!last) Divider(height: 1, thickness: 1, color: colors.hairline),
         ],
       ),
     );
@@ -1699,59 +1679,20 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      child: InkWell(
-        onTap: () => showEntryActions(context, store, txn),
+      child: GestureDetector(
+        // AppListRow owns the tap; long press still opens the same sheet.
         onLongPress: () => showEntryActions(context, store, txn),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Spacing.md,
-            Spacing.sm,
-            Spacing.md,
-            Spacing.sm,
-          ),
-          child: Row(
-            children: [
-              CategoryTile(category: c),
-              const SizedBox(width: Spacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      txn.note.isEmpty ? c.name : txn.note,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.title.copyWith(fontSize: 15),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${dayStr(txn.dateTime)} · ${c.name} · '
-                      '${store.accountName(txn.effectiveAccountId)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.caption.copyWith(
-                        fontSize: 12,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: Spacing.sm),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 120),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: AmountText(
-                    txn.amount,
-                    type: txn.type,
-                    style: AppType.amount.copyWith(fontSize: 14),
-                  ),
-                ),
-              ),
-            ],
-          ),
+        child: AppListRow(
+          category: c,
+          title: txn.note.isEmpty ? c.name : txn.note,
+          subtitle: '${dayStr(txn.dateTime)} · ${c.name} · '
+              '${store.accountName(txn.effectiveAccountId)}',
+          amount: '${txn.type == 'income' ? '+' : '\u2212'}'
+              '${money(txn.amount)}',
+          amountColor: txn.type == 'income'
+              ? colors.income
+              : colors.expense,
+          onTap: () => showEntryActions(context, store, txn),
         ),
       ),
     );

@@ -3,6 +3,7 @@ import 'package:expense/screens/home_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/palette.dart';
+import 'package:expense/theme/tokens.g.dart';
 import 'package:expense/theme/top_bar_tokens.dart';
 import 'package:expense/widgets/collapsing_top_bar.dart';
 import 'package:flutter/material.dart';
@@ -120,18 +121,19 @@ void main() {
         matching: find.byType(AnimatedContainer),
       ),
     );
-    expect(
-      (segment('travel').decoration! as BoxDecoration).boxShadow,
-      isNotNull,
-    );
+    double alpha(String id) =>
+        (segment(id).decoration! as BoxDecoration).color!.a;
+    expect(alpha('travel'), 1.0);
+    expect(alpha('food'), DesignTokens.homeSectionsCategoryDimAlpha);
     await tester.tap(find.byKey(const Key('home-cat-travel')));
     await tester.pumpAndSettle();
-    expect((segment('travel').decoration! as BoxDecoration).boxShadow, isNull);
+    expect(alpha('travel'), 1.0);
 
     // Segments are tappable too.
     await tester.tap(find.byKey(const Key('home-cat-bar-food')));
     await tester.pumpAndSettle();
-    expect((segment('food').decoration! as BoxDecoration).boxShadow, isNotNull);
+    expect(alpha('food'), 1.0);
+    expect(alpha('travel'), DesignTokens.homeSectionsCategoryDimAlpha);
 
     // Over-budget state is explicit.
     expect(find.textContaining('Over by'), findsOneWidget);

@@ -84,6 +84,14 @@ account row moved into the expanded bar above the month title; the old
 profile row and bottom Edit Home button are gone. A 224 dp overflow menu
 holds Edit home / Sync now / Scan messages (shared SMS helper) / Link to PC
 (Settings below a hairline); the account switch button is an inert icon.
+Home's sections now use a uniform 24 dp gap and 12 dp title-to-card spacing:
+Balance carries an expense-coloured " · Overspent" cue when short (none while
+masked) and a plain 22 dp eye in the right gutter; Stats is one 14 dp-padded
+card with 16 dp column insets; the By category bar is 6 dp with 3 dp gaps and
+no glow, with 44 dp rows selected in `selectedFill`; Budgets share that compact
+row; Recent uses the shared `AppListRow` in one card with an accent "See all".
+New `homeSections` metrics were added and synced to CSS/Dart; both platforms
+share these Flutter widgets, so no separate web UI edit.
 
 ## Intentional differences
 
