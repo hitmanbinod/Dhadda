@@ -191,5 +191,23 @@ abstract final class DesignTokens {
   static const double formTileHeight = 48.0;
   static const double formPaymentHeight = 72.0;
   static const double formSaveHeight = 56.0;
+  static const double formAppBarHeight = 56.0;
+  static const double formBackTap = 48.0;
+  static const double formTitleSize = 20.0;
+  static const double formAmountPadding = 16.0;
+  static const double formAmountMinHeight = 96.0;
+  static const double formAmountCaptionSize = 13.0;
+  static const double formAmountSymbolScale = 0.62;
+  static const double formAmountInputSize = 44.0;
+  static const double formChoiceBorder = 1.5;
+  static const double formRowIcon = 20.0;
+  static const double formRowGap = 12.0;
+  static const double formRowDividerIndent = 48.0;
+  static const double formSaveRadius = 28.0;
+  static const double formSaveLabelSize = 16.0;
+  static const double formSaveSideMargin = 20.0;
+  static const double formSaveTopGap = 16.0;
+  static const double formSaveBottomGap = 16.0;
+  static const double formSaveScrimHeight = 24.0;
 
 }

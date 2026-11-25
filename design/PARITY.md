@@ -117,6 +117,11 @@ cards keep their behaviour with 40 dp avatars, 4 dp track bars and 12 dp
 gaps; the empty card is at least 200 dp with the same SVG handshake. `EmptyState`
 gained an optional `iconWidget`, `pill.radius` was added, and new `lent` metrics
 were synced to CSS/Dart.
+New shared form primitives live in `lib/widgets/form/` (`FormScaffold`,
+`AmountField`, `ChoiceTile`, `FormGroupCard`/`FormRow`, `PinnedSaveBar`) with
+extended `form` metrics. They are not mounted on any screen yet, so there is
+no visible web (or Android) screen change from this prompt; `AppCard.group`
+gained an optional divider inset for the form rows.
 
 ## Intentional differences
 

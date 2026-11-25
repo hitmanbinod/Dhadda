@@ -17,6 +17,9 @@ class AppCard extends StatelessWidget {
   final Color? color;
   final BorderRadiusGeometry? radius;
 
+  /// Left inset for [AppCard.group] separators.
+  final double dividerIndent;
+
   const AppCard({
     super.key,
     required this.child,
@@ -24,6 +27,7 @@ class AppCard extends StatelessWidget {
     this.onTap,
     this.color,
     this.radius,
+    this.dividerIndent = 0,
   }) : children = null,
        assert(child != null);
 
@@ -34,6 +38,7 @@ class AppCard extends StatelessWidget {
     this.onTap,
     this.color,
     this.radius,
+    this.dividerIndent = 0,
   }) : child = null,
        assert(children != null);
 
@@ -52,7 +57,12 @@ class AppCard extends StatelessWidget {
                 for (var i = 0; i < rows.length; i++) ...[
                   rows[i],
                   if (i != rows.length - 1)
-                    Divider(height: 1, thickness: 1, color: colors.hairline),
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      indent: dividerIndent,
+                      color: colors.hairline,
+                    ),
                 ],
               ],
             ),

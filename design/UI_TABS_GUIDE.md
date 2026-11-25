@@ -271,6 +271,19 @@ money on loan → largest expenses.
   `EmptyState` using the `nav_lent.svg` handshake — "No lent money here yet."
   / "No borrowed money here yet.". No FAB belongs to this tab.
 
+## Shared form components (not mounted on screens yet)
+
+- `lib/widgets/form/` (barrel `form.dart`): `FormScaffold` (56 dp bar, 48 dp
+  back target, 20 sp/600 title, optional trailing actions, 20 dp body padding,
+  hairline fading in on scroll), `AmountField` (plain 96 dp minimum card,
+  13 sp caption, 0.62× currency symbol and 44 sp/700 tabular input, numeric
+  keyboard, no focus border), `ChoiceTile` (always 1.5 dp border, 150 ms
+  cross-fade, accent/onAccent when selected, selection haptic),
+  `FormGroupCard`/`FormRow` (56 dp rows, 16 dp padding, 20 dp plain icon,
+  12 dp gap, 48 dp-inset hairlines) and `PinnedSaveBar` (56 dp/28 dp-radius
+  accent button, 20 dp side margins, 24 dp scrim, clears insets/keyboard).
+- `AppCard.group` gained an optional `dividerIndent` for the inset form rows.
+
 ## 7. Rules to keep when refining these tabs
 
 1. Change tokens in `design/tokens.json` (run `python3 scripts/sync_tokens.py`)
