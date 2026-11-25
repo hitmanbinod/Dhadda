@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../app_dates.dart';
 import '../format.dart';
+import 'add_loan_screen.dart';
 import '../store.dart';
 import '../sync/reminders.dart';
 import '../theme/haptics.dart';
@@ -82,7 +83,7 @@ class _LentScreenState extends State<LentScreen> {
   }
 
   /// The Lent launcher shortcut lands here: switch to the lent direction and
-  /// open the existing person/amount dialog. Nothing is saved automatically.
+  /// open the full-screen add-loan form. Nothing is saved automatically.
   Future<void> _applyAddRequest() async {
     final request = widget.addRequest;
     if (request == null || !mounted || request.tick == _lastAddTick) return;
@@ -91,7 +92,7 @@ class _LentScreenState extends State<LentScreen> {
     _addDialogOpen = true;
     setState(() => _dir = 'lent');
     try {
-      await _personDialog(context, context.read<ExpenseStore>(), borrowed: false);
+      await _openLoanForm(context, context.read<ExpenseStore>(), borrowed: false);
     } finally {
       _addDialogOpen = false;
     }
@@ -347,7 +348,7 @@ class _LentScreenState extends State<LentScreen> {
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: () =>
-                    _personDialog(context, store, borrowed: borrowed),
+                    _openLoanForm(context, store, borrowed: borrowed),
                 child: Center(
                   child: Text(
                     borrowed ? 'Borrowed' : 'Lent',
@@ -615,124 +616,17 @@ class _LentScreenState extends State<LentScreen> {
     );
   }
 
-  Future<void> _personDialog(
+  /// Opens the full-screen add-loan form, preset to the requested direction.
+  Future<void> _openLoanForm(
     BuildContext context,
     ExpenseStore store, {
     required bool borrowed,
   }) async {
-    final person = TextEditingController();
-    final amount = TextEditingController();
-    final note = TextEditingController();
-    DateTime date = DateTime.now();
-    final people = <String>{for (final l in store.loans) l.person.trim()}
-      ..remove('');
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: Text(borrowed ? 'Borrowed money from...' : 'Lent money to...'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Autocomplete<String>(
-                optionsBuilder: (value) {
-                  final q = value.text.trim().toLowerCase();
-                  final names = people.toList()..sort();
-                  if (q.isEmpty) return names;
-                  return names.where((n) => n.toLowerCase().contains(q));
-                },
-                displayStringForOption: (o) => o,
-                onSelected: (o) => person.text = o,
-                fieldViewBuilder: (ctx, ctrl, focus, onSubmit) {
-                  return TextField(
-                    controller: ctrl,
-                    focusNode: focus,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      labelText: 'Person name',
-                      border: OutlineInputBorder(),
-                    ),
-                    onChanged: (v) => person.text = v,
-                  );
-                },
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: amount,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                textInputAction: TextInputAction.next,
-                onSubmitted: (_) => FocusScope.of(ctx).nextFocus(),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                ],
-                decoration: InputDecoration(
-                  labelText: 'Amount (${store.currencySymbol})',
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: note,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => Navigator.of(ctx).pop(true),
-                decoration: const InputDecoration(
-                  labelText: 'Note (optional)',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final p = await showAppDatePicker(
-                    context: ctx,
-                    firstDate: DateTime(2020),
-                    lastDate: DateTime.now().add(const Duration(days: 365)),
-                    initialDate: date,
-                  );
-                  if (p != null) setD(() => date = p);
-                },
-                icon: const Icon(Icons.calendar_today),
-                label: Text(dayStr(date)),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Save'),
-            ),
-          ],
-        ),
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => AddLoanScreen(store: store, initialBorrowed: borrowed),
       ),
     );
-    final v = parseAmount(amount.text);
-    if (ok == true && person.text.trim().isNotEmpty && v != null) {
-      if (borrowed) {
-        await store.addBorrow(
-          person: person.text.trim(),
-          amount: v,
-          date: date,
-          note: note.text.trim(),
-        );
-      } else {
-        await store.addLoan(
-          person: person.text.trim(),
-          amount: v,
-          date: date,
-          note: note.text.trim(),
-        );
-      }
-    } else if (ok == true && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Need a name and a valid amount')),
-      );
-    }
   }
 
   Future<void> _topupDialog(

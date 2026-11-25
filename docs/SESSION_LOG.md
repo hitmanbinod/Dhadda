@@ -187,3 +187,17 @@
 - Brought in from elsewhere: none.
 - Gates: `dart analyze` pass (15 pre-existing infos, 0 errors/warnings), `flutter test` 409/409 pass (5 new ledger tests); installed dev: no (user asked not to build or install); installed production: no (not needed).
 - Next: wire the account switcher and screens to the ledger API; this task intentionally left UI untouched.
+
+## 2026-11-25 - Prompt 13: Add loan screen
+- Commit: pending
+- Done: Replaced the new-loan dialog with a full-screen `AddLoanScreen` built from the prompt 9 components. The Lent tab's shared Add button (current Lent/Borrowed toggle) and both summary pills push it with the right preset direction. Added the 40 dp accent-tinted name avatar with initials/person glyph, borderless `Autocomplete` with Home-menu-style suggestions, up to six recent-people `AppChip`s (newest first, unique), "Lent on"/"Borrowed on" and "Remind me" rows with a 13 sp subtitle, the two-halves reminder date/time (default tomorrow 9:00) with inline exact-alarm guidance only when needed, and the borderless note row. `PinnedSaveBar` "Save loan" shows "Need a name and a valid amount" as a 13 sp expense-coloured caption 8 dp above the button. Loan data, validation and the other loan dialogs are unchanged. `FormScaffold`/`PinnedSaveBar` gained an optional caption slot; `form.dividerWidth` was added and synced.
+- Brought in from elsewhere: none. The concurrent ledger work was committed as `bff81cf` by its owner and was not staged here.
+- Gates: `python scripts/sync_tokens.py --check` pass, flutter analyze pass (15 pre-existing infos, 0 errors), `flutter test` 410/410 pass, debug build pass; installed dev: yes (first install canceled on device, retry succeeded); installed production: not needed (no widget change).
+- Next: Prompt 14 continues the numbered design refinement series.
+
+## 2026-11-25 - Phone: account switcher sheet
+- Commit: pending
+- Done: The bank icon on Home now opens an Accounts sheet listing real Ledger books (Personal, Business and custom ones) with a bank icon, name and accent check on the active book. Its inline name field + Save calls `addLedger`; no payment methods are listed. Picking a book calls `setCurrentLedger`, pops the sheet and rebuilds Home from `store.ledgerTransactions` (balance, categories, recent). The greeting is now "Good afternoon · Personal" via `homeAccountGreeting`; the old UI-only `currentAccountId`/`onAccountChanged` wiring is gone. PARITY/context updated; no tokens changed.
+- Brought in from elsewhere: none. Concurrent Add-loan edits in PROJECT_CONTEXT.md, PARITY.md, SESSION_LOG.md, tokens and the UI guide were left unstaged.
+- Gates: `flutter analyze` pass (15 pre-existing infos, 0 errors/warnings), `flutter test` 410/410 pass; build: not run (user asked not to build/install); installed dev: no; installed production: no (not needed).
+- Next: wire History, Insights and Lent to the active ledger; Home is the first switched screen.

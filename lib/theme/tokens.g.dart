@@ -213,6 +213,7 @@ abstract final class DesignTokens {
   static const double formRowIcon = 20.0;
   static const double formRowGap = 12.0;
   static const double formRowDividerIndent = 48.0;
+  static const double formDividerWidth = 1.0;
   static const double formSaveRadius = 28.0;
   static const double formSaveLabelSize = 16.0;
   static const double formSaveSideMargin = 20.0;

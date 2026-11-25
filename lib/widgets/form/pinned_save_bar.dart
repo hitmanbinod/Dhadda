@@ -14,10 +14,14 @@ class PinnedSaveBar extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
 
+  /// Optional caption shown 8 dp above the button (used for form errors).
+  final Widget? caption;
+
   const PinnedSaveBar({
     super.key,
     required this.label,
     required this.onPressed,
+    this.caption,
   });
 
   @override
@@ -56,26 +60,38 @@ class PinnedSaveBar extends StatelessWidget {
             DesignTokens.formSaveSideMargin,
             bottom,
           ),
-          child: SizedBox(
-            width: double.infinity,
-            height: DesignTokens.formSaveHeight,
-            child: FilledButton(
-              onPressed: onPressed,
-              style: FilledButton.styleFrom(
-                backgroundColor: colors.accent,
-                disabledBackgroundColor: colors.field,
-                foregroundColor: colors.onAccent,
-                disabledForegroundColor: colors.textSecondary,
-                minimumSize: Size.zero,
-                shape: RoundedRectangleBorder(borderRadius: radius),
-                padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
-                textStyle: AppType.body.copyWith(
-                  fontSize: DesignTokens.formSaveLabelSize,
-                  fontWeight: FontWeight.w600,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (caption != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Spacing.sm),
+                  child: caption!,
+                ),
+              SizedBox(
+                width: double.infinity,
+                height: DesignTokens.formSaveHeight,
+                child: FilledButton(
+                  onPressed: onPressed,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colors.accent,
+                    disabledBackgroundColor: colors.field,
+                    foregroundColor: colors.onAccent,
+                    disabledForegroundColor: colors.textSecondary,
+                    minimumSize: Size.zero,
+                    shape: RoundedRectangleBorder(borderRadius: radius),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: Spacing.md),
+                    textStyle: AppType.body.copyWith(
+                      fontSize: DesignTokens.formSaveLabelSize,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  child: Text(label),
                 ),
               ),
-              child: Text(label),
-            ),
+            ],
           ),
         ),
       ],

@@ -17,6 +17,9 @@ class FormScaffold extends StatefulWidget {
   final VoidCallback? onBack;
   final Key? saveBarKey;
 
+  /// Optional caption rendered just above the pinned save button.
+  final Widget? saveCaption;
+
   const FormScaffold({
     super.key,
     required this.title,
@@ -26,6 +29,7 @@ class FormScaffold extends StatefulWidget {
     this.onSave,
     this.onBack,
     this.saveBarKey,
+    this.saveCaption,
   });
 
   @override
@@ -109,6 +113,7 @@ class _FormScaffoldState extends State<FormScaffold> {
           key: widget.saveBarKey,
           label: widget.saveLabel,
           onPressed: widget.onSave,
+          caption: widget.saveCaption,
         ),
       ],
     );

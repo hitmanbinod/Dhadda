@@ -247,7 +247,7 @@ money on loan → largest expenses.
   14 dp padding, a 40 dp/12 dp-radius tile at 12 % accent with an accent
   icon, a 13 sp `textSecondary` caption over a 22 sp/600 `MoneyText`, and a
   fixed 104×34 dp pill (radius 17, accent at 14 %) "Lent" / "Borrowed" that
-  opens the new-entry dialog.
+  opens the full-screen Add loan form preset to that direction.
 - Toggles (hidden in one-handed mode, then both pinned at the bottom):
   `SegmentedTabs(['Lent','Borrowed'])` and left-aligned `AppChip`s
   "Pending" / "Settled" / "All" in a horizontal scroller.
@@ -260,16 +260,16 @@ money on loan → largest expenses.
   Borrowed more …"), a reminder row ("No reminder" or "Once · day · time",
   trailing "Change"), and buttons "Lend more"/"Borrow more",
   "Repayment"/"Paid back" (only when not settled), and red "Delete".
-- **Dialogs**: person entry (`Autocomplete` "Person name", "Amount (रू …)",
-  "Note (optional)", date picker; invalid → "Need a name and a valid
-  amount"); top-up ("Still pending: <money>"); repayment (amount prefilled
+- **Dialogs**: top-up ("Still pending: <money>"); repayment (amount prefilled
   with pending; "<name> settled up!" when fully paid); reminder ("Remind me
   to ask <name>" / "Remind me to return to <name>", `SwitchListTile` "Remind
   once", date + time pickers, default tomorrow 9:00, exact-alarm guidance
   with "Open settings" if needed). Delete is immediate, no confirmation.
 - Empty: `AppCard` at least 200 dp high, 16 dp under the chips, with an
   `EmptyState` using the `nav_lent.svg` handshake — "No lent money here yet."
-  / "No borrowed money here yet.". No FAB belongs to this tab.
+  / "No borrowed money here yet.". No FAB belongs to this tab; the shared
+  floating Add button (and the Lent launcher shortcut) opens the Add loan
+  screen using the current Lent/Borrowed toggle.
 
 ## Shared form components (now used on Add)
 
@@ -358,6 +358,28 @@ money on loan → largest expenses.
   receipts become a pager with centred 6 dp dots 12 dp below.
 - New `details` metrics were added to `design/tokens.json` and synced to
   CSS/Dart. Web uses the same Flutter screen; no separate web UI edit.
+
+## Add loan — `lib/screens/add_loan_screen.dart`
+
+- Replaces the new-person dialog. The Lent tab's shared Add button and the
+  "Lent"/"Borrowed" summary pills push this full-screen route; the title is
+  "Lend money" / "Borrow money" and the type follows the toggle.
+- `FormScaffold` bar → 12 dp → `SegmentedTabs` Lent/Borrowed → 16 dp →
+  `AmountField` → 24 dp → 20 sp/600 "Person" header → 12 dp → person card
+  (40 dp circle avatar, accent at 12 %, initials or person glyph, borderless
+  `Autocomplete` "Person name"; suggestions use the Home-menu surface).
+  12 dp below: up to six `AppChip`s of recent people (newest first, unique),
+  hidden when none; tapping fills the name. No contacts permission.
+- 24 dp → read-only `FormGroupCard`: 20 dp icons and "Lent on"/"Borrowed on"
+  with the date on the right; "Remind me" with a `Switch` and 13 sp subtitle
+  "To ask <name>" / "To return to <name>"; when on, a two-halves date/time row
+  (default tomorrow 9:00) and, only when exact alarms are unavailable, the
+  existing guidance inline with "Open settings"; then the borderless note
+  field. No payment row (the `Loan` model stores none).
+- `PinnedSaveBar` "Save loan"; the existing "Need a name and a valid amount"
+  validation is a 13 sp expense-coloured caption 8 dp above the button.
+  Loan data, `parseAmount`, and the top-up/repayment/reminder dialogs are
+  unchanged. `form.dividerWidth` was added and synced to CSS/Dart.
 
 ## 7. Rules to keep when refining these tabs
 

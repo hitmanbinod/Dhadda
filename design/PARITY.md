@@ -30,6 +30,7 @@ often the same file; that is expected and listed under Intentional differences.
 | App shell / nav | `lib/main.dart` | same (sidebar >=900, tab bar <900) | ✅ synced |
 | Top bar, desktop Add, shortcuts | `lib/main.dart` | same | ✅ synced |
 | Home | `lib/screens/home_screen.dart`, `lib/home_layout.dart` | same | ✅ synced |
+| Home account switcher | `lib/widgets/account_switcher_sheet.dart`, `lib/screens/home_screen.dart`, `lib/format.dart` | same | ✅ synced — bank icon opens the Ledger list; greeting names the active account |
 | Home amount treatment | `lib/widgets/money_text.dart` | same | ✅ synced |
 | History | `lib/screens/history_screen.dart` | same | ✅ synced |
 | Insights (all sections incl. How you pay) | `lib/screens/insights_screen.dart`, `lib/insights.dart`, `lib/analytics.dart` | same | ✅ synced |
@@ -37,6 +38,7 @@ often the same file; that is expected and listed under Intentional differences.
 | Settings | `lib/screens/settings_screen.dart`, `menu_screen.dart` | same (pushed from avatar) | ✅ synced |
 | Add / Edit sheet | `lib/screens/add_screen.dart`, `lib/widgets/entry_actions.dart`, `receipt_field.dart` | same | ✅ synced |
 | Expense / Income details | `lib/screens/entry_details_screen.dart`, `lib/widgets/popup_menu.dart` | same | ✅ synced |
+| Add loan | `lib/screens/add_loan_screen.dart`, `lib/widgets/form/` | same | ✅ synced |
 | Toasts / sheets | `lib/widgets/app_snack_bar.dart`, theme | same | ✅ synced |
 | Embedded bundle | `lib/sync/phone_host_io.dart` | `assets/webapp/` (rebuild with `dart tool/build_embedded_web.dart`) | ✅ synced 1.5.0+4 |
 | Use on computer (phone-hosted LAN) | `lib/screens/use_on_computer_screen.dart`, `lib/sync/lan_host.dart` | `webapp/index.html`, `app.js` (pairing page), `lan-sync.js` (remote store), `lan-crypto.js` | ✅ synced — same three-step flow, 6-digit numeric code, "Trust this device", centred QR; short copy on both sides; no new tokens |
@@ -84,7 +86,11 @@ left the History bar (the picker is reserved for the search field). Home's
 account row moved into the expanded bar above the month title; the old
 profile row and bottom Edit Home button are gone. A 224 dp overflow menu
 holds Edit home / Sync now / Scan messages (shared SMS helper) / Link to PC
-(Settings below a hairline); the account switch button is an inert icon.
+(Settings below a hairline). The bank icon now opens the Accounts sheet: it
+lists the real Ledger books (Personal, Business and custom ones, bank icon and
+accent check on the active book) with an inline Add account field calling
+`addLedger` — never Cash/Bank/Card/E-wallet; picking a book switches it via
+`setCurrentLedger`, and Home's greeting reads "Good afternoon · Personal".
 Home's sections now use a uniform 24 dp gap and 12 dp title-to-card spacing:
 Balance carries an expense-coloured " · Overspent" cue when short (none while
 masked) and a plain 22 dp eye in the right gutter; Stats is one 14 dp-padded
@@ -154,6 +160,17 @@ reduced-motion entrance at a 232 dp width. The edit icon pushes the prompt 11
 form and Delete closes the page before showing the existing Undo snackbar. New
 `details` metrics were synced to CSS/Dart; both platforms use these Flutter
 widgets, so no separate web UI edit.
+The new-loan dialog is replaced by a full-screen `AddLoanScreen` built from
+the prompt 9 primitives (`FormScaffold`, `SegmentedTabs`, `AmountField`,
+`FormGroupCard`, `AppChip`, `PinnedSaveBar`). The Lent tab's Add button (using
+the current Lent/Borrowed toggle) and both summary pills push it with the
+right preset direction. It adds the tinted 40 dp name avatar, recent-people
+chips, "Lent on"/"Borrowed on" and "Remind me" rows, the two-halves reminder
+date/time and inline exact-alarm guidance, and a "Save loan" bar with the
+existing "Need a name and a valid amount" validation as a caption above it.
+Loan data, `parseAmount` validation and the other loan dialogs are unchanged.
+`form.dividerWidth` was added and synced to CSS/Dart; web shares the Flutter
+screen, so no separate web UI edit.
 
 ## Intentional differences
 
