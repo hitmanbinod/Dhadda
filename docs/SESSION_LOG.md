@@ -96,3 +96,10 @@
 - Brought in from elsewhere: none. Pre-existing staged top-bar work was stashed before creating branch `design-refinement` from `widgets-v2`.
 - Gates: `python scripts/sync_tokens.py --check` pass (python3 alias unavailable on Windows, used `python`), flutter analyze pass with 14 pre-existing infos, flutter test (theme_shared, one_handed, widgets_smoke) 12/12 pass, debug build pass; installed dev: yes (4750a3bc, launched with no fatal logcat); installed production: not needed (no widget change).
 - Next: Prompt 2 screens can adopt `AppChip` / `AppListRow`; verify the new tabs visually on device at 360/412dp.
+
+## 2026-11-25 - Prompt 2: floating bottom bar (phone only)
+- Commit: 4971ded
+- Done: Replaced the phone NavigationBar and Home-only Add pill with one `FloatingBottomBar` overlaid by `RootShell` on all four tabs; the NavigationRail at >=900dp is untouched. Capsule, items, SVG glyphs (`assets/icons/nav_*.svg` + `flutter_svg`), Add circle, scrim, haptic and 250ms animations are token-driven; Added `shadow` role/metrics in tokens. Scroll/one-handed clearances now account for the overlaid bar; tests that used the old pill/bar were updated to shell stand-ins.
+- Brought in from elsewhere: none.
+- Gates: `flutter analyze --no-fatal-infos` pass (14 pre-existing infos), `flutter test` 397/397 pass, debug build pass; installed dev: yes (4750a3bc, launched and tab switching + bar verified on device); installed production: not needed (no widget change). A one-off startup ANR dialog appeared on the first cold launch after install; a clean force-stop/relaunch showed no ANR and the app stayed responsive.
+- Next: Prompt 13 replaces the Lent Add action with the new-loan flow; keep the nav bar's `home-add` test key until the screen tests are reworked.
