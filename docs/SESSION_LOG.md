@@ -147,7 +147,7 @@
 - Next: Prompt 9 continues the numbered design refinement series.
 
 ## 2026-11-25 - Prompt 9: shared form components
-- Commit: pending
+- Commit: 65f48a2
 - Done: Added `lib/widgets/form/` (barrel `form.dart`) with `FormScaffold` (56 dp bar, 48 dp back target, 20 sp/600 title, fading hairline on scroll, 20 dp body padding, pinned save bar), `AmountField` (plain 96 dp card, 13 sp caption, 0.62× currency symbol, 44 sp/700 tabular numeric input, no focus accent), `ChoiceTile` (constant 1.5 dp border, 150 ms cross-fade, accent/onAccent when selected, selection haptic, button semantics), `FormGroupCard`/`FormRow` (56 dp rows, 16 dp padding, plain 20 dp icon, 48 dp-inset hairlines) and `PinnedSaveBar` (56 dp accent button, radius 28, scrim, inset/keyboard aware, disabled field fill). Extended `form` metrics and added `AppCard.group.dividerIndent`. No screen uses these yet.
 - Brought in from elsewhere: none.
 - Gates: `python scripts/sync_tokens.py --check` pass, flutter analyze pass (15 pre-existing infos), `flutter test` 404/404 pass, debug build pass; installed dev: yes (4750a3bc, launched, no fatal logcat); installed production: not needed (nothing mounted yet).
