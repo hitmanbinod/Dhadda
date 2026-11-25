@@ -82,3 +82,10 @@
 - Brought in from elsewhere: none. The pre-existing staged top-bar work was excluded from commit 6b1606d (partial index).
 - Gates: flutter test 404/404 pass, flutter analyze --no-fatal-infos pass (14 pre-existing infos), debug + release builds pass; installed dev and production on 4750a3bc.
 - Next: On-device feel of the scroll change is subjective; check the Settings fling on the phone and adjust cacheExtent if needed.
+
+## 2026-11-25 - Device-accurate Settings mock
+- Commit: d031ca7
+- Done: Added docs/settings_device_mock.html built with the app's real Roboto and Material Icons font files (copied into docs/fonts/) and colours sampled from the live device (#0B100F background, #121A18 card, #82D5C8 resolved teal accent, #003731 on-accent). It renders the shipped Settings layout with real Material icon codepoints, with the actual phone screenshot (docs/settings_device_dev.png, dev app, Teal/Auto/Binod) beside it for comparison. Docs only; no app code changed.
+- Brought in from elsewhere: the screenshot was captured from the connected device (4750a3bc, dev app); fonts were copied from the installed Flutter SDK cache.
+- Gates: docs-only — no build or install needed; previous app build/install from 6b1606d remains on both packages.
+- Next: The branch was switched to design-refinement by the user during this task; the commit landed there. HTML can only approximate Flutter rasterisation — the right-hand frame is the literal 100% device view.
