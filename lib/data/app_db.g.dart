@@ -487,6 +487,446 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
   }
 }
 
+class $LedgersTable extends Ledgers with TableInfo<$LedgersTable, LedgerRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LedgersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isDefaultMeta = const VerificationMeta(
+    'isDefault',
+  );
+  @override
+  late final GeneratedColumn<int> isDefault = GeneratedColumn<int>(
+    'is_default',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _revByMeta = const VerificationMeta('revBy');
+  @override
+  late final GeneratedColumn<String> revBy = GeneratedColumn<String>(
+    'rev_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    isDefault,
+    sortOrder,
+    createdAt,
+    rev,
+    revBy,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ledgers';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LedgerRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('is_default')) {
+      context.handle(
+        _isDefaultMeta,
+        isDefault.isAcceptableOrUnknown(data['is_default']!, _isDefaultMeta),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
+    if (data.containsKey('rev_by')) {
+      context.handle(
+        _revByMeta,
+        revBy.isAcceptableOrUnknown(data['rev_by']!, _revByMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LedgerRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LedgerRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      isDefault: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}is_default'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
+      revBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rev_by'],
+      )!,
+    );
+  }
+
+  @override
+  $LedgersTable createAlias(String alias) {
+    return $LedgersTable(attachedDatabase, alias);
+  }
+}
+
+class LedgerRow extends DataClass implements Insertable<LedgerRow> {
+  final String id;
+  final String name;
+  final int isDefault;
+  final int sortOrder;
+  final int createdAt;
+  final int rev;
+  final String revBy;
+  const LedgerRow({
+    required this.id,
+    required this.name,
+    required this.isDefault,
+    required this.sortOrder,
+    required this.createdAt,
+    required this.rev,
+    required this.revBy,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['is_default'] = Variable<int>(isDefault);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['created_at'] = Variable<int>(createdAt);
+    map['rev'] = Variable<int>(rev);
+    map['rev_by'] = Variable<String>(revBy);
+    return map;
+  }
+
+  LedgersCompanion toCompanion(bool nullToAbsent) {
+    return LedgersCompanion(
+      id: Value(id),
+      name: Value(name),
+      isDefault: Value(isDefault),
+      sortOrder: Value(sortOrder),
+      createdAt: Value(createdAt),
+      rev: Value(rev),
+      revBy: Value(revBy),
+    );
+  }
+
+  factory LedgerRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LedgerRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      isDefault: serializer.fromJson<int>(json['isDefault']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      rev: serializer.fromJson<int>(json['rev']),
+      revBy: serializer.fromJson<String>(json['revBy']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'isDefault': serializer.toJson<int>(isDefault),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'rev': serializer.toJson<int>(rev),
+      'revBy': serializer.toJson<String>(revBy),
+    };
+  }
+
+  LedgerRow copyWith({
+    String? id,
+    String? name,
+    int? isDefault,
+    int? sortOrder,
+    int? createdAt,
+    int? rev,
+    String? revBy,
+  }) => LedgerRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    isDefault: isDefault ?? this.isDefault,
+    sortOrder: sortOrder ?? this.sortOrder,
+    createdAt: createdAt ?? this.createdAt,
+    rev: rev ?? this.rev,
+    revBy: revBy ?? this.revBy,
+  );
+  LedgerRow copyWithCompanion(LedgersCompanion data) {
+    return LedgerRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      isDefault: data.isDefault.present ? data.isDefault.value : this.isDefault,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      rev: data.rev.present ? data.rev.value : this.rev,
+      revBy: data.revBy.present ? data.revBy.value : this.revBy,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LedgerRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('isDefault: $isDefault, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rev: $rev, ')
+          ..write('revBy: $revBy')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, name, isDefault, sortOrder, createdAt, rev, revBy);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LedgerRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.isDefault == this.isDefault &&
+          other.sortOrder == this.sortOrder &&
+          other.createdAt == this.createdAt &&
+          other.rev == this.rev &&
+          other.revBy == this.revBy);
+}
+
+class LedgersCompanion extends UpdateCompanion<LedgerRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<int> isDefault;
+  final Value<int> sortOrder;
+  final Value<int> createdAt;
+  final Value<int> rev;
+  final Value<String> revBy;
+  final Value<int> rowid;
+  const LedgersCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.isDefault = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.revBy = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LedgersCompanion.insert({
+    required String id,
+    required String name,
+    this.isDefault = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.revBy = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name);
+  static Insertable<LedgerRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<int>? isDefault,
+    Expression<int>? sortOrder,
+    Expression<int>? createdAt,
+    Expression<int>? rev,
+    Expression<String>? revBy,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (isDefault != null) 'is_default': isDefault,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rev != null) 'rev': rev,
+      if (revBy != null) 'rev_by': revBy,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LedgersCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<int>? isDefault,
+    Value<int>? sortOrder,
+    Value<int>? createdAt,
+    Value<int>? rev,
+    Value<String>? revBy,
+    Value<int>? rowid,
+  }) {
+    return LedgersCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      isDefault: isDefault ?? this.isDefault,
+      sortOrder: sortOrder ?? this.sortOrder,
+      createdAt: createdAt ?? this.createdAt,
+      rev: rev ?? this.rev,
+      revBy: revBy ?? this.revBy,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (isDefault.present) {
+      map['is_default'] = Variable<int>(isDefault.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
+    if (revBy.present) {
+      map['rev_by'] = Variable<String>(revBy.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LedgersCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('isDefault: $isDefault, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rev: $rev, ')
+          ..write('revBy: $revBy, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ReceiptsTable extends Receipts
     with TableInfo<$ReceiptsTable, ReceiptRow> {
   @override
@@ -1473,6 +1913,18 @@ class $TransactionsTable extends Transactions
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _ledgerIdMeta = const VerificationMeta(
+    'ledgerId',
+  );
+  @override
+  late final GeneratedColumn<String> ledgerId = GeneratedColumn<String>(
+    'ledger_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(kPersonalLedgerId),
+  );
   static const VerificationMeta _revMeta = const VerificationMeta('rev');
   @override
   late final GeneratedColumn<int> rev = GeneratedColumn<int>(
@@ -1504,6 +1956,7 @@ class $TransactionsTable extends Transactions
     note,
     mode,
     projectId,
+    ledgerId,
     rev,
     revBy,
   ];
@@ -1586,6 +2039,12 @@ class $TransactionsTable extends Transactions
     } else if (isInserting) {
       context.missing(_projectIdMeta);
     }
+    if (data.containsKey('ledger_id')) {
+      context.handle(
+        _ledgerIdMeta,
+        ledgerId.isAcceptableOrUnknown(data['ledger_id']!, _ledgerIdMeta),
+      );
+    }
     if (data.containsKey('rev')) {
       context.handle(
         _revMeta,
@@ -1643,6 +2102,10 @@ class $TransactionsTable extends Transactions
         DriftSqlType.string,
         data['${effectivePrefix}project_id'],
       )!,
+      ledgerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ledger_id'],
+      )!,
       rev: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}rev'],
@@ -1670,6 +2133,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
   final String note;
   final String mode;
   final String projectId;
+  final String ledgerId;
   final int rev;
   final String revBy;
   const TxnRow({
@@ -1682,6 +2146,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     required this.note,
     required this.mode,
     required this.projectId,
+    required this.ledgerId,
     required this.rev,
     required this.revBy,
   });
@@ -1699,6 +2164,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     map['note'] = Variable<String>(note);
     map['mode'] = Variable<String>(mode);
     map['project_id'] = Variable<String>(projectId);
+    map['ledger_id'] = Variable<String>(ledgerId);
     map['rev'] = Variable<int>(rev);
     map['rev_by'] = Variable<String>(revBy);
     return map;
@@ -1717,6 +2183,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       note: Value(note),
       mode: Value(mode),
       projectId: Value(projectId),
+      ledgerId: Value(ledgerId),
       rev: Value(rev),
       revBy: Value(revBy),
     );
@@ -1737,6 +2204,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       note: serializer.fromJson<String>(json['note']),
       mode: serializer.fromJson<String>(json['mode']),
       projectId: serializer.fromJson<String>(json['projectId']),
+      ledgerId: serializer.fromJson<String>(json['ledgerId']),
       rev: serializer.fromJson<int>(json['rev']),
       revBy: serializer.fromJson<String>(json['revBy']),
     );
@@ -1754,6 +2222,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       'note': serializer.toJson<String>(note),
       'mode': serializer.toJson<String>(mode),
       'projectId': serializer.toJson<String>(projectId),
+      'ledgerId': serializer.toJson<String>(ledgerId),
       'rev': serializer.toJson<int>(rev),
       'revBy': serializer.toJson<String>(revBy),
     };
@@ -1769,6 +2238,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     String? note,
     String? mode,
     String? projectId,
+    String? ledgerId,
     int? rev,
     String? revBy,
   }) => TxnRow(
@@ -1781,6 +2251,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     note: note ?? this.note,
     mode: mode ?? this.mode,
     projectId: projectId ?? this.projectId,
+    ledgerId: ledgerId ?? this.ledgerId,
     rev: rev ?? this.rev,
     revBy: revBy ?? this.revBy,
   );
@@ -1797,6 +2268,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       note: data.note.present ? data.note.value : this.note,
       mode: data.mode.present ? data.mode.value : this.mode,
       projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      ledgerId: data.ledgerId.present ? data.ledgerId.value : this.ledgerId,
       rev: data.rev.present ? data.rev.value : this.rev,
       revBy: data.revBy.present ? data.revBy.value : this.revBy,
     );
@@ -1814,6 +2286,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
           ..write('note: $note, ')
           ..write('mode: $mode, ')
           ..write('projectId: $projectId, ')
+          ..write('ledgerId: $ledgerId, ')
           ..write('rev: $rev, ')
           ..write('revBy: $revBy')
           ..write(')'))
@@ -1831,6 +2304,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     note,
     mode,
     projectId,
+    ledgerId,
     rev,
     revBy,
   );
@@ -1847,6 +2321,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
           other.note == this.note &&
           other.mode == this.mode &&
           other.projectId == this.projectId &&
+          other.ledgerId == this.ledgerId &&
           other.rev == this.rev &&
           other.revBy == this.revBy);
 }
@@ -1861,6 +2336,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
   final Value<String> note;
   final Value<String> mode;
   final Value<String> projectId;
+  final Value<String> ledgerId;
   final Value<int> rev;
   final Value<String> revBy;
   final Value<int> rowid;
@@ -1874,6 +2350,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
     this.note = const Value.absent(),
     this.mode = const Value.absent(),
     this.projectId = const Value.absent(),
+    this.ledgerId = const Value.absent(),
     this.rev = const Value.absent(),
     this.revBy = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1888,6 +2365,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
     required String note,
     required String mode,
     required String projectId,
+    this.ledgerId = const Value.absent(),
     this.rev = const Value.absent(),
     this.revBy = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1909,6 +2387,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
     Expression<String>? note,
     Expression<String>? mode,
     Expression<String>? projectId,
+    Expression<String>? ledgerId,
     Expression<int>? rev,
     Expression<String>? revBy,
     Expression<int>? rowid,
@@ -1923,6 +2402,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
       if (note != null) 'note': note,
       if (mode != null) 'mode': mode,
       if (projectId != null) 'project_id': projectId,
+      if (ledgerId != null) 'ledger_id': ledgerId,
       if (rev != null) 'rev': rev,
       if (revBy != null) 'rev_by': revBy,
       if (rowid != null) 'rowid': rowid,
@@ -1939,6 +2419,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
     Value<String>? note,
     Value<String>? mode,
     Value<String>? projectId,
+    Value<String>? ledgerId,
     Value<int>? rev,
     Value<String>? revBy,
     Value<int>? rowid,
@@ -1953,6 +2434,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
       note: note ?? this.note,
       mode: mode ?? this.mode,
       projectId: projectId ?? this.projectId,
+      ledgerId: ledgerId ?? this.ledgerId,
       rev: rev ?? this.rev,
       revBy: revBy ?? this.revBy,
       rowid: rowid ?? this.rowid,
@@ -1989,6 +2471,9 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
     if (projectId.present) {
       map['project_id'] = Variable<String>(projectId.value);
     }
+    if (ledgerId.present) {
+      map['ledger_id'] = Variable<String>(ledgerId.value);
+    }
     if (rev.present) {
       map['rev'] = Variable<int>(rev.value);
     }
@@ -2013,6 +2498,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
           ..write('note: $note, ')
           ..write('mode: $mode, ')
           ..write('projectId: $projectId, ')
+          ..write('ledgerId: $ledgerId, ')
           ..write('rev: $rev, ')
           ..write('revBy: $revBy, ')
           ..write('rowid: $rowid')
@@ -2594,6 +3080,18 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, LoanRow> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _ledgerIdMeta = const VerificationMeta(
+    'ledgerId',
+  );
+  @override
+  late final GeneratedColumn<String> ledgerId = GeneratedColumn<String>(
+    'ledger_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(kPersonalLedgerId),
+  );
   static const VerificationMeta _revMeta = const VerificationMeta('rev');
   @override
   late final GeneratedColumn<int> rev = GeneratedColumn<int>(
@@ -2624,6 +3122,7 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, LoanRow> {
     dueDate,
     note,
     remindAt,
+    ledgerId,
     rev,
     revBy,
   ];
@@ -2698,6 +3197,12 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, LoanRow> {
     } else if (isInserting) {
       context.missing(_remindAtMeta);
     }
+    if (data.containsKey('ledger_id')) {
+      context.handle(
+        _ledgerIdMeta,
+        ledgerId.isAcceptableOrUnknown(data['ledger_id']!, _ledgerIdMeta),
+      );
+    }
     if (data.containsKey('rev')) {
       context.handle(
         _revMeta,
@@ -2751,6 +3256,10 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, LoanRow> {
         DriftSqlType.int,
         data['${effectivePrefix}remind_at'],
       )!,
+      ledgerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ledger_id'],
+      )!,
       rev: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}rev'],
@@ -2777,6 +3286,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
   final int? dueDate;
   final String note;
   final int remindAt;
+  final String ledgerId;
   final int rev;
   final String revBy;
   const LoanRow({
@@ -2788,6 +3298,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
     this.dueDate,
     required this.note,
     required this.remindAt,
+    required this.ledgerId,
     required this.rev,
     required this.revBy,
   });
@@ -2804,6 +3315,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
     }
     map['note'] = Variable<String>(note);
     map['remind_at'] = Variable<int>(remindAt);
+    map['ledger_id'] = Variable<String>(ledgerId);
     map['rev'] = Variable<int>(rev);
     map['rev_by'] = Variable<String>(revBy);
     return map;
@@ -2821,6 +3333,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
           : Value(dueDate),
       note: Value(note),
       remindAt: Value(remindAt),
+      ledgerId: Value(ledgerId),
       rev: Value(rev),
       revBy: Value(revBy),
     );
@@ -2840,6 +3353,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
       dueDate: serializer.fromJson<int?>(json['dueDate']),
       note: serializer.fromJson<String>(json['note']),
       remindAt: serializer.fromJson<int>(json['remindAt']),
+      ledgerId: serializer.fromJson<String>(json['ledgerId']),
       rev: serializer.fromJson<int>(json['rev']),
       revBy: serializer.fromJson<String>(json['revBy']),
     );
@@ -2856,6 +3370,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
       'dueDate': serializer.toJson<int?>(dueDate),
       'note': serializer.toJson<String>(note),
       'remindAt': serializer.toJson<int>(remindAt),
+      'ledgerId': serializer.toJson<String>(ledgerId),
       'rev': serializer.toJson<int>(rev),
       'revBy': serializer.toJson<String>(revBy),
     };
@@ -2870,6 +3385,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
     Value<int?> dueDate = const Value.absent(),
     String? note,
     int? remindAt,
+    String? ledgerId,
     int? rev,
     String? revBy,
   }) => LoanRow(
@@ -2881,6 +3397,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
     dueDate: dueDate.present ? dueDate.value : this.dueDate,
     note: note ?? this.note,
     remindAt: remindAt ?? this.remindAt,
+    ledgerId: ledgerId ?? this.ledgerId,
     rev: rev ?? this.rev,
     revBy: revBy ?? this.revBy,
   );
@@ -2894,6 +3411,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
       dueDate: data.dueDate.present ? data.dueDate.value : this.dueDate,
       note: data.note.present ? data.note.value : this.note,
       remindAt: data.remindAt.present ? data.remindAt.value : this.remindAt,
+      ledgerId: data.ledgerId.present ? data.ledgerId.value : this.ledgerId,
       rev: data.rev.present ? data.rev.value : this.rev,
       revBy: data.revBy.present ? data.revBy.value : this.revBy,
     );
@@ -2910,6 +3428,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
           ..write('dueDate: $dueDate, ')
           ..write('note: $note, ')
           ..write('remindAt: $remindAt, ')
+          ..write('ledgerId: $ledgerId, ')
           ..write('rev: $rev, ')
           ..write('revBy: $revBy')
           ..write(')'))
@@ -2926,6 +3445,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
     dueDate,
     note,
     remindAt,
+    ledgerId,
     rev,
     revBy,
   );
@@ -2941,6 +3461,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
           other.dueDate == this.dueDate &&
           other.note == this.note &&
           other.remindAt == this.remindAt &&
+          other.ledgerId == this.ledgerId &&
           other.rev == this.rev &&
           other.revBy == this.revBy);
 }
@@ -2954,6 +3475,7 @@ class LoansCompanion extends UpdateCompanion<LoanRow> {
   final Value<int?> dueDate;
   final Value<String> note;
   final Value<int> remindAt;
+  final Value<String> ledgerId;
   final Value<int> rev;
   final Value<String> revBy;
   final Value<int> rowid;
@@ -2966,6 +3488,7 @@ class LoansCompanion extends UpdateCompanion<LoanRow> {
     this.dueDate = const Value.absent(),
     this.note = const Value.absent(),
     this.remindAt = const Value.absent(),
+    this.ledgerId = const Value.absent(),
     this.rev = const Value.absent(),
     this.revBy = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2979,6 +3502,7 @@ class LoansCompanion extends UpdateCompanion<LoanRow> {
     this.dueDate = const Value.absent(),
     required String note,
     required int remindAt,
+    this.ledgerId = const Value.absent(),
     this.rev = const Value.absent(),
     this.revBy = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2998,6 +3522,7 @@ class LoansCompanion extends UpdateCompanion<LoanRow> {
     Expression<int>? dueDate,
     Expression<String>? note,
     Expression<int>? remindAt,
+    Expression<String>? ledgerId,
     Expression<int>? rev,
     Expression<String>? revBy,
     Expression<int>? rowid,
@@ -3011,6 +3536,7 @@ class LoansCompanion extends UpdateCompanion<LoanRow> {
       if (dueDate != null) 'due_date': dueDate,
       if (note != null) 'note': note,
       if (remindAt != null) 'remind_at': remindAt,
+      if (ledgerId != null) 'ledger_id': ledgerId,
       if (rev != null) 'rev': rev,
       if (revBy != null) 'rev_by': revBy,
       if (rowid != null) 'rowid': rowid,
@@ -3026,6 +3552,7 @@ class LoansCompanion extends UpdateCompanion<LoanRow> {
     Value<int?>? dueDate,
     Value<String>? note,
     Value<int>? remindAt,
+    Value<String>? ledgerId,
     Value<int>? rev,
     Value<String>? revBy,
     Value<int>? rowid,
@@ -3039,6 +3566,7 @@ class LoansCompanion extends UpdateCompanion<LoanRow> {
       dueDate: dueDate ?? this.dueDate,
       note: note ?? this.note,
       remindAt: remindAt ?? this.remindAt,
+      ledgerId: ledgerId ?? this.ledgerId,
       rev: rev ?? this.rev,
       revBy: revBy ?? this.revBy,
       rowid: rowid ?? this.rowid,
@@ -3072,6 +3600,9 @@ class LoansCompanion extends UpdateCompanion<LoanRow> {
     if (remindAt.present) {
       map['remind_at'] = Variable<int>(remindAt.value);
     }
+    if (ledgerId.present) {
+      map['ledger_id'] = Variable<String>(ledgerId.value);
+    }
     if (rev.present) {
       map['rev'] = Variable<int>(rev.value);
     }
@@ -3095,6 +3626,7 @@ class LoansCompanion extends UpdateCompanion<LoanRow> {
           ..write('dueDate: $dueDate, ')
           ..write('note: $note, ')
           ..write('remindAt: $remindAt, ')
+          ..write('ledgerId: $ledgerId, ')
           ..write('rev: $rev, ')
           ..write('revBy: $revBy, ')
           ..write('rowid: $rowid')
@@ -4302,6 +4834,7 @@ abstract class _$AppDb extends GeneratedDatabase {
   _$AppDb(QueryExecutor e) : super(e);
   $AppDbManager get managers => $AppDbManager(this);
   late final $AccountsTable accounts = $AccountsTable(this);
+  late final $LedgersTable ledgers = $LedgersTable(this);
   late final $ReceiptsTable receipts = $ReceiptsTable(this);
   late final $CategoriesTable categories = $CategoriesTable(this);
   late final $TransactionsTable transactions = $TransactionsTable(this);
@@ -4326,12 +4859,21 @@ abstract class _$AppDb extends GeneratedDatabase {
     'idx_transactions_account',
     'CREATE INDEX idx_transactions_account ON transactions (account_id)',
   );
+  late final Index idxTransactionsLedger = Index(
+    'idx_transactions_ledger',
+    'CREATE INDEX idx_transactions_ledger ON transactions (ledger_id)',
+  );
+  late final Index idxLoansLedger = Index(
+    'idx_loans_ledger',
+    'CREATE INDEX idx_loans_ledger ON loans (ledger_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     accounts,
+    ledgers,
     receipts,
     categories,
     transactions,
@@ -4344,6 +4886,8 @@ abstract class _$AppDb extends GeneratedDatabase {
     idxTransactionsCategory,
     idxTransactionsProject,
     idxTransactionsAccount,
+    idxTransactionsLedger,
+    idxLoansLedger,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -4619,6 +5163,243 @@ typedef $$AccountsTableProcessedTableManager =
       $$AccountsTableUpdateCompanionBuilder,
       (AccountRow, BaseReferences<_$AppDb, $AccountsTable, AccountRow>),
       AccountRow,
+      PrefetchHooks Function()
+    >;
+typedef $$LedgersTableCreateCompanionBuilder = LedgersCompanion Function({
+  required String id,
+  required String name,
+  Value<int> isDefault,
+  Value<int> sortOrder,
+  Value<int> createdAt,
+  Value<int> rev,
+  Value<String> revBy,
+  Value<int> rowid,
+});
+typedef $$LedgersTableUpdateCompanionBuilder = LedgersCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<int> isDefault,
+  Value<int> sortOrder,
+  Value<int> createdAt,
+  Value<int> rev,
+  Value<String> revBy,
+  Value<int> rowid,
+});
+
+class $$LedgersTableFilterComposer extends Composer<_$AppDb, $LedgersTable> {
+  $$LedgersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get isDefault => $composableBuilder(
+    column: $table.isDefault,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get revBy => $composableBuilder(
+    column: $table.revBy,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LedgersTableOrderingComposer extends Composer<_$AppDb, $LedgersTable> {
+  $$LedgersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get isDefault => $composableBuilder(
+    column: $table.isDefault,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get revBy => $composableBuilder(
+    column: $table.revBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LedgersTableAnnotationComposer
+    extends Composer<_$AppDb, $LedgersTable> {
+  $$LedgersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get isDefault =>
+      $composableBuilder(column: $table.isDefault, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get rev =>
+      $composableBuilder(column: $table.rev, builder: (column) => column);
+
+  GeneratedColumn<String> get revBy =>
+      $composableBuilder(column: $table.revBy, builder: (column) => column);
+}
+
+class $$LedgersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDb,
+          $LedgersTable,
+          LedgerRow,
+          $$LedgersTableFilterComposer,
+          $$LedgersTableOrderingComposer,
+          $$LedgersTableAnnotationComposer,
+          $$LedgersTableCreateCompanionBuilder,
+          $$LedgersTableUpdateCompanionBuilder,
+          (LedgerRow, BaseReferences<_$AppDb, $LedgersTable, LedgerRow>),
+          LedgerRow,
+          PrefetchHooks Function()
+        > {
+  $$LedgersTableTableManager(_$AppDb db, $LedgersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LedgersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LedgersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LedgersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> isDefault = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> rev = const Value.absent(),
+                Value<String> revBy = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LedgersCompanion(
+                id: id,
+                name: name,
+                isDefault: isDefault,
+                sortOrder: sortOrder,
+                createdAt: createdAt,
+                rev: rev,
+                revBy: revBy,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<int> isDefault = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> rev = const Value.absent(),
+                Value<String> revBy = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LedgersCompanion.insert(
+                id: id,
+                name: name,
+                isDefault: isDefault,
+                sortOrder: sortOrder,
+                createdAt: createdAt,
+                rev: rev,
+                revBy: revBy,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LedgersTable, LedgerRow>(table),
+                  BaseReferences<_$AppDb, $LedgersTable, LedgerRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LedgersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDb,
+      $LedgersTable,
+      LedgerRow,
+      $$LedgersTableFilterComposer,
+      $$LedgersTableOrderingComposer,
+      $$LedgersTableAnnotationComposer,
+      $$LedgersTableCreateCompanionBuilder,
+      $$LedgersTableUpdateCompanionBuilder,
+      (LedgerRow, BaseReferences<_$AppDb, $LedgersTable, LedgerRow>),
+      LedgerRow,
       PrefetchHooks Function()
     >;
 typedef $$ReceiptsTableCreateCompanionBuilder = ReceiptsCompanion Function({
@@ -5207,6 +5988,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       required String note,
       required String mode,
       required String projectId,
+      Value<String> ledgerId,
       Value<int> rev,
       Value<String> revBy,
       Value<int> rowid,
@@ -5222,6 +6004,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<String> note,
       Value<String> mode,
       Value<String> projectId,
+      Value<String> ledgerId,
       Value<int> rev,
       Value<String> revBy,
       Value<int> rowid,
@@ -5295,6 +6078,11 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<String> get projectId => $composableBuilder(
     column: $table.projectId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ledgerId => $composableBuilder(
+    column: $table.ledgerId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5381,6 +6169,11 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get ledgerId => $composableBuilder(
+    column: $table.ledgerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get rev => $composableBuilder(
     column: $table.rev,
     builder: (column) => ColumnOrderings(column),
@@ -5447,6 +6240,9 @@ class $$TransactionsTableAnnotationComposer
 
   GeneratedColumn<String> get projectId =>
       $composableBuilder(column: $table.projectId, builder: (column) => column);
+
+  GeneratedColumn<String> get ledgerId =>
+      $composableBuilder(column: $table.ledgerId, builder: (column) => column);
 
   GeneratedColumn<int> get rev =>
       $composableBuilder(column: $table.rev, builder: (column) => column);
@@ -5515,6 +6311,7 @@ class $$TransactionsTableTableManager
                 Value<String> note = const Value.absent(),
                 Value<String> mode = const Value.absent(),
                 Value<String> projectId = const Value.absent(),
+                Value<String> ledgerId = const Value.absent(),
                 Value<int> rev = const Value.absent(),
                 Value<String> revBy = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -5528,6 +6325,7 @@ class $$TransactionsTableTableManager
                 note: note,
                 mode: mode,
                 projectId: projectId,
+                ledgerId: ledgerId,
                 rev: rev,
                 revBy: revBy,
                 rowid: rowid,
@@ -5543,6 +6341,7 @@ class $$TransactionsTableTableManager
                 required String note,
                 required String mode,
                 required String projectId,
+                Value<String> ledgerId = const Value.absent(),
                 Value<int> rev = const Value.absent(),
                 Value<String> revBy = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -5556,6 +6355,7 @@ class $$TransactionsTableTableManager
                 note: note,
                 mode: mode,
                 projectId: projectId,
+                ledgerId: ledgerId,
                 rev: rev,
                 revBy: revBy,
                 rowid: rowid,
@@ -5891,6 +6691,7 @@ typedef $$LoansTableCreateCompanionBuilder = LoansCompanion Function({
   Value<int?> dueDate,
   required String note,
   required int remindAt,
+  Value<String> ledgerId,
   Value<int> rev,
   Value<String> revBy,
   Value<int> rowid,
@@ -5904,6 +6705,7 @@ typedef $$LoansTableUpdateCompanionBuilder = LoansCompanion Function({
   Value<int?> dueDate,
   Value<String> note,
   Value<int> remindAt,
+  Value<String> ledgerId,
   Value<int> rev,
   Value<String> revBy,
   Value<int> rowid,
@@ -5995,6 +6797,11 @@ class $$LoansTableFilterComposer extends Composer<_$AppDb, $LoansTable> {
 
   ColumnFilters<int> get remindAt => $composableBuilder(
     column: $table.remindAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ledgerId => $composableBuilder(
+    column: $table.ledgerId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6107,6 +6914,11 @@ class $$LoansTableOrderingComposer extends Composer<_$AppDb, $LoansTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get ledgerId => $composableBuilder(
+    column: $table.ledgerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get rev => $composableBuilder(
     column: $table.rev,
     builder: (column) => ColumnOrderings(column),
@@ -6149,6 +6961,9 @@ class $$LoansTableAnnotationComposer extends Composer<_$AppDb, $LoansTable> {
 
   GeneratedColumn<int> get remindAt =>
       $composableBuilder(column: $table.remindAt, builder: (column) => column);
+
+  GeneratedColumn<String> get ledgerId =>
+      $composableBuilder(column: $table.ledgerId, builder: (column) => column);
 
   GeneratedColumn<int> get rev =>
       $composableBuilder(column: $table.rev, builder: (column) => column);
@@ -6243,6 +7058,7 @@ class $$LoansTableTableManager
                 Value<int?> dueDate = const Value.absent(),
                 Value<String> note = const Value.absent(),
                 Value<int> remindAt = const Value.absent(),
+                Value<String> ledgerId = const Value.absent(),
                 Value<int> rev = const Value.absent(),
                 Value<String> revBy = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -6255,6 +7071,7 @@ class $$LoansTableTableManager
                 dueDate: dueDate,
                 note: note,
                 remindAt: remindAt,
+                ledgerId: ledgerId,
                 rev: rev,
                 revBy: revBy,
                 rowid: rowid,
@@ -6269,6 +7086,7 @@ class $$LoansTableTableManager
                 Value<int?> dueDate = const Value.absent(),
                 required String note,
                 required int remindAt,
+                Value<String> ledgerId = const Value.absent(),
                 Value<int> rev = const Value.absent(),
                 Value<String> revBy = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -6281,6 +7099,7 @@ class $$LoansTableTableManager
                 dueDate: dueDate,
                 note: note,
                 remindAt: remindAt,
+                ledgerId: ledgerId,
                 rev: rev,
                 revBy: revBy,
                 rowid: rowid,
@@ -7267,6 +8086,8 @@ class $AppDbManager {
   $AppDbManager(this._db);
   $$AccountsTableTableManager get accounts =>
       $$AccountsTableTableManager(_db, _db.accounts);
+  $$LedgersTableTableManager get ledgers =>
+      $$LedgersTableTableManager(_db, _db.ledgers);
   $$ReceiptsTableTableManager get receipts =>
       $$ReceiptsTableTableManager(_db, _db.receipts);
   $$CategoriesTableTableManager get categories =>

@@ -120,6 +120,8 @@ class _TempDb {
 class _ThrowingBackend implements DomainStore {
   @override
   Future<void> saveAccounts(List<Account> accounts) async {}
+  @override
+  Future<void> saveLedgers(List<Ledger> ledgers) async {}
 
   final DomainStore inner;
   bool armed = true;
@@ -205,6 +207,8 @@ DomainData _synthetic(int n) => DomainData(
 class _FailingBackend implements DomainStore {
   @override
   Future<void> saveAccounts(List<Account> accounts) async {}
+  @override
+  Future<void> saveLedgers(List<Ledger> ledgers) async {}
 
   final DomainStore inner;
   final Set<String> failOps;
@@ -317,6 +321,8 @@ Future<(_TempDb, DomainSummary)> _seedPopulated(String name) async {
 class _UnopenableBackend implements DomainStore {
   @override
   Future<void> saveAccounts(List<Account> accounts) async {}
+  @override
+  Future<void> saveLedgers(List<Ledger> ledgers) async {}
 
   _UnopenableBackend(this.inner);
   final DomainStore inner;

@@ -30,6 +30,22 @@ Future<String> backupDatabaseBeforeMigration() async {
 ///
 /// Never throws: a recovery path that itself fails must not take the app down
 /// with it, and the caller falls back to the prefs backend either way.
+/// One-time safety copy taken before the ledger (v4) schema migration. The
+/// Round 3 copy is deliberately left alone: an install that already has it
+/// still needs a fresh pre-ledger file. Best effort, never blocks startup.
+Future<String> backupDatabaseBeforeLedgerMigration() async {
+  try {
+    final dir = await getApplicationDocumentsDirectory();
+    final source = File(p.join(dir.path, kDbFileName));
+    final target = p.join(dir.path, 'dhadda.pre-ledger.sqlite');
+    if (!await source.exists() || await File(target).exists()) return '';
+    await source.copy(target);
+    return target;
+  } catch (_) {
+    return '';
+  }
+}
+
 Future<String> quarantineDatabaseFile() async {
   try {
     final dir = await getApplicationDocumentsDirectory();

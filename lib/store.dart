@@ -40,6 +40,11 @@ class ExpenseStore extends ChangeNotifier {
   /// Set to 1 once per-record sync revisions are initialized. Revisions
   /// default to 0, so initialization writes nothing but this marker.
   static const _kSyncV2 = 'expense_sync_v2_v1';
+
+  /// Set to 1 once ledgers are seeded and every entry/loan carries a ledger
+  /// id. Together with AppDb.dbSchemaVersion 4 this makes the split a
+  /// one-time, resumable migration on both SQLite and prefs/web backends.
+  static const _kLedgerMigrated = 'expense_ledgers_migrated_v1';
   static const _uuid = Uuid();
 
   /// Cloud change hook. Set by the sync client; called once per mutated
@@ -78,9 +83,14 @@ class ExpenseStore extends ChangeNotifier {
 
   List<Category> categories = [];
   List<Account> accounts = defaultAccounts();
+  List<Ledger> _ledgers = defaultLedgers();
   List<Txn> transactions = [];
   List<Loan> loans = [];
   List<Project> projects = [];
+
+  /// Persisted setting (default Personal). Only ids present in [ledgers]
+  /// are accepted; a stale id falls back to Personal on load.
+  String currentLedgerId = kPersonalLedgerId;
 
   String deviceId = '';
   String deviceName = kIsWeb ? 'Browser' : 'Device';
@@ -183,6 +193,12 @@ class ExpenseStore extends ChangeNotifier {
     if (materialYou) {
       await _refreshDynamicSeed();
     }
+    // Safety net before either migration touches data: snapshot the legacy
+    // prefs state with the app's normal backup producer. On SQLite the DB
+    // file is additionally copied before the schema upgrade (db_recovery).
+    if (p.getInt(_kLedgerMigrated) != 1) {
+      await _backupBeforeLedgerMigration(p);
+    }
     _domain = _domainOverride ?? await _openDomain(p);
     _ownsDomain = _domainOverride == null && _domain is DriftDomainStore;
     if (_domain is! PrefsDomainStore && p.getInt(_kDbMigrated) == 1) {
@@ -210,6 +226,7 @@ class ExpenseStore extends ChangeNotifier {
       }
     }
     await _loadSyncMeta();
+    await _ensureLedgers(p);
     await _ensureV2Init(p);
     _sortTxns();
     loaded = true;
@@ -241,6 +258,7 @@ class ExpenseStore extends ChangeNotifier {
       final d = await _domain!.loadDomain();
       categories = d.categories;
       accounts = d.accounts.isEmpty ? defaultAccounts() : d.accounts;
+      _ledgers = normalizeLedgers(d.ledgers.isEmpty ? defaultLedgers() : d.ledgers);
       transactions = d.transactions;
       loans = d.loans;
       projects = d.projects;
@@ -416,6 +434,7 @@ class ExpenseStore extends ChangeNotifier {
     final source = DomainData(
       categories: List.of(categories),
       accounts: List.of(accounts),
+      ledgers: ledgers(),
       transactions: List.of(transactions),
       loans: List.of(loans),
       projects: List.of(projects),
@@ -435,6 +454,99 @@ class ExpenseStore extends ChangeNotifier {
     }
   }
 
+  /// Pre-migration safety snapshot taken from the legacy prefs keys, before
+  /// SQLite is even opened. Uses the same producer as user-visible backups.
+  Future<void> _backupBeforeLedgerMigration(SharedPreferences p) async {
+    final legacy = decodeLegacyDomain(
+      cats: p.getString(_kCats),
+      accts: p.getString('expense_accounts_v1'),
+      ledgers: p.getString(PrefsDomainStore.kLedgers),
+      txns: p.getString(_kTxns),
+      loans: p.getString(_kLoans),
+      projects: p.getString(_kProjects),
+    );
+    if (legacy.categories.isEmpty &&
+        legacy.transactions.isEmpty &&
+        legacy.loans.isEmpty &&
+        legacy.projects.isEmpty) {
+      return; // first run: nothing to back up
+    }
+    _pushBackup(Snapshot(
+      version: kSnapshotVersion,
+      updatedAt: updatedAt,
+      deviceId: deviceId,
+      deviceName: deviceName,
+      userName: userName,
+      categories: legacy.categories,
+      accounts: legacy.accounts,
+      ledgers: legacy.ledgers,
+      transactions: legacy.transactions,
+      loans: legacy.loans,
+      projects: legacy.projects,
+      currentLedgerId: kPersonalLedgerId,
+    ).encode());
+  }
+
+  /// One-time ledger seed + backfill for both backends. The SQLite schema
+  /// upgrade does the same in SQL; this pass covers prefs/web, the legacy
+  /// prefs -> DB migration and any interrupted earlier attempt. Guarded by a
+  /// prefs marker, idempotent, and never drops a row.
+  Future<void> _ensureLedgers(SharedPreferences p) async {
+    const personal = kPersonalLedgerId;
+    if (p.getInt(_kLedgerMigrated) != 1) {
+      _ledgers = List<Ledger>.of(defaultLedgers());
+      // Every existing entry and loan belongs to Personal after migration.
+      transactions = [
+        for (final t in transactions) t.copyWith(ledgerId: personal),
+      ];
+      loans = [for (final l in loans) l.copyWith(ledgerId: personal)];
+      currentLedgerId = personal;
+      final d = _domain;
+      if (d != null) {
+        try {
+          await d.saveLedgers(_ledgers);
+          // When the legacy -> SQLite migration was refused (corrupt or
+          // duplicate ids), the raw prefs keys must stay byte-identical so a
+          // later launch can retry. The in-memory rows already decode with
+          // Personal via Txn/Loan lenient defaults; only seed the books.
+          final preserveLegacyBytes =
+              d is PrefsDomainStore && p.getInt(_kDbMigrated) != 1;
+          if (!preserveLegacyBytes) {
+            await d.saveTransactions(transactions);
+            for (final l in loans) {
+              await d.upsertLoan(l);
+            }
+          }
+        } catch (e) {
+          // Leave the marker unset so the next launch retries.
+          debugPrint(
+            'Dhadda: ledger migration persist failed (${e.runtimeType})',
+          );
+          return;
+        }
+      }
+      await p.setInt(_kLedgerMigrated, 1);
+      _touch();
+      return;
+    }
+    _ledgers = normalizeLedgers(_ledgers);
+    transactions = [
+      for (final t in transactions)
+        t.ledgerId.isEmpty ? t.copyWith(ledgerId: personal) : t,
+    ];
+    loans = [
+      for (final l in loans)
+        l.ledgerId.isEmpty ? l.copyWith(ledgerId: personal) : l,
+    ];
+    if (!_ledgers.any((l) => l.id == currentLedgerId)) {
+      currentLedgerId = personal;
+    }
+  }
+
+  Future<void> _markLedgersMigrated() async {
+    await _prefs?.setInt(_kLedgerMigrated, 1);
+  }
+
   /// Last domain-write failure, if any (null when the last write
   /// succeeded or none was attempted). Surfaced for tests/diagnostics; the
   /// import path additionally reports through its message string.
@@ -442,6 +554,7 @@ class ExpenseStore extends ChangeNotifier {
 
   DomainData _snapshotDomain() => DomainData(
     categories: List.of(categories),
+    ledgers: List.of(_ledgers),
     transactions: List.of(transactions),
     loans: List.of(loans),
     projects: List.of(projects),
@@ -450,6 +563,9 @@ class ExpenseStore extends ChangeNotifier {
   void _restoreDomain(DomainData snap, String prevUpdatedAt) {
     categories = snap.categories;
     accounts = snap.accounts.isEmpty ? defaultAccounts() : snap.accounts;
+    _ledgers = normalizeLedgers(
+      snap.ledgers.isEmpty ? defaultLedgers() : snap.ledgers,
+    );
     transactions = snap.transactions;
     loans = snap.loans;
     projects = snap.projects;
@@ -469,6 +585,9 @@ class ExpenseStore extends ChangeNotifier {
     try {
       final fresh = await d.loadDomain();
       categories = fresh.categories;
+      _ledgers = normalizeLedgers(
+        fresh.ledgers.isEmpty ? defaultLedgers() : fresh.ledgers,
+      );
       transactions = fresh.transactions;
       loans = fresh.loans;
       projects = fresh.projects;
@@ -545,6 +664,7 @@ class ExpenseStore extends ChangeNotifier {
 
     await diff('categories', before.categories, categories, (x) => x.id, (x) => x.toJson());
     await diff('accounts', before.accounts, accounts, (x) => x.id, (x) => x.toJson());
+    await diff('ledgers', before.ledgers, _ledgers, (x) => x.id, (x) => x.toJson());
     await diff('entries', before.transactions, transactions, (x) => x.id, (x) => x.toJson());
     await diff('people', before.loans, loans, (x) => x.id, (x) => x.toJson());
     await diff('events', before.projects, projects, (x) => x.id, (x) => x.toJson());
@@ -656,6 +776,8 @@ class ExpenseStore extends ChangeNotifier {
               .toSet()
               .toList()
         : [];
+    currentLedgerId = '${meta['currentLedgerId'] ?? kPersonalLedgerId}';
+    if (currentLedgerId.isEmpty) currentLedgerId = kPersonalLedgerId;
     final savedUpdated = '${meta['updatedAt'] ?? ''}';
     if (savedUpdated.isNotEmpty) updatedAt = savedUpdated;
     lastSynced = '${meta['lastSynced'] ?? 'never'}';
@@ -671,6 +793,9 @@ class ExpenseStore extends ChangeNotifier {
         ? defaultAccounts()
         : _decodeList(savedAccounts, Account.fromJson);
     if (accounts.isEmpty) accounts = defaultAccounts();
+    _ledgers = normalizeLedgers(
+      _decodeList(p.getString(PrefsDomainStore.kLedgers), Ledger.fromJson),
+    );
     transactions = _decodeList(p.getString(_kTxns), Txn.fromJson);
     loans = _decodeList(p.getString(_kLoans), Loan.fromJson);
     projects = _decodeList(p.getString(_kProjects), Project.fromJson);
@@ -751,6 +876,7 @@ class ExpenseStore extends ChangeNotifier {
         'home_events_v1': true,
         'smsMode': smsMode,
         'smsSenders': smsSenders,
+        'currentLedgerId': currentLedgerId,
         'linkId': linkId,
         'linkPin': linkPin,
         'linkPeer': linkPeer,
@@ -1124,6 +1250,7 @@ class ExpenseStore extends ChangeNotifier {
       mode: mode,
       accountId: accountId,
       projectId: projectId,
+      ledgerId: currentLedgerId,
     );
     transactions.add(txn);
     _sortTxns();
@@ -1164,6 +1291,7 @@ class ExpenseStore extends ChangeNotifier {
       mode: mode ?? t.mode,
       accountId: accountId ?? t.accountId,
       projectId: projectId ?? t.projectId,
+      ledgerId: t.ledgerId,
     );
     transactions[i] = updated;
     _sortTxns();
@@ -1380,6 +1508,7 @@ class ExpenseStore extends ChangeNotifier {
                 mode: mode,
                 accountId: target.id,
                 projectId: t.projectId,
+                ledgerId: t.ledgerId,
               )
             : t,
     ];
@@ -1414,6 +1543,7 @@ class ExpenseStore extends ChangeNotifier {
       mode: modeForAccountType(a.type),
       accountId: a.id,
       projectId: t.projectId,
+      ledgerId: t.ledgerId,
     );
     transactions[i] = updated;
     _touch();
@@ -1424,6 +1554,97 @@ class ExpenseStore extends ChangeNotifier {
       await d.upsertTransaction(updated, rev: rm.rev, by: rm.by);
     });
     notifyListeners();
+  }
+
+  // ---------- ledgers ("Accounts" in the UI) ----------
+
+  /// All books, Personal and Business first. Returns a copy so callers
+  /// cannot mutate the store behind its back.
+  List<Ledger> ledgers() => normalizeLedgers(_ledgers);
+
+  Ledger get currentLedger {
+    for (final l in _ledgers) {
+      if (l.id == currentLedgerId) return l;
+    }
+    return defaultLedgers().first;
+  }
+
+  /// Every entry in the active books. Raw [transactions] stays unfiltered so
+  /// backup, sync and migration still see the whole database.
+  List<Txn> get ledgerTransactions => List<Txn>.unmodifiable(
+        transactions.where((t) => t.ledgerId == currentLedgerId),
+      );
+
+  /// Every loan in the active books.
+  List<Loan> get ledgerLoans => List<Loan>.unmodifiable(
+        loans.where((l) => l.ledgerId == currentLedgerId),
+      );
+
+  /// Most recent entries in the active books (transactions are date-sorted).
+  List<Txn> recentTransactions([int limit = 8]) =>
+      ledgerTransactions.take(limit < 0 ? 0 : limit).toList(growable: false);
+
+  /// Switches the active books. Unknown ids are ignored.
+  Future<bool> setCurrentLedger(String id) async {
+    if (!_ledgers.any((l) => l.id == id)) return false;
+    currentLedgerId = id;
+    _saveAll();
+    notifyListeners();
+    return true;
+  }
+
+  Future<void> _writeLedgers(
+    List<Ledger> next,
+    Future<void> Function(DomainStore d) persist,
+  ) async {
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    _ledgers = normalizeLedgers(next);
+    _touch();
+    await _persistDomain(before, prevUpdated, (d) async {
+      await d.saveLedgers(_ledgers);
+      await persist(d);
+    });
+    notifyListeners();
+  }
+
+  /// Adds a custom ledger and returns its id. Empty names are rejected.
+  Future<String> addLedger(String name) async {
+    final clean = name.trim();
+    if (clean.isEmpty) return '';
+    final id = _uuid.v4();
+    final sortOrder = _ledgers.fold<int>(
+      0,
+      (max, l) => l.sortOrder > max ? l.sortOrder : max,
+    );
+    final next = [
+      ..._ledgers,
+      Ledger(
+        id: id,
+        name: clean,
+        sortOrder: sortOrder + 1,
+        createdAt: DateTime.now().toUtc().millisecondsSinceEpoch,
+      ),
+    ];
+    await _writeLedgers(next, (d) async {
+      final rm = _bumpRev(SyncType.ledger, id);
+      await d.saveRecordMeta(SyncType.ledger, id, rm.rev, rm.by);
+    });
+    return id;
+  }
+
+  /// Renames a ledger (built-ins included; deletion is not offered at all).
+  Future<bool> renameLedger(String id, String name) async {
+    final clean = name.trim();
+    if (clean.isEmpty || !_ledgers.any((l) => l.id == id)) return false;
+    await _writeLedgers(
+      [for (final l in _ledgers) l.id == id ? l.copyWith(name: clean) : l],
+      (d) async {
+        final rm = _bumpRev(SyncType.ledger, id);
+        await d.saveRecordMeta(SyncType.ledger, id, rm.rev, rm.by);
+      },
+    );
+    return true;
   }
 
   // ---------- categories & budgets ----------
@@ -1538,6 +1759,7 @@ class ExpenseStore extends ChangeNotifier {
             note: t.note,
             mode: t.mode,
             projectId: t.projectId,
+            ledgerId: t.ledgerId,
           ),
         );
       } else {
@@ -1645,6 +1867,7 @@ class ExpenseStore extends ChangeNotifier {
         dueDate: due?.millisecondsSinceEpoch,
         note: note,
         kind: 'lent',
+        ledgerId: currentLedgerId,
       ),
     );
     _touch();
@@ -1676,6 +1899,7 @@ class ExpenseStore extends ChangeNotifier {
         dueDate: due?.millisecondsSinceEpoch,
         note: note,
         kind: 'borrowed',
+        ledgerId: currentLedgerId,
       ),
     );
     _touch();
@@ -1705,6 +1929,7 @@ class ExpenseStore extends ChangeNotifier {
       topups: l.topups,
       kind: l.kind,
       remindAt: when?.millisecondsSinceEpoch ?? 0,
+      ledgerId: l.ledgerId,
     );
     _touch();
     await _persistDomain(before, prevUpdated, (d) {
@@ -1747,6 +1972,7 @@ class ExpenseStore extends ChangeNotifier {
       topups: l.topups,
       kind: l.kind,
       remindAt: l.remindAt,
+      ledgerId: l.ledgerId,
     );
     _touch();
     await _persistDomain(before, prevUpdated, (d) async {
@@ -1793,6 +2019,7 @@ class ExpenseStore extends ChangeNotifier {
       topups: tops,
       kind: l.kind,
       remindAt: l.remindAt,
+      ledgerId: l.ledgerId,
     );
     _touch();
     await _persistDomain(before, prevUpdated, (d) async {
@@ -1832,7 +2059,7 @@ class ExpenseStore extends ChangeNotifier {
   /// Lent out, still to receive.
   double get pendingLoansTotal {
     var sum = 0.0;
-    for (final l in loans) {
+    for (final l in ledgerLoans) {
       if (!l.settled && !l.isBorrowed) sum += l.pending;
     }
     return sum;
@@ -1841,7 +2068,7 @@ class ExpenseStore extends ChangeNotifier {
   /// Borrowed, still to return.
   double get pendingBorrowedTotal {
     var sum = 0.0;
-    for (final l in loans) {
+    for (final l in ledgerLoans) {
       if (!l.settled && l.isBorrowed) sum += l.pending;
     }
     return sum;
@@ -1859,11 +2086,11 @@ class ExpenseStore extends ChangeNotifier {
 
   MonthlyAnalytics monthly(DateTime month) {
     final period = appCalendar.periodOf(month);
-    final key = '$updatedAt|$calendarSystem|${period.index}';
+    final key = '$updatedAt|$currentLedgerId|$calendarSystem|${period.index}';
     final hit = _analyticsCache;
     if (hit != null && _analyticsKey == key) return hit;
     final fresh = computeMonthlyAnalytics(
-      transactions,
+      ledgerTransactions,
       month,
       periodStart: period.start,
       periodEnd: period.end,
@@ -1877,7 +2104,9 @@ class ExpenseStore extends ChangeNotifier {
     final period = appCalendar.periodOf(month);
     final start = period.start.millisecondsSinceEpoch;
     final end = period.end.millisecondsSinceEpoch;
-    return transactions.where((t) => t.date >= start && t.date < end).toList();
+    return ledgerTransactions
+        .where((t) => t.date >= start && t.date < end)
+        .toList(growable: false);
   }
 
   double monthSpend(DateTime month) => monthly(month).spend;
@@ -1899,7 +2128,7 @@ class ExpenseStore extends ChangeNotifier {
   void _ensureInsightsRevision() {
     final now = DateTime.now();
     final revision =
-        '$updatedAt|$calendarSystem|${now.year}-${now.month}-${now.day}';
+        '$updatedAt|$currentLedgerId|$calendarSystem|${now.year}-${now.month}-${now.day}';
     if (_insightsRevision == revision) return;
     _insightsRevision = revision;
     _insightsCache.clear();
@@ -1912,7 +2141,7 @@ class ExpenseStore extends ChangeNotifier {
     return _insightsCache.putIfAbsent(
       period,
       () => computeInsights(
-        transactions,
+        ledgerTransactions,
         now,
         period,
         asOf: now,
@@ -1929,7 +2158,7 @@ class ExpenseStore extends ChangeNotifier {
     return _howYouPayCache.putIfAbsent(
       period,
       () => computeHowYouPay(
-        transactions,
+        ledgerTransactions,
         start: window.start,
         end: window.end,
         accounts: accounts,
@@ -2017,6 +2246,7 @@ class ExpenseStore extends ChangeNotifier {
             date: t.date,
             note: t.note,
             mode: t.mode,
+            ledgerId: t.ledgerId,
           ),
         );
       } else {
@@ -2048,11 +2278,11 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   List<Txn> projectTxns(String id) =>
-      transactions.where((t) => t.projectId == id).toList();
+      ledgerTransactions.where((t) => t.projectId == id).toList();
 
   double projectSpend(String id) {
     var sum = 0.0;
-    for (final t in transactions) {
+    for (final t in ledgerTransactions) {
       if (t.projectId == id && t.isExpense) sum += t.amount;
     }
     return sum;
@@ -2068,9 +2298,11 @@ class ExpenseStore extends ChangeNotifier {
     userName: userName,
     categories: List<Category>.from(categories),
     accounts: List<Account>.from(accounts),
+    ledgers: ledgers(),
     transactions: List<Txn>.from(transactions),
     loans: List<Loan>.from(loans),
     projects: List<Project>.from(projects),
+    currentLedgerId: currentLedgerId,
   );
 
   /// Applies per-record cloud rows additively (Prompt 2). Rows are already
@@ -2112,6 +2344,16 @@ class ExpenseStore extends ChangeNotifier {
             projects.add(v);
           }
           break;
+        case 'ledgers':
+          // Remote deletes never remove a built-in book.
+          if (!deleted) {
+            final v = Ledger.fromJson(data);
+            if (v.id.isNotEmpty) {
+              _ledgers.removeWhere((x) => x.id == id);
+              _ledgers.add(v);
+            }
+          }
+          break;
         case 'people':
           if (deleted) loans.removeWhere((x) => x.id == id);
           else {
@@ -2133,10 +2375,12 @@ class ExpenseStore extends ChangeNotifier {
       }
     }
     _sortTxns();
+    _ledgers = normalizeLedgers(_ledgers);
     await _domain?.replaceAll(
       DomainData(
         categories: categories,
         accounts: accounts,
+        ledgers: _ledgers,
         transactions: transactions,
         loans: loans,
         projects: projects,
@@ -2180,6 +2424,7 @@ class ExpenseStore extends ChangeNotifier {
     _pushBackup(exportJson());
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
+    final prevLedgerId = currentLedgerId;
     final prevRevs = Map.of(_revs);
     final prevTombs = Map.of(_tombs);
     categories = remote.categories.isEmpty
@@ -2188,12 +2433,27 @@ class ExpenseStore extends ChangeNotifier {
     // Old snapshots carry no accounts: seed the deterministic defaults so
     // every device derives the same ids from the same legacy modes.
     accounts = remote.accounts.isEmpty ? defaultAccounts() : remote.accounts;
+    // Snapshot.fromJson seeds Personal + Business for old backups and maps
+    // every entry/loan without a ledgerId into Personal.
+    _ledgers = normalizeLedgers(remote.ledgers);
     transactions = remote.transactions;
     loans = remote.loans;
     projects = remote.projects;
+    if (force) {
+      // Explicit restore returns to the books chosen in the backup. Ambient
+      // peer sync leaves the local view alone.
+      currentLedgerId = remote.currentLedgerId.isNotEmpty &&
+              _ledgers.any((l) => l.id == remote.currentLedgerId)
+          ? remote.currentLedgerId
+          : kPersonalLedgerId;
+    } else if (!_ledgers.any((l) => l.id == currentLedgerId)) {
+      currentLedgerId = kPersonalLedgerId;
+    }
+    await _markLedgersMigrated();
     final present = <String>{
       for (final c in categories) _mkey(SyncType.cat, c.id),
       for (final a in accounts) _mkey(SyncType.acct, a.id),
+      for (final l in _ledgers) _mkey(SyncType.ledger, l.id),
       for (final t in transactions) _mkey(SyncType.txn, t.id),
       for (final p in projects) _mkey(SyncType.proj, p.id),
       for (final l in loans) ...[
@@ -2250,6 +2510,7 @@ class ExpenseStore extends ChangeNotifier {
               dueDate: l.dueDate,
               note: l.note,
               remindAt: l.remindAt,
+              ledgerId: l.ledgerId,
               topups: [
                 for (final t in l.topups)
                   if (!tombed(SyncType.topup, t.id)) t,
@@ -2267,6 +2528,8 @@ class ExpenseStore extends ChangeNotifier {
         await d.replaceAll(
           DomainData(
             categories: List.of(categories),
+            accounts: List.of(accounts),
+            ledgers: List.of(_ledgers),
             transactions: List.of(transactions),
             loans: List.of(loans),
             projects: List.of(projects),
@@ -2291,6 +2554,9 @@ class ExpenseStore extends ChangeNotifier {
         // The import must not claim success while the database rejected it:
         // restore everything and say so through the message channel.
         _restoreDomain(before, prevUpdated);
+        currentLedgerId = prevLedgerId;
+        await _prefs?.remove(_kLedgerMigrated);
+        _saveAll();
         _revs
           ..clear()
           ..addAll(prevRevs);
@@ -2346,6 +2612,7 @@ class ExpenseStore extends ChangeNotifier {
   Future<String> _importMerged(
     ({bool changed, int adopted, int tombs, String? error}) r, {
     String adoptedName = '',
+    String adoptedLedgerId = '',
     String preImportJson = '',
   }) async {
     if (r.error != null) {
@@ -2356,6 +2623,13 @@ class ExpenseStore extends ChangeNotifier {
     }
     if (adoptedName.isNotEmpty && adoptedName != userName) {
       await setUserName(adoptedName);
+    }
+    if (adoptedLedgerId.isNotEmpty) {
+      final wanted = adoptedLedgerId;
+      currentLedgerId = _ledgers.any((l) => l.id == wanted)
+          ? wanted
+          : kPersonalLedgerId;
+      _saveAll();
     }
     if (!r.changed) {
       return 'Nothing new to import - this device already has '
@@ -2374,6 +2648,7 @@ class ExpenseStore extends ChangeNotifier {
         if (!rec.dead) rec.key,
     };
     final preJson = exportJson();
+    await _markLedgersMigrated();
     return _importMerged(
       await _mergeAndApply(snap.records, dropTombstonesFor: drop),
       preImportJson: preJson,
@@ -2402,6 +2677,7 @@ class ExpenseStore extends ChangeNotifier {
     return _importMerged(
       await _mergeAndApply(v1ToRev0Records(remote), dropTombstonesFor: drop),
       adoptedName: remote.userName,
+      adoptedLedgerId: remote.currentLedgerId,
       preImportJson: preJson,
     );
   }
@@ -2418,6 +2694,11 @@ class ExpenseStore extends ChangeNotifier {
         'sortOrder': order,
       };
 
+  static Map<String, dynamic> _ledgerContent(Ledger l, int order) => {
+        ...l.toJson(),
+        'sortOrder': order,
+      };
+
   static Map<String, dynamic> _loanContent(Loan l) => {
     'id': l.id,
     'person': l.person,
@@ -2427,6 +2708,7 @@ class ExpenseStore extends ChangeNotifier {
     'dueDate': l.dueDate,
     'note': l.note,
     'remindAt': l.remindAt,
+    'ledgerId': l.ledgerId,
   };
 
   /// This device's full state as v2 records (live + tombstones outsourced
@@ -2456,6 +2738,20 @@ class ExpenseStore extends ChangeNotifier {
           rev: m.rev,
           by: m.by,
           data: _acctContent(a, i),
+        ),
+      );
+    }
+    final ledgersNow = ledgers();
+    for (var i = 0; i < ledgersNow.length; i++) {
+      final l = ledgersNow[i];
+      final m = _metaFor(SyncType.ledger, l.id);
+      out.add(
+        SyncRecord(
+          type: SyncType.ledger,
+          id: l.id,
+          rev: m.rev,
+          by: m.by,
+          data: _ledgerContent(l, i),
         ),
       );
     }
@@ -2564,6 +2860,19 @@ class ExpenseStore extends ChangeNotifier {
           rev: 0,
           by: '',
           data: _acctContent(a, i),
+        ),
+      );
+    }
+    final ledgers = normalizeLedgers(snap.ledgers);
+    for (var i = 0; i < ledgers.length; i++) {
+      final l = ledgers[i];
+      out.add(
+        SyncRecord(
+          type: SyncType.ledger,
+          id: l.id,
+          rev: 0,
+          by: '',
+          data: _ledgerContent(l, i),
         ),
       );
     }
@@ -2709,8 +3018,39 @@ class ExpenseStore extends ChangeNotifier {
       if (mergedAccounts.isEmpty) mergedAccounts = defaultAccounts();
     }
 
+    // Ledgers: Personal + Business are re-seeded if a peer has none, so a
+    // merge never leaves entries without a book to belong to.
+    final ledgerRecs = <SyncRecord>[
+      for (final r in result.records.values)
+        if (r.type == SyncType.ledger && !r.dead) r,
+    ];
+    for (final d in defaultLedgers()) {
+      if (!ledgerRecs.any((r) => r.id == d.id)) {
+        ledgerRecs.add(
+          SyncRecord(
+            type: SyncType.ledger,
+            id: d.id,
+            rev: 0,
+            by: '',
+            data: _ledgerContent(d, d.sortOrder),
+          ),
+        );
+      }
+    }
+    ledgerRecs.sort((a, b) {
+      final s = sortOf(a).compareTo(sortOf(b));
+      return s != 0 ? s : a.id.compareTo(b.id);
+    });
+    final mergedLedgers = normalizeLedgers([
+      for (final r in ledgerRecs)
+        Ledger.fromJson(Map<String, dynamic>.from(r.data ?? {'id': r.id})),
+    ]);
+
     final categories = <Category>[];
     final meta = <String, RecordMeta>{};
+    for (final r in ledgerRecs) {
+      meta[_mkey(SyncType.ledger, r.id)] = RecordMeta(rev: r.rev, by: r.by);
+    }
     for (final r in catRecs) {
       categories.add(
         Category.fromJson(Map<String, dynamic>.from(r.data ?? {'id': r.id})),
@@ -2770,6 +3110,7 @@ class ExpenseStore extends ChangeNotifier {
           dueDate: d['dueDate'] is int ? d['dueDate'] as int : null,
           note: '${d['note'] ?? ''}',
           remindAt: d['remindAt'] is int ? d['remindAt'] as int : 0,
+          ledgerId: ledgerIdFromJson(d['ledgerId']),
           topups: topupsByLoan[r.id] ?? const [],
           repayments: repaysByLoan[r.id] ?? const [],
         ),
@@ -2803,6 +3144,7 @@ class ExpenseStore extends ChangeNotifier {
               ? '${d['accountId']}'
               : '',
           projectId: projId,
+          ledgerId: ledgerIdFromJson(d['ledgerId']),
         ),
       );
       meta[_mkey(r.type, r.id)] = RecordMeta(rev: r.rev, by: r.by);
@@ -2822,6 +3164,7 @@ class ExpenseStore extends ChangeNotifier {
       data: DomainData(
         categories: categories,
         accounts: mergedAccounts,
+        ledgers: mergedLedgers,
         transactions: transactions,
         loans: loans,
         projects: projects,
@@ -2895,6 +3238,12 @@ class ExpenseStore extends ChangeNotifier {
       await d.applyV2(data: mat.data, meta: mat.meta, tombs: mat.tombs);
       categories = mat.data.categories;
       accounts = mat.data.accounts.isEmpty ? defaultAccounts() : mat.data.accounts;
+      _ledgers = normalizeLedgers(
+        mat.data.ledgers.isEmpty ? defaultLedgers() : mat.data.ledgers,
+      );
+      if (!_ledgers.any((l) => l.id == currentLedgerId)) {
+        currentLedgerId = kPersonalLedgerId;
+      }
       transactions = mat.data.transactions;
       loans = mat.data.loans;
       projects = mat.data.projects;

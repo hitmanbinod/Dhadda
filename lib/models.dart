@@ -255,6 +255,132 @@ List<Account> defaultAccounts() => const [
       ),
     ];
 
+// ---------- ledgers ("Accounts" in the UI) ----------
+
+/// Deterministic ids for the two built-in ledgers. Stable ids make an
+/// independent migration on two devices converge without duplicate books.
+const kPersonalLedgerId = 'ledger_personal';
+const kBusinessLedgerId = 'ledger_business';
+
+/// Whose books an entry belongs to. Deliberately separate from [Account],
+/// which is the legacy payment-method record (Cash/Bank/Card/E-wallet).
+/// [createdAt] is epoch milliseconds; 0 for the deterministic seeds.
+class Ledger {
+  final String id;
+  final String name;
+  final bool isDefault;
+  final int sortOrder;
+  final int createdAt;
+
+  const Ledger({
+    required this.id,
+    required this.name,
+    this.isDefault = false,
+    this.sortOrder = 0,
+    this.createdAt = 0,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'isDefault': isDefault,
+        'sortOrder': sortOrder,
+        'createdAt': createdAt,
+      };
+
+  factory Ledger.fromJson(Map<String, dynamic> json) => Ledger(
+        id: '${json['id'] ?? ''}',
+        name: '${json['name'] ?? ''}',
+        isDefault: json['isDefault'] == true,
+        sortOrder: json['sortOrder'] is int ? json['sortOrder'] as int : 0,
+        createdAt: json['createdAt'] is int ? json['createdAt'] as int : 0,
+      );
+
+  Ledger copyWith({
+    String? name,
+    bool? isDefault,
+    int? sortOrder,
+    int? createdAt,
+  }) =>
+      Ledger(
+        id: id,
+        name: name ?? this.name,
+        isDefault: isDefault ?? this.isDefault,
+        sortOrder: sortOrder ?? this.sortOrder,
+        createdAt: createdAt ?? this.createdAt,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      other is Ledger &&
+      other.id == id &&
+      other.name == name &&
+      other.isDefault == isDefault &&
+      other.sortOrder == sortOrder &&
+      other.createdAt == createdAt;
+
+  @override
+  int get hashCode =>
+      Object.hash(id, name, isDefault, sortOrder, createdAt);
+}
+
+/// Personal is the default ledger; Business is the second built-in book.
+/// Both are protected from deletion (there is no delete API for ledgers).
+List<Ledger> defaultLedgers() => const [
+      Ledger(
+        id: kPersonalLedgerId,
+        name: 'Personal',
+        isDefault: true,
+        sortOrder: 0,
+      ),
+      Ledger(
+        id: kBusinessLedgerId,
+        name: 'Business',
+        sortOrder: 1,
+      ),
+    ];
+
+bool isBuiltInLedgerId(String id) =>
+    id == kPersonalLedgerId || id == kBusinessLedgerId;
+
+/// Missing/blank ledger ids (old entries, old backups, hand-edited files)
+/// always land in Personal. Never throws on malformed payloads.
+String ledgerIdFromJson(Object? v) {
+  final id = v == null ? '' : '$v';
+  return id.isEmpty ? kPersonalLedgerId : id;
+}
+
+/// Repairs a loaded ledger list: drops blank/duplicate ids, guarantees both
+/// built-ins exist (with their fixed flags/order) and puts Personal first.
+List<Ledger> normalizeLedgers(Iterable<Ledger> source) {
+  final out = <Ledger>[];
+  final seen = <String>{};
+  for (final l in source) {
+    if (l.id.isEmpty || !seen.add(l.id)) continue;
+    out.add(l);
+  }
+  for (final builtIn in defaultLedgers()) {
+    final i = out.indexWhere((l) => l.id == builtIn.id);
+    if (i < 0) {
+      out.add(builtIn);
+    } else {
+      // Keep a renamed built-in's name, but restore its invariant flags.
+      out[i] = Ledger(
+        id: builtIn.id,
+        name: out[i].name,
+        isDefault: builtIn.isDefault,
+        sortOrder: builtIn.sortOrder,
+        createdAt: out[i].createdAt,
+      );
+    }
+  }
+  out.sort((a, b) {
+    final s = a.sortOrder.compareTo(b.sortOrder);
+    return s != 0 ? s : a.id.compareTo(b.id);
+  });
+  return out;
+}
+
 class Txn {
   final String id;
   final String type; // 'expense' | 'income'
@@ -265,6 +391,7 @@ class Txn {
   final String mode; // cash | bank | card | ewallet (kept for old paths)
   final String accountId; // '' = derive from mode (old data)
   final String projectId; // '' = none
+  final String ledgerId; // whose books this entry belongs to
 
   const Txn({
     required this.id,
@@ -276,6 +403,7 @@ class Txn {
     this.mode = 'cash',
     this.accountId = '',
     this.projectId = '',
+    this.ledgerId = kPersonalLedgerId,
   });
 
   /// The account to use for display/grouping, with a deterministic fallback
@@ -285,6 +413,19 @@ class Txn {
 
   bool get isExpense => type == 'expense';
   DateTime get dateTime => DateTime.fromMillisecondsSinceEpoch(date);
+
+  Txn copyWith({String? ledgerId}) => Txn(
+        id: id,
+        type: type,
+        amount: amount,
+        categoryId: categoryId,
+        date: date,
+        note: note,
+        mode: mode,
+        accountId: accountId,
+        projectId: projectId,
+        ledgerId: ledgerId ?? this.ledgerId,
+      );
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -296,6 +437,7 @@ class Txn {
         'mode': mode,
         'accountId': accountId,
         'projectId': projectId,
+        'ledgerId': ledgerId,
       };
 
   factory Txn.fromJson(Map<String, dynamic> json) => Txn(
@@ -311,6 +453,7 @@ class Txn {
         mode: '${json['mode'] ?? 'cash'}',
         accountId: '${json['accountId'] ?? ''}',
         projectId: '${json['projectId'] ?? ''}',
+        ledgerId: ledgerIdFromJson(json['ledgerId']),
       );
 }
 
@@ -395,6 +538,8 @@ class Loan {
   final String kind;
   /// One-time reminder moment as epoch millis. 0 = off.
   final int remindAt;
+  /// Whose books this loan belongs to.
+  final String ledgerId;
 
   const Loan({
     required this.id,
@@ -407,6 +552,7 @@ class Loan {
     this.topups = const [],
     this.kind = 'lent',
     this.remindAt = 0,
+    this.ledgerId = kPersonalLedgerId,
   });
 
   bool get isBorrowed => kind == 'borrowed';
@@ -419,6 +565,20 @@ class Loan {
   double get pending => totalLent - returned;
   bool get settled => pending <= 0.005;
 
+  Loan copyWith({String? ledgerId}) => Loan(
+        id: id,
+        person: person,
+        lent: lent,
+        dateLent: dateLent,
+        dueDate: dueDate,
+        note: note,
+        repayments: repayments,
+        topups: topups,
+        kind: kind,
+        remindAt: remindAt,
+        ledgerId: ledgerId ?? this.ledgerId,
+      );
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'person': person,
@@ -430,6 +590,7 @@ class Loan {
         'topups': topups.map((t) => t.toJson()).toList(),
         'kind': kind,
         'remindAt': remindAt,
+        'ledgerId': ledgerId,
       };
 
   factory Loan.fromJson(Map<String, dynamic> json) => Loan(
@@ -457,6 +618,7 @@ class Loan {
                 .map(Topup.fromJson)
                 .toList()
             : const [],
+        ledgerId: ledgerIdFromJson(json['ledgerId']),
       );
 }
 
@@ -521,9 +683,13 @@ class Snapshot {
   final String userName; // display name; '' when absent (older exports)
   final List<Category> categories;
   final List<Account> accounts;
+  final List<Ledger> ledgers;
   final List<Txn> transactions;
   final List<Loan> loans;
   final List<Project> projects;
+  /// Setting carried in backups so a restore returns to the same books.
+  /// Empty means the default ledger (older backups).
+  final String currentLedgerId;
 
   const Snapshot({
     required this.version,
@@ -533,9 +699,11 @@ class Snapshot {
     this.userName = '',
     required this.categories,
     this.accounts = const [],
+    this.ledgers = const [],
     required this.transactions,
     required this.loans,
     required this.projects,
+    this.currentLedgerId = '',
   });
 
   Map<String, dynamic> toJson() => {
@@ -546,9 +714,11 @@ class Snapshot {
         'userName': userName,
         'categories': categories.map((c) => c.toJson()).toList(),
         'accounts': accounts.map((a) => a.toJson()).toList(),
+        'ledgers': ledgers.map((l) => l.toJson()).toList(),
         'transactions': transactions.map((t) => t.toJson()).toList(),
         'loans': loans.map((l) => l.toJson()).toList(),
         'projects': projects.map((p) => p.toJson()).toList(),
+        'currentLedgerId': currentLedgerId,
       };
 
   factory Snapshot.fromJson(Map<String, dynamic> json) {
@@ -565,9 +735,13 @@ class Snapshot {
       userName: '${json['userName'] ?? ''}',
       categories: listOf(json['categories'], Category.fromJson),
       accounts: listOf(json['accounts'], Account.fromJson),
+      // Old backups carry neither ledgers nor ledgerId: the lenient decoders
+      // seed Personal + Business and put every entry in Personal.
+      ledgers: normalizeLedgers(listOf(json['ledgers'], Ledger.fromJson)),
       transactions: listOf(json['transactions'], Txn.fromJson),
       loans: listOf(json['loans'], Loan.fromJson),
       projects: listOf(json['projects'], Project.fromJson),
+      currentLedgerId: '${json['currentLedgerId'] ?? ''}',
     );
   }
 

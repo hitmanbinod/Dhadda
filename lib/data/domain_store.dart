@@ -14,6 +14,7 @@ import '../models.dart';
 class DomainData {
   final List<Category> categories;
   final List<Account> accounts;
+  final List<Ledger> ledgers;
   final List<Txn> transactions;
   final List<Loan> loans;
   final List<Project> projects;
@@ -21,6 +22,7 @@ class DomainData {
   const DomainData({
     required this.categories,
     this.accounts = const [],
+    this.ledgers = const [],
     required this.transactions,
     required this.loans,
     required this.projects,
@@ -152,6 +154,10 @@ abstract class DomainStore {
   /// Default no-op keeps older test fakes source-compatible; real backends
   /// override it.
   Future<void> saveAccounts(List<Account> accounts) async {}
+
+  /// Default no-op keeps older test fakes source-compatible; real backends
+  /// override it.
+  Future<void> saveLedgers(List<Ledger> ledgers) async {}
   Future<void> saveTransactions(List<Txn> transactions);
   Future<void> upsertTransaction(Txn txn, {int? rev, String? by});
   Future<void> deleteTransaction(String id);
@@ -212,6 +218,7 @@ List<T> _decodeList<T>(String? raw, T Function(Map<String, dynamic>) fromJson) {
 DomainData decodeLegacyDomain({
   required String? cats,
   String? accts,
+  String? ledgers,
   required String? txns,
   required String? loans,
   required String? projects,
@@ -220,6 +227,7 @@ DomainData decodeLegacyDomain({
   accounts: accts == null || accts.isEmpty
       ? defaultAccounts()
       : _decodeList(accts, Account.fromJson),
+  ledgers: normalizeLedgers(_decodeList(ledgers, Ledger.fromJson)),
   transactions: _decodeList(txns, Txn.fromJson),
   loans: _decodeList(loans, Loan.fromJson),
   projects: _decodeList(projects, Project.fromJson),

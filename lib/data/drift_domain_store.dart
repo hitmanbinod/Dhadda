@@ -18,6 +18,7 @@ import 'domain_store.dart';
 const _tables = {
   SyncType.cat: 'categories',
   SyncType.acct: 'accounts',
+  SyncType.ledger: 'ledgers',
   SyncType.txn: 'transactions',
   SyncType.proj: 'projects',
   SyncType.loan: 'loans',
@@ -32,9 +33,10 @@ class DriftDomainStore implements DomainStore {
   /// Opens the app-private database file. Throws when SQLite is unavailable;
   /// callers fall back to the prefs backend and retry later.
   static Future<DriftDomainStore> open() async {
-    // Safety copy before any schema upgrade; the copy is one-time and best
+    // Safety copies before any schema upgrade; both are one-time and best
     // effort. The migration itself is inside a single Drift transaction.
     await backupDatabaseBeforeMigration();
+    await backupDatabaseBeforeLedgerMigration();
     return DriftDomainStore(AppDb(openDbConnection()));
   }
 
@@ -102,6 +104,29 @@ class DriftDomainStore implements DomainStore {
         revBy: Value(by),
       );
 
+  Ledger _toLedger(LedgerRow r) => Ledger(
+        id: r.id,
+        name: r.name,
+        isDefault: r.isDefault != 0,
+        sortOrder: r.sortOrder,
+        createdAt: r.createdAt,
+      );
+
+  LedgersCompanion _ledgerCompanion(
+    Ledger l,
+    int order,
+    int rev,
+    String by,
+  ) => LedgersCompanion(
+        id: Value(l.id),
+        name: Value(l.name),
+        isDefault: Value(l.isDefault ? 1 : 0),
+        sortOrder: Value(order),
+        createdAt: Value(l.createdAt),
+        rev: Value(rev),
+        revBy: Value(by),
+      );
+
   TransactionsCompanion _txnCompanion(Txn t, int rev, String by) =>
       TransactionsCompanion(
         id: Value(t.id),
@@ -113,6 +138,7 @@ class DriftDomainStore implements DomainStore {
         note: Value(t.note),
         mode: Value(t.mode),
         projectId: Value(t.projectId),
+        ledgerId: Value(t.ledgerId),
         rev: Value(rev),
         revBy: Value(by),
       );
@@ -127,6 +153,7 @@ class DriftDomainStore implements DomainStore {
     note: r.note,
     mode: r.mode,
     projectId: r.projectId,
+    ledgerId: ledgerIdFromJson(r.ledgerId),
   );
 
   ProjectsCompanion _projectCompanion(Project p, int rev, String by) =>
@@ -159,6 +186,7 @@ class DriftDomainStore implements DomainStore {
     dueDate: Value(l.dueDate),
     note: Value(l.note),
     remindAt: Value(l.remindAt),
+    ledgerId: Value(l.ledgerId),
     rev: Value(rev),
     revBy: Value(by),
   );
@@ -218,6 +246,7 @@ class DriftDomainStore implements DomainStore {
     dueDate: l.dueDate,
     note: l.note,
     remindAt: l.remindAt,
+    ledgerId: ledgerIdFromJson(l.ledgerId),
     topups: topups,
     repayments: repayments,
   );
@@ -257,12 +286,16 @@ class DriftDomainStore implements DomainStore {
     final accts = await (db.select(
       db.accounts,
     )..orderBy([(a) => OrderingTerm.asc(a.sortOrder)])).get();
+    final ledgers = await (db.select(
+      db.ledgers,
+    )..orderBy([(l) => OrderingTerm.asc(l.sortOrder)])).get();
     final txns = await db.select(db.transactions).get();
     final projects = await db.select(db.projects).get();
     final loans = await _readLoans();
     return DomainData(
       categories: [for (final r in cats) _toCategory(r)],
       accounts: [for (final r in accts) _toAccount(r)],
+      ledgers: normalizeLedgers([for (final r in ledgers) _toLedger(r)]),
       transactions: [for (final r in txns) _toTxn(r)],
       loans: loans,
       projects: [for (final r in projects) _toProject(r)],
@@ -283,6 +316,7 @@ class DriftDomainStore implements DomainStore {
     await db.delete(db.projects).go();
     await db.delete(db.categories).go();
     await db.delete(db.accounts).go();
+    await db.delete(db.ledgers).go();
     for (var i = 0; i < data.categories.length; i++) {
       final c = data.categories[i];
       final m = at(SyncType.cat, c.id);
@@ -292,6 +326,14 @@ class DriftDomainStore implements DomainStore {
       final a = data.accounts[i];
       final m = at(SyncType.acct, a.id);
       await db.into(db.accounts).insert(_accountCompanion(a, i, m.rev, m.by));
+    }
+    final ledgers = normalizeLedgers(
+      data.ledgers.isEmpty ? defaultLedgers() : data.ledgers,
+    );
+    for (var i = 0; i < ledgers.length; i++) {
+      final l = ledgers[i];
+      final m = at(SyncType.ledger, l.id);
+      await db.into(db.ledgers).insert(_ledgerCompanion(l, i, m.rev, m.by));
     }
     for (final p in data.projects) {
       final m = at(SyncType.proj, p.id);
@@ -329,6 +371,19 @@ class DriftDomainStore implements DomainStore {
       final m =
           meta['${SyncType.acct}/${a.id}'] ?? const RecordMeta(rev: 0, by: '');
       await db.into(db.accounts).insert(_accountCompanion(a, i, m.rev, m.by));
+    }
+  });
+
+  @override
+  Future<void> saveLedgers(List<Ledger> ledgers) => _tx(() async {
+    final meta = await _currentMeta();
+    await db.delete(db.ledgers).go();
+    final rows = normalizeLedgers(ledgers);
+    for (var i = 0; i < rows.length; i++) {
+      final l = rows[i];
+      final m =
+          meta['${SyncType.ledger}/${l.id}'] ?? const RecordMeta(rev: 0, by: '');
+      await db.into(db.ledgers).insert(_ledgerCompanion(l, i, m.rev, m.by));
     }
   });
 
@@ -435,6 +490,7 @@ class DriftDomainStore implements DomainStore {
     }
 
     await read('categories', SyncType.cat);
+    await read('ledgers', SyncType.ledger);
     await read('transactions', SyncType.txn);
     await read('projects', SyncType.proj);
     await read('loans', SyncType.loan);
@@ -494,6 +550,7 @@ class DriftDomainStore implements DomainStore {
     for (final stmt in [
       'UPDATE categories SET rev = 0, rev_by = \'\'',
       'UPDATE accounts SET rev = 0, rev_by = \'\'',
+      'UPDATE ledgers SET rev = 0, rev_by = \'\'',
       'UPDATE transactions SET rev = 0, rev_by = \'\'',
       'UPDATE projects SET rev = 0, rev_by = \'\'',
       'UPDATE loans SET rev = 0, rev_by = \'\'',
@@ -520,6 +577,7 @@ class DriftDomainStore implements DomainStore {
     await db.delete(db.projects).go();
     await db.delete(db.categories).go();
     await db.delete(db.accounts).go();
+    await db.delete(db.ledgers).go();
     for (var i = 0; i < data.categories.length; i++) {
       final c = data.categories[i];
       final m = at(SyncType.cat, c.id);
@@ -529,6 +587,14 @@ class DriftDomainStore implements DomainStore {
       final a = data.accounts[i];
       final m = at(SyncType.acct, a.id);
       await db.into(db.accounts).insert(_accountCompanion(a, i, m.rev, m.by));
+    }
+    final ledgers = normalizeLedgers(
+      data.ledgers.isEmpty ? defaultLedgers() : data.ledgers,
+    );
+    for (var i = 0; i < ledgers.length; i++) {
+      final l = ledgers[i];
+      final m = at(SyncType.ledger, l.id);
+      await db.into(db.ledgers).insert(_ledgerCompanion(l, i, m.rev, m.by));
     }
     for (final p in data.projects) {
       final m = at(SyncType.proj, p.id);

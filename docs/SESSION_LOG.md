@@ -180,3 +180,10 @@
 - Brought in from elsewhere: none. Unrelated in-progress Ledger/sync edits (`lib/store.dart`, `lib/data/*`, `lib/sync/sync_v2.dart`, `lib/models.dart`, untracked `dhadda-design-pack*`) were left alone and not staged.
 - Gates: `python scripts/sync_tokens.py --check` pass, flutter analyze pass (15 pre-existing infos, 0 errors), `flutter test` 409/409 pass, debug build pass; installed dev: yes (launched, no fatal logcat); installed production: not needed (no widget change).
 - Next: Prompt 13 continues the numbered design refinement series.
+
+## 2026-11-25 - Phone: accounts (ledgers) data model
+- Commit: bff81cf
+- Done: Added the real Account concept as `Ledger` (data layer only). Personal (default) and Business seeded on first run, during legacy prefs migration and in the SQLite v4 upgrade; built-ins cannot be deleted (no delete API), custom ledgers can be added/renamed. `ledgerId` on entries and loans, current-ledger setting and API (`ledgers()`, `currentLedger`, `setCurrentLedger`, `addLedger`, `renameLedger`), ledger-scoped summary/category/recent/history/insights/lent queries, v1/v2 backup and import support (old backups land in Personal). Pre-migration JSON backup plus a one-time pre-ledger DB file copy. No UI changes.
+- Brought in from elsewhere: none.
+- Gates: `dart analyze` pass (15 pre-existing infos, 0 errors/warnings), `flutter test` 409/409 pass (5 new ledger tests); installed dev: no (user asked not to build or install); installed production: no (not needed).
+- Next: wire the account switcher and screens to the ledger API; this task intentionally left UI untouched.

@@ -100,6 +100,8 @@ class _NoApply extends DriftDomainStore {
 class _RacingBackend implements DomainStore {
   @override
   Future<void> saveAccounts(List<Account> accounts) async {}
+  @override
+  Future<void> saveLedgers(List<Ledger> ledgers) async {}
 
   _RacingBackend(this.inner);
 

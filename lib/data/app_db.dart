@@ -27,6 +27,21 @@ class Accounts extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// "Accounts" in the UI: whose books an entry belongs to. Distinct from the
+/// Round 3 payment-method [Accounts] table. Built-in ids are deterministic.
+@DataClassName('LedgerRow')
+class Ledgers extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  IntColumn get isDefault => integer().withDefault(const Constant(0))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  IntColumn get createdAt => integer().withDefault(const Constant(0))();
+  IntColumn get rev => integer().withDefault(const Constant(0))();
+  TextColumn get revBy => text().withDefault(const Constant(''))();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Round 3: receipt photos are files on this phone; only their metadata is
 /// indexed here. Never included in sync or JSON backups.
 @DataClassName('ReceiptRow')
@@ -64,6 +79,7 @@ class Categories extends Table {
 @TableIndex(name: 'idx_transactions_category', columns: {#categoryId})
 @TableIndex(name: 'idx_transactions_project', columns: {#projectId})
 @TableIndex(name: 'idx_transactions_account', columns: {#accountId})
+@TableIndex(name: 'idx_transactions_ledger', columns: {#ledgerId})
 class Transactions extends Table {
   TextColumn get id => text()();
   TextColumn get type => text()();
@@ -75,6 +91,9 @@ class Transactions extends Table {
   TextColumn get note => text()();
   TextColumn get mode => text()();
   TextColumn get projectId => text()();
+  // Phase 5 ledgers: old rows receive the Personal id during the v4 upgrade.
+  TextColumn get ledgerId =>
+      text().withDefault(const Constant(kPersonalLedgerId))();
   IntColumn get rev => integer().withDefault(const Constant(0))();
   TextColumn get revBy => text().withDefault(const Constant(''))();
   @override
@@ -96,6 +115,7 @@ class Projects extends Table {
 }
 
 @DataClassName('LoanRow')
+@TableIndex(name: 'idx_loans_ledger', columns: {#ledgerId})
 class Loans extends Table {
   TextColumn get id => text()();
   TextColumn get person => text()();
@@ -105,6 +125,8 @@ class Loans extends Table {
   IntColumn get dueDate => integer().nullable()();
   TextColumn get note => text()();
   IntColumn get remindAt => integer()();
+  TextColumn get ledgerId =>
+      text().withDefault(const Constant(kPersonalLedgerId))();
   IntColumn get rev => integer().withDefault(const Constant(0))();
   TextColumn get revBy => text().withDefault(const Constant(''))();
   @override
@@ -189,6 +211,7 @@ Future<void> _ensureColumns(
 @DriftDatabase(
   tables: [
     Accounts,
+    Ledgers,
     Receipts,
     Categories,
     Transactions,
@@ -203,8 +226,9 @@ class AppDb extends _$AppDb {
   AppDb(super.executor);
 
   /// Single source for the schema version (used by the database and by
-  /// privacy-safe diagnostics alike).
-  static const dbSchemaVersion = 3;
+  /// privacy-safe diagnostics alike). v4 adds ledgers ("Accounts") and tags
+  /// every entry and loan with one.
+  static const dbSchemaVersion = 4;
 
   @override
   int get schemaVersion => dbSchemaVersion;
@@ -277,6 +301,40 @@ class AppDb extends _$AppDb {
           "WHEN 'ewallet' THEN 'acct_ewallet' ELSE 'acct_cash' END "
           "WHERE account_id IS NULL",
         );
+      }
+      if (from < 4) {
+        // Ledgers ("Accounts"). Every step is guarded so an interrupted
+        // upgrade resumes instead of failing forever (see [_ensureColumns]).
+        final tables = await _existingTables(m);
+        if (!tables.contains('ledgers')) await m.createTable(ledgers);
+        await _ensureColumns(m, transactions, [transactions.ledgerId]);
+        await _ensureColumns(m, loans, [loans.ledgerId]);
+        for (final stmt in [
+          'CREATE INDEX IF NOT EXISTS idx_transactions_ledger '
+          'ON transactions (ledger_id)',
+          'CREATE INDEX IF NOT EXISTS idx_loans_ledger ON loans (ledger_id)',
+        ]) {
+          await m.database.customStatement(stmt);
+        }
+        // Deterministic seeds: both devices derive the same ids, and a
+        // custom ledger added by the user is never overwritten.
+        for (final l in defaultLedgers()) {
+          await m.database.customStatement(
+            "INSERT OR IGNORE INTO ledgers "
+            "(id, name, is_default, sort_order, created_at, rev, rev_by) "
+            "VALUES ('${l.id}', '${l.name}', ${l.isDefault ? 1 : 0}, "
+            "${l.sortOrder}, ${l.createdAt}, 0, '')",
+          );
+        }
+        // Old rows get the Personal id via the column default; the explicit
+        // pass also repairs a partially applied (interrupted) upgrade.
+        // Non-empty choices are left alone — never drop or rewrite data.
+        for (final table in ['transactions', 'loans']) {
+          await m.database.customStatement(
+            "UPDATE $table SET ledger_id = '$kPersonalLedgerId' "
+            "WHERE ledger_id IS NULL OR ledger_id = ''",
+          );
+        }
       }
     },
   );

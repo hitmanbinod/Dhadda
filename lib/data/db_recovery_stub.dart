@@ -2,3 +2,5 @@
 Future<String> quarantineDatabaseFile() async => '';
 
 Future<String> backupDatabaseBeforeMigration() async => '';
+
+Future<String> backupDatabaseBeforeLedgerMigration() async => '';

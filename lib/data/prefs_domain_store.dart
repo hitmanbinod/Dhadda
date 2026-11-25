@@ -12,6 +12,7 @@ import 'domain_store.dart';
 class PrefsDomainStore implements DomainStore {
   static const kCats = 'expense_cats_v1';
   static const kAccts = 'expense_accounts_v1';
+  static const kLedgers = 'expense_ledgers_v1';
   static const kTxns = 'expense_txns_v1';
   static const kLoans = 'expense_loans_v1';
   static const kProjects = 'expense_projects_v1';
@@ -42,6 +43,7 @@ class PrefsDomainStore implements DomainStore {
   Future<DomainData> loadDomain() async => decodeLegacyDomain(
     cats: prefs.getString(kCats),
     accts: prefs.getString(kAccts),
+    ledgers: prefs.getString(kLedgers),
     txns: prefs.getString(kTxns),
     loans: prefs.getString(kLoans),
     projects: prefs.getString(kProjects),
@@ -56,6 +58,13 @@ class PrefsDomainStore implements DomainStore {
     await _put(
       kAccts,
       jsonEncode([for (final a in data.accounts) a.toJson()]),
+    );
+    await _put(
+      kLedgers,
+      jsonEncode([
+        for (final l in data.ledgers.isEmpty ? defaultLedgers() : data.ledgers)
+          l.toJson(),
+      ]),
     );
     await _put(
       kTxns,
@@ -82,6 +91,14 @@ class PrefsDomainStore implements DomainStore {
   @override
   Future<void> saveAccounts(List<Account> accounts) async {
     await _put(kAccts, jsonEncode([for (final a in accounts) a.toJson()]));
+  }
+
+  @override
+  Future<void> saveLedgers(List<Ledger> ledgers) async {
+    await _put(
+      kLedgers,
+      jsonEncode([for (final l in ledgers) l.toJson()]),
+    );
   }
 
   @override
