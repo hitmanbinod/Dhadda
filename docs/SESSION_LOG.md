@@ -89,3 +89,10 @@
 - Brought in from elsewhere: the screenshot was captured from the connected device (4750a3bc, dev app); fonts were copied from the installed Flutter SDK cache.
 - Gates: docs-only — no build or install needed; previous app build/install from 6b1606d remains on both packages.
 - Next: The branch was switched to design-refinement by the user during this task; the commit landed there. HTML can only approximate Flutter rasterisation — the right-hand frame is the literal 100% device view.
+
+## 2026-11-25 - Prompt 1: tokens and shared widgets
+- Commit: aba968c
+- Done: Added the requested metric tokens to `design/tokens.json` and taught `scripts/sync_tokens.py` to emit them as CSS vars plus `DesignTokens.*` Dart doubles. `AppCard` now uses the 20dp card radius; `SegmentedTabs` is a full-width 44dp card track with a 3dp inset, 11dp selectedFill pill, cardBorder and 13.5/12.5sp labels (the Insights 420dp cap is gone, haptic kept). Added token-driven `AppChip` and `AppListRow`; only these already-used widgets changed, no screens restyled. PARITY, UI_TABS_GUIDE and PROJECT_CONTEXT updated.
+- Brought in from elsewhere: none. Pre-existing staged top-bar work was stashed before creating branch `design-refinement` from `widgets-v2`.
+- Gates: `python scripts/sync_tokens.py --check` pass (python3 alias unavailable on Windows, used `python`), flutter analyze pass with 14 pre-existing infos, flutter test (theme_shared, one_handed, widgets_smoke) 12/12 pass, debug build pass; installed dev: yes (4750a3bc, launched with no fatal logcat); installed production: not needed (no widget change).
+- Next: Prompt 2 screens can adopt `AppChip` / `AppListRow`; verify the new tabs visually on device at 360/412dp.
