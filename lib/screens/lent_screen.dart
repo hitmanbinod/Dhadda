@@ -2,17 +2,21 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
 import '../app_dates.dart';
 import '../format.dart';
 import '../store.dart';
 import '../sync/reminders.dart';
+import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
+import '../widgets/app_chip.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/money_text.dart';
@@ -144,7 +148,7 @@ class _LentScreenState extends State<LentScreen> {
                       context,
                       store,
                       colors,
-                      icon: Icons.handshake_outlined,
+                      icon: _handshakeIcon(colors),
                       label: 'To receive',
                       value: store.pendingLoansTotal,
                       borrowed: false,
@@ -153,7 +157,11 @@ class _LentScreenState extends State<LentScreen> {
                       context,
                       store,
                       colors,
-                      icon: Icons.outbox_outlined,
+                      icon: Icon(
+                        Icons.outbox_outlined,
+                        size: DesignTokens.lentSummaryIcon,
+                        color: colors.accent,
+                      ),
                       label: 'To return',
                       value: store.pendingBorrowedTotal,
                       borrowed: true,
@@ -176,23 +184,30 @@ class _LentScreenState extends State<LentScreen> {
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: hPad),
                             child: AppCard(
-                              child: EmptyState(
-                                icon: Icons.handshake_outlined,
-                                message: _dir == 'lent'
-                                    ? 'No lent money here yet.'
-                                    : 'No borrowed money here yet.',
+                              child: SizedBox(
+                                height: DesignTokens.lentEmptyMinHeight,
+                                child: EmptyState(
+                                  icon: Icons.handshake_outlined,
+                                  iconWidget: _handshakeIcon(colors),
+                                  message: _dir == 'lent'
+                                      ? 'No lent money here yet.'
+                                      : 'No borrowed money here yet.',
+                                ),
                               ),
                             ),
                           ),
                         ],
                       )
-                    : ListView.builder(
+                    : ListView.separated(
                         padding: EdgeInsets.only(
                           bottom:
                               tabScrollBottomPadding(context) +
                               TopBarTokens.scrollSlack(context),
                         ),
                         itemCount: loans.length,
+                        separatorBuilder: (_, _) => const SizedBox(
+                          height: DesignTokens.lentCardGap,
+                        ),
                         itemBuilder: (ctx, i) =>
                             _loanTile(context, store, loans[i]),
                       ),
@@ -216,7 +231,7 @@ class _LentScreenState extends State<LentScreen> {
 
   Widget _toggles(AppColors colors, double hPad) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(hPad, Spacing.md, hPad, 0),
+      padding: EdgeInsets.fromLTRB(hPad, DesignTokens.lentTabsTop, hPad, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -226,12 +241,23 @@ class _LentScreenState extends State<LentScreen> {
             onChanged: (i) =>
                 setState(() => _dir = i == 0 ? 'lent' : 'borrowed'),
           ),
-          const SizedBox(height: Spacing.sm),
-          SegmentedTabs(
-            labels: const ['Pending', 'Settled', 'All'],
-            selectedIndex: const ['pending', 'settled', 'all'].indexOf(_filter),
-            onChanged: (i) => setState(
-              () => _filter = const ['pending', 'settled', 'all'][i],
+          const SizedBox(height: Spacing.md),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final label in const ['Pending', 'Settled', 'All']) ...[
+                  if (label != 'Pending') const SizedBox(width: AppChip.gap),
+                  AppChip(
+                    label: label,
+                    selected: _filter == label.toLowerCase(),
+                    onTap: () {
+                      Haptics.selection();
+                      setState(() => _filter = label.toLowerCase());
+                    },
+                  ),
+                ],
+              ],
             ),
           ),
         ],
@@ -239,32 +265,43 @@ class _LentScreenState extends State<LentScreen> {
     );
   }
 
+  /// The nav bar's lent glyph, tinted with the accent role.
+  Widget _handshakeIcon(AppColors colors) {
+    return SvgPicture.asset(
+      'assets/icons/nav_lent.svg',
+      width: DesignTokens.lentSummaryIcon,
+      height: DesignTokens.lentSummaryIcon,
+      colorFilter: ColorFilter.mode(colors.accent, BlendMode.srcIn),
+    );
+  }
+
   Widget _summaryRow(
     BuildContext context,
     ExpenseStore store,
     AppColors colors, {
-    required IconData icon,
+    required Widget icon,
     required String label,
     required double value,
     required bool borrowed,
   }) {
+    final tileRadius = BorderRadius.circular(
+      DesignTokens.lentSummaryTileRadius,
+    );
+    final pillRadius = BorderRadius.circular(DesignTokens.pillRadius);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Spacing.lg,
-        Spacing.md,
-        Spacing.md,
-        Spacing.md,
-      ),
+      padding: const EdgeInsets.all(DesignTokens.lentSummaryPadding),
       child: Row(
         children: [
           Container(
-            width: Sizes.iconTile,
-            height: Sizes.iconTile,
+            width: DesignTokens.lentSummaryTile,
+            height: DesignTokens.lentSummaryTile,
             decoration: BoxDecoration(
-              color: colors.accent.withValues(alpha: 0.12),
-              borderRadius: Radii.iconRadius,
+              color: colors.accent.withValues(
+                alpha: DesignTokens.lentTileFillAlpha,
+              ),
+              borderRadius: tileRadius,
             ),
-            child: Icon(icon, size: Sizes.iconGlyph, color: colors.accent),
+            child: Center(child: icon),
           ),
           const SizedBox(width: Spacing.md),
           Expanded(
@@ -275,18 +312,21 @@ class _LentScreenState extends State<LentScreen> {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppType.caption.copyWith(color: colors.textSecondary),
+                  style: AppType.caption.copyWith(
+                    fontSize: DesignTokens.lentSummaryCaptionSize,
+                    color: colors.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: 2),
-                // Large amounts must shrink to the space left by the
-                // button instead of running underneath it on narrow phones.
+                // Large amounts shrink to the space left by the fixed pill.
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: MoneyText(
                     value: value,
                     digitsStyle: AppType.statValue.copyWith(
-                      fontSize: 20,
+                      fontSize: DesignTokens.lentSummaryAmountSize,
+                      fontWeight: FontWeight.w600,
                       color: colors.textPrimary,
                     ),
                     semanticsLabel: money(value),
@@ -296,34 +336,26 @@ class _LentScreenState extends State<LentScreen> {
             ),
           ),
           const SizedBox(width: Spacing.sm),
-          Flexible(
-            flex: 0,
-            fit: FlexFit.loose,
-            child: SizedBox(
-              width: 78,
-              height: 36,
-              child: Material(
-                color: colors.accent.withValues(alpha: 0.14),
-                borderRadius: Radii.chipRadius,
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () =>
-                      _personDialog(context, store, borrowed: borrowed),
-                  child: Center(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Text(
-                          borrowed ? 'Borrowed' : 'Lent',
-                          maxLines: 1,
-                          style: AppType.caption.copyWith(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: colors.accent,
-                          ),
-                        ),
-                      ),
+          SizedBox(
+            width: DesignTokens.pillWidth,
+            height: DesignTokens.pillHeight,
+            child: Material(
+              color: colors.accent.withValues(
+                alpha: DesignTokens.lentPillFillAlpha,
+              ),
+              borderRadius: pillRadius,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () =>
+                    _personDialog(context, store, borrowed: borrowed),
+                child: Center(
+                  child: Text(
+                    borrowed ? 'Borrowed' : 'Lent',
+                    maxLines: 1,
+                    style: AppType.caption.copyWith(
+                      fontSize: DesignTokens.lentPillLabelSize,
+                      fontWeight: FontWeight.w600,
+                      color: colors.accent,
                     ),
                   ),
                 ),
@@ -372,7 +404,7 @@ class _LentScreenState extends State<LentScreen> {
                     children: [
                       ProfileAvatar(
                         name: l.person,
-                        size: 40,
+                        size: DesignTokens.lentAvatar,
                         style: store.avatarStyle,
                       ),
                       const SizedBox(width: Spacing.md),
@@ -432,10 +464,12 @@ class _LentScreenState extends State<LentScreen> {
                   ),
                   const SizedBox(height: Spacing.sm),
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
+                    borderRadius: BorderRadius.circular(
+                      DesignTokens.lentProgressRadius,
+                    ),
                     child: LinearProgressIndicator(
                       value: ratio,
-                      minHeight: 4,
+                      minHeight: DesignTokens.lentProgressHeight,
                       backgroundColor: colors.track,
                       color: l.settled ? colors.income : colors.accent,
                     ),

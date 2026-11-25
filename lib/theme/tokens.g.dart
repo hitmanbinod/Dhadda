@@ -167,8 +167,25 @@ abstract final class DesignTokens {
   static const double insightsLoanLabelSize = 15.0;
   static const double insightsLoanValueSize = 15.0;
 
+  static const double lentSummaryPadding = 14.0;
+  static const double lentSummaryTile = 40.0;
+  static const double lentSummaryTileRadius = 12.0;
+  static const double lentSummaryIcon = 20.0;
+  static const double lentSummaryCaptionSize = 13.0;
+  static const double lentSummaryAmountSize = 22.0;
+  static const double lentTileFillAlpha = 0.12;
+  static const double lentPillFillAlpha = 0.14;
+  static const double lentPillLabelSize = 13.0;
+  static const double lentTabsTop = 20.0;
+  static const double lentCardGap = 12.0;
+  static const double lentAvatar = 40.0;
+  static const double lentProgressHeight = 4.0;
+  static const double lentProgressRadius = 3.0;
+  static const double lentEmptyMinHeight = 200.0;
+
   static const double pillWidth = 104.0;
   static const double pillHeight = 34.0;
+  static const double pillRadius = 17.0;
 
   static const double formRowHeight = 56.0;
   static const double formTileHeight = 48.0;

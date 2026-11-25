@@ -239,16 +239,18 @@ money on loan → largest expenses.
 
 ## 6. Lent — `lib/screens/lent_screen.dart`
 
-**Top → bottom:** collapsing bar ("Lent" + avatar) → summary card → two
-segment toggles → loan list.
+**Top → bottom:** collapsing bar ("Lent" + avatar) → summary card → 20 dp
+→ direction segments → 12 dp → status chips → loan list.
 
-- **Summary** (`AppCard.group`): two rows "To receive" (`handshake_outlined`)
-  and "To return" (`outbox_outlined`), each = 36 dp tinted icon tile,
-  caption, 20 sp `MoneyText`, and an accent-tinted pill button (78×36,
-  radius 999) "Lent" / "Borrowed" that opens the new-entry dialog.
-- Toggles (hidden in one-handed mode, then pinned at the bottom):
-  `SegmentedTabs(['Lent','Borrowed'])` and
-  `SegmentedTabs(['Pending','Settled','All'])`.
+- **Summary** (`AppCard.group`): two identical rows "To receive" (nav
+  `nav_lent.svg` handshake) and "To return" (`outbox_outlined`), each with
+  14 dp padding, a 40 dp/12 dp-radius tile at 12 % accent with an accent
+  icon, a 13 sp `textSecondary` caption over a 22 sp/600 `MoneyText`, and a
+  fixed 104×34 dp pill (radius 17, accent at 14 %) "Lent" / "Borrowed" that
+  opens the new-entry dialog.
+- Toggles (hidden in one-handed mode, then both pinned at the bottom):
+  `SegmentedTabs(['Lent','Borrowed'])` and left-aligned `AppChip`s
+  "Pending" / "Settled" / "All" in a horizontal scroller.
 - Loan card (`AppCard`, key `loan-<id>`): header row = 40 dp avatar, person
   name, "<Lent|Borrowed> <money> · <day>" caption, pending amount (green if
   settled, red otherwise), chevron; 4 dp progress bar
@@ -265,8 +267,9 @@ segment toggles → loan list.
   to ask <name>" / "Remind me to return to <name>", `SwitchListTile` "Remind
   once", date + time pickers, default tomorrow 9:00, exact-alarm guidance
   with "Open settings" if needed). Delete is immediate, no confirmation.
-- Empty: `EmptyState(handshake_outlined)` "No lent money here yet." /
-  "No borrowed money here yet.". No FAB belongs to this tab.
+- Empty: `AppCard` at least 200 dp high, 16 dp under the chips, with an
+  `EmptyState` using the `nav_lent.svg` handshake — "No lent money here yet."
+  / "No borrowed money here yet.". No FAB belongs to this tab.
 
 ## 7. Rules to keep when refining these tabs
 

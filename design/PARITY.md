@@ -108,6 +108,15 @@ caption); empty periods use a 168 dp minimum card with a centred EmptyState.
 of 16 dp-padded, hairline-separated rows; the other sections keep their
 charts and interactions but use 24 dp gaps, type roles and the shared
 `AppListRow` for largest expenses. New `insights` metrics synced to CSS/Dart.
+Lent's summary is one grouped card of two identical 14 dp-padded rows: 40 dp
+accent tiles, 13 sp captions over 22 sp/600 amounts, and fixed 104×34 dp
+accent pills "Lent"/"Borrowed"; "To receive" uses the nav `nav_lent.svg`
+handshake. Direction tabs (20 dp under the card) are followed by left-aligned
+"Pending"/"Settled"/"All" `AppChip`s, both pinned in one-handed mode. Loan
+cards keep their behaviour with 40 dp avatars, 4 dp track bars and 12 dp
+gaps; the empty card is at least 200 dp with the same SVG handshake. `EmptyState`
+gained an optional `iconWidget`, `pill.radius` was added, and new `lent` metrics
+were synced to CSS/Dart.
 
 ## Intentional differences
 

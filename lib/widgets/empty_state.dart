@@ -7,6 +7,9 @@ import '../theme/typography.dart';
 /// Centred empty state: one quiet icon, one line, optional action.
 class EmptyState extends StatelessWidget {
   final IconData icon;
+
+  /// Optional replacement glyph, e.g. an SVG brand icon.
+  final Widget? iconWidget;
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
@@ -15,6 +18,7 @@ class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
     required this.icon,
+    this.iconWidget,
     required this.message,
     this.actionLabel,
     this.onAction,
@@ -38,7 +42,8 @@ class EmptyState extends StatelessWidget {
                 color: colors.accent.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 20, color: colors.textSecondary),
+              child:
+                  iconWidget ?? Icon(icon, size: 20, color: colors.textSecondary),
             ),
             const SizedBox(height: Spacing.md),
             Text(

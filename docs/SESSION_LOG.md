@@ -138,3 +138,10 @@
 - Brought in from elsewhere: none. Unrelated pre-existing edits in accounts/add/home screens were left alone (the user committed them as `a29afb1` during this task).
 - Gates: `python scripts/sync_tokens.py --check` pass, flutter analyze pass (15 pre-existing infos), `flutter test` 404/404 pass, debug build pass; installed dev: yes (4750a3bc, launched, no fatal logcat); installed production: not needed (no widget change).
 - Next: Prompt 8 continues the numbered design refinement series.
+
+## 2026-11-25 - Prompt 8: Lent tab styling
+- Commit: pending
+- Done: Lent's summary is one grouped card with two identical 14 dp-padded rows — 40 dp/12 dp-radius accent tiles (nav `nav_lent.svg` handshake / `outbox_outlined`), 13 sp captions over 22 sp/600 amounts, and fixed 104×34 dp radius-17 accent pills that still open the new-loan dialog. Direction tabs sit 20 dp under the card with left-aligned "Pending"/"Settled"/"All" `AppChip`s 12 dp below (both pinned in one-handed mode); status chips scroll horizontally so 360 dp and 1.3× text fit. Loan cards keep behaviour with 40 dp avatars, 4 dp track bars and 12 dp gaps. Empty state is a ≥200 dp `AppCard` with the same SVG handshake. Added `pill.radius`, `lent` metrics and an optional `EmptyState.iconWidget`.
+- Brought in from elsewhere: none.
+- Gates: `python scripts/sync_tokens.py --check` pass, flutter analyze pass (15 pre-existing infos), `flutter test` 404/404 pass, debug build pass; installed dev: yes (4750a3bc, launched, no fatal logcat); installed production: not needed (no widget change).
+- Next: Prompt 9 continues the numbered design refinement series.
