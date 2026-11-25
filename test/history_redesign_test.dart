@@ -212,7 +212,8 @@ void main() {
     await tester.pumpWidget(shell(store));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Sync'), findsNothing);
-    expect(find.byTooltip('Jump to date'), findsNothing);
+    // The calendar action now lives inside the search field, not the bar.
+    expect(find.byTooltip('Jump to date'), findsOneWidget);
     expect(find.byTooltip('Export CSV'), findsOneWidget);
     expect(find.byTooltip('Settings'), findsOneWidget);
   });

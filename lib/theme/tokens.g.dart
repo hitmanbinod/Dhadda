@@ -143,6 +143,24 @@ abstract final class DesignTokens {
   static const double homeSectionsEyeTap = 48.0;
   static const double homeSectionsSeeAllSize = 14.0;
 
+  static const double historyTabsTop = 20.0;
+  static const double historySearchPadding = 14.0;
+  static const double historySearchLeadingIcon = 18.0;
+  static const double historySearchHintSize = 15.0;
+  static const double historySearchTrailingIcon = 20.0;
+  static const double historySearchTap = 48.0;
+  static const double historyDayHeaderTop = 22.0;
+  static const double historyDayLabelSize = 12.0;
+  static const double historyDayLabelSpacing = 0.6;
+  static const double historyDayNetSize = 13.0;
+
+  static const double eventGroupHeaderTile = 36.0;
+  static const double eventGroupHeaderNameSize = 15.0;
+  static const double eventGroupRowTile = 32.0;
+  static const double eventGroupRowIndent = 28.0;
+  static const double eventGroupChevronSize = 20.0;
+  static const double eventGroupHeaderIconSize = 18.0;
+
   static const double pillWidth = 104.0;
   static const double pillHeight = 34.0;
 

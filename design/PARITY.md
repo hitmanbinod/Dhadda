@@ -92,6 +92,15 @@ no glow, with 44 dp rows selected in `selectedFill`; Budgets share that compact
 row; Recent uses the shared `AppListRow` in one card with an accent "See all".
 New `homeSections` metrics were added and synced to CSS/Dart; both platforms
 share these Flutter widgets, so no separate web UI edit.
+History now puts `SegmentedTabs` 20 dp under the bar and the search field
+12 dp under the tabs; the field is a 44 dp card-fill surface with a 14 dp
+padding, 18 dp leading search icon and a 48 dp trailing "Jump to date" button
+(the clear button joins it while typing). Filters are `AppChip`s, day groups
+use 22/8 dp header spacing with tabular net amounts, and entries are shared
+`AppListRow`s in one clipped card. The shared `EventBranchGroup` lost its tree
+connectors for 32 dp hairline-separated rows under a 36 dp event tile;
+Categories/Events keep their actions with accent "New" buttons. New `history`
+and `eventGroup` metrics were synced to CSS/Dart; no separate web UI edit.
 
 ## Intentional differences
 

@@ -14,10 +14,12 @@ import '../sync/file_sync.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
-import '../widgets/amount_text.dart';
 import '../widgets/app_card.dart';
+import '../widgets/app_chip.dart';
+import '../widgets/app_list_row.dart';
 import '../widgets/category_tile.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/delete.dart';
@@ -264,7 +266,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (!store.oneHanded) _segmented(),
+                  if (!store.oneHanded)
+                    _segmented(top: DesignTokens.historyTabsTop),
                   if (_view == 'entries') ...[
                     _collapsible(_searchAndFilters(colors, store)),
                     Expanded(
@@ -286,7 +289,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         top: Spacing.sm,
                         bottom: oneHandedBottomPadding(context),
                       ),
-                      child: _segmented(),
+                      child: _segmented(top: Spacing.sm),
                     ),
                 ],
               ),
@@ -324,9 +327,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Widget _segmented() {
+  Widget _segmented({required double top}) {
     return Padding(
-      padding: const EdgeInsets.only(top: Spacing.md, bottom: Spacing.md),
+      padding: EdgeInsets.only(top: top),
       child: SegmentedTabs(
         labels: const ['Entries', 'Categories', 'Events'],
         selectedIndex: _views.indexOf(_view),
@@ -373,80 +376,97 @@ class _HistoryScreenState extends State<HistoryScreen> {
   // ---------- search + filters ----------
 
   Widget _searchAndFilters(AppColors colors, ExpenseStore store) {
+    final fieldRadius = BorderRadius.circular(DesignTokens.searchRadius);
+    final fieldSide = BorderSide(color: colors.cardBorder, width: 1);
     return Padding(
-      padding: const EdgeInsets.only(bottom: Spacing.md),
+      padding: const EdgeInsets.only(top: Spacing.md, bottom: Spacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
-            key: const Key('history-search'),
-            controller: _searchCtrl,
-            focusNode: _searchFocus,
-            style: AppType.body.copyWith(
-              fontSize: 14,
-              color: colors.textPrimary,
-            ),
-            textInputAction: TextInputAction.search,
-            onChanged: _onSearchChanged,
-            decoration: InputDecoration(
-              hintText: 'Search notes, categories, modes',
-              hintStyle: AppType.body.copyWith(
-                fontSize: 14,
-                color: colors.textSecondary,
+          SizedBox(
+            height: DesignTokens.searchHeight,
+            child: TextField(
+              key: const Key('history-search'),
+              controller: _searchCtrl,
+              focusNode: _searchFocus,
+              style: AppType.body.copyWith(
+                fontSize: DesignTokens.historySearchHintSize,
+                color: colors.textPrimary,
               ),
-              prefixIcon: Icon(
-                Icons.search,
-                size: 20,
-                color: colors.textSecondary,
-              ),
-              prefixIconConstraints: const BoxConstraints(
-                minWidth: 44,
-                minHeight: 44,
-              ),
-              suffixIcon: _hasSearchText
-                  ? IconButton(
-                      tooltip: 'Clear search',
-                      onPressed: _clearQuery,
+              textInputAction: TextInputAction.search,
+              onChanged: _onSearchChanged,
+              decoration: InputDecoration(
+                hintText: 'Search notes, categories, modes',
+                hintStyle: AppType.body.copyWith(
+                  fontSize: DesignTokens.historySearchHintSize,
+                  color: colors.textSecondary,
+                ),
+                prefixIcon: Icon(
+                  Icons.search,
+                  size: DesignTokens.historySearchLeadingIcon,
+                  color: colors.textSecondary,
+                ),
+                prefixIconConstraints: const BoxConstraints(
+                  minWidth: 44,
+                  minHeight: 44,
+                ),
+                suffixIcon: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Jump to date',
+                      onPressed: () => _pickDay(context),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(
-                        minWidth: 44,
-                        minHeight: 44,
+                        minWidth: DesignTokens.historySearchTap,
+                        minHeight: DesignTokens.historySearchTap,
                       ),
                       icon: Icon(
-                        Icons.close,
-                        size: 18,
+                        Icons.calendar_today_outlined,
+                        size: DesignTokens.historySearchTrailingIcon,
                         color: colors.textSecondary,
                       ),
-                    )
-                  : null,
-              suffixIconConstraints: const BoxConstraints(
-                minWidth: 44,
-                minHeight: 44,
-              ),
-              filled: true,
-              fillColor: colors.field,
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: Spacing.md,
-                vertical: Spacing.md,
-              ),
-              border: const OutlineInputBorder(
-                borderRadius: Radii.fieldRadius,
-                borderSide: BorderSide.none,
-              ),
-              enabledBorder: const OutlineInputBorder(
-                borderRadius: Radii.fieldRadius,
-                borderSide: BorderSide.none,
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: Radii.fieldRadius,
-                borderSide: BorderSide(
-                  color: colors.accent.withValues(alpha: 0.55),
+                    ),
+                    if (_hasSearchText)
+                      IconButton(
+                        tooltip: 'Clear search',
+                        onPressed: _clearQuery,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: DesignTokens.historySearchTap,
+                          minHeight: DesignTokens.historySearchTap,
+                        ),
+                        icon: Icon(
+                          Icons.close,
+                          size: DesignTokens.historySearchLeadingIcon,
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                  ],
+                ),
+                suffixIconConstraints: const BoxConstraints(),
+                filled: true,
+                fillColor: colors.card,
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: DesignTokens.historySearchPadding,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: fieldRadius,
+                  borderSide: fieldSide,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: fieldRadius,
+                  borderSide: fieldSide,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: fieldRadius,
+                  borderSide: BorderSide(color: colors.accent, width: 1),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: Spacing.sm),
+          const SizedBox(height: Spacing.md),
           _filterRow(colors, store),
         ],
       ),
@@ -501,7 +521,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          _FilterPill(
+          AppChip(
             label: 'All',
             selected: _type == 'all' && _cat == 'all',
             onTap: () {
@@ -512,8 +532,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
               });
             },
           ),
-          const SizedBox(width: Spacing.sm),
-          _FilterPill(
+          const SizedBox(width: AppChip.gap),
+          AppChip(
             label: 'Expense',
             selected: _type == 'expense',
             onTap: () {
@@ -521,8 +541,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
               setState(() => _type = 'expense');
             },
           ),
-          const SizedBox(width: Spacing.sm),
-          _FilterPill(
+          const SizedBox(width: AppChip.gap),
+          AppChip(
             label: 'Income',
             selected: _type == 'income',
             onTap: () {
@@ -530,7 +550,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               setState(() => _type = 'income');
             },
           ),
-          const SizedBox(width: Spacing.sm),
+          const SizedBox(width: AppChip.gap),
           PopupMenuButton<String>(
             tooltip: 'Filter by category',
             padding: EdgeInsets.zero,
@@ -544,43 +564,48 @@ class _HistoryScreenState extends State<HistoryScreen> {
               for (final c in store.categories)
                 PopupMenuItem(value: c.id, child: Text(c.name)),
             ],
-            child: _FilterPill(
+            child: AppChip(
               label: _cat == 'all' ? 'Category' : store.categoryOf(_cat).name,
-              icon: Icons.category_outlined,
-              trailingIcon: Icons.expand_more,
+              trailingIcon: Icons.keyboard_arrow_down,
               selected: _cat != 'all',
             ),
           ),
           if (_dayFilter != null) ...[
-            const SizedBox(width: Spacing.sm),
-            _FilterPill(
-              label: dayStr(_dayFilter!),
-              icon: Icons.event_outlined,
-              trailingIcon: Icons.close,
+            const SizedBox(width: AppChip.gap),
+            Semantics(
+              button: true,
               selected: true,
-              semanticsLabel: 'Clear date filter',
-              onTap: () {
-                Haptics.selection();
-                setState(() => _dayFilter = null);
-              },
+              label: 'Clear date filter',
+              child: AppChip(
+                label: dayStr(_dayFilter!),
+                trailingIcon: Icons.close,
+                selected: true,
+                onTap: () {
+                  Haptics.selection();
+                  setState(() => _dayFilter = null);
+                },
+              ),
             ),
           ],
           if (_accountFilter != null) ...[
-            const SizedBox(width: Spacing.sm),
-            _FilterPill(
-              label: store.accountName(_accountFilter!),
-              icon: Icons.account_circle_outlined,
-              trailingIcon: Icons.close,
+            const SizedBox(width: AppChip.gap),
+            Semantics(
+              button: true,
               selected: true,
-              semanticsLabel: 'Clear account filter',
-              onTap: () {
-                Haptics.selection();
-                setState(() => _accountFilter = null);
-              },
+              label: 'Clear account filter',
+              child: AppChip(
+                label: store.accountName(_accountFilter!),
+                trailingIcon: Icons.close,
+                selected: true,
+                onTap: () {
+                  Haptics.selection();
+                  setState(() => _accountFilter = null);
+                },
+              ),
             ),
           ],
           if (hasFilters || _query.isNotEmpty) ...[
-            const SizedBox(width: Spacing.xs),
+            const SizedBox(width: AppChip.gap),
             TextButton(
               onPressed: _clearAll,
               style: TextButton.styleFrom(
@@ -703,8 +728,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             tabScrollBottomPadding(context) + TopBarTokens.scrollSlack(context),
       ),
       itemCount: days.length,
-      itemBuilder: (context, i) =>
-          _daySection(colors, store, days[i], first: i == 0),
+      itemBuilder: (context, i) => _daySection(colors, store, days[i]),
     );
   }
 
@@ -734,16 +758,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget _daySection(
     AppColors colors,
     ExpenseStore store,
-    _DayGroup day, {
-    required bool first,
-  }) {
+    _DayGroup day,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(
+          padding: const EdgeInsets.fromLTRB(
             Spacing.xs,
-            first ? Spacing.xs : Spacing.xl,
+            DesignTokens.historyDayHeaderTop,
             Spacing.xs,
             Spacing.sm,
           ),
@@ -755,8 +778,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.captionStrong.copyWith(
-                    fontSize: 12,
-                    letterSpacing: 0.5,
+                    fontSize: DesignTokens.historyDayLabelSize,
+                    letterSpacing: DesignTokens.historyDayLabelSpacing,
                     color: colors.textSecondary,
                   ),
                 ),
@@ -777,6 +800,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.end,
                   style: AppType.caption.copyWith(
+                    fontSize: DesignTokens.historyDayNetSize,
                     color: colors.textSecondary,
                     fontFeatures: AppType.tabular,
                   ),
@@ -850,65 +874,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
         ],
       ),
-      child: InkWell(
-        onTap: () => showEntryActions(context, store, txn),
+      child: GestureDetector(
+        // AppListRow owns the tap; long press still opens the same sheet.
         onLongPress: () => showEntryActions(context, store, txn),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Spacing.lg,
-            Spacing.md,
-            Spacing.lg,
-            Spacing.md,
-          ),
-          child: Row(
-            children: [
-              CategoryTile(category: c),
-              const SizedBox(width: Spacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.title.copyWith(fontSize: 15),
-                    ),
-                    const SizedBox(height: 2),
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppType.caption.copyWith(
-                              fontSize: 12,
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                        ),
-                        receiptMark,
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: Spacing.sm),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 120),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: AmountText(
-                    txn.amount,
-                    type: txn.type,
-                    style: AppType.amount.copyWith(fontSize: 14),
-                  ),
-                ),
-              ),
-            ],
-          ),
+        child: AppListRow(
+          category: c,
+          title: title,
+          subtitle: subtitle,
+          amount: '${txn.type == 'income' ? '+' : '\u2212'}'
+              '${money(txn.amount)}',
+          amountColor: txn.type == 'income'
+              ? colors.income
+              : colors.expense,
+          trailing: receiptMark,
+          onTap: () => showEntryActions(context, store, txn),
         ),
       ),
     );
@@ -927,6 +906,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
             'Categories & budgets',
             trailing: TextButton.icon(
               onPressed: () => _addCategoryDialog(context, store),
+              style: TextButton.styleFrom(
+                foregroundColor: colors.accent,
+                textStyle: AppType.body.copyWith(
+                  fontSize: DesignTokens.eventGroupHeaderNameSize,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               icon: const Icon(Icons.add, size: 18),
               label: const Text('New'),
             ),
@@ -1015,7 +1001,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ),
             child: Row(
               children: [
-                CategoryTile(category: category, size: 34, iconSize: 18),
+                CategoryTile(
+                  category: category,
+                  size: DesignTokens.eventGroupRowTile,
+                  iconSize: 18,
+                ),
                 const SizedBox(width: Spacing.md),
                 Expanded(
                   child: Column(
@@ -1025,7 +1015,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         category.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppType.title.copyWith(fontSize: 15),
+                        style: AppType.body.copyWith(
+                        fontSize: DesignTokens.eventGroupHeaderNameSize,
+                        fontWeight: FontWeight.w600,
+                      ),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -1080,6 +1073,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
             'Events',
             trailing: TextButton.icon(
               onPressed: () => _addProjectDialog(context, store),
+              style: TextButton.styleFrom(
+                foregroundColor: colors.accent,
+                textStyle: AppType.body.copyWith(
+                  fontSize: DesignTokens.eventGroupHeaderNameSize,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               icon: const Icon(Icons.add, size: 18),
               label: const Text('New'),
             ),
@@ -1620,70 +1620,4 @@ class _DayGroup {
   final List<Object> items = [];
 
   _DayGroup(this.date);
-}
-
-/// Quiet rounded filter chip used by the History filter row.
-class _FilterPill extends StatelessWidget {
-  final String label;
-  final IconData? icon;
-  final IconData? trailingIcon;
-  final bool selected;
-  final VoidCallback? onTap;
-  final String? semanticsLabel;
-
-  const _FilterPill({
-    required this.label,
-    this.icon,
-    this.trailingIcon,
-    this.selected = false,
-    this.onTap,
-    this.semanticsLabel,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final fg = selected ? colors.textPrimary : colors.textSecondary;
-    final content = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: 7),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 15, color: fg),
-            const SizedBox(width: 6),
-          ],
-          Text(
-            label,
-            maxLines: 1,
-            style: AppType.caption.copyWith(
-              fontSize: 13,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              color: fg,
-            ),
-          ),
-          if (trailingIcon != null) ...[
-            const SizedBox(width: 4),
-            Icon(trailingIcon, size: 15, color: fg),
-          ],
-        ],
-      ),
-    );
-
-    final pill = Material(
-      color: selected ? colors.selectedFill : Colors.transparent,
-      shape: StadiumBorder(
-        side: BorderSide(color: selected ? colors.cardBorder : colors.hairline),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: onTap == null ? content : InkWell(onTap: onTap, child: content),
-    );
-    if (semanticsLabel == null) return pill;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: semanticsLabel,
-      child: pill,
-    );
-  }
 }

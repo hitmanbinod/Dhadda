@@ -149,34 +149,44 @@ yet." with "Add expense" action.
 
 ## 4. History — `lib/screens/history_screen.dart`
 
-**Top → bottom:** collapsing bar → `SegmentedTabs` (Entries / Categories /
-Events) → view content. Views fade + rise 6 px over 250 ms on change.
+**Top → bottom:** collapsing bar → 20 dp → `SegmentedTabs` (Entries /
+Categories / Events) → view content. Views fade + rise 6 px over 250 ms on
+change.
 
 - Bar title "History"; trailing: `file_download_outlined` "Export CSV" (dim
   when no results) then `SettingsAvatarButton`. Sync and the calendar action
-  are no longer in the bar; the date picker moves into the search field.
-- Segments sit under the bar, but move to just above the floating bar when
-  `store.oneHanded` is on (bottom inset + 64 + 18 + 12 dp).
+  are no longer in the bar; the date picker is the search field's trailing
+  icon.
+- Segments sit 20 dp under the bar, but move to just above the floating bar
+  when `store.oneHanded` is on (bottom inset + 64 + 18 + 12 dp).
 - **Entries**: collapsible search + filter block fades/shrinks away over the
-  first 220 px of scroll. Search hint "Search notes, categories, modes",
-  300 ms debounce. Filter pills (horizontal scroll): All / Expense / Income /
-  Category (popup), plus conditional date pill and account pill with close
-  icons, plus "Clear" text button.
-- Entries list: day headers "TODAY"/"YESTERDAY"/short date (12 sp caps,
-  letter spacing 0.5) with net amount; grouped card rows = `CategoryTile`,
-  note or category, subtitle, amount (<= 120), `attach_file` 14 if receipt.
-  Days newest-first. Event-tagged entries fold into an `EventBranchGroup` at
-  their newest position; untagged stay chronological.
+  first 220 px of scroll. Search field is 12 dp under the tabs: 44 dp tall,
+  radius 14, card fill and 1 dp cardBorder, 14 dp padding, 18 dp search icon,
+  15 sp hint "Search notes, categories, modes", trailing 48 dp
+  `calendar_today_outlined` "Jump to date" (plus "Clear search" when typed),
+  300 ms debounce. Filter `AppChip`s (horizontal scroll, 12 dp under the
+  field): All / Expense / Income / Category (chevron popup), plus conditional
+  date and account chips with close icons, plus "Clear" text button.
+- Entries list: day headers 22 dp above / 8 dp below, "TODAY" / "YESTERDAY"
+  / short date (12 sp weight 600, letter spacing 0.6, uppercase, secondary)
+  with a 13 sp tabular net amount; one clipped card of shared `AppListRow`s
+  with hairlines, expense/income amounts signed `−` / `+`, `attach_file` 14
+  if receipt. Days newest-first. Event-tagged entries fold into an
+  `EventBranchGroup` at their newest position; untagged stay chronological.
 - Empty: "No entries yet. Add one from Home." or `search_off` "Nothing
   found." + "Clear filters" action.
-- **Categories** view: header "Categories & budgets" + "New"; reorderable
-  cards (34 px tile/18 px icon), name, "X spent · Budget Y" or "No budget"
-  (red when over), "Customize" edit icon, `drag_handle`; drag reorder via
-  `ReorderableDragStartListener` (lift scale +1.5 %). Empty: "No categories
-  yet." / "Add category".
-- **Events** view: header "Events" + "New"; per event an `EventBranchGroup`
-  + divider + "Share", "Edit", "Delete event" (red) text buttons. Empty:
-  "No events yet." / "New event".
+- **Categories** view: header "Categories & budgets" + accent "New";
+  reorderable cards (32 dp tile/18 dp icon), 15 sp/600 name, "X spent ·
+  Budget Y" or "No budget" (expense colour when over), "Customize" edit icon,
+  `drag_handle`; drag reorder via `ReorderableDragStartListener` (lift scale
+  +1.5 %). Empty: "No categories yet." / "Add category".
+- **Events** view: header "Events" + accent "New"; per event an
+  `EventBranchGroup` + divider + "Share", "Edit", "Delete event" (red) text
+  buttons. Empty: "No events yet." / "New event".
+- **Event group** (`lib/widgets/event_branch_group.dart`, also on Home):
+  36 dp event-colour tile, 15 sp/600 name, "N entries · Spent रू X" caption,
+  up/down chevron; nested rows have a 32 dp tile, 28 dp left indent and a
+  1 dp hairline above each. No tree connectors or dots.
 - **Dialogs**: new/edit event (Name "(Trekking, Outing...)", Note, 6-column
   icon/colour grids); delete event confirm ("Its entries stay in History,
   just untagged."); new/edit category (Name, "Monthly budget (0 = none)",

@@ -2,13 +2,18 @@ import 'package:flutter/material.dart';
 
 import '../format.dart';
 import '../store.dart';
+import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../theme/tokens.g.dart';
+import '../theme/typography.dart';
+import 'amount_text.dart';
+import 'category_tile.dart';
 import 'entry_actions.dart';
 
-/// One event's entries as a collapsible branch: a header row (icon, name,
-/// entries count, spent total, chevron) that collapses/expands the branch
-/// rows hanging off a quiet spine. Used on Home, in the History entries
-/// list and in the Events tab so the same event always looks the same.
+/// One event's entries as a collapsible group: a header row (icon, name,
+/// entries count, spent total, chevron) and compact indented rows separated
+/// by hairlines. Used on Home, in the History entries list and in the Events
+/// tab so the same event always looks the same.
 class EventBranchGroup extends StatefulWidget {
   final ExpenseStore store;
   final Project project;
@@ -34,31 +39,36 @@ class _EventBranchGroupState extends State<EventBranchGroup> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     final p = widget.project;
     final spent = widget.txns.fold(0.0, (s, t) => t.isExpense ? s + t.amount : s);
     final accent = p.colorValue;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         InkWell(
           onTap: () => setState(() => _expanded = !_expanded),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: Radii.iconRadius,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(4, 6, 8, 6),
+            padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
             child: Row(
               children: [
                 Container(
-                  width: Sizes.iconTile,
-                  height: Sizes.iconTile,
+                  width: DesignTokens.eventGroupHeaderTile,
+                  height: DesignTokens.eventGroupHeaderTile,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: accent.withValues(alpha: 0.15),
                     borderRadius: Radii.iconRadius,
                   ),
-                  child: Icon(p.iconData, color: accent, size: 18),
+                  child: Icon(
+                    p.iconData,
+                    color: accent,
+                    size: DesignTokens.eventGroupHeaderIconSize,
+                  ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: Spacing.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -67,40 +77,48 @@ class _EventBranchGroupState extends State<EventBranchGroup> {
                         p.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        style: AppType.body.copyWith(
+                          fontSize: DesignTokens.eventGroupHeaderNameSize,
+                          fontWeight: FontWeight.w600,
+                          color: colors.textPrimary,
+                        ),
                       ),
+                      const SizedBox(height: 2),
                       Text(
                         '${widget.txns.length} entries · Spent ${money(spent)}',
-                        style: Theme.of(context).textTheme.bodySmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.caption.copyWith(
+                          color: colors.textSecondary,
+                        ),
                       ),
                     ],
                   ),
                 ),
-                AnimatedRotation(
-                  turns: _expanded ? 0 : -0.25,
-                  duration: const Duration(milliseconds: 180),
-                  child: Icon(Icons.expand_more,
-                      size: 22, color: Theme.of(context).hintColor),
+                const SizedBox(width: Spacing.xs),
+                Icon(
+                  _expanded
+                      ? Icons.keyboard_arrow_up
+                      : Icons.keyboard_arrow_down,
+                  size: DesignTokens.eventGroupChevronSize,
+                  color: colors.textSecondary,
                 ),
               ],
             ),
           ),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
+          duration: Motion.of(context, Motion.base),
+          curve: Motion.ease,
           alignment: Alignment.topCenter,
           // The rows leave the tree when collapsed (a CrossFade would
           // keep them mounted, hiding nothing for real).
           child: _expanded
               ? Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+                  padding: const EdgeInsets.only(bottom: Spacing.xs),
                   child: Column(
                     children: [
-                      for (var i = 0; i < widget.txns.length; i++)
-                        _branchRow(widget.txns[i],
-                            first: i == 0,
-                            last: i == widget.txns.length - 1),
+                      for (final t in widget.txns) _branchRow(t),
                     ],
                   ),
                 )
@@ -110,95 +128,64 @@ class _EventBranchGroupState extends State<EventBranchGroup> {
     );
   }
 
-  Widget _branchRow(Txn t, {required bool first, required bool last}) {
+  Widget _branchRow(Txn t) {
+    final colors = AppColors.of(context);
     final store = widget.store;
     final c = store.categoryOf(t.categoryId);
-    return InkWell(
-      onTap: () => showEntryActions(context, store, t),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 30,
-              height: 52,
-              child: CustomPaint(
-                painter: _BranchPainter(
-                  color: widget.project.colorValue.withValues(alpha: 0.45),
-                  first: first,
-                  last: last,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(height: 1, color: colors.hairline),
+        InkWell(
+          onTap: () => showEntryActions(context, store, t),
+          child: Padding(
+            padding: const EdgeInsets.only(
+              left: DesignTokens.eventGroupRowIndent,
+              right: Spacing.xs,
+              top: Spacing.xs,
+              bottom: Spacing.xs,
+            ),
+            child: Row(
+              children: [
+                CategoryTile(
+                  category: c,
+                  size: DesignTokens.eventGroupRowTile,
                 ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child:
-                  Icon(c.iconData, size: 18, color: c.colorValue),
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    t.note.isEmpty ? c.name : t.note,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14),
+                const SizedBox(width: Spacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        t.note.isEmpty ? c.name : t.note,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.body.copyWith(
+                          fontSize: DesignTokens.eventGroupHeaderNameSize,
+                          fontWeight: FontWeight.w500,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${dayStr(t.dateTime)} · '
+                        '${store.accountName(t.effectiveAccountId)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.caption.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${dayStr(t.dateTime)}  ·  '
-                    '${store.accountName(t.effectiveAccountId)}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(width: Spacing.sm),
+                AmountText(t.amount, type: t.type, style: AppType.amount),
+              ],
             ),
-            const SizedBox(width: 8),
-            Text(
-              '${t.isExpense ? '-' : '+'}${money(t.amount)}',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
-                color: t.isExpense ? Colors.red : Colors.green,
-              ),
-            ),
-            const SizedBox(width: 16),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
-}
-
-/// Draws the event-branch spine: a vertical line threads through the
-/// group (starting/ending at the first/last row's middle) and each row
-/// gets a dot + horizontal tick, like branches off a trunk.
-class _BranchPainter extends CustomPainter {
-  final Color color;
-  final bool first;
-  final bool last;
-
-  _BranchPainter(
-      {required this.color, required this.first, required this.last});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final spineX = size.width * 0.35;
-    final midY = size.height / 2;
-    final line = Paint()
-      ..color = color
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(spineX, first ? midY : 0),
-        Offset(spineX, last ? midY : size.height), line);
-    canvas.drawLine(Offset(spineX, midY), Offset(size.width - 2, midY), line);
-    canvas.drawCircle(Offset(spineX, midY), 3, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_BranchPainter oldDelegate) =>
-      oldDelegate.color != color ||
-      oldDelegate.first != first ||
-      oldDelegate.last != last;
 }

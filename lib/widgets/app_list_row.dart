@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../theme/palette.dart';
+import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'category_tile.dart';
@@ -16,6 +17,9 @@ class AppListRow extends StatelessWidget {
 
   /// Pass the expense/income role from the caller; defaults to primary text.
   final Color? amountColor;
+
+  /// Optional small marker after the amount, e.g. a receipt indicator.
+  final Widget? trailing;
   final VoidCallback? onTap;
 
   const AppListRow({
@@ -25,6 +29,7 @@ class AppListRow extends StatelessWidget {
     this.subtitle,
     required this.amount,
     this.amountColor,
+    this.trailing,
     this.onTap,
   });
 
@@ -83,6 +88,10 @@ class AppListRow extends StatelessWidget {
             ),
           ),
         ),
+        if (trailing != null) ...[
+          const SizedBox(width: Spacing.xs),
+          trailing!,
+        ],
       ],
     );
 
