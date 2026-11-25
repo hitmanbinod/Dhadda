@@ -41,17 +41,18 @@
   plus Material You on Android. Direction is carried by colour, not sign
   alone where possible; amounts use tabular figures.
 - **Spacing** 4/8/12/16/24/32; **radii** icon 10, field/input 12, card 18,
-  large card 20, sheet 24, segmented 10, pill 999; **sizes** min tap 48 dp,
-  icon tile 36 dp, glyph 19 dp, segmented height 48 dp.
+  large card 20, sheet 24, segmented 14, pill 999; **sizes** min tap 48 dp,
+  icon tile 36 dp, glyph 19 dp, segmented height 44 dp (3 dp inset, 11 dp pill).
 - **Type roles** (`lib/theme/typography.dart`): `largeTitle` 34/700/−0.6,
   `heroAmount` 56/700/−2, `sectionTitle` 20/600, `title` 17/600,
   `body` 16/400, `statValue` 17/600, `amount` 15/600, `caption` 13/400,
   `captionStrong` 13/600, `button` 15/600. Amounts are tabular.
 - **Motion** (`Motion.fast/base/slow` = 150/250/350 ms, `easeOutCubic`,
   sheets/rows may use `easeOutBack`); zero duration under reduced motion.
-- **Components**: `AppCard` / `AppCard.group` (flat card, 1 px border,
-  radius 18, no elevation; dividers only *between* rows), `SegmentedTabs`
-  (48 dp track, `field` fill, raised `selectedFill` pill, haptic on change),
+- **Components**: `AppCard` / `AppCard.group` (flat card, 1 dp `cardBorder`,
+  radius 20, no elevation; hairline dividers only *between* rows), `SegmentedTabs`
+  (44 dp full-width `card` track, 1 dp `cardBorder`, raised `selectedFill` pill,
+  haptic on change), `AppChip` / `AppListRow` (shared chip and category row),
   `MoneyText` (currency symbol 0.62× size in `textSecondary`, grouping, no
   decimals by default; default symbol `रू`), `AmountText` (signed −/+ with
   expense/income colour), `EmptyState` (44 px tinted circle, 20 px icon,
@@ -180,7 +181,7 @@ money on loan → largest expenses.
   bottom in an opaque `AppCard`): `Month`, `3 months`, `6 months`, `Year`,
   plus `Fiscal year` when supported. Fiscal shows a caption like
   `FY 2083/84 · 1 Jan 2026 to 31 Dec 2026` (BS dates/Nepali month names in
-  BS mode). Width <= 420 dp, left aligned.
+  BS mode). Full width with equal segments.
 - Empty period: `EmptyState(query_stats)` "No activity in this period."
 - **Summary card**: caption "Spent this month" / "Spent in the last 3/6/12
   months" / "Spent this fiscal year"; 56 sp `MoneyText` in `expense`;

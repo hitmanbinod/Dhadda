@@ -41,4 +41,60 @@ abstract final class DesignTokens {
     Color(0xFFEE9DB9),
     Color(0xFFA8CF7F),
   ];
+
+  static const double navHeight = 64.0;
+  static const double navSideMargin = 16.0;
+  static const double navBottomMargin = 18.0;
+  static const double navGap = 12.0;
+  static const double navRadius = 32.0;
+  static const double navPadding = 6.0;
+  static const double navItemRadius = 26.0;
+  static const double navIcon = 22.0;
+  static const double navLabel = 10.5;
+
+  static const double addSize = 64.0;
+  static const double addIcon = 28.0;
+
+  static const double scrimHeight = 120.0;
+
+  static const double segmentedHeight = 44.0;
+  static const double segmentedRadius = 14.0;
+  static const double segmentedPillRadius = 11.0;
+  static const double segmentedPadding = 3.0;
+  static const double segmentedLabelSize = 13.5;
+  static const double segmentedLabelSizeDense = 12.5;
+
+  static const double chipHeight = 32.0;
+  static const double chipRadius = 16.0;
+  static const double chipPaddingX = 14.0;
+  static const double chipLabelSize = 13.0;
+  static const double chipGap = 8.0;
+  static const double chipChevronSize = 14.0;
+
+  static const double listIconTile = 36.0;
+  static const double listIconRadius = 10.0;
+  static const double listGap = 12.0;
+  static const double listTitleSize = 15.0;
+  static const double listSubtitleSize = 13.0;
+  static const double listAmountMax = 120.0;
+  static const double listPaddingV = 12.0;
+  static const double listPaddingH = 14.0;
+
+  static const double searchHeight = 44.0;
+  static const double searchRadius = 14.0;
+
+  static const double menuWidth = 224.0;
+  static const double menuRadius = 20.0;
+  static const double menuPadding = 6.0;
+  static const double menuItemHeight = 48.0;
+  static const double menuItemRadius = 14.0;
+
+  static const double pillWidth = 104.0;
+  static const double pillHeight = 34.0;
+
+  static const double formRowHeight = 56.0;
+  static const double formTileHeight = 48.0;
+  static const double formPaymentHeight = 72.0;
+  static const double formSaveHeight = 56.0;
+
 }

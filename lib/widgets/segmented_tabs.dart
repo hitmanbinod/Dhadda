@@ -3,10 +3,11 @@ import 'package:flutter/material.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 
-/// iOS-style segmented control: a quiet track, one raised selected pill.
-/// Each segment has a full 48dp tap target; selected labels are w600.
+/// Segmented control: a full-width card track with one selected pill.
+/// Labels stay equal-width; five segments use the smaller label size.
 class SegmentedTabs extends StatelessWidget {
   final List<String> labels;
   final int selectedIndex;
@@ -25,14 +26,20 @@ class SegmentedTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final duration = Motion.of(context, Motion.fast);
+    final labelSize = labels.length == 5
+        ? DesignTokens.segmentedLabelSizeDense
+        : DesignTokens.segmentedLabelSize;
+    final pillRadius = BorderRadius.circular(DesignTokens.segmentedPillRadius);
 
     return Padding(
       padding: padding,
       child: Container(
-        height: Sizes.segmentedHeight,
+        height: DesignTokens.segmentedHeight,
+        padding: const EdgeInsets.all(DesignTokens.segmentedPadding),
         decoration: BoxDecoration(
-          color: colors.field,
-          borderRadius: Radii.segmentedRadius,
+          color: colors.card,
+          borderRadius: BorderRadius.circular(DesignTokens.segmentedRadius),
+          border: Border.all(color: colors.cardBorder),
         ),
         child: Row(
           children: [
@@ -43,41 +50,37 @@ class SegmentedTabs extends StatelessWidget {
                   selected: i == selectedIndex,
                   label: labels[i],
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(Radii.segment),
+                    borderRadius: pillRadius,
                     onTap: () {
                       if (i == selectedIndex) return;
                       Haptics.selection();
                       onChanged(i);
                     },
-                    child: Padding(
-                      padding: const EdgeInsets.all(Radii.segmentInset),
-                      child: AnimatedContainer(
-                        duration: duration,
-                        curve: Motion.ease,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: i == selectedIndex
-                              ? colors.selectedFill
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(Radii.segment),
-                        ),
-                        child: ExcludeSemantics(
-                          child: AnimatedDefaultTextStyle(
-                            duration: duration,
-                            curve: Motion.ease,
-                            style: AppType.caption.copyWith(
-                              color: i == selectedIndex
-                                  ? colors.textPrimary
-                                  : colors.textSecondary,
-                              fontWeight: i == selectedIndex
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                            ),
-                            child: Text(
-                              labels[i],
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                    child: AnimatedContainer(
+                      duration: duration,
+                      curve: Motion.ease,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: i == selectedIndex ? colors.selectedFill : null,
+                        borderRadius: pillRadius,
+                      ),
+                      child: ExcludeSemantics(
+                        child: AnimatedDefaultTextStyle(
+                          duration: duration,
+                          curve: Motion.ease,
+                          style: AppType.caption.copyWith(
+                            fontSize: labelSize,
+                            color: i == selectedIndex
+                                ? colors.textPrimary
+                                : colors.textSecondary,
+                            fontWeight: i == selectedIndex
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                          ),
+                          child: Text(
+                            labels[i],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ),

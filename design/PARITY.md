@@ -64,7 +64,12 @@ moved the Android-only Home-screen widgets row into Preferences, shows the theme
 control without a label, gained Copper/Coffee/Euca accents (15 presets), renames
 the backup card to Backup &amp; Import with Export beside the icon and Encrypted
 export + Import below, and caches receipt usage / paints ahead for smoother
-scrolling; the web uses the same Flutter screen.
+scrolling; the web uses the same Flutter screen. Tokens gained a `metrics`
+block (nav, add, scrim, segmented, chip, list, search, menu, pill, form)
+mirrored to CSS variables and generated Dart doubles; `AppCard` moved to a
+20dp card-radius, `SegmentedTabs` to a full-width 44dp card track with a
+selectedFill pill, and the new `AppChip` / `AppListRow` share those sizes.
+Both platforms render these same Flutter widgets, so no separate web UI edit.
 
 ## Intentional differences
 

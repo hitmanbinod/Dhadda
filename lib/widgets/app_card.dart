@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 
-/// Grouped surface used for every block of content: radius 16, a hairline
-/// border and zero elevation. [AppCard.group] stacks rows and draws a
-/// separator between them, never after the last one.
+/// Grouped surface used for every block of content: radius 20, a 1dp
+/// card-border and zero elevation. [AppCard.group] stacks rows and draws a
+/// hairline separator between them, never after the last one.
 class AppCard extends StatelessWidget {
   final Widget? child;
 
@@ -61,7 +61,7 @@ class AppCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: color ?? colors.card,
-        borderRadius: radius ?? Radii.cardRadius,
+        borderRadius: radius ?? Radii.cardLargeRadius,
         border: Border.all(color: colors.cardBorder),
       ),
       clipBehavior: Clip.antiAlias,

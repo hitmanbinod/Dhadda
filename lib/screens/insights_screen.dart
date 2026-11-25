@@ -201,16 +201,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
   }
 
   Widget _periodTabs(AppColors colors) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: SegmentedTabs(
-          labels: [for (final p in _periods) p.label],
-          selectedIndex: _period.index,
-          onChanged: _setPeriod,
-        ),
-      ),
+    return SegmentedTabs(
+      labels: [for (final p in _periods) p.label],
+      selectedIndex: _period.index,
+      onChanged: _setPeriod,
     );
   }
 
