@@ -159,3 +159,10 @@
 - Brought in from elsewhere: none. The pre-existing uncommitted cash-icon remap in `add_screen.dart` was preserved (cash now uses `payments_outlined`). Unrelated `accounts_screen.dart` edits were left alone.
 - Gates: `python scripts/sync_tokens.py --check` pass, flutter analyze pass (15 pre-existing infos), `flutter test` 404/404 pass, debug build pass; installed dev: yes (4750a3bc, launched, no fatal logcat); installed production: not needed (no widget change).
 - Next: Prompt 11 restyles the Add details card and receipt.
+
+## 2026-11-25 - Accounts vs payment methods documentation
+- Commit: d858d8f
+- Done: Replaced the earlier "Accounts vs Payment methods" section verbatim in `PROJECT_CONTEXT.md` and `PROJECT_GUIDE.md` (Account = `Ledger` / Personal / Business, payment methods = legacy `Account` class). Rewrote `docs/ACCOUNT_VS_PAYMENT_AUDIT.md` as a full inventory of legacy `Account` files/classes, `Txn.mode`/`accountId`, prefs/SQLite/JSON columns, UI strings, schema versions and migrations, plus the backup/export functions.
+- Brought in from elsewhere: none.
+- Gates: documentation-only, no code changed; no build or install needed.
+- Next: implement the `Ledger` split (no `Ledger`/`ledgerId`/Personal/Business exists in code yet).
