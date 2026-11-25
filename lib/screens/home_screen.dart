@@ -72,12 +72,6 @@ class HomeScreen extends StatefulWidget {
   /// Shell-driven month paging (keyboard shortcuts).
   final HomeMonthRequest? monthRequest;
 
-  /// Currently selected account id; null means all accounts (default).
-  final String? currentAccountId;
-
-  /// Called with the id chosen in the account switcher sheet.
-  final ValueChanged<String>? onAccountChanged;
-
   const HomeScreen({
     super.key,
     required this.onAdd,
@@ -88,8 +82,6 @@ class HomeScreen extends StatefulWidget {
     this.onSeeAll,
     this.onOpenDay,
     this.monthRequest,
-    this.currentAccountId,
-    this.onAccountChanged,
   });
 
   @override
@@ -168,14 +160,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final isCurrentMonth = period.contains(now);
     final hidden = store.hideBalance;
     final layout = store.homeLayout;
-    // Account scoping is presentation-only: the store keeps every entry, and
-    // Home shows the subset belonging to the current account once chosen.
-    final accountId = widget.currentAccountId;
-    final scoped = accountId == null
-        ? store.transactions
-        : store.transactions
-            .where((t) => t.effectiveAccountId == accountId)
-            .toList(growable: false);
+    // Home follows the store's active books. setCurrentLedger notifies, so
+    // switching accounts rebuilds the balance, categories and recent list.
+    final scoped = store.ledgerTransactions;
     final analytics = computeMonthlyAnalytics(
       scoped,
       _month,
@@ -622,7 +609,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                       Text(
-                        homeGreeting('', DateTime.now()),
+                        homeAccountGreeting(
+                          store.currentLedger.name,
+                          DateTime.now(),
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppType.caption.copyWith(
@@ -648,14 +638,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: IconButton(
               key: const Key('home-account-switch'),
               padding: EdgeInsets.zero,
-              onPressed: () async {
-                final chosen = await AccountSwitcherSheet.show(
-                  context,
-                  store,
-                  widget.currentAccountId,
-                );
-                if (chosen != null) widget.onAccountChanged?.call(chosen);
-              },
+              onPressed: () => AccountSwitcherSheet.show(context, store),
               icon: SizedBox(
                 width: DesignTokens.homeAvatar,
                 height: DesignTokens.homeAvatar,

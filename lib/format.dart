@@ -72,3 +72,11 @@ String homeGreeting(String name, DateTime now) {
   final n = name.trim();
   return n.isEmpty ? 'Good $daypart' : 'Good $daypart, $n';
 }
+
+/// "Good afternoon · Personal" for Home's header. The active account name
+/// makes it explicit which books are showing. Pure and unit-tested.
+String homeAccountGreeting(String accountName, DateTime now) {
+  final daypart = daypartFor(now);
+  final n = accountName.trim();
+  return n.isEmpty ? 'Good $daypart' : 'Good $daypart · $n';
+}

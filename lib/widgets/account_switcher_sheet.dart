@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../screens/accounts_screen.dart';
 import '../store.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -8,23 +7,18 @@ import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 
 /// Bottom-sheet account switcher opened from the bank icon on Home.
-class AccountSwitcherSheet extends StatelessWidget {
+/// Lists the real books ([ExpenseStore.ledgers]) — never payment methods.
+class AccountSwitcherSheet extends StatefulWidget {
   const AccountSwitcherSheet({
     super.key,
     required this.store,
-    required this.currentId,
   });
 
   final ExpenseStore store;
-  final String? currentId;
 
-  static Future<String?> show(
-    BuildContext context,
-    ExpenseStore store,
-    String? currentId,
-  ) {
+  static Future<void> show(BuildContext context, ExpenseStore store) {
     final colors = AppColors.of(context);
-    return showModalBottomSheet<String>(
+    return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: colors.card,
@@ -34,67 +28,87 @@ class AccountSwitcherSheet extends StatelessWidget {
         ),
       ),
       builder: (context) => SafeArea(
-        child: AccountSwitcherSheet(store: store, currentId: currentId),
+        child: AccountSwitcherSheet(store: store),
       ),
     );
   }
 
   @override
+  State<AccountSwitcherSheet> createState() => _AccountSwitcherSheetState();
+}
+
+class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
+  final TextEditingController _nameCtrl = TextEditingController();
+  String _typed = '';
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _choose(String id) async {
+    final ok = await widget.store.setCurrentLedger(id);
+    if (!ok || !mounted) return;
+    Navigator.of(context).pop();
+  }
+
+  Future<void> _add() async {
+    final name = _nameCtrl.text.trim();
+    if (name.isEmpty) return;
+    final id = await widget.store.addLedger(name);
+    if (id.isEmpty || !mounted) return;
+    _nameCtrl.clear();
+    setState(() => _typed = '');
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final accounts = store.activeAccounts;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        DesignTokens.accountSheetHorizontalPadding,
-        DesignTokens.accountSheetTopPadding,
-        DesignTokens.accountSheetHorizontalPadding,
-        DesignTokens.accountSheetBottomPadding,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              width: DesignTokens.accountSheetHandleWidth,
-              height: DesignTokens.accountSheetHandleHeight,
-              decoration: BoxDecoration(
-                color: colors.textSecondary.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(
-                  DesignTokens.accountSheetHandleHeight / 2,
+    final store = widget.store;
+    return AnimatedBuilder(
+      animation: store,
+      builder: (context, _) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          DesignTokens.accountSheetHorizontalPadding,
+          DesignTokens.accountSheetTopPadding,
+          DesignTokens.accountSheetHorizontalPadding,
+          MediaQuery.of(context).viewInsets.bottom +
+              DesignTokens.accountSheetBottomPadding,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: DesignTokens.accountSheetHandleWidth,
+                height: DesignTokens.accountSheetHandleHeight,
+                decoration: BoxDecoration(
+                  color: colors.textSecondary.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(
+                    DesignTokens.accountSheetHandleHeight / 2,
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: Spacing.md),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
-            child: Text('Accounts', style: AppType.title),
-          ),
-          const SizedBox(height: Spacing.sm),
-          for (final account in accounts)
-            _row(
-              colors: colors,
-              label: account.name,
-              color: account.color == 0 ? colors.textSecondary : Color(account.color),
-              selected: currentId == account.id,
-              onTap: () => Navigator.of(context).pop(account.id),
+            const SizedBox(height: Spacing.md),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
+              child: Text('Accounts', style: AppType.title),
             ),
-          _row(
-            colors: colors,
-            label: 'Add account',
-            color: colors.textSecondary,
-            icon: Icons.add,
-            selected: false,
-            onTap: () {
-              final navigator = Navigator.of(context);
-              navigator.pop();
-              navigator.push(
-                MaterialPageRoute(builder: (_) => const AccountsScreen()),
-              );
-            },
-          ),
-        ],
+            const SizedBox(height: Spacing.sm),
+            for (final ledger in store.ledgers())
+              _row(
+                colors: colors,
+                label: ledger.name,
+                selected: ledger.id == store.currentLedgerId,
+                onTap: () => _choose(ledger.id),
+              ),
+            const SizedBox(height: Spacing.sm),
+            _addRow(colors),
+          ],
+        ),
       ),
     );
   }
@@ -102,10 +116,8 @@ class AccountSwitcherSheet extends StatelessWidget {
   Widget _row({
     required AppColors colors,
     required String label,
-    required Color color,
     required bool selected,
     required VoidCallback onTap,
-    IconData icon = Icons.account_balance_outlined,
   }) {
     return Material(
       type: MaterialType.transparency,
@@ -116,7 +128,11 @@ class AccountSwitcherSheet extends StatelessWidget {
           height: DesignTokens.accountSheetRowHeight,
           child: Row(
             children: [
-              Icon(icon, size: DesignTokens.accountSheetIcon, color: color),
+              Icon(
+                Icons.account_balance_outlined,
+                size: DesignTokens.accountSheetIcon,
+                color: colors.textSecondary,
+              ),
               const SizedBox(width: Spacing.md),
               Expanded(
                 child: Text(
@@ -135,6 +151,49 @@ class AccountSwitcherSheet extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _addRow(AppColors colors) {
+    return SizedBox(
+      height: DesignTokens.accountSheetRowHeight,
+      child: Row(
+        children: [
+          Icon(
+            Icons.add,
+            size: DesignTokens.accountSheetIcon,
+            color: colors.textSecondary,
+          ),
+          const SizedBox(width: Spacing.md),
+          Expanded(
+            child: TextField(
+              key: const Key('account-new-name'),
+              controller: _nameCtrl,
+              textInputAction: TextInputAction.done,
+              onChanged: (value) => setState(() => _typed = value),
+              onSubmitted: (_) => _add(),
+              style: AppType.body.copyWith(color: colors.textPrimary),
+              decoration: InputDecoration(
+                hintText: 'Add account',
+                hintStyle: AppType.body.copyWith(color: colors.textSecondary),
+                border: InputBorder.none,
+                isDense: true,
+              ),
+            ),
+          ),
+          TextButton(
+            key: const Key('account-new-save'),
+            onPressed: _typed.trim().isEmpty ? null : _add,
+            style: TextButton.styleFrom(
+              foregroundColor: colors.accent,
+              padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text('Save'),
+          ),
+        ],
       ),
     );
   }

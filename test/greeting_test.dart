@@ -26,4 +26,12 @@ void main() {
     expect(homeGreeting('Ram', DateTime(2026, 9, 4, 22)),
         'Good night, Ram');
   });
+
+  test('home account greeting names the active ledger', () {
+    expect(homeAccountGreeting('Personal', DateTime(2026, 9, 4, 14)),
+        'Good afternoon · Personal');
+    expect(homeAccountGreeting('  Business  ', DateTime(2026, 9, 4, 9)),
+        'Good morning · Business');
+    expect(homeAccountGreeting('', DateTime(2026, 9, 4, 22)), 'Good night');
+  });
 }
