@@ -156,6 +156,11 @@
   --eventGroup-row-indent:28px;
   --eventGroup-chevron-size:20px;
   --eventGroup-header-icon-size:18px;
+  --insights-tabs-top:20px;
+  --insights-empty-min-height:168px;
+  --insights-now-size:13px;
+  --insights-loan-label-size:15px;
+  --insights-loan-value-size:15px;
   --pill-width:104px;
   --pill-height:34px;
   --form-row-height:56px;

@@ -11,10 +11,11 @@ import '../store.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
-import '../widgets/category_tile.dart';
+import '../widgets/app_list_row.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/entry_actions.dart';
@@ -101,7 +102,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: Spacing.lg),
+                      const SizedBox(height: DesignTokens.insightsTabsTop),
                       if (!store.oneHanded) _periodTabs(colors),
                       if (_period == InsightPeriod.fiscal)
                         Padding(
@@ -113,18 +114,21 @@ class _InsightsScreenState extends State<InsightsScreen> {
                             ),
                           ),
                         ),
-                      const SizedBox(height: Spacing.lg),
+                      const SizedBox(height: Spacing.xl),
                       if (data.txnCount == 0)
                         AppCard(
-                          child: EmptyState(
-                            icon: Icons.query_stats,
-                            message: 'No activity in this period.',
+                          child: SizedBox(
+                            height: DesignTokens.insightsEmptyMinHeight,
+                            child: const EmptyState(
+                              icon: Icons.query_stats,
+                              message: 'No activity in this period.',
+                            ),
                           ),
                         )
                       else ...[
                         _summaryCard(colors, data),
                         if (projected != null) ...[
-                          const SizedBox(height: Spacing.lg),
+                          const SizedBox(height: Spacing.xl),
                           _forecastCard(colors, projected),
                         ],
                         if (data.spend > 0) ...[
@@ -143,11 +147,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
                           const SizedBox(height: Spacing.sm),
                           _trendCard(colors, data),
                         ] else ...[
-                          const SizedBox(height: Spacing.lg),
+                          const SizedBox(height: Spacing.xl),
                           AppCard(
-                            child: EmptyState(
-                              icon: Icons.pie_chart_outline,
-                              message: 'No spending in this period.',
+                            child: SizedBox(
+                              height: DesignTokens.insightsEmptyMinHeight,
+                              child: const EmptyState(
+                                icon: Icons.pie_chart_outline,
+                                message: 'No spending in this period.',
+                              ),
                             ),
                           ),
                         ],
@@ -158,7 +165,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                         trailing: Text(
                           'Now',
                           style: AppType.caption.copyWith(
-                            fontSize: 12,
+                            fontSize: DesignTokens.insightsNowSize,
                             color: colors.textSecondary,
                           ),
                         ),
@@ -177,16 +184,13 @@ class _InsightsScreenState extends State<InsightsScreen> {
               if (top.isNotEmpty)
                 SliverPadding(
                   padding: EdgeInsets.symmetric(horizontal: hPad),
-                  sliver: SliverList.builder(
-                    itemCount: top.length,
-                    itemBuilder: (context, i) {
-                      return _expenseSurface(
-                        colors,
-                        first: i == 0,
-                        last: i == top.length - 1,
-                        child: _expenseRow(context, colors, store, top[i]),
-                      );
-                    },
+                  sliver: SliverToBoxAdapter(
+                    child: AppCard.group(
+                      children: [
+                        for (final txn in top)
+                          _expenseRow(context, colors, store, txn),
+                      ],
+                    ),
                   ),
                 ),
               SliverToBoxAdapter(
@@ -229,6 +233,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
       labels: [for (final p in _periods) p.label],
       selectedIndex: _period.index,
       onChanged: _setPeriod,
+      dense: true,
     );
   }
 
@@ -900,17 +905,15 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   Widget _loanRow(AppColors colors, String label, double value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Spacing.lg,
-        vertical: Spacing.md,
-      ),
+      padding: const EdgeInsets.all(Spacing.lg),
       child: Row(
         children: [
           Expanded(
             child: Text(
               label,
               style: AppType.body.copyWith(
-                fontSize: 15,
+                fontSize: DesignTokens.insightsLoanLabelSize,
+                fontWeight: FontWeight.w500,
                 color: colors.textPrimary,
               ),
             ),
@@ -919,41 +922,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
           Text(
             money(value),
             maxLines: 1,
-            style: AppType.statValue.copyWith(fontSize: 15),
+            style: AppType.statValue.copyWith(
+              fontSize: DesignTokens.insightsLoanValueSize,
+            ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _expenseSurface(
-    AppColors colors, {
-    required bool first,
-    required bool last,
-    required Widget child,
-  }) {
-    const radius = Radius.circular(Radii.card);
-    final border = BorderSide(color: colors.cardBorder);
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.vertical(
-          top: first ? radius : Radius.zero,
-          bottom: last ? radius : Radius.zero,
-        ),
-        border: Border(
-          left: border,
-          right: border,
-          top: first ? border : BorderSide.none,
-          bottom: last ? border : BorderSide.none,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          child,
-          if (!last) Divider(height: 1, thickness: 1, color: colors.hairline),
         ],
       ),
     );
@@ -966,62 +938,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
     Txn txn,
   ) {
     final category = store.categoryOf(txn.categoryId);
-    return InkWell(
+    return AppListRow(
       key: Key('insights-expense-${txn.id}'),
+      category: category,
+      title: txn.note.isEmpty ? category.name : txn.note,
+      subtitle: '${dayStr(txn.dateTime)} \u00B7 ${category.name}',
+      amount: money(txn.amount),
+      amountColor: colors.expense,
       onTap: () => showEntryActions(context, store, txn),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          Spacing.md,
-          Spacing.sm,
-          Spacing.md,
-          Spacing.sm,
-        ),
-        child: Row(
-          children: [
-            CategoryTile(category: category),
-            const SizedBox(width: Spacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    txn.note.isEmpty ? category.name : txn.note,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.title.copyWith(fontSize: 15),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${dayStr(txn.dateTime)} \u00B7 ${category.name}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.caption.copyWith(
-                      fontSize: 12,
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: Spacing.sm),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 120),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Text(
-                  money(txn.amount),
-                  maxLines: 1,
-                  style: AppType.amount.copyWith(
-                    fontSize: 14,
-                    color: colors.expense,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 

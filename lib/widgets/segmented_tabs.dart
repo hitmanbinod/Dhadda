@@ -14,19 +14,23 @@ class SegmentedTabs extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final EdgeInsetsGeometry padding;
 
+  /// Force the 12.5 sp dense label size (e.g. Insights' period tabs).
+  final bool dense;
+
   const SegmentedTabs({
     super.key,
     required this.labels,
     required this.selectedIndex,
     required this.onChanged,
     this.padding = EdgeInsets.zero,
+    this.dense = false,
   }) : assert(labels.length > 1);
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final duration = Motion.of(context, Motion.fast);
-    final labelSize = labels.length == 5
+    final labelSize = dense || labels.length == 5
         ? DesignTokens.segmentedLabelSizeDense
         : DesignTokens.segmentedLabelSize;
     final pillRadius = BorderRadius.circular(DesignTokens.segmentedPillRadius);

@@ -131,3 +131,10 @@
 - Brought in from elsewhere: none.
 - Gates: `python scripts/sync_tokens.py --check` pass, flutter analyze pass (15 pre-existing infos), `flutter test` 404/404 pass, debug build pass; installed dev: yes (4750a3bc, launched, no fatal logcat); installed production: not needed (no widget change).
 - Next: Prompt 7 continues the numbered design refinement series.
+
+## 2026-11-25 - Prompt 7: Insights
+- Commit: pending
+- Done: Period tabs sit 20 dp under the bar, full width with equal 12.5 sp labels (new `dense` flag on `SegmentedTabs`); fiscal caption and one-handed bottom pinning are unchanged. Empty periods use a 168 dp minimum `AppCard` with a centred EmptyState. "Money on loan" has a 13 sp "Now" and one grouped card of 16 dp-padded, hairline-separated 15 sp/500 + 15 sp/600 tabular rows. Remaining sections keep charts/data/interactions, use 24 dp spacing, type roles and shared `AppListRow`s for largest expenses. New `insights` metrics synced to CSS/Dart.
+- Brought in from elsewhere: none. Unrelated pre-existing edits in accounts/add/home screens were left alone (the user committed them as `a29afb1` during this task).
+- Gates: `python scripts/sync_tokens.py --check` pass, flutter analyze pass (15 pre-existing infos), `flutter test` 404/404 pass, debug build pass; installed dev: yes (4750a3bc, launched, no fatal logcat); installed production: not needed (no widget change).
+- Next: Prompt 8 continues the numbered design refinement series.

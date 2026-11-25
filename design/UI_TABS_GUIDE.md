@@ -203,12 +203,14 @@ change.
 summary → forecast → category donut → "How you pay" → monthly rhythm →
 money on loan → largest expenses.
 
-- Period `SegmentedTabs` (hidden in one-handed mode, then pinned at the
-  bottom in an opaque `AppCard`): `Month`, `3 months`, `6 months`, `Year`,
-  plus `Fiscal year` when supported. Fiscal shows a caption like
+- Period `SegmentedTabs` sit 20 dp under the bar (hidden in one-handed mode,
+  then pinned above the floating bar in an opaque `AppCard` using the pinned
+  bottom offset): `Month`, `3 months`, `6 months`, `Year`, plus `Fiscal year`
+  when supported. Fiscal shows a caption like
   `FY 2083/84 · 1 Jan 2026 to 31 Dec 2026` (BS dates/Nepali month names in
-  BS mode). Full width with equal segments.
-- Empty period: `EmptyState(query_stats)` "No activity in this period."
+  BS mode). Full width, equal segments, 12.5 sp labels.
+- Empty period: `AppCard` at least 168 dp high with a centred
+  `EmptyState(query_stats)` "No activity in this period."
 - **Summary card**: caption "Spent this month" / "Spent in the last 3/6/12
   months" / "Spent this fiscal year"; 56 sp `MoneyText` in `expense`;
   comparison line vs previous period; hairline; mini stats "Income" /
@@ -226,10 +228,11 @@ money on loan → largest expenses.
   high, radius 3, current month full colour, others 35 % alpha), 10 px
   labels (current month accent/w600), legend "Spent"/"Earned", footer
   "Highest: <money> · <month>".
-- **"Money on loan"** (trailing "Now"): grouped card rows "To receive" /
-  "To return" with pending totals.
-- **"Largest expenses"**: up to 8 rows in one grouped card — `CategoryTile`,
-  note or category, "day · category", amount in `expense`.
+- **"Money on loan"** (section header with trailing "Now", 13 sp
+  `textSecondary`): one grouped card, 16 dp padding, rows "To receive" /
+  "To return" — 15 sp/500 label, 15 sp/600 tabular value, hairline between.
+- **"Largest expenses"**: up to 8 shared `AppListRow`s in one card — note or
+  category, "day · category", amount in `expense`. Sections are 24 dp apart.
 - Interactions: period tap = haptic + re-render; account legend tap (except
   "Other accounts") opens History filtered to that account; expense row tap
   → shared `showEntryActions` edit dialog. No drag/reorder, no spinner.

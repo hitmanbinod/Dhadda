@@ -161,6 +161,12 @@ abstract final class DesignTokens {
   static const double eventGroupChevronSize = 20.0;
   static const double eventGroupHeaderIconSize = 18.0;
 
+  static const double insightsTabsTop = 20.0;
+  static const double insightsEmptyMinHeight = 168.0;
+  static const double insightsNowSize = 13.0;
+  static const double insightsLoanLabelSize = 15.0;
+  static const double insightsLoanValueSize = 15.0;
+
   static const double pillWidth = 104.0;
   static const double pillHeight = 34.0;
 

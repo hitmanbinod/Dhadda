@@ -101,6 +101,13 @@ use 22/8 dp header spacing with tabular net amounts, and entries are shared
 connectors for 32 dp hairline-separated rows under a 36 dp event tile;
 Categories/Events keep their actions with accent "New" buttons. New `history`
 and `eventGroup` metrics were synced to CSS/Dart; no separate web UI edit.
+Insights' period tabs are now 20 dp under the bar, full-width with equal
+12.5 sp segments (one-handed pinning keeps the new bottom offset and fiscal
+caption); empty periods use a 168 dp minimum card with a centred EmptyState.
+"Money on loan" is a section header with a 13 sp "Now" and one grouped card
+of 16 dp-padded, hairline-separated rows; the other sections keep their
+charts and interactions but use 24 dp gaps, type roles and the shared
+`AppListRow` for largest expenses. New `insights` metrics synced to CSS/Dart.
 
 ## Intentional differences
 
