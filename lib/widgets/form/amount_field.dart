@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../format.dart';
 import '../app_card.dart';
@@ -13,12 +14,20 @@ class AmountField extends StatelessWidget {
   final TextEditingController? controller;
   final ValueChanged<String>? onChanged;
   final String? symbol;
+  final bool autofocus;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
+  final List<TextInputFormatter>? inputFormatters;
 
   const AmountField({
     super.key,
     this.controller,
     this.onChanged,
     this.symbol,
+    this.autofocus = false,
+    this.textInputAction,
+    this.onSubmitted,
+    this.inputFormatters,
   });
 
   @override
@@ -66,6 +75,10 @@ class AmountField extends StatelessWidget {
                   child: TextField(
                     controller: controller,
                     onChanged: onChanged,
+                    autofocus: autofocus,
+                    textInputAction: textInputAction,
+                    onSubmitted: onSubmitted,
+                    inputFormatters: inputFormatters,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),

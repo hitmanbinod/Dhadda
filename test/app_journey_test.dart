@@ -78,7 +78,7 @@ void main() {
     await tester.tap(find.text('Food').first);
     await tester.pump(const Duration(milliseconds: 200));
     await tester.enterText(find.byType(TextField).last, 'JourneyTea');
-    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save expense'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(saved, isTrue);

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../theme/palette.dart';
+import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
 
@@ -22,7 +23,6 @@ class PinnedSaveBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final enabled = onPressed != null;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final system = MediaQuery.paddingOf(context).bottom;
     final bottom = keyboard > 0
@@ -56,29 +56,25 @@ class PinnedSaveBar extends StatelessWidget {
             DesignTokens.formSaveSideMargin,
             bottom,
           ),
-          child: Semantics(
-            button: true,
-            enabled: enabled,
-            child: SizedBox(
-              height: DesignTokens.formSaveHeight,
-              child: Material(
-                color: enabled ? colors.accent : colors.field,
-                borderRadius: radius,
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: onPressed,
-                  child: Center(
-                    child: Text(
-                      label,
-                      style: AppType.body.copyWith(
-                        fontSize: DesignTokens.formSaveLabelSize,
-                        fontWeight: FontWeight.w600,
-                        color: enabled ? colors.onAccent : colors.textSecondary,
-                      ),
-                    ),
-                  ),
+          child: SizedBox(
+            width: double.infinity,
+            height: DesignTokens.formSaveHeight,
+            child: FilledButton(
+              onPressed: onPressed,
+              style: FilledButton.styleFrom(
+                backgroundColor: colors.accent,
+                disabledBackgroundColor: colors.field,
+                foregroundColor: colors.onAccent,
+                disabledForegroundColor: colors.textSecondary,
+                minimumSize: Size.zero,
+                shape: RoundedRectangleBorder(borderRadius: radius),
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
+                textStyle: AppType.body.copyWith(
+                  fontSize: DesignTokens.formSaveLabelSize,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
+              child: Text(label),
             ),
           ),
         ),

@@ -121,7 +121,17 @@ New shared form primitives live in `lib/widgets/form/` (`FormScaffold`,
 `AmountField`, `ChoiceTile`, `FormGroupCard`/`FormRow`, `PinnedSaveBar`) with
 extended `form` metrics. They are not mounted on any screen yet, so there is
 no visible web (or Android) screen change from this prompt; `AppCard.group`
-gained an optional divider inset for the form rows.
+gained an optional divider inset for the form rows. `ChoiceTile` gained
+radius/padding/content/long-press overrides, `AmountField` kept the amount
+formatter/focus behaviour, and `SegmentedTabs` gained a semantic
+`selectedColor`.
+The Add expense/income screen now uses `FormScaffold`, `SegmentedTabs`,
+`AmountField`, `ChoiceTile` grids/tiles and `PinnedSaveBar` with the specified
+12/16/24 dp rhythm; the category pills and four payment tiles are fixed-size
+`ChoiceTile`s, and "Account" is now "Payment" in the UI only (no data-key
+change). Details card, receipt, defaults, validation, rules and save behaviour
+are unchanged; prompt 11 will restyle the details/receipt. Web shares the
+same Flutter screen, so no separate web edit.
 
 ## Intentional differences
 

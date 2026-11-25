@@ -15,6 +15,7 @@ class FormScaffold extends StatefulWidget {
   final String saveLabel;
   final VoidCallback? onSave;
   final VoidCallback? onBack;
+  final Key? saveBarKey;
 
   const FormScaffold({
     super.key,
@@ -24,6 +25,7 @@ class FormScaffold extends StatefulWidget {
     this.actions,
     this.onSave,
     this.onBack,
+    this.saveBarKey,
   });
 
   @override
@@ -103,7 +105,11 @@ class _FormScaffoldState extends State<FormScaffold> {
             child: widget.body,
           ),
         ),
-        PinnedSaveBar(label: widget.saveLabel, onPressed: widget.onSave),
+        PinnedSaveBar(
+          key: widget.saveBarKey,
+          label: widget.saveLabel,
+          onPressed: widget.onSave,
+        ),
       ],
     );
   }

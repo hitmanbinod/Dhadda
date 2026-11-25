@@ -271,7 +271,7 @@ money on loan → largest expenses.
   `EmptyState` using the `nav_lent.svg` handshake — "No lent money here yet."
   / "No borrowed money here yet.". No FAB belongs to this tab.
 
-## Shared form components (not mounted on screens yet)
+## Shared form components (now used on Add)
 
 - `lib/widgets/form/` (barrel `form.dart`): `FormScaffold` (56 dp bar, 48 dp
   back target, 20 sp/600 title, optional trailing actions, 20 dp body padding,
@@ -283,6 +283,33 @@ money on loan → largest expenses.
   12 dp gap, 48 dp-inset hairlines) and `PinnedSaveBar` (56 dp/28 dp-radius
   accent button, 20 dp side margins, 24 dp scrim, clears insets/keyboard).
 - `AppCard.group` gained an optional `dividerIndent` for the inset form rows.
+  `ChoiceTile` also accepts radius/padding/replacement content and a long
+  press; `AmountField` accepts the amount formatter and focus behaviour;
+  `SegmentedTabs` accepts a semantic `selectedColor`.
+
+## Add expense / Add income (part 1) — `lib/screens/add_screen.dart`
+
+- `FormScaffold` bar with "Add expense" / "Add income"; 12 dp → `SegmentedTabs`
+  Expense / Income (labels only, selected label in `expense` / `income`);
+  16 dp → `AmountField`; 24 dp → "Category" header (20 sp/600) with an accent
+  "New" text button (18 dp add icon, 15 sp/500, 48 dp target); 12 dp → grid;
+  24 dp → "Payment" header; 12 dp → payment tiles. Details card and
+  `ReceiptField` follow unchanged (restyled in prompt 11). Save is
+  `PinnedSaveBar` with "Save expense" / "Save income".
+- Category grid: non-scrolling `GridView`, 3 columns (2 under 340 dp),
+  48 dp extent, 8 dp gaps; fixed-size `ChoiceTile`s with radius 24, 12 dp
+  horizontal padding, a 20 dp icon slot (18 dp icon), 6 dp gap and a 13.5 sp
+  ellipsised label. Icons are one outlined family at one size, category colour
+  when unselected, `onAccent` when selected; "Other" uses `textSecondary`.
+  Long-press still enters reorder mode.
+- Payment tiles: "Account" is now "Payment" in the UI only (data keys unchanged).
+  Four equal 72 dp `ChoiceTile`s, radius 16, 8 dp gaps; a 24 dp icon above a
+  13 sp label with an 8 dp gap, centred, no inner squares. Icons:
+  `payments_outlined`, `account_balance_outlined`, `credit_card_outlined`,
+  `account_balance_wallet_outlined`; unselected icon/label are `textSecondary`
+  at full opacity.
+- All existing defaults, amount validation, category rules, date/time/event,
+  note, receipt capture and save behaviour are unchanged.
 
 ## 7. Rules to keep when refining these tabs
 

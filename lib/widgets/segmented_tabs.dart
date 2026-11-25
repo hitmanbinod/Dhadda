@@ -17,6 +17,9 @@ class SegmentedTabs extends StatelessWidget {
   /// Force the 12.5 sp dense label size (e.g. Insights' period tabs).
   final bool dense;
 
+  /// Optional semantic colour for the selected label (expense/income).
+  final Color? selectedColor;
+
   const SegmentedTabs({
     super.key,
     required this.labels,
@@ -24,6 +27,7 @@ class SegmentedTabs extends StatelessWidget {
     required this.onChanged,
     this.padding = EdgeInsets.zero,
     this.dense = false,
+    this.selectedColor,
   }) : assert(labels.length > 1);
 
   @override
@@ -75,7 +79,7 @@ class SegmentedTabs extends StatelessWidget {
                           style: AppType.caption.copyWith(
                             fontSize: labelSize,
                             color: i == selectedIndex
-                                ? colors.textPrimary
+                                ? selectedColor ?? colors.textPrimary
                                 : colors.textSecondary,
                             fontWeight: i == selectedIndex
                                 ? FontWeight.w600

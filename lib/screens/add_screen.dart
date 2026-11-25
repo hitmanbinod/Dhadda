@@ -10,9 +10,11 @@ import '../receipts.dart';
 import '../store.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
-import '../widgets/page.dart';
+import '../widgets/form/form.dart';
+import '../widgets/segmented_tabs.dart';
 import '../widgets/receipt_field.dart';
 
 IconData _accountIcon(String type) => switch (type) {
@@ -76,34 +78,57 @@ class _AddScreenState extends State<AddScreen>
     super.dispose();
   }
 
-  /// One chip, jiggling while the row is being arranged.
+  /// One category pill, jiggling while the row is being arranged.
   Widget _catChip(Category c) {
     final colors = AppColors.of(context);
     final selected = _categoryId == c.id;
-    final foreground = selected ? colors.onAccent : colors.textPrimary;
-    final chip = ChoiceChip(
-      label: Text(
-        c.name,
-        style: AppType.caption.copyWith(color: foreground),
-      ),
-      avatar: Icon(
-        c.iconData,
-        size: 18,
-        color: selected ? colors.onAccent : c.colorValue,
-      ),
-      showCheckmark: false,
+    final tile = ChoiceTile(
+      key: ValueKey(c.id),
+      label: c.name,
+      icon: c.iconData,
       selected: selected,
-      onSelected: (_) => setState(() {
+      onTap: () => setState(() {
         _categoryId = c.id;
         _categoryChosen = true;
         _suggestedCategoryId = null;
       }),
+      onLongPress: () => setState(() => _reordering = true),
+      content: _categoryContent(c, colors, selected),
     );
-    if (!_reordering) return chip;
+    if (!_reordering) return tile;
     return RotationTransition(
-      turns:
-          Tween<double>(begin: -0.012, end: 0.012).animate(_jiggle),
-      child: chip,
+      turns: Tween<double>(begin: -0.012, end: 0.012).animate(_jiggle),
+      child: tile,
+    );
+  }
+
+  /// Outlined icon at one size in a 20 dp slot, 6 dp gap, ellipsised label.
+  Widget _categoryContent(Category c, AppColors colors, bool selected) {
+    final iconColor = selected
+        ? colors.onAccent
+        : c.id == 'other'
+        ? colors.textSecondary
+        : c.colorValue;
+    return Row(
+      children: [
+        SizedBox(
+          width: DesignTokens.formRowIcon,
+          child: Icon(c.iconData, size: 18, color: iconColor),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            c.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppType.caption.copyWith(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
+              color: selected ? colors.onAccent : colors.textPrimary,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -111,171 +136,56 @@ class _AddScreenState extends State<AddScreen>
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
     final colors = AppColors.of(context);
-    final hPad = pageInsets(context).left;
     _categoryId ??= store.categories.isNotEmpty
         ? store.categories.first.id
         : null;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_isExpense ? 'Add expense' : 'Add income'),
-      ),
       backgroundColor: colors.background,
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(
-                hPad,
-                Spacing.md,
-                hPad,
-                Spacing.lg,
-              ),
-              children: [
-                _typeTrack(colors),
-                const SizedBox(height: Spacing.lg),
-                _amountCard(colors, store),
-                const SizedBox(height: Spacing.lg),
-                _categorySection(context, colors, store),
-                const SizedBox(height: Spacing.lg),
-                _accountSection(colors, store),
-                const SizedBox(height: Spacing.lg),
-                _detailsCard(context, colors, store),
-                const SizedBox(height: Spacing.lg),
-                ReceiptField(
-                  initial: const [],
-                  onChanged: (_) {},
-                  onCapturedChanged: (paths) => _incomingReceipts = paths,
-                ),
-                const SizedBox(height: Spacing.md),
+      body: FormScaffold(
+        title: _isExpense ? 'Add expense' : 'Add income',
+        saveLabel: _isExpense ? 'Save expense' : 'Save income',
+        onSave: _save,
+        saveBarKey: const Key('add-save'),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: Spacing.md),
+            SegmentedTabs(
+              labels: const ['Expense', 'Income'],
+              selectedIndex: _isExpense ? 0 : 1,
+              onChanged: (i) => setState(() => _isExpense = i == 0),
+              selectedColor: _isExpense ? colors.expense : colors.income,
+            ),
+            const SizedBox(height: Spacing.lg),
+            AmountField(
+              controller: _amount,
+              symbol: store.currencySymbol,
+              autofocus: defaultTargetPlatform != TargetPlatform.android &&
+                  defaultTargetPlatform != TargetPlatform.iOS,
+              textInputAction: TextInputAction.next,
+              onSubmitted: (_) => FocusScope.of(context).nextFocus(),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
               ],
             ),
-          ),
-          _saveBar(colors, hPad),
-        ],
-      ),
-    );
-  }
-
-  /// Seamless pill track; the active inner pill follows the app accent.
-  Widget _typeTrack(AppColors colors) {
-    Widget segment(bool expense, String label, IconData icon) {
-      final active = _isExpense == expense;
-      return Semantics(
-        button: true,
-        selected: active,
-        label: label,
-        child: InkWell(
-          onTap: () => setState(() => _isExpense = expense),
-          borderRadius: Radii.pillRadius,
-          child: AnimatedContainer(
-            duration: Motion.of(context, Motion.fast),
-            curve: Motion.ease,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: active ? colors.accent : Colors.transparent,
-              borderRadius: Radii.pillRadius,
+            const SizedBox(height: Spacing.xl),
+            _categorySection(context, colors, store),
+            const SizedBox(height: Spacing.xl),
+            _sectionTitle('Payment'),
+            const SizedBox(height: Spacing.md),
+            _paymentRow(colors, store),
+            const SizedBox(height: Spacing.lg),
+            _detailsCard(context, colors, store),
+            const SizedBox(height: Spacing.lg),
+            ReceiptField(
+              initial: const [],
+              onChanged: (_) {},
+              onCapturedChanged: (paths) => _incomingReceipts = paths,
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  icon,
-                  size: 18,
-                  color: active ? colors.onAccent : colors.textSecondary,
-                ),
-                const SizedBox(width: Spacing.xs),
-                Text(
-                  label,
-                  style: AppType.button.copyWith(
-                    fontSize: 14,
-                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                    color: active ? colors.onAccent : colors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
+            const SizedBox(height: Spacing.md),
+          ],
         ),
-      );
-    }
-
-    return Container(
-      height: Sizes.segmentedHeight,
-      padding: const EdgeInsets.all(Radii.segmentInset),
-      decoration: BoxDecoration(
-        color: colors.surface2,
-        borderRadius: Radii.pillRadius,
-      ),
-      child: Row(
-        children: [
-          Expanded(child: segment(true, 'Expense', Icons.remove)),
-          Expanded(child: segment(false, 'Income', Icons.add)),
-        ],
-      ),
-    );
-  }
-
-  /// Large, quiet hero amount surface with a micro-label and currency prefix.
-  Widget _amountCard(AppColors colors, ExpenseStore store) {
-    return AppCard(
-      radius: Radii.cardLargeRadius,
-      padding: const EdgeInsets.fromLTRB(
-        Spacing.lg,
-        Spacing.md,
-        Spacing.lg,
-        Spacing.md,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Amount',
-            style: AppType.caption.copyWith(
-              fontSize: 12,
-              color: colors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: Spacing.xs),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                store.currencySymbol,
-                style: AppType.title.copyWith(
-                  fontSize: 24,
-                  color: colors.textSecondary,
-                ),
-              ),
-              const SizedBox(width: Spacing.sm),
-              Expanded(
-                child: TextField(
-                  controller: _amount,
-                  autofocus: defaultTargetPlatform != TargetPlatform.android &&
-                      defaultTargetPlatform != TargetPlatform.iOS,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  textInputAction: TextInputAction.next,
-                  onSubmitted: (_) => FocusScope.of(context).nextFocus(),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                  ],
-                  style: AppType.heroAmount.copyWith(
-                    fontSize: 34,
-                    color: colors.textPrimary,
-                  ),
-                  decoration: const InputDecoration(
-                    border: InputBorder.none,
-                    isDense: true,
-                    contentPadding: EdgeInsets.zero,
-                    hintText: '0',
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }
@@ -284,11 +194,14 @@ class _AddScreenState extends State<AddScreen>
         header: true,
         child: Text(
           title,
-          style: AppType.title.copyWith(color: AppColors.of(context).textPrimary),
+          style: AppType.title.copyWith(
+            fontSize: DesignTokens.formTitleSize,
+            color: AppColors.of(context).textPrimary,
+          ),
         ),
       );
 
-  /// Category header with a right-aligned New pill and an even 3-column grid.
+  /// Category header with an accent text button and an even grid of pills.
   Widget _categorySection(
     BuildContext context,
     AppColors colors,
@@ -301,17 +214,34 @@ class _AddScreenState extends State<AddScreen>
           children: [
             _sectionTitle('Category'),
             const Spacer(),
-            ActionChip(
-              key: const Key('add-new-category'),
-              avatar: const Icon(Icons.add, size: 16),
-              label: const Text('New'),
-              tooltip: 'Add your own category',
-              visualDensity: VisualDensity.compact,
-              onPressed: () => _newCategory(context, store),
+            Tooltip(
+              message: 'Add your own category',
+              child: TextButton.icon(
+                key: const Key('add-new-category'),
+                onPressed: () => _newCategory(context, store),
+                style: TextButton.styleFrom(
+                  foregroundColor: colors.accent,
+                  minimumSize: const Size(
+                    DesignTokens.formBackTap,
+                    DesignTokens.formBackTap,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  textStyle: AppType.body.copyWith(
+                    fontSize: DesignTokens.formNewButtonSize,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                icon: const Icon(
+                  Icons.add,
+                  size: DesignTokens.formNewIconSize,
+                ),
+                label: const Text('New'),
+              ),
             ),
           ],
         ),
-        const SizedBox(height: Spacing.sm),
+        const SizedBox(height: Spacing.md),
         if (_reordering) ...[
           Row(
             children: [
@@ -329,7 +259,7 @@ class _AddScreenState extends State<AddScreen>
           ),
           const SizedBox(height: Spacing.xs),
           SizedBox(
-            height: 56,
+            height: DesignTokens.formCategoryTileHeight,
             child: ReorderableListView.builder(
               scrollDirection: Axis.horizontal,
               itemCount: store.categories.length,
@@ -346,18 +276,42 @@ class _AddScreenState extends State<AddScreen>
         ] else
           LayoutBuilder(
             builder: (context, constraints) {
-              final width = (constraints.maxWidth - 2 * Spacing.sm) / 3;
-              return Wrap(
-                spacing: Spacing.sm,
-                runSpacing: Spacing.sm,
-                children: [
-                  for (final c in store.categories)
-                    SizedBox(
-                      width: width,
-                      height: 38,
-                      child: _catPill(c, colors),
+              final columns = constraints.maxWidth <
+                      DesignTokens.formCategoryGridMinWidth
+                  ? 2
+                  : 3;
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.zero,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                  mainAxisExtent: DesignTokens.formCategoryTileHeight,
+                  crossAxisSpacing: Spacing.sm,
+                  mainAxisSpacing: Spacing.sm,
+                ),
+                itemCount: store.categories.length,
+                itemBuilder: (context, i) {
+                  final c = store.categories[i];
+                  final selected = _categoryId == c.id;
+                  return ChoiceTile(
+                    key: ValueKey(c.id),
+                    label: c.name,
+                    icon: c.iconData,
+                    selected: selected,
+                    radius: DesignTokens.formCategoryTileRadius,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Spacing.md,
                     ),
-                ],
+                    onTap: () => setState(() {
+                      _categoryId = c.id;
+                      _categoryChosen = true;
+                      _suggestedCategoryId = null;
+                    }),
+                    onLongPress: () => setState(() => _reordering = true),
+                    content: _categoryContent(c, colors, selected),
+                  );
+                },
               );
             },
           ),
@@ -384,125 +338,59 @@ class _AddScreenState extends State<AddScreen>
     );
   }
 
-  Widget _catPill(Category c, AppColors colors) {
-    final selected = _categoryId == c.id;
-    final foreground = selected ? colors.onAccent : colors.textPrimary;
-    return Material(
-      color: selected ? colors.accent : colors.surface2,
-      borderRadius: Radii.pillRadius,
-      child: InkWell(
-        onTap: () => setState(() {
-          _categoryId = c.id;
-          _categoryChosen = true;
-          _suggestedCategoryId = null;
-        }),
-        onLongPress: () => setState(() => _reordering = true),
-        borderRadius: Radii.pillRadius,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                c.iconData,
-                size: 16,
-                color: selected ? colors.onAccent : c.colorValue,
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  c.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.caption.copyWith(
-                    fontSize: 12,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: foreground,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Four equal-width stacked tiles, so E-wallet never lands alone.
-  Widget _accountSection(AppColors colors, ExpenseStore store) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+  /// Four equal payment tiles, so E-wallet never lands alone.
+  Widget _paymentRow(AppColors colors, ExpenseStore store) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle('Account'),
-        const SizedBox(height: Spacing.sm),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final width = (constraints.maxWidth - 3 * Spacing.sm) / 4;
-            return Wrap(
-              spacing: Spacing.sm,
-              runSpacing: Spacing.sm,
-              children: [
-                for (final a in store.activeAccounts)
-                  SizedBox(width: width, child: _accountTile(a, colors)),
-              ],
-            );
-          },
-        ),
+        for (var i = 0; i < store.activeAccounts.length; i++) ...[
+          if (i > 0) const SizedBox(width: Spacing.sm),
+          Expanded(child: _paymentTile(store.activeAccounts[i], colors)),
+        ],
       ],
     );
   }
 
-  Widget _accountTile(Account a, AppColors colors) {
+  Widget _paymentTile(Account a, AppColors colors) {
     final selected = _accountId == a.id;
-    final foreground = selected ? colors.onAccent : colors.textPrimary;
-    final tint = a.color == 0 ? colors.field : Color(a.color);
-    return Material(
-      color: selected ? colors.accent : colors.surface2,
-      borderRadius: Radii.iconRadius,
-      child: InkWell(
+    final foreground = selected ? colors.onAccent : colors.textSecondary;
+    final icon = _accountIcon(a.type);
+    return SizedBox(
+      height: DesignTokens.formPaymentTileHeight,
+      child: ChoiceTile(
         key: Key('add-account-${a.id}'),
+        label: a.name,
+        icon: icon,
+        selected: selected,
+        radius: DesignTokens.formPaymentTileRadius,
+        padding: const EdgeInsets.symmetric(
+          horizontal: Spacing.xs,
+          vertical: Spacing.xs,
+        ),
         onTap: () => setState(() {
           _accountId = a.id;
           _mode = modeForAccountType(a.type);
         }),
-        borderRadius: Radii.iconRadius,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            vertical: Spacing.sm,
-            horizontal: 2,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 28,
-                height: 28,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: selected
-                      ? colors.onAccent.withValues(alpha: 0.2)
-                      : tint.withValues(alpha: 0.14),
-                  borderRadius: Radii.iconRadius,
-                ),
-                child: Icon(
-                  _accountIcon(a.type),
-                  size: 16,
-                  color: selected ? colors.onAccent : tint,
-                ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: DesignTokens.formPaymentIconSize,
+              color: foreground,
+            ),
+            const SizedBox(height: Spacing.sm),
+            Text(
+              a.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.caption.copyWith(
+                fontWeight: FontWeight.w500,
+                color: foreground,
               ),
-              const SizedBox(height: 4),
-              Text(
-                a.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppType.caption.copyWith(
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: foreground,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -686,35 +574,6 @@ class _AddScreenState extends State<AddScreen>
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _saveBar(AppColors colors, double hPad) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        hPad,
-        Spacing.sm,
-        hPad,
-        Spacing.md + MediaQuery.paddingOf(context).bottom,
-      ),
-      decoration: BoxDecoration(
-        color: colors.background,
-        border: Border(top: BorderSide(color: colors.hairline)),
-      ),
-      child: SizedBox(
-        width: double.infinity,
-        child: FilledButton(
-          key: const Key('add-save'),
-          onPressed: _save,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('Save'),
-              Text(_isExpense ? ' expense' : ' income'),
-            ],
-          ),
         ),
       ),
     );
