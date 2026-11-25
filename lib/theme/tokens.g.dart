@@ -123,14 +123,25 @@ abstract final class DesignTokens {
   static const double homeExtraHeight = 24.0;
 
   static const double accountSheetRadius = 28.0;
-  static const double accountSheetHandleWidth = 40.0;
+  static const double accountSheetHandleWidth = 36.0;
   static const double accountSheetHandleHeight = 4.0;
-  static const double accountSheetRowHeight = 56.0;
-  static const double accountSheetIcon = 22.0;
+  static const double accountSheetRowHeight = 64.0;
+  static const double accountSheetIcon = 20.0;
   static const double accountSheetCheck = 20.0;
   static const double accountSheetHorizontalPadding = 16.0;
   static const double accountSheetTopPadding = 12.0;
   static const double accountSheetBottomPadding = 24.0;
+  static const double accountSheetTile = 40.0;
+  static const double accountSheetTileRadius = 12.0;
+  static const double accountSheetTileFillAlpha = 0.12;
+  static const double accountSheetHairlineIndent = 54.0;
+  static const double accountSheetTitleSize = 20.0;
+  static const double accountSheetNameSize = 16.0;
+  static const double accountSheetScrimAlpha = 0.58;
+  static const double accountSheetAddBorderWidth = 1.5;
+  static const double accountSheetDashLength = 4.0;
+  static const double accountSheetDashGap = 3.0;
+  static const double accountSheetMenuWidth = 232.0;
 
   static const double homeSectionsStatsPadV = 14.0;
   static const double homeSectionsStatsLabelSize = 12.0;

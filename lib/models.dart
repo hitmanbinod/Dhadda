@@ -272,12 +272,20 @@ class Ledger {
   final int sortOrder;
   final int createdAt;
 
+  /// Icon code point chosen for custom accounts; 0 falls back to person.
+  final int icon;
+
+  /// Monthly budgets for this book, keyed by category id.
+  final Map<String, double> budgets;
+
   const Ledger({
     required this.id,
     required this.name,
     this.isDefault = false,
     this.sortOrder = 0,
     this.createdAt = 0,
+    this.icon = 0,
+    this.budgets = const {},
   });
 
   Map<String, dynamic> toJson() => {
@@ -286,21 +294,37 @@ class Ledger {
         'isDefault': isDefault,
         'sortOrder': sortOrder,
         'createdAt': createdAt,
+        'icon': icon,
+        'budgets': budgets,
       };
 
-  factory Ledger.fromJson(Map<String, dynamic> json) => Ledger(
-        id: '${json['id'] ?? ''}',
-        name: '${json['name'] ?? ''}',
-        isDefault: json['isDefault'] == true,
-        sortOrder: json['sortOrder'] is int ? json['sortOrder'] as int : 0,
-        createdAt: json['createdAt'] is int ? json['createdAt'] as int : 0,
-      );
+  factory Ledger.fromJson(Map<String, dynamic> json) {
+    final raw = json['budgets'];
+    final budgets = <String, double>{};
+    if (raw is Map) {
+      for (final entry in raw.entries) {
+        final value = entry.value;
+        if (value is num) budgets['${entry.key}'] = value.toDouble();
+      }
+    }
+    return Ledger(
+      id: '${json['id'] ?? ''}',
+      name: '${json['name'] ?? ''}',
+      isDefault: json['isDefault'] == true,
+      sortOrder: json['sortOrder'] is int ? json['sortOrder'] as int : 0,
+      createdAt: json['createdAt'] is int ? json['createdAt'] as int : 0,
+      icon: json['icon'] is int ? json['icon'] as int : 0,
+      budgets: budgets,
+    );
+  }
 
   Ledger copyWith({
     String? name,
     bool? isDefault,
     int? sortOrder,
     int? createdAt,
+    int? icon,
+    Map<String, double>? budgets,
   }) =>
       Ledger(
         id: id,
@@ -308,7 +332,20 @@ class Ledger {
         isDefault: isDefault ?? this.isDefault,
         sortOrder: sortOrder ?? this.sortOrder,
         createdAt: createdAt ?? this.createdAt,
+        icon: icon ?? this.icon,
+        budgets: budgets ?? this.budgets,
       );
+
+  IconData get iconData {
+    if (icon != 0) {
+      for (final choice in kIconChoices) {
+        if (choice.codePoint == icon) return choice;
+      }
+    }
+    return isDefault && id == kBusinessLedgerId
+        ? Icons.work_outline
+        : Icons.person_outline;
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -317,26 +354,47 @@ class Ledger {
       other.name == name &&
       other.isDefault == isDefault &&
       other.sortOrder == sortOrder &&
-      other.createdAt == createdAt;
+      other.createdAt == createdAt &&
+      other.icon == icon &&
+      _sameBudgets(other.budgets, budgets);
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, isDefault, sortOrder, createdAt);
+  int get hashCode => Object.hash(
+        id,
+        name,
+        isDefault,
+        sortOrder,
+        createdAt,
+        icon,
+        Object.hashAllUnordered(budgets.entries.map(
+          (e) => Object.hash(e.key, e.value),
+        )),
+      );
+}
+
+bool _sameBudgets(Map<String, double> a, Map<String, double> b) {
+  if (a.length != b.length) return false;
+  for (final entry in a.entries) {
+    if (!b.containsKey(entry.key) || b[entry.key] != entry.value) return false;
+  }
+  return true;
 }
 
 /// Personal is the default ledger; Business is the second built-in book.
 /// Both are protected from deletion (there is no delete API for ledgers).
-List<Ledger> defaultLedgers() => const [
+List<Ledger> defaultLedgers() => [
       Ledger(
         id: kPersonalLedgerId,
         name: 'Personal',
         isDefault: true,
         sortOrder: 0,
+        icon: Icons.person_outline.codePoint,
       ),
       Ledger(
         id: kBusinessLedgerId,
         name: 'Business',
         sortOrder: 1,
+        icon: Icons.work_outline.codePoint,
       ),
     ];
 
@@ -371,6 +429,8 @@ List<Ledger> normalizeLedgers(Iterable<Ledger> source) {
         isDefault: builtIn.isDefault,
         sortOrder: builtIn.sortOrder,
         createdAt: out[i].createdAt,
+        icon: out[i].icon == 0 ? builtIn.icon : out[i].icon,
+        budgets: out[i].budgets,
       );
     }
   }

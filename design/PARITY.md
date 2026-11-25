@@ -185,6 +185,18 @@ Insights "Other payments"/"Unknown payment" legend labels; ledger labels stay
 "Account". Entry details shows both an Account row (bank icon, ledger name)
 and a Payment row (method-specific icon). No tokens changed; both platforms
 share these Flutter files, so no separate web edit.
+Accounts are now fully usable: the Home button uses `switch_account_outlined`;
+the sheet has a 36×4 handle, surface2 fill, 58 % black barrier, 20/600 title,
+64 dp rows with 40 dp/12 dp-radius icon tiles, accent check and 54 dp-indent
+hairlines. "Add account" opens a small sheet with a name field and an icon
+grid; long-pressing an added account re-icons/renames or deletes it (delete
+confirms and moves its entries, loans and budgets to Personal). `Ledger` gained
+an icon and a per-book budget map, so every entry, loan and budget belongs to
+one book; legacy category budgets migrate into Personal once under marker
+`expense_ledger_accounts_migrated_v1`, alongside SQLite schema v5. Selecting
+a book filters Home, History, Insights and Lent; Add expense/income and Add
+loan default to it and expose an Account row. New `accountSheet` tokens were
+synced to CSS/Dart; web shares these Flutter files.
 
 ## Intentional differences
 

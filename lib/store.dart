@@ -45,6 +45,11 @@ class ExpenseStore extends ChangeNotifier {
   /// id. Together with AppDb.dbSchemaVersion 4 this makes the split a
   /// one-time, resumable migration on both SQLite and prefs/web backends.
   static const _kLedgerMigrated = 'expense_ledgers_migrated_v1';
+
+  /// Set to 1 once ledger icons exist and legacy category budgets have been
+  /// copied into the Personal book. Also one-time and resumable.
+  static const _kLedgerAccountsMigrated =
+      'expense_ledger_accounts_migrated_v1';
   static const _uuid = Uuid();
 
   /// Cloud change hook. Set by the sync client; called once per mutated
@@ -227,6 +232,7 @@ class ExpenseStore extends ChangeNotifier {
     }
     await _loadSyncMeta();
     await _ensureLedgers(p);
+    await _ensureAccountFields(p);
     await _ensureV2Init(p);
     _sortTxns();
     loaded = true;
@@ -541,6 +547,45 @@ class ExpenseStore extends ChangeNotifier {
     if (!_ledgers.any((l) => l.id == currentLedgerId)) {
       currentLedgerId = personal;
     }
+  }
+
+  /// Adds account icons and moves legacy category budgets into the Personal
+  /// book once. Existing per-account choices are never overwritten.
+  Future<void> _ensureAccountFields(SharedPreferences p) async {
+    int defaultIcon(String id) {
+      for (final builtIn in defaultLedgers()) {
+        if (builtIn.id == id) return builtIn.icon;
+      }
+      return defaultLedgers().first.icon;
+    }
+
+    if (p.getInt(_kLedgerAccountsMigrated) != 1) {
+      final legacyBudgets = <String, double>{
+        for (final c in categories)
+          if (c.budget > 0) c.id: c.budget,
+      };
+      _ledgers = [
+        for (final l in _ledgers)
+          l.copyWith(
+            icon: l.icon == 0 ? defaultIcon(l.id) : l.icon,
+            budgets: l.id == kPersonalLedgerId && l.budgets.isEmpty
+                ? legacyBudgets
+                : l.budgets,
+          ),
+      ];
+      try {
+        await _domain?.saveLedgers(_ledgers);
+      } catch (_) {
+        return; // leave the marker unset so the next launch retries
+      }
+      await p.setInt(_kLedgerAccountsMigrated, 1);
+      _touch();
+      return;
+    }
+    _ledgers = [
+      for (final l in _ledgers)
+        l.icon == 0 ? l.copyWith(icon: defaultIcon(l.id)) : l,
+    ];
   }
 
   Future<void> _markLedgersMigrated() async {
@@ -1610,8 +1655,15 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  Ledger ledgerOf(String id) {
+    for (final l in _ledgers) {
+      if (l.id == id) return l;
+    }
+    return currentLedger;
+  }
+
   /// Adds a custom ledger and returns its id. Empty names are rejected.
-  Future<String> addLedger(String name) async {
+  Future<String> addLedger(String name, {int? icon}) async {
     final clean = name.trim();
     if (clean.isEmpty) return '';
     final id = _uuid.v4();
@@ -1626,6 +1678,7 @@ class ExpenseStore extends ChangeNotifier {
         name: clean,
         sortOrder: sortOrder + 1,
         createdAt: DateTime.now().toUtc().millisecondsSinceEpoch,
+        icon: icon ?? 0,
       ),
     ];
     await _writeLedgers(next, (d) async {
@@ -1635,17 +1688,61 @@ class ExpenseStore extends ChangeNotifier {
     return id;
   }
 
-  /// Renames a ledger (built-ins included; deletion is not offered at all).
-  Future<bool> renameLedger(String id, String name) async {
+  /// Renames / re-icons a ledger (built-ins can be renamed too).
+  Future<bool> renameLedger(
+    String id,
+    String name, {
+    int? icon,
+  }) async {
     final clean = name.trim();
     if (clean.isEmpty || !_ledgers.any((l) => l.id == id)) return false;
     await _writeLedgers(
-      [for (final l in _ledgers) l.id == id ? l.copyWith(name: clean) : l],
+      [
+        for (final l in _ledgers)
+          l.id == id ? l.copyWith(name: clean, icon: icon) : l,
+      ],
       (d) async {
         final rm = _bumpRev(SyncType.ledger, id);
         await d.saveRecordMeta(SyncType.ledger, id, rm.rev, rm.by);
       },
     );
+    return true;
+  }
+
+  /// Deletes a custom ledger, moving its entries, loans and budgets to
+  /// Personal. The two built-in books can never be deleted.
+  Future<bool> deleteLedger(String id) async {
+    if (isBuiltInLedgerId(id)) return false;
+    final removed = ledgerOf(id);
+    if (!_ledgers.any((l) => l.id == id)) return false;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    _ledgers = normalizeLedgers([
+      for (final l in _ledgers)
+        if (l.id != id)
+          l.id == kPersonalLedgerId
+              ? l.copyWith(budgets: {...removed.budgets, ...l.budgets})
+              : l,
+    ]);
+    transactions = [
+      for (final t in transactions)
+        t.ledgerId == id ? t.copyWith(ledgerId: kPersonalLedgerId) : t,
+    ];
+    loans = [
+      for (final l in loans)
+        l.ledgerId == id ? l.copyWith(ledgerId: kPersonalLedgerId) : l,
+    ];
+    if (currentLedgerId == id) currentLedgerId = kPersonalLedgerId;
+    _touch();
+    await _persistDomain(before, prevUpdated, (d) async {
+      await d.saveLedgers(_ledgers);
+      await d.saveTransactions(transactions);
+      for (final l in loans) {
+        await d.upsertLoan(l);
+      }
+      await d.saveTombstone(_makeTomb(SyncType.ledger, id));
+    });
+    notifyListeners();
     return true;
   }
 
@@ -1689,9 +1786,45 @@ class ExpenseStore extends ChangeNotifier {
     return newId;
   }
 
+  /// Monthly budget for a category in a book. Personal still uses the legacy
+  /// [Category.budget] field; other books use their own budget map.
+  double budgetFor(String categoryId, {String? ledgerId}) {
+    final id = ledgerId ?? currentLedgerId;
+    if (id == kPersonalLedgerId) {
+      for (final c in categories) {
+        if (c.id == categoryId) return c.budget;
+      }
+      return 0;
+    }
+    for (final l in _ledgers) {
+      if (l.id == id) return l.budgets[categoryId] ?? 0;
+    }
+    return 0;
+  }
+
   Future<void> setBudget(String id, double budget) async {
+    if (!categories.any((c) => c.id == id)) return;
+    if (currentLedgerId != kPersonalLedgerId) {
+      final ledger = ledgerOf(currentLedgerId);
+      final budgets = {...ledger.budgets};
+      if (budget <= 0) {
+        budgets.remove(id);
+      } else {
+        budgets[id] = budget;
+      }
+      await _writeLedgers(
+        [
+          for (final l in _ledgers)
+            l.id == ledger.id ? l.copyWith(budgets: budgets) : l,
+        ],
+        (d) async {
+          final rm = _bumpRev(SyncType.ledger, ledger.id);
+          await d.saveRecordMeta(SyncType.ledger, ledger.id, rm.rev, rm.by);
+        },
+      );
+      return;
+    }
     final i = categories.indexWhere((c) => c.id == id);
-    if (i < 0) return;
     final c = categories[i];
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
@@ -1730,7 +1863,8 @@ class ExpenseStore extends ChangeNotifier {
       name: n.isEmpty ? c.name : n,
       icon: icon ?? c.icon,
       color: color ?? c.color,
-      budget: budget ?? c.budget,
+      budget:
+          currentLedgerId == kPersonalLedgerId ? budget ?? c.budget : c.budget,
     );
     _touch();
     await _persistDomain(before, prevUpdated, (d) async {
@@ -1739,6 +1873,9 @@ class ExpenseStore extends ChangeNotifier {
       await d.saveRecordMeta(SyncType.cat, id, rm.rev, rm.by);
     });
     notifyListeners();
+    if (budget != null && currentLedgerId != kPersonalLedgerId) {
+      await setBudget(id, budget);
+    }
   }
 
   /// Deletes a category (never 'other'); its entries move to Other.
@@ -1856,6 +1993,7 @@ class ExpenseStore extends ChangeNotifier {
     required DateTime date,
     String note = '',
     DateTime? due,
+    String? ledgerId,
   }) async {
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
@@ -1869,7 +2007,7 @@ class ExpenseStore extends ChangeNotifier {
         dueDate: due?.millisecondsSinceEpoch,
         note: note,
         kind: 'lent',
-        ledgerId: currentLedgerId,
+        ledgerId: ledgerId ?? currentLedgerId,
       ),
     );
     _touch();
@@ -1888,6 +2026,7 @@ class ExpenseStore extends ChangeNotifier {
     required DateTime date,
     String note = '',
     DateTime? due,
+    String? ledgerId,
   }) async {
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
@@ -1901,7 +2040,7 @@ class ExpenseStore extends ChangeNotifier {
         dueDate: due?.millisecondsSinceEpoch,
         note: note,
         kind: 'borrowed',
-        ledgerId: currentLedgerId,
+        ledgerId: ledgerId ?? currentLedgerId,
       ),
     );
     _touch();

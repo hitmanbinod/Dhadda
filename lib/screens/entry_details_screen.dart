@@ -454,10 +454,6 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
           child: _valueRow('Category', category.name, colors),
         ),
         FormRow(
-          icon: Icons.account_balance_outlined,
-          child: _valueRow('Account', _ledgerName(store), colors),
-        ),
-        FormRow(
           icon: paymentIconForType(
             store.accountOf(_txn.effectiveAccountId).type,
           ),
@@ -466,6 +462,10 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
             store.accountName(_txn.effectiveAccountId),
             colors,
           ),
+        ),
+        FormRow(
+          icon: Icons.account_balance_outlined,
+          child: _valueRow('Account', _ledgerName(store), colors),
         ),
         FormRow(
           icon: Icons.event_outlined,

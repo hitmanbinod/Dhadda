@@ -566,6 +566,28 @@ class $LedgersTable extends Ledgers with TableInfo<$LedgersTable, LedgerRow> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<int> icon = GeneratedColumn<int>(
+    'icon',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _budgetsMeta = const VerificationMeta(
+    'budgets',
+  );
+  @override
+  late final GeneratedColumn<String> budgets = GeneratedColumn<String>(
+    'budgets',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -575,6 +597,8 @@ class $LedgersTable extends Ledgers with TableInfo<$LedgersTable, LedgerRow> {
     createdAt,
     rev,
     revBy,
+    icon,
+    budgets,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -631,6 +655,18 @@ class $LedgersTable extends Ledgers with TableInfo<$LedgersTable, LedgerRow> {
         revBy.isAcceptableOrUnknown(data['rev_by']!, _revByMeta),
       );
     }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
+      );
+    }
+    if (data.containsKey('budgets')) {
+      context.handle(
+        _budgetsMeta,
+        budgets.isAcceptableOrUnknown(data['budgets']!, _budgetsMeta),
+      );
+    }
     return context;
   }
 
@@ -668,6 +704,14 @@ class $LedgersTable extends Ledgers with TableInfo<$LedgersTable, LedgerRow> {
         DriftSqlType.string,
         data['${effectivePrefix}rev_by'],
       )!,
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}icon'],
+      )!,
+      budgets: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}budgets'],
+      )!,
     );
   }
 
@@ -685,6 +729,8 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
   final int createdAt;
   final int rev;
   final String revBy;
+  final int icon;
+  final String budgets;
   const LedgerRow({
     required this.id,
     required this.name,
@@ -693,6 +739,8 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
     required this.createdAt,
     required this.rev,
     required this.revBy,
+    required this.icon,
+    required this.budgets,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -704,6 +752,8 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
     map['created_at'] = Variable<int>(createdAt);
     map['rev'] = Variable<int>(rev);
     map['rev_by'] = Variable<String>(revBy);
+    map['icon'] = Variable<int>(icon);
+    map['budgets'] = Variable<String>(budgets);
     return map;
   }
 
@@ -716,6 +766,8 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
       createdAt: Value(createdAt),
       rev: Value(rev),
       revBy: Value(revBy),
+      icon: Value(icon),
+      budgets: Value(budgets),
     );
   }
 
@@ -732,6 +784,8 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
       createdAt: serializer.fromJson<int>(json['createdAt']),
       rev: serializer.fromJson<int>(json['rev']),
       revBy: serializer.fromJson<String>(json['revBy']),
+      icon: serializer.fromJson<int>(json['icon']),
+      budgets: serializer.fromJson<String>(json['budgets']),
     );
   }
   @override
@@ -745,6 +799,8 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
       'createdAt': serializer.toJson<int>(createdAt),
       'rev': serializer.toJson<int>(rev),
       'revBy': serializer.toJson<String>(revBy),
+      'icon': serializer.toJson<int>(icon),
+      'budgets': serializer.toJson<String>(budgets),
     };
   }
 
@@ -756,6 +812,8 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
     int? createdAt,
     int? rev,
     String? revBy,
+    int? icon,
+    String? budgets,
   }) => LedgerRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -764,6 +822,8 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
     createdAt: createdAt ?? this.createdAt,
     rev: rev ?? this.rev,
     revBy: revBy ?? this.revBy,
+    icon: icon ?? this.icon,
+    budgets: budgets ?? this.budgets,
   );
   LedgerRow copyWithCompanion(LedgersCompanion data) {
     return LedgerRow(
@@ -774,6 +834,8 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       rev: data.rev.present ? data.rev.value : this.rev,
       revBy: data.revBy.present ? data.revBy.value : this.revBy,
+      icon: data.icon.present ? data.icon.value : this.icon,
+      budgets: data.budgets.present ? data.budgets.value : this.budgets,
     );
   }
 
@@ -786,14 +848,25 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
           ..write('sortOrder: $sortOrder, ')
           ..write('createdAt: $createdAt, ')
           ..write('rev: $rev, ')
-          ..write('revBy: $revBy')
+          ..write('revBy: $revBy, ')
+          ..write('icon: $icon, ')
+          ..write('budgets: $budgets')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, isDefault, sortOrder, createdAt, rev, revBy);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    isDefault,
+    sortOrder,
+    createdAt,
+    rev,
+    revBy,
+    icon,
+    budgets,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -804,7 +877,9 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
           other.sortOrder == this.sortOrder &&
           other.createdAt == this.createdAt &&
           other.rev == this.rev &&
-          other.revBy == this.revBy);
+          other.revBy == this.revBy &&
+          other.icon == this.icon &&
+          other.budgets == this.budgets);
 }
 
 class LedgersCompanion extends UpdateCompanion<LedgerRow> {
@@ -815,6 +890,8 @@ class LedgersCompanion extends UpdateCompanion<LedgerRow> {
   final Value<int> createdAt;
   final Value<int> rev;
   final Value<String> revBy;
+  final Value<int> icon;
+  final Value<String> budgets;
   final Value<int> rowid;
   const LedgersCompanion({
     this.id = const Value.absent(),
@@ -824,6 +901,8 @@ class LedgersCompanion extends UpdateCompanion<LedgerRow> {
     this.createdAt = const Value.absent(),
     this.rev = const Value.absent(),
     this.revBy = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.budgets = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   LedgersCompanion.insert({
@@ -834,6 +913,8 @@ class LedgersCompanion extends UpdateCompanion<LedgerRow> {
     this.createdAt = const Value.absent(),
     this.rev = const Value.absent(),
     this.revBy = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.budgets = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name);
@@ -845,6 +926,8 @@ class LedgersCompanion extends UpdateCompanion<LedgerRow> {
     Expression<int>? createdAt,
     Expression<int>? rev,
     Expression<String>? revBy,
+    Expression<int>? icon,
+    Expression<String>? budgets,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -855,6 +938,8 @@ class LedgersCompanion extends UpdateCompanion<LedgerRow> {
       if (createdAt != null) 'created_at': createdAt,
       if (rev != null) 'rev': rev,
       if (revBy != null) 'rev_by': revBy,
+      if (icon != null) 'icon': icon,
+      if (budgets != null) 'budgets': budgets,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -867,6 +952,8 @@ class LedgersCompanion extends UpdateCompanion<LedgerRow> {
     Value<int>? createdAt,
     Value<int>? rev,
     Value<String>? revBy,
+    Value<int>? icon,
+    Value<String>? budgets,
     Value<int>? rowid,
   }) {
     return LedgersCompanion(
@@ -877,6 +964,8 @@ class LedgersCompanion extends UpdateCompanion<LedgerRow> {
       createdAt: createdAt ?? this.createdAt,
       rev: rev ?? this.rev,
       revBy: revBy ?? this.revBy,
+      icon: icon ?? this.icon,
+      budgets: budgets ?? this.budgets,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -905,6 +994,12 @@ class LedgersCompanion extends UpdateCompanion<LedgerRow> {
     if (revBy.present) {
       map['rev_by'] = Variable<String>(revBy.value);
     }
+    if (icon.present) {
+      map['icon'] = Variable<int>(icon.value);
+    }
+    if (budgets.present) {
+      map['budgets'] = Variable<String>(budgets.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -921,6 +1016,8 @@ class LedgersCompanion extends UpdateCompanion<LedgerRow> {
           ..write('createdAt: $createdAt, ')
           ..write('rev: $rev, ')
           ..write('revBy: $revBy, ')
+          ..write('icon: $icon, ')
+          ..write('budgets: $budgets, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5173,6 +5270,8 @@ typedef $$LedgersTableCreateCompanionBuilder = LedgersCompanion Function({
   Value<int> createdAt,
   Value<int> rev,
   Value<String> revBy,
+  Value<int> icon,
+  Value<String> budgets,
   Value<int> rowid,
 });
 typedef $$LedgersTableUpdateCompanionBuilder = LedgersCompanion Function({
@@ -5183,6 +5282,8 @@ typedef $$LedgersTableUpdateCompanionBuilder = LedgersCompanion Function({
   Value<int> createdAt,
   Value<int> rev,
   Value<String> revBy,
+  Value<int> icon,
+  Value<String> budgets,
   Value<int> rowid,
 });
 
@@ -5226,6 +5327,16 @@ class $$LedgersTableFilterComposer extends Composer<_$AppDb, $LedgersTable> {
 
   ColumnFilters<String> get revBy => $composableBuilder(
     column: $table.revBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get budgets => $composableBuilder(
+    column: $table.budgets,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5272,6 +5383,16 @@ class $$LedgersTableOrderingComposer extends Composer<_$AppDb, $LedgersTable> {
     column: $table.revBy,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get budgets => $composableBuilder(
+    column: $table.budgets,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$LedgersTableAnnotationComposer
@@ -5303,6 +5424,12 @@ class $$LedgersTableAnnotationComposer
 
   GeneratedColumn<String> get revBy =>
       $composableBuilder(column: $table.revBy, builder: (column) => column);
+
+  GeneratedColumn<int> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
+
+  GeneratedColumn<String> get budgets =>
+      $composableBuilder(column: $table.budgets, builder: (column) => column);
 }
 
 class $$LedgersTableTableManager
@@ -5340,6 +5467,8 @@ class $$LedgersTableTableManager
                 Value<int> createdAt = const Value.absent(),
                 Value<int> rev = const Value.absent(),
                 Value<String> revBy = const Value.absent(),
+                Value<int> icon = const Value.absent(),
+                Value<String> budgets = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LedgersCompanion(
                 id: id,
@@ -5349,6 +5478,8 @@ class $$LedgersTableTableManager
                 createdAt: createdAt,
                 rev: rev,
                 revBy: revBy,
+                icon: icon,
+                budgets: budgets,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5360,6 +5491,8 @@ class $$LedgersTableTableManager
                 Value<int> createdAt = const Value.absent(),
                 Value<int> rev = const Value.absent(),
                 Value<String> revBy = const Value.absent(),
+                Value<int> icon = const Value.absent(),
+                Value<String> budgets = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LedgersCompanion.insert(
                 id: id,
@@ -5369,6 +5502,8 @@ class $$LedgersTableTableManager
                 createdAt: createdAt,
                 rev: rev,
                 revBy: revBy,
+                icon: icon,
+                budgets: budgets,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -12,6 +12,7 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import '../widgets/account_switcher_sheet.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_chip.dart';
 import '../widgets/form/form.dart';
@@ -42,6 +43,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
   TextEditingController? _personField;
 
   late bool _borrowed;
+  late String _ledgerId;
   DateTime _date = DateTime.now();
   bool _remind = false;
   DateTime _remindDate = DateTime.now().add(const Duration(days: 1));
@@ -53,6 +55,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
   void initState() {
     super.initState();
     _borrowed = widget.initialBorrowed;
+    _ledgerId = widget.store.currentLedgerId;
     _checkAlarms();
   }
 
@@ -101,6 +104,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
         amount: value,
         date: _date,
         note: _note.text.trim(),
+        ledgerId: _ledgerId,
       );
     } else {
       await store.addLoan(
@@ -108,6 +112,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
         amount: value,
         date: _date,
         note: _note.text.trim(),
+        ledgerId: _ledgerId,
       );
     }
     if (_remind) {
@@ -126,6 +131,15 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
       }
     }
     if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _pickAccount() async {
+    final picked = await AccountSwitcherSheet.pick(
+      context,
+      widget.store,
+      _ledgerId,
+    );
+    if (picked != null && mounted) setState(() => _ledgerId = picked);
   }
 
   Future<void> _pickDate() async {
@@ -428,6 +442,44 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                   ),
                 ],
               ),
+            ),
+          ),
+        ),
+        FormRow(
+          icon: Icons.account_balance_outlined,
+          child: InkWell(
+            key: const Key('add-loan-account-row'),
+            onTap: _pickAccount,
+            child: Row(
+              children: [
+                Text(
+                  'Account',
+                  style: AppType.body.copyWith(
+                    fontSize: DesignTokens.formDetailLabelSize,
+                    fontWeight: FontWeight.w500,
+                    color: colors.textPrimary,
+                  ),
+                ),
+                const Spacer(),
+                Flexible(
+                  child: Text(
+                    widget.store.ledgerOf(_ledgerId).name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: AppType.body.copyWith(
+                      fontSize: DesignTokens.formDetailLabelSize,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: Spacing.xs),
+                Icon(
+                  Icons.keyboard_arrow_down,
+                  size: DesignTokens.formRowIcon,
+                  color: colors.textSecondary,
+                ),
+              ],
             ),
           ),
         ),

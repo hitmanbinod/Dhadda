@@ -5,6 +5,8 @@
 // Sync revisions travel in the same row write as the data (atomic); bulk
 // wholesale writes preserve each row's existing revision unless the caller
 // passes explicit metadata (used by merge application).
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../models.dart';
@@ -104,13 +106,23 @@ class DriftDomainStore implements DomainStore {
         revBy: Value(by),
       );
 
-  Ledger _toLedger(LedgerRow r) => Ledger(
-        id: r.id,
-        name: r.name,
-        isDefault: r.isDefault != 0,
-        sortOrder: r.sortOrder,
-        createdAt: r.createdAt,
-      );
+  Ledger _toLedger(LedgerRow r) {
+    var budgets = <String, double>{};
+    if (r.budgets.isNotEmpty) {
+      try {
+        budgets = Ledger.fromJson({'budgets': jsonDecode(r.budgets)}).budgets;
+      } catch (_) {}
+    }
+    return Ledger(
+      id: r.id,
+      name: r.name,
+      isDefault: r.isDefault != 0,
+      sortOrder: r.sortOrder,
+      createdAt: r.createdAt,
+      icon: r.icon,
+      budgets: budgets,
+    );
+  }
 
   LedgersCompanion _ledgerCompanion(
     Ledger l,
@@ -125,6 +137,10 @@ class DriftDomainStore implements DomainStore {
         createdAt: Value(l.createdAt),
         rev: Value(rev),
         revBy: Value(by),
+        icon: Value(l.icon),
+        budgets: Value(
+          l.budgets.isEmpty ? '' : jsonEncode(l.budgets),
+        ),
       );
 
   TransactionsCompanion _txnCompanion(Txn t, int rev, String by) =>

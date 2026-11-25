@@ -222,7 +222,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     final budgets = store.categories
-        .where((c) => c.budget > 0)
+        .where((c) => store.budgetFor(c.id) > 0)
         .toList(growable: false);
     // Event-tagged entries live in the Events branches, so Recent shows
     // only untagged activity.
@@ -250,7 +250,10 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     }
     final todaySpend = isCurrentMonth ? daily[period.dayIndex(now)] : 0.0;
-    final budgetTotal = budgets.fold<double>(0, (sum, c) => sum + c.budget);
+    final budgetTotal = budgets.fold<double>(
+      0,
+      (sum, c) => sum + store.budgetFor(c.id),
+    );
     final dailyAllowance = budgetTotal > 0 ? budgetTotal / days : 0.0;
     final projected = projectPeriodEndSpend(spend, period);
 
@@ -383,6 +386,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             _budgetRow(
                               context,
                               colors,
+                              store,
                               c,
                               byCat[c.id] ?? 0,
                               masked: hidden,
@@ -643,7 +647,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: DesignTokens.homeAvatar,
                 height: DesignTokens.homeAvatar,
                 child: Icon(
-                  Icons.account_balance_outlined,
+                  Icons.switch_account_outlined,
                   size: DesignTokens.homeSwitchIcon,
                   color: colors.textSecondary,
                 ),
@@ -1564,17 +1568,15 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _budgetRow(
     BuildContext context,
     AppColors colors,
+    ExpenseStore store,
     Category category,
     double used, {
     required bool masked,
   }) {
-    final over = used > category.budget;
-    final ratio = category.budget <= 0
-        ? 0.0
-        : (used / category.budget).clamp(0.0, 1.0);
-    final pct = category.budget <= 0
-        ? 0
-        : (used / category.budget * 100).round();
+    final budget = store.budgetFor(category.id);
+    final over = used > budget;
+    final ratio = budget <= 0 ? 0.0 : (used / budget).clamp(0.0, 1.0);
+    final pct = budget <= 0 ? 0 : (used / budget * 100).round();
     final barColor = over ? colors.expense : category.colorValue;
 
     return Padding(
@@ -1614,9 +1616,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(height: 2),
                       Text(
                         over
-                            ? 'Over by ${masked ? hiddenMoney() : money(used - category.budget)}'
+                            ? 'Over by ${masked ? hiddenMoney() : money(used - budget)}'
                             : '${masked ? hiddenMoney() : money(used)} of '
-                                  '${masked ? hiddenMoney() : money(category.budget)}',
+                                  '${masked ? hiddenMoney() : money(budget)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppType.caption.copyWith(

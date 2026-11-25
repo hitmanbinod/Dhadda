@@ -288,4 +288,144 @@ void main() {
     expect(c.loans.single.ledgerId, kPersonalLedgerId);
     expect(c.currentLedgerId, kPersonalLedgerId);
   });
+
+  test('SQLite v4 -> v5 adds account icon and budget columns', () async {
+    final file = File(
+      '${Directory.systemTemp.path}/dhadda_account_'
+      '${DateTime.now().microsecondsSinceEpoch}.sqlite',
+    );
+    final db = AppDb(NativeDatabase(file));
+    try {
+      // Simulate a populated v4 book list before downgrading the marker.
+      for (final l in defaultLedgers()) {
+        await db.customStatement(
+          "INSERT OR IGNORE INTO ledgers "
+          "(id, name, is_default, sort_order, created_at, rev, rev_by) "
+          "VALUES ('${l.id}', '${l.name}', ${l.isDefault ? 1 : 0}, "
+          "${l.sortOrder}, ${l.createdAt}, 0, '')",
+        );
+      }
+      await db.customStatement('ALTER TABLE ledgers DROP COLUMN icon');
+      await db.customStatement('ALTER TABLE ledgers DROP COLUMN budgets');
+      await db.customStatement('PRAGMA user_version = 4');
+      await db.close();
+
+      final upgraded = AppDb(NativeDatabase(file));
+      addTearDown(() async {
+        await upgraded.close();
+        try {
+          await file.delete();
+        } catch (_) {}
+      });
+      await upgraded.migration.onUpgrade(
+        Migrator(upgraded),
+        4,
+        AppDb.dbSchemaVersion,
+      );
+      final books = await upgraded.select(upgraded.ledgers).get();
+      expect(books.map((b) => b.id), containsAll([
+        kPersonalLedgerId,
+        kBusinessLedgerId,
+      ]));
+      expect(
+        books.singleWhere((b) => b.id == kPersonalLedgerId).icon,
+        defaultLedgers().first.icon,
+      );
+      expect(
+        books.singleWhere((b) => b.id == kBusinessLedgerId).icon,
+        defaultLedgers().last.icon,
+      );
+    } finally {
+      try {
+        await db.close();
+      } catch (_) {}
+    }
+  });
+
+  test('ledger icons and per-book budgets survive JSON round-trip', () {
+    final personal = defaultLedgers().first;
+    final business = defaultLedgers().last;
+    expect(personal.icon, isNonZero);
+    expect(business.icon, isNot(personal.icon));
+    final custom = Ledger(
+      id: 'custom',
+      name: 'Trip',
+      icon: kIconChoices.first.codePoint,
+      budgets: const {'food': 500},
+    );
+    final back = Ledger.fromJson(custom.toJson());
+    expect(back.icon, custom.icon);
+    expect(back.budgets['food'], 500);
+    final legacy = Ledger.fromJson(const {'id': 'old'});
+    expect(legacy.icon, 0);
+    expect(legacy.budgets, isEmpty);
+  });
+
+  test('legacy category budgets migrate into Personal exactly once', () async {
+    final store = await _freshStore({
+      'expense_cats_v1': jsonEncode([
+        Category(
+          id: 'food',
+          name: 'Food',
+          icon: 0,
+          color: 0,
+          budget: 750,
+        ).toJson(),
+      ]),
+      'expense_ledgers_migrated_v1': 1,
+    });
+    await store.load();
+    expect(store.budgetFor('food'), 750);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getInt('expense_ledger_accounts_migrated_v1'), 1);
+
+    final again = await _reloadStore();
+    await again.load();
+    expect(again.budgetFor('food'), 750);
+    expect(again.ledgers().first.budgets.length, 1);
+  });
+
+  test('budgets are per account and deleting one reassigns its data', () async {
+    final store = await _freshStore();
+    await store.load();
+    final food = store.categories.first.id;
+    await store.setBudget(food, 300);
+    expect(store.budgetFor(food), 300);
+
+    expect(await store.setCurrentLedger(kBusinessLedgerId), isTrue);
+    expect(store.budgetFor(food), 0);
+    await store.setBudget(food, 900);
+    expect(store.budgetFor(food), 900);
+    expect(await store.setCurrentLedger(kPersonalLedgerId), isTrue);
+    expect(store.budgetFor(food), 300);
+
+    final travel =
+        await store.addLedger('Travel', icon: kIconChoices.first.codePoint);
+    expect(store.ledgerOf(travel).icon, kIconChoices.first.codePoint);
+    expect(await store.setCurrentLedger(travel), isTrue);
+    await store.setBudget(food, 1500);
+    await store.addTransaction(
+      type: 'expense',
+      amount: 10,
+      categoryId: food,
+      date: DateTime.now(),
+      ledgerId: travel,
+    );
+    await store.addLoan(
+      person: 'Ram',
+      amount: 20,
+      date: DateTime.now(),
+      ledgerId: travel,
+    );
+    expect(store.ledgerTransactions.length, 1);
+    expect(store.ledgerLoans.length, 1);
+
+    expect(await store.deleteLedger(kPersonalLedgerId), isFalse);
+    expect(await store.deleteLedger(travel), isTrue);
+    expect(store.transactions.single.ledgerId, kPersonalLedgerId);
+    expect(store.loans.single.ledgerId, kPersonalLedgerId);
+    expect(store.budgetFor(food), 300);
+    expect(store.ledgers().any((l) => l.id == travel), isFalse);
+    expect(store.currentLedgerId, kPersonalLedgerId);
+  });
 }

@@ -38,6 +38,8 @@ class Ledgers extends Table {
   IntColumn get createdAt => integer().withDefault(const Constant(0))();
   IntColumn get rev => integer().withDefault(const Constant(0))();
   TextColumn get revBy => text().withDefault(const Constant(''))();
+  IntColumn get icon => integer().withDefault(const Constant(0))();
+  TextColumn get budgets => text().withDefault(const Constant(''))();
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -226,9 +228,9 @@ class AppDb extends _$AppDb {
   AppDb(super.executor);
 
   /// Single source for the schema version (used by the database and by
-  /// privacy-safe diagnostics alike). v4 adds ledgers ("Accounts") and tags
-  /// every entry and loan with one.
-  static const dbSchemaVersion = 4;
+  /// privacy-safe diagnostics alike). v4 adds ledgers ("Accounts"); v5 adds
+  /// their icon and per-account budgets.
+  static const dbSchemaVersion = 5;
 
   @override
   int get schemaVersion => dbSchemaVersion;
@@ -333,6 +335,17 @@ class AppDb extends _$AppDb {
           await m.database.customStatement(
             "UPDATE $table SET ledger_id = '$kPersonalLedgerId' "
             "WHERE ledger_id IS NULL OR ledger_id = ''",
+          );
+        }
+      }
+      if (from < 5) {
+        // Per-account icon and budgets. Guarded so an interrupted upgrade
+        // resumes; the Dart migration copies legacy category budgets once.
+        await _ensureColumns(m, ledgers, [ledgers.icon, ledgers.budgets]);
+        for (final l in defaultLedgers()) {
+          await m.database.customStatement(
+            "UPDATE ledgers SET icon = ${l.icon} "
+            "WHERE id = '${l.id}' AND icon = 0",
           );
         }
       }

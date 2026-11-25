@@ -97,9 +97,9 @@ BS-calendar note → sections → scroll slack (Add is in the shared bar).
   and swipe/tap gestures unchanged. Collapsed bar keeps the title and the
   `more_vert` button; Edit Home and Sync are no longer bar icons.
 - Account row (above the title, fades out by 50% collapse): 40 dp avatar,
-  name or "Set your name" over the 13 sp greeting, an icon-only
-  `switch_account_outlined` button (no action yet) and the overflow button.
-  Tap on the avatar/name opens Settings.
+  name or "Set your name" over a 13 sp greeting "Good <daypart> · <Account>",
+  an icon-only `switch_account_outlined` button that opens the Accounts sheet
+  and the overflow button. Tap on the avatar/name opens Settings.
 - Overflow menu: 224 dp surface2 card with Edit home, Sync now, Scan messages
   (shared `scanSmsNow` helper), Link to PC (`onLinkToPc`) and Settings.
 - Sections are user-reorderable/hideable via persisted `store.homeLayout`
@@ -384,6 +384,24 @@ money on loan → largest expenses.
   validation is a 13 sp expense-coloured caption 8 dp above the button.
   Loan data, `parseAmount`, and the top-up/repayment/reminder dialogs are
   unchanged. `form.dividerWidth` was added and synced to CSS/Dart.
+
+## Accounts (books) — `lib/widgets/account_switcher_sheet.dart`
+
+- Bottom sheet from Home's account button: surface2 fill, top radius 28, 1 dp
+  top border, 36×4 handle, black 58 % barrier, 20 sp/600 "Accounts" title.
+  64 dp rows with 40 dp/12 dp-radius accent-tinted tiles (person_outline /
+  work_outline / chosen glyph), 16 sp name, accent check on the selected book
+  and 1 dp hairlines inset 54 dp. The active book filters Home, History,
+  Insights and Lent and is saved across launches.
+- Last row: "Add account" in accent with a dashed-outline plus tile. It opens
+  a small sheet with an account-name field and a 6-column icon grid → Save.
+  Long-press an added account opens an Edit sheet (name, icon, "Delete
+  account"); deletion confirms, then moves its entries, loans and budgets to
+  Personal. Built-ins are protected from long-press and deletion.
+- `Ledger` stores an icon and a `{categoryId: amount}` budget map; legacy
+  category budgets migrate into Personal once. Budgets in Home/History use
+  `store.budgetFor`, so each book has its own. Add expense/income, Add loan and
+  entry details expose the Account row; new items default to the active book.
 
 ## 7. Rules to keep when refining these tabs
 

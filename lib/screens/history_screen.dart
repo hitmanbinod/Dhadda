@@ -634,7 +634,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   List<Txn> _filtered(ExpenseStore store) {
     final q = _query.toLowerCase();
-    return store.transactions
+    return store.ledgerTransactions
         .where((t) {
           if (_type != 'all' && t.type != _type) return false;
           if (_cat != 'all' && t.categoryId != _cat) return false;
@@ -739,7 +739,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         _cat != 'all' ||
         _dayFilter != null ||
         _accountFilter != null;
-    if (store.transactions.isEmpty && !filtering) {
+    if (store.ledgerTransactions.isEmpty && !filtering) {
       return const EmptyState(
         icon: Icons.receipt_long_outlined,
         message: 'No entries yet. Add one from Home.',
@@ -977,10 +977,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     required double spent,
     required int index,
   }) {
-    final over = category.budget > 0 && spent > category.budget;
-    final budget = category.budget > 0
-        ? 'Budget ${money(category.budget)}'
-        : 'No budget';
+    final amount = store.budgetFor(category.id);
+    final over = amount > 0 && spent > amount;
+    final budget = amount > 0 ? 'Budget ${money(amount)}' : 'No budget';
     return Padding(
       key: ValueKey(category.id),
       padding: const EdgeInsets.only(bottom: Spacing.sm),
@@ -1412,8 +1411,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     Category c,
   ) async {
     final name = TextEditingController(text: c.name);
+    final currentBudget = store.budgetFor(c.id);
     final budget = TextEditingController(
-      text: c.budget > 0 ? c.budget.toStringAsFixed(0) : '',
+      text: currentBudget > 0 ? currentBudget.toStringAsFixed(0) : '',
     );
     var icon = c.icon;
     var color = c.color;
@@ -1528,7 +1528,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
     if (action == null || !context.mounted) return;
     if (action == 'delete') {
-      final used = store.transactions.where((t) => t.categoryId == c.id).length;
+      final used =
+          store.ledgerTransactions.where((t) => t.categoryId == c.id).length;
       final yes = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(

@@ -208,3 +208,10 @@
 - Brought in from elsewhere: none.
 - Gates: `flutter analyze --no-fatal-infos` pass (15 pre-existing infos, 0 errors/warnings), `flutter test` 410/410 pass; build: not run (user asked not to build/install); installed dev: no; installed production: no (not needed).
 - Next: History, Insights and Lent still need to be wired to the active ledger for browsing (this task only scoped the entry form/details).
+
+## 2026-11-25 - Prompt 14: Accounts (functional)
+- Commit: pending
+- Done: Accounts are now fully functional books. `Ledger` gained `icon` and a per-book `budgets` map; SQLite moved to v5 (`ledgers.icon`/`ledgers.budgets`) with a one-time Dart migration (`expense_ledger_accounts_migrated_v1`) that copies legacy `Category.budget` into Personal. Added `deleteLedger` (built-ins protected; entries, loans and budgets move to Personal), `ledgerOf`, `budgetFor`, per-book `setBudget`, optional `ledgerId` on addLoan/addBorrow, and ledger-filtered History/budget displays. The account sheet was restyled to spec (surface2, 58 % barrier, 36×4 handle, 20/600 title, 64 dp rows, 40 dp tiles, 54 dp hairlines, dashed Add tile), gained a name+icon Add sheet and long-press rename/delete with confirmation, and Home uses `switch_account_outlined`. Add expense/income, Add loan and entry details expose the Account row (details after Payment). New `accountSheet` tokens synced; PARITY/UI guide/context updated. Integrated the concurrently committed account-label work (`a6f102c`, `070d3b0`, `1ed080c`) instead of duplicating it.
+- Brought in from elsewhere: none. Concurrent phone-session commits were left as they landed.
+- Gates: `python scripts/sync_tokens.py --check` pass, flutter analyze pass (15 pre-existing infos, 0 errors), `flutter test` 414/414 pass (4 new account tests), debug build pass; installed dev: yes (launched, no fatal logcat); installed production: not needed (no widget change).
+- Next: Prompt 15 continues the numbered design refinement series.
