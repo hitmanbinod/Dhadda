@@ -241,4 +241,28 @@ abstract final class DesignTokens {
   static const double formReceiptPad = 14.0;
   static const double formReceiptRemoveSize = 22.0;
 
+  static const double detailsHeroTop = 20.0;
+  static const double detailsHeroTile = 64.0;
+  static const double detailsHeroTileRadius = 20.0;
+  static const double detailsHeroIcon = 28.0;
+  static const double detailsHeroTintAlpha = 0.14;
+  static const double detailsHeroCategorySize = 20.0;
+  static const double detailsHeroAmountSize = 48.0;
+  static const double detailsHeroCaptionSize = 14.0;
+  static const double detailsHeroCategoryGap = 12.0;
+  static const double detailsHeroAmountGap = 8.0;
+  static const double detailsHeroCaptionGap = 8.0;
+  static const double detailsCardTop = 28.0;
+  static const double detailsReceiptTop = 24.0;
+  static const double detailsReceiptMoreIcon = 22.0;
+  static const double detailsReceiptPreviewHeight = 240.0;
+  static const double detailsReceiptDotSize = 6.0;
+  static const double detailsReceiptDotGap = 12.0;
+  static const double detailsReceiptEmptyHeight = 56.0;
+  static const double detailsMenuWidth = 232.0;
+  static const double detailsAppBarIcon = 24.0;
+  static const double detailsSoonTagSize = 11.0;
+  static const double detailsSoonTagRadius = 8.0;
+  static const double detailsSoonTagGap = 6.0;
+
 }

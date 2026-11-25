@@ -36,6 +36,7 @@ often the same file; that is expected and listed under Intentional differences.
 | Lent | `lib/screens/lent_screen.dart` | same | ✅ synced |
 | Settings | `lib/screens/settings_screen.dart`, `menu_screen.dart` | same (pushed from avatar) | ✅ synced |
 | Add / Edit sheet | `lib/screens/add_screen.dart`, `lib/widgets/entry_actions.dart`, `receipt_field.dart` | same | ✅ synced |
+| Expense / Income details | `lib/screens/entry_details_screen.dart`, `lib/widgets/popup_menu.dart` | same | ✅ synced |
 | Toasts / sheets | `lib/widgets/app_snack_bar.dart`, theme | same | ✅ synced |
 | Embedded bundle | `lib/sync/phone_host_io.dart` | `assets/webapp/` (rebuild with `dart tool/build_embedded_web.dart`) | ✅ synced 1.5.0+4 |
 | Use on computer (phone-hosted LAN) | `lib/screens/use_on_computer_screen.dart`, `lib/sync/lan_host.dart` | `webapp/index.html`, `app.js` (pairing page), `lan-sync.js` (remote store), `lan-crypto.js` | ✅ synced — same three-step flow, 6-digit numeric code, "Trust this device", centred QR; short copy on both sides; no new tokens |
@@ -141,6 +142,18 @@ and camera icon buttons, 76 dp thumbnails with per-photo remove buttons).
 from the form (Delete moves to prompt 12's details page). Receipt change
 planning, category-rule snackbars, validation and save semantics are
 unchanged; web uses the same Flutter code.
+Tapping or long-pressing an entry in Recent, History (including event groups)
+and Insights "Largest expenses" now opens a full-screen Expense/Income details
+page (`lib/screens/entry_details_screen.dart`) instead of the form;
+swipe-to-delete with Undo stays on the lists. The page has a 56 dp bar
+(back / edit / overflow), a centred category-tinted hero and a read-only
+`FormGroupCard`, then a receipt section with a 232 dp popup (Add / Replace /
+Delete receipt), a 240 dp pager and 6 dp dots. The shared `AppPopupMenu` /
+`AppPopupPanel` reuse the Home menu's surface, hairline, shadow and
+reduced-motion entrance at a 232 dp width. The edit icon pushes the prompt 11
+form and Delete closes the page before showing the existing Undo snackbar. New
+`details` metrics were synced to CSS/Dart; both platforms use these Flutter
+widgets, so no separate web UI edit.
 
 ## Intentional differences
 

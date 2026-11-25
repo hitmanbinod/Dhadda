@@ -173,3 +173,10 @@
 - Brought in from elsewhere: none.
 - Gates: documentation-only, no code changed; no build or install needed.
 - Next: implement the `Ledger` split (no `Ledger`/`ledgerId`/Personal/Business exists in code yet).
+
+## 2026-11-25 - Prompt 12: Expense/Income details page
+- Commit: pending
+- Done: New `EntryDetailsScreen` full-screen read-only page (56 dp back/edit/overflow bar, centred tinted hero, read-only `FormGroupCard`, receipt section). `showEntryActions` opens it on tap/long-press from Recent, History entries and event groups, Insights "Largest expenses" (and category entries); swipe-delete with Undo is untouched. Edit pushes the prompt 11 form; Delete closes the page then shows the existing Undo snackbar. Added shared `AppPopupMenu`/`AppPopupPanel` (Home-menu style, 232 dp) for overflow, receipt options and the Camera/Gallery chooser; receipt Add/Replace/Delete use `ReceiptStore`, multiple receipts page with 6 dp dots. New `details` metrics synced to CSS/Dart; PARITY, UI guide and context updated.
+- Brought in from elsewhere: none. Unrelated in-progress Ledger/sync edits (`lib/store.dart`, `lib/data/*`, `lib/sync/sync_v2.dart`, `lib/models.dart`, untracked `dhadda-design-pack*`) were left alone and not staged.
+- Gates: `python scripts/sync_tokens.py --check` pass, flutter analyze pass (15 pre-existing infos, 0 errors), `flutter test` 409/409 pass, debug build pass; installed dev: yes (launched, no fatal logcat); installed production: not needed (no widget change).
+- Next: Prompt 13 continues the numbered design refinement series.

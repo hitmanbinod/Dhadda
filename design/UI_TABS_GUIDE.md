@@ -192,10 +192,9 @@ change.
   just untagged."); new/edit category (Name, "Monthly budget (0 = none)",
   icon/colour grids, Delete except "other", confirm "N entries move to
   Other."); date picker; CSV export `expense-yyyy-m.csv`.
-- Row tap/long-press → shared edit screen (`AddScreen` prefilled, "Edit
-  expense"/"Edit income", "Save changes", "Always put …?" rule snackbar;
-  Delete/Cancel were removed and Delete moves to prompt 12's details page).
-  Swipe
+- Row tap/long-press → details page (edit icon there opens the prefilled
+  `AddScreen`, "Edit expense"/"Edit income", "Save changes", "Always put …?"
+  rule snackbar). Swipe
   delete → "Deleted …" + Undo. No loading spinner on this tab.
 
 ## 5. Insights — `lib/screens/insights_screen.dart`
@@ -331,6 +330,34 @@ money on loan → largest expenses.
   and Cancel are gone from the form.
 - All existing defaults, amount validation, category rules, date/time/event,
   note, receipt capture and save behaviour are unchanged.
+
+## Expense / Income details — `lib/screens/entry_details_screen.dart`
+
+- Entry tap/long-press in Home Recent, History entries and event groups, and
+  Insights "Largest expenses" now opens this full-screen page via
+  `showEntryActions`; swipe-delete with Undo stays on the lists.
+- 56 dp bar (like `FormScaffold`): back, 20 sp/600 "Expense details" /
+  "Income details", a 24 dp `edit_outlined` (48 dp target) opening the
+  prefilled prompt 11 `AddScreen`, and a `more_vert` overflow (48 dp).
+  Overflow: Share, Split expense (+ "Soon" tag), hairline, Delete expense in
+  the expense colour; Share/Split show a "Coming soon" snackbar, Delete closes
+  the page then uses the existing Undo snackbar.
+- Hero, centred 20 dp under the bar: 64 dp category-tinted tile (radius 20,
+  28 dp icon), 20 sp/600 category name, 48 sp/700 expense/income amount with
+  −/+ and a 0.62× symbol, then a 14 sp textSecondary "date · time" caption.
+- 28 dp below: read-only `FormGroupCard` with 20 dp leading icons and
+  textSecondary labels / 500-weight textPrimary values for Category, Payment,
+  Event and Note ("No note" / "No event" muted; long notes wrap).
+- 24 dp below: "Receipt" header with one 22 dp `more_horiz` button (48 dp,
+  label "Receipt options"). Its 232 dp popup (shared `AppPopupMenu`, Home-menu
+  surface) offers Add receipt (Camera/Gallery chooser), Replace receipt and,
+  after a divider, Delete receipt (expense colour, Keep/Delete confirm).
+  No receipt: a 56 dp "Add receipt" row with gallery/camera icon buttons.
+  With receipts: a full-width 240 dp card (radius 20, cardBorder, field fill)
+  with contain-fitted images; tapping opens the existing viewer. Multiple
+  receipts become a pager with centred 6 dp dots 12 dp below.
+- New `details` metrics were added to `design/tokens.json` and synced to
+  CSS/Dart. Web uses the same Flutter screen; no separate web UI edit.
 
 ## 7. Rules to keep when refining these tabs
 
