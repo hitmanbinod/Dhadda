@@ -12,6 +12,7 @@
 > no code was modified.
 
 ## Widgets
+- Widget privacy masking (`WidgetData.hidden`) is true when a PIN hash exists OR `expense_meta_v1.hideBalance` is on; `ExpenseStore.setHideBalance()` saves the pref then calls `WidgetBridge.refresh()` (fire-and-forget, so tests never block on the platform channel). Today's hidden CTA reads "Amounts hidden · open app to see".
 - `PeopleWidgetProvider` (`PeopleWidgetProvider.kt`), layout `widget_people`, info `widget_people_info` (4x2, 250x110dp); fills a Net chip and three letter-avatar rows from `WidgetSnapshot.load()` (`WidgetData.people` = top 3 pending loans, direction `in` = owes you / `out` = you owe; `netAmount()` = toReceive - toReturn). No prefs keys needed.
 - Resources it introduced: `wg_colors.xml` (values + values-night) and drawables `wg_bg_surface`, `wg_bg_income`, `wg_bg_expense`, `wg_bg_pill`, `wg_ic_swap`.
 - `WeekWidgetProvider` (`WeekWidgetProvider.kt`), layout `widget_week`, info `widget_week_info` (4x2, 250x110dp); reads `wg_week_total`, `wg_week_values`, `wg_week_today`, `wg_week_labels` from `HomeWidgetPreferences` and paints a bitmap from `WeekChart.kt` (7 rounded bars on a fixed 480x160 ARGB_8888 canvas). Root opens route "insights". The four keys are written on `WidgetBridge.refresh()` by `MainActivity`; their values come from `WidgetData.load()` (Monday-first 7-day expense totals normalized 0..100 against the peak day).

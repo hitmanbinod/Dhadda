@@ -176,8 +176,8 @@ single-line with ellipsis at the end.
 - Spacer `FrameLayout` (weight 1).
 - CTA `widget_today_add`: `widget_cta` pill, padding 8dp, 6dp coral dot,
   `widget_today_note` 11sp bold coral, sample **"Add expense  ›"**.
-- Data: `WidgetSnapshot.load()` → `todayLabel`, `todaySpend`; hidden → note reads
-  "Amounts hidden · unlock to see".
+- Data: `WidgetSnapshot.load()` → `todayLabel`, `todaySpend`; hidden (PIN or
+  Hide balance) → note reads "Amounts hidden · open app to see".
 - Clicks: root opens Home; `widget_today_add` opens Add expense (`expense`).
 
 ### 3.2 Month — 4×2, `widget_month`
@@ -279,8 +279,8 @@ single-line with ellipsis at the end.
   - coral `R` / `Ram` / `you owe` / **"रू 800"**
   - mint `G` / `Gita` / `owes you` / **"रू 500"**
 - Data: `WidgetData.people` = top 3 pending loans from SQLite, direction `in` =
-  owes you, `out` = you owe; net chip = toReceive − toReturn; PIN hiding masks
-  names/amounts. Rows with no name are hidden.
+  owes you, `out` = you owe; net chip = toReceive − toReturn; privacy hiding
+  (PIN or Hide balance) masks names/amounts. Rows with no name are hidden.
 - Click: `w_root` opens route `lent`.
 
 ### 3.9 Week — 4×2, `widget_week` (palette B)
@@ -301,7 +301,8 @@ single-line with ellipsis at the end.
   (seven 0–100 ints joined by commas), `wg_week_today` (`0`–`6`), `wg_week_labels`
   (seven day letters joined by commas). Written on `WidgetBridge.refresh()` from
   `WidgetData.load()` — Monday-first 7-day expense totals normalized against the
-  peak day; total uses the app currency and respects PIN hiding.
+  peak day; total uses the app currency and respects privacy hiding (PIN or
+  Hide balance).
 - Click: `w_root` opens route `insights`.
 
 ---

@@ -68,7 +68,7 @@ Spacing: outer padding 12dp (4x1: 6dp). Gap between tiles 8dp.
 Type: title 13sp sans-serif-medium. Label 11sp wg_text2. Big amount 24sp bold. Tile amount 17sp bold. Pill text 11sp or 12sp sans-serif-medium.
 
 ## D. Data keys (Dart writes, Kotlin reads; every value is a String)
-If hide-balance is on, Dart writes "रू ••••" into every amount key.
+If a PIN is set or hide-balance is on, `WidgetSnapshot.load()` masks every amount as `••••` before the providers render (see the project overrides above).
 
 | Key | Example | Used by |
 |---|---|---|

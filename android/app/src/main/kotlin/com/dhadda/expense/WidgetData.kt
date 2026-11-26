@@ -15,8 +15,9 @@ private val widgetNumberFormat: NumberFormat = NumberFormat.getNumberInstance(Lo
  * app's own private SQLite file and Flutter SharedPreferences with platform
  * APIs only — no plugin, no network, no new dependency.
  *
- * When a PIN lock is enabled the numeric values are masked. The widget never
- * unlocks anything: tapping it only opens the app, which shows the lock gate.
+ * When a PIN lock is enabled or the app's Hide balance toggle is on, the
+ * numeric values are masked. The widget never unlocks anything: tapping it
+ * only opens the app, which shows the lock gate.
  */
 data class WidgetCategory(val name: String, val amount: Double)
 
@@ -120,6 +121,8 @@ object WidgetSnapshot {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             hidden = !prefs.getString(PIN_KEY, "").isNullOrEmpty()
             val meta = JSONObject(prefs.getString(META_KEY, "{}") ?: "{}")
+            // Hide balance (eye / Settings) masks widgets too, not just Home.
+            hidden = hidden || meta.optBoolean("hideBalance")
             symbol = symbols[meta.optString("currency", "NPR")] ?: "रू"
             // Written by WidgetBridge.refresh() from the ACTIVE calendar.
             val snapRaw = prefs.getString(SNAPSHOT_KEY, "")

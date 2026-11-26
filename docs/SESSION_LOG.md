@@ -278,3 +278,10 @@
 - Brought in from elsewhere: none.
 - Gates: release build pass; installed production: yes (Success); installed dev: yes (from the previous task); checks not rerun (no code change).
 - Next: None.
+
+## 2026-11-26 - Widgets respect Hide balance
+- Commit: pending (amended; see git log)
+- Done: `WidgetSnapshot.load()` now masks widget amounts when `expense_meta_v1.hideBalance` is on (in addition to a PIN hash), so the Home eye / Settings "Hide balance on launch" hides Today, Month, Lent, Strip, Top spend, Recent, People and Week. `ExpenseStore.setHideBalance()` awaits the pref write and asks Android to repaint widgets; the channel call is fire-and-forget to avoid blocking the test binding. Today's hidden note now reads "Amounts hidden · open app to see"; widget docs and PROJECT_CONTEXT updated.
+- Brought in from elsewhere: none. The concurrent `lib/screens/use_on_computer_screen.dart` edit and untracked design-pack files were left untouched and unstaged.
+- Gates: `dart run tool/check_widgets.dart` pass; `flutter analyze --no-fatal-infos` clean; focused `home_customize_test.dart` + `final_qa_test.dart` 16/16 pass; full `flutter test` 426 pass / 10 known stale History/BS failures (no new failures); debug + release builds pass; installed dev: yes (`adb install -r`, all nine providers registered); installed production: yes (`adb install -r`, all nine providers registered). Note: a full run was stopped and generated Flutter temp files cleared after the C: drive filled up (environmental, not a code failure).
+- Next: None.

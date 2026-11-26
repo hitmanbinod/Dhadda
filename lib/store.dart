@@ -19,6 +19,7 @@ import 'data/drift_domain_store.dart';
 import 'data/prefs_domain_store.dart';
 import 'data/test_env.dart';
 import 'sync/sync_v2.dart';
+import 'widget_bridge.dart';
 
 /// Local-first store. No backend, no account, no cost.
 ///
@@ -950,10 +951,10 @@ class ExpenseStore extends ChangeNotifier {
 
   /// Saves prefs-side state only (device/link/settings/sync stamps).
   /// Domain collections persist through [_domain]; backups stay separate.
-  void _saveAll() {
+  Future<void> _saveAll() async {
     final p = _prefs;
     if (p == null) return;
-    p.setString(
+    await p.setString(
       _kMeta,
       jsonEncode({
         'deviceId': deviceId,
@@ -1135,12 +1136,16 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   /// Masks Home amounts. The eye on Home and the Settings switch call this;
-  /// the pref is per-device and never enters snapshots.
+  /// the pref is per-device and never enters snapshots. Home-screen widgets
+  /// read the same pref, so repaint them once the write has landed.
   Future<void> setHideBalance(bool v) async {
     if (hideBalance == v) return;
     hideBalance = v;
-    _saveAll();
     notifyListeners();
+    await _saveAll();
+    // Best-effort repaint. Never block the caller (or the test binding's
+    // message loop) on a platform channel: the widget also refresh on resume.
+    unawaited(WidgetBridge.refresh());
   }
 
   /// Per-device layout toggle: moves top controls toward the thumb.

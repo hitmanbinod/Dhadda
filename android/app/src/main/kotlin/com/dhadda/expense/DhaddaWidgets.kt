@@ -58,7 +58,7 @@ class TodayWidget : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_today_amount, data.amount(data.todaySpend))
             views.setTextViewText(
                 R.id.widget_today_note,
-                if (data.hidden) "Amounts hidden · unlock to see"
+                if (data.hidden) "Amounts hidden · open app to see"
                 else "Add expense  ›",
             )
             views.setOnClickPendingIntent(R.id.widget_today_add, launch(context, "expense", 4001))
