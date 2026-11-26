@@ -128,3 +128,24 @@ No other ambiguity required a decision in this task.
   the existing `dhadda:settle-loan` event (no write), as the phone's settle
   data flow is outside this presentation task. No mockups existed for these
   three screens, so labels follow `design/UI_TABS_GUIDE.md`.
+
+## 2026-11-26 — P1 Use on computer UI (Flutter)
+
+- Only `lib/screens/use_on_computer_screen.dart` was restyled. All host,
+  pairing, QR approval, code, clipboard/share, scan, forget/disconnect and
+  Stop logic calls were kept verbatim; the page switched from a scrolling
+  `ListView` to fixed `Column`/`Stack` layouts with a flexible illustration
+  so both states fit 390×844 without scrolling.
+- Every colour comes from `AppColors.of(context)` roles (with
+  `withValues(alpha: …)`), typography from `AppType`, spacing from `Spacing`
+  and radii from `Radii`. The only non-theme colour is `Colors.white` for the
+  QR tile, which the mock requires for scanning contrast; it is a named
+  Flutter constant, not a hard-coded hex value.
+- The illustration is a private `CustomPainter` using the same theme roles;
+  the mock's laptop/phone/dotted-link geometry is reproduced without an
+  asset or extra dependency.
+- "Connected computers" became "Connected devices" and empty text became
+  "No devices connected" (UI copy only). The existing disconnect/forget and
+  Forget all actions are preserved; the full removal flow remains P2.
+- "New code" is now a single 46px circular button with a progress ring and
+  a refresh icon (tooltip "Get a new code"), not a text link.

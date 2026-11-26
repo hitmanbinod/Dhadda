@@ -1,6 +1,6 @@
 // Prompt 3 §6: one purpose, three numbered steps, plain words.
-// Android leads; the matching web pairing page arrives in Phase 4 and the
-// parity row is marked "web pending" until then.
+// UI follows design/LinkIdle.dc.html and design/LinkActive.dc.html.
+// Only presentation changes here; host, pairing and sync logic are untouched.
 import 'dart:async';
 import 'dart:convert';
 
@@ -19,7 +19,6 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
-import '../widgets/page.dart';
 import 'scan_screen.dart';
 import 'sync_screen.dart';
 
@@ -200,119 +199,214 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
       animation: widget.host,
       builder: (context, _) {
         final host = widget.host;
-        final running = host.running;
         return Scaffold(
           backgroundColor: colors.background,
-          appBar: AppBar(title: const Text('Use on computer')),
-          body: ListView(
-            padding: pageInsets(context),
-            children: [
-              Text(
-                'See and manage your expenses on a bigger screen. '
-                'Your data stays on this phone.',
-                style: AppType.body.copyWith(color: colors.textSecondary),
-              ),
-              const SizedBox(height: Spacing.lg),
-              if (!running) ...[
-                _offState(host),
-              ] else ...[
-                _statusChip(host, colors),
-                const SizedBox(height: Spacing.lg),
-                _addressCard(host, colors),
-                const SizedBox(height: Spacing.md),
-                _codeCard(host, colors),
-                const SizedBox(height: Spacing.md),
-                _scanCard(colors),
-                const SizedBox(height: Spacing.lg),
-                _computersCard(host, colors),
-                const SizedBox(height: Spacing.md),
-                OutlinedButton.icon(
-                  onPressed: () => host.stop(),
-                  icon: const Icon(Icons.stop_circle_outlined),
-                  label: const Text('Stop'),
-                ),
-              ],
-              const SizedBox(height: Spacing.lg),
-              ExpansionTile(
-                title: const Text('More ways to sync'),
-                subtitle: const Text('Phone to phone, or a backup file'),
-                children: [
-                  ListTile(
-                    title: const Text('Open sync and backup'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => SyncScreen(engine: widget.engine),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          appBar: AppBar(
+            toolbarHeight: 48,
+            title: Text('Use on computer', style: AppType.title),
+          ),
+          body: SafeArea(
+            child: host.running ? _active(host, colors) : _idle(colors),
           ),
         );
       },
     );
   }
 
-  Widget _offState(LanHostController host) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        FilledButton.icon(
-          onPressed: host.hasAddress && !host.starting ? _start : null,
-          icon: const Icon(Icons.laptop_mac_outlined),
-          label: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Text(host.starting ? 'Starting…' : 'Start',
-                style: AppType.button),
+  // ---- Idle -------------------------------------------------------------
+
+  Widget _idle(AppColors colors) {
+    final host = widget.host;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.screen),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: Spacing.md),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: CustomPaint(
+                size: const Size(280, 190),
+                painter: _LinkArtPainter(colors),
+              ),
+            ),
+          ),
+          Text(
+            'Dhadda on your computer',
+            style: AppType.largeTitle.copyWith(
+              fontSize: 30,
+              height: 34 / 30,
+              letterSpacing: -1,
+            ),
+          ),
+          const SizedBox(height: Spacing.sm + 2),
+          Text(
+            'See and manage your expenses on a bigger screen. '
+            'Your data stays on this phone.',
+            style: AppType.body.copyWith(
+              fontSize: 15,
+              height: 22 / 15,
+              color: colors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: Spacing.xl + 4),
+          SizedBox(
+            height: 58,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: colors.accent,
+                foregroundColor: colors.onAccent,
+                shape: const StadiumBorder(),
+              ),
+              onPressed: host.hasAddress && !host.starting ? _start : null,
+              icon: const Icon(Icons.laptop_mac_outlined),
+              label: Text(host.starting ? 'Starting…' : 'Start',
+                  style: AppType.button),
+            ),
+          ),
+          const SizedBox(height: Spacing.md + 2),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.wifi, size: 16, color: colors.textSecondary),
+              const SizedBox(width: Spacing.sm),
+              Flexible(
+                child: Text(
+                  host.hasAddress
+                      ? 'Keep this phone and the computer on the same Wi-Fi'
+                      : 'Connect to Wi-Fi first',
+                  textAlign: TextAlign.center,
+                  style: AppType.caption.copyWith(color: colors.textSecondary),
+                ),
+              ),
+            ],
+          ),
+          const Spacer(),
+          _moreWays(colors),
+          const SizedBox(height: Spacing.lg),
+        ],
+      ),
+    );
+  }
+
+  Widget _moreWays(AppColors colors) => AppCard(
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(
+              horizontal: Spacing.md + 6, vertical: Spacing.sm),
+          title: Text('More ways to sync', style: AppType.title),
+          subtitle: Text('Phone to phone, or a backup file',
+              style: AppType.caption.copyWith(color: colors.textSecondary)),
+          trailing: Icon(Icons.chevron_right, color: colors.textSecondary),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => SyncScreen(engine: widget.engine),
+            ),
           ),
         ),
-        const SizedBox(height: Spacing.sm),
-        Text(
-          host.hasAddress
-              ? 'Keep this phone and the computer on the same Wi-Fi.'
-              : 'Connect to Wi-Fi first',
-          textAlign: TextAlign.center,
-          style: AppType.caption,
+      );
+
+  // ---- Active -----------------------------------------------------------
+
+  Widget _active(LanHostController host, AppColors colors) {
+    final elapsed = host.codeAt == null
+        ? 0
+        : DateTime.now().difference(host.codeAt!).inSeconds;
+    final left = (_pairingSeconds - elapsed).clamp(0, _pairingSeconds);
+    return Stack(
+      children: [
+        Positioned.fill(
+          bottom: 110,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Spacing.screen),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _statusChip(host, colors),
+                const SizedBox(height: Spacing.md + 2),
+                _addressCard(host, colors),
+                const SizedBox(height: Spacing.md),
+                _codeCard(host, colors, left),
+                const SizedBox(height: Spacing.md),
+                _scanCard(colors),
+                const SizedBox(height: Spacing.lg + 6),
+                _devicesCard(host, colors),
+              ],
+            ),
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 120,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    colors.background.withValues(alpha: 0),
+                    colors.background,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: Spacing.screen,
+          right: Spacing.screen,
+          bottom: Spacing.xl + 4,
+          child: SizedBox(
+            height: 54,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: colors.expense,
+                side: BorderSide(color: colors.expense.withValues(alpha: 0.4)),
+                shape: const StadiumBorder(),
+              ),
+              onPressed: () => host.stop(),
+              icon: const Icon(Icons.stop_circle_outlined, size: 16),
+              label: Text('Stop', style: AppType.button),
+            ),
+          ),
         ),
       ],
     );
   }
 
-  Widget _statusChip(LanHostController host, AppColors colors) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-            horizontal: Spacing.md, vertical: Spacing.xs),
-        decoration: BoxDecoration(
-          color: colors.income.withValues(alpha: 0.12),
-          borderRadius: Radii.chipRadius,
-        ),
-        child: Text(
-          'Ready · ${host.networkName.isEmpty ? 'Wi-Fi' : host.networkName}',
-          style: AppType.caption.copyWith(color: colors.income),
-        ),
-      ),
-    );
-  }
-
-  Widget _step(int number, String title) => Row(
-        children: [
-          CircleAvatar(
-            radius: 14,
-            backgroundColor: colorsOf(context).accent,
-            child: Text('$number',
-                style: const TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.bold)),
+  Widget _statusChip(LanHostController host, AppColors colors) => Align(
+        alignment: Alignment.centerLeft,
+        child: Container(
+          height: 30,
+          padding: const EdgeInsets.symmetric(
+              horizontal: Spacing.md, vertical: Spacing.xs),
+          decoration: BoxDecoration(
+            color: colors.income.withValues(alpha: 0.12),
+            borderRadius: Radii.chipRadius,
           ),
-          const SizedBox(width: Spacing.sm),
-          Text(title, style: AppType.title),
-        ],
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: colors.income,
+                  borderRadius: Radii.chipRadius,
+                ),
+              ),
+              const SizedBox(width: Spacing.sm),
+              Text(
+                'Ready · ${host.networkName.isEmpty ? 'Wi-Fi' : host.networkName}',
+                style: AppType.caption.copyWith(color: colors.income),
+              ),
+            ],
+          ),
+        ),
       );
-
-  AppColors colorsOf(BuildContext context) => AppColors.of(context);
 
   Widget _addressCard(LanHostController host, AppColors colors) {
     final url = host.url ?? '';
@@ -320,90 +414,125 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _step(1, 'On your computer, open'),
-          const SizedBox(height: Spacing.md),
-          SelectableText(url, style: AppType.statValue),
-          const SizedBox(height: Spacing.md),
-          Center(
-            child: Container(
-              color: Colors.white,
-              padding: const EdgeInsets.all(Spacing.sm),
-              child: QrImageView(data: url, size: 160),
-            ),
-          ),
-          const SizedBox(height: Spacing.sm),
+          Text('Open this on your computer',
+              style: AppType.caption.copyWith(color: colors.textSecondary)),
+          const SizedBox(height: Spacing.xs),
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: url));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Address copied')));
-                  },
-                  icon: const Icon(Icons.copy_all_outlined),
-                  label: const Text('Copy'),
+                child: SelectableText(
+                  url,
+                  style: AppType.statValue.copyWith(
+                    fontSize: 22,
+                    height: 28 / 22,
+                    letterSpacing: -0.5,
+                  ),
                 ),
               ),
-              const SizedBox(width: Spacing.sm),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => SharePlus.instance
-                      .share(ShareParams(text: url)),
-                  icon: const Icon(Icons.ios_share_outlined),
-                  label: const Text('Share'),
-                ),
+              IconButton(
+                tooltip: 'Copy address',
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: url));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Address copied')));
+                },
+                icon: const Icon(Icons.copy_all_outlined),
+                color: colors.textSecondary,
+              ),
+              IconButton(
+                tooltip: 'Share address',
+                onPressed: () =>
+                    SharePlus.instance.share(ShareParams(text: url)),
+                icon: const Icon(Icons.ios_share_outlined),
+                color: colors.textSecondary,
               ),
             ],
+          ),
+          const SizedBox(height: Spacing.sm + 6),
+          Center(
+            child: Container(
+              width: 148,
+              height: 148,
+              padding: const EdgeInsets.all(Spacing.md),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: Radii.cardLargeRadius,
+              ),
+              child: QrImageView(data: url, size: 124),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _codeCard(LanHostController host, AppColors colors) {
-    final code = host.code ?? '';
-    final shown = formatLanCode(code);
-    final elapsed = host.codeAt == null
-        ? 0
-        : DateTime.now().difference(host.codeAt!).inSeconds;
-    final left = (_pairingSeconds - elapsed).clamp(0, _pairingSeconds);
+  Widget _codeCard(LanHostController host, AppColors colors, int left) {
+    final shown = formatLanCode(host.code ?? '');
+    final minutes = left ~/ 60;
+    final seconds = (left % 60).toString().padLeft(2, '0');
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _step(2, 'Enter this code'),
-          const SizedBox(height: Spacing.md),
           Row(
             children: [
-              SizedBox(
-                width: 52,
-                height: 52,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    CircularProgressIndicator(
-                      value: left / _pairingSeconds,
-                      backgroundColor: colors.cardBorder.withValues(alpha: 0.25),
-                    ),
-                    Text('$left', style: AppType.captionStrong),
-                  ],
-                ),
-              ),
-              const SizedBox(width: Spacing.md),
               Expanded(
-                child: Text(shown, style: AppType.statValue),
+                child: Text('Pairing code',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        AppType.caption.copyWith(color: colors.textSecondary)),
+              ),
+              const SizedBox(width: Spacing.sm),
+              Flexible(
+                child: Text('Expires in $minutes:$seconds',
+                    maxLines: 1,
+                    textAlign: TextAlign.right,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        AppType.caption.copyWith(color: colors.textSecondary)),
               ),
             ],
           ),
-          const SizedBox(height: Spacing.sm),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () => host.newCode(),
-              icon: const Icon(Icons.refresh),
-              label: const Text('New code'),
-            ),
+          const SizedBox(height: Spacing.sm - 2),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  shown,
+                  style: AppType.statValue.copyWith(
+                    fontSize: 36,
+                    height: 44 / 36,
+                    letterSpacing: 2,
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 46,
+                height: 46,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    SizedBox.expand(
+                      child: CircularProgressIndicator(
+                        value: left / _pairingSeconds,
+                        backgroundColor:
+                            colors.cardBorder.withValues(alpha: 0.25),
+                        color: colors.accent,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Get a new code',
+                      onPressed: () => host.newCode(),
+                      icon: Icon(Icons.refresh, size: 18, color: colors.accent),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(
+                          width: 46, height: 46),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -411,38 +540,34 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
   }
 
   Widget _scanCard(AppColors colors) => AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _step(3, 'Or scan the QR on your computer'),
-            const SizedBox(height: Spacing.md),
-            OutlinedButton.icon(
-              onPressed: _scanQr,
-              icon: const Icon(Icons.qr_code_scanner_outlined),
-              label: const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Text('Scan computer’s QR'),
+        child: SizedBox(
+          height: 56,
+          child: Row(
+            children: [
+              Icon(Icons.qr_code_scanner_outlined, color: colors.textSecondary),
+              const SizedBox(width: Spacing.md),
+              Expanded(
+                child: Text('Scan the computer’s QR', style: AppType.body),
               ),
-            ),
-          ],
+              IconButton(
+                tooltip: 'Scan the computer’s QR',
+                onPressed: _scanQr,
+                icon: Icon(Icons.chevron_right, color: colors.textSecondary),
+              ),
+            ],
+          ),
         ),
       );
 
-  Widget _computersCard(LanHostController host, AppColors colors) {
+  Widget _devicesCard(LanHostController host, AppColors colors) {
     final connected = host.sessions;
     final trusted = host.trusted;
-    final rows = <Widget>[
-      Padding(
-        padding: const EdgeInsets.fromLTRB(
-            Spacing.lg, Spacing.md, Spacing.lg, Spacing.xs),
-        child: Text('Connected computers', style: AppType.sectionTitle),
-      ),
-    ];
+    final rows = <Widget>[];
     if (connected.isEmpty && trusted.isEmpty) {
       rows.add(Padding(
-        padding: const EdgeInsets.fromLTRB(
-            Spacing.lg, Spacing.xs, Spacing.lg, Spacing.md),
-        child: Text('No computers yet.', style: AppType.caption),
+        padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
+        child: Text('No devices connected',
+            style: AppType.caption.copyWith(color: colors.textSecondary)),
       ));
     }
     for (final s in connected) {
@@ -451,48 +576,97 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
           .cast<LanTrustedDevice>()
           .toList();
       final name = device.isEmpty ? 'This computer' : device.first.name;
-      rows.add(ListTile(
-        leading: Icon(Icons.laptop_mac_outlined, color: colors.income),
-        title: Text(name),
-        subtitle: Text(device.isEmpty
+      rows.add(_deviceRow(
+        colors: colors,
+        name: name,
+        detail: device.isEmpty
             ? 'Connected now'
-            : 'Connected now · Trusted until ${_date(device.first.expires)}'),
-        trailing: TextButton(
-          onPressed: () => host.disconnect(s.sid),
-          child: const Text('Disconnect'),
-        ),
+            : 'Connected now · Trusted until ${_date(device.first.expires)}',
+        onRemove: () => host.disconnect(s.sid),
+        tooltip: 'Disconnect $name',
       ));
     }
     for (final d in trusted) {
       if (connected.any((s) => s.deviceId == d.id)) continue;
-      rows.add(ListTile(
-        leading: const Icon(Icons.laptop_outlined),
-        title: Text(d.name),
-        subtitle: Text('Trusted until ${_date(d.expires)}'),
-        trailing: TextButton(
-          onPressed: () => host.forget(d.id),
-          child: const Text('Forget'),
-        ),
+      rows.add(_deviceRow(
+        colors: colors,
+        name: d.name,
+        detail: 'Trusted until ${_date(d.expires)}',
+        onRemove: () => host.forget(d.id),
+        tooltip: 'Remove ${d.name}',
       ));
     }
     if (trusted.isNotEmpty) {
-      rows.add(Padding(
-        padding: const EdgeInsets.fromLTRB(
-            Spacing.lg, Spacing.sm, Spacing.lg, Spacing.md),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: () => host.forgetAll(),
-            child: const Text('Forget all'),
-          ),
+      rows.add(Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          onPressed: () => host.forgetAll(),
+          child: Text('Forget all', style: AppType.caption),
         ),
       ));
     }
-    return AppCard.group(children: rows);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Connected devices', style: AppType.title),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 120),
+          child: SingleChildScrollView(child: Column(children: rows)),
+        ),
+      ],
+    );
   }
 
-  String _date(DateTime value) =>
-      '${value.day} ${_month(value.month)}';
+  Widget _deviceRow({
+    required AppColors colors,
+    required String name,
+    required String detail,
+    required VoidCallback onRemove,
+    required String tooltip,
+  }) =>
+      Container(
+        margin: const EdgeInsets.only(top: Spacing.sm),
+        padding: const EdgeInsets.fromLTRB(
+            Spacing.md, Spacing.sm, Spacing.xs, Spacing.sm),
+        decoration: BoxDecoration(
+          color: colors.card,
+          border: Border.all(color: colors.cardBorder),
+          borderRadius: Radii.cardLargeRadius,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: colors.accent.withValues(alpha: 0.14),
+                borderRadius: Radii.iconRadius,
+              ),
+              child: Icon(Icons.laptop_mac_outlined,
+                  size: 20, color: colors.accent),
+            ),
+            const SizedBox(width: Spacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name, style: AppType.body),
+                  Text(detail,
+                      style: AppType.caption
+                          .copyWith(color: colors.textSecondary)),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: tooltip,
+              onPressed: onRemove,
+              icon: Icon(Icons.delete_outline, color: colors.expense),
+            ),
+          ],
+        ),
+      );
+
+  String _date(DateTime value) => '${value.day} ${_month(value.month)}';
 
   String _month(int m) => const [
         'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -500,3 +674,77 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
       ][m - 1];
 }
 
+/// Laptop + phone with a dotted link, drawn with theme roles only.
+class _LinkArtPainter extends CustomPainter {
+  final AppColors colors;
+
+  const _LinkArtPainter(this.colors);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..color = colors.cardBorder;
+    final soft = Paint()..color = colors.field;
+    final softer = Paint()..color = colors.track;
+    final accent = Paint()..color = colors.accent.withValues(alpha: 0.22);
+
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            const Rect.fromLTWH(28, 22, 190, 124), const Radius.circular(14)),
+        line);
+    canvas.drawLine(const Offset(12, 154), const Offset(234, 154), line);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            const Rect.fromLTWH(46, 40, 70, 8), const Radius.circular(4)),
+        soft);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            const Rect.fromLTWH(46, 62, 120, 30), const Radius.circular(8)),
+        softer);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            const Rect.fromLTWH(46, 102, 56, 26), const Radius.circular(8)),
+        accent);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            const Rect.fromLTWH(110, 102, 56, 26), const Radius.circular(8)),
+        softer);
+
+    final phoneLine = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..color = colors.accent;
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            const Rect.fromLTWH(168, 56, 76, 124), const Radius.circular(16)),
+        phoneLine);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            const Rect.fromLTWH(196, 66, 20, 4), const Radius.circular(2)),
+        soft);
+    canvas.drawCircle(const Offset(206, 112), 17, accent);
+    final check = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round
+      ..color = colors.accent;
+    canvas.drawLine(const Offset(198, 112), const Offset(204, 118), check);
+    canvas.drawLine(const Offset(204, 118), const Offset(215, 106), check);
+
+    // Dotted link (1px dash, 7px gap) from the laptop to the phone.
+    final dot = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..color = colors.accent.withValues(alpha: 0.6);
+    for (var x = 118.0; x < 168; x += 8) {
+      canvas.drawLine(Offset(x, 176), Offset(x + 1, 176), dot);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _LinkArtPainter oldDelegate) =>
+      oldDelegate.colors != colors;
+}
