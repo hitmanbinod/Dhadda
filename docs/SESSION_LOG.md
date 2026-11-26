@@ -306,3 +306,10 @@
 - Brought in from elsewhere: none.
 - Gates: release build pass; installed production: yes (Success); installed dev: yes (from the previous task); checks not rerun (no code change).
 - Next: None.
+
+## 2026-11-26 - Home + Accounts + Avatar refinement (six sections)
+- Commit: 7b11651, 702796b, 70902a8, 12fd837, 9d822dc, 6bc32c2 (one per section)
+- Done: Home header lowered to 32+44+24+48+8=156, fixed 48dp title row on every tab, balance 16dp under the title, 4dp amount and 8dp month-to-date spend comparison with one wording constant; no Overspent. Account picker shares the 3-dots popup (8dp card padding, 35% scrim, edge-aligned), glyphs are neutral with new person/briefcase defaults and 30 icon pages. Add/Edit gained three icon pages, three searchable emoji pages, animated dots and a 64dp preview. Account & avatar is a bottom sheet with four styles, 8 code-drawn characters, emoji search, photo via the existing image_picker and six ring swatches; the Home header avatar renders from those fields. Backup schema bumped to v2 with all profile/account-icon fields, old backups default to Initial/coral, LAN/cloud payloads carry the same data. `SPACING_REPORT.md` and PARITY rows updated.
+- Brought in from elsewhere: none. Untracked design-pack files and the concurrent `web` commit `18fc90d` were left untouched; no files were staged from them.
+- Gates: `flutter analyze` clean; focused Home/account/popup/emoji/avatar/backup tests all pass (61/61); full suite not rerun (4 pre-existing stale `history_redesign_test` assertions remain). Debug build pass; release build pass (82.3MB); installed dev: yes (`adb install -r` Success); installed production: yes (`adb install -r` Success).
+- Next: Port the PWA icon/avatar pickers and header comparison (PARITY rows marked web pending); History filter menu could migrate to `AppPopupPanel` in a History-scoped task.
