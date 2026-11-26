@@ -34,6 +34,16 @@ const DEFAULT_META = {
 };
 const SECTION_LABELS = {balance:'Balance',stats:'Stats',categories:'Categories',budgets:'Budgets',events:'Events',recent:'Recent',todayRing:'Today',rhythm:'Daily rhythm',forecast:'Forecast'};
 
+// Avatar settings arrive from the phone as a JSON string (LAN) or object
+// (cloud). Show the same emoji/initial the Android header shows.
+function avatarGlyph() {
+  let a = meta().avatar;
+  if (typeof a === 'string') { try { a = JSON.parse(a); } catch (err) { a = null; } }
+  if (a && a.avatarStyle === 'emoji' && a.avatarEmoji) return a.avatarEmoji;
+  const n = meta().userName || 'B';
+  return String(n).trim()[0].toUpperCase();
+}
+
 function load() {
   if (DEMO && window.__DHADDA_DEMO__) return JSON.parse(JSON.stringify(window.__DHADDA_DEMO__));
   return {
@@ -150,7 +160,7 @@ function shell() {
       `<button class="nav-item" data-nav="${id}" ${state.screen===id?'aria-current="page"':''}>${ic(icon)}<span>${label}</span></button>`).join('')}</nav>
     <div class="sidebar-foot">
       <button class="sync-line" data-act="sync-now" title="Sync now" style="width:100%;text-align:left"><span class="dot ${state.paired ? 'live' : ''}"></span><span id="sync-status">${state.paired && SYNC ? SYNC.status() : 'Not connected'}</span></button>
-      <button class="profile-row" data-act="settings"><span class="avatar">${esc((meta().userName||'B')[0].toUpperCase())}</span><span class="profile-name">${esc(meta().userName||'Set your name')}</span>${ic('settings')}</button>
+      <button class="profile-row" data-act="settings"><span class="avatar">${esc(avatarGlyph())}</span><span class="profile-name">${esc(meta().userName||'Set your name')}</span>${ic('settings')}</button>
     </div>
   </aside><main><div id="screen"></div></main>
   ${state.screen!=='settings' ? '<button class="add-fab" data-act="new" aria-label="New entry">'+ic('add')+'</button>' : ''}
@@ -184,7 +194,7 @@ function home() {
     else left.push(html);
   }
   return `<div class="content">
-    <div class="page-head"><div style="display:flex;align-items:center;gap:10px"><button class="phone-avatar" data-act="settings" aria-label="Settings">${esc((meta().userName||'B')[0].toUpperCase())}</button><div class="greeting">${greeting()}, ${esc(meta().userName||'there')}</div></div>
+    <div class="page-head"><div style="display:flex;align-items:center;gap:10px"><button class="phone-avatar" data-act="settings" aria-label="Settings">${esc(avatarGlyph())}</button><div class="greeting">${greeting()}, ${esc(meta().userName||'there')}</div></div>
       <div class="quiet-actions"><button class="icon-btn" data-act="customize" title="Customize">${ic('custom')}</button><button class="icon-btn" data-act="sync" title="Sync">${ic('sync')}</button></div></div>
     <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:24px"><h1 class="page-title">${monthLabel(state.month)}</h1>
       <button class="icon-btn" data-act="prev-month" title="Previous month">${ic('left')}</button><button class="icon-btn" data-act="next-month" title="Next month">${ic('right')}</button></div>

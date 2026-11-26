@@ -113,7 +113,7 @@
     var negative = a.balance < 0;
     var incomeSub = a.income === 0 ? 'None yet this month' : a.incomeCount + ' entries';
     return '' +
-      '<div class="k"><div class="kl">Balance' + (negative ? '<em>· Overspent</em>' : '') + '</div>' +
+      '<div class="k"><div class="kl">Balance</div>' +
         '<div class="kv lg n" style="color:' + (negative ? 'var(--spent)' : 'var(--text)') + '">' + money(a.balance) + '</div>' +
         '<div class="ks">Income ' + money(a.income) + ' − Spent ' + money(a.spend) + '</div></div>' +
       '<div class="k"><div class="kl">Spent</div>' +

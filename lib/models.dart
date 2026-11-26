@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 const kCurrencySymbol = '\u20B9';
 
 /// Snapshot file-format version. Bump if fields change incompatibly.
-const kSnapshotVersion = 1;
+const kSnapshotVersion = 2;
 
 /// Icon + color palettes users can pick from (categories & events).
 /// All const IconData so display never constructs fonts at runtime.
@@ -943,6 +943,12 @@ class Snapshot {
   final String deviceId;
   final String deviceName;
   final String userName; // display name; '' when absent (older exports)
+  final String displayName; // current name field; falls back to userName
+  final String avatarStyle; // initial | character | emoji | photo
+  final String avatarCharacterId;
+  final String avatarEmoji;
+  final String avatarPhotoPath;
+  final String ringColor;
   final List<Category> categories;
   final List<Account> accounts;
   final List<Ledger> ledgers;
@@ -959,6 +965,12 @@ class Snapshot {
     required this.deviceId,
     required this.deviceName,
     this.userName = '',
+    this.displayName = '',
+    this.avatarStyle = 'initial',
+    this.avatarCharacterId = 'c1',
+    this.avatarEmoji = '',
+    this.avatarPhotoPath = '',
+    this.ringColor = 'coral',
     required this.categories,
     this.accounts = const [],
     this.ledgers = const [],
@@ -974,6 +986,12 @@ class Snapshot {
         'deviceId': deviceId,
         'deviceName': deviceName,
         'userName': userName,
+        'displayName': displayName.isEmpty ? userName : displayName,
+        'avatarStyle': avatarStyle,
+        'avatarCharacterId': avatarCharacterId,
+        'avatarEmoji': avatarEmoji,
+        'avatarPhotoPath': avatarPhotoPath,
+        'ringColor': ringColor,
         'categories': categories.map((c) => c.toJson()).toList(),
         'accounts': accounts.map((a) => a.toJson()).toList(),
         'ledgers': ledgers.map((l) => l.toJson()).toList(),
@@ -981,6 +999,16 @@ class Snapshot {
         'loans': loans.map((l) => l.toJson()).toList(),
         'projects': projects.map((p) => p.toJson()).toList(),
         'currentLedgerId': currentLedgerId,
+      };
+
+  /// Profile fields as a settings payload for import and Link-to-PC sync.
+  Map<String, dynamic> avatarSettings() => {
+        'displayName': displayName.isEmpty ? userName : displayName,
+        'avatarStyle': avatarStyle,
+        'avatarCharacterId': avatarCharacterId,
+        'avatarEmoji': avatarEmoji,
+        'avatarPhotoPath': avatarPhotoPath,
+        'ringColor': ringColor,
       };
 
   factory Snapshot.fromJson(Map<String, dynamic> json) {
@@ -995,6 +1023,14 @@ class Snapshot {
       deviceId: '${json['deviceId'] ?? ''}',
       deviceName: '${json['deviceName'] ?? 'device'}',
       userName: '${json['userName'] ?? ''}',
+      // Old backups have none of these fields: they restore with the Initial
+      // avatar and the coral ring, and the old userName remains the name.
+      displayName: '${json['displayName'] ?? json['userName'] ?? ''}',
+      avatarStyle: '${json['avatarStyle'] ?? 'initial'}',
+      avatarCharacterId: '${json['avatarCharacterId'] ?? 'c1'}',
+      avatarEmoji: '${json['avatarEmoji'] ?? ''}',
+      avatarPhotoPath: '${json['avatarPhotoPath'] ?? ''}',
+      ringColor: '${json['ringColor'] ?? 'coral'}',
       categories: listOf(json['categories'], Category.fromJson),
       accounts: listOf(json['accounts'], Account.fromJson),
       // Old backups carry neither ledgers nor ledgerId: the lenient decoders

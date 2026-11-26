@@ -268,6 +268,7 @@ class CloudSync {
       await queue('people', l.id, l.toJson());
     }
     await queue('settings', 'userName', {'value': store.userName});
+    await queue('settings', 'avatar', {'value': store.avatarSettingsValue()});
     await queue('settings', 'currency', {'value': store.currency});
     await queue('settings', 'calendarSystem', {'value': store.calendarSystem});
     await queue('settings', 'homeLayout', {'value': encodeHomeLayout(store.homeLayout)});

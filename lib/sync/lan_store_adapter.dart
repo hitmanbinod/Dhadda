@@ -61,8 +61,16 @@ class ExpenseLanDataStore implements LanDataStore {
     }).toList());
   }
 
+  /// Web-facing account list: the same icon/emoji and order the phone uses.
   List<Map<String, dynamic>> get _accounts => store.ledgers()
-      .map((l) => {'id': l.id, 'name': l.name, 'icon': l.iconValue})
+      .map((l) => {
+            'id': l.id,
+            'name': l.name,
+            'icon': l.iconValue,
+            'iconType': l.iconType,
+            'iconValue': l.effectiveIconValue,
+            'sortOrder': l.sortOrder,
+          })
       .toList();
 
   /// Web edits send {id, span, hidden}[]; the phone only understands
@@ -120,6 +128,9 @@ class ExpenseLanDataStore implements LanDataStore {
       'homeLayout': _webHomeLayout,
       'accent': _accentValue,
       'accounts': _accounts,
+      // The web client stores scalar settings rows in meta as-is; encode the
+      // profile object so it arrives without touching the pairing renderer.
+      'avatar': jsonEncode(store.avatarSettingsValue()),
     };
     final fingerprint = values.toString();
     if (fingerprint != _settingsFingerprint) {

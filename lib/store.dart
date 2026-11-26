@@ -2659,6 +2659,12 @@ class ExpenseStore extends ChangeNotifier {
     deviceId: deviceId,
     deviceName: deviceName,
     userName: userName,
+    displayName: userName,
+    avatarStyle: avatarStyle,
+    avatarCharacterId: avatarCharacterId,
+    avatarEmoji: avatarEmoji,
+    avatarPhotoPath: avatarPhotoPath,
+    ringColor: ringColor,
     categories: List<Category>.from(categories),
     accounts: List<Account>.from(accounts),
     ledgers: ledgers(),
@@ -2736,6 +2742,9 @@ class ExpenseStore extends ChangeNotifier {
             case 'currency': if (value is String) await setCurrency(value); break;
             case 'calendarSystem': if (value is String) await setCalendarSystem(value); break;
             case 'homeLayout': if (value is String) homeLayout = decodeHomeLayout(value); break;
+            case 'avatar': if (value is Map) await applyAvatarSettings(Map<String, dynamic>.from(value)); break;
+            case 'displayName': if (value is String) userName = value; break;
+            case 'avatarStyle': if (value is String) avatarStyle = normalizeAvatarStyle(value); break;
             case 'fiscalYearStart': break; // additive, not yet consumed
           }
           break;
@@ -2944,6 +2953,9 @@ class ExpenseStore extends ChangeNotifier {
     if (remote.userName.isNotEmpty) {
       userName = remote.userName;
     }
+    // Old backups decode with Initial/coral defaults, so restoring one also
+    // resets the avatar to the documented defaults.
+    await applyAvatarSettings(remote.avatarSettings());
     lastSynced = DateTime.now().toUtc().toIso8601String();
     _saveAll();
     notifyListeners();
@@ -2980,6 +2992,7 @@ class ExpenseStore extends ChangeNotifier {
     ({bool changed, int adopted, int tombs, String? error}) r, {
     String adoptedName = '',
     String adoptedLedgerId = '',
+    Snapshot? adoptedProfile,
     String preImportJson = '',
   }) async {
     if (r.error != null) {
@@ -2990,6 +3003,9 @@ class ExpenseStore extends ChangeNotifier {
     }
     if (adoptedName.isNotEmpty && adoptedName != userName) {
       await setUserName(adoptedName);
+    }
+    if (adoptedProfile != null) {
+      await applyAvatarSettings(adoptedProfile.avatarSettings());
     }
     if (adoptedLedgerId.isNotEmpty) {
       final wanted = adoptedLedgerId;
@@ -3045,6 +3061,7 @@ class ExpenseStore extends ChangeNotifier {
       await _mergeAndApply(v1ToRev0Records(remote), dropTombstonesFor: drop),
       adoptedName: remote.userName,
       adoptedLedgerId: remote.currentLedgerId,
+      adoptedProfile: remote,
       preImportJson: preJson,
     );
   }
@@ -3683,6 +3700,9 @@ class ExpenseStore extends ChangeNotifier {
       if (r.error != null) {
         return 'Could not save the sync merge. Nothing was changed.';
       }
+      // Profile settings ride in the v1 half of every relay payload; keep
+      // the peer's icons/avatar in step with its account records.
+      await applyAvatarSettings(remote.avatarSettings());
       if (!r.changed) return 'Already in sync.';
       final n = r.adopted + r.tombs;
       return 'Synced $n change${n == 1 ? '' : 's'} from $peerName.';
