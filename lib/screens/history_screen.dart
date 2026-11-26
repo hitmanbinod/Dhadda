@@ -1292,38 +1292,33 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
           child: Row(
             children: [
-              Expanded(
-                child: Text(
-                  _dayLabel(day.date).toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.captionStrong.copyWith(
-                    fontSize: DesignTokens.historyDayLabelSize,
-                    letterSpacing: DesignTokens.historyDayLabelSpacing,
-                    color: colors.textSecondary,
-                  ),
+              Text(
+                _dayLabel(day.date).toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppType.captionStrong.copyWith(
+                  fontSize: DesignTokens.historyDayLabelSize,
+                  letterSpacing: DesignTokens.historyDayLabelSpacing,
+                  color: colors.textSecondary,
                 ),
               ),
-              const SizedBox(width: Spacing.sm),
-              Flexible(
-                child: Text(
-                  () {
-                    final net = day.items.fold<double>(0, (sum, item) {
-                      if (item is! Txn) return sum;
-                      return sum +
-                          (item.isExpense ? -item.amount : item.amount);
-                    });
-                    final sign = net >= 0 ? '+' : '\u2212';
-                    return '$sign${money(net.abs())}';
-                  }(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                  style: AppType.caption.copyWith(
-                    fontSize: DesignTokens.historyDayNetSize,
-                    color: colors.textSecondary,
-                    fontFeatures: AppType.tabular,
-                  ),
+              const Spacer(),
+              Text(
+                () {
+                  final net = day.items.fold<double>(0, (sum, item) {
+                    if (item is! Txn) return sum;
+                    return sum +
+                        (item.isExpense ? -item.amount : item.amount);
+                  });
+                  final sign = net >= 0 ? '+' : '\u2212';
+                  return '$sign${money(net.abs())}';
+                }(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppType.caption.copyWith(
+                  fontSize: DesignTokens.historyDayNetSize,
+                  color: colors.textSecondary,
+                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
               ),
             ],
