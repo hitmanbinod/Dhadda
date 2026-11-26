@@ -71,3 +71,19 @@ No other ambiguity required a decision in this task.
   ("No spending", "No expenses this month", "No entries yet.",
   "No loans here yet."). Skeletons render only when a stored key fails to
   parse, not for an empty store.
+
+## 2026-11-26 — W4 entry drawer
+
+- `webapp/index.html` gained only the `drawer.css` / `drawer.js` loader tags;
+  the drawer subscribes to the existing `dhadda:add` and
+  `dhadda:entry-details` events, so no shell/home code was changed.
+- Saving/editing/deleting writes the real `expense_txns_v1` array with the
+  same fields as `app.js` `addTxn`/`saveEntry`/`deleteTxn`, then refreshes
+  Home via `dhaddaHome.render(...)` and dispatches `dhadda:data-changed`.
+  New entries default to the Home-selected account or `ledger_personal`
+  (the phone's default from `lib/models.dart`); Event and Receipt are
+  carried through on edits but have no UI in this task.
+- Amount input accepts digits only; the three BS selects come from
+  `bs-date.js` table ranges. "Delete this entry?" is an inline confirm, not
+  a browser dialog. Focus is trapped while open and returned to the opener
+  on close.

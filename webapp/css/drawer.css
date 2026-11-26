@@ -1,0 +1,96 @@
+/* Right slide-over drawer — values from dhadda-web-home-v2.html panel/add/save. */
+
+.dw-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, .4);
+}
+.dw-panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 51;
+  width: 420px;
+  max-width: 100%;
+  height: 100%;
+  padding: 24px;
+  overflow-y: auto;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  border-radius: 28px 0 0 28px;
+  box-shadow: -18px 0 60px rgba(0, 0, 0, .35);
+  transform: translateX(100%);
+  transition: transform 250ms cubic-bezier(.2, .8, .2, 1);
+}
+.dw-panel.open { transform: none; }
+
+.dw-head { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.dw-title { flex: 1; font-size: 15px; font-weight: 600; }
+.dw-back { display: flex; align-items: center; gap: 2px; margin-left: -6px; color: var(--accent); font-size: 14px; font-weight: 500; }
+.dw-close { width: 36px; height: 36px; border-radius: 18px; display: grid; place-items: center; color: var(--text-3); }
+.dw-close:hover { background: var(--accent-14); color: var(--accent); }
+.dw-body { padding-top: 8px; }
+
+.dw-type { display: flex; gap: 2px; padding: 4px; border-radius: 14px; background: rgba(255, 255, 255, .05); }
+.dw-type button { flex: 1; height: 36px; border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--text-3); }
+.dw-type button.on { background: rgba(255, 255, 255, .1); }
+.dw-type button.on.expense { color: var(--spent); }
+.dw-type button.on.income { color: var(--income); }
+
+.dw-amount {
+  display: flex; align-items: baseline; justify-content: center;
+  margin: 24px 0 12px; font-size: 64px; font-weight: 700; letter-spacing: -2.4px;
+}
+.dw-amount .cur { font-size: .5em; }
+.dw-amount input {
+  width: 4.2ch; font-size: inherit; font-weight: inherit; letter-spacing: inherit;
+  font-variant-numeric: tabular-nums; background: none; border: 0; outline: 0;
+}
+.dw-amount input::placeholder { color: rgba(255, 255, 255, .2); }
+.dw-when { text-align: center; font-size: 13px; color: var(--text-3); }
+.dw-change { margin-left: 8px; color: var(--accent); font-size: 12px; text-decoration: underline; }
+.dw-date-selects { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+.dw-date-selects[hidden] { display: none; }
+.dw-date-selects select {
+  height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.dw-label { margin: 20px 0 10px; font-size: 13px; color: var(--text-3); }
+.dw-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.dw-chips .chip {
+  height: 36px; padding: 0 14px 0 8px; border: 1px solid var(--line); border-radius: 18px;
+  display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--text-2);
+}
+.dw-chips .chip .tile { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 7px; }
+.dw-chips .chip .tile svg { width: 13px; height: 13px; }
+.dw-chips .chip.on { border-color: var(--c); color: var(--text); background: color-mix(in srgb, var(--c) 12%, transparent); }
+.dw-seg { display: flex; gap: 2px; padding: 4px; border-radius: 14px; background: rgba(255, 255, 255, .05); }
+.dw-seg button { flex: 1; height: 36px; border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--text-3); }
+.dw-seg button.on { background: rgba(255, 255, 255, .1); color: var(--text); }
+.dw-note {
+  width: 100%; height: 46px; margin-top: 20px; padding: 0 16px;
+  border: 1px solid transparent; border-radius: 14px;
+  background: rgba(255, 255, 255, .05); color: var(--text); font-size: 14px;
+}
+.dw-save {
+  width: 100%; height: 52px; margin-top: 20px; border-radius: 26px;
+  background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 14px;
+}
+
+.dw-big { display: flex; align-items: center; gap: 14px; margin: 20px 0 4px; }
+.dw-big .tile { width: 52px; height: 52px; flex: 0 0 52px; border-radius: 16px; }
+.dw-big small { display: block; font-size: 13px; color: var(--text-3); }
+.dw-big b { font-size: 44px; line-height: 48px; letter-spacing: -1.6px; font-weight: 700; }
+.dw-kv { margin-top: 16px; }
+.dw-kv div { display: flex; justify-content: space-between; align-items: center; height: 48px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.dw-kv div:last-child { border-bottom: 0; }
+.dw-kv span { color: var(--text-3); }
+.dw-acts { display: flex; gap: 10px; margin-top: 20px; }
+.dw-acts .btn { flex: 1; height: 46px; border-radius: 23px; border: 1px solid rgba(255, 255, 255, .12); font-size: 14px; font-weight: 500; }
+.dw-acts .btn:hover { background: rgba(255, 255, 255, .05); }
+.dw-acts .btn.del { color: var(--spent); }
+.dw-confirm { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface-2); }
+.dw-confirm[hidden] { display: none; }
+.dw-confirm span { display: block; margin-bottom: 12px; font-size: 13px; color: var(--text-2); }
+.dw-confirm .btn { height: 40px; padding: 0 16px; margin-right: 8px; border: 1px solid var(--line); border-radius: 20px; font-size: 13px; }
+.dw-confirm .btn.del { color: var(--spent); }
