@@ -5,7 +5,24 @@
   display: flex; align-items: center; gap: 8px; margin-top: 2px;
   font-size: 40px; line-height: 44px; font-weight: 700; letter-spacing: -1.4px;
 }
+.head h1 { position: relative; }
 .head h1 span { color: var(--text-3); }
+.month-title {
+  display: inline-flex; align-items: baseline; gap: 8px;
+  padding: 0; color: inherit; font: inherit; letter-spacing: inherit;
+}
+.month-pop {
+  position: absolute; top: 52px; left: 0; z-index: 25;
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px; border: 1px solid var(--line); border-radius: var(--r-card);
+  background: var(--surface-2); box-shadow: 0 18px 50px rgba(0, 0, 0, .4);
+}
+.month-pop[hidden] { display: none; }
+.month-pop select {
+  height: 34px; padding: 0 8px; border: 1px solid var(--line);
+  border-radius: var(--r-tile); background: var(--surface);
+  color: var(--text); font-size: 12px;
+}
 .sm {
   width: 32px; height: 32px; border-radius: 16px; margin-top: 5px;
   background: rgba(255, 255, 255, .06); color: var(--text-2);

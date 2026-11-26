@@ -36,6 +36,42 @@
     return data.loans.filter(function (l) { return !state.account || l.ledgerId === state.account; });
   }
 
+  function datePickerHtml() {
+    var years = '';
+    for (var year = B.BS_FIRST_YEAR; year <= B.BS_LAST_YEAR; year++) {
+      years += '<option value="' + year + '"' +
+        (year === state.bs.year ? ' selected' : '') + '>' + year + '</option>';
+    }
+    var months = '';
+    for (var month = 1; month <= 12; month++) {
+      months += '<option value="' + month + '"' +
+        (month === state.bs.month ? ' selected' : '') + '>' + B.monthName(month) + '</option>';
+    }
+    var days = '';
+    for (var day = 1; day <= B.daysInBsMonth(state.bs.year, state.bs.month); day++) {
+      days += '<option value="' + day + '"' +
+        (day === state.bs.day ? ' selected' : '') + '>' + day + '</option>';
+    }
+    return '<div class="month-pop" hidden>' +
+      '<select id="pick-year" aria-label="Year">' + years + '</select>' +
+      '<select id="pick-month" aria-label="Month">' + months + '</select>' +
+      '<select id="pick-day" aria-label="Day">' + days + '</select>' +
+      '<button type="button" class="chip on" data-act="month-apply">Go</button>' +
+      '<button type="button" class="chip" data-act="month-today">Today</button></div>';
+  }
+
+  function refreshDaySelect(screen) {
+    var year = Number(screen.querySelector('#pick-year').value);
+    var month = Number(screen.querySelector('#pick-month').value);
+    var daySelect = screen.querySelector('#pick-day');
+    var count = B.daysInBsMonth(year, month);
+    if (daySelect.options.length === count) return;
+    var options = '';
+    for (var day = 1; day <= count; day++) options += '<option value="' + day + '">' + day + '</option>';
+    daySelect.innerHTML = options;
+    if (Number(daySelect.value) > count) daySelect.value = String(count);
+  }
+
   function headerHtml(data) {
     if (state.editMode) {
       return '<div class="head edit-head"><div><h1>Edit home</h1>' +
@@ -54,9 +90,11 @@
       esc('Add account') + '</button>';
 
     return '<div class="head">' +
-      '<h1>' + esc(B.monthName(state.bs.month)) + ' <span>' + state.bs.year + '</span>' +
+      '<h1><button type="button" class="month-title" data-act="month-pick" aria-label="Choose date">' +
+          esc(B.monthName(state.bs.month)) + ' <span>' + state.bs.year + '</span></button>' +
         '<button type="button" class="sm" data-act="prev-month" aria-label="Previous month">' + icon('chevron-left', 16) + '</button>' +
         '<button type="button" class="sm" data-act="next-month" aria-label="Next month">' + icon('chevron-right', 16) + '</button>' +
+        datePickerHtml() +
       '</h1>' +
       '<div class="ctl">' +
         '<div class="acct-wrap"><button type="button" class="bank-btn" data-act="account-toggle" aria-label="Switch account">' +
@@ -378,6 +416,19 @@
       if (action === 'prev-month' || action === 'next-month') {
         state.bs = S.shiftBs(state.bs.year, state.bs.month, action === 'prev-month' ? -1 : 1);
         renderHome(screen);
+      } else if (action === 'month-pick') {
+        var monthPop = screen.querySelector('.month-pop');
+        if (monthPop) monthPop.hidden = !monthPop.hidden;
+      } else if (action === 'month-apply') {
+        state.bs = {
+          year: Number(screen.querySelector('#pick-year').value),
+          month: Number(screen.querySelector('#pick-month').value),
+          day: Number(screen.querySelector('#pick-day').value),
+        };
+        renderHome(screen);
+      } else if (action === 'month-today') {
+        state.bs = B.todayBs();
+        renderHome(screen);
       } else if (action === 'account-toggle') {
         var pop = screen.querySelector('.acct-pop');
         if (pop) pop.hidden = !pop.hidden;
@@ -413,6 +464,10 @@
       } else if (action === 'settle') {
         window.dispatchEvent(new CustomEvent('dhadda:settle-loan', { detail: { id: target.getAttribute('data-loan') } }));
       }
+    });
+
+    screen.addEventListener('change', function (event) {
+      if (event.target.id === 'pick-year' || event.target.id === 'pick-month') refreshDaySelect(screen);
     });
 
     screen.addEventListener('pointerdown', function (event) {

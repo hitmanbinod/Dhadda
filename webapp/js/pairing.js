@@ -40,6 +40,24 @@
     if (!sync) return Promise.resolve();
     window.__dhaddaApplyingRemote = true;
     return sync.getAll().then(function (data) {
+      // Pages read the real expense_*_v1 keys; lan-sync keeps rows in memory.
+      // Mirror the phone snapshot there so every page sees live changes.
+      var groups = {
+        expense_cats_v1: data.categories,
+        expense_txns_v1: data.transactions,
+        expense_loans_v1: data.loans,
+        expense_projects_v1: data.projects,
+      };
+      Object.keys(groups).forEach(function (key) {
+        if (Array.isArray(groups[key])) {
+          try { localStorage.setItem(key, JSON.stringify(groups[key])); } catch (err) {}
+        }
+      });
+      var meta = readMeta();
+      (data.settings || []).forEach(function (row) {
+        if (row.value !== null && typeof row.value !== 'object') meta[row.id] = row.value;
+      });
+      try { localStorage.setItem('expense_meta_v1', JSON.stringify(meta)); } catch (err) {}
       (data.settings || []).forEach(function (row) {
         var value = row.value;
         if (row.id === 'accent' && value && /^#[0-9a-f]{6}$/i.test(value.hex || '')) {
@@ -162,6 +180,7 @@
     show('waiting');
     trust = document.getElementById('pair-trust').checked;
     sync.connectCode(code, trust, deviceName()).then(function () {
+      window.dhaddaSync = forceSync;
       show('success');
       setState('live');
       window.dispatchEvent(new CustomEvent('dhadda:paired'));
@@ -216,8 +235,10 @@
     }).then(function (ok) {
       if (!ok) { show('idle'); return false; }
       window.dhaddaSync = forceSync;
-      onStatus(sync.status());
-      return true;
+      return applySettings().then(function () {
+        onStatus(sync.status());
+        return true;
+      });
     }).catch(function () {
       show('unreachable');
       return false;

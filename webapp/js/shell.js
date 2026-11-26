@@ -125,7 +125,7 @@
 
     app.innerHTML =
       '<header class="bar">' +
-        '<div class="brand"><span class="logo" aria-hidden="true">D</span>' +
+        '<div class="brand"><span class="logo"><img src="assets/logo.png" alt="" aria-hidden="true"></span>' +
           '<span>Dhadda</span><span class="hello" id="greeting">' + esc(greeting()) + '</span></div>' +
         '<div class="dock"><nav class="tabs" aria-label="Main">' + tabsHtml() + '</nav>' +
           '<button type="button" class="fab" id="add-btn" aria-label="Add">' + PLUS + '</button></div>' +

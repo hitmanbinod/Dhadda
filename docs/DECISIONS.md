@@ -213,3 +213,18 @@ No other ambiguity required a decision in this task.
   new array through `DhaddaSync.setLocal('settings','homeLayout',…)`. A
   remote-apply guard prevents an echo loop. Accounts are stored under
   `dhadda.accounts.v1` and read by `DhaddaStats.accounts()`.
+
+## 2026-11-26 — Web app icon and clickable date (plus live-sync fix)
+
+- Real icon: `assets/icon/app_icon.png` (the red "D" launcher source, also
+  used for Android). Copied to `webapp/assets/logo.png`; the shell brand now
+  renders that image instead of the fallback accent "D" tile. No blue debug
+  icon was used.
+- Home's month title is now a button that opens a small BS year/month/day
+  picker (table-bounded by `bs-date.js`) with Go and Today. It changes the
+  same `state.bs` used by the previous/next arrows and re-renders the figures.
+- Live-sync bug found during device testing: `lan-sync.js` keeps rows in
+  memory while the pages read `expense_*_v1` from `localStorage`. `pairing.js`
+  now mirrors synced categories/transactions/loans/projects and scalar
+  settings into those keys, so phone edits reach the pages without a manual
+  refresh. This is why the web showed zeros until a reload before the fix.
