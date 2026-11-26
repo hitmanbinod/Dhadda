@@ -456,59 +456,62 @@ class _HistoryScreenState extends State<HistoryScreen> {
             minWidth: 28,
             minHeight: DesignTokens.searchHeight,
           ),
+          // Both trailing controls keep a full 44dp tap box. With the old
+          // unconstrained IconButtons the glyphs sat against the field edge
+          // and looked clipped, especially at narrow desktop widths.
           suffixIcon: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
-                width: 36,
-                height: DesignTokens.searchHeight,
-                child: IconButton(
-                  key: _sortKey,
-                  tooltip: 'Sort entries',
-                  onPressed: () => _openMenu(
-                    _sortKey,
-                    items: _sortItems,
-                    selected: _sort,
-                    onSelected: (value) {
-                      Haptics.selection();
-                      setState(() => _sort = value);
-                    },
-                    anchorOverlay: const SizedBox.shrink(),
-                  ),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  icon: Icon(
-                    Icons.swap_vert,
-                    size: DesignTokens.historySearchTrailingIcon,
-                    color: colors.textSecondary,
-                  ),
+              IconButton(
+                key: _sortKey,
+                tooltip: 'Sort entries',
+                onPressed: () => _openMenu(
+                  _sortKey,
+                  items: _sortItems,
+                  selected: _sort,
+                  onSelected: (value) {
+                    Haptics.selection();
+                    setState(() => _sort = value);
+                  },
+                  anchorOverlay: const SizedBox.shrink(),
+                ),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(
+                  minWidth: Spacing.tapCompact,
+                  minHeight: Spacing.tapCompact,
+                ),
+                icon: Icon(
+                  Icons.swap_vert,
+                  size: DesignTokens.historySearchTrailingIcon,
+                  color: colors.textSecondary,
                 ),
               ),
               if (_hasSearchText)
-                SizedBox(
-                  width: 28,
-                  height: DesignTokens.searchHeight,
-                  child: IconButton(
-                    tooltip: 'Clear search',
-                    onPressed: _clearQuery,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                    icon: Icon(
-                      Icons.close,
-                      size: DesignTokens.historySearchLeadingIcon,
-                      color: colors.textSecondary,
-                    ),
+                IconButton(
+                  tooltip: 'Clear search',
+                  onPressed: _clearQuery,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: Spacing.tapCompact,
+                    minHeight: Spacing.tapCompact,
+                  ),
+                  icon: Icon(
+                    Icons.close,
+                    size: DesignTokens.historySearchLeadingIcon,
+                    color: colors.textSecondary,
                   ),
                 ),
             ],
           ),
-          suffixIconConstraints: const BoxConstraints(),
+          suffixIconConstraints: const BoxConstraints(
+            minHeight: DesignTokens.searchHeight,
+          ),
           filled: true,
           fillColor: colors.card,
           isDense: true,
           contentPadding: const EdgeInsets.only(
             left: DesignTokens.historySearchPadding,
-            right: 5,
+            right: Spacing.sm,
           ),
           border: OutlineInputBorder(
             borderRadius: fieldRadius,
