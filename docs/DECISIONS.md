@@ -87,3 +87,26 @@ No other ambiguity required a decision in this task.
   `bs-date.js` table ranges. "Delete this entry?" is an inline confirm, not
   a browser dialog. Focus is trapped while open and returned to the opener
   on close.
+
+## 2026-11-26 — W5 Edit home
+
+- `webapp/js/home-layout.js` owns the `{id, span, hidden}[]` model under
+  `dhadda.homeLayout.v1`; `getLayout()`/`setLayout()` normalize unknown ids,
+  duplicate ids and out-of-range spans against the allowed sets, appending
+  any missing card with its `design/Main.dc.html` default. `setLayout()`
+  also emits `dhadda:layout-changed` for later sync work.
+- `home.js` now renders the grid from that array with `grid-auto-flow: row
+  dense`; card contents are unchanged. Edit mode shows title/grip/size/hide
+  controls from `design/Edit.dc.html`, a "Drop here" slot, and a Hidden
+  cards tray. Size buttons are labelled S/M/L and clicking any of them
+  cycles to the next allowed span.
+- Drag uses pointer events with nearest-card insertion; keyboard use is
+  Space to lift, arrows to move, Space to drop, Esc to cancel. "Done" saves
+  the draft; "Reset" uses a native confirm and restores the Main.dc.html
+  defaults while staying in edit mode.
+- `webapp/index.html` gained only the `home-edit.css` / `home-layout.js`
+  loader tags. The earlier `dhadda:edit-home` dispatch was replaced by a
+  direct call into Home so no other module has to be loaded.
+- Verification note: the in-app browser clears `localStorage` for `file://`
+  documents on reload, so persistence was verified over a temporary local
+  HTTP origin (`127.0.0.1:8123`) with no app-code change.

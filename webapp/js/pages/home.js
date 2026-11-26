@@ -5,13 +5,14 @@
 
   var S = window.DhaddaStats;
   var B = window.BsDate;
+  var L = window.dhaddaHomeLayout;
   var PERIODS = [
     { id: 'month', label: 'Month', months: 1 },
     { id: '3months', label: '3 months', months: 3 },
     { id: '6months', label: '6 months', months: 6 },
     { id: 'year', label: 'Year', months: 12 }
   ];
-  var state = { period: 'month', account: null, bs: B.todayBs() };
+  var state = { period: 'month', account: null, bs: B.todayBs(), editMode: false, draft: null, drag: null };
 
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
@@ -36,6 +37,12 @@
   }
 
   function headerHtml(data) {
+    if (state.editMode) {
+      return '<div class="head edit-head"><div><h1>Edit home</h1>' +
+        '<div class="sub">Drag cards to rearrange. Resize them, or hide what you don’t need.</div></div>' +
+        '<div class="ctl"><button type="button" class="btn g" data-act="layout-reset">Reset</button>' +
+        '<button type="button" class="btn p" data-act="layout-done">Done</button></div></div>';
+    }
     var accounts = S.accounts(data);
     var popover = accounts.map(function (acc) {
       var id = acc.id || '';
@@ -67,7 +74,7 @@
     var days = Math.max(1, Math.ceil((to - from) / 86400000));
     var negative = a.balance < 0;
     var incomeSub = a.income === 0 ? 'None yet this month' : a.incomeCount + ' entries';
-    return '<section class="card kpi span-12">' +
+    return '' +
       '<div class="k"><div class="kl">Balance' + (negative ? '<em>· Overspent</em>' : '') + '</div>' +
         '<div class="kv lg n" style="color:' + (negative ? 'var(--spent)' : 'var(--text)') + '">' + money(a.balance) + '</div>' +
         '<div class="ks">Income ' + money(a.income) + ' − Spent ' + money(a.spend) + '</div></div>' +
@@ -79,8 +86,7 @@
         '<div class="ks">' + incomeSub + '</div></div>' +
       '<div class="k"><div class="kl">Lent out</div>' +
         '<div class="kv n">' + money(a.toReceive) + '</div>' +
-        '<div class="ks">' + people + ' people · to receive</div></div>' +
-    '</section>';
+        '<div class="ks">' + people + ' people · to receive</div></div>';
   }
 
   function paceHtml(data, a, from, to) {
@@ -146,9 +152,9 @@
           bars + '</svg></div>';
       cap = period().label;
     }
-    return '<section class="card pad span-8"><div class="ch"><div><h2>Spending pace</h2>' +
+    return '<div class="ch"><div><h2>Spending pace</h2>' +
       (cap ? '<div class="cap">' + esc(cap) + '</div>' : '') + '</div></div>' +
-      (a.spend ? plot : '<div class="empty">No spending</div>') + '</section>';
+      (a.spend ? plot : '<div class="empty">No spending</div>');
   }
 
   function gridlines(max) {
@@ -163,7 +169,7 @@
       return { id: id, value: a.byCat[id], cat: S.catOf(data.cats, id) };
     }).sort(function (x, y) { return y.value - x.value; }).slice(0, 6);
     if (!slices.length) {
-      return '<section class="card pad span-4"><div class="ch"><h2>By category</h2></div><div class="empty">No expenses this month</div></section>';
+      return '<div class="ch"><h2>By category</h2></div><div class="empty">No expenses this month</div>';
     }
     var total = slices.reduce(function (sum, item) { return sum + item.value; }, 0);
     var split = slices.map(function (item) {
@@ -175,8 +181,8 @@
         '<span class="p n">' + Math.round(item.value / total * 100) + '%</span>' +
         '<span class="v n">' + money(item.value) + '</span></div>';
     }).join('');
-    return '<section class="card pad span-4"><div class="ch"><h2>By category</h2></div>' +
-      '<div class="split">' + split + '</div><div class="cat-list">' + rows + '</div></section>';
+    return '<div class="ch"><h2>By category</h2></div>' +
+      '<div class="split">' + split + '</div><div class="cat-list">' + rows + '</div>';
   }
 
   function recentHtml(data, from, to) {
@@ -189,21 +195,21 @@
           esc(S.formatBsDay(t.date) + ' · ' + (S.MODE_LABEL[t.mode] || 'Cash')) + '</small></div>' +
         '<span class="v n">' + (t.type === 'income' ? money(t.amount, { sign: true }) : money(-t.amount)) + '</span></div>';
     }).join('') : '<div class="empty">No entries yet.</div>';
-    return '<section class="card pad span-5"><div class="ch"><h2>Recent</h2>' +
-      '<button type="button" class="link" data-act="see-all">See all</button></div>' + rows + '</section>';
+    return '<div class="ch"><h2>Recent</h2>' +
+      '<button type="button" class="link" data-act="see-all">See all</button></div>' + rows;
   }
 
   function paymentHtml(a) {
     var modes = ['bank', 'cash', 'card', 'ewallet'];
     var total = modes.reduce(function (sum, mode) { return sum + (a.byMode[mode] || 0); }, 0);
-    if (!total) return '<section class="card pad span-3"><div class="ch"><h2>Payment</h2></div><div class="empty">No spending</div></section>';
+    if (!total) return '<div class="ch"><h2>Payment</h2></div><div class="empty">No spending</div>';
     var rows = modes.map(function (mode) {
       var value = a.byMode[mode] || 0;
       return '<div class="mode"><div class="mh"><span>' + S.MODE_LABEL[mode] + '</span>' +
         '<b class="n">' + money(value) + '</b></div><div class="tr"><div style="width:' +
         (value / total * 100).toFixed(1) + '%"></div></div></div>';
     }).join('');
-    return '<section class="card pad span-3"><div class="ch"><h2>Payment</h2></div>' + rows + '</section>';
+    return '<div class="ch"><h2>Payment</h2></div>' + rows;
   }
 
   function lentHtml(data) {
@@ -211,7 +217,7 @@
       return (l.kind || 'lent') === 'lent' && S.loanPending(l) > 0;
     });
     if (!loans.length) {
-      return '<section class="card pad span-4"><div class="ch"><h2>Lent out</h2></div><div class="empty">No loans here yet.</div></section>';
+      return '<div class="ch"><h2>Lent out</h2></div><div class="empty">No loans here yet.</div>';
     }
     var people = loans.map(function (l) {
       var reminder = l.remindAt
@@ -223,8 +229,100 @@
         '<div class="owe"><div><div class="kl">To receive</div><div class="kv n">' + money(S.loanPending(l)) + '</div></div>' +
         '<button type="button" class="btn ghost settle" data-act="settle" data-loan="' + esc(l.id) + '">Settle</button></div>';
     }).join('<div class="person-sep"></div>');
-    return '<section class="card pad span-4"><div class="ch"><h2>Lent out</h2>' +
-      '<button type="button" class="link" data-act="open-lent">Open</button></div>' + people + '</section>';
+    return '<div class="ch"><h2>Lent out</h2>' +
+      '<button type="button" class="link" data-act="open-lent">Open</button></div>' + people;
+  }
+
+  function cardInner(id, data, a, bounds, people) {
+    if (id === 'summary') return summaryHtml(a, bounds[0], bounds[1], people);
+    if (id === 'pace') return paceHtml(data, a, bounds[0], bounds[1]);
+    if (id === 'category') return categoryHtml(data, a, bounds[0], bounds[1]);
+    if (id === 'recent') return recentHtml(data, bounds[0], bounds[1]);
+    if (id === 'payment') return paymentHtml(a);
+    return lentHtml(data);
+  }
+
+  function cardHtml(row, data, a, bounds, people) {
+    var id = row.id;
+    var span = row.span;
+    var title = L.TITLES[id] || id;
+    var style = 'grid-column:span ' + span;
+    if (!state.editMode) {
+      var cls = id === 'summary' ? 'card kpi' : 'card pad';
+      return '<section class="' + cls + '" data-card="' + id + '" style="' + style + '">' +
+        cardInner(id, data, a, bounds, people) + '</section>';
+    }
+    var sizes = L.SPANS[id].map(function (value) {
+      return '<button type="button" data-edit="size" data-id="' + id + '" class="' +
+        (value === span ? 'on' : '') + '">' + L.sizeLabel(value) + '</button>';
+    }).join('');
+    var lifted = state.drag && state.drag.id === id ? ' lift' : '';
+    return '<section class="card et' + lifted + '" data-card="' + id + '" data-id="' + id + '" style="' + style + '">' +
+      '<div class="hd"><button type="button" class="grip" data-edit="grip" data-id="' + id +
+        '" aria-label="Move ' + esc(title) + '">' + icon('grip', 18) + '</button>' + esc(title) + '</div>' +
+      '<div class="et-lines"><div class="sk" style="width:90%"></div><div class="sk" style="width:62%"></div>' +
+        '<div class="sk" style="width:76%"></div></div>' +
+      '<div class="ft"><span>' + esc(L.HINTS[id] || '') + '</span><div class="sz">' + sizes + '</div></div>' +
+      '<button type="button" class="rm" data-edit="hide" data-id="' + id + '" aria-label="Hide ' + esc(title) + '">' +
+        icon('minus', 14) + '</button></section>';
+  }
+
+  function trayHtml() {
+    if (!state.editMode) return '';
+    var hidden = state.draft.filter(function (row) { return row.hidden; });
+    return '<div class="tray"><h2>Hidden cards</h2><p>Tap + to bring a card back onto Home.</p><div class="tg">' +
+      hidden.map(function (row) {
+        var title = L.TITLES[row.id] || row.id;
+        return '<button type="button" class="ad" data-edit="show" data-id="' + row.id + '">' +
+          '<div><b>' + esc(title) + '</b><small>' + esc(L.HINTS[row.id] || '') + '</small></div>' +
+          '<span class="pl">' + icon('plus', 16) + '</span></button>';
+      }).join('') + '</div></div>';
+  }
+
+  function gridHtml(data, a, bounds, people) {
+    var layout = state.editMode ? state.draft : L.getLayout();
+    var visible = layout.filter(function (row) { return !row.hidden; });
+    var html = '';
+    visible.forEach(function (row, index) {
+      if (state.drag && state.drag.targetIndex === index) {
+        html += '<div class="slot" style="grid-column:span ' + row.span + '">Drop here</div>';
+      }
+      html += cardHtml(row, data, a, bounds, people);
+    });
+    if (state.drag && state.drag.targetIndex >= visible.length) {
+      html += '<div class="slot" style="grid-column:span 4">Drop here</div>';
+    }
+    return '<div class="g">' + html + '</div>' + trayHtml();
+  }
+
+  function focusGrip(id) {
+    var grip = document.querySelector('#screen .grip[data-id="' + id + '"]');
+    if (grip) grip.focus();
+  }
+
+  function visibleLayout() { return state.draft.filter(function (row) { return !row.hidden; }); }
+
+  function applyDrop() {
+    var drag = state.drag;
+    if (!drag) return null;
+    var visible = visibleLayout();
+    var from = visible.findIndex(function (row) { return row.id === drag.id; });
+    if (from >= 0) {
+      var row = visible.splice(from, 1)[0];
+      visible.splice(Math.max(0, Math.min(visible.length, drag.targetIndex)), 0, row);
+    }
+    var id = drag.id;
+    state.draft = visible.concat(state.draft.filter(function (row) { return row.hidden; }));
+    state.drag = null;
+    return id;
+  }
+
+  function cancelDrag() {
+    if (!state.drag) return null;
+    var id = state.drag.id;
+    state.draft = L.normalize(state.drag.originLayout);
+    state.drag = null;
+    return id;
   }
 
   function skeletonHtml() {
@@ -236,9 +334,36 @@
   function bind(screen) {
     if (screen.__homeBound) return;
     screen.__homeBound = true;
+
     screen.addEventListener('click', function (event) {
-      var target = event.target.closest('[data-act],[data-account],[data-period]');
+      var target = event.target.closest('[data-act],[data-account],[data-period],[data-edit]');
       if (!target || !screen.contains(target)) return;
+      if (target.hasAttribute('data-edit')) {
+        var edit = target.getAttribute('data-edit');
+        var editId = target.getAttribute('data-id');
+        if (edit === 'grip' || !state.editMode) return;
+        if (edit === 'hide') {
+          state.draft = state.draft.map(function (row) {
+            return row.id === editId ? { id: editId, span: row.span, hidden: true } : row;
+          });
+        } else if (edit === 'show') {
+          var restored = state.draft.filter(function (row) { return row.id === editId; }).map(function (row) {
+            return { id: editId, span: row.span, hidden: false };
+          });
+          state.draft = state.draft.filter(function (row) { return row.id !== editId; }).concat(restored);
+        } else if (edit === 'size') {
+          var current = state.draft.find(function (row) { return row.id === editId; });
+          if (current) {
+            var allowed = L.SPANS[editId];
+            var next = allowed[(allowed.indexOf(current.span) + 1) % allowed.length];
+            state.draft = state.draft.map(function (row) {
+              return row.id === editId ? { id: editId, span: next, hidden: row.hidden } : row;
+            });
+          }
+        }
+        renderHome(screen);
+        return;
+      }
       if (target.hasAttribute('data-period')) {
         state.period = target.getAttribute('data-period');
         renderHome(screen);
@@ -251,15 +376,34 @@
       }
       var action = target.getAttribute('data-act');
       if (action === 'prev-month' || action === 'next-month') {
-        var moved = S.shiftBs(state.bs.year, state.bs.month, action === 'prev-month' ? -1 : 1);
-        state.bs = moved;
+        state.bs = S.shiftBs(state.bs.year, state.bs.month, action === 'prev-month' ? -1 : 1);
         renderHome(screen);
       } else if (action === 'account-toggle') {
         var pop = screen.querySelector('.acct-pop');
         if (pop) pop.hidden = !pop.hidden;
-      } else if (action === 'add-account' || action === 'edit-home') {
-        screen.querySelector('.acct-pop').hidden = true;
-        window.dispatchEvent(new CustomEvent(action === 'add-account' ? 'dhadda:add-account' : 'dhadda:edit-home'));
+      } else if (action === 'add-account') {
+        var accountPop = screen.querySelector('.acct-pop');
+        if (accountPop) accountPop.hidden = true;
+        window.dispatchEvent(new CustomEvent('dhadda:add-account'));
+      } else if (action === 'edit-home') {
+        var editPop = screen.querySelector('.acct-pop');
+        if (editPop) editPop.hidden = true;
+        state.editMode = true;
+        state.draft = L.getLayout();
+        renderHome(screen);
+      } else if (action === 'layout-done') {
+        if (state.draft) L.setLayout(state.draft);
+        state.editMode = false;
+        state.draft = null;
+        state.drag = null;
+        renderHome(screen);
+      } else if (action === 'layout-reset') {
+        if (window.confirm('Reset home layout?')) {
+          L.setLayout(L.defaultLayout());
+          state.draft = L.getLayout();
+          state.drag = null;
+          renderHome(screen);
+        }
       } else if (action === 'see-all') {
         window.dhaddaRouter.navigate('history');
       } else if (action === 'open-lent') {
@@ -270,10 +414,91 @@
         window.dispatchEvent(new CustomEvent('dhadda:settle-loan', { detail: { id: target.getAttribute('data-loan') } }));
       }
     });
+
+    screen.addEventListener('pointerdown', function (event) {
+      var grip = event.target.closest('.grip');
+      if (!grip || !state.editMode || state.drag) return;
+      var cards = Array.prototype.slice.call(screen.querySelectorAll('.g > [data-card]'));
+      var index = cards.indexOf(grip.closest('[data-card]'));
+      state.drag = {
+        id: grip.getAttribute('data-id'), fromIndex: index, targetIndex: index,
+        originLayout: L.normalize(state.draft), keyboard: false
+      };
+      event.preventDefault();
+      renderHome(screen);
+    });
+
+    document.addEventListener('pointermove', function (event) {
+      if (!state.drag || state.drag.keyboard) return;
+      var cards = Array.prototype.slice.call(screen.querySelectorAll('.g > [data-card]'));
+      if (!cards.length) return;
+      var nearest = cards.length, best = Infinity;
+      cards.forEach(function (card, index) {
+        var rect = card.getBoundingClientRect();
+        var distance = Math.abs(event.clientY - (rect.top + rect.height / 2));
+        if (distance < best) { best = distance; nearest = index; }
+      });
+      if (nearest !== state.drag.targetIndex) {
+        state.drag.targetIndex = nearest;
+        renderHome(screen);
+      }
+    });
+    document.addEventListener('pointerup', function () {
+      if (!state.drag || state.drag.keyboard) return;
+      var id = applyDrop();
+      renderHome(screen);
+      if (id) focusGrip(id);
+    });
+    document.addEventListener('pointercancel', function () {
+      if (!state.drag || state.drag.keyboard) return;
+      var id = cancelDrag();
+      renderHome(screen);
+      if (id) focusGrip(id);
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (!state.editMode) return;
+      var tag = event.target && event.target.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      if (state.drag) {
+        if (event.key === 'Escape') {
+          var cancelled = cancelDrag();
+          renderHome(screen);
+          if (cancelled) focusGrip(cancelled);
+          event.preventDefault();
+        } else if (event.key === ' ') {
+          var dropped = applyDrop();
+          renderHome(screen);
+          if (dropped) focusGrip(dropped);
+          event.preventDefault();
+        } else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].indexOf(event.key) >= 0) {
+          var delta = (event.key === 'ArrowLeft' || event.key === 'ArrowUp') ? -1 : 1;
+          state.drag.targetIndex = Math.max(0, Math.min(visibleLayout().length, state.drag.targetIndex + delta));
+          renderHome(screen);
+          focusGrip(state.drag.id);
+          event.preventDefault();
+        }
+        return;
+      }
+      var grip = event.target && event.target.closest && event.target.closest('.grip');
+      if (grip && event.key === ' ') {
+        var cards = Array.prototype.slice.call(screen.querySelectorAll('.g > [data-card]'));
+        state.drag = {
+          id: grip.getAttribute('data-id'),
+          fromIndex: cards.indexOf(grip.closest('[data-card]')),
+          targetIndex: cards.indexOf(grip.closest('[data-card]')),
+          originLayout: L.normalize(state.draft), keyboard: true
+        };
+        event.preventDefault();
+        renderHome(screen);
+        focusGrip(state.drag.id);
+      }
+    });
   }
 
   function renderHome(screen) {
     bind(screen);
+    if (state.editMode && !state.draft) state.draft = L.getLayout();
     var data = S.load();
     if (!data.loaded) {
       screen.innerHTML = '<div class="home-page">' + skeletonHtml() + '</div>';
@@ -285,15 +510,24 @@
       return (l.kind || 'lent') === 'lent' && S.loanPending(l) > 0;
     }).length;
     screen.innerHTML = '<div class="home-page">' + headerHtml(data) +
-      '<div class="g">' +
-        summaryHtml(a, bounds[0], bounds[1], people) +
-        paceHtml(data, a, bounds[0], bounds[1]) +
-        categoryHtml(data, a, bounds[0], bounds[1]) +
-        recentHtml(data, bounds[0], bounds[1]) +
-        paymentHtml(a) + lentHtml(data) +
-      '</div></div>';
+      gridHtml(data, a, bounds, people) + '</div>';
   }
 
-  window.dhaddaHome = { render: renderHome, state: state };
+  window.dhaddaHome = {
+    render: renderHome,
+    state: state,
+    enterEdit: function () {
+      state.editMode = true;
+      state.draft = L.getLayout();
+      renderHome(document.getElementById('screen'));
+    },
+    exitEdit: function (save) {
+      if (save && state.draft) L.setLayout(state.draft);
+      state.editMode = false;
+      state.draft = null;
+      state.drag = null;
+      renderHome(document.getElementById('screen'));
+    }
+  };
   window.dhaddaRouter.register('home', renderHome);
 })();

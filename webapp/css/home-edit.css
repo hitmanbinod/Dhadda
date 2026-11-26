@@ -1,0 +1,65 @@
+/* Edit home — geometry and values from design/Edit.dc.html. */
+
+div.g { grid-auto-flow: row dense; }
+
+.edit-head h1 { font-size: 40px; line-height: 44px; font-weight: 700; letter-spacing: -1.4px; }
+.edit-head .sub { margin-top: 4px; font-size: 14px; color: var(--text-3); }
+.edit-head .btn { height: 44px; padding: 0 22px; border-radius: 22px; font-size: 14px; font-weight: 600; }
+.edit-head .btn.g { border: 1px solid rgba(255, 255, 255, .12); font-weight: 500; }
+.edit-head .btn.p { background: var(--accent); color: var(--on-accent); }
+
+.et {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 200px;
+  padding: 20px 24px;
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: var(--r-card);
+  background: rgba(255, 255, 255, .02);
+}
+.et .hd { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; }
+.grip { color: var(--text-3); }
+.et .et-lines { margin: 12px 0; }
+.et .sk { height: 8px; margin-top: 10px; border-radius: 4px; background: rgba(255, 255, 255, .07); }
+.et .ft { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-3); }
+.sz { display: flex; padding: 3px; border-radius: 10px; background: rgba(255, 255, 255, .06); }
+.sz button { width: 30px; height: 26px; border-radius: 7px; font-size: 12px; font-weight: 600; color: var(--text-3); }
+.sz button.on { background: rgba(255, 255, 255, .12); color: var(--text); }
+.rm {
+  position: absolute; top: -10px; right: -10px; width: 28px; height: 28px;
+  border-radius: 14px; display: grid; place-items: center;
+  background: var(--spent); color: #2A0F0A; box-shadow: 0 0 0 3px var(--bg);
+}
+.et.lift {
+  transform: rotate(1.4deg) scale(1.03);
+  border: 1.5px solid var(--accent);
+  background: #161d1b;
+  box-shadow: 0 32px 64px rgba(0, 0, 0, .6);
+  z-index: 3;
+}
+.slot {
+  display: grid; place-items: center; min-height: 200px;
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 70%, transparent);
+  border-radius: var(--r-card);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--accent); font-size: 13px; font-weight: 500;
+}
+
+.tray { margin-top: 44px; }
+.tray h2 { font-size: 18px; font-weight: 600; letter-spacing: -.3px; }
+.tray p { margin: 2px 0 16px; font-size: 13px; color: var(--text-3); }
+.tg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.tg .ad {
+  display: flex; align-items: center; gap: 14px; height: 72px; padding: 0 20px;
+  border: 1px solid var(--line); border-radius: 20px;
+  background: var(--surface); text-align: left;
+}
+.tg .ad b { display: block; font-weight: 600; }
+.tg .ad small { font-size: 12px; color: var(--text-3); }
+.tg .pl {
+  width: 32px; height: 32px; margin-left: auto; border-radius: 16px;
+  display: grid; place-items: center;
+  background: var(--accent-14); color: var(--accent);
+}
