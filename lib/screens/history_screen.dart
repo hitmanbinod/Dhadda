@@ -27,11 +27,11 @@ import '../widgets/empty_state.dart';
 import '../widgets/entry_actions.dart';
 import '../widgets/event_branch_group.dart';
 import '../widgets/event_share.dart';
-import '../widgets/page.dart'
-    show kPageMaxWidth, oneHandedBottomPadding, tabScrollBottomPadding;
+import '../widgets/history_filter_bar.dart';
+import '../widgets/payment_icon.dart';
+import '../widgets/page.dart' show kPageMaxWidth, tabScrollBottomPadding;
 import '../widgets/profile_avatar.dart';
 import '../widgets/section_header.dart';
-import '../widgets/segmented_tabs.dart';
 import 'category_entries_screen.dart';
 
 /// "Today"/"Yesterday" for recent days, otherwise a short weekday + date.
@@ -114,16 +114,32 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  static const _views = ['entries', 'cats', 'projects'];
-
-  String _view = 'entries'; // entries | cats | projects
+  String _view = 'entries'; // entries | cats | projects (views kept, not shown)
   String _query = '';
   String _type = 'all'; // all | expense | income
   String _cat = 'all';
-  DateTime? _dayFilter;
-  String? _accountFilter;
+  String _payment = 'all'; // all | cash | bank | card | ewallet
+  String _event = 'all'; // all | project id
+  String _account = 'all'; // all | ledger id
+  String _sort = 'newest'; // newest | oldest | high | low
+  String _dateKey = 'month'; // month | lastMonth | fy | all | custom
+  DateTime? _customFrom;
+  DateTime? _customTo;
+  String? _customLabel;
   Timer? _debounce;
   bool _hasSearchText = false;
+
+  /// Anchors for the shared pill menu. Keys stay stable across rebuilds so an
+  /// open menu can measure (and highlight) exactly the pill that spawned it.
+  final GlobalKey _datePillKey = GlobalKey();
+  final GlobalKey _allPillKey = GlobalKey();
+  final GlobalKey _catPillKey = GlobalKey();
+  final GlobalKey _paymentPillKey = GlobalKey();
+  final GlobalKey _eventPillKey = GlobalKey();
+  final GlobalKey _accountPillKey = GlobalKey();
+  final GlobalKey _sortKey = GlobalKey();
+  GlobalKey? _openMenuKey;
+  final ScrollController _pillCtrl = ScrollController();
 
   /// Single source of truth for the shared collapsing top bar. Also drives
   /// this tab's existing search/filter collapse.
@@ -134,8 +150,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   void initState() {
     super.initState();
-    _dayFilter = widget.dayRequest?.day;
-    _accountFilter = widget.dayRequest?.accountId;
+    _applyRequestValues(widget.dayRequest);
     _query = widget.searchRequest?.query ?? '';
     _searchCtrl.text = _query;
     _hasSearchText = _query.isNotEmpty;
@@ -156,6 +171,25 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
   }
 
+  /// Maps an incoming day/account request onto the new filter state. A day
+  /// becomes a one-day custom range; an account sets only the Account pill.
+  void _applyRequestValues(HistoryDayRequest? request) {
+    final day = request?.day;
+    final account = request?.accountId;
+    if (day == null) {
+      _dateKey = 'month';
+      _customFrom = null;
+      _customTo = null;
+      _customLabel = null;
+    } else {
+      _dateKey = 'custom';
+      _customFrom = DateTime(day.year, day.month, day.day);
+      _customTo = _customFrom;
+      _customLabel = dayStr(day);
+    }
+    _account = (account == null || account.isEmpty) ? 'all' : account;
+  }
+
   /// A rhythm-bar tap or an Insights account tap lands here: clear
   /// search/filters first so the requested slice is never hidden behind an
   /// old query, then show exactly that day or account.
@@ -173,8 +207,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
       _hasSearchText = false;
       _type = 'all';
       _cat = 'all';
-      _dayFilter = day == null ? null : DateTime(day.year, day.month, day.day);
-      _accountFilter = account;
+      _payment = 'all';
+      _event = 'all';
+      _sort = 'newest';
+      _applyRequestValues(request);
     });
     widget.searchRequest?.setQuery('');
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -202,6 +238,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     widget.searchRequest?.removeListener(_applySearchRequest);
     _debounce?.cancel();
     _listCtrl.dispose();
+    _pillCtrl.dispose();
     _searchCtrl.dispose();
     _searchFocus.dispose();
     super.dispose();
@@ -261,38 +298,47 @@ class _HistoryScreenState extends State<HistoryScreen> {
               (constraints.maxWidth - kPageMaxWidth) / 2,
             );
 
-            return Padding(
-              padding: EdgeInsets.symmetric(horizontal: hPad),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!store.oneHanded)
-                    _segmented(top: DesignTokens.historyTabsTop),
-                  if (_view == 'entries') ...[
-                    _collapsible(_searchAndFilters(colors, store)),
-                    Expanded(
-                      child: _viewTransition(
-                        _entriesBody(colors, store, filtered),
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _collapsible(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.only(
+                          top: Spacing.md,
+                          left: hPad,
+                          right: hPad,
+                        ),
+                        child: _searchField(colors),
                       ),
-                    ),
-                  ] else
-                    Expanded(
-                      child: _viewTransition(
-                        _view == 'cats'
-                            ? _categoriesBody(colors, store)
-                            : _projectsBody(colors, store),
+                      const SizedBox(height: Spacing.md),
+                      // Full bleed: 20 dp at both screen edges, while the
+                      // search field and list keep the page margin.
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Spacing.screen,
+                        ),
+                        child: _pillRow(colors, store),
                       ),
+                      const SizedBox(height: Spacing.md),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: hPad),
+                    child: _viewTransition(
+                      _view == 'entries'
+                          ? _entriesBody(colors, store, filtered)
+                          : _view == 'cats'
+                              ? _categoriesBody(colors, store)
+                              : _projectsBody(colors, store),
                     ),
-                  if (store.oneHanded)
-                    Padding(
-                      padding: EdgeInsets.only(
-                        top: Spacing.sm,
-                        bottom: oneHandedBottomPadding(context),
-                      ),
-                      child: _segmented(top: Spacing.sm),
-                    ),
-                ],
-              ),
+                  ),
+                ),
+              ],
             );
           },
         ),
@@ -327,24 +373,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Widget _segmented({required double top}) {
-    return Padding(
-      padding: EdgeInsets.only(top: top),
-      child: SegmentedTabs(
-        labels: const ['Entries', 'Categories', 'Events'],
-        selectedIndex: _views.indexOf(_view),
-        onChanged: (i) => _setView(_views[i]),
-      ),
-    );
-  }
-
-  void _setView(String view) {
-    if (_view == view) return;
-    FocusScope.of(context).unfocus();
-    if (_listCtrl.hasClients) _listCtrl.jumpTo(0);
-    setState(() => _view = view);
-  }
-
   /// Fades and shrinks a header block away as the list scrolls.
   Widget _collapsible(Widget child) {
     return AnimatedBuilder(
@@ -375,102 +403,384 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   // ---------- search + filters ----------
 
-  Widget _searchAndFilters(AppColors colors, ExpenseStore store) {
+  Widget _searchField(AppColors colors) {
     final fieldRadius = BorderRadius.circular(DesignTokens.searchRadius);
     final fieldSide = BorderSide(color: colors.cardBorder, width: 1);
-    return Padding(
-      padding: const EdgeInsets.only(top: Spacing.md, bottom: Spacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: DesignTokens.searchHeight,
-            child: TextField(
-              key: const Key('history-search'),
-              controller: _searchCtrl,
-              focusNode: _searchFocus,
-              style: AppType.body.copyWith(
-                fontSize: DesignTokens.historySearchHintSize,
-                color: colors.textPrimary,
-              ),
-              textInputAction: TextInputAction.search,
-              onChanged: _onSearchChanged,
-              decoration: InputDecoration(
-                hintText: 'Search notes, categories, modes',
-                hintStyle: AppType.body.copyWith(
-                  fontSize: DesignTokens.historySearchHintSize,
-                  color: colors.textSecondary,
-                ),
-                prefixIcon: Icon(
-                  Icons.search,
-                  size: DesignTokens.historySearchLeadingIcon,
-                  color: colors.textSecondary,
-                ),
-                prefixIconConstraints: const BoxConstraints(
-                  minWidth: DesignTokens.historySearchLeadingTap,
-                  minHeight: DesignTokens.historySearchLeadingTap,
-                ),
-                suffixIcon: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      tooltip: 'Jump to date',
-                      onPressed: () => _pickDay(context),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: DesignTokens.historySearchTap,
-                        minHeight: DesignTokens.historySearchTap,
-                      ),
-                      icon: Icon(
-                        Icons.calendar_today_outlined,
-                        size: DesignTokens.historySearchTrailingIcon,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                    if (_hasSearchText)
-                      IconButton(
-                        tooltip: 'Clear search',
-                        onPressed: _clearQuery,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: DesignTokens.historySearchTap,
-                          minHeight: DesignTokens.historySearchTap,
-                        ),
-                        icon: Icon(
-                          Icons.close,
-                          size: DesignTokens.historySearchLeadingIcon,
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                  ],
-                ),
-                suffixIconConstraints: const BoxConstraints(),
-                filled: true,
-                fillColor: colors.card,
-                isDense: true,
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: DesignTokens.historySearchPadding,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: fieldRadius,
-                  borderSide: fieldSide,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: fieldRadius,
-                  borderSide: fieldSide,
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: fieldRadius,
-                  borderSide: BorderSide(color: colors.accent, width: 1),
-                ),
-              ),
+    return SizedBox(
+      height: DesignTokens.searchHeight,
+      child: TextField(
+        key: const Key('history-search'),
+        controller: _searchCtrl,
+        focusNode: _searchFocus,
+        style: AppType.body.copyWith(
+          fontSize: DesignTokens.historySearchHintSize,
+          color: colors.textPrimary,
+        ),
+        textInputAction: TextInputAction.search,
+        onChanged: _onSearchChanged,
+        decoration: InputDecoration(
+          hintText: 'Search notes, categories, modes',
+          hintStyle: AppType.body.copyWith(
+            fontSize: DesignTokens.historySearchHintSize,
+            color: colors.textSecondary,
+          ),
+          prefixIcon: Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: Icon(
+              Icons.search,
+              size: DesignTokens.historySearchLeadingIcon,
+              color: colors.textSecondary,
             ),
           ),
-          const SizedBox(height: Spacing.md),
-          _filterRow(colors, store),
+          prefixIconConstraints: const BoxConstraints(
+            minWidth: 28,
+            minHeight: DesignTokens.searchHeight,
+          ),
+          suffixIcon: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 36,
+                height: DesignTokens.searchHeight,
+                child: IconButton(
+                  key: _sortKey,
+                  tooltip: 'Sort entries',
+                  onPressed: () => _openMenu(
+                    _sortKey,
+                    items: _sortItems,
+                    selected: _sort,
+                    onSelected: (value) {
+                      Haptics.selection();
+                      setState(() => _sort = value);
+                    },
+                    anchorOverlay: const SizedBox.shrink(),
+                  ),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  icon: Icon(
+                    Icons.swap_vert,
+                    size: DesignTokens.historySearchTrailingIcon,
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ),
+              if (_hasSearchText)
+                SizedBox(
+                  width: 28,
+                  height: DesignTokens.searchHeight,
+                  child: IconButton(
+                    tooltip: 'Clear search',
+                    onPressed: _clearQuery,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    icon: Icon(
+                      Icons.close,
+                      size: DesignTokens.historySearchLeadingIcon,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          suffixIconConstraints: const BoxConstraints(),
+          filled: true,
+          fillColor: colors.card,
+          isDense: true,
+          contentPadding: const EdgeInsets.only(
+            left: DesignTokens.historySearchPadding,
+            right: 5,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: fieldRadius,
+            borderSide: fieldSide,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: fieldRadius,
+            borderSide: fieldSide,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: fieldRadius,
+            borderSide: BorderSide(color: colors.accent, width: 1),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static const List<HistoryMenuItem> _sortItems = [
+    HistoryMenuItem(value: 'newest', label: 'Newest first'),
+    HistoryMenuItem(value: 'oldest', label: 'Oldest first'),
+    HistoryMenuItem(value: 'high', label: 'Highest amount'),
+    HistoryMenuItem(value: 'low', label: 'Lowest amount'),
+  ];
+
+  static const List<({String value, String label})> _modes = [
+    (value: 'cash', label: 'Cash'),
+    (value: 'bank', label: 'Bank'),
+    (value: 'card', label: 'Card'),
+    (value: 'ewallet', label: 'E-wallet'),
+  ];
+
+  List<HistoryMenuItem> _dateItems(AppColors colors) => [
+        const HistoryMenuItem(value: 'month', label: 'This month'),
+        const HistoryMenuItem(value: 'lastMonth', label: 'Last month'),
+        const HistoryMenuItem(value: 'fy', label: 'Current FY'),
+        const HistoryMenuItem(value: 'all', label: 'All time'),
+        HistoryMenuItem(
+          value: 'custom',
+          label: 'Custom Range',
+          icon: Icons.calendar_month_outlined,
+          iconColor: colors.accent,
+          dividerBefore: true,
+        ),
+      ];
+
+  List<HistoryMenuItem> _categoryItems(ExpenseStore store) => [
+        const HistoryMenuItem(value: 'all', label: 'All categories'),
+        for (final c in store.categories)
+          HistoryMenuItem(
+            value: c.id,
+            label: c.name,
+            icon: c.iconData,
+            iconColor: c.colorValue,
+          ),
+      ];
+
+  List<HistoryMenuItem> _paymentItems() => [
+        const HistoryMenuItem(value: 'all', label: 'All methods'),
+        for (final m in _modes)
+          HistoryMenuItem(
+            value: m.value,
+            label: m.label,
+            icon: paymentIconForType(m.value),
+          ),
+      ];
+
+  List<HistoryMenuItem> _eventItems(ExpenseStore store) => [
+        const HistoryMenuItem(value: 'all', label: 'All events'),
+        for (final p in store.projects)
+          HistoryMenuItem(
+            value: p.id,
+            label: p.name,
+            icon: p.iconData,
+            iconColor: p.colorValue,
+          ),
+      ];
+
+  List<HistoryMenuItem> _accountItems(ExpenseStore store) => [
+        const HistoryMenuItem(value: 'all', label: 'All accounts'),
+        for (final l in store.ledgers())
+          HistoryMenuItem(value: l.id, label: l.name, icon: l.iconData),
+      ];
+
+  String get _dateLabel {
+    if (_dateKey == 'custom' && _customLabel != null) return _customLabel!;
+    return switch (_dateKey) {
+      'lastMonth' => 'Last month',
+      'fy' => 'Current FY',
+      'all' => 'All time',
+      _ => 'This month',
+    };
+  }
+
+  Widget _pillRow(AppColors colors, ExpenseStore store) {
+    return SingleChildScrollView(
+      controller: _pillCtrl,
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _pill(
+            anchorKey: _datePillKey,
+            colors: colors,
+            label: _dateLabel,
+            active: true,
+            leadingCalendar: true,
+            items: _dateItems(colors),
+            selected: _dateKey,
+            onSelected: (value) {
+              Haptics.selection();
+              setState(() {
+                _dateKey = value;
+                if (value != 'custom') {
+                  _customFrom = null;
+                  _customTo = null;
+                  _customLabel = null;
+                }
+              });
+            },
+          ),
+          const SizedBox(width: AppChip.gap),
+          _pill(
+            anchorKey: _allPillKey,
+            colors: colors,
+            label: _type == 'all' ? 'All' : _type == 'expense' ? 'Expense' : 'Income',
+            active: _type != 'all',
+            items: const [
+              HistoryMenuItem(value: 'all', label: 'All'),
+              HistoryMenuItem(value: 'expense', label: 'Expense'),
+              HistoryMenuItem(value: 'income', label: 'Income'),
+            ],
+            selected: _type,
+            onSelected: (value) {
+              Haptics.selection();
+              setState(() => _type = value);
+            },
+          ),
+          const SizedBox(width: AppChip.gap),
+          _pill(
+            anchorKey: _catPillKey,
+            colors: colors,
+            label: _cat == 'all' ? 'Category' : store.categoryOf(_cat).name,
+            active: _cat != 'all',
+            items: _categoryItems(store),
+            selected: _cat,
+            onSelected: (value) {
+              Haptics.selection();
+              setState(() => _cat = value);
+            },
+          ),
+          const SizedBox(width: AppChip.gap),
+          _pill(
+            anchorKey: _paymentPillKey,
+            colors: colors,
+            label: () {
+              if (_payment == 'all') return 'Payment';
+              for (final m in _modes) {
+                if (m.value == _payment) return m.label;
+              }
+              return 'Payment';
+            }(),
+            active: _payment != 'all',
+            items: _paymentItems(),
+            selected: _payment,
+            onSelected: (value) {
+              Haptics.selection();
+              setState(() => _payment = value);
+            },
+          ),
+          const SizedBox(width: AppChip.gap),
+          _pill(
+            anchorKey: _eventPillKey,
+            colors: colors,
+            label: _event == 'all' ? 'Event' : store.projectOf(_event).name,
+            active: _event != 'all',
+            items: _eventItems(store),
+            selected: _event,
+            onSelected: (value) {
+              Haptics.selection();
+              setState(() => _event = value);
+            },
+          ),
+          const SizedBox(width: AppChip.gap),
+          _pill(
+            anchorKey: _accountPillKey,
+            colors: colors,
+            label: () {
+              if (_account == 'all') return 'Account';
+              for (final l in store.ledgers()) {
+                if (l.id == _account) return l.name;
+              }
+              // A legacy Insights request may carry a payment-account id.
+              return store.accountName(_account);
+            }(),
+            active: _account != 'all',
+            alignRight: true,
+            items: _accountItems(store),
+            selected: _account,
+            onSelected: (value) {
+              Haptics.selection();
+              setState(() => _account = value);
+            },
+          ),
         ],
       ),
     );
+  }
+
+  Widget _pill({
+    required GlobalKey anchorKey,
+    required AppColors colors,
+    required String label,
+    required bool active,
+    bool leadingCalendar = false,
+    required List<HistoryMenuItem> items,
+    required String selected,
+    required ValueChanged<String> onSelected,
+    bool alignRight = false,
+    bool overlay = false,
+  }) {
+    return HistoryFilterPill(
+      key: overlay ? null : anchorKey,
+      label: label,
+      active: active,
+      open: !overlay && _openMenuKey == anchorKey,
+      leadingCalendar: leadingCalendar,
+      onTap: overlay
+          ? null
+          : () => _openMenu(
+                anchorKey,
+                items: items,
+                selected: selected,
+                onSelected: onSelected,
+                alignRight: alignRight,
+                // A bright copy of this pill is drawn above the scrim.
+                anchorOverlay: _pill(
+                  anchorKey: anchorKey,
+                  colors: colors,
+                  label: label,
+                  active: active,
+                  leadingCalendar: leadingCalendar,
+                  items: items,
+                  selected: selected,
+                  onSelected: onSelected,
+                  overlay: true,
+                ),
+              ),
+    );
+  }
+
+  /// Scrolls a pill fully into view, measures it, then opens the shared menu.
+  Future<void> _openMenu(
+    GlobalKey key, {
+    required List<HistoryMenuItem> items,
+    required String selected,
+    required ValueChanged<String> onSelected,
+    required Widget anchorOverlay,
+    bool alignRight = false,
+  }) async {
+    final ctx = key.currentContext;
+    if (ctx == null) return;
+    if (Scrollable.maybeOf(ctx) != null) {
+      final box = ctx.findRenderObject() as RenderBox;
+      final rect = box.localToGlobal(Offset.zero) & box.size;
+      final screen = MediaQuery.sizeOf(context);
+      if (rect.left < Spacing.screen ||
+          rect.right > screen.width - Spacing.screen) {
+        await Scrollable.ensureVisible(
+          ctx,
+          alignment: 0.5,
+          duration: Motion.of(context, Motion.fast),
+          curve: Motion.ease,
+        );
+      }
+    }
+    if (!mounted) return;
+    final box = key.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    final rect = box.localToGlobal(Offset.zero) & box.size;
+    setState(() => _openMenuKey = key);
+    final value = await showHistoryMenu(
+      context: context,
+      anchorRect: rect,
+      anchorOverlay: anchorOverlay,
+      items: items,
+      selected: selected,
+      alignRight: alignRight,
+    );
+    if (!mounted) return;
+    setState(() => _openMenuKey = null);
+    if (value != null) onSelected(value);
   }
 
   void _onSearchChanged(String value) {
@@ -505,123 +815,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
       _hasSearchText = false;
       _type = 'all';
       _cat = 'all';
-      _dayFilter = null;
-      _accountFilter = null;
+      _payment = 'all';
+      _event = 'all';
+      _account = 'all';
+      _sort = 'newest';
+      _dateKey = 'month';
+      _customFrom = null;
+      _customTo = null;
+      _customLabel = null;
     });
     widget.searchRequest?.setQuery('');
-  }
-
-  Widget _filterRow(AppColors colors, ExpenseStore store) {
-    final hasFilters =
-        _type != 'all' ||
-        _cat != 'all' ||
-        _dayFilter != null ||
-        _accountFilter != null;
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          AppChip(
-            label: 'All',
-            selected: _type == 'all' && _cat == 'all',
-            onTap: () {
-              Haptics.selection();
-              setState(() {
-                _type = 'all';
-                _cat = 'all';
-              });
-            },
-          ),
-          const SizedBox(width: AppChip.gap),
-          AppChip(
-            label: 'Expense',
-            selected: _type == 'expense',
-            onTap: () {
-              Haptics.selection();
-              setState(() => _type = 'expense');
-            },
-          ),
-          const SizedBox(width: AppChip.gap),
-          AppChip(
-            label: 'Income',
-            selected: _type == 'income',
-            onTap: () {
-              Haptics.selection();
-              setState(() => _type = 'income');
-            },
-          ),
-          const SizedBox(width: AppChip.gap),
-          PopupMenuButton<String>(
-            tooltip: 'Filter by category',
-            padding: EdgeInsets.zero,
-            initialValue: _cat,
-            onSelected: (value) {
-              Haptics.selection();
-              setState(() => _cat = value);
-            },
-            itemBuilder: (context) => [
-              const PopupMenuItem(value: 'all', child: Text('All categories')),
-              for (final c in store.categories)
-                PopupMenuItem(value: c.id, child: Text(c.name)),
-            ],
-            child: AppChip(
-              label: _cat == 'all' ? 'Category' : store.categoryOf(_cat).name,
-              trailingIcon: Icons.keyboard_arrow_down,
-              selected: _cat != 'all',
-            ),
-          ),
-          if (_dayFilter != null) ...[
-            const SizedBox(width: AppChip.gap),
-            Semantics(
-              button: true,
-              selected: true,
-              label: 'Clear date filter',
-              child: AppChip(
-                label: dayStr(_dayFilter!),
-                trailingIcon: Icons.close,
-                selected: true,
-                onTap: () {
-                  Haptics.selection();
-                  setState(() => _dayFilter = null);
-                },
-              ),
-            ),
-          ],
-          if (_accountFilter != null) ...[
-            const SizedBox(width: AppChip.gap),
-            Semantics(
-              button: true,
-              selected: true,
-              label: 'Clear payment filter',
-              child: AppChip(
-                label: store.accountName(_accountFilter!),
-                trailingIcon: Icons.close,
-                selected: true,
-                onTap: () {
-                  Haptics.selection();
-                  setState(() => _accountFilter = null);
-                },
-              ),
-            ),
-          ],
-          if (hasFilters || _query.isNotEmpty) ...[
-            const SizedBox(width: AppChip.gap),
-            TextButton(
-              onPressed: _clearAll,
-              style: TextButton.styleFrom(
-                minimumSize: const Size(0, 34),
-                padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                textStyle: AppType.caption.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              child: const Text('Clear'),
-            ),
-          ],
-        ],
-      ),
-    );
   }
 
   // ---------- entries ----------
@@ -632,36 +835,70 @@ class _HistoryScreenState extends State<HistoryScreen> {
       ? store.accountIdForModeOrDefault(t.mode)
       : t.accountId;
 
+  /// True when [d] lies in the selected date window. The FY option reuses
+  /// the app calendar's fiscal-year helper, so AD and BS modes stay in step.
+  bool _inDateWindow(DateTime d) {
+    final now = DateTime.now();
+    switch (_dateKey) {
+      case 'month':
+        return appCalendar.periodOf(now).contains(d);
+      case 'lastMonth':
+        return appCalendar.previous(appCalendar.periodOf(now)).contains(d);
+      case 'fy':
+        return appCalendar.fiscalYearOf(now).contains(d);
+      case 'custom':
+        final from = _customFrom;
+        final to = _customTo;
+        if (from == null || to == null) return true;
+        final start = DateTime(from.year, from.month, from.day);
+        final end = DateTime(to.year, to.month, to.day + 1);
+        return !d.isBefore(start) && d.isBefore(end);
+      case 'all':
+        return true;
+      default:
+        return true;
+    }
+  }
+
   List<Txn> _filtered(ExpenseStore store) {
     final q = _query.toLowerCase();
-    return store.ledgerTransactions
-        .where((t) {
-          if (_type != 'all' && t.type != _type) return false;
-          if (_cat != 'all' && t.categoryId != _cat) return false;
-          if (_accountFilter != null &&
-              _accountIdOf(store, t) != _accountFilter) {
-            return false;
-          }
-          if (_dayFilter != null) {
-            final d = t.dateTime;
-            final f = _dayFilter!;
-            if (d.year != f.year || d.month != f.month || d.day != f.day) {
-              return false;
-            }
-          }
-          if (q.isNotEmpty) {
-            final c = store.categoryOf(t.categoryId).name.toLowerCase();
-            final account = store.accountName(t.effectiveAccountId);
-            if (!t.note.toLowerCase().contains(q) &&
-                !c.contains(q) &&
-                !t.mode.contains(q) &&
-                !account.toLowerCase().contains(q)) {
-              return false;
-            }
-          }
-          return true;
-        })
-        .toList(growable: false);
+    final list = store.ledgerTransactions.where((t) {
+      if (_type != 'all' && t.type != _type) return false;
+      if (_cat != 'all' && t.categoryId != _cat) return false;
+      if (_payment != 'all' && t.mode != _payment) return false;
+      if (_event != 'all' && t.projectId != _event) return false;
+      if (_account != 'all') {
+        final ledgerId = t.ledgerId.isEmpty ? store.currentLedger.id : t.ledgerId;
+        // Insights still sends a legacy payment-account id through
+        // HistoryDayRequest; keep that path working alongside ledger ids.
+        if (ledgerId != _account && _accountIdOf(store, t) != _account) {
+          return false;
+        }
+      }
+      if (!_inDateWindow(t.dateTime)) return false;
+      if (q.isNotEmpty) {
+        final c = store.categoryOf(t.categoryId).name.toLowerCase();
+        final account = store.accountName(t.effectiveAccountId);
+        if (!t.note.toLowerCase().contains(q) &&
+            !c.contains(q) &&
+            !t.mode.contains(q) &&
+            !account.toLowerCase().contains(q)) {
+          return false;
+        }
+      }
+      return true;
+    }).toList();
+
+    // The store is newest-first already, so the default sort is a no-op.
+    switch (_sort) {
+      case 'oldest':
+        list.sort((a, b) => a.date.compareTo(b.date));
+      case 'high':
+        list.sort((a, b) => b.amount.compareTo(a.amount));
+      case 'low':
+        list.sort((a, b) => a.amount.compareTo(b.amount));
+    }
+    return list;
   }
 
   /// Event-tagged entries collect under one collapsible branch per event,
@@ -737,8 +974,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
         _query.isNotEmpty ||
         _type != 'all' ||
         _cat != 'all' ||
-        _dayFilter != null ||
-        _accountFilter != null;
+        _payment != 'all' ||
+        _event != 'all' ||
+        _account != 'all' ||
+        _dateKey != 'month';
     if (store.ledgerTransactions.isEmpty && !filtering) {
       return const EmptyState(
         icon: Icons.receipt_long_outlined,
@@ -1208,10 +1447,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
       context: context,
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 365)),
-      initialDate: _dayFilter ?? DateTime.now(),
+      initialDate: _customFrom ?? DateTime.now(),
     );
     if (picked != null && mounted) {
-      setState(() => _dayFilter = picked);
+      setState(() {
+        _dateKey = 'custom';
+        _customFrom = picked;
+        _customTo = picked;
+        _customLabel = dayStr(picked);
+      });
     }
   }
 

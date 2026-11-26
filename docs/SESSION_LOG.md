@@ -222,3 +222,10 @@
 - Brought in from elsewhere: none.
 - Gates: `python scripts/sync_tokens.py --check` pass, flutter analyze clean (No issues found), `flutter test` 416/416 pass, debug build pass; installed dev: yes (rebuilt/reinstalled, launched, no fatal logcat); installed production: yes (release build reinstalled on user request, launched, no fatal logcat).
 - Next: numbered design refinement series complete.
+
+## 2026-11-26 - Prompt 1: History pill row, menus and search bar
+- Commit: pending
+- Done: Removed the Entries/Categories/Events segmented bar from History (view code kept, not shown). Search field now 44/14 with 14/5 padding, 18 dp search icon and a 36 dp sort button (Newest/Oldest/Highest/Lowest) instead of the calendar. Added a full-bleed, 8 dp-gapped pill row with Date (always active, This month default), All, Category, Payment, Event and Account pills; new reusable `HistoryFilterPill` + `HistoryMenuCard` + `showHistoryMenu` in `lib/widgets/history_filter_bar.dart` provide the 200 dp popup, 60% scrim, selected check, 6-row scroll, auto-scroll to the opened pill and right-aligned Account menu. All filters AND with search; date ranges use `appCalendar` (Current FY helper) and Custom Range just closes for now. Insights' legacy payment-account request still works.
+- Brought in from elsewhere: none.
+- Gates: flutter analyze clean (No issues found), debug build pass; `flutter test` 406/416 (10 failures are stale UI assertions expecting the removed tab bar / pre-existing dates; tests untouched per task scope); installed dev: no (INSTALL_FAILED_USER_RESTRICTED, install canceled by user); installed production: not needed.
+- Next: Prompt 2 can add the Custom Range picker; update the stale History tests when they are back in scope.
