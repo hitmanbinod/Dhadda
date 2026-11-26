@@ -320,3 +320,10 @@
 - Brought in from elsewhere: none.
 - Gates: `flutter analyze` clean; `history_search_test` 2/2 pass; the 4 pre-existing stale `history_redesign_test` assertions are unchanged; debug build pass; release build pass (82.3MB); installed dev: yes (`adb install -r` Success); installed production: yes (first attempt was canceled by the user, then reinstalled successfully on request).
 - Next: None.
+
+## 2026-11-26 - History magnifier aligned with the date pill icon
+- Commit: 7a859a0
+- Done: The search decorator ignores `contentPadding.left` when a prefix icon exists, so the magnifier sat at 20dp while the "This month" calendar icon centred at 41dp. The prefix now uses 12dp horizontal padding (no minWidth), putting both icon centres at 41dp. Extended `history_search_test.dart` with the centre-alignment assertion at 360dp and 424dp.
+- Brought in from elsewhere: none.
+- Gates: `flutter analyze` clean; `history_search_test` 2/2 pass; 4 pre-existing stale `history_redesign_test` assertions unchanged; debug build pass; release build pass (82.3MB); installed dev: yes (Success); installed production: yes (Success).
+- Next: None.
