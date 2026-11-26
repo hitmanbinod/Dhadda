@@ -43,17 +43,16 @@ class PopupItem {
 /// menus and by [showPopupChooser].
 class AppPopupPanel extends StatelessWidget {
   final List<PopupItem> items;
-  final double width;
 
   const AppPopupPanel({
     super.key,
     required this.items,
-    this.width = DesignTokens.detailsMenuWidth,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final maxWidth = MediaQuery.sizeOf(context).width - 2 * AppSpacing.popupEdge;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: Motion.of(
@@ -69,44 +68,52 @@ class AppPopupPanel extends StatelessWidget {
           transform: Matrix4.diagonal3Values(scale, scale, 1),
           child: Opacity(
             opacity: progress,
-            child: Container(
-              width: width,
-              padding: const EdgeInsets.symmetric(
-                vertical: DesignTokens.menuPadding,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minWidth: DesignTokens.menuMinWidth,
+                maxWidth: maxWidth,
               ),
-              decoration: BoxDecoration(
-                color: colors.surface2,
-                borderRadius: BorderRadius.circular(DesignTokens.menuRadius),
-                border: Border.all(color: colors.cardBorder),
-                boxShadow: [
-                  BoxShadow(
-                    color: colors.shadow.withValues(
-                      alpha: DesignTokens.menuShadowAlpha,
-                    ),
-                    blurRadius: DesignTokens.menuShadowBlur,
-                    offset: Offset(0, DesignTokens.menuShadowY),
+              // The card is exactly as wide as its widest row.
+              child: IntrinsicWidth(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: DesignTokens.menuPadding,
                   ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final item in items) ...[
-                    if (item.dividerBefore)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: DesignTokens.menuGap,
+                  decoration: BoxDecoration(
+                    color: colors.surface2,
+                    borderRadius: BorderRadius.circular(DesignTokens.menuRadius),
+                    border: Border.all(color: colors.cardBorder),
+                    boxShadow: [
+                      BoxShadow(
+                        color: colors.shadow.withValues(
+                          alpha: DesignTokens.menuShadowAlpha,
                         ),
-                        child: Divider(
-                          height: 1,
-                          thickness: 1,
-                          color: colors.hairline,
-                        ),
+                        blurRadius: DesignTokens.menuShadowBlur,
+                        offset: Offset(0, DesignTokens.menuShadowY),
                       ),
-                    _row(colors, item),
-                  ],
-                ],
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      for (final item in items) ...[
+                        if (item.dividerBefore)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: DesignTokens.menuGap,
+                            ),
+                            child: Divider(
+                              height: 1,
+                              thickness: 1,
+                              color: colors.hairline,
+                            ),
+                          ),
+                        _row(colors, item, maxWidth),
+                      ],
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -115,7 +122,7 @@ class AppPopupPanel extends StatelessWidget {
     );
   }
 
-  Widget _row(AppColors colors, PopupItem item) {
+  Widget _row(AppColors colors, PopupItem item, double maxWidth) {
     final tint = item.color ?? (item.selected ? colors.accent : null);
     return Material(
       type: MaterialType.transparency,
@@ -140,6 +147,7 @@ class AppPopupPanel extends StatelessWidget {
               horizontal: DesignTokens.menuItemPaddingX,
             ),
             child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 if (item.iconWidget != null)
                   SizedBox.square(
@@ -150,10 +158,17 @@ class AppPopupPanel extends StatelessWidget {
                   Icon(
                     item.icon ?? Icons.circle_outlined,
                     size: DesignTokens.menuIcon,
-                    color: tint ?? colors.textSecondary,
+                    color: item.color ?? colors.textSecondary,
                   ),
                 const SizedBox(width: DesignTokens.menuItemGap),
-                Expanded(
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: maxWidth -
+                        2 * DesignTokens.menuItemPaddingX -
+                        DesignTokens.menuIcon -
+                        DesignTokens.menuItemGap -
+                        (item.tag == null ? 0 : 48),
+                  ),
                   child: Text(
                     item.label,
                     maxLines: 1,
@@ -208,7 +223,6 @@ class AppPopupMenu extends StatefulWidget {
     this.iconSize = DesignTokens.menuDots,
     this.buttonBuilder,
     this.tapSize,
-    this.width = DesignTokens.menuWidth,
     this.edgeMargin = AppSpacing.popupEdge,
   });
 
@@ -224,7 +238,6 @@ class AppPopupMenu extends StatefulWidget {
       buttonBuilder;
 
   final double? tapSize;
-  final double width;
   final double edgeMargin;
 
   @override
@@ -252,12 +265,9 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
     if (_entry != null) return;
     final box = context.findRenderObject()! as RenderBox;
     final origin = box.localToGlobal(Offset.zero);
-    final screen = MediaQuery.sizeOf(context);
     final colors = AppColors.of(context);
-    // Every anchored menu is right-aligned to the screen gutter (16dp), so
-    // the account picker and the 3-dots menu land on exactly the same edge.
-    final rightMax = screen.width - widget.width - widget.edgeMargin;
-    final left = rightMax < widget.edgeMargin ? widget.edgeMargin : rightMax;
+    // Every anchored menu is right-aligned to the screen gutter (16dp) and
+    // sits 8dp below its button; the card itself hugs its content.
     final top = origin.dy + box.size.height + DesignTokens.menuGap;
     final entry = OverlayEntry(
       builder: (context) => Stack(
@@ -274,10 +284,9 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
             ),
           ),
           Positioned(
-            left: left,
+            right: widget.edgeMargin,
             top: top,
             child: AppPopupPanel(
-              width: widget.width,
               items: [
                 for (final item in widget.items)
                   PopupItem(

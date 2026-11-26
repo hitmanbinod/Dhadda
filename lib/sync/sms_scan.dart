@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../format.dart';
 import '../store.dart';
+import '../theme/palette.dart';
 import 'sms.dart';
 
 /// Opt-in SMS import shared by Settings and the Home overflow menu.
 /// Reads bank/wallet texts, parses candidates and saves only what the user
-/// ticks. The behaviour is unchanged from the original Settings-only helper.
+/// selects (accent label, no tick). The behaviour is unchanged from the
+/// original Settings-only helper.
 Future<void> scanSmsNow(BuildContext context, ExpenseStore store) async {
   final messenger = ScaffoldMessenger.of(context);
   final allowed = await SmsReader.ensurePermission();
@@ -98,19 +100,24 @@ Future<List<SmsCandidate>?> _pickSmsDialog(
             itemCount: found.length,
             itemBuilder: (ctx, i) {
               final c = found[i];
-              return CheckboxListTile(
+              final chosen = picked.contains(c.id);
+              return ListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
-                value: picked.contains(c.id),
-                onChanged: (v) => setD(() {
-                  if (v == true) {
-                    picked.add(c.id);
-                  } else {
+                selected: chosen,
+                onTap: () => setD(() {
+                  if (chosen) {
                     picked.remove(c.id);
+                  } else {
+                    picked.add(c.id);
                   }
                 }),
                 title: Text(
                   '${c.isIncome ? '+' : '-'}${money(c.amount)} ${c.merchant.isEmpty ? c.sender : c.merchant}',
+                  style: TextStyle(
+                    color: chosen ? AppColors.of(ctx).accent : null,
+                    fontWeight: chosen ? FontWeight.w600 : null,
+                  ),
                 ),
                 subtitle: Text('${c.sender} · ${dayStr(c.date)}'),
               );
