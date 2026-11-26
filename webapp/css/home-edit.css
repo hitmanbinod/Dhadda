@@ -5,7 +5,13 @@ div.g { grid-auto-flow: row dense; }
 .edit-head h1 { font-size: 40px; line-height: 44px; font-weight: 700; letter-spacing: -1.4px; }
 .edit-head .sub { margin-top: 4px; font-size: 14px; color: var(--text-3); }
 .edit-head .btn { height: 44px; padding: 0 22px; border-radius: 22px; font-size: 14px; font-weight: 600; }
-.edit-head .btn.g { border: 1px solid rgba(255, 255, 255, .12); font-weight: 500; }
+.edit-head .ctl { gap: 10px; }
+.edit-head .btn.reset {
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 600;
+}
 .edit-head .btn.p { background: var(--accent); color: var(--on-accent); }
 
 .et {
@@ -32,11 +38,11 @@ div.g { grid-auto-flow: row dense; }
   border-radius: 14px; display: grid; place-items: center;
   background: var(--spent); color: #2A0F0A; box-shadow: 0 0 0 3px var(--bg);
 }
+/* Dragging highlights the card in place — it must not pop, tilt or scale. */
 .et.lift {
-  transform: rotate(1.4deg) scale(1.03);
   border: 1.5px solid var(--accent);
-  background: #161d1b;
-  box-shadow: 0 32px 64px rgba(0, 0, 0, .6);
+  background: var(--accent-08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .3);
   z-index: 3;
 }
 .slot {

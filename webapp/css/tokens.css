@@ -9,8 +9,8 @@
   --text: #F5F7F6;
   --text-2: #A3ABA8;
   --text-3: #8A9390;
-  --accent: #F6A5B7;
-  --on-accent: #1A0D11;
+  --accent: #B8483C;
+  --on-accent: #FFFFFF;
   --spent: #FF8A75;
   --income: #6FD6A0;
   --ok: #2DD4BF;
@@ -31,6 +31,8 @@
 
   /* Card depth used by the "Use on computer" landing screen. */
   --shadow-card: 0 24px 64px rgba(0, 0, 0, .38);
+  /* A QR code must keep a light, high-contrast background to stay scannable. */
+  --qr-bg: #FFFFFF;
 
   /* lib/models.dart seed categories (ARGB int -> hex). */
   --cat-food: #EF6C00;

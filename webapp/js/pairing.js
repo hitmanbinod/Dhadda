@@ -11,6 +11,15 @@
   var trust = true;
   var sync = null;
   var handling401 = false;
+  var qrTimer = null;
+  var qrPayload = null;
+
+  function stopQrPoll() {
+    if (qrTimer) {
+      clearInterval(qrTimer);
+      qrTimer = null;
+    }
+  }
 
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
@@ -18,15 +27,18 @@
     });
   }
 
-  function deviceName() {
+  function deviceInfo() {
     var ua = navigator.userAgent || '';
     var browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' :
       /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
     var os = /Windows/.test(ua) ? 'Windows' : /iPhone|iPad/.test(ua) ? 'iOS' :
       /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'macOS' :
       /Linux/.test(ua) ? 'Linux' : 'this computer';
-    return browser + ' on ' + os;
+    var saved = '';
+    try { saved = localStorage.getItem('dhadda.deviceName') || ''; } catch (err) {}
+    return { browser: browser, os: os, name: saved || (browser + ' on ' + os) };
   }
+  function deviceName() { return deviceInfo().name; }
 
   function setState(state) {
     if (!window.dhaddaShell) return;
@@ -158,8 +170,35 @@
     return cells;
   }
 
+  /** Shared dialog frame: identity card + Pairing code / QR code tabs. */
+  function pairShell(tab, inner) {
+    var d = deviceInfo();
+    return '<div class="pairing"><section class="code-modal" role="dialog" ' +
+      'aria-modal="true" aria-labelledby="code-title">' +
+      '<h1 id="code-title" class="code-title">Connect Dhadda dashboard to Dhadda</h1>' +
+      '<div class="pair-device">' +
+        '<span class="pair-device-icon"><svg viewBox="0 0 24 24" fill="none" ' +
+          'stroke="currentColor" stroke-width="1.7" stroke-linecap="round" ' +
+          'stroke-linejoin="round" aria-hidden="true">' +
+          '<rect x="3" y="4" width="18" height="13" rx="2"/>' +
+          '<path d="M8 21h8M12 17v4"/></svg></span>' +
+        '<div class="pair-device-text">' +
+          '<input id="pair-device-name" maxlength="40" aria-label="Computer name" ' +
+            'value="' + esc(d.name) + '">' +
+          '<div class="pair-device-sub">' + esc(d.browser + ' · ' + d.os +
+            ' · requesting access') + '</div>' +
+        '</div></div>' +
+      '<div class="pair-tabs" role="tablist">' +
+        '<button type="button" role="tab" data-pair="tab-code" class="' +
+          (tab === 'code' ? 'on' : '') + '">Pairing code</button>' +
+        '<button type="button" role="tab" data-pair="tab-qr" class="' +
+          (tab === 'qr' ? 'on' : '') + '">QR code</button>' +
+      '</div>' + inner + '</section></div>';
+  }
+
   /** First screen: what the dashboard is and how to pair it. */
   function showLanding(state, detail) {
+    stopQrPoll();
     var app = document.getElementById('app');
     if (!app) return;
     var note = (state === 'unreachable' || detail) ? (detail || MESSAGES[state] || '') : '';
@@ -192,19 +231,14 @@
 
   /** Second screen: the pairing-code dialog. */
   function showCode(state, detail) {
+    if (state !== 'success') stopQrPoll();
     var app = document.getElementById('app');
     if (!app) return;
     var note = detail || MESSAGES[state] || '';
     var busy = state === 'waiting';
-    app.innerHTML = '<div class="pairing"><section class="code-modal" role="dialog" ' +
-      'aria-modal="true" aria-labelledby="code-title">' +
-      '<h1 id="code-title" class="code-title">Connect Dhadda dashboard to Dhadda</h1>' +
-      '<p class="code-copy">This is Dhadda’s own dashboard in this browser. Access goes to ' +
-      '<strong>this device only</strong>, over your Wi-Fi.</p>' +
-      '<p class="code-copy">It will be able to <strong>read</strong> your transactions, balances ' +
-      'and loans while Dhadda is open on your phone. It can’t change anything.</p>' +
-      '<p class="code-copy">In Dhadda, open <strong>Settings → Use on computer</strong>, tap ' +
-      '<strong>Get a new code</strong> and enter it here.</p>' +
+    app.innerHTML = pairShell('code',
+      '<p class="code-copy">On your phone, open <strong>Settings → Use on computer</strong>, ' +
+      'tap <strong>Get a new code</strong> and enter the six digits here.</p>' +
       '<p class="code-message ' + toneFor(state) + '" role="status" aria-live="polite">' +
       esc(note) + '</p>' +
       '<div class="code-field"><div class="pair-cells">' + codeCells() + '</div></div>' +
@@ -215,10 +249,66 @@
       (busy ? ' disabled' : '') + '>Cancel</button>' +
       '<button type="button" class="code-connect" data-pair="connect"' +
       (busy ? ' disabled' : '') + '>' + (busy ? 'Connecting…' : 'Connect') + '</button>' +
-      '</div></section></div>';
+      '</div>');
     bind();
     var first = app.querySelector('.pair-cell');
     if (first) first.focus();
+  }
+
+  function qrImageHtml(text) {
+    var QR = window.DhaddaQR;
+    if (!QR || !text) return '<div class="qr-missing">QR unavailable</div>';
+    try {
+      var qr = QR(0, 'M');
+      qr.addData(text, 'Byte');
+      qr.make();
+      return '<img src="' + qr.createDataURL(5, 4) + '" alt="Pairing QR code">';
+    } catch (err) {
+      return '<div class="qr-missing">Could not build QR</div>';
+    }
+  }
+
+  function showQr(text, detail) {
+    var app = document.getElementById('app');
+    if (!app) return;
+    var note = detail || 'On your phone, tap Scan the computer’s QR and point it at this code.';
+    app.innerHTML = pairShell('qr',
+      '<p class="code-copy">Keep Dhadda open on your phone, then choose <strong>Settings → ' +
+      'Use on computer → Scan the computer’s QR</strong>.</p>' +
+      '<div class="qr-image">' + qrImageHtml(text) + '</div>' +
+      '<p class="code-message" role="status" aria-live="polite">' + esc(note) + '</p>' +
+      '<div class="code-actions">' +
+      '<button type="button" class="code-cancel" data-pair="cancel">Cancel</button>' +
+      '</div>');
+    bind();
+  }
+
+  function startQr() {
+    if (!sync) { showLanding('unreachable'); return; }
+    sync.beginQr(trust, deviceName()).then(function (result) {
+      qrPayload = result.qr;
+      showQr(qrPayload);
+      stopQrPoll();
+      qrTimer = setInterval(function () {
+        sync.pollQr().then(function (done) {
+          if (!done) return;
+          stopQrPoll();
+          qrPayload = null;
+          window.dhaddaSync = forceSync;
+          showCode('success');
+          setState('live');
+          window.dispatchEvent(new CustomEvent('dhadda:paired'));
+        }).catch(function (error) {
+          stopQrPoll();
+          var msg = String((error && error.message) || '');
+          showQr(qrPayload, /expired/i.test(msg)
+            ? 'That QR expired. Open the code screen and try again.'
+            : 'Phone not reachable. Check both devices are on the same Wi-Fi.');
+        });
+      }, 1200);
+    }).catch(function () {
+      showCode('unreachable', 'Could not start QR pairing on the phone.');
+    });
   }
 
   /** Kept for callers that only know show(state, detail). */
@@ -268,6 +358,21 @@
     if (open) open.addEventListener('click', function () { showCode('idle'); });
     var cancel = app.querySelector('[data-pair="cancel"]');
     if (cancel) cancel.addEventListener('click', function () { showLanding(); });
+    var tabCode = app.querySelector('[data-pair="tab-code"]');
+    if (tabCode) tabCode.addEventListener('click', function () {
+      stopQrPoll();
+      qrPayload = null;
+      showCode('idle');
+    });
+    var tabQr = app.querySelector('[data-pair="tab-qr"]');
+    if (tabQr) tabQr.addEventListener('click', startQr);
+    var nameInput = app.querySelector('#pair-device-name');
+    if (nameInput) nameInput.addEventListener('change', function () {
+      var value = nameInput.value.trim();
+      if (value) {
+        try { localStorage.setItem('dhadda.deviceName', value); } catch (err) {}
+      }
+    });
     var cells = Array.prototype.slice.call(app.querySelectorAll('.pair-cell'));
     function mark() {
       cells.forEach(function (c) {

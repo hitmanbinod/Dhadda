@@ -12,7 +12,21 @@
     { id: '6months', label: '6 months', months: 6 },
     { id: 'year', label: 'Year', months: 12 }
   ];
-  var state = { period: 'month', account: null, bs: B.todayBs(), editMode: false, draft: null, drag: null };
+  var AD_MONTH_NAMES = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+  var AD_MONTH_SHORT = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+  ];
+  // calendar follows the phone's `calendarSystem` setting until the user
+  // switches it here; cursor is a {year, month, day} in the active calendar.
+  var state = {
+    period: 'month', account: null, calendar: 'bs', cursor: B.todayBs(),
+    calendarTouched: false, monthPopOpen: false,
+    editMode: false, draft: null, drag: null
+  };
 
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
@@ -22,11 +36,50 @@
   function money(value, options) { return window.money(value, options); }
   function num(value) { return Math.round(Math.abs(value || 0)).toLocaleString('en-IN'); }
   function period() { return PERIODS.find(function (p) { return p.id === state.period; }) || PERIODS[0]; }
-  function isCurrentMonth() {
-    var today = B.todayBs();
-    return state.bs.year === today.year && state.bs.month === today.month;
+
+  function useBs() { return state.calendar === 'bs'; }
+  function todayCursor() {
+    if (useBs()) return B.todayBs();
+    var now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
   }
-  function range() { return S.bsRange(state.bs.year, state.bs.month, period().months); }
+  function monthName(month) { return useBs() ? B.monthName(month) : AD_MONTH_NAMES[month - 1]; }
+  function daysInMonth(year, month) {
+    return useBs() ? B.daysInBsMonth(year, month) : new Date(year, month, 0).getDate();
+  }
+  function firstYear() { return useBs() ? B.BS_FIRST_YEAR : 2013; }
+  function lastYear() { return useBs() ? B.BS_LAST_YEAR : new Date().getFullYear() + 3; }
+  function shiftMonth(year, month, delta) { return S.shiftBs(year, month, delta); }
+  function bounds(year, month, months) {
+    if (useBs()) return S.bsRange(year, month, months);
+    return [
+      new Date(year, month - 1 - (months - 1), 1).getTime(),
+      new Date(year, month, 1).getTime(),
+    ];
+  }
+  function dayOfAd(ms) { return useBs() ? B.adToBs(new Date(ms)).day : new Date(ms).getDate(); }
+  function shortDate(ms) {
+    if (useBs()) return S.formatBsDay(ms);
+    var d = new Date(ms);
+    return B.weekdayShort(d) + ' ' + d.getDate() + ' ' + AD_MONTH_SHORT[d.getMonth()];
+  }
+  function syncCalendar() {
+    var mode = S.load().meta.calendarSystem === 'bs' ? 'bs' : 'ad';
+    if (state.calendarTouched) {
+      // Keep the local choice until the phone echoes it back through sync.
+      if (mode === state.calendar) state.calendarTouched = false;
+      return;
+    }
+    if (state.calendar !== mode) {
+      state.calendar = mode;
+      state.cursor = todayCursor();
+    }
+  }
+  function isCurrentMonth() {
+    var today = todayCursor();
+    return state.cursor.year === today.year && state.cursor.month === today.month;
+  }
+  function range() { return bounds(state.cursor.year, state.cursor.month, period().months); }
   function txnsIn(data, from, to) {
     return data.txns.filter(function (t) {
       return t.date >= from && t.date < to && (!state.account || t.ledgerId === state.account);
@@ -38,21 +91,25 @@
 
   function datePickerHtml() {
     var years = '';
-    for (var year = B.BS_FIRST_YEAR; year <= B.BS_LAST_YEAR; year++) {
+    for (var year = firstYear(); year <= lastYear(); year++) {
       years += '<option value="' + year + '"' +
-        (year === state.bs.year ? ' selected' : '') + '>' + year + '</option>';
+        (year === state.cursor.year ? ' selected' : '') + '>' + year + '</option>';
     }
     var months = '';
     for (var month = 1; month <= 12; month++) {
       months += '<option value="' + month + '"' +
-        (month === state.bs.month ? ' selected' : '') + '>' + B.monthName(month) + '</option>';
+        (month === state.cursor.month ? ' selected' : '') + '>' + monthName(month) + '</option>';
     }
     var days = '';
-    for (var day = 1; day <= B.daysInBsMonth(state.bs.year, state.bs.month); day++) {
+    for (var day = 1; day <= daysInMonth(state.cursor.year, state.cursor.month); day++) {
       days += '<option value="' + day + '"' +
-        (day === state.bs.day ? ' selected' : '') + '>' + day + '</option>';
+        (day === state.cursor.day ? ' selected' : '') + '>' + day + '</option>';
     }
-    return '<div class="month-pop" hidden>' +
+    return '<div class="month-pop"' + (state.monthPopOpen ? '' : ' hidden') + '>' +
+      '<div class="cal-toggle" role="group" aria-label="Calendar system">' +
+        '<button type="button" class="chip' + (useBs() ? '' : ' on') + '" data-act="cal-ad">AD</button>' +
+        '<button type="button" class="chip' + (useBs() ? ' on' : '') + '" data-act="cal-bs">BS</button>' +
+      '</div>' +
       '<select id="pick-year" aria-label="Year">' + years + '</select>' +
       '<select id="pick-month" aria-label="Month">' + months + '</select>' +
       '<select id="pick-day" aria-label="Day">' + days + '</select>' +
@@ -64,7 +121,7 @@
     var year = Number(screen.querySelector('#pick-year').value);
     var month = Number(screen.querySelector('#pick-month').value);
     var daySelect = screen.querySelector('#pick-day');
-    var count = B.daysInBsMonth(year, month);
+    var count = daysInMonth(year, month);
     if (daySelect.options.length === count) return;
     var options = '';
     for (var day = 1; day <= count; day++) options += '<option value="' + day + '">' + day + '</option>';
@@ -76,7 +133,7 @@
     if (state.editMode) {
       return '<div class="head edit-head"><div><h1>Edit home</h1>' +
         '<div class="sub">Drag cards to rearrange. Resize them, or hide what you don’t need.</div></div>' +
-        '<div class="ctl"><button type="button" class="btn g" data-act="layout-reset">Reset</button>' +
+        '<div class="ctl"><button type="button" class="btn reset" data-act="layout-reset">Reset</button>' +
         '<button type="button" class="btn p" data-act="layout-done">Done</button></div></div>';
     }
     var accounts = S.accounts(data);
@@ -93,7 +150,7 @@
 
     return '<div class="head">' +
       '<h1><button type="button" class="month-title" data-act="month-pick" aria-label="Choose date">' +
-          esc(B.monthName(state.bs.month)) + ' <span>' + state.bs.year + '</span></button>' +
+          esc(monthName(state.cursor.month)) + ' <span>' + state.cursor.year + '</span></button>' +
         '<button type="button" class="sm" data-act="prev-month" aria-label="Previous month">' + icon('chevron-left', 16) + '</button>' +
         '<button type="button" class="sm" data-act="next-month" aria-label="Next month">' + icon('chevron-right', 16) + '</button>' +
         datePickerHtml() +
@@ -134,14 +191,14 @@
     var cap = '';
     var plot;
     if (months === 1) {
-      var days = B.daysInBsMonth(state.bs.year, state.bs.month);
+      var days = daysInMonth(state.cursor.year, state.cursor.month);
       var values = Array(days).fill(0);
       txnsIn(data, from, to).forEach(function (t) {
-        if (t.type === 'expense') values[B.adToBs(new Date(t.date)).day - 1] += t.amount || 0;
+        if (t.type === 'expense') values[dayOfAd(t.date) - 1] += t.amount || 0;
       });
       var cum = [], running = 0;
       values.forEach(function (v) { running += v; cum.push(running); });
-      var todayDay = isCurrentMonth() ? B.todayBs().day : days;
+      var todayDay = isCurrentMonth() ? todayCursor().day : days;
       var projected = a.spend / Math.max(1, todayDay) * days;
       var max = Math.max(1, a.spend, isCurrentMonth() ? projected : 0);
       var pts = cum.map(function (v, i) {
@@ -153,7 +210,7 @@
       var projection = isCurrentMonth()
         ? '<path class="proj" d="M' + dotX / 100 * 800 + ' ' + dotY + 'L800 ' + (240 - projected / max * 220) + '"/>' : '';
       cap = isCurrentMonth()
-        ? 'At this pace ≈ ' + money(projected) + ' by the end of ' + B.monthName(state.bs.month) : '';
+        ? 'At this pace ≈ ' + money(projected) + ' by the end of ' + monthName(state.cursor.month) : '';
       var xlabels = [1, 5, 10, 15, 20, 25, days].map(function (day) {
         return '<span class="xl" style="left:' + ((day - 1) / (days - 1) * 100).toFixed(2) + '%">' + day + '</span>';
       }).join('');
@@ -172,12 +229,12 @@
     } else {
       var buckets = [];
       for (var i = months - 1; i >= 0; i--) {
-        var m = S.shiftBs(state.bs.year, state.bs.month, -i);
-        var r = S.bsRange(m.year, m.month, 1);
+        var m = shiftMonth(state.cursor.year, state.cursor.month, -i);
+        var r = bounds(m.year, m.month, 1);
         var sum = txnsIn(data, r[0], r[1]).reduce(function (total, t) {
           return total + (t.type === 'expense' ? (t.amount || 0) : 0);
         }, 0);
-        buckets.push({ label: B.monthName(m.month), value: sum });
+        buckets.push({ label: monthName(m.month), value: sum });
       }
       var top = Math.max.apply(null, buckets.map(function (b) { return b.value; }).concat([1]));
       var bars = buckets.map(function (b, index) {
@@ -232,7 +289,7 @@
       return '<div class="row" data-act="entry" data-txn="' + esc(t.id) + '">' +
         '<span class="tile" style="--c:' + S.colorOf(cat) + '">' + icon(S.iconOf(cat), 18) + '</span>' +
         '<div class="t"><b>' + esc(t.note || cat.name) + '</b><small>' +
-          esc(S.formatBsDay(t.date) + ' · ' + (S.MODE_LABEL[t.mode] || 'Cash')) + '</small></div>' +
+          esc(shortDate(t.date) + ' · ' + (S.MODE_LABEL[t.mode] || 'Cash')) + '</small></div>' +
         '<span class="v n">' + (t.type === 'income' ? money(t.amount, { sign: true }) : money(-t.amount)) + '</span></div>';
     }).join('') : '<div class="empty">No entries yet.</div>';
     return '<div class="ch"><h2>Recent</h2>' +
@@ -261,7 +318,7 @@
     }
     var people = loans.map(function (l) {
       var reminder = l.remindAt
-        ? 'Reminder ' + S.formatBsDay(l.remindAt) + ' · ' +
+        ? 'Reminder ' + shortDate(l.remindAt) + ' · ' +
           new Date(l.remindAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
         : 'No reminder';
       return '<div class="person"><div class="pa">' + esc((l.person || '?').slice(0, 2).toUpperCase()) + '</div>' +
@@ -416,20 +473,36 @@
       }
       var action = target.getAttribute('data-act');
       if (action === 'prev-month' || action === 'next-month') {
-        state.bs = S.shiftBs(state.bs.year, state.bs.month, action === 'prev-month' ? -1 : 1);
+        state.cursor = shiftMonth(state.cursor.year, state.cursor.month, action === 'prev-month' ? -1 : 1);
         renderHome(screen);
       } else if (action === 'month-pick') {
+        state.monthPopOpen = !state.monthPopOpen;
         var monthPop = screen.querySelector('.month-pop');
-        if (monthPop) monthPop.hidden = !monthPop.hidden;
+        if (monthPop) monthPop.hidden = !state.monthPopOpen;
       } else if (action === 'month-apply') {
-        state.bs = {
+        state.cursor = {
           year: Number(screen.querySelector('#pick-year').value),
           month: Number(screen.querySelector('#pick-month').value),
           day: Number(screen.querySelector('#pick-day').value),
         };
+        state.monthPopOpen = false;
         renderHome(screen);
       } else if (action === 'month-today') {
-        state.bs = B.todayBs();
+        state.cursor = todayCursor();
+        state.monthPopOpen = false;
+        renderHome(screen);
+      } else if (action === 'cal-ad' || action === 'cal-bs') {
+        var mode = action === 'cal-bs' ? 'bs' : 'ad';
+        if (state.calendar !== mode) {
+          state.calendar = mode;
+          state.cursor = todayCursor();
+          state.calendarTouched = true;
+          var sync = window.DhaddaSync;
+          if (sync && typeof sync.setLocal === 'function') {
+            sync.setLocal('settings', 'calendarSystem', { value: mode });
+          }
+        }
+        state.monthPopOpen = true;
         renderHome(screen);
       } else if (action === 'account-toggle') {
         var pop = screen.querySelector('.acct-pop');
@@ -473,12 +546,16 @@
     });
 
     screen.addEventListener('pointerdown', function (event) {
-      var grip = event.target.closest('.grip');
-      if (!grip || !state.editMode || state.drag) return;
+      if (!state.editMode || state.drag || !event.target.closest) return;
+      var card = event.target.closest('.g > [data-card]');
+      if (!card) return;
+      // The size/hide buttons stay clickable; the rest of an edit card is a
+      // drag handle, not just the grip icon.
+      if (!event.target.closest('.grip') && event.target.closest('button')) return;
       var cards = Array.prototype.slice.call(screen.querySelectorAll('.g > [data-card]'));
-      var index = cards.indexOf(grip.closest('[data-card]'));
+      var index = cards.indexOf(card);
       state.drag = {
-        id: grip.getAttribute('data-id'), fromIndex: index, targetIndex: index,
+        id: card.getAttribute('data-id'), fromIndex: index, targetIndex: index,
         originLayout: L.normalize(state.draft), keyboard: false
       };
       event.preventDefault();
@@ -555,6 +632,7 @@
 
   function renderHome(screen) {
     bind(screen);
+    syncCalendar();
     if (state.editMode && !state.draft) state.draft = L.getLayout();
     var data = S.load();
     if (!data.loaded) {

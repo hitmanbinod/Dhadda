@@ -27,6 +27,13 @@
     try { localStorage.setItem(key, JSON.stringify(value)); }
     catch (err) { /* storage is optional in demo/preview */ }
   }
+  /** Mirror a local edit to the phone over LAN sync (no-op when unpaired). */
+  function pushSync(type, id, data, deleted) {
+    var sync = window.DhaddaSync;
+    if (sync && typeof sync.setLocal === 'function') {
+      sync.setLocal(type, id, data || {}, deleted ? 1 : 0);
+    }
+  }
   function txns() { var rows = read(KEYS.txns); return Array.isArray(rows) ? rows : []; }
   function currentData() {
     return { txns: txns(), cats: S.load().cats, projects: read(KEYS.projects) || [], meta: S.load().meta };
@@ -237,12 +244,14 @@
     if (existing) rows = rows.map(function (row) { return row.id === entry.id ? entry : row; });
     else rows.push(entry);
     write(KEYS.txns, rows);
+    pushSync('txn', entry.id, entry, 0);
     close();
     refresh();
   }
 
   function remove() {
     write(KEYS.txns, txns().filter(function (row) { return row.id !== view.id; }));
+    pushSync('txn', view.id, {}, 1);
     close();
     refresh();
   }

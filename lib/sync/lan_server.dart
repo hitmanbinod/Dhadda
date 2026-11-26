@@ -234,8 +234,10 @@ class LanServer {
       .toList(growable: false);
 
   /// Code-mode sessions whose typed proof passed and are awaiting Allow.
+  /// `used` is set before PBKDF2 finishes, so the Allow sheet can appear as
+  /// soon as the proof is valid; the waiter is completed retroactively.
   List<Map<String, dynamic>> get pendingApprovals => _pending.values
-      .where((p) => !p.qr && p.waiter != null && !p.approved)
+      .where((p) => !p.qr && p.used && !p.approved)
       .map((p) => {'sid': p.sid, 'name': p.name})
       .toList(growable: false);
 

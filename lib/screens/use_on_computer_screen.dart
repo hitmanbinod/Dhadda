@@ -46,6 +46,7 @@ class UseOnComputerScreen extends StatefulWidget {
 
 class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
   Timer? _tick;
+  Timer? _approvalTick;
   int _ticks = 0;
   final Set<String> _shownApprovals = {};
 
@@ -71,11 +72,18 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
         unawaited(widget.host.refreshNetwork());
       }
     });
+    // The Allow sheet is time-sensitive: check often so it appears on the
+    // phone right after the computer submits the code, not up to a second
+    // later on the next UI tick.
+    _approvalTick = Timer.periodic(const Duration(milliseconds: 200), (_) {
+      if (mounted) _maybeShowApproval();
+    });
   }
 
   @override
   void dispose() {
     _tick?.cancel();
+    _approvalTick?.cancel();
     super.dispose();
   }
 
