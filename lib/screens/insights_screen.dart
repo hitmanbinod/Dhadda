@@ -88,9 +88,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
             slivers: [
               CollapsingTopBar(
                 title: const TopBarTitle('Insights'),
-                trailing: SettingsAvatarButton(
-                  name: store.userName,
-                  style: store.avatarStyle,
+                trailing: SettingsAvatarButton.fromStore(
+                  store,
                   onTap: widget.onOpenSettings,
                   tapSize: TopBarTokens.trailingLayoutTapTarget,
                 ),

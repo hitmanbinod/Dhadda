@@ -625,9 +625,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      ProfileAvatar(
-                        name: name,
-                        style: store.avatarStyle,
+                      ProfileAvatar.fromStore(
+                        store,
                         size: DesignTokens.homeAvatar,
                       ),
                       const SizedBox(width: DesignTokens.homeGap),

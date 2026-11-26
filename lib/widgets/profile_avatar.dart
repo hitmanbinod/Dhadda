@@ -1,22 +1,53 @@
 import 'package:flutter/material.dart';
 
+import '../store.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
+import 'avatar_character.dart';
+import 'avatar_photo_stub.dart'
+    if (dart.library.io) 'avatar_photo_io.dart';
 
-/// Profile picture. "Minimal" shows an accent-tinted initial ("D" when the
-/// name is empty); "classic" shows a person glyph in the same circle.
+/// Profile avatar. The four styles are `initial`, `character`, `emoji` and
+/// `photo`; the chosen ring colour surrounds every one of them (including the
+/// small Home header avatar).
 class ProfileAvatar extends StatelessWidget {
-  final String name;
-  final double size;
-  final String style; // minimal | classic
-
   const ProfileAvatar({
     super.key,
     required this.name,
     this.size = 44,
-    this.style = 'minimal',
+    this.style = 'initial',
+    this.characterId = 'c1',
+    this.emoji = '',
+    this.photoPath = '',
+    this.ringColor = 'coral',
   });
+
+  /// Builds the avatar directly from the store, so every header renders the
+  /// exact same data the Account & avatar sheet saved.
+  factory ProfileAvatar.fromStore(
+    ExpenseStore store, {
+    Key? key,
+    double size = 44,
+  }) =>
+      ProfileAvatar(
+        key: key,
+        name: store.userName,
+        size: size,
+        style: store.avatarStyle,
+        characterId: store.avatarCharacterId,
+        emoji: store.avatarEmoji,
+        photoPath: store.avatarPhotoPath,
+        ringColor: store.ringColor,
+      );
+
+  final String name;
+  final double size;
+  final String style;
+  final String characterId;
+  final String emoji;
+  final String photoPath;
+  final String ringColor;
 
   String get initial {
     final trimmed = name.trim();
@@ -27,28 +58,48 @@ class ProfileAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final classic = style == 'classic';
+    final ring = Color(
+      ExpenseStore.avatarRingColors[ringColor] ??
+          ExpenseStore.avatarRingColors['coral']!,
+    );
+    final resolved = ExpenseStore.normalizeAvatarStyle(style);
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: colors.accent.withValues(alpha: 0.14),
+        color: ring.withValues(alpha: 0.18),
         shape: BoxShape.circle,
-        border: classic
-            ? Border.all(color: colors.accent.withValues(alpha: 0.35))
-            : null,
+        border: Border.all(color: ring, width: 2),
       ),
-      child: classic
-          ? Icon(Icons.person_rounded, size: size * 0.62, color: colors.accent)
-          : Text(
-              initial,
-              style: AppType.title.copyWith(
-                fontSize: size * 0.4,
-                fontWeight: FontWeight.w700,
-                color: colors.accent,
-              ),
+      clipBehavior: Clip.antiAlias,
+      child: switch (resolved) {
+        'character' => CustomPaint(
+            painter: AvatarCharacterPainter(characterById(characterId)),
+            size: Size.square(size),
+          ),
+        'emoji' when emoji.isNotEmpty => Center(
+            child: Text(
+              emoji,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: size * 0.5, height: 1),
             ),
+          ),
+        'photo' when photoPath.isNotEmpty => Image(
+            image: avatarPhotoProvider(photoPath),
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+          ),
+        _ => Text(
+            initial,
+            style: AppType.title.copyWith(
+              fontSize: size * 0.4,
+              fontWeight: FontWeight.w700,
+              color: colors.textPrimary,
+            ),
+          ),
+      },
     );
   }
 }
@@ -56,21 +107,44 @@ class ProfileAvatar extends StatelessWidget {
 /// 40 dp avatar with a 48 dp tap target (56 dp unscaled in the collapsing
 /// top bar, so it still clears 48 dp after the bar's 0.88 trailing scale).
 class SettingsAvatarButton extends StatelessWidget {
-  final String name;
-  final String style;
-  final VoidCallback? onTap;
-
-  /// Top bars pass a larger tap box so it still clears 48dp after the
-  /// trailing-widget scale transform is applied.
-  final double tapSize;
-
   const SettingsAvatarButton({
     super.key,
     required this.name,
     required this.onTap,
-    this.style = 'minimal',
+    this.style = 'initial',
+    this.characterId = 'c1',
+    this.emoji = '',
+    this.photoPath = '',
+    this.ringColor = 'coral',
     this.tapSize = Sizes.minTap,
   });
+
+  factory SettingsAvatarButton.fromStore(
+    ExpenseStore store, {
+    Key? key,
+    required VoidCallback? onTap,
+    double tapSize = Sizes.minTap,
+  }) =>
+      SettingsAvatarButton(
+        key: key,
+        name: store.userName,
+        style: store.avatarStyle,
+        characterId: store.avatarCharacterId,
+        emoji: store.avatarEmoji,
+        photoPath: store.avatarPhotoPath,
+        ringColor: store.ringColor,
+        onTap: onTap,
+        tapSize: tapSize,
+      );
+
+  final String name;
+  final String style;
+  final String characterId;
+  final String emoji;
+  final String photoPath;
+  final String ringColor;
+  final VoidCallback? onTap;
+  final double tapSize;
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +162,15 @@ class SettingsAvatarButton extends StatelessWidget {
               onTap: onTap,
               radius: tapSize / 2,
               child: Center(
-                child: ProfileAvatar(name: name, size: 40, style: style),
+                child: ProfileAvatar(
+                  name: name,
+                  size: 40,
+                  style: style,
+                  characterId: characterId,
+                  emoji: emoji,
+                  photoPath: photoPath,
+                  ringColor: ringColor,
+                ),
               ),
             ),
           ),

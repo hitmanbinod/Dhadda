@@ -244,7 +244,7 @@ void main() {
     expect(barHeight(), TopBarTokens.expandedHeight);
   });
 
-  testWidgets('classic avatar replaces the initial when selected', (
+  testWidgets('illustrated character replaces the initial when selected', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(420, 1000);
@@ -252,11 +252,11 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     final store = await readyStore();
     await store.setUserName('Ram');
-    await store.setAvatarStyle('classic');
+    await store.setAvatarStyle('character');
     await tester.pumpWidget(shell(store));
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(Icons.person_rounded), findsWidgets);
+    expect(find.byType(CustomPaint), findsWidgets);
     expect(find.text('R'), findsNothing);
   });
 

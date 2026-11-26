@@ -131,8 +131,44 @@ class ExpenseStore extends ChangeNotifier {
   int accent = 0xFF009688;
   bool materialYou = false; // wallpaper colours (Android 12+)
   String userName = '';
-  /// Profile picture style: 'minimal' (initial) or 'classic' (person glyph).
-  String avatarStyle = 'minimal';
+
+  /// The display name is stored as [userName] for backwards compatibility
+  /// with older backups; both names refer to the same value.
+  String get displayName => userName;
+
+  /// 'initial' | 'character' | 'emoji' | 'photo'. Legacy values ('minimal',
+  /// 'classic') are mapped on load and on write.
+  String avatarStyle = 'initial';
+
+  /// Which illustrated character (when style == 'character').
+  String avatarCharacterId = 'c1';
+
+  /// Single emoji (when style == 'emoji').
+  String avatarEmoji = '';
+
+  /// Gallery photo path (when style == 'photo').
+  String avatarPhotoPath = '';
+
+  /// Key into [avatarRingColors], applied to the Home header avatar ring.
+  String ringColor = 'coral';
+
+  static const avatarStyles = ['initial', 'character', 'emoji', 'photo'];
+
+  static String normalizeAvatarStyle(String value) => switch (value) {
+        'minimal' => 'initial',
+        'classic' => 'character',
+        _ => avatarStyles.contains(value) ? value : 'initial',
+      };
+
+  /// The six swatch colours offered in Account & avatar.
+  static const avatarRingColors = <String, int>{
+    'coral': 0xFFF4A091,
+    'green': 0xFF8FD1A6,
+    'blue': 0xFF9DB8F2,
+    'gold': 0xFFE8C76A,
+    'lilac': 0xFFC9A6EE,
+    'teal': 0xFF7FD0D0,
+  };
   bool hideBalance = false;
   // One-handed layout is off by default; it can be enabled in Settings to
   // move the top tabs and toggles just above the bottom navigation.
@@ -832,7 +868,12 @@ class ExpenseStore extends ChangeNotifier {
     accent = ac is int ? ac : 0xFF009688;
     materialYou = meta['materialYou'] == true;
     userName = '${meta['userName'] ?? ''}';
-    avatarStyle = meta['avatar_style_v1'] == 'classic' ? 'classic' : 'minimal';
+    avatarStyle = normalizeAvatarStyle('${meta['avatar_style_v1'] ?? ''}');
+    avatarCharacterId = '${meta['avatar_character_v1'] ?? 'c1'}';
+    avatarEmoji = '${meta['avatar_emoji_v1'] ?? ''}';
+    avatarPhotoPath = '${meta['avatar_photo_v1'] ?? ''}';
+    final ring = '${meta['avatar_ring_v1'] ?? 'coral'}';
+    ringColor = avatarRingColors.containsKey(ring) ? ring : 'coral';
     hideBalance = meta['hideBalance'] == true;
     _oneHandedChosen = meta['one_handed_choice_v1'] == true;
     // Off by default. Only an explicit choice recorded by setOneHanded is
@@ -968,6 +1009,10 @@ class ExpenseStore extends ChangeNotifier {
         'materialYou': materialYou,
         'userName': userName,
         'avatar_style_v1': avatarStyle,
+        'avatar_character_v1': avatarCharacterId,
+        'avatar_emoji_v1': avatarEmoji,
+        'avatar_photo_v1': avatarPhotoPath,
+        'avatar_ring_v1': ringColor,
         'hideBalance': hideBalance,
         'one_handed_mode': oneHanded,
         'one_handed_choice_v1': _oneHandedChosen,
@@ -1126,11 +1171,70 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Per-device profile-picture style; never enters sync snapshots.
+  /// Backwards-compatible setter; legacy values map to the new four styles.
   Future<void> setAvatarStyle(String v) async {
-    if (v != 'minimal' && v != 'classic') return;
-    if (avatarStyle == v) return;
-    avatarStyle = v;
+    final normalized = normalizeAvatarStyle(v);
+    if (avatarStyle == normalized) return;
+    avatarStyle = normalized;
+    _saveAll();
+    await cloudChangeHook?.call(
+      'settings',
+      'avatarStyle',
+      {'value': avatarStyle},
+    );
+    notifyListeners();
+  }
+
+  /// Persists every profile/avatar field in one write and announces the ones
+  /// that travel with backups and Link-to-PC sync.
+  Future<void> saveProfile({
+    required String name,
+    required String style,
+    required String characterId,
+    required String emoji,
+    required String photoPath,
+    required String ring,
+  }) async {
+    userName = name.trim();
+    avatarStyle = normalizeAvatarStyle(style);
+    avatarCharacterId = characterId;
+    avatarEmoji = emoji;
+    avatarPhotoPath = photoPath;
+    ringColor = avatarRingColors.containsKey(ring) ? ring : 'coral';
+    _saveAll();
+    await cloudChangeHook?.call('settings', 'userName', {'value': userName});
+    await cloudChangeHook?.call(
+      'settings',
+      'avatar',
+      {'value': avatarSettingsValue()},
+    );
+    notifyListeners();
+  }
+
+  /// The avatar settings value used by the file backup and LAN payloads.
+  Map<String, String> avatarSettingsValue() => {
+        'displayName': userName,
+        'avatarStyle': avatarStyle,
+        'avatarCharacterId': avatarCharacterId,
+        'avatarEmoji': avatarEmoji,
+        'avatarPhotoPath': avatarPhotoPath,
+        'ringColor': ringColor,
+      };
+
+  /// Applies an avatar settings map coming from a peer or a backup.
+  Future<void> applyAvatarSettings(Map<String, dynamic> value) async {
+    final name = value['displayName'];
+    if (name is String && name.isNotEmpty) userName = name;
+    final style = value['avatarStyle'];
+    if (style is String) avatarStyle = normalizeAvatarStyle(style);
+    final character = value['avatarCharacterId'];
+    if (character is String) avatarCharacterId = character;
+    final emoji = value['avatarEmoji'];
+    if (emoji is String) avatarEmoji = emoji;
+    final photo = value['avatarPhotoPath'];
+    if (photo is String) avatarPhotoPath = photo;
+    final ring = value['ringColor'];
+    if (ring is String && avatarRingColors.containsKey(ring)) ringColor = ring;
     _saveAll();
     notifyListeners();
   }

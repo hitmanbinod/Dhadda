@@ -552,9 +552,8 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
             label: const Text('Add'),
           ),
           const SizedBox(width: Spacing.sm),
-          SettingsAvatarButton(
-            name: store.userName,
-            style: store.avatarStyle,
+          SettingsAvatarButton.fromStore(
+            store,
             onTap: _openSettings,
           ),
         ],

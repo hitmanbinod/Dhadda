@@ -127,9 +127,8 @@ class _LentScreenState extends State<LentScreen> {
         headerSliverBuilder: (context, _) => [
           CollapsingTopBar(
             title: const TopBarTitle('Lent'),
-            trailing: SettingsAvatarButton(
-              name: store.userName,
-              style: store.avatarStyle,
+            trailing: SettingsAvatarButton.fromStore(
+              store,
               onTap: widget.onOpenSettings,
               tapSize: TopBarTokens.trailingLayoutTapTarget,
             ),
@@ -406,7 +405,7 @@ class _LentScreenState extends State<LentScreen> {
                       ProfileAvatar(
                         name: l.person,
                         size: DesignTokens.lentAvatar,
-                        style: store.avatarStyle,
+                        style: 'initial',
                       ),
                       const SizedBox(width: Spacing.md),
                       Expanded(

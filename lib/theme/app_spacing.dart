@@ -61,4 +61,8 @@ abstract final class AppSpacing {
 
   /// Minimum tap target on refined controls.
   static const double tapTarget = 44;
+
+  /// Gap between the selected character's ring and its illustration.
+  /// An intentional 3dp component metric, not a layout gap.
+  static const double ringGap = 3;
 }

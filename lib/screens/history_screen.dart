@@ -290,9 +290,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       ? null
                       : () => _exportCsv(context, store, filtered),
                 ),
-                SettingsAvatarButton(
-                  name: store.userName,
-                  style: store.avatarStyle,
+                SettingsAvatarButton.fromStore(
+                  store,
                   onTap: widget.onOpenSettings,
                   tapSize: TopBarTokens.trailingLayoutTapTarget,
                 ),

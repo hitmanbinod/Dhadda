@@ -457,12 +457,12 @@ void main() {
       await tester.tap(find.byKey(const Key('settings-account-card')));
       await tester.pumpAndSettle();
       expect(find.text('Account & avatar'), findsOneWidget);
-      final classic = find.byKey(const Key('settings-avatar-classic'));
-      await tester.tap(classic);
+      await tester.tap(find.text('Character'));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('avatar-character-c1')));
       await tester.tap(find.byKey(const Key('settings-account-save')));
       await tester.pumpAndSettle();
-      expect(store.avatarStyle, 'classic');
+      expect(store.avatarStyle, 'character');
 
       final hide = find.byKey(const Key('settings-hide-balance'));
       await tester.ensureVisible(hide);

@@ -13,6 +13,7 @@ import '../version.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
+import '../widgets/account_avatar_sheet.dart';
 import '../widgets/app_card.dart';
 import '../widgets/page.dart';
 import '../widgets/profile_avatar.dart';
@@ -185,11 +186,7 @@ class _MenuScreenState extends State<MenuScreen> {
               ),
               child: Row(
                 children: [
-                  ProfileAvatar(
-                    name: store.userName,
-                    style: store.avatarStyle,
-                    size: 44,
-                  ),
+                  ProfileAvatar.fromStore(store, size: 44),
                   const SizedBox(width: Spacing.md),
                   Expanded(
                     child: Text(
@@ -694,80 +691,10 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  /// One sheet for the account name and avatar style. Tapping the account
-  /// card, its avatar or the pencil all land here.
-  Future<void> _accountDialog(BuildContext context, ExpenseStore store) async {
-    final name = TextEditingController(text: store.userName);
-    var style = store.avatarStyle;
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: const Text('Account & avatar'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: ProfileAvatar(name: name.text, style: style, size: 56),
-                ),
-                const SizedBox(height: Spacing.lg),
-                TextField(
-                  controller: name,
-                  autofocus: true,
-                  textCapitalization: TextCapitalization.words,
-                  onChanged: (_) => setD(() {}),
-                  decoration: const InputDecoration(
-                    labelText: 'Your name',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: Spacing.md),
-                const Text('Avatar style'),
-                const SizedBox(height: Spacing.xs),
-                Wrap(
-                  spacing: Spacing.sm,
-                  children: [
-                    ChoiceChip(
-                      key: const Key('settings-avatar-minimal'),
-                      label: const Text('Minimal'),
-                      avatar: const Icon(Icons.text_fields, size: 18),
-                      showCheckmark: false,
-                      selected: style == 'minimal',
-                      onSelected: (_) => setD(() => style = 'minimal'),
-                    ),
-                    ChoiceChip(
-                      key: const Key('settings-avatar-classic'),
-                      label: const Text('Classic'),
-                      avatar: const Icon(Icons.person, size: 18),
-                      showCheckmark: false,
-                      selected: style == 'classic',
-                      onSelected: (_) => setD(() => style = 'classic'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              key: const Key('settings-account-save'),
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Save'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (result != true || !context.mounted) return;
-    await store.setUserName(name.text);
-    await store.setAvatarStyle(style);
-  }
+  /// One sheet for the account name and avatar. Tapping the account card,
+  /// its avatar or the pencil all land here.
+  Future<void> _accountDialog(BuildContext context, ExpenseStore store) =>
+      showAccountAvatarSheet(context, store);
 
   /// Accent swatches, moved out of the row into a picker sheet.
   Future<void> _accentDialog(BuildContext context, ExpenseStore store) async {
