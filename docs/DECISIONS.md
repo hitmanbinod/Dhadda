@@ -149,3 +149,25 @@ No other ambiguity required a decision in this task.
   Forget all actions are preserved; the full removal flow remains P2.
 - "New code" is now a single 46px circular button with a progress ring and
   a refresh icon (tooltip "Get a new code"), not a text link.
+
+## 2026-11-26 — P2 connected devices with remove
+
+- `LanTrustedDevice` keeps the old `{id, name, secret, created, expires}`
+  fields for stored records and adds `label`, `pairedAt`, `trustedUntil` and
+  `lastSeen`; `fromJson` back-fills the new fields from the old ones, so no
+  trust record is orphaned. `label` is browser + OS from the pairing
+  User-Agent (`Chrome on Windows`), falling back to the name sent by the
+  computer when the header is missing.
+- `lastSeen` advances on real encrypted traffic and WebSocket activity, not
+  on every render, and is capped at one write per second.
+- `GET /api/devices?sid=<sid>` and `DELETE /api/devices/<id>?sid=<sid>` reuse
+  the existing live session id (the same one `/api/events` uses) and return
+  401 `pair again` for an idle or forgotten session. DELETE calls the
+  existing `forget()` path, which removes the trust record and closes the
+  live session in one step; the next request from that browser is 401.
+- Code-mode sessions are linked to the newly issued device id, so a device
+  removed immediately after pairing is disconnected too.
+- The trash button opens a themed bottom sheet ("Remove <name>?" / "It will
+  need the pairing code again.") with coral Remove and Cancel; live sessions
+  without a trust record are listed as "This session only" and disconnect
+  through the same sheet.

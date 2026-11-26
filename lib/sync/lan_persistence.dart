@@ -1,5 +1,5 @@
-// App-private persistence for trusted computers (Prompt 3).
-// Only {id, name, secret, created, expires} is stored - never expense data.
+// App-private persistence for trusted computers (Prompt 3 / P2).
+// Only device identity and trust timestamps are stored - never expense data.
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';

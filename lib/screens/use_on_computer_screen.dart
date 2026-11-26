@@ -570,30 +570,24 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
             style: AppType.caption.copyWith(color: colors.textSecondary)),
       ));
     }
-    for (final s in connected) {
-      final device = trusted
-          .where((d) => d.id == s.deviceId)
-          .cast<LanTrustedDevice>()
-          .toList();
-      final name = device.isEmpty ? 'This computer' : device.first.name;
+    for (final d in trusted) {
       rows.add(_deviceRow(
         colors: colors,
-        name: name,
-        detail: device.isEmpty
-            ? 'Connected now'
-            : 'Connected now · Trusted until ${_date(device.first.expires)}',
-        onRemove: () => host.disconnect(s.sid),
-        tooltip: 'Disconnect $name',
+        name: d.label,
+        detail: '${_browserLabel(d.label)} · ${_trustLabel(d)}',
+        onRemove: () => _confirmRemove(d.label, () => host.forget(d.id)),
+        tooltip: 'Remove ${d.label}',
       ));
     }
-    for (final d in trusted) {
-      if (connected.any((s) => s.deviceId == d.id)) continue;
+    for (final s in connected) {
+      if (trusted.any((d) => d.id == s.deviceId)) continue;
       rows.add(_deviceRow(
         colors: colors,
-        name: d.name,
-        detail: 'Trusted until ${_date(d.expires)}',
-        onRemove: () => host.forget(d.id),
-        tooltip: 'Remove ${d.name}',
+        name: 'This computer',
+        detail: 'This session only',
+        onRemove: () =>
+            _confirmRemove('This computer', () => host.disconnect(s.sid)),
+        tooltip: 'Disconnect this computer',
       ));
     }
     if (trusted.isNotEmpty) {
@@ -610,7 +604,9 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
       children: [
         Text('Connected devices', style: AppType.title),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 120),
+          constraints: BoxConstraints(
+            maxHeight: connected.isEmpty && trusted.isEmpty ? 40 : 56,
+          ),
           child: SingleChildScrollView(child: Column(children: rows)),
         ),
       ],
@@ -625,7 +621,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
     required String tooltip,
   }) =>
       Container(
-        margin: const EdgeInsets.only(top: Spacing.sm),
+        margin: const EdgeInsets.only(bottom: Spacing.sm),
         padding: const EdgeInsets.fromLTRB(
             Spacing.md, Spacing.sm, Spacing.xs, Spacing.sm),
         decoration: BoxDecoration(
@@ -666,12 +662,62 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
         ),
       );
 
-  String _date(DateTime value) => '${value.day} ${_month(value.month)}';
+  String _browserLabel(String label) =>
+      label.contains(' on ') ? label.split(' on ').first : label;
 
-  String _month(int m) => const [
-        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-      ][m - 1];
+  String _trustLabel(LanTrustedDevice device) {
+    final days = device.trustedUntil.difference(device.pairedAt).inDays;
+    return days >= 29 ? 'Trusted for 30 days' : 'This session only';
+  }
+
+  Future<void> _confirmRemove(String name, VoidCallback remove) async {
+    final colors = AppColors.of(context);
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: colors.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius:
+            BorderRadius.vertical(top: Radius.circular(Radii.sheet)),
+      ),
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(Spacing.xl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Remove $name?', style: AppType.title),
+              const SizedBox(height: Spacing.sm),
+              Text('It will need the pairing code again.',
+                  style:
+                      AppType.body.copyWith(color: colors.textSecondary)),
+              const SizedBox(height: Spacing.lg),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: colors.expense,
+                  foregroundColor: colors.onAccent,
+                ),
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Text('Remove'),
+                ),
+              ),
+              const SizedBox(height: Spacing.sm),
+              OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Text('Cancel'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (confirmed == true && mounted) remove();
+  }
 }
 
 /// Laptop + phone with a dotted link, drawn with theme roles only.

@@ -27,31 +27,73 @@ abstract class LanDataStore {
 class LanTrustedDevice {
   final String id;
   final String name;
+
+  /// Browser + OS from the pairing User-Agent, e.g. "Chrome on Windows".
+  final String label;
   final Uint8List secret;
   final DateTime created;
   final DateTime expires;
+  final DateTime pairedAt;
+  final DateTime trustedUntil;
+  final DateTime lastSeen;
+
   const LanTrustedDevice({
     required this.id,
     required this.name,
     required this.secret,
     required this.created,
     required this.expires,
-  });
+    String? label,
+    DateTime? pairedAt,
+    DateTime? trustedUntil,
+    DateTime? lastSeen,
+  })  : label = label ?? name,
+        pairedAt = pairedAt ?? created,
+        trustedUntil = trustedUntil ?? expires,
+        lastSeen = lastSeen ?? created;
 
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
+        'label': label,
         'secret': LanCrypto.hex(secret),
         'created': created.toIso8601String(),
         'expires': expires.toIso8601String(),
+        'pairedAt': pairedAt.toIso8601String(),
+        'trustedUntil': trustedUntil.toIso8601String(),
+        'lastSeen': lastSeen.toIso8601String(),
       };
 
-  static LanTrustedDevice fromJson(Map<String, dynamic> j) => LanTrustedDevice(
-        id: '${j['id'] ?? ''}',
-        name: '${j['name'] ?? 'Computer'}',
-        secret: LanCrypto.unhex('${j['secret'] ?? ''}'),
-        created: DateTime.tryParse('${j['created'] ?? ''}') ?? DateTime.now(),
-        expires: DateTime.tryParse('${j['expires'] ?? ''}') ?? DateTime.now(),
+  static LanTrustedDevice fromJson(Map<String, dynamic> j) {
+    final created =
+        DateTime.tryParse('${j['created'] ?? ''}') ?? DateTime.now();
+    final expires = DateTime.tryParse('${j['expires'] ?? ''}') ?? created;
+    final pairedAt =
+        DateTime.tryParse('${j['pairedAt'] ?? ''}') ?? created;
+    return LanTrustedDevice(
+      id: '${j['id'] ?? ''}',
+      name: '${j['name'] ?? 'Computer'}',
+      label: '${j['label'] ?? j['name'] ?? 'Computer'}',
+      secret: LanCrypto.unhex('${j['secret'] ?? ''}'),
+      created: created,
+      expires: expires,
+      pairedAt: pairedAt,
+      trustedUntil:
+          DateTime.tryParse('${j['trustedUntil'] ?? ''}') ?? expires,
+      lastSeen: DateTime.tryParse('${j['lastSeen'] ?? ''}') ?? pairedAt,
+    );
+  }
+
+  LanTrustedDevice touch() => LanTrustedDevice(
+        id: id,
+        name: name,
+        label: label,
+        secret: secret,
+        created: created,
+        expires: expires,
+        pairedAt: pairedAt,
+        trustedUntil: trustedUntil,
+        lastSeen: DateTime.now(),
       );
 }
 
@@ -94,7 +136,9 @@ class MemoryLanDataStore implements LanDataStore {
 class LanSession {
   final String sid;
   final Uint8List key;
-  final String? deviceId;
+  /// Linked once a trusted key is issued, so removing the device also drops
+  /// the live session created during that pairing.
+  String? deviceId;
   final bool trusted;
   int pcCounter = 0;
   int phoneCounter = 0;
@@ -263,6 +307,62 @@ class LanServer {
       trust.remove(d.id);
     }
     _sessions.removeWhere((key, s) => s.trusted);
+  }
+
+  /// A trusted device's last-seen stamp advances on real traffic only.
+  void _touchDevice(LanSession session) {
+    final id = session.deviceId;
+    if (id == null) return;
+    final device = trust.find(id);
+    if (device == null) return;
+    if (DateTime.now().difference(device.lastSeen).inSeconds < 1) return;
+    trust.save(device.touch());
+  }
+
+  /// GET/DELETE /api/devices use the same live session id as /api/events;
+  /// an idle or forgotten session is no longer valid.
+  LanSession? _validSession(String sid) {
+    final session = _sessions[sid];
+    if (session == null) return null;
+    if (DateTime.now().difference(session.lastSeen) > options.idleTtl) {
+      _sessions.remove(sid);
+      try {
+        session.socket?.close();
+      } catch (_) {}
+      return null;
+    }
+    return session;
+  }
+
+  Future<void> _devices(HttpRequest req, String path) async {
+    final session = _validSession(req.uri.queryParameters['sid'] ?? '');
+    if (session == null) {
+      _json(req.response, HttpStatus.unauthorized, {'error': 'pair again'});
+      await req.response.close();
+      return;
+    }
+    if (path == '/api/devices' && req.method == 'GET') {
+      _json(req.response, 200, {
+        'devices': trust.all().map((d) => {
+              'id': d.id,
+              'label': d.label,
+              'pairedAt': d.pairedAt.toIso8601String(),
+              'trustedUntil': d.trustedUntil.toIso8601String(),
+              'lastSeen': d.lastSeen.toIso8601String(),
+            }).toList(),
+      });
+      await req.response.close();
+      return;
+    }
+    if (path.startsWith('/api/devices/') && req.method == 'DELETE') {
+      final id = Uri.decodeComponent(path.substring('/api/devices/'.length));
+      forget(id);
+      _json(req.response, 200, {'ok': true});
+      await req.response.close();
+      return;
+    }
+    _json(req.response, 405, {'error': 'method'});
+    await req.response.close();
   }
 
   /// Phone UI: Allow on the code-mode sheet.
@@ -462,6 +562,10 @@ class LanServer {
         await _pairing(req, path);
         return;
       }
+      if (path.startsWith('/api/devices')) {
+        await _devices(req, path);
+        return;
+      }
       if (path.startsWith('/api/')) {
         await _api(req, path);
         return;
@@ -472,6 +576,34 @@ class LanServer {
           'Dhadda host error (${e.runtimeType}).');
       try { await req.response.close(); } catch (_) {}
     }
+  }
+
+  /// Browser + OS from the pairing request's User-Agent. Falls back to the
+  /// name the computer sent when the header is missing or unrecognised.
+  String _deviceLabel(HttpRequest req, String fallback) {
+    final ua = (req.headers.value('user-agent') ?? '').toLowerCase();
+    final browser = ua.contains('edg/')
+        ? 'Edge'
+        : ua.contains('firefox/')
+            ? 'Firefox'
+            : ua.contains('chrome/')
+                ? 'Chrome'
+                : ua.contains('safari/')
+                    ? 'Safari'
+                    : null;
+    final os = ua.contains('windows')
+        ? 'Windows'
+        : ua.contains('iphone') || ua.contains('ipad')
+            ? 'iOS'
+            : ua.contains('android')
+                ? 'Android'
+                : ua.contains('mac os x')
+                    ? 'macOS'
+                    : ua.contains('linux')
+                        ? 'Linux'
+                        : null;
+    if (browser == null || os == null) return fallback;
+    return '$browser on $os';
   }
 
   // ---------------- pairing ----------------
@@ -486,7 +618,7 @@ class LanServer {
       final b = _obj(await _body(req));
       final epc = LanCrypto.unhex('${b['epc'] ?? ''}');
       if (epc.length != 32) throw const FormatException('epc');
-      final name = '${b['name'] ?? 'Computer'}';
+      final name = _deviceLabel(req, '${b['name'] ?? 'Computer'}');
       if (name.length > 64 || name.isEmpty) throw const FormatException('name');
       final qr = '${b['mode'] ?? ''}' == 'qr';
       final seed = _bytes(32);
@@ -706,14 +838,20 @@ class LanServer {
     if (p.trust) {
       final deviceId = 'dev-${LanCrypto.hex(_bytes(8))}';
       final secret = _bytes(32);
-      final expires = DateTime.now().add(const Duration(days: 30));
+      final pairedAt = DateTime.now();
+      final expires = pairedAt.add(const Duration(days: 30));
       trust.save(LanTrustedDevice(
         id: deviceId,
         name: p.name,
+        label: p.name,
         secret: secret,
-        created: DateTime.now(),
+        created: pairedAt,
         expires: expires,
+        pairedAt: pairedAt,
+        trustedUntil: expires,
+        lastSeen: pairedAt,
       ));
+      session.deviceId = deviceId;
       result['secret'] = await _encrypt(session, lanDirPhoneToPc, {
         'device_id': deviceId,
         'device_secret': LanCrypto.hex(secret),
@@ -740,6 +878,7 @@ class LanServer {
     );
     s.pcCounter = n;
     s.lastSeen = DateTime.now();
+    _touchDevice(s);
     return _Opened(s, _obj(utf8.decode(plain)));
   }
 
@@ -833,6 +972,8 @@ class LanServer {
     }
     final socket = await WebSocketTransformer.upgrade(req);
     session.socket = socket;
+    session.lastSeen = DateTime.now();
+    _touchDevice(session);
     socket.listen((message) {
       try {
         final b = jsonDecode('$message') as Map<String, dynamic>;
