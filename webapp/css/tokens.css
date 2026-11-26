@@ -1,0 +1,37 @@
+/* Design foundation tokens. Values from the W1 brief; category colours from
+   lib/models.dart (defaultCategories) and font from the W1 brief. */
+:root {
+  --bg: #0A0E0D;
+  --surface: #101514;
+  --surface-2: #1B2321;
+  --float: rgba(24, 30, 28, .94);
+  --line: rgba(255, 255, 255, .07);
+  --text: #F5F7F6;
+  --text-2: #A3ABA8;
+  --text-3: #8A9390;
+  --accent: #F6A5B7;
+  --on-accent: #1A0D11;
+  --spent: #FF8A75;
+  --income: #6FD6A0;
+  --ok: #2DD4BF;
+  --r-card: 24px;
+  --r-tile: 11px;
+  --r-pill: 999px;
+  --font: Inter, "Noto Sans Devanagari", "Nirmala UI", -apple-system, sans-serif;
+
+  /* lib/models.dart seed categories (ARGB int -> hex). */
+  --cat-food: #EF6C00;
+  --cat-travel: #1565C0;
+  --cat-fuel: #795548;
+  --cat-rent: #6A1B9A;
+  --cat-shopping: #C2185B;
+  --cat-bills: #00838F;
+  --cat-health: #2E7D32;
+  --cat-other: #607D8B;
+
+  /* --accent and --on-accent are replaced at runtime; tints follow them. */
+  --accent-08: color-mix(in srgb, var(--accent) 8%, transparent);
+  --accent-14: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-30: color-mix(in srgb, var(--accent) 30%, transparent);
+  --accent-35: color-mix(in srgb, var(--accent) 35%, transparent);
+}

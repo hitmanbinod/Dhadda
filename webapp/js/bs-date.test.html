@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BS date conversion — 10 checks</title>
+<style>
+  body { padding: 32px; }
+  h1 { font-size: 20px; font-weight: 600; margin-bottom: 16px; }
+  pre { white-space: pre-wrap; font-size: 13px; line-height: 1.7; font-variant-numeric: tabular-nums; }
+</style>
+<script src="bs-date.js"></script>
+</head>
+<body>
+<h1>Bikram Sambat conversion — 10 checks</h1>
+<pre id="out"></pre>
+<script>
+(function () {
+  var out = document.getElementById('out');
+  // Expected values come from test/bs_calendar_test.dart and bs_data.dart,
+  // with the weekday/month label from test/calendar_system_test.dart.
+  var cases = [
+    { ad: '2013-04-14', bs: [2070, 1, 1] },
+    { ad: '2023-04-14', bs: [2080, 1, 1] },
+    { ad: '2024-04-13', bs: [2081, 1, 1] },
+    { ad: '2025-04-14', bs: [2082, 1, 1] },
+    { ad: '2026-04-14', bs: [2083, 1, 1] },
+    { ad: '2027-04-14', bs: [2084, 1, 1] },
+    { ad: '2026-07-16', bs: [2083, 3, 32] },
+    { ad: '2026-07-17', bs: [2083, 4, 1] },
+    { ad: '2026-04-13', bs: [2082, 12, 30], extra: function () { return daysInBsMonth(2082, 12) === 30; } },
+    { ad: '2026-11-20', bs: [2083, 8, 4],
+      extra: function () { return monthName(8) === 'Mangsir' && weekdayShort(new Date(2026, 10, 20)) === 'Fri'; } }
+  ];
+
+  var passed = 0;
+  var lines = [];
+  cases.forEach(function (c) {
+    var parts = c.ad.split('-').map(Number);
+    var ad = new Date(parts[0], parts[1] - 1, parts[2]);
+    var ok = true;
+    var label = c.ad;
+    try {
+      var bs = adToBs(ad);
+      var back = bsToAd({ year: c.bs[0], month: c.bs[1], day: c.bs[2] });
+      ok = bs.year === c.bs[0] && bs.month === c.bs[1] && bs.day === c.bs[2] &&
+           back.getFullYear() === parts[0] && back.getMonth() === parts[1] - 1 &&
+           back.getDate() === parts[2];
+      if (ok && c.extra) ok = c.extra();
+      label = c.ad + ' → ' + bs.day + ' ' + monthName(bs.month) + ' ' + bs.year +
+              ' (' + weekdayShort(ad) + ')';
+    } catch (err) {
+      ok = false;
+      label = c.ad + ' → error: ' + err.message;
+    }
+    lines.push((ok ? 'PASS — ' : 'FAIL — ') + label);
+    if (ok) passed++;
+  });
+  lines.push('');
+  lines.push('Result: ' + passed + '/10 checks OK');
+  out.textContent = lines.join('\n');
+})();
+</script>
+</body>
+</html>
