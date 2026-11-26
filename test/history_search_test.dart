@@ -47,6 +47,16 @@ void main() {
         (w) => w is Icon && w.icon == Icons.swap_vert,
       )));
 
+      // The magnifier shares its centre with the calendar icon in the
+      // "This month" pill below, so the two rows read as one aligned column.
+      final magnifier = tester.getRect(find.byWidgetPredicate(
+        (w) => w is Icon && w.icon == Icons.search,
+      ));
+      final calendar = tester.getRect(find.byWidgetPredicate(
+        (w) => w is Icon && w.icon == Icons.calendar_month_outlined,
+      ));
+      expect(magnifier.center.dx, closeTo(calendar.center.dx, 0.5));
+
       await tester.enterText(
         find.byKey(const Key('history-search')),
         'momo',

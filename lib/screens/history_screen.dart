@@ -444,8 +444,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
             fontSize: DesignTokens.historySearchHintSize,
             color: colors.textSecondary,
           ),
+          // The decorator ignores contentPadding.left when a prefix exists,
+          // so inset the glyph itself. 12dp puts its centre exactly on the
+          // calendar icon centre of the "This month" pill below (page 20 +
+          // pill padding 13 + half of its 16dp icon = 41dp).
           prefixIcon: Padding(
-            padding: const EdgeInsets.only(right: 10),
+            padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
             child: Icon(
               Icons.search,
               size: DesignTokens.historySearchLeadingIcon,
@@ -453,7 +457,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ),
           ),
           prefixIconConstraints: const BoxConstraints(
-            minWidth: 28,
             minHeight: DesignTokens.searchHeight,
           ),
           // Both trailing controls keep a full 44dp tap box. With the old
