@@ -337,9 +337,17 @@
 - Next: Verify in the browser that the pairing screen renders with 8 code cells and the Network panel shows `webapp/css/*.css` and `webapp/js/*.js` as 200 with JS/CSS content types (not HTML).
 
 ## 2026-11-26 - Use-on-computer landing page and Wi-Fi address fix
-- Commit: pending
+- Commit: 810a76c
 - Done: Three related fixes. (1) App: `LanHost._refreshNetwork()` now orders Wi-Fi interfaces before others (same rule as `LanServer._privateAddresses`), and `use_on_computer_screen.dart` refreshes the address every 5 s while hosting, so a host started on mobile data moves to Wi-Fi as soon as it appears instead of showing an unreachable `10.x` URL. (2) Web landing screen: `webapp/css/tokens.css` was missing the `--s1`..`--s7` spacing scale used by `pairing.css`, so all its margins/gaps silently collapsed to zero; the scale is now defined from `design/tokens.json`. Rebuilt the centred card (logo, title, status line, labelled code row, trust row, Connect, Wi-Fi footnote) with filled/focus cell states and a real favicon link. (3) `webapp/js/pairing.js` now derives `CODE_CELLS` from the phone's 6-digit `CODE_LENGTH`, so the web shows exactly six boxes instead of eight with two ignored. `design/PARITY.md` updated; no design tokens changed, no pairing/session/server protocol touched.
 - Brought in from elsewhere: none. Untracked `dhadda-design-pack.zip` / `dhadda-design-pack/` left untouched and unstaged.
 - Gates: `flutter analyze --no-fatal-infos` clean; `node --check webapp/js/pairing.js` pass; focused `use_on_computer` / `lan_server` / `lan_security` tests 25/25 pass; debug build pass; release build pass (82.6MB); release flutter_assets verified to contain the new tokens/pairing files.
-- Installed dev: pending; installed production: pending.
+- Installed dev: yes (`adb install -r` Success); installed production: yes (`adb install -r` Success).
 - Next: Open the address shown on the phone and confirm the new card with exactly six code cells, a real favicon, and that the URL switches to the Wi-Fi IP automatically when Wi-Fi comes up.
+
+## 2026-11-26 - Dashboard-style landing and code dialog
+- Commit: e165449
+- Done: Reworked the phone-hosted "Use on computer" web flow into two screens inspired by a reference dashboard: a left-aligned landing hero (brand mark, "Your spending, on a bigger screen", plain-language description, a numbered three-step card, a full-width "Connect to my phone" CTA and a read-only footnote) and a pairing dialog (what access is granted, exactly six code cells, Trust toggle, Cancel/Connect). `webapp/js/pairing.js` now owns `showLanding()` / `showCode()` behind the existing `show()` API; no pairing/crypto/storage logic changed. `webapp/css/pairing.css` rewritten from tokens only. PARITY row updated; no design tokens changed.
+- Brought in from elsewhere: none. Untracked `dhadda-design-pack.zip` / `dhadda-design-pack/` left untouched and unstaged.
+- Gates: `node --check webapp/js/pairing.js` pass; `flutter analyze --no-fatal-infos` clean; debug build pass; release build pass (82.6MB); release flutter_assets verified to contain the new landing/dialog CSS and JS.
+- Installed dev: yes (`adb install -r` Success); installed production: yes (`adb install -r` Success). Phone host address shown as `http://192.168.1.64:8765` after Wi-Fi restart.
+- Next: Confirm in the browser that the landing screen shows the numbered steps and CTA, and that the CTA opens the dialog with exactly six code cells and Cancel/Connect.

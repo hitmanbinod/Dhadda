@@ -1,5 +1,121 @@
-/* Centred "Use on computer" landing screen. Every colour, radius and space
-   comes from css/tokens.css — nothing is hard-coded here. */
+/* "Use on computer" flow: a landing hero and a pairing-code dialog.
+   Every colour, radius and space comes from css/tokens.css. */
+
+/* ---------- Landing ---------- */
+
+.landing {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  padding: var(--s7) var(--s5);
+}
+.landing-col {
+  width: 100%;
+  max-width: 660px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-bottom: var(--s7);
+}
+.brand-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-tile);
+}
+.brand-name {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -.2px;
+}
+
+.landing-title {
+  font-size: 38px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -1.2px;
+}
+.landing-lead {
+  margin-top: var(--s4);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+.landing-note {
+  margin-top: var(--s4);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.landing-steps {
+  margin-top: var(--s6);
+  padding: var(--s5);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+.landing-steps ol {
+  display: grid;
+  gap: var(--s4);
+}
+.landing-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.landing-steps strong {
+  font-weight: 600;
+}
+.step-num {
+  flex: 0 0 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.landing-cta {
+  width: 100%;
+  height: 48px;
+  margin-top: var(--s5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 14px;
+  font-weight: 600;
+  transition: opacity .15s;
+}
+.landing-cta:hover { opacity: .9; }
+.cta-icon { width: 18px; height: 18px; }
+
+.landing-foot {
+  margin-top: var(--s5);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-3);
+}
+.landing-foot strong {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+/* ---------- Pairing-code dialog ---------- */
 
 .pairing {
   min-height: 100vh;
@@ -9,68 +125,62 @@
   justify-content: center;
   padding: var(--s6) var(--s4);
 }
-
-.pair-card {
+.code-modal {
   width: 100%;
-  max-width: 420px;
-  padding: var(--s6) var(--s5) var(--s5);
-  text-align: center;
+  max-width: 560px;
+  padding: var(--s6);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   box-shadow: var(--shadow-card);
 }
-
-.pair-mark {
-  width: 56px;
-  height: 56px;
-  margin: 0 auto var(--s4);
-  border-radius: var(--r-tile);
-}
-.pair-title {
-  font-size: 25px;
+.code-title {
+  font-size: 22px;
   font-weight: 700;
-  letter-spacing: -.6px;
+  line-height: 1.25;
+  letter-spacing: -.5px;
 }
-.pair-sub {
-  margin-top: var(--s2);
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--text-2);
-}
-.pair-message {
-  min-height: 20px;
+.code-copy {
   margin-top: var(--s4);
   font-size: 13px;
-  line-height: 20px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+.code-copy strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.code-message {
+  min-height: 20px;
+  margin-top: var(--s5);
+  font-size: 13px;
+  line-height: 1.5;
   color: var(--text-2);
 }
 .pair-ok { color: var(--ok); }
 .pair-error { color: var(--spent); }
 
-.pair-label {
-  margin-top: var(--s6);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  color: var(--text-3);
+.code-field {
+  margin-top: var(--s3);
+  padding: var(--s4);
+  background: var(--surface-2);
+  border: 1px solid var(--accent-30);
+  border-radius: var(--r-tile);
 }
 .pair-cells {
   display: flex;
   justify-content: center;
   gap: var(--s2);
-  margin-top: var(--s3);
 }
 .pair-cell {
-  width: 46px;
-  height: 56px;
+  width: 44px;
+  height: 52px;
   text-align: center;
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text);
-  background: var(--surface-2);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-tile);
   transition: border-color .15s, background .15s;
@@ -88,10 +198,9 @@
 .pair-toggle {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: var(--s2);
-  margin-top: var(--s5);
-  font-size: 13px;
+  margin-top: var(--s4);
+  font-size: 12px;
   color: var(--text-2);
   cursor: pointer;
   user-select: none;
@@ -102,37 +211,40 @@
   accent-color: var(--accent);
 }
 
-.pair-btn {
-  width: 100%;
-  height: 48px;
-  margin-top: var(--s4);
+.code-actions {
+  display: flex;
+  gap: var(--s3);
+  margin-top: var(--s5);
+}
+.code-cancel,
+.code-connect {
+  flex: 1;
+  height: 46px;
   border-radius: var(--r-pill);
-  background: var(--accent);
-  color: var(--on-accent);
   font-size: 14px;
   font-weight: 600;
-  transition: opacity .15s, transform .15s;
+  transition: opacity .15s;
 }
-.pair-btn:hover { opacity: .9; }
-.pair-btn:active { transform: scale(.99); }
-.pair-btn[disabled] { opacity: .6; cursor: default; }
+.code-cancel {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.code-connect {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.code-cancel:hover,
+.code-connect:hover { opacity: .9; }
+.code-cancel[disabled],
+.code-connect[disabled] { opacity: .6; cursor: default; }
 
-.pair-foot {
-  margin-top: var(--s5);
-  padding-top: var(--s4);
-  border-top: 1px solid var(--line);
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--text-3);
-}
-.pair-foot strong {
-  color: var(--text-2);
-  font-weight: 600;
-}
-
-@media (max-width: 420px) {
-  .pair-card { padding: var(--s5) var(--s4); }
-  .pair-title { font-size: 22px; }
+@media (max-width: 560px) {
+  .landing { padding: var(--s6) var(--s4); }
+  .landing-title { font-size: 30px; }
+  .landing-steps { padding: var(--s4); }
+  .code-modal { padding: var(--s5) var(--s4); }
+  .code-title { font-size: 20px; }
   .pair-cells { gap: var(--s1); }
-  .pair-cell { width: 38px; height: 50px; font-size: 20px; }
+  .pair-cell { width: 38px; height: 48px; font-size: 18px; }
 }
