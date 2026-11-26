@@ -299,3 +299,10 @@
 - Brought in from elsewhere: none. Concurrent web/docs work was left unstaged.
 - Gates: flutter analyze clean (No issues found); focused account/popup tests 25/25 pass (`account_picker_menu`, `account_edit`, `all_accounts`, `home_refinement`, `account_mode_icon`) plus Home/receipt/QA subsets; full suite not rerun (10 known stale History/BS failures remain); debug build pass; installed dev: yes (phone reconnected, `adb install -r` Success); installed production: not needed.
 - Next: Consider migrating the specialised History filter menu to the shared panel in a History-scoped task.
+
+## 2026-11-26 - Install release build of the account picker refinement
+- Commit: docs only (see git log); app code is `acc8981`
+- Done: Built `flutter build apk --release` (82.1MB) and reinstalled `build\app\outputs\flutter-apk\app-release.apk` with `adb install -r`; no source changes, so both apps now run the shared popup account picker from the main checkout.
+- Brought in from elsewhere: none.
+- Gates: release build pass; installed production: yes (Success); installed dev: yes (from the previous task); checks not rerun (no code change).
+- Next: None.
