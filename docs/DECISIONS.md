@@ -50,3 +50,24 @@ No other ambiguity required a decision in this task.
   `dhadda:add` / `dhadda:search`; Search also focuses the first
   `#search, input[type=search], [data-search], #hist-q` on the page. Sync
   state is driven by `window.dhaddaShell.setSyncState('live'|'syncing'|'offline')`.
+
+## 2026-11-26 — W3 home dashboard
+
+- `webapp/js/stats.js` was added (the helper the task explicitly permits): it
+  reads only the real `expense_*_v1` keys and mirrors `analytics()` /
+  `loanPending()` from `app.js`; period ranges use `bs-date.js` month starts
+  so the figures use the same BS month as the phone. No sample data.
+- `webapp/index.html` gained only the loader tags for `home.css`, `format.js`,
+  `bs-date.js`, `stats.js` and `pages/home.js` — required for "register it
+  with the router"; no other part of the shell was changed.
+- The web data model has no ledger table (see WEB_RECON), so the account
+  popover lists distinct `ledgerId` values found in real transactions/loans
+  plus an "All accounts" row; `ledger_personal`/`ledger_business` are named
+  from `lib/models.dart`. "Add account", Recent rows, "Edit home" and
+  "Settle" dispatch `dhadda:add-account`, `dhadda:entry-details`,
+  `dhadda:edit-home` and `dhadda:settle-loan` for later tasks; they write no
+  data.
+- Empty-state one-liners are the existing strings from `app.js`
+  ("No spending", "No expenses this month", "No entries yet.",
+  "No loans here yet."). Skeletons render only when a stored key fails to
+  parse, not for an empty store.
