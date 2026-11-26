@@ -271,3 +271,10 @@
 - Brought in from elsewhere: none. Concurrent webapp/docs edits from another session were left unstaged.
 - Gates: flutter analyze clean (No issues found); debug build pass; focused tests (`account_mode_icon`, `all_accounts`, `home_refinement`, `home_redesign`, `collapsing_top_bar`, `ledgers`, `final_qa`) pass; full `flutter test` 423/433 with 10 pre-existing stale History/BS-layout/event-visual failures (bs_layout verified against HEAD); installed dev: yes (debug APK reinstalled); installed production: not needed (no native widget change).
 - Next: Web parity for the standalone PWA is marked pending in `design/PARITY.md` (Android-only task); the stale History assertions and the BS 1.3x day-header overflow remain for a History-scoped task.
+
+## 2026-11-26 - Install release build of the Home refinement
+- Commit: docs only (see git log); app code is `8261a58`
+- Done: Built `flutter build apk --release` (82.1MB) and reinstalled `build\app\outputs\flutter-apk\app-release.apk` with `adb install -r`; no source changes, so both apps now run the same Home/account-icon refinement from the main checkout.
+- Brought in from elsewhere: none.
+- Gates: release build pass; installed production: yes (Success); installed dev: yes (from the previous task); checks not rerun (no code change).
+- Next: None.
