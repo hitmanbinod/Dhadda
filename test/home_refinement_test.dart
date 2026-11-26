@@ -106,7 +106,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the sheet is still reachable after the header collapses', (
+  testWidgets('the sheet is reachable on a short tab without scrolling', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(420, 900);
@@ -117,10 +117,9 @@ void main() {
     await tester.pumpWidget(_shell(store));
     await tester.pumpAndSettle();
 
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -240));
-    await tester.pumpAndSettle();
-    // The expanded icon is faded out; the collapsed trailing copy is live.
-    await tester.tap(find.byKey(const Key('home-account-switch-collapsed')));
+    // The account switch lives in the pinned bar, so it stays reachable
+    // without having to scroll the bar into its collapsed state.
+    await tester.tap(find.byKey(const Key('home-account-switch')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('account-all')), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -197,7 +196,10 @@ void main() {
     await tester.tap(find.text('Emoji'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('account-emoji-search')), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('account-emoji-search')), 'wallet');
+    await tester.enterText(
+      find.byKey(const Key('account-emoji-search')),
+      'wallet',
+    );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('account-emoji-💰')), findsOneWidget);
     await tester.tap(find.byKey(const Key('account-emoji-💰')));

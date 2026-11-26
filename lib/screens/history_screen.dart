@@ -21,6 +21,7 @@ import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_chip.dart';
 import '../widgets/app_list_row.dart';
+import '../widgets/app_screen.dart';
 import '../widgets/category_tile.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/delete.dart';
@@ -30,7 +31,7 @@ import '../widgets/event_branch_group.dart';
 import '../widgets/event_share.dart';
 import '../widgets/history_filter_bar.dart';
 import '../widgets/payment_icon.dart';
-import '../widgets/page.dart' show kPageMaxWidth, tabScrollBottomPadding;
+import '../widgets/page.dart' show kPageMaxWidth;
 import '../widgets/profile_avatar.dart';
 import '../widgets/range_picker_dialog.dart';
 import '../widgets/section_header.dart';
@@ -272,96 +273,88 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final colors = AppColors.of(context);
     final filtered = _view == 'entries' ? _filtered(store) : const <Txn>[];
 
-    return CollapsingTopBarHost(
+    return AppScreen.nested(
       controller: _listCtrl,
-      child: NestedScrollView(
-        controller: _listCtrl,
-        headerSliverBuilder: (context, _) => [
-          CollapsingTopBar(
-            title: const TopBarTitle('History'),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _headerAction(
-                  colors,
-                  Icons.file_download_outlined,
-                  'Export CSV',
-                  filtered.isEmpty
-                      ? null
-                      : () => _exportCsv(context, store, filtered),
-                ),
-                SettingsAvatarButton.fromStore(
-                  store,
-                  onTap: widget.onOpenSettings,
-                  tapSize: TopBarTokens.trailingLayoutTapTarget,
-                ),
-              ],
-            ),
-            controller: _listCtrl,
+      title: const TopBarTitle('History'),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _headerAction(
+            colors,
+            Icons.file_download_outlined,
+            'Export CSV',
+            filtered.isEmpty
+                ? null
+                : () => _exportCsv(context, store, filtered),
+          ),
+          SettingsAvatarButton.fromStore(
+            store,
+            onTap: widget.onOpenSettings,
+            tapSize: TopBarTokens.trailingLayoutTapTarget,
           ),
         ],
-        body: LayoutBuilder(
-          builder: (context, constraints) {
-            // Local 20dp phone margin, centred and capped at 880dp, measured
-            // from the body width so the shell's NavigationRail does not shift
-            // the column on desktop.
-            final hPad = math.max(
-              Spacing.screen,
-              (constraints.maxWidth - kPageMaxWidth) / 2,
-            );
+      ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          // Local 20dp phone margin, centred and capped at 880dp, measured
+          // from the body width so the shell's NavigationRail does not shift
+          // the column on desktop.
+          final hPad = math.max(
+            Spacing.screen,
+            (constraints.maxWidth - kPageMaxWidth) / 2,
+          );
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _collapsible(
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.only(
-                          top: Spacing.md,
-                          left: hPad,
-                          right: hPad,
-                        ),
-                        child: _searchField(colors),
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _collapsible(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(
+                        top: Spacing.md,
+                        left: hPad,
+                        right: hPad,
                       ),
-                      const SizedBox(height: Spacing.md),
-                      // Full bleed: 20 dp at both screen edges, while the
-                      // search field and list keep the page margin.
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Spacing.screen,
-                        ),
-                        child: _pillRow(colors, store),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(
-                          top: DesignTokens.historySummaryTop,
-                          left: Spacing.screen,
-                          right: Spacing.screen,
-                        ),
-                        child: _summaryBar(colors, filtered),
-                      ),
-                      const SizedBox(height: Spacing.md),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: hPad),
-                    child: _viewTransition(
-                      _view == 'entries'
-                          ? _entriesBody(colors, store, filtered)
-                          : _view == 'cats'
-                              ? _categoriesBody(colors, store)
-                              : _projectsBody(colors, store),
+                      child: _searchField(colors),
                     ),
+                    const SizedBox(height: Spacing.md),
+                    // Full bleed: 20 dp at both screen edges, while the
+                    // search field and list keep the page margin.
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Spacing.screen,
+                      ),
+                      child: _pillRow(colors, store),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        top: DesignTokens.historySummaryTop,
+                        left: Spacing.screen,
+                        right: Spacing.screen,
+                      ),
+                      child: _summaryBar(colors, filtered),
+                    ),
+                    const SizedBox(height: Spacing.md),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: hPad),
+                  child: _viewTransition(
+                    _view == 'entries'
+                        ? _entriesBody(colors, store, filtered)
+                        : _view == 'cats'
+                        ? _categoriesBody(colors, store)
+                        : _projectsBody(colors, store),
                   ),
                 ),
-              ],
-            );
-          },
-        ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -1247,8 +1240,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       key: const PageStorageKey('history-entries'),
       padding: EdgeInsets.only(
         top: Spacing.xs,
-        bottom:
-            tabScrollBottomPadding(context) + TopBarTokens.scrollSlack(context),
+        bottom: AppScreen.bottomInset(context),
       ),
       itemCount: days.length,
       itemBuilder: (context, i) => _daySection(colors, store, days[i]),
@@ -1450,9 +1442,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               : ReorderableListView.builder(
                   buildDefaultDragHandles: false,
                   padding: EdgeInsets.only(
-                    bottom:
-                        tabScrollBottomPadding(context) +
-                        TopBarTokens.scrollSlack(context),
+                    bottom: AppScreen.bottomInset(context),
                   ),
                   itemCount: store.categories.length,
                   onReorderItem: (oldI, newI) async {
@@ -1615,9 +1605,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 )
               : ListView.builder(
                   padding: EdgeInsets.only(
-                    bottom:
-                        tabScrollBottomPadding(context) +
-                        TopBarTokens.scrollSlack(context),
+                    bottom: AppScreen.bottomInset(context),
                   ),
                   itemCount: store.projects.length,
                   itemBuilder: (context, i) {

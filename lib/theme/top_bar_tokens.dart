@@ -76,11 +76,6 @@ abstract final class TopBarTokens {
   static const Duration snapDuration = Duration(milliseconds: 200);
   static const Curve snapCurve = Curves.easeOutCubic;
 
-  /// Extra invisible scroll room so even an empty tab can reach t = 1.
-  /// One viewport of slack guarantees extent >= viewportHeight + 76dp.
-  static double scrollSlack(BuildContext context) =>
-      MediaQuery.sizeOf(context).height;
-
   // --- colours ------------------------------------------------------------
   // Preview reference (dark): bg #0B0F0E, divider #1E2623, title #F2F5F3.
   // Background and title come from AppColors so the bar cannot seam against

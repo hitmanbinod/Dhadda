@@ -84,13 +84,18 @@
   a >= 48 dp visual target when collapsed.
 - On scroll end it snaps past 34 dp (45 %) to either end: 200 ms
   `easeOutCubic`; reduced motion jumps. A new touch cancels the snap.
-- `scrollSlack` = one viewport of extra scroll so even an empty tab can
-  collapse the bar fully.
+- `AppScreen` (`lib/widgets/app_screen.dart`) is the single scroll scaffold for
+  all four tabs: the shell owns the safe area and the one floating nav/FAB,
+  while the screen supplies only its content slivers. Scroll extent equals
+  content height, physics are `ClampingScrollPhysics`, and the bottom clearance
+  for the nav/FAB is the only trailing space. The bar collapses only on tabs
+  with enough real content to scroll.
 
 ## 3. Home — `lib/screens/home_screen.dart`
 
-**Top → bottom:** collapsing bar (account row above the title) → optional
-BS-calendar note → sections → scroll slack (Add is in the shared bar).
+**Top → bottom:** pinned bar (account row above the title) → optional
+BS-calendar note → sections → bottom clearance for the floating bar (Add lives
+in the shared bar).
 
 - Bar title = tappable month (`monthStr`: "November 2026" AD / "Mangsir 2083"
   BS; year in `textSecondary`) with a 22 dp `keyboard_arrow_down`; semantics
@@ -209,8 +214,9 @@ money on loan → largest expenses.
   when supported. Fiscal shows a caption like
   `FY 2083/84 · 1 Jan 2026 to 31 Dec 2026` (BS dates/Nepali month names in
   BS mode). Full width, equal segments, 12.5 sp labels.
-- Empty period: `AppCard` at least 168 dp high with a centred
-  `EmptyState(query_stats)` "No activity in this period."
+- Empty period: content-sized `AppCard` with a centred
+  `EmptyState(query_stats)` "No activity in this period." (no fixed height or
+  extra scroll space).
 - **Summary card**: caption "Spent this month" / "Spent in the last 3/6/12
   months" / "Spent this fiscal year"; 56 sp `MoneyText` in `expense`;
   comparison line vs previous period; hairline; mini stats "Income" /
@@ -265,8 +271,9 @@ money on loan → largest expenses.
   to ask <name>" / "Remind me to return to <name>", `SwitchListTile` "Remind
   once", date + time pickers, default tomorrow 9:00, exact-alarm guidance
   with "Open settings" if needed). Delete is immediate, no confirmation.
-- Empty: `AppCard` at least 200 dp high, 16 dp under the chips, with an
-  `EmptyState` using the `nav_lent.svg` handshake — "No lent money here yet."
+- Empty: `SliverFillRemaining(hasScrollBody: false)` centres the card in the
+  visible area below the chips, with an `EmptyState` using the `nav_lent.svg`
+  handshake — "No lent money here yet."
   / "No borrowed money here yet.". No FAB belongs to this tab; the shared
   floating Add button (and the Lent launcher shortcut) opens the Add loan
   screen using the current Lent/Borrowed toggle.

@@ -18,6 +18,7 @@ import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_chip.dart';
+import '../widgets/app_screen.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/money_text.dart';
@@ -45,11 +46,7 @@ class LentScreen extends StatefulWidget {
   /// Shortcut request to open the add-loan form preset to "lent".
   final LoanAddRequest? addRequest;
 
-  const LentScreen({
-    super.key,
-    this.onOpenSettings,
-    this.addRequest,
-  });
+  const LentScreen({super.key, this.onOpenSettings, this.addRequest});
 
   @override
   State<LentScreen> createState() => _LentScreenState();
@@ -92,7 +89,11 @@ class _LentScreenState extends State<LentScreen> {
     _addDialogOpen = true;
     setState(() => _dir = 'lent');
     try {
-      await _openLoanForm(context, context.read<ExpenseStore>(), borrowed: false);
+      await _openLoanForm(
+        context,
+        context.read<ExpenseStore>(),
+        borrowed: false,
+      );
     } finally {
       _addDialogOpen = false;
     }
@@ -120,112 +121,92 @@ class _LentScreenState extends State<LentScreen> {
       return true;
     }).toList();
 
-    return CollapsingTopBarHost(
+    return AppScreen(
       controller: _scrollCtrl,
-      child: NestedScrollView(
-        controller: _scrollCtrl,
-        headerSliverBuilder: (context, _) => [
-          CollapsingTopBar(
-            title: const TopBarTitle('Lent'),
-            trailing: SettingsAvatarButton.fromStore(
-              store,
-              onTap: widget.onOpenSettings,
-              tapSize: TopBarTokens.trailingLayoutTapTarget,
-            ),
-            controller: _scrollCtrl,
-          ),
-        ],
-        body: Padding(
-          padding: EdgeInsets.symmetric(horizontal: pageGutter(context)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(hPad, Spacing.sm, hPad, 0),
-                child: AppCard.group(
-                  children: [
-                    _summaryRow(
-                      context,
-                      store,
-                      colors,
-                      icon: _handshakeIcon(colors),
-                      label: 'To receive',
-                      value: store.pendingLoansTotal,
-                      borrowed: false,
-                    ),
-                    _summaryRow(
-                      context,
-                      store,
-                      colors,
-                      icon: Icon(
-                        Icons.outbox_outlined,
-                        size: DesignTokens.lentSummaryIcon,
-                        color: colors.accent,
-                      ),
-                      label: 'To return',
-                      value: store.pendingBorrowedTotal,
-                      borrowed: true,
-                    ),
-                  ],
+      title: const TopBarTitle('Lent'),
+      trailing: SettingsAvatarButton.fromStore(
+        store,
+        onTap: widget.onOpenSettings,
+        tapSize: TopBarTokens.trailingLayoutTapTarget,
+      ),
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(hPad, Spacing.sm, hPad, 0),
+            child: AppCard.group(
+              children: [
+                _summaryRow(
+                  context,
+                  store,
+                  colors,
+                  icon: _handshakeIcon(colors),
+                  label: 'To receive',
+                  value: store.pendingLoansTotal,
+                  borrowed: false,
                 ),
-              ),
-              if (!store.oneHanded) _toggles(colors, hPad),
-              Expanded(
-                child: loans.isEmpty
-                    ? ListView(
-                        // An empty tab must still scroll far enough to collapse.
-                        padding: EdgeInsets.only(
-                          top: Spacing.lg,
-                          bottom:
-                              tabScrollBottomPadding(context) +
-                              TopBarTokens.scrollSlack(context),
-                        ),
-                        children: [
-                          Padding(
-                            padding: EdgeInsets.symmetric(horizontal: hPad),
-                            child: AppCard(
-                              child: SizedBox(
-                                height: DesignTokens.lentEmptyMinHeight,
-                                child: EmptyState(
-                                  icon: Icons.handshake_outlined,
-                                  iconWidget: _handshakeIcon(colors),
-                                  message: _dir == 'lent'
-                                      ? 'No lent money here yet.'
-                                      : 'No borrowed money here yet.',
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      )
-                    : ListView.separated(
-                        padding: EdgeInsets.only(
-                          bottom:
-                              tabScrollBottomPadding(context) +
-                              TopBarTokens.scrollSlack(context),
-                        ),
-                        itemCount: loans.length,
-                        separatorBuilder: (_, _) => const SizedBox(
-                          height: DesignTokens.lentCardGap,
-                        ),
-                        itemBuilder: (ctx, i) =>
-                            _loanTile(context, store, loans[i]),
-                      ),
-              ),
-              if (store.oneHanded)
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    hPad,
-                    Spacing.sm,
-                    hPad,
-                    oneHandedBottomPadding(context),
+                _summaryRow(
+                  context,
+                  store,
+                  colors,
+                  icon: Icon(
+                    Icons.outbox_outlined,
+                    size: DesignTokens.lentSummaryIcon,
+                    color: colors.accent,
                   ),
-                  child: _toggles(colors, 0),
+                  label: 'To return',
+                  value: store.pendingBorrowedTotal,
+                  borrowed: true,
                 ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
+        if (!store.oneHanded) SliverToBoxAdapter(child: _toggles(colors, hPad)),
+        if (loans.isEmpty)
+          // Fill the rest of the viewport instead of a tall fixed-height box:
+          // the empty message sits in the visible area and never scrolls.
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: hPad)
+                    .copyWith(bottom: AppScreen.bottomInset(context)),
+                child: AppCard(
+                  child: EmptyState(
+                    icon: Icons.handshake_outlined,
+                    iconWidget: _handshakeIcon(colors),
+                    message: _dir == 'lent'
+                        ? 'No lent money here yet.'
+                        : 'No borrowed money here yet.',
+                  ),
+                ),
+              ),
+            ),
+          )
+        else
+          SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: pageGutter(context)),
+            sliver: SliverList.separated(
+              itemCount: loans.length,
+              separatorBuilder: (_, _) =>
+                  const SizedBox(height: DesignTokens.lentCardGap),
+              itemBuilder: (ctx, i) => _loanTile(context, store, loans[i]),
+            ),
+          ),
+      ],
+      // SliverFillRemaining already ends at the viewport bottom.
+      bottomPadding: loans.isNotEmpty,
+      overlay: store.oneHanded
+          ? Positioned(
+              left: hPad,
+              right: hPad,
+              bottom: oneHandedBottomPadding(context),
+              child: Padding(
+                padding: const EdgeInsets.only(top: Spacing.sm),
+                child: _toggles(colors, 0),
+              ),
+            )
+          : null,
     );
   }
 
@@ -346,8 +327,7 @@ class _LentScreenState extends State<LentScreen> {
               borderRadius: pillRadius,
               clipBehavior: Clip.antiAlias,
               child: InkWell(
-                onTap: () =>
-                    _openLoanForm(context, store, borrowed: borrowed),
+                onTap: () => _openLoanForm(context, store, borrowed: borrowed),
                 child: Center(
                   child: Text(
                     borrowed ? 'Borrowed' : 'Lent',

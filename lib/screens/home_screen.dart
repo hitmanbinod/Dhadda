@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:provider/provider.dart';
 
@@ -21,15 +20,15 @@ import '../theme/typography.dart';
 import '../widgets/account_picker_menu.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_list_row.dart';
+import '../widgets/app_screen.dart';
 import '../widgets/category_tile.dart';
-import '../widgets/collapsing_top_bar.dart';
 import '../widgets/delete.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/money_text.dart';
 import '../widgets/entry_actions.dart';
 import '../widgets/event_branch_group.dart';
 import '../widgets/home_more_menu.dart';
-import '../widgets/page.dart' show kPageMaxWidth, tabScrollBottomPadding;
+import '../widgets/page.dart' show kPageMaxWidth;
 import '../widgets/profile_avatar.dart';
 import '../widgets/section_header.dart';
 import '../widgets/spend_comparison.dart';
@@ -178,7 +177,9 @@ class _HomeScreenState extends State<HomeScreen> {
     // Month-to-date insight for the currently selected account scope. The
     // comparison is deliberately independent of the paged month: it always
     // describes "this time last month" and is hidden for past months.
-    final comparison = isCurrentMonth ? monthToDateComparison(scoped, now) : null;
+    final comparison = isCurrentMonth
+        ? monthToDateComparison(scoped, now)
+        : null;
 
     // Largest categories first, with the tail grouped so the bar and the
     // rows stay readable no matter how many categories exist.
@@ -263,338 +264,304 @@ class _HomeScreenState extends State<HomeScreen> {
     final dailyAllowance = budgetTotal > 0 ? budgetTotal / days : 0.0;
     final projected = projectPeriodEndSpend(spend, period);
 
-    return CollapsingTopBarHost(
-      controller: _scrollCtrl,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // Local 20dp phone margin, centred and capped at 880dp. Computed
-          // from the body's width (not the window) so the NavigationRail
-          // does not shift the column on desktop.
-          final hPad = math.max(
-            Spacing.screen,
-            (constraints.maxWidth - kPageMaxWidth) / 2,
-          );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Local 20dp phone margin, centred and capped at 880dp. Computed
+        // from the body's width (not the window) so the NavigationRail
+        // does not shift the column on desktop.
+        final hPad = math.max(
+          Spacing.screen,
+          (constraints.maxWidth - kPageMaxWidth) / 2,
+        );
 
-          final slivers = <Widget>[
-            CollapsingTopBar(
-              title: Semantics(
-                button: true,
-                label: 'Choose month. Swipe left or right to browse months.',
-                child: GestureDetector(
-                  key: const Key('home-month-title'),
-                  // Only the text itself receives taps; the empty right side
-                  // is inert.
-                  behavior: HitTestBehavior.deferToChild,
-                  onTap: _pickMonth,
-                  onHorizontalDragStart: _onMonthDragStart,
-                  onHorizontalDragUpdate: _onMonthDragUpdate,
-                  onHorizontalDragEnd: _onMonthDragEnd,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(child: _animatedMonthTitle(colors)),
-                      const SizedBox(width: Spacing.xs),
-                      Icon(
-                        Icons.keyboard_arrow_down,
-                        size: DesignTokens.homeTitleChevron,
-                        color: colors.textSecondary,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              header: _accountRow(store, colors),
-              // The header slot fades out at 50% collapse. Keep both controls
-              // reachable by fading the same pair into the trailing slot, so
-              // the account sheet always opens regardless of scroll offset.
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _accountSwitchButton(
-                    store,
-                    key: const Key('home-account-switch-collapsed'),
-                  ),
-                  const SizedBox(width: Spacing.xs),
-                  _moreMenu(tapSize: Spacing.tapCompact),
-                ],
-              ),
-              controller: _scrollCtrl,
-            ),
-            if (fallback)
-              SliverPadding(
-                padding: EdgeInsets.symmetric(horizontal: hPad),
-                sliver: SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: Spacing.sm),
-                    child: Text(
-                      'Outside the BS table — showing Gregorian dates here.',
-                      style: AppType.caption.copyWith(
-                        color: colors.textSecondary,
-                      ),
+        final slivers = <Widget>[
+          if (fallback)
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: hPad),
+              sliver: SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: Spacing.sm),
+                  child: Text(
+                    'Outside the BS table — showing Gregorian dates here.',
+                    style: AppType.caption.copyWith(
+                      color: colors.textSecondary,
                     ),
                   ),
                 ),
               ),
-          ];
-          void gap(double height) {
-            if (height <= 0) return;
-            slivers.add(SliverToBoxAdapter(child: SizedBox(height: height)));
-          }
+            ),
+        ];
+        void gap(double height) {
+          if (height <= 0) return;
+          slivers.add(SliverToBoxAdapter(child: SizedBox(height: height)));
+        }
 
-          void cardSection(Widget child) {
-            slivers.add(
-              SliverPadding(
-                padding: EdgeInsets.symmetric(horizontal: hPad),
-                sliver: SliverToBoxAdapter(child: child),
-              ),
-            );
-          }
+        void cardSection(Widget child) {
+          slivers.add(
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: hPad),
+              sliver: SliverToBoxAdapter(child: child),
+            ),
+          );
+        }
 
-          var firstSection = true;
-          for (final setting in layout) {
-            if (!setting.visible) continue;
-            final section = setting.section;
-            // Content-driven sections disappear cleanly when empty.
-            if (section == HomeSection.budgets && budgets.isEmpty) continue;
-            if (section == HomeSection.events && monthEvents.isEmpty) continue;
+        var firstSection = true;
+        for (final setting in layout) {
+          if (!setting.visible) continue;
+          final section = setting.section;
+          // Content-driven sections disappear cleanly when empty.
+          if (section == HomeSection.budgets && budgets.isEmpty) continue;
+          if (section == HomeSection.events && monthEvents.isEmpty) continue;
 
-            // 24dp from the title block to the first section, 24dp between
-            // the remaining sections. The first gap is smaller because the
-            // bar already reserves 8dp below the fixed 48dp title row.
-            gap(firstSection
+          // 24dp from the title block to the first section, 24dp between
+          // the remaining sections. The first gap is smaller because the
+          // bar already reserves 8dp below the fixed 48dp title row.
+          gap(
+            firstSection
                 ? TopBarTokens.titleToFirstSection
-                : AppSpacing.sectionGap);
-            firstSection = false;
+                : AppSpacing.sectionGap,
+          );
+          firstSection = false;
 
-            switch (section) {
-              case HomeSection.balance:
-                cardSection(
-                  _balanceHero(store, colors, balance, comparison),
-                );
-                break;
-              case HomeSection.stats:
-                cardSection(
-                  _stats(
-                    colors,
-                    spend: spend,
-                    income: income,
-                    lent: store.pendingLoansTotal,
-                    masked: hidden,
-                  ),
-                );
-                break;
-              case HomeSection.categories:
-                cardSection(
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SectionHeader('By category'),
-                      const SizedBox(height: AppSpacing.headingToCard),
-                      _categoriesCard(
-                        context,
-                        colors,
-                        slices: slices,
-                        spotlight: spotlight,
-                        spend: spend,
+          switch (section) {
+            case HomeSection.balance:
+              cardSection(_balanceHero(store, colors, balance, comparison));
+              break;
+            case HomeSection.stats:
+              cardSection(
+                _stats(
+                  colors,
+                  spend: spend,
+                  income: income,
+                  lent: store.pendingLoansTotal,
+                  masked: hidden,
+                ),
+              );
+              break;
+            case HomeSection.categories:
+              cardSection(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SectionHeader('By category'),
+                    const SizedBox(height: AppSpacing.headingToCard),
+                    _categoriesCard(
+                      context,
+                      colors,
+                      slices: slices,
+                      spotlight: spotlight,
+                      spend: spend,
+                    ),
+                  ],
+                ),
+              );
+              break;
+            case HomeSection.budgets:
+              cardSection(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SectionHeader('Budgets'),
+                    const SizedBox(height: AppSpacing.headingToCard),
+                    AppCard.group(
+                      children: [
+                        for (final c in budgets)
+                          _budgetRow(
+                            context,
+                            colors,
+                            store,
+                            c,
+                            byCat[c.id] ?? 0,
+                            masked: hidden,
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+              break;
+            case HomeSection.events:
+              cardSection(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SectionHeader('Events'),
+                    const SizedBox(height: AppSpacing.headingToCard),
+                    AppCard(
+                      radius: Radii.cardLargeRadius,
+                      padding: const EdgeInsets.fromLTRB(
+                        Spacing.md,
+                        Spacing.xs,
+                        Spacing.md,
+                        Spacing.sm,
                       ),
-                    ],
-                  ),
-                );
-                break;
-              case HomeSection.budgets:
-                cardSection(
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SectionHeader('Budgets'),
-                      const SizedBox(height: AppSpacing.headingToCard),
-                      AppCard.group(
+                      child: Column(
                         children: [
-                          for (final c in budgets)
-                            _budgetRow(
-                              context,
-                              colors,
-                              store,
-                              c,
-                              byCat[c.id] ?? 0,
-                              masked: hidden,
+                          for (final e in monthEvents.entries)
+                            EventBranchGroup(
+                              key: ValueKey('home-${e.key.id}'),
+                              store: store,
+                              project: e.key,
+                              txns: e.value,
+                              initiallyExpanded: false,
                             ),
                         ],
                       ),
-                    ],
-                  ),
-                );
-                break;
-              case HomeSection.events:
-                cardSection(
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SectionHeader('Events'),
-                      const SizedBox(height: AppSpacing.headingToCard),
-                      AppCard(
-                        radius: Radii.cardLargeRadius,
-                        padding: const EdgeInsets.fromLTRB(
-                          Spacing.md,
-                          Spacing.xs,
-                          Spacing.md,
-                          Spacing.sm,
-                        ),
-                        child: Column(
-                          children: [
-                            for (final e in monthEvents.entries)
-                              EventBranchGroup(
-                                key: ValueKey('home-${e.key.id}'),
-                                store: store,
-                                project: e.key,
-                                txns: e.value,
-                                initiallyExpanded: false,
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-                break;
-              case HomeSection.recent:
-                cardSection(
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SectionHeader(
-                        'Recent',
-                        trailing: TextButton(
-                          onPressed: widget.onSeeAll,
-                          style: TextButton.styleFrom(
-                            foregroundColor: colors.accent,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: Spacing.xs,
-                            ),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            textStyle: AppType.body.copyWith(
-                              fontSize: DesignTokens.homeSectionsSeeAllSize,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          child: const Text('See all'),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.headingToCard),
-                      if (recent.isEmpty)
-                        AppCard(
-                          child: EmptyState(
-                            icon: Icons.receipt_long_outlined,
-                            message: 'No entries yet.',
-                            actionLabel: 'Add expense',
-                            onAction: widget.onAdd,
-                          ),
-                        )
-                      else
-                        AppCard.group(
-                          children: [
-                            for (final txn in recent)
-                              _recentRow(context, colors, store, txn),
-                          ],
-                        ),
-                    ],
-                  ),
-                );
-                break;
-              case HomeSection.todayRing:
-                cardSection(
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SectionHeader('Today'),
-                      const SizedBox(height: AppSpacing.headingToCard),
-                      _todayCard(
-                        colors,
-                        spendToday: todaySpend,
-                        dailyAllowance: dailyAllowance,
-                        currentMonth: isCurrentMonth,
-                      ),
-                    ],
-                  ),
-                );
-                break;
-              case HomeSection.rhythm:
-                cardSection(
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SectionHeader('Daily rhythm'),
-                      const SizedBox(height: AppSpacing.headingToCard),
-                      _rhythmCard(
-                        context,
-                        colors,
-                        daily: daily,
-                        month: _month,
-                        spend: spend,
-                        currentMonth: isCurrentMonth,
-                      ),
-                    ],
-                  ),
-                );
-                break;
-              case HomeSection.forecast:
-                cardSection(
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SectionHeader('Forecast'),
-                      const SizedBox(height: AppSpacing.headingToCard),
-                      _forecastCard(
-                        colors,
-                        month: _month,
-                        spend: spend,
-                        budgetTotal: budgetTotal,
-                        projected: projected,
-                        currentMonth: isCurrentMonth,
-                      ),
-                    ],
-                  ),
-                );
-                break;
-            }
-          }
-
-          slivers.add(
-            SliverToBoxAdapter(
-              child: SizedBox(height: tabScrollBottomPadding(context)),
-            ),
-          );
-          // Invisible slack: even an empty tab can collapse the bar fully.
-          slivers.add(
-            SliverToBoxAdapter(
-              child: SizedBox(height: TopBarTokens.scrollSlack(context)),
-            ),
-          );
-
-          return AnnotatedRegion<SystemUiOverlayStyle>(
-            value:
-                (Theme.of(context).brightness == Brightness.dark
-                        ? SystemUiOverlayStyle.light
-                        : SystemUiOverlayStyle.dark)
-                    .copyWith(statusBarColor: Colors.transparent),
-            child: Stack(
-              children: [
-                RefreshIndicator(
-                  onRefresh: _doSync,
-                  child: CustomScrollView(
-                    controller: _scrollCtrl,
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    slivers: slivers,
-                  ),
+                    ),
+                  ],
                 ),
-                // Add now lives in the shared floating bar on phones and in
-                // the top bar on desktop.
-              ],
+              );
+              break;
+            case HomeSection.recent:
+              cardSection(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SectionHeader(
+                      'Recent',
+                      trailing: TextButton(
+                        onPressed: widget.onSeeAll,
+                        style: TextButton.styleFrom(
+                          foregroundColor: colors.accent,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: Spacing.xs,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          textStyle: AppType.body.copyWith(
+                            fontSize: DesignTokens.homeSectionsSeeAllSize,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        child: const Text('See all'),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.headingToCard),
+                    if (recent.isEmpty)
+                      AppCard(
+                        child: EmptyState(
+                          icon: Icons.receipt_long_outlined,
+                          message: 'No entries yet.',
+                          actionLabel: 'Add expense',
+                          onAction: widget.onAdd,
+                        ),
+                      )
+                    else
+                      AppCard.group(
+                        children: [
+                          for (final txn in recent)
+                            _recentRow(context, colors, store, txn),
+                        ],
+                      ),
+                  ],
+                ),
+              );
+              break;
+            case HomeSection.todayRing:
+              cardSection(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SectionHeader('Today'),
+                    const SizedBox(height: AppSpacing.headingToCard),
+                    _todayCard(
+                      colors,
+                      spendToday: todaySpend,
+                      dailyAllowance: dailyAllowance,
+                      currentMonth: isCurrentMonth,
+                    ),
+                  ],
+                ),
+              );
+              break;
+            case HomeSection.rhythm:
+              cardSection(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SectionHeader('Daily rhythm'),
+                    const SizedBox(height: AppSpacing.headingToCard),
+                    _rhythmCard(
+                      context,
+                      colors,
+                      daily: daily,
+                      month: _month,
+                      spend: spend,
+                      currentMonth: isCurrentMonth,
+                    ),
+                  ],
+                ),
+              );
+              break;
+            case HomeSection.forecast:
+              cardSection(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SectionHeader('Forecast'),
+                    const SizedBox(height: AppSpacing.headingToCard),
+                    _forecastCard(
+                      colors,
+                      month: _month,
+                      spend: spend,
+                      budgetTotal: budgetTotal,
+                      projected: projected,
+                      currentMonth: isCurrentMonth,
+                    ),
+                  ],
+                ),
+              );
+              break;
+          }
+        }
+
+        return AppScreen(
+          controller: _scrollCtrl,
+          title: Semantics(
+            button: true,
+            label: 'Choose month. Swipe left or right to browse months.',
+            child: GestureDetector(
+              key: const Key('home-month-title'),
+              // Only the text itself receives taps; the empty right side
+              // is inert.
+              behavior: HitTestBehavior.deferToChild,
+              onTap: _pickMonth,
+              onHorizontalDragStart: _onMonthDragStart,
+              onHorizontalDragUpdate: _onMonthDragUpdate,
+              onHorizontalDragEnd: _onMonthDragEnd,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(child: _animatedMonthTitle(colors)),
+                  const SizedBox(width: Spacing.xs),
+                  Icon(
+                    Icons.keyboard_arrow_down,
+                    size: DesignTokens.homeTitleChevron,
+                    color: colors.textSecondary,
+                  ),
+                ],
+              ),
             ),
-          );
-        },
-      ),
+          ),
+          header: _accountRow(store, colors),
+          // The header slot fades out at 50% collapse. Keep both controls
+          // reachable by fading the same pair into the trailing slot, so
+          // the account sheet always opens regardless of scroll offset.
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _accountSwitchButton(
+                store,
+                key: const Key('home-account-switch-collapsed'),
+              ),
+              const SizedBox(width: Spacing.xs),
+              _moreMenu(tapSize: Spacing.tapCompact),
+            ],
+          ),
+          slivers: slivers,
+          onRefresh: _doSync,
+        );
+      },
     );
   }
 
@@ -694,13 +661,12 @@ class _HomeScreenState extends State<HomeScreen> {
     ExpenseStore store, {
     Key? key,
     bool keyed = false,
-  }) =>
-      AccountPickerButton(
-        store: store,
-        semanticKey: key,
-        keyed: keyed,
-        tapSize: Spacing.tapCompact,
-      );
+  }) => AccountPickerButton(
+    store: store,
+    semanticKey: key,
+    keyed: keyed,
+    tapSize: Spacing.tapCompact,
+  );
 
   Widget _moreMenu({Key? buttonKey, double? tapSize}) {
     return HomeMoreMenu(
@@ -839,7 +805,10 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         if (comparison != null) ...[
           const SizedBox(height: AppSpacing.insightGap),
-          SpendComparisonLine(key: const Key('home-spend-comparison'), comparison: comparison),
+          SpendComparisonLine(
+            key: const Key('home-spend-comparison'),
+            comparison: comparison,
+          ),
         ],
       ],
     );

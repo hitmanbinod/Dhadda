@@ -16,12 +16,12 @@ import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_list_row.dart';
+import '../widgets/app_screen.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/entry_actions.dart';
 import '../widgets/money_text.dart';
-import '../widgets/page.dart'
-    show kPageMaxWidth, oneHandedBottomPadding, tabScrollBottomPadding;
+import '../widgets/page.dart' show kPageMaxWidth, oneHandedBottomPadding;
 import '../widgets/profile_avatar.dart';
 import '../widgets/section_header.dart';
 import '../widgets/segmented_tabs.dart';
@@ -75,155 +75,132 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final projected = projectInsightsEndSpend(data);
     final top = data.topExpenses;
 
-    return CollapsingTopBarHost(
-      controller: _scrollCtrl,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final hPad = math.max(
-            Spacing.screen,
-            (constraints.maxWidth - kPageMaxWidth) / 2,
-          );
-          final scroll = CustomScrollView(
-            controller: _scrollCtrl,
-            slivers: [
-              CollapsingTopBar(
-                title: const TopBarTitle('Insights'),
-                trailing: SettingsAvatarButton.fromStore(
-                  store,
-                  onTap: widget.onOpenSettings,
-                  tapSize: TopBarTokens.trailingLayoutTapTarget,
-                ),
-                controller: _scrollCtrl,
-              ),
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 0),
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(height: DesignTokens.insightsTabsTop),
-                      if (!store.oneHanded) _periodTabs(colors),
-                      if (_period == InsightPeriod.fiscal)
-                        Padding(
-                          padding: const EdgeInsets.only(top: Spacing.sm),
-                          child: Text(
-                            appFiscalRange(appCalendar.fiscalYearOf(now)),
-                            style: AppType.caption.copyWith(
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: Spacing.xl),
-                      if (data.txnCount == 0)
-                        AppCard(
-                          child: SizedBox(
-                            height: DesignTokens.insightsEmptyMinHeight,
-                            child: const EmptyState(
-                              icon: Icons.query_stats,
-                              message: 'No activity in this period.',
-                            ),
-                          ),
-                        )
-                      else ...[
-                        _summaryCard(colors, data),
-                        if (projected != null) ...[
-                          const SizedBox(height: Spacing.xl),
-                          _forecastCard(colors, projected),
-                        ],
-                        if (data.spend > 0) ...[
-                          const SizedBox(height: Spacing.xl),
-                          const SectionHeader('Where it went'),
-                          const SizedBox(height: Spacing.sm),
-                          _categoryCard(context, colors, store, data),
-                          if (pay.total > 0 && pay.slices.isNotEmpty) ...[
-                            const SizedBox(height: Spacing.xl),
-                            const SectionHeader('How you pay'),
-                            const SizedBox(height: Spacing.sm),
-                            _howYouPayCard(colors, pay),
-                          ],
-                          const SizedBox(height: Spacing.xl),
-                          const SectionHeader('Monthly rhythm'),
-                          const SizedBox(height: Spacing.sm),
-                          _trendCard(colors, data),
-                        ] else ...[
-                          const SizedBox(height: Spacing.xl),
-                          AppCard(
-                            child: SizedBox(
-                              height: DesignTokens.insightsEmptyMinHeight,
-                              child: const EmptyState(
-                                icon: Icons.pie_chart_outline,
-                                message: 'No spending in this period.',
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                      const SizedBox(height: Spacing.xl),
-                      SectionHeader(
-                        'Money on loan',
-                        trailing: Text(
-                          'Now',
-                          style: AppType.caption.copyWith(
-                            fontSize: DesignTokens.insightsNowSize,
-                            color: colors.textSecondary,
-                          ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final hPad = math.max(
+          Spacing.screen,
+          (constraints.maxWidth - kPageMaxWidth) / 2,
+        );
+        final slivers = <Widget>[
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 0),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: DesignTokens.insightsTabsTop),
+                  if (!store.oneHanded) _periodTabs(colors),
+                  if (_period == InsightPeriod.fiscal)
+                    Padding(
+                      padding: const EdgeInsets.only(top: Spacing.sm),
+                      child: Text(
+                        appFiscalRange(appCalendar.fiscalYearOf(now)),
+                        style: AppType.caption.copyWith(
+                          color: colors.textSecondary,
                         ),
                       ),
-                      const SizedBox(height: Spacing.sm),
-                      _loanCard(colors, store),
-                      if (top.isNotEmpty) ...[
-                        const SizedBox(height: Spacing.xl),
-                        const SectionHeader('Largest expenses'),
-                        const SizedBox(height: Spacing.sm),
-                      ],
+                    ),
+                  const SizedBox(height: Spacing.xl),
+                  if (data.txnCount == 0)
+                    const AppCard(
+                      child: EmptyState(
+                        icon: Icons.query_stats,
+                        message: 'No activity in this period.',
+                      ),
+                    )
+                  else ...[
+                    _summaryCard(colors, data),
+                    if (projected != null) ...[
+                      const SizedBox(height: Spacing.xl),
+                      _forecastCard(colors, projected),
                     ],
-                  ),
-                ),
-              ),
-              if (top.isNotEmpty)
-                SliverPadding(
-                  padding: EdgeInsets.symmetric(horizontal: hPad),
-                  sliver: SliverToBoxAdapter(
-                    child: AppCard.group(
-                      children: [
-                        for (final txn in top)
-                          _expenseRow(context, colors, store, txn),
+                    if (data.spend > 0) ...[
+                      const SizedBox(height: Spacing.xl),
+                      const SectionHeader('Where it went'),
+                      const SizedBox(height: Spacing.sm),
+                      _categoryCard(context, colors, store, data),
+                      if (pay.total > 0 && pay.slices.isNotEmpty) ...[
+                        const SizedBox(height: Spacing.xl),
+                        const SectionHeader('How you pay'),
+                        const SizedBox(height: Spacing.sm),
+                        _howYouPayCard(colors, pay),
                       ],
+                      const SizedBox(height: Spacing.xl),
+                      const SectionHeader('Monthly rhythm'),
+                      const SizedBox(height: Spacing.sm),
+                      _trendCard(colors, data),
+                    ] else ...[
+                      const SizedBox(height: Spacing.xl),
+                      const AppCard(
+                        child: EmptyState(
+                          icon: Icons.pie_chart_outline,
+                          message: 'No spending in this period.',
+                        ),
+                      ),
+                    ],
+                  ],
+                  const SizedBox(height: Spacing.xl),
+                  SectionHeader(
+                    'Money on loan',
+                    trailing: Text(
+                      'Now',
+                      style: AppType.caption.copyWith(
+                        fontSize: DesignTokens.insightsNowSize,
+                        color: colors.textSecondary,
+                      ),
                     ),
                   ),
-                ),
-              SliverToBoxAdapter(
-                child: SizedBox(height: tabScrollBottomPadding(context)),
+                  const SizedBox(height: Spacing.sm),
+                  _loanCard(colors, store),
+                  if (top.isNotEmpty) ...[
+                    const SizedBox(height: Spacing.xl),
+                    const SectionHeader('Largest expenses'),
+                    const SizedBox(height: Spacing.sm),
+                  ],
+                ],
               ),
-              // Invisible slack: even an empty tab can collapse the bar fully.
-              SliverToBoxAdapter(
-                child: SizedBox(height: TopBarTokens.scrollSlack(context)),
-              ),
-            ],
-          );
-
-          if (!store.oneHanded) return scroll;
-          // In one-handed mode the period bar is pinned to the bottom of the
-          // viewport (above the nav), so it stays reachable without scrolling
-          // to the end of the page.
-          return Stack(
-            children: [
-              scroll,
-              Positioned(
-                left: hPad,
-                right: hPad,
-                bottom: oneHandedBottomPadding(context),
-                // Opaque surface so scrolling content never shows through the
-                // pinned bar; matches the solid bars on the other tabs.
-                child: AppCard(
-                  padding: const EdgeInsets.all(Spacing.xs),
-                  child: _periodTabs(colors),
+            ),
+          ),
+          if (top.isNotEmpty)
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: hPad),
+              sliver: SliverToBoxAdapter(
+                child: AppCard.group(
+                  children: [
+                    for (final txn in top)
+                      _expenseRow(context, colors, store, txn),
+                  ],
                 ),
               ),
-            ],
-          );
-        },
-      ),
+            ),
+        ];
+        // In one-handed mode the period bar is pinned to the bottom of the
+        // viewport (above the nav), so it stays reachable without scrolling
+        // to the end of the page.
+        return AppScreen(
+          controller: _scrollCtrl,
+          title: const TopBarTitle('Insights'),
+          trailing: SettingsAvatarButton.fromStore(
+            store,
+            onTap: widget.onOpenSettings,
+            tapSize: TopBarTokens.trailingLayoutTapTarget,
+          ),
+          slivers: slivers,
+          overlay: store.oneHanded
+              ? Positioned(
+                  left: hPad,
+                  right: hPad,
+                  bottom: oneHandedBottomPadding(context),
+                  // Opaque surface so scrolling content never shows through
+                  // the pinned bar; matches the solid bars on other tabs.
+                  child: AppCard(
+                    padding: const EdgeInsets.all(Spacing.xs),
+                    child: _periodTabs(colors),
+                  ),
+                )
+              : null,
+        );
+      },
     );
   }
 
