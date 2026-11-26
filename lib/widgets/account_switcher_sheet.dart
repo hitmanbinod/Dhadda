@@ -111,9 +111,9 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
       animation: store,
       builder: (context, _) => Padding(
         padding: EdgeInsets.fromLTRB(
-          DesignTokens.accountSheetHorizontalPadding,
+          AppSpacing.page,
           DesignTokens.accountSheetTopPadding,
-          DesignTokens.accountSheetHorizontalPadding,
+          AppSpacing.page,
           MediaQuery.viewInsetsOf(context).bottom +
               DesignTokens.accountSheetBottomPadding,
         ),
@@ -527,9 +527,9 @@ Future<void> showAccountAddSheet(BuildContext context, ExpenseStore store) async
           child: SingleChildScrollView(
             child: Padding(
               padding: EdgeInsets.fromLTRB(
-                DesignTokens.accountSheetHorizontalPadding,
+                AppSpacing.page,
                 DesignTokens.accountSheetTopPadding,
-                DesignTokens.accountSheetHorizontalPadding,
+                AppSpacing.page,
                 MediaQuery.viewInsetsOf(ctx).bottom +
                     DesignTokens.accountSheetBottomPadding,
               ),
@@ -625,9 +625,9 @@ Future<void> showAccountEditSheet(
           child: SingleChildScrollView(
             child: Padding(
               padding: EdgeInsets.fromLTRB(
-                DesignTokens.accountSheetHorizontalPadding,
+                AppSpacing.page,
                 DesignTokens.accountSheetTopPadding,
-                DesignTokens.accountSheetHorizontalPadding,
+                AppSpacing.page,
                 MediaQuery.viewInsetsOf(ctx).bottom +
                     DesignTokens.accountSheetBottomPadding,
               ),

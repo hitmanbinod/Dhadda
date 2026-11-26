@@ -9,7 +9,7 @@ web-v2 plus manifest/service worker), served from Cloudflare Pages
 Web access. Existing LAN sync and the embedded Flutter-web bundle are unchanged.
 
 
-Last synced Android commit: `61d78b1` (2026-11-22)
+Last synced Android commit: `9d822dc` (2026-11-26)
 
 **Prompt 3 (branch `lan-sync`, in progress):** the cloud path is being replaced
 by a phone-hosted LAN mode. Phases 3–4 landed the matching "Use on computer"
@@ -31,8 +31,11 @@ often the same file; that is expected and listed under Intentional differences.
 | Top bar, desktop Add, shortcuts | `lib/main.dart` | same | ✅ synced |
 | Home | `lib/screens/home_screen.dart`, `lib/home_layout.dart` | same | ✅ synced |
 | Home account switcher | `lib/widgets/account_switcher_sheet.dart`, `lib/screens/home_screen.dart`, `lib/format.dart` | same | ✅ synced — bank icon opens the Ledger list; greeting names the active account |
-| Home header refinement (44dp row, bare 26dp accent icon, account-only greeting, fixed title rhythm, icon/emoji account fields) | `lib/screens/home_screen.dart`, `lib/widgets/account_icon.dart`, `lib/widgets/account_switcher_sheet.dart`, `lib/theme/top_bar_tokens.dart`, `lib/theme/tokens.dart` | same Flutter files; standalone `webapp/` PWA | web pending for standalone PWA: this task is Android-only and the PWA is presentation-only/out of scope. Flutter web renders the same shared files automatically. |
-| Account picker popup + shared `AppPopupMenu` | `lib/widgets/account_picker_menu.dart`, `lib/widgets/popup_menu.dart`, `lib/widgets/home_more_menu.dart`, `lib/theme/tokens.json` | same Flutter files; standalone `webapp/` PWA | web pending for standalone PWA: Android-only follow-up; Flutter web shares these widgets. See `SPACING_REPORT.md` → "Popup consistency". |
+| Home header refinement (32dp top inset, fixed 44dp row, bare 26dp **neutral** account icon, greeting-only name, fixed 48dp title row, 16dp Balance gap, month-to-date spend comparison, no Overspent) | `lib/screens/home_screen.dart`, `lib/widgets/spend_comparison.dart`, `lib/widgets/account_icon.dart`, `lib/theme/top_bar_tokens.dart`, `lib/theme/app_spacing.dart` | same Flutter files; standalone `webapp/` PWA | web pending for the PWA header rhythm/comparison (presentation-only change; `Overspent` was removed from `webapp/js/pages/home.js`). Flutter web shares the Android files. |
+| Account picker popup + shared `AppPopupMenu` (neutral glyphs, 8dp vertical padding, 35% scrim, right-aligned 16dp from edge) | `lib/widgets/account_picker_menu.dart`, `lib/widgets/popup_menu.dart`, `lib/widgets/home_more_menu.dart`, `design/tokens.json` | same Flutter files; standalone `webapp/` PWA | web pending for the PWA dropdown itself; Flutter web shares these widgets. See `SPACING_REPORT.md` → "Popup consistency". |
+| Add/Edit account sheet (3 icon pages + 3 searchable emoji pages, 64dp preview) | `lib/widgets/account_switcher_sheet.dart`, `lib/widgets/emoji_picker.dart`, `lib/widgets/picker_pager.dart` | same Flutter files; `webapp/app.js` settings | web pending for the standalone PWA editor; account fields travel in the LAN payload. |
+| Account & avatar sheet (four styles, 8 code-drawn characters, 6 ring swatches) | `lib/widgets/account_avatar_sheet.dart`, `lib/widgets/profile_avatar.dart`, `lib/widgets/avatar_character.dart`, `lib/store.dart` | same Flutter files; `webapp/app.js` avatar glyph | partially synced: the PWA shows the phone's emoji/initial avatar from the LAN settings payload; its editor and illustrated characters are not ported (presentation-only). |
+| Backup / Link-to-PC payload (account icon fields + profile/avatar, schema v2) | `lib/models.dart`, `lib/store.dart`, `lib/sync/lan_store_adapter.dart`, `lib/sync/cloud_sync.dart` | `webapp/app.js`, `webapp/js/pairing.js` (unmodified) | ✅ synced — v2 backup restores old files with Initial/coral defaults; LAN `accounts`/`avatar` rows carry the same data. |
 | Home amount treatment | `lib/widgets/money_text.dart` | same | ✅ synced |
 | History | `lib/screens/history_screen.dart` | same (Flutter web) / `webapp/app.js` (standalone PWA) | web pending: Flutter web renders the same screen; the standalone PWA still has its older search/type-only History with no pill filters (prompts 1–2), so the adaptive Spent / Income / Net bar cannot be mirrored there yet |
 | Insights (all sections incl. How you pay) | `lib/screens/insights_screen.dart`, `lib/insights.dart`, `lib/analytics.dart` | same | ✅ synced |
