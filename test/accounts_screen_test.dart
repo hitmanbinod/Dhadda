@@ -100,9 +100,8 @@ void main() {
     await tester.pumpWidget(shell(store));
     await tester.pumpAndSettle();
 
-    // Open the edit dialog for the first account.
-    final edit = find.widgetWithIcon(IconButton, Icons.edit_outlined).first;
-    await tester.tap(edit);
+    // Long-press the first account row to open its edit dialog.
+    await tester.longPress(find.byType(ListTile).first);
     await tester.pumpAndSettle();
     expect(find.text('Colour (optional)'), findsOneWidget);
 

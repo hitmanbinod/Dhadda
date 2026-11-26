@@ -55,8 +55,8 @@ String _rangeDateLabel(DateTime d) =>
 /// "10 Nov – 25 Nov", or just one day when start and end are the same.
 String _rangePillLabel(DateTime from, DateTime to) =>
     DateUtils.isSameDay(from, to)
-        ? _rangeDateLabel(from)
-        : '${_rangeDateLabel(from)} – ${_rangeDateLabel(to)}';
+    ? _rangeDateLabel(from)
+    : '${_rangeDateLabel(from)} – ${_rangeDateLabel(to)}';
 
 /// Searchable history with type/category filters + CSV export.
 /// A request to open History filtered to one day (the Home rhythm strip) or
@@ -541,56 +541,56 @@ class _HistoryScreenState extends State<HistoryScreen> {
   ];
 
   List<HistoryMenuItem> _dateItems(AppColors colors) => [
-        const HistoryMenuItem(value: 'month', label: 'This month'),
-        const HistoryMenuItem(value: 'lastMonth', label: 'Last month'),
-        const HistoryMenuItem(value: 'fy', label: 'Current FY'),
-        const HistoryMenuItem(value: 'all', label: 'All time'),
-        HistoryMenuItem(
-          value: 'custom',
-          label: 'Custom Range',
-          icon: Icons.calendar_month_outlined,
-          iconColor: colors.accent,
-          dividerBefore: true,
-        ),
-      ];
+    const HistoryMenuItem(value: 'month', label: 'This month'),
+    const HistoryMenuItem(value: 'lastMonth', label: 'Last month'),
+    const HistoryMenuItem(value: 'fy', label: 'Current FY'),
+    const HistoryMenuItem(value: 'all', label: 'All time'),
+    HistoryMenuItem(
+      value: 'custom',
+      label: 'Custom Range',
+      icon: Icons.calendar_month_outlined,
+      iconColor: colors.accent,
+      dividerBefore: true,
+    ),
+  ];
 
   List<HistoryMenuItem> _categoryItems(ExpenseStore store) => [
-        const HistoryMenuItem(value: 'all', label: 'All categories'),
-        for (final c in store.categories)
-          HistoryMenuItem(
-            value: c.id,
-            label: c.name,
-            icon: c.iconData,
-            iconColor: c.colorValue,
-          ),
-      ];
+    const HistoryMenuItem(value: 'all', label: 'All categories'),
+    for (final c in store.categories)
+      HistoryMenuItem(
+        value: c.id,
+        label: c.name,
+        icon: c.iconData,
+        iconColor: c.colorValue,
+      ),
+  ];
 
   List<HistoryMenuItem> _paymentItems() => [
-        const HistoryMenuItem(value: 'all', label: 'All methods'),
-        for (final m in _modes)
-          HistoryMenuItem(
-            value: m.value,
-            label: m.label,
-            icon: paymentIconForType(m.value),
-          ),
-      ];
+    const HistoryMenuItem(value: 'all', label: 'All methods'),
+    for (final m in _modes)
+      HistoryMenuItem(
+        value: m.value,
+        label: m.label,
+        icon: paymentIconForType(m.value),
+      ),
+  ];
 
   List<HistoryMenuItem> _eventItems(ExpenseStore store) => [
-        const HistoryMenuItem(value: 'all', label: 'All events'),
-        for (final p in store.projects)
-          HistoryMenuItem(
-            value: p.id,
-            label: p.name,
-            icon: p.iconData,
-            iconColor: p.colorValue,
-          ),
-      ];
+    const HistoryMenuItem(value: 'all', label: 'All events'),
+    for (final p in store.projects)
+      HistoryMenuItem(
+        value: p.id,
+        label: p.name,
+        icon: p.iconData,
+        iconColor: p.colorValue,
+      ),
+  ];
 
   List<HistoryMenuItem> _accountItems(ExpenseStore store) => [
-        const HistoryMenuItem(value: 'all', label: 'All Accounts'),
-        for (final l in store.ledgers())
-          HistoryMenuItem(value: l.id, label: l.name, icon: l.iconData),
-      ];
+    const HistoryMenuItem(value: 'all', label: 'All Accounts'),
+    for (final l in store.ledgers())
+      HistoryMenuItem(value: l.id, label: l.name, icon: l.iconData),
+  ];
 
   String get _dateLabel {
     if (_dateKey == 'custom' && _customLabel != null) return _customLabel!;
@@ -614,7 +614,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
           _pill(
             anchorKey: _allPillKey,
             colors: colors,
-            label: _type == 'all' ? 'All' : _type == 'expense' ? 'Expense' : 'Income',
+            label: _type == 'all'
+                ? 'All'
+                : _type == 'expense'
+                ? 'Expense'
+                : 'Income',
             active: _type != 'all',
             items: const [
               HistoryMenuItem(value: 'all', label: 'All'),
@@ -789,11 +793,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   /// Same grouped number as the rest of the app, with the symbol at 12/600 and
   /// 85% opacity and a real minus sign in front of a negative Net.
-  Widget _summaryAmount(
-    double value,
-    Color color, {
-    required bool negative,
-  }) {
+  Widget _summaryAmount(double value, Color color, {required bool negative}) {
     final digitsStyle = AppType.statValue.copyWith(
       fontSize: DesignTokens.historySummaryValueSize,
       fontWeight: FontWeight.w700,
@@ -876,7 +876,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
         child: Material(
           type: MaterialType.transparency,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: HistoryFilterPill.padX),
+            padding: const EdgeInsets.symmetric(
+              horizontal: HistoryFilterPill.padX,
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -885,16 +887,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   onTap: overlay
                       ? null
                       : () => _openMenu(
-                            _datePillKey,
-                            items: _dateItems(colors),
-                            // No row is highlighted while this pill is shown.
-                            selected: '',
-                            onSelected: _onDateSelected,
-                            anchorOverlay: _customRangePill(
-                              colors,
-                              overlay: true,
-                            ),
+                          _datePillKey,
+                          items: _dateItems(colors),
+                          // No row is highlighted while this pill is shown.
+                          selected: '',
+                          onSelected: _onDateSelected,
+                          anchorOverlay: _customRangePill(
+                            colors,
+                            overlay: true,
                           ),
+                        ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -925,11 +927,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     borderRadius: radius,
                     onTap: overlay ? null : _resetDateToMonth,
                     child: Center(
-                      child: Icon(
-                        Icons.close,
-                        size: 14,
-                        color: text,
-                      ),
+                      child: Icon(Icons.close, size: 14, color: text),
                     ),
                   ),
                 ),
@@ -962,24 +960,24 @@ class _HistoryScreenState extends State<HistoryScreen> {
       onTap: overlay
           ? null
           : () => _openMenu(
-                anchorKey,
+              anchorKey,
+              items: items,
+              selected: selected,
+              onSelected: onSelected,
+              alignRight: alignRight,
+              // A bright copy of this pill is drawn above the scrim.
+              anchorOverlay: _pill(
+                anchorKey: anchorKey,
+                colors: colors,
+                label: label,
+                active: active,
+                leadingCalendar: leadingCalendar,
                 items: items,
                 selected: selected,
                 onSelected: onSelected,
-                alignRight: alignRight,
-                // A bright copy of this pill is drawn above the scrim.
-                anchorOverlay: _pill(
-                  anchorKey: anchorKey,
-                  colors: colors,
-                  label: label,
-                  active: active,
-                  leadingCalendar: leadingCalendar,
-                  items: items,
-                  selected: selected,
-                  onSelected: onSelected,
-                  overlay: true,
-                ),
+                overlay: true,
               ),
+            ),
     );
   }
 
@@ -1147,7 +1145,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
       if (_payment != 'all' && t.mode != _payment) return false;
       if (_event != 'all' && t.projectId != _event) return false;
       if (_account != 'all') {
-        final ledgerId = t.ledgerId.isEmpty ? store.currentLedger.id : t.ledgerId;
+        final ledgerId = t.ledgerId.isEmpty
+            ? store.currentLedger.id
+            : t.ledgerId;
         // Insights still sends a legacy payment-account id through
         // HistoryDayRequest; keep that path working alongside ledger ids.
         if (ledgerId != _account && _accountIdOf(store, t) != _account) {
@@ -1272,11 +1272,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Widget _daySection(
-    AppColors colors,
-    ExpenseStore store,
-    _DayGroup day,
-  ) {
+  Widget _daySection(AppColors colors, ExpenseStore store, _DayGroup day) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1304,8 +1300,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 () {
                   final net = day.items.fold<double>(0, (sum, item) {
                     if (item is! Txn) return sum;
-                    return sum +
-                        (item.isExpense ? -item.amount : item.amount);
+                    return sum + (item.isExpense ? -item.amount : item.amount);
                   });
                   final sign = net >= 0 ? '+' : '\u2212';
                   return '$sign${money(net.abs())}';
@@ -1393,11 +1388,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
           category: c,
           title: title,
           subtitle: subtitle,
-          amount: '${txn.type == 'income' ? '+' : '\u2212'}'
+          amount:
+              '${txn.type == 'income' ? '+' : '\u2212'}'
               '${money(txn.amount)}',
-          amountColor: txn.type == 'income'
-              ? colors.income
-              : colors.expense,
+          amountColor: txn.type == 'income' ? colors.income : colors.expense,
           trailing: receiptMark,
           onTap: () => showEntryActions(context, store, txn),
         ),
@@ -1501,6 +1495,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               builder: (_) => CategoryEntriesScreen(category: category),
             ),
           ),
+          onLongPress: () => _customizeCategory(context, store, category),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               Spacing.md,
@@ -1525,9 +1520,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppType.body.copyWith(
-                        fontSize: DesignTokens.eventGroupHeaderNameSize,
-                        fontWeight: FontWeight.w600,
-                      ),
+                          fontSize: DesignTokens.eventGroupHeaderNameSize,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -1540,15 +1535,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         ),
                       ),
                     ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Customize',
-                  onPressed: () => _customizeCategory(context, store, category),
-                  icon: Icon(
-                    Icons.edit_outlined,
-                    size: 18,
-                    color: colors.textSecondary,
                   ),
                 ),
                 ReorderableDragStartListener(
@@ -1628,55 +1614,54 @@ class _HistoryScreenState extends State<HistoryScreen> {
   ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.md),
-      child: AppCard(
-        padding: EdgeInsets.zero,
-        child: Column(
-          children: [
-            EventBranchGroup(
-              key: ValueKey('events-${project.id}'),
-              store: store,
-              project: project,
-              txns: txns,
-              initiallyExpanded: false,
-            ),
-            Divider(height: 1, thickness: 1, color: colors.hairline),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Spacing.sm,
-                vertical: Spacing.xs,
+      child: GestureDetector(
+        onLongPress: () => _customizeProject(context, store, project),
+        child: AppCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              EventBranchGroup(
+                key: ValueKey('events-${project.id}'),
+                store: store,
+                project: project,
+                txns: txns,
+                initiallyExpanded: false,
               ),
-              child: OverflowBar(
-                alignment: MainAxisAlignment.end,
-                spacing: Spacing.xs,
-                overflowSpacing: 0,
-                children: [
-                  TextButton.icon(
-                    onPressed: () => shareEventReport(context, store, project),
-                    icon: const Icon(Icons.ios_share, size: 17),
-                    label: const Text('Share'),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => _customizeProject(context, store, project),
-                    icon: const Icon(Icons.edit_outlined, size: 17),
-                    label: const Text('Edit'),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => _confirmDeleteProject(
-                      context,
-                      store,
-                      project.id,
-                      project.name,
+              Divider(height: 1, thickness: 1, color: colors.hairline),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Spacing.sm,
+                  vertical: Spacing.xs,
+                ),
+                child: OverflowBar(
+                  alignment: MainAxisAlignment.end,
+                  spacing: Spacing.xs,
+                  overflowSpacing: 0,
+                  children: [
+                    TextButton.icon(
+                      onPressed: () =>
+                          shareEventReport(context, store, project),
+                      icon: const Icon(Icons.ios_share, size: 17),
+                      label: const Text('Share'),
                     ),
-                    style: TextButton.styleFrom(
-                      foregroundColor: colors.expense,
+                    TextButton.icon(
+                      onPressed: () => _confirmDeleteProject(
+                        context,
+                        store,
+                        project.id,
+                        project.name,
+                      ),
+                      style: TextButton.styleFrom(
+                        foregroundColor: colors.expense,
+                      ),
+                      icon: const Icon(Icons.delete_outline, size: 17),
+                      label: const Text('Delete event'),
                     ),
-                    icon: const Icon(Icons.delete_outline, size: 17),
-                    label: const Text('Delete event'),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -2041,8 +2026,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
     if (action == null || !context.mounted) return;
     if (action == 'delete') {
-      final used =
-          store.ledgerTransactions.where((t) => t.categoryId == c.id).length;
+      final used = store.ledgerTransactions
+          .where((t) => t.categoryId == c.id)
+          .length;
       final yes = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(

@@ -744,10 +744,16 @@ class _MenuScreenState extends State<MenuScreen> {
               for (final c in ExpenseStore.currencySymbols.keys)
                 ListTile(
                   dense: true,
-                  title: Text('$c - ${ExpenseStore.currencyNames[c]}'),
-                  trailing: store.currency == c
-                      ? Icon(Icons.check, color: AppColors.of(ctx).accent)
-                      : null,
+                  selected: store.currency == c,
+                  title: Text(
+                    '$c - ${ExpenseStore.currencyNames[c]}',
+                    style: TextStyle(
+                      color: store.currency == c
+                          ? AppColors.of(ctx).accent
+                          : null,
+                      fontWeight: store.currency == c ? FontWeight.w600 : null,
+                    ),
+                  ),
                   onTap: () async {
                     Navigator.of(ctx).pop();
                     if (!context.mounted) return;
@@ -988,8 +994,8 @@ class _MenuScreenState extends State<MenuScreen> {
     _say(on ? 'Fingerprint unlock on.' : 'Fingerprint unlock off.');
   }
 
-  /// One fixed-size colour swatch: thin outline always, a primary ring,
-  /// ripple feedback and a check mark when selected.
+  /// One fixed-size colour swatch: thin outline always, a primary ring and
+  /// ripple feedback when selected (no tick mark).
   Widget _swatch(
     BuildContext context,
     ExpenseStore store,
@@ -1018,15 +1024,7 @@ class _MenuScreenState extends State<MenuScreen> {
               customBorder: const CircleBorder(),
               onTap: () =>
                   custom ? _pickCustom(context, store) : store.setAccent(color),
-              child: SizedBox(
-                width: 38,
-                height: 38,
-                child: Icon(
-                  Icons.check,
-                  size: 20,
-                  color: selected ? Colors.white : Colors.transparent,
-                ),
-              ),
+              child: const SizedBox.square(dimension: 38),
             ),
           ),
         ),

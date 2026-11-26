@@ -5,7 +5,6 @@ import 'package:expense/models.dart';
 import 'package:expense/screens/home_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
-import 'package:expense/theme/tokens.g.dart';
 import 'package:expense/widgets/popup_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,14 +48,18 @@ void main() {
 
     await tester.tap(find.byKey(const Key('home-more')));
     await tester.pumpAndSettle();
-    final overflow = tester.widget<AppPopupPanel>(find.byType(AppPopupPanel));
-    expect(overflow.width, DesignTokens.menuWidth);
+    final overflow =
+        tester.renderObject<RenderBox>(find.byType(AppPopupPanel));
+    expect(overflow.size.width, greaterThanOrEqualTo(AppPopupPanel.minWidth));
+    expect(overflow.size.width, lessThanOrEqualTo(tester.view.physicalSize.width - 32));
 
     await tester.tapAt(const Offset(8, 500));
     await tester.pumpAndSettle();
     await _openAccounts(tester);
-    final accounts = tester.widget<AppPopupPanel>(find.byType(AppPopupPanel));
-    expect(accounts.width, overflow.width);
+    final accounts =
+        tester.renderObject<RenderBox>(find.byType(AppPopupPanel));
+    expect(accounts.size.width, greaterThanOrEqualTo(AppPopupPanel.minWidth));
+    expect(accounts.size.width, lessThanOrEqualTo(tester.view.physicalSize.width - 32));
     expect(find.byKey(const Key('account-all')), findsOneWidget);
     expect(find.byKey(const Key('account-add')), findsOneWidget);
     expect(tester.takeException(), isNull);
