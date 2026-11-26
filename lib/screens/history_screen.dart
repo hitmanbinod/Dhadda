@@ -335,6 +335,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         ),
                         child: _pillRow(colors, store),
                       ),
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          top: DesignTokens.historySummaryTop,
+                          left: Spacing.screen,
+                          right: Spacing.screen,
+                        ),
+                        child: _summaryBar(colors, filtered),
+                      ),
                       const SizedBox(height: Spacing.md),
                     ],
                   ),
@@ -688,6 +696,133 @@ class _HistoryScreenState extends State<HistoryScreen> {
             },
           ),
         ],
+      ),
+    );
+  }
+
+  /// Spent / Income / Net over exactly the entries the list shows. [filtered]
+  /// is already after every pill, search and account filter, so a rebuild after
+  /// any of those changes recomputes all three numbers together.
+  Widget _summaryBar(AppColors colors, List<Txn> filtered) {
+    var spent = 0.0;
+    var income = 0.0;
+    for (final t in filtered) {
+      if (t.isExpense) {
+        spent += t.amount;
+      } else {
+        income += t.amount;
+      }
+    }
+    final net = income - spent;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: Radii.cardLargeRadius,
+        border: Border.all(
+          color: colors.textPrimary.withValues(
+            alpha: DesignTokens.historySummaryBorderAlpha,
+          ),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        children: [
+          _summaryCell(colors, 'Spent', spent, colors.expense),
+          _summaryDivider(colors),
+          _summaryCell(colors, 'Income', income, colors.income),
+          _summaryDivider(colors),
+          _summaryCell(
+            colors,
+            'Net',
+            net.abs(),
+            net < 0 ? colors.expense : colors.income,
+            negative: net < 0,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _summaryCell(
+    AppColors colors,
+    String label,
+    double value,
+    Color color, {
+    bool negative = false,
+  }) {
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Spacing.lg,
+          vertical: DesignTokens.historySummaryPadV,
+        ),
+        child: Column(
+          children: [
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.caption.copyWith(
+                fontSize: DesignTokens.historySummaryLabelSize,
+                color: colors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: DesignTokens.historySummaryLabelGap),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: _summaryAmount(value, color, negative: negative),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _summaryDivider(AppColors colors) {
+    return Container(
+      width: 1,
+      height: DesignTokens.historySummaryDividerHeight,
+      color: colors.textPrimary.withValues(
+        alpha: DesignTokens.historySummaryDividerAlpha,
+      ),
+    );
+  }
+
+  /// Same grouped number as the rest of the app, with the symbol at 12/600 and
+  /// 85% opacity and a real minus sign in front of a negative Net.
+  Widget _summaryAmount(
+    double value,
+    Color color, {
+    required bool negative,
+  }) {
+    final digitsStyle = AppType.statValue.copyWith(
+      fontSize: DesignTokens.historySummaryValueSize,
+      fontWeight: FontWeight.w700,
+      letterSpacing: DesignTokens.historySummaryValueSpacing,
+      color: color,
+    );
+    final symbolStyle = digitsStyle.copyWith(
+      fontSize: DesignTokens.historySummarySymbolSize,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 0,
+      color: color.withValues(alpha: DesignTokens.historySummarySymbolAlpha),
+      fontFeatures: const <FontFeature>[],
+    );
+    final sign = negative ? '\u2212' : '';
+    return Semantics(
+      label: '$sign${money(value)}',
+      child: ExcludeSemantics(
+        child: RichText(
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          text: TextSpan(
+            children: [
+              TextSpan(text: '${displaySymbol()} ', style: symbolStyle),
+              TextSpan(text: '$sign${moneyNumber(value)}', style: digitsStyle),
+            ],
+          ),
+        ),
       ),
     );
   }

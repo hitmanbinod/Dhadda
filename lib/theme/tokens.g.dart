@@ -175,6 +175,17 @@ abstract final class DesignTokens {
   static const double historyDayLabelSize = 12.0;
   static const double historyDayLabelSpacing = 0.6;
   static const double historyDayNetSize = 13.0;
+  static const double historySummaryTop = 16.0;
+  static const double historySummaryPadV = 14.0;
+  static const double historySummaryLabelSize = 13.0;
+  static const double historySummaryLabelGap = 6.0;
+  static const double historySummaryValueSize = 18.0;
+  static const double historySummaryValueSpacing = -0.3;
+  static const double historySummarySymbolSize = 12.0;
+  static const double historySummarySymbolAlpha = 0.85;
+  static const double historySummaryBorderAlpha = 0.07;
+  static const double historySummaryDividerAlpha = 0.08;
+  static const double historySummaryDividerHeight = 36.0;
 
   static const double eventGroupHeaderTile = 36.0;
   static const double eventGroupHeaderNameSize = 15.0;

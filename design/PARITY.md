@@ -32,7 +32,7 @@ often the same file; that is expected and listed under Intentional differences.
 | Home | `lib/screens/home_screen.dart`, `lib/home_layout.dart` | same | ✅ synced |
 | Home account switcher | `lib/widgets/account_switcher_sheet.dart`, `lib/screens/home_screen.dart`, `lib/format.dart` | same | ✅ synced — bank icon opens the Ledger list; greeting names the active account |
 | Home amount treatment | `lib/widgets/money_text.dart` | same | ✅ synced |
-| History | `lib/screens/history_screen.dart` | same | ✅ synced |
+| History | `lib/screens/history_screen.dart` | same (Flutter web) / `webapp/app.js` (standalone PWA) | web pending: Flutter web renders the same screen; the standalone PWA still has its older search/type-only History with no pill filters (prompts 1–2), so the adaptive Spent / Income / Net bar cannot be mirrored there yet |
 | Insights (all sections incl. How you pay) | `lib/screens/insights_screen.dart`, `lib/insights.dart`, `lib/analytics.dart` | same | ✅ synced |
 | Lent | `lib/screens/lent_screen.dart` | same | ✅ synced |
 | Settings | `lib/screens/settings_screen.dart`, `menu_screen.dart` | same (pushed from avatar) | ✅ synced |
@@ -215,6 +215,15 @@ target and the Add jiggle duration to tokens (`history.searchLeadingTap`,
 income / text roles. `flutter analyze --no-fatal-infos` and `flutter test` pass
 across a 360/412 dp, light/dark, two-accent, 1.15x text, one-handed,
 hidden-balance and empty-app matrix; wide layouts keep the rail.
+History now places a Spent / Income / Net summary bar 16 dp under the filter
+pills and 12 dp above the first day group: one 20 dp card, 14 dp vertical
+padding, three equal centred columns split by 1 px dividers, 13 sp muted labels
+6 dp above 18 sp/700/−0.3 values, a 12 sp/600/85% currency symbol, and
+expense/income colours with a real minus for negative Net. It sums exactly the
+entries left after all filters and recomputes on every filter change, including
+Account; with no matches all three read रू 0. New `history.summary*` metrics
+were synced to CSS/Dart. Flutter web renders this same screen; the standalone
+PWA's older History is still pending the pill-filter + summary-bar port.
 
 ## Intentional differences
 

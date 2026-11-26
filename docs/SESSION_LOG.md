@@ -243,3 +243,10 @@
 - Brought in from elsewhere: none. Concurrent `home_screen.dart` and `account_mode_icon.dart` work left untouched and unstaged.
 - Gates: flutter analyze clean (No issues found), debug build pass; `flutter test` 411/420 pass (9 stale History/tab-bar UI failures from Prompt 1, tests untouched per scope); throwaway dialog behaviour test passed and was removed; installed dev: yes (verified range band, pill label/close and filtered list on device); installed production: not needed (no native widget change; the concurrent `integration_test` dependency currently breaks release builds).
 - Next: Web parity for the History pill row and range picker is still pending; update `design/PARITY.md` when web is back in scope.
+
+## 2026-11-26 - Prompt 3: History Spent / Income / Net bar
+- Commit: pending (amended; see git log)
+- Done: Added the summary bar between the filter pills and the first date group: one 20 dp card with 1 px border, 14 dp vertical padding, three equal centred columns and 1 px dividers, 13 sp muted labels 6 dp above 18 sp/700/−0.3 values, a 12 sp/600/85% currency symbol, and expense/income colours with a real minus for negative Net. Spent/Income/Net are summed from the already-filtered list (date, type, category, payment, event, account, search) on every rebuild; no matches show रू 0 in all three. No old single-line summary text existed in this checkout to remove. `history.summary*` tokens were added and synced to Dart/CSS; PARITY marks the standalone PWA History row web pending (pill filters still absent there).
+- Brought in from elsewhere: none. Concurrent `lib/models.dart` / `lib/store.dart` work left untouched and unstaged.
+- Gates: flutter analyze: no errors (3 pre-existing `_scopeKey` unused warnings in concurrent `lib/store.dart`), debug build pass; `python scripts/sync_tokens.py --check` pass; installed dev: no (INSTALL_FAILED_USER_RESTRICTED, install canceled by user); installed production: not needed (no native widget change).
+- Next: Port the pill row and this bar to `webapp/app.js` when web is back in scope.

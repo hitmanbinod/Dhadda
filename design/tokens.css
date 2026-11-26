@@ -171,6 +171,17 @@
   --history-day-label-size:12px;
   --history-day-label-spacing:0.6px;
   --history-day-net-size:13px;
+  --history-summary-top:16px;
+  --history-summary-pad-v:14px;
+  --history-summary-label-size:13px;
+  --history-summary-label-gap:6px;
+  --history-summary-value-size:18px;
+  --history-summary-value-spacing:-0.3px;
+  --history-summary-symbol-size:12px;
+  --history-summary-symbol-alpha:0.85px;
+  --history-summary-border-alpha:0.07px;
+  --history-summary-divider-alpha:0.08px;
+  --history-summary-divider-height:36px;
   --eventGroup-header-tile:36px;
   --eventGroup-header-name-size:15px;
   --eventGroup-row-tile:32px;
