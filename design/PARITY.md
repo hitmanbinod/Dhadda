@@ -91,6 +91,11 @@ lists the real Ledger books (Personal, Business and custom ones, bank icon and
 accent check on the active book) with an inline Add account field calling
 `addLedger` — never Cash/Bank/Card/E-wallet; picking a book switches it via
 `setCurrentLedger`, and Home's greeting reads "Good afternoon · Personal".
+Home's account button now shows one of three theme-driven outline glyphs from
+`lib/widgets/account_mode_icon.dart` (Personal, briefcase, stacked layers +
+check) for the two built-in books; custom books keep their own icon. Both
+Flutter platforms render the same widget from that file — no standalone
+`webapp/` change needed.
 Home's sections now use a uniform 24 dp gap and 12 dp title-to-card spacing:
 Balance carries an expense-coloured " · Overspent" cue when short (none while
 masked) and a plain 22 dp eye in the right gutter; Stats is one 14 dp-padded

@@ -229,3 +229,10 @@
 - Brought in from elsewhere: none.
 - Gates: flutter analyze clean (No issues found), debug build pass; `flutter test` 406/416 (10 failures are stale UI assertions expecting the removed tab bar / pre-existing dates; tests untouched per task scope); installed dev: no (INSTALL_FAILED_USER_RESTRICTED, install canceled by user); installed production: not needed.
 - Next: Prompt 2 can add the Custom Range picker; update the stale History tests when they are back in scope.
+
+## 2026-11-26 - Account mode header icons
+- Commit: pending (amended; see git log)
+- Done: Added `lib/widgets/account_mode_icon.dart` — one CustomPainter family for Personal (head + shoulders), Business (briefcase + handle + clasp) and All Accounts (stacked layers + check), 1.8px round stroke on a 24dp box at 22dp display, painted with the theme's `textSecondary` role. `accountModeOf()` derives the mode from the store's existing `currentLedgerId`; Home's account button uses it for the two built-in books and keeps `switch_account_outlined` for custom books, so custom icons, filtering, switching, persistence and the overflow menu are untouched. No new state or dependency. Focused tests cover the mapping, all three glyphs in light/dark, immediate switching and the custom-account fallback; context/parity updated.
+- Brought in from elsewhere: none.
+- Gates: flutter analyze clean (No issues found); `flutter test test/account_mode_icon_test.dart` 4/4 pass; full `flutter test` 412/421 with 9 stale History UI failures from the concurrent History pill-row work (unrelated files); debug build pass, installed dev: yes; release build: FAIL — generated `GeneratedPluginRegistrant.java` references `dev.flutter.plugins.integration_test.IntegrationTestPlugin` from the concurrently added `integration_test` dev dependency, so no release APK and installed production: no.
+- Next: The other session should reconcile the `integration_test` dev dependency with the generated Android plugin registrant before the next release build; the All Accounts glyph is ready for any future explicit all-accounts selection (the store has no such mode today).
