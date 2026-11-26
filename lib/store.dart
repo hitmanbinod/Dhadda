@@ -202,6 +202,22 @@ class ExpenseStore extends ChangeNotifier {
     'sky': 0xFF6FA8DC,
     'white': 0xFFFFFFFF,
   };
+  /// Most-recently-used account icon keys and emoji, at most ten each.
+  List<String> recentAccountIcons = [];
+  List<String> recentAccountEmoji = [];
+
+  /// Moves a chosen icon/emoji to the front of its recents list.
+  void rememberAccountChoice(String type, String value) {
+    if (value.isEmpty) return;
+    final list =
+        type == kAccountIconTypeEmoji ? recentAccountEmoji : recentAccountIcons;
+    list.remove(value);
+    list.insert(0, value);
+    if (list.length > 10) list.removeRange(10, list.length);
+    _saveAll();
+    notifyListeners();
+  }
+
   bool hideBalance = false;
   // One-handed layout is off by default; it can be enabled in Settings to
   // move the top tabs and toggles just above the bottom navigation.
@@ -922,6 +938,8 @@ class ExpenseStore extends ChangeNotifier {
             : 0;
     final ring = '${meta['avatar_ring_v1'] ?? 'coral'}';
     ringColor = avatarRingColors.containsKey(ring) ? ring : 'coral';
+    recentAccountIcons = _decodeStringList(meta['account_recent_icons_v1']);
+    recentAccountEmoji = _decodeStringList(meta['account_recent_emoji_v1']);
     hideBalance = meta['hideBalance'] == true;
     _oneHandedChosen = meta['one_handed_choice_v1'] == true;
     // Off by default. Only an explicit choice recorded by setOneHanded is
@@ -1023,6 +1041,17 @@ class ExpenseStore extends ChangeNotifier {
     }
   }
 
+  List<String> _decodeStringList(Object? raw) {
+    if (raw is List) return raw.map((v) => '$v').toList();
+    if (raw is String && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) return decoded.map((v) => '$v').toList();
+      } catch (_) {}
+    }
+    return <String>[];
+  }
+
   Map<String, dynamic> _decodeMap(String? raw) {
     if (raw == null || raw.isEmpty) return {};
     try {
@@ -1065,6 +1094,8 @@ class ExpenseStore extends ChangeNotifier {
         'avatar_photo_x_v1': avatarPhotoOffsetX,
         'avatar_photo_y_v1': avatarPhotoOffsetY,
         'avatar_ring_v1': ringColor,
+        'account_recent_icons_v1': recentAccountIcons,
+        'account_recent_emoji_v1': recentAccountEmoji,
         'hideBalance': hideBalance,
         'one_handed_mode': oneHanded,
         'one_handed_choice_v1': _oneHandedChosen,
@@ -1283,6 +1314,8 @@ class ExpenseStore extends ChangeNotifier {
         'avatarPhotoOffsetX': '$avatarPhotoOffsetX',
         'avatarPhotoOffsetY': '$avatarPhotoOffsetY',
         'ringColor': ringColor,
+        'recentAccountIcons': jsonEncode(recentAccountIcons),
+        'recentAccountEmoji': jsonEncode(recentAccountEmoji),
       };
 
   /// Applies an avatar settings map coming from a peer or a backup.
@@ -1321,6 +1354,14 @@ class ExpenseStore extends ChangeNotifier {
     }
     final ring = value['ringColor'];
     if (ring is String && avatarRingColors.containsKey(ring)) ringColor = ring;
+    final recentIcons = value['recentAccountIcons'];
+    if (recentIcons != null) {
+      recentAccountIcons = _decodeStringList(recentIcons);
+    }
+    final recentEmoji = value['recentAccountEmoji'];
+    if (recentEmoji != null) {
+      recentAccountEmoji = _decodeStringList(recentEmoji);
+    }
     _saveAll();
     notifyListeners();
   }
@@ -2755,6 +2796,8 @@ class ExpenseStore extends ChangeNotifier {
     avatarPhotoOffsetX: avatarPhotoOffsetX,
     avatarPhotoOffsetY: avatarPhotoOffsetY,
     ringColor: ringColor,
+    recentAccountIcons: List<String>.from(recentAccountIcons),
+    recentAccountEmoji: List<String>.from(recentAccountEmoji),
     categories: List<Category>.from(categories),
     accounts: List<Account>.from(accounts),
     ledgers: ledgers(),

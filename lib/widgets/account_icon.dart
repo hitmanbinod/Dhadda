@@ -109,22 +109,19 @@ class AccountIcon extends StatelessWidget {
   }
 
   Widget _glyph(Color tint) {
-    switch (iconValue) {
-      case kAccountIconAll:
-        // Filled Material glyph: the only heavy member of the family.
-        return Icon(Icons.account_balance, size: size, color: tint);
-      case kAccountIconPersonal:
-        return Icon(Icons.person_outline_rounded, size: size, color: tint);
-      case kAccountIconBusiness:
-        return Icon(Icons.work_outline_rounded, size: size, color: tint);
-      default:
-        final data = accountIconDataForKey(iconValue);
-        return Icon(
-          data ?? Icons.account_balance_wallet_outlined,
-          size: size,
-          color: tint,
-        );
-    }
+    // The bank glyph is the only heavy member of the family; every other
+    // glyph stays outlined. IconTheme weight drives the Material variable
+    // font so the stored key keeps the same edge length in every context.
+    final heavy = iconValue == kAccountIconAll;
+    return IconTheme(
+      data: IconThemeData(weight: heavy ? 700 : 400),
+      child: Icon(
+        accountIconDataForKey(iconValue) ??
+            Icons.account_balance_wallet_outlined,
+        size: size,
+        color: tint,
+      ),
+    );
   }
 }
 

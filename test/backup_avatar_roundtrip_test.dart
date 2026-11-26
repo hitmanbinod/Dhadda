@@ -44,6 +44,8 @@ void main() {
       photoOffsetY: 8,
     );
 
+    source.rememberAccountChoice(kAccountIconTypeIcon, 'star');
+    source.rememberAccountChoice(kAccountIconTypeEmoji, '🦊');
     final json = source.exportJson();
     final decoded = jsonDecode(json) as Map<String, dynamic>;
     expect(decoded['version'], 2);
@@ -83,6 +85,8 @@ void main() {
     expect(wiped.avatarPhotoOffsetX, -12.5);
     expect(wiped.avatarPhotoOffsetY, 8);
     expect(wiped.ringColor, 'lilac');
+    expect(wiped.recentAccountIcons.first, 'star');
+    expect(wiped.recentAccountEmoji.first, '🦊');
   });
 
   test('old backup without avatar fields restores Initial and coral', () async {

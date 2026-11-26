@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('keyword search spans all 30 emoji', () {
+  test('keyword search spans all 40 emoji', () {
     expect(searchEmoji('wallet'), contains('💰'));
     expect(searchEmoji('money'), contains('💰'));
     expect(searchEmoji('cash'), contains('💰'));
@@ -19,7 +19,10 @@ void main() {
     expect(searchEmoji('travel'), contains('🚗'));
     expect(searchEmoji('transport'), contains('🚗'));
     expect(searchEmoji('nothing-matches-this'), isEmpty);
-    expect(kEmojiPages.expand((p) => p).toSet().length, 30);
+    expect(kEmojiPages.length, 4);
+    expect(kEmojiPages.expand((p) => p).toSet().length, 40);
+    expect(orderedEmoji(['🦊', '🚀']).take(2).toList(), ['🦊', '🚀']);
+    expect(orderedEmoji(['🦊']).length, 40);
   });
 
   testWidgets('search collapses paging; clearing restores the pages', (
@@ -52,6 +55,6 @@ void main() {
     await tester.tap(find.byKey(const Key('account-emoji-search-clear')));
     await tester.pumpAndSettle();
     expect(find.byType(PageView), findsOneWidget);
-    expect(find.byKey(const Key('account-emoji-💼')), findsOneWidget);
+    expect(find.byKey(const Key('account-emoji-🚀')), findsOneWidget);
   });
 }

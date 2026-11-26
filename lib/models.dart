@@ -270,10 +270,10 @@ const kAccountIconPersonal = 'personal';
 const kAccountIconBusiness = 'business';
 const kAccountIconAll = 'all'; // All Accounts selection only, never a ledger.
 
-/// The 30 outlined account icons, in the three 10-tile pages of Add account.
-/// Keys are stable strings (never code points) so stored choices survive a
-/// Flutter upgrade. The reserved defaults — bank (All Accounts), person
-/// (Personal) and briefcase (Business) — are deliberately absent.
+/// The 40 account icons, in four 10-tile pages of Add account. Keys are
+/// stable strings (never code points) so stored choices survive a Flutter
+/// upgrade. Page 4 carries the reserved defaults so a changed built-in icon
+/// can always be restored.
 const kAccountIconPages = <List<MapEntry<String, IconData>>>[
   [
     MapEntry('wallet', Icons.account_balance_wallet_outlined),
@@ -311,6 +311,18 @@ const kAccountIconPages = <List<MapEntry<String, IconData>>>[
     MapEntry('fitness', Icons.fitness_center_outlined),
     MapEntry('beach', Icons.beach_access_outlined),
   ],
+  [
+    MapEntry(kAccountIconAll, Icons.account_balance),
+    MapEntry(kAccountIconPersonal, Icons.person_outline_rounded),
+    MapEntry(kAccountIconBusiness, Icons.work_outline_rounded),
+    MapEntry('home', Icons.home_outlined),
+    MapEntry('favorite', Icons.favorite_border),
+    MapEntry('star', Icons.star_border),
+    MapEntry('track_changes', Icons.track_changes),
+    MapEntry('schedule', Icons.schedule),
+    MapEntry('eco', Icons.eco_outlined),
+    MapEntry('auto_awesome', Icons.auto_awesome_outlined),
+  ],
 ];
 
 /// Flat view of [kAccountIconPages] for lookups and persistence.
@@ -318,6 +330,7 @@ final kAccountIconChoices = List<MapEntry<String, IconData>>.unmodifiable([
   ...kAccountIconPages[0],
   ...kAccountIconPages[1],
   ...kAccountIconPages[2],
+  ...kAccountIconPages[3],
 ]);
 
 IconData? accountIconDataForKey(String key) {
@@ -343,6 +356,23 @@ IconData? accountIconDataForKey(String key) {
   }
   return null;
 }
+
+/// Most-recently-used icons first, then the curated order with no duplicates.
+List<String> orderedAccountIconKeys(List<String> recent) {
+  final all = kAccountIconChoices.map((e) => e.key).toList();
+  final seen = <String>{};
+  return [
+    for (final key in recent)
+      if (all.contains(key) && seen.add(key)) key,
+    for (final key in all)
+      if (seen.add(key)) key,
+  ];
+}
+
+/// The All Accounts bank glyph is the only heavy member of the family; every
+/// other account icon is outlined at 1.75dp.
+double accountIconStrokeWidth(String key) =>
+    key == kAccountIconAll ? 2.5 : 1.75;
 
 /// Legacy code point for an icon key; 0 for emoji accounts.
 int accountIconCodePoint(String key) =>
@@ -935,6 +965,17 @@ class Project {
       );
 }
 
+List<String> _stringList(Object? raw) {
+  if (raw is List) return raw.map((v) => '$v').toList();
+  if (raw is String && raw.isNotEmpty) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) return decoded.map((v) => '$v').toList();
+    } catch (_) {}
+  }
+  return const [];
+}
+
 /// Whole database as one portable JSON document.
 /// Sync (file or WiFi) always exchanges a Snapshot, never the live DB.
 class Snapshot {
@@ -955,6 +996,9 @@ class Snapshot {
   final double avatarPhotoOffsetX;
   final double avatarPhotoOffsetY;
   final String ringColor;
+  /// Most-recently-used account icon keys and emoji (max ten each).
+  final List<String> recentAccountIcons;
+  final List<String> recentAccountEmoji;
   final List<Category> categories;
   final List<Account> accounts;
   final List<Ledger> ledgers;
@@ -981,6 +1025,8 @@ class Snapshot {
     this.avatarPhotoOffsetX = 0,
     this.avatarPhotoOffsetY = 0,
     this.ringColor = 'coral',
+    this.recentAccountIcons = const [],
+    this.recentAccountEmoji = const [],
     required this.categories,
     this.accounts = const [],
     this.ledgers = const [],
@@ -1006,6 +1052,8 @@ class Snapshot {
         'avatarPhotoOffsetX': avatarPhotoOffsetX,
         'avatarPhotoOffsetY': avatarPhotoOffsetY,
         'ringColor': ringColor,
+        'recentAccountIcons': recentAccountIcons,
+        'recentAccountEmoji': recentAccountEmoji,
         'categories': categories.map((c) => c.toJson()).toList(),
         'accounts': accounts.map((a) => a.toJson()).toList(),
         'ledgers': ledgers.map((l) => l.toJson()).toList(),
@@ -1027,6 +1075,8 @@ class Snapshot {
         'avatarPhotoOffsetX': avatarPhotoOffsetX,
         'avatarPhotoOffsetY': avatarPhotoOffsetY,
         'ringColor': ringColor,
+        'recentAccountIcons': jsonEncode(recentAccountIcons),
+        'recentAccountEmoji': jsonEncode(recentAccountEmoji),
       };
 
   factory Snapshot.fromJson(Map<String, dynamic> json) {
@@ -1059,6 +1109,8 @@ class Snapshot {
           ? (json['avatarPhotoOffsetY'] as num).toDouble()
           : 0,
       ringColor: '${json['ringColor'] ?? 'coral'}',
+      recentAccountIcons: _stringList(json['recentAccountIcons']),
+      recentAccountEmoji: _stringList(json['recentAccountEmoji']),
       categories: listOf(json['categories'], Category.fromJson),
       accounts: listOf(json['accounts'], Account.fromJson),
       // Old backups carry neither ledgers nor ledgerId: the lenient decoders

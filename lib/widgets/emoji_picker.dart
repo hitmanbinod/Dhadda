@@ -6,26 +6,39 @@ import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import 'picker_pager.dart';
 
-/// The three emoji pages used by both the account editor and the avatar sheet.
+/// The four curated emoji pages used by the account editor and avatar sheet.
 const kEmojiPages = <List<String>>[
-  ['💼', '💰', '🏠', '🏦', '💳', '🛒', '✈️', '🎓', '🍽️', '🎁'],
+  ['🚀', '💎', '🌟', '🎯', '💰', '🏆', '💼', '🏦', '💳', '🏠'],
   ['🦊', '🐼', '🐧', '🦉', '🐢', '🐨', '🐰', '🐻', '🦁', '🐬'],
-  ['🚗', '☕', '🎮', '💎', '📈', '🏢', '🎬', '🏥', '🛍️', '📚'],
+  ['🛒', '✈️', '🚗', '☕', '🎁', '🎓', '🏥', '🎬', '📚', '🛍️'],
+  ['🌴', '🎨', '🎮', '🧾', '🪙', '📈', '🏢', '🌈', '🍀', '⚡'],
 ];
+
+/// Most-recently-used emoji first, then the curated order with no duplicates.
+List<String> orderedEmoji(List<String> recent) {
+  final all = kEmojiPages.expand((page) => page).toList();
+  final seen = <String>{};
+  return [
+    for (final emoji in recent)
+      if (all.contains(emoji) && seen.add(emoji)) emoji,
+    for (final emoji in all)
+      if (seen.add(emoji)) emoji,
+  ];
+}
 
 /// Search terms for every emoji in [kEmojiPages]. Adding a keyword here makes
 /// it searchable in both pickers; no separate search index is needed.
 const kEmojiKeywords = <String, List<String>>{
-  '💼': ['work', 'business', 'briefcase', 'office', 'job'],
+  '🚀': ['rocket', 'launch', 'space', 'start', 'startup', 'travel'],
+  '💎': ['diamond', 'gem', 'jewel', 'luxury', 'value'],
+  '🌟': ['star', 'shine', 'favourite', 'highlight', 'best'],
+  '🎯': ['target', 'goal', 'focus', 'aim', 'budget'],
   '💰': ['money', 'cash', 'wallet', 'savings', 'finance', 'rich'],
-  '🏠': ['home', 'house', 'housing', 'rent', 'family'],
+  '🏆': ['trophy', 'win', 'award', 'prize', 'success'],
+  '💼': ['work', 'business', 'briefcase', 'office', 'job'],
   '🏦': ['bank', 'money', 'finance', 'savings'],
   '💳': ['card', 'payment', 'credit', 'debit', 'money'],
-  '🛒': ['shopping', 'cart', 'groceries', 'store', 'buy'],
-  '✈️': ['travel', 'flight', 'trip', 'holiday', 'plane', 'air'],
-  '🎓': ['school', 'education', 'study', 'graduate', 'college'],
-  '🍽️': ['food', 'restaurant', 'dining', 'meal', 'eat'],
-  '🎁': ['gift', 'present', 'birthday', 'celebrate'],
+  '🏠': ['home', 'house', 'housing', 'rent', 'family'],
   '🦊': ['fox', 'animal', 'cute', 'wild'],
   '🐼': ['panda', 'animal', 'cute', 'bear'],
   '🐧': ['penguin', 'animal', 'cute', 'bird'],
@@ -36,16 +49,26 @@ const kEmojiKeywords = <String, List<String>>{
   '🐻': ['bear', 'animal', 'cute'],
   '🦁': ['lion', 'animal', 'cute', 'wild'],
   '🐬': ['dolphin', 'animal', 'cute', 'sea', 'water'],
+  '🛒': ['shopping', 'cart', 'groceries', 'store', 'buy'],
+  '✈️': ['travel', 'flight', 'trip', 'holiday', 'plane', 'air'],
   '🚗': ['car', 'travel', 'transport', 'drive', 'vehicle', 'auto'],
   '☕': ['coffee', 'drink', 'cafe', 'tea', 'break'],
+  '🎁': ['gift', 'present', 'birthday', 'celebrate'],
+  '🎓': ['school', 'education', 'study', 'graduate', 'college'],
+  '🏥': ['health', 'hospital', 'medical', 'doctor'],
+  '🎬': ['movie', 'film', 'cinema', 'watch'],
+  '📚': ['books', 'study', 'read', 'education', 'library'],
+  '🛍️': ['shopping', 'bags', 'store', 'buy', 'retail'],
+  '🌴': ['palm', 'beach', 'holiday', 'tree', 'island'],
+  '🎨': ['art', 'paint', 'creative', 'design', 'colour'],
   '🎮': ['game', 'gaming', 'play', 'console'],
-  '💎': ['diamond', 'gem', 'jewel', 'luxury', 'value'],
+  '🧾': ['receipt', 'bill', 'invoice', 'expense', 'paper'],
+  '🪙': ['coin', 'money', 'crypto', 'savings', 'gold'],
   '📈': ['growth', 'chart', 'invest', 'stocks', 'up'],
   '🏢': ['office', 'building', 'work', 'company', 'business'],
-  '🎬': ['movie', 'film', 'cinema', 'watch'],
-  '🏥': ['health', 'hospital', 'medical', 'doctor'],
-  '🛍️': ['shopping', 'bags', 'store', 'buy', 'retail'],
-  '📚': ['books', 'study', 'read', 'education', 'library'],
+  '🌈': ['rainbow', 'colour', 'hope', 'sky'],
+  '🍀': ['clover', 'luck', 'fortune', 'green'],
+  '⚡': ['lightning', 'power', 'energy', 'bolt', 'fast'],
 };
 
 List<String> searchEmoji(String query) {
@@ -61,19 +84,31 @@ List<String> searchEmoji(String query) {
   ];
 }
 
-/// Emoji grid with a live keyword search. Searching collapses the three pages
-/// into one results grid; clearing the field restores paging.
+List<List<String>> _paged(List<String> recent) {
+  final ordered = orderedEmoji(recent);
+  return [
+    for (var i = 0; i < ordered.length; i += 10)
+      ordered.skip(i).take(10).toList(),
+  ];
+}
+
+/// Emoji grid with a live keyword search. Searching collapses the four pages
+/// into one results grid; clearing the field restores the smart-ordered pages.
 class EmojiPicker extends StatefulWidget {
   const EmojiPicker({
     super.key,
     required this.selected,
     required this.onSelected,
     this.searchKey = const Key('account-emoji-search'),
+    this.recent = const [],
   });
 
   final String selected;
   final ValueChanged<String> onSelected;
   final Key searchKey;
+
+  /// Most-recently-used emoji, already limited to ten by the store.
+  final List<String> recent;
 
   @override
   State<EmojiPicker> createState() => _EmojiPickerState();
@@ -103,7 +138,7 @@ class _EmojiPickerState extends State<EmojiPicker> {
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          height: AppSpacing.searchHeight,
+          height: 44,
           child: TextField(
             key: widget.searchKey,
             controller: _controller,
@@ -152,7 +187,7 @@ class _EmojiPickerState extends State<EmojiPicker> {
         else
           PickerPager(
             pages: [
-              for (final page in kEmojiPages) _grid(page),
+              for (final page in _paged(widget.recent)) _grid(page),
             ],
             semanticLabel: 'Emoji pages',
           ),

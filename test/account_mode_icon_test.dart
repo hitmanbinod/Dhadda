@@ -22,17 +22,21 @@ void main() {
     expect(accountModeOf(''), isNull);
   });
 
-  test('icon pages are stable keys and exclude the reserved defaults', () {
-    expect(kAccountIconPages.length, 3);
+  test('four icon pages keep stable keys including the reserved defaults', () {
+    expect(kAccountIconPages.length, 4);
     for (final page in kAccountIconPages) {
       expect(page.length, 10);
     }
     final keys = kAccountIconChoices.map((e) => e.key).toSet();
-    expect(keys.length, 30);
+    expect(keys.length, 40);
     for (final reserved in [kAccountIconAll, kAccountIconPersonal,
         kAccountIconBusiness]) {
-      expect(keys.contains(reserved), isFalse);
+      expect(keys.contains(reserved), isTrue);
     }
+    expect(accountIconStrokeWidth(kAccountIconAll), 2.5);
+    expect(accountIconStrokeWidth('wallet'), 1.75);
+    expect(orderedAccountIconKeys(['star']).take(2).toList(),
+        ['star', 'wallet']);
     expect(
       accountIconDataForKey(kAccountIconPersonal),
       Icons.person_outline_rounded,

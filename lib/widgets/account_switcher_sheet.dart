@@ -344,6 +344,8 @@ Widget _accountEditor({
     required String iconValue,
     required String emoji,
     required String typed,
+    required List<String> recentIcons,
+    required List<String> recentEmoji,
     required ValueChanged<String> onName,
     required ValueChanged<String> onType,
     required ValueChanged<String> onIcon,
@@ -396,9 +398,13 @@ Widget _accountEditor({
         ),
         const SizedBox(height: AppSpacing.headingToCard),
         if (isEmoji)
-          EmojiPicker(selected: emoji, onSelected: onEmoji)
+          EmojiPicker(
+            selected: emoji,
+            onSelected: onEmoji,
+            recent: recentEmoji,
+          )
         else
-          _iconPicker(colors, iconValue, onIcon),
+          _iconPicker(colors, iconValue, onIcon, recentIcons),
       ],
     );
   }
@@ -422,22 +428,28 @@ Widget _accountEditor({
     ),
   );
 
-  /// Three pages of ten outlined icons, with the selected tile marked only
-  /// by its accent border (the glyph itself stays neutral).
+  /// Recents first, then the curated order, paged by ten. The selected tile
+  /// is marked only by its accent border; the glyph stays neutral.
   Widget _iconPicker(
     AppColors colors,
     String selected,
     ValueChanged<String> onPick,
+    List<String> recent,
   ) {
-    Widget tile(MapEntry<String, IconData> choice) => InkWell(
-          key: ValueKey('account-icon-${choice.key}'),
-          onTap: () => onPick(choice.key),
+    final ordered = orderedAccountIconKeys(recent);
+    final pages = [
+      for (var i = 0; i < ordered.length; i += 10)
+        ordered.skip(i).take(10).toList(),
+    ];
+    Widget tile(String key) => InkWell(
+          key: ValueKey('account-icon-$key'),
+          onTap: () => onPick(key),
           child: Center(
             child: Container(
               width: AppSpacing.pickerTile,
               height: AppSpacing.pickerTile,
               decoration: BoxDecoration(
-                border: choice.key == selected
+                border: key == selected
                     ? Border.all(
                         color: colors.accent,
                         width: Sizes.accountIconStroke,
@@ -445,10 +457,16 @@ Widget _accountEditor({
                     : null,
                 borderRadius: BorderRadius.circular(Radii.icon),
               ),
-              child: Icon(
-                choice.value,
-                size: Sizes.accountIcon,
-                color: colors.textSecondary,
+              child: IconTheme(
+                data: IconThemeData(
+                  weight: key == kAccountIconAll ? 700 : 400,
+                ),
+                child: Icon(
+                  accountIconDataForKey(key) ??
+                      Icons.account_balance_wallet_outlined,
+                  size: Sizes.accountIcon,
+                  color: colors.textSecondary,
+                ),
               ),
             ),
           ),
@@ -456,7 +474,7 @@ Widget _accountEditor({
 
     return PickerPager(
       pages: [
-        for (final page in kAccountIconPages)
+        for (final page in pages)
           GridView.count(
             crossAxisCount: 5,
             crossAxisSpacing: AppSpacing.pickerGap,
@@ -464,7 +482,7 @@ Widget _accountEditor({
             shrinkWrap: true,
             primary: false,
             physics: const NeverScrollableScrollPhysics(),
-            children: [for (final choice in page) tile(choice)],
+            children: [for (final key in page) tile(key)],
           ),
       ],
       semanticLabel: 'Icon pages',
@@ -535,6 +553,8 @@ Future<void> showAccountAddSheet(BuildContext context, ExpenseStore store) async
                     iconValue: iconValue,
                     emoji: emoji,
                     typed: typed,
+                    recentIcons: store.recentAccountIcons,
+                    recentEmoji: store.recentAccountEmoji,
                     onName: (v) => setD(() => typed = v),
                     onType: (v) => setD(() => iconType = v),
                     onIcon: (v) => setD(() => iconValue = v),
@@ -567,11 +587,9 @@ Future<void> showAccountAddSheet(BuildContext context, ExpenseStore store) async
   );
   final name = nameCtrl.text.trim();
   if (saved != true || !context.mounted || name.isEmpty) return;
-  await store.addLedger(
-    name,
-    iconType: iconType,
-    iconValue: iconType == kAccountIconTypeEmoji ? emoji : iconValue,
-  );
+  final value = iconType == kAccountIconTypeEmoji ? emoji : iconValue;
+  await store.addLedger(name, iconType: iconType, iconValue: value);
+  store.rememberAccountChoice(iconType, value);
 }
 
 /// Edit/delete form, shared by the sheet's pencil and the picker's long press.
@@ -633,6 +651,8 @@ Future<void> showAccountEditSheet(
                     iconValue: iconValue,
                     emoji: emoji,
                     typed: typed,
+                    recentIcons: store.recentAccountIcons,
+                    recentEmoji: store.recentAccountEmoji,
                     onName: (v) => setD(() => typed = v),
                     onType: (v) => setD(() => iconType = v),
                     onIcon: (v) => setD(() => iconValue = v),
@@ -706,12 +726,14 @@ Future<void> showAccountEditSheet(
     if (ok == true) await store.deleteLedger(ledger.id);
     return;
   }
+  final value = iconType == kAccountIconTypeEmoji ? emoji : iconValue;
   await store.renameLedger(
     ledger.id,
     typed.trim(),
     iconType: iconType,
-    iconValue: iconType == kAccountIconTypeEmoji ? emoji : iconValue,
+    iconValue: value,
   );
+  store.rememberAccountChoice(iconType, value);
 }
 
 /// Owns the sheet's text controllers so they are disposed exactly when the
