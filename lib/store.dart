@@ -180,7 +180,7 @@ class ExpenseStore extends ChangeNotifier {
         _ => avatarStyles.contains(value) ? value : 'initial',
       };
 
-  /// The six swatch colours offered in Account & avatar.
+  /// The twelve swatch colours offered in Account & avatar, in canvas order.
   static const avatarRingColors = <String, int>{
     'coral': 0xFFF4A091,
     'green': 0xFF8FD1A6,
@@ -188,6 +188,12 @@ class ExpenseStore extends ChangeNotifier {
     'gold': 0xFFE8C76A,
     'lilac': 0xFFC9A6EE,
     'teal': 0xFF7FD0D0,
+    'orange': 0xFFF0B27A,
+    'pink': 0xFFE88FB4,
+    'grey': 0xFFA3A8B5,
+    'lime': 0xFFB6D96B,
+    'sky': 0xFF6FA8DC,
+    'white': 0xFFFFFFFF,
   };
   bool hideBalance = false;
   // One-handed layout is off by default; it can be enabled in Settings to

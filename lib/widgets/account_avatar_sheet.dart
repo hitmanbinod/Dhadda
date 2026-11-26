@@ -78,21 +78,29 @@ Future<void> showAccountAvatarSheet(
                   child: Column(
                     children: [
                       Container(
-                        width: AppSpacing.previewTile + AppSpacing.labelToValue,
-                        height: AppSpacing.previewTile + AppSpacing.labelToValue,
+                        width: 92,
+                        height: 92,
+                        padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: colors.accent, width: 2),
+                          border: Border.all(
+                            color: Color(
+                              ExpenseStore.avatarRingColors[ring] ??
+                                  ExpenseStore.avatarRingColors['coral']!,
+                            ),
+                            width: 2,
+                          ),
                         ),
                         child: Center(
                           child: ProfileAvatar(
                             name: nameCtrl.text,
-                            size: AppSpacing.previewTile,
+                            size: 80,
                             style: style,
                             characterId: '$characterIndex',
                             emoji: emoji,
                             photoPath: photoPath,
                             ringColor: ring,
+                            showRing: false,
                           ),
                         ),
                       ),
@@ -180,41 +188,11 @@ Future<void> showAccountAvatarSheet(
                     color: colors.textPrimary,
                   ),
                 ),
-                SizedBox(height: AppSpacing.labelToValue),
-                Row(
-                  children: [
-                    for (final entry in ExpenseStore.avatarRingColors.entries)
-                      Padding(
-                        padding: const EdgeInsets.only(
-                          right: AppSpacing.insightGap,
-                        ),
-                        child: GestureDetector(
-                          key: Key('avatar-ring-${entry.key}'),
-                          onTap: () => setD(() => ring = entry.key),
-                          child: Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: entry.key == ring
-                                  ? Border.all(color: colors.accent, width: 2)
-                                  : null,
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(
-                                AppSpacing.labelToValue,
-                              ),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Color(entry.value),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+                const SizedBox(height: 12),
+                _ringSwatches(
+                  colors: colors,
+                  selected: ring,
+                  onPick: (key) => setD(() => ring = key),
                 ),
                 SizedBox(height: AppSpacing.headingToCard),
                 Row(
@@ -297,3 +275,58 @@ Widget _characterGrid({
           ),
       ],
     );
+
+/// Twelve 40dp swatches in two evenly spaced rows of six. The selection ring
+/// uses the on-surface role; every swatch keeps its 2dp border so nothing
+/// shifts when the choice changes.
+Widget _ringSwatches({
+  required AppColors colors,
+  required String selected,
+  required ValueChanged<String> onPick,
+}) {
+  final entries = ExpenseStore.avatarRingColors.entries.toList();
+  Widget swatch(MapEntry<String, int> entry) => GestureDetector(
+        key: Key('avatar-ring-${entry.key}'),
+        onTap: () => onPick(entry.key),
+        child: Container(
+          width: 40,
+          height: 40,
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: entry.key == selected
+                  ? colors.textPrimary
+                  : Colors.transparent,
+              width: 2,
+            ),
+          ),
+          child: Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Color(entry.value),
+            ),
+          ),
+        ),
+      );
+
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final start in [0, 6]) ...[
+        if (start > 0) const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [for (final e in entries.skip(start).take(6)) swatch(e)],
+        ),
+      ],
+      if (entries.length > 12)
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [for (final e in entries.skip(12)) swatch(e)],
+        ),
+    ],
+  );
+}

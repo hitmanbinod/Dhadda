@@ -21,6 +21,7 @@ class ProfileAvatar extends StatelessWidget {
     this.emoji = '',
     this.photoPath = '',
     this.ringColor = 'coral',
+    this.showRing = true,
   });
 
   /// Builds the avatar directly from the store, so every header renders the
@@ -49,6 +50,10 @@ class ProfileAvatar extends StatelessWidget {
   final String photoPath;
   final String ringColor;
 
+  /// The sheet preview draws its own 2dp ring around the 80dp avatar, so the
+  /// widget's ring is suppressed there to avoid a double border.
+  final bool showRing;
+
   String get initial {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return 'D';
@@ -70,7 +75,7 @@ class ProfileAvatar extends StatelessWidget {
       decoration: BoxDecoration(
         color: ring.withValues(alpha: 0.18),
         shape: BoxShape.circle,
-        border: Border.all(color: ring, width: 2),
+        border: showRing ? Border.all(color: ring, width: 2) : null,
       ),
       child: switch (resolved) {
         // The approved painter owns its own uniform scale, optical centring
