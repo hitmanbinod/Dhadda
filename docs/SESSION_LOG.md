@@ -369,23 +369,23 @@
 - Next: Confirm the browser tab shows the Dhadda logo as its favicon after reloading the phone-hosted page.
 
 ## 2026-11-26 - Dashboard calendar, KPI, edit-mode, QR and web->phone sync
-- Commit: pending
+- Commit: ba77953
 - Done: PWA dashboard now follows the phone's `calendarSystem` with an AD/BS toggle in the month picker (writes back via LAN sync); KPI values/captions align across all four columns; edit-mode cards no longer pop when dragged and a whole card is a drag handle; Reset is a pill beside Done (renamed from `btn g`, which collided with the home grid `.g`). Pairing dialog restyled to a device card + Pairing code / QR code tabs, with an editable computer name that is sent to the phone; QR rendering uses the bundled `vendor/qrcode-min.js` via `js/qr.js`. Web add/edit/delete now pushes `txn` rows with `setLocal` so edits reach the phone. Allow sheet now keys off `used` (set before PBKDF2) and is polled every 200 ms so it appears sooner.
 - Brought in from elsewhere: none. Many unrelated files were modified concurrently by another session; none of them were staged. Untracked `dhadda-design-pack*` left untouched.
 - Gates: `node --check` pass on all changed JS; focused `lan_server_test` + `use_on_computer_test` 10/10 pass. All web changes verified in the in-app browser against a local static server (screenshots captured). An earlier debug build failed on concurrent edits to `account_icon.dart` / `emoji_picker.dart`; once those were fixed by their owner, debug + release builds both passed (82.8 MB) and both APKs installed successfully.
 - Next: Verify on the phone-hosted page (1) QR tab and device name, (2) web-added expense/income appearing on the phone, (3) faster Allow sheet.
 
 ## 2026-11-26 - Red default accent and pairing mock
-- Commit: pending
-- Done: `webapp/css/tokens.css` default accent changed from pink to the Dhadda icon red `#B8483C` with white `--on-accent`; `pairing.js` still overrides both at runtime from the phone's accent row, so the web follows the phone once paired. Added `design/reference/dhadda-pairing-mock.html`: a minimal, stacked (code on top, QR below) pairing mock in the phone-app design language with description copy and device card. PARITY note updated.
+- Commit: ba77953
+- Done: `webapp/css/tokens.css` default accent changed from pink to the Dhadda icon red `#B8483C` with white `--on-accent`; `pairing.js` still overrides both at runtime from the phone's accent row, so the web follows the phone once paired. A pairing mock was drafted but the user rejected it, so it was removed; no mock remains in the tree. PARITY note updated.
 - Brought in from elsewhere: none. Untracked `dhadda-design-pack*` left untouched.
 - Gates: mock reviewed in the in-app browser; accent override path verified in `pairing.js`.
 - Installed dev/production: pending rebuild after the accent change.
 - Next: Rebuild, install both, and confirm the red default accent (before pairing) and the phone accent (after pairing).
 
 ## 2026-11-26 - Avatar, popup and account-sheet follow-up
-- Commit: PENDING
+- Commit: 164ed69, c1baa67, d9481c7, 2ea5425, c1d1854 (plus a docs-only commit)
 - Done: Five section commits. (0) Deleted the old hand-drawn `avatar_character.dart` and adopted the verbatim approved `character_avatar.dart` by decimal index (legacy `c1`..`c8` mapped on load) in the sheet, Settings tile and Home header. (1) `AppPopupPanel` / history menu now hug their content (min 160, max screen-32, 16dp row padding, 20dp icon, 12dp gap); ticks removed from account, history, currency, accent and SMS pickers; list pencil icons replaced with long-press edit. (2) 12 ring swatches in two rows of six with on-surface selection border; 80dp preview inside the chosen ring. (3) New `AvatarPhotoEditor` (240dp circular InteractiveViewer, 1-4x slider, hint, Change photo) exports a 512px PNG; original path + framing persist in prefs, Snapshot and LAN/cloud settings. (4) Four icon pages and four emoji pages, recents-first per type (max 10, persisted), 44dp emoji search over all 40. PARITY rows and PROJECT_CONTEXT updated with web-pending notes.
 - Brought in from elsewhere: none. Untracked `dhadda-design-pack*` left untouched; PARITY/webapp changes from a concurrent session were not staged.
-- Gates: `flutter analyze --no-fatal-infos` clean apart from 3 infos inherent to the verbatim canvas file; temporary 8-character preview captured at 64/80dp and visually checked, then removed; focused avatar/backup/account/menu tests pass; full `flutter test` 445 pass / 10 pre-existing stale History-tab failures (verified with a stashed baseline). Debug + release builds and installs: SEE BELOW.
+- Gates: `flutter analyze --no-fatal-infos` clean apart from 3 infos inherent to the verbatim canvas file; temporary 8-character preview captured at 64/80dp and visually checked, then removed; focused avatar/backup/account/menu tests pass; full `flutter test` 445 pass / 10 pre-existing stale History-tab failures (verified with a stashed baseline). Debug build pass + installed dev; release build pass (82.8MB) + installed production. The first release attempt failed on a stale generated `GeneratedPluginRegistrant.java` entry for the dev-only `integration_test` plugin; the ignored generated file was corrected locally and the rebuild passed — no tracked source was changed for it.
 - Next: Phone-check both apps' avatar sheet photo tab and the 4x2 character grid; update the stale History tab tests on `design-refinement`.
