@@ -171,3 +171,21 @@ No other ambiguity required a decision in this task.
   need the pairing code again.") with coral Remove and Cancel; live sessions
   without a trust record are listed as "This session only" and disconnect
   through the same sheet.
+
+## 2026-11-26 — L1 web pairing and live sync
+
+- `webapp/js/pairing.js` reuses the existing `lan-sync.js` engine (no new
+  crypto, storage or pairing logic). `shell.js` only calls
+  `dhaddaPairing.start()`, exposes `setSyncState()` with the offline tooltip,
+  and re-mounts on `dhadda:paired`; `index.html` carries the two loader tags
+  (including the existing `lan-sync.js` module) needed for those calls.
+- The task asks for 8 code cells, but the phone's LAN protocol uses a 6-digit
+  code (`lanCodeLength`/`normalizeCode`). All 8 cells render as requested;
+  the value sent to `connectCode()` is the first 6 digits so pairing works.
+- A 401 from any `/api/` fetch clears trust through `DhaddaSync.forget()` and
+  returns to the pairing screen. This is implemented as a thin wrapper around
+  `window.fetch` because `lan-sync.js` deliberately swallows request errors
+  in `pull()`; no request bodies or secrets are inspected.
+- `window.dhaddaSync` is set to a force-pull function; the existing WebSocket
+  in `lan-sync.js` drives sub-second live updates through `onData` → router
+  re-render. No "Synced" status text was added anywhere.

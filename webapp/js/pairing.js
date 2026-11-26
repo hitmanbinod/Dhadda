@@ -1,0 +1,195 @@
+/* Pairing screen and live-sync bridge for the phone-hosted LAN server.
+   Uses the existing window.DhaddaSync module (lan-sync.js); no new crypto,
+   storage or network code lives here. */
+(function () {
+  'use strict';
+
+  var CODE_CELLS = 8;
+  var CODE_LENGTH = 6; // phone's lanCodeLength (design/LAN_PROTOCOL.md)
+  var trust = true;
+  var sync = null;
+  var handling401 = false;
+
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function deviceName() {
+    var ua = navigator.userAgent || '';
+    var browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' :
+      /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
+    var os = /Windows/.test(ua) ? 'Windows' : /iPhone|iPad/.test(ua) ? 'iOS' :
+      /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'macOS' :
+      /Linux/.test(ua) ? 'Linux' : 'this computer';
+    return browser + ' on ' + os;
+  }
+
+  function setState(state) {
+    if (!window.dhaddaShell) return;
+    window.dhaddaShell.setSyncState(state);
+  }
+
+  function onData() {
+    if (window.dhaddaRouter) window.dhaddaRouter.render();
+  }
+
+  function onStatus(text) {
+    var status = String(text || '');
+    if (/syncing|waiting/i.test(status)) setState('syncing');
+    else if (/not reachable|reconnect|disconnected|expired/i.test(status)) setState('offline');
+    else setState('live');
+  }
+
+  function forceSync() {
+    if (!sync) return Promise.resolve(false);
+    setState('syncing');
+    return sync.pull().then(function () {
+      onStatus(sync.status());
+      return true;
+    }).catch(function () {
+      setState('offline');
+      return false;
+    });
+  }
+
+  function onUnauthorized() {
+    if (handling401) return;
+    handling401 = true;
+    if (sync) sync.forget();
+    show('idle', 'This computer was removed. Pair again.');
+    handling401 = false;
+  }
+
+  function watchUnauthorized() {
+    var original = window.fetch;
+    if (typeof original !== 'function' || original.__dhaddaWatch) return;
+    var wrapped = function (input, init) {
+      return original.call(window, input, init).then(function (response) {
+        if (response.status === 401 && String(input).indexOf('/api/') >= 0) onUnauthorized();
+        return response;
+      });
+    };
+    wrapped.__dhaddaWatch = true;
+    window.fetch = wrapped;
+  }
+
+  var MESSAGES = {
+    idle: 'Enter the code shown in Dhadda on your phone.',
+    waiting: 'Approve on your phone',
+    success: 'Connected',
+    rejected: 'Rejected on your phone',
+    expired: 'Expired code',
+    unreachable: 'Phone not reachable'
+  };
+
+  function show(state, detail) {
+    var app = document.getElementById('app');
+    if (!app) return;
+    var cells = '';
+    for (var i = 0; i < CODE_CELLS; i++) {
+      cells += '<input class="pair-cell" type="text" inputmode="numeric" autocomplete="off" ' +
+        'maxlength="1" aria-label="Code digit ' + (i + 1) + '">';
+    }
+    var note = detail || MESSAGES[state] || '';
+    var tone = state === 'success' ? 'pair-ok' :
+      (state === 'rejected' || state === 'expired' || state === 'unreachable') ? 'pair-error' : '';
+    app.innerHTML = '<div class="pairing"><div class="pair-card">' +
+      '<div class="pair-title">Use on computer</div>' +
+      '<div class="pair-body">' + esc(note) + '</div>' +
+      '<div class="pair-cells">' + cells + '</div>' +
+      '<label class="pair-toggle"><input type="checkbox" id="pair-trust"' +
+        (trust ? ' checked' : '') + '><span>Trust this computer for 30 days</span></label>' +
+      '<button type="button" class="pair-btn" data-pair="connect">' +
+        (state === 'waiting' ? 'Connecting…' : 'Connect') + '</button>' +
+      (state === 'waiting' ? '<div class="pair-body">Approve on your phone</div>' : '') +
+      '</div></div>';
+    bind();
+    var first = app.querySelector('.pair-cell');
+    if (first) first.focus();
+  }
+
+  function codeValue() {
+    var cells = document.querySelectorAll('.pair-cell');
+    var digits = '';
+    Array.prototype.forEach.call(cells, function (cell) {
+      digits += (cell.value || '').replace(/\D/g, '');
+    });
+    return digits.slice(0, CODE_LENGTH);
+  }
+
+  function connect() {
+    if (!sync) { show('unreachable'); return; }
+    var code = codeValue();
+    if (code.length < CODE_LENGTH) {
+      show('idle', 'Enter the full code.');
+      return;
+    }
+    show('waiting');
+    trust = document.getElementById('pair-trust').checked;
+    sync.connectCode(code, trust, deviceName()).then(function () {
+      show('success');
+      setState('live');
+      window.dispatchEvent(new CustomEvent('dhadda:paired'));
+    }).catch(function (error) {
+      var status = error && error.status;
+      var message = String((error && error.message) || '');
+      if (status === 410 || /expired/i.test(message)) show('expired');
+      else if (status === 403 || /denied/i.test(message)) show('rejected');
+      else show('unreachable');
+    });
+  }
+
+  function bind() {
+    var app = document.getElementById('app');
+    var cells = Array.prototype.slice.call(app.querySelectorAll('.pair-cell'));
+    cells.forEach(function (cell, index) {
+      cell.addEventListener('input', function () {
+        cell.value = cell.value.replace(/\D/g, '').slice(-1);
+        if (cell.value && index < cells.length - 1) cells[index + 1].focus();
+      });
+      cell.addEventListener('keydown', function (event) {
+        if (event.key === 'Backspace' && !cell.value && index > 0) {
+          event.preventDefault();
+          cells[index - 1].value = '';
+          cells[index - 1].focus();
+        } else if (event.key === 'Enter') {
+          event.preventDefault();
+          connect();
+        }
+      });
+      cell.addEventListener('paste', function (event) {
+        var text = (event.clipboardData || window.clipboardData).getData('text') || '';
+        var digits = text.replace(/\D/g, '');
+        if (!digits) return;
+        event.preventDefault();
+        for (var i = 0; i < cells.length && i < digits.length; i++) cells[i].value = digits[i];
+        cells[Math.min(cells.length - 1, digits.length)].focus();
+      });
+    });
+    var button = app.querySelector('[data-pair="connect"]');
+    if (button) button.addEventListener('click', connect);
+  }
+
+  function start() {
+    sync = window.DhaddaSync;
+    watchUnauthorized();
+    if (!sync) { show('unreachable'); return Promise.resolve(false); }
+    return sync.init({
+      onData: onData,
+      onStatus: onStatus,
+      onBackupAvailable: function () {},
+    }).then(function (ok) {
+      if (!ok) { show('idle'); return false; }
+      window.dhaddaSync = forceSync;
+      onStatus(sync.status());
+      return true;
+    }).catch(function () {
+      show('unreachable');
+      return false;
+    });
+  }
+
+  window.dhaddaPairing = { start: start, show: show, forceSync: forceSync };
+})();

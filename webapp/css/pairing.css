@@ -1,0 +1,61 @@
+/* centred pairing screen — all values from css/tokens.css. */
+
+.pairing {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s5) var(--s4);
+}
+.pair-card { width: 100%; max-width: 360px; text-align: center; }
+.pair-title { font-size: 26px; font-weight: 700; letter-spacing: -.8px; }
+.pair-body {
+  margin-top: var(--s3);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--text-2);
+}
+.pair-ok { color: var(--ok); }
+.pair-error { color: var(--spent); }
+
+.pair-cells {
+  display: flex;
+  justify-content: center;
+  gap: var(--s2);
+  margin-top: var(--s5);
+}
+.pair-cell {
+  width: 36px;
+  height: 48px;
+  text-align: center;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-tile);
+}
+.pair-cell:focus { border-color: var(--accent); }
+
+.pair-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  margin-top: var(--s5);
+  font-size: 13px;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.pair-toggle input { accent-color: var(--accent); }
+
+.pair-btn {
+  width: 100%;
+  height: 46px;
+  margin-top: var(--s4);
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 14px;
+  font-weight: 600;
+}

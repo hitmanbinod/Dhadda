@@ -73,6 +73,7 @@
     if (!btn) return;
     btn.classList.remove('syncing', 'offline');
     if (state === 'syncing' || state === 'offline') btn.classList.add(state);
+    btn.title = state === 'offline' ? 'Phone not reachable' : 'Up to date · sync now';
   }
 
   function focusSearch() {
@@ -98,10 +99,29 @@
     });
   }
 
-  function mount() {
+  async function mount(skipPair) {
     var app = document.getElementById('app');
     if (!app) return;
     applyAccent();
+    if (!mount.__wired) {
+      document.addEventListener('keydown', function (event) {
+        var target = event.target;
+        if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+        if (event.key === '/') { event.preventDefault(); focusSearch(); }
+        else if (event.key.toLowerCase() === 'n' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+          event.preventDefault(); openAdd();
+        }
+      });
+      window.addEventListener('dhadda:route', function (event) {
+        updateActive(event.detail && event.detail.route);
+      });
+      window.addEventListener('dhadda:paired', function () { mount(true); });
+      mount.__wired = true;
+    }
+    if (!skipPair && window.dhaddaPairing) {
+      var paired = await window.dhaddaPairing.start();
+      if (!paired) return; // the pairing screen owns #app until success
+    }
 
     app.innerHTML =
       '<header class="bar">' +
@@ -131,19 +151,10 @@
       });
     });
 
-    document.addEventListener('keydown', function (event) {
-      var target = event.target;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
-      if (event.key === '/') { event.preventDefault(); focusSearch(); }
-      else if (event.key.toLowerCase() === 'n' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-        event.preventDefault(); openAdd();
-      }
-    });
-    window.addEventListener('dhadda:route', function (event) {
-      updateActive(event.detail && event.detail.route);
-    });
-
-    window.dhaddaRouter.start();
+    if (!mount.__routerStarted) {
+      window.dhaddaRouter.start();
+      mount.__routerStarted = true;
+    }
     updateActive();
   }
 
@@ -154,6 +165,7 @@
     greeting: greeting
   };
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
-  else mount();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { mount(); });
+  } else mount();
 })();
