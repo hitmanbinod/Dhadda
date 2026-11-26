@@ -262,6 +262,89 @@ List<Account> defaultAccounts() => const [
 const kPersonalLedgerId = 'ledger_personal';
 const kBusinessLedgerId = 'ledger_business';
 
+// --- account glyph fields (ACCOUNT = whose ledger, not how it was paid) ----
+const kAccountIconTypeIcon = 'icon';
+const kAccountIconTypeEmoji = 'emoji';
+
+const kAccountIconPersonal = 'personal';
+const kAccountIconBusiness = 'business';
+const kAccountIconAll = 'all'; // All Accounts selection only, never a ledger.
+
+/// The single finance-themed icon set shown in Add account. Bank and person
+/// are deliberately absent: they are reserved for All Accounts and Personal.
+const kAccountIconChoices = <MapEntry<String, IconData>>[
+  MapEntry('wallet', Icons.account_balance_wallet_outlined),
+  MapEntry('card', Icons.credit_card),
+  MapEntry('toll', Icons.toll_outlined),
+  MapEntry('payments', Icons.payments_outlined),
+  MapEntry('receipt', Icons.receipt_long_outlined),
+  MapEntry('rupee', Icons.currency_rupee),
+  MapEntry('bar_chart', Icons.bar_chart),
+  MapEntry('trending_up', Icons.trending_up),
+  MapEntry('percent', Icons.percent),
+  MapEntry('calculate', Icons.calculate_outlined),
+];
+
+IconData? accountIconDataForKey(String key) {
+  if (key == kAccountIconPersonal) return Icons.account_circle_outlined;
+  if (key == kAccountIconBusiness) return Icons.trending_up;
+  if (key == kAccountIconAll) return Icons.account_balance;
+  for (final choice in kAccountIconChoices) {
+    if (choice.key == key) return choice.value;
+  }
+  // Legacy code points are preserved verbatim on migration, so an icon that
+  // predates the named set never silently changes or disappears.
+  if (key.startsWith('code:')) {
+    final raw = key.substring(5);
+    final code = int.tryParse(raw);
+    if (code != null && code > 0) {
+      for (final choice in kIconChoices) {
+        if (choice.codePoint == code) return choice;
+      }
+      // A hand-edited/foreign code point has no safe mapping; the stored
+      // value is untouched and a quiet wallet glyph is rendered instead.
+      return Icons.account_balance_wallet_outlined;
+    }
+  }
+  return null;
+}
+
+/// Legacy code point for an icon key; 0 for emoji accounts.
+int accountIconCodePoint(String key) =>
+    accountIconDataForKey(key)?.codePoint ?? 0;
+
+/// Deterministic default for a built-in book; custom books start with wallet.
+String defaultAccountIconValue(String id) => switch (id) {
+      kPersonalLedgerId => kAccountIconPersonal,
+      kBusinessLedgerId => kAccountIconBusiness,
+      _ => 'wallet',
+    };
+
+/// Maps a legacy category-style icon code point to the new named key when
+/// possible. Unlisted legacy icons are kept as `code:<n>` instead of lost.
+String accountIconKeyForCodePoint(int code) {
+  if (code <= 0) return defaultAccountIconValue(kPersonalLedgerId);
+  for (final choice in kAccountIconChoices) {
+    if (choice.value.codePoint == code) return choice.key;
+  }
+  if (code == Icons.account_balance.codePoint ||
+      code == Icons.account_balance_wallet.codePoint) {
+    return 'wallet';
+  }
+  if (code == Icons.account_circle.codePoint ||
+      code == Icons.account_circle_outlined.codePoint ||
+      code == Icons.person_outline.codePoint ||
+      code == Icons.person.codePoint) {
+    return kAccountIconPersonal;
+  }
+  if (code == Icons.work.codePoint ||
+      code == Icons.work_outline.codePoint ||
+      code == Icons.trending_up.codePoint) {
+    return kAccountIconBusiness;
+  }
+  return 'code:$code';
+}
+
 /// Whose books an entry belongs to. Deliberately separate from [Account],
 /// which is the legacy payment-method record (Cash/Bank/Card/E-wallet).
 /// [createdAt] is epoch milliseconds; 0 for the deterministic seeds.
@@ -272,8 +355,14 @@ class Ledger {
   final int sortOrder;
   final int createdAt;
 
-  /// Icon code point chosen for custom accounts; 0 falls back to person.
+  /// Legacy icon code point, kept for older backups and sync peers.
   final int icon;
+
+  /// `icon` or `emoji`. Older records default to `icon`.
+  final String iconType;
+
+  /// Named icon key (see [kAccountIconChoices]) or a single emoji.
+  final String iconValue;
 
   /// Monthly budgets for this book, keyed by category id.
   final Map<String, double> budgets;
@@ -285,8 +374,15 @@ class Ledger {
     this.sortOrder = 0,
     this.createdAt = 0,
     this.icon = 0,
+    this.iconType = kAccountIconTypeIcon,
+    this.iconValue = '',
     this.budgets = const {},
   });
+
+  /// Migrated icon value, never empty for a well-formed ledger.
+  String get effectiveIconValue => iconValue.trim().isEmpty
+      ? defaultAccountIconValue(id)
+      : iconValue.trim();
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -295,6 +391,10 @@ class Ledger {
         'sortOrder': sortOrder,
         'createdAt': createdAt,
         'icon': icon,
+        'iconType': iconType == kAccountIconTypeEmoji
+            ? kAccountIconTypeEmoji
+            : kAccountIconTypeIcon,
+        'iconValue': effectiveIconValue,
         'budgets': budgets,
       };
 
@@ -314,6 +414,10 @@ class Ledger {
       sortOrder: json['sortOrder'] is int ? json['sortOrder'] as int : 0,
       createdAt: json['createdAt'] is int ? json['createdAt'] as int : 0,
       icon: json['icon'] is int ? json['icon'] as int : 0,
+      iconType: json['iconType'] == kAccountIconTypeEmoji
+          ? kAccountIconTypeEmoji
+          : kAccountIconTypeIcon,
+      iconValue: '${json['iconValue'] ?? ''}',
       budgets: budgets,
     );
   }
@@ -324,6 +428,8 @@ class Ledger {
     int? sortOrder,
     int? createdAt,
     int? icon,
+    String? iconType,
+    String? iconValue,
     Map<String, double>? budgets,
   }) =>
       Ledger(
@@ -333,18 +439,24 @@ class Ledger {
         sortOrder: sortOrder ?? this.sortOrder,
         createdAt: createdAt ?? this.createdAt,
         icon: icon ?? this.icon,
+        iconType: iconType ?? this.iconType,
+        iconValue: iconValue ?? this.iconValue,
         budgets: budgets ?? this.budgets,
       );
 
+  /// Legacy Material icon for code that still needs an [IconData]. The shared
+  /// account widget renders [iconType]/[iconValue] directly instead.
   IconData get iconData {
+    final resolved = accountIconDataForKey(effectiveIconValue);
+    if (resolved != null) return resolved;
     if (icon != 0) {
       for (final choice in kIconChoices) {
         if (choice.codePoint == icon) return choice;
       }
     }
-    return isDefault && id == kBusinessLedgerId
-        ? Icons.work_outline
-        : Icons.person_outline;
+    return id == kBusinessLedgerId
+        ? Icons.trending_up
+        : Icons.account_circle_outlined;
   }
 
   @override
@@ -356,6 +468,8 @@ class Ledger {
       other.sortOrder == sortOrder &&
       other.createdAt == createdAt &&
       other.icon == icon &&
+      other.iconType == iconType &&
+      other.effectiveIconValue == effectiveIconValue &&
       _sameBudgets(other.budgets, budgets);
 
   @override
@@ -366,6 +480,8 @@ class Ledger {
         sortOrder,
         createdAt,
         icon,
+        iconType,
+        effectiveIconValue,
         Object.hashAllUnordered(budgets.entries.map(
           (e) => Object.hash(e.key, e.value),
         )),
@@ -388,18 +504,34 @@ List<Ledger> defaultLedgers() => [
         name: 'Personal',
         isDefault: true,
         sortOrder: 0,
-        icon: Icons.person_outline.codePoint,
+        icon: Icons.account_circle_outlined.codePoint,
+        iconValue: kAccountIconPersonal,
       ),
       Ledger(
         id: kBusinessLedgerId,
         name: 'Business',
         sortOrder: 1,
-        icon: Icons.work_outline.codePoint,
+        icon: Icons.trending_up.codePoint,
+        iconValue: kAccountIconBusiness,
       ),
     ];
 
 bool isBuiltInLedgerId(String id) =>
     id == kPersonalLedgerId || id == kBusinessLedgerId;
+
+/// Fills the named icon fields of a ledger written before they existed.
+/// Existing choices (including emoji) are never overwritten; a legacy code
+/// point is translated to a key instead of being discarded.
+Ledger migrateLedgerIcon(Ledger ledger) {
+  final value = ledger.iconValue.trim();
+  if (value.isNotEmpty) return ledger;
+  return ledger.copyWith(
+    iconType: kAccountIconTypeIcon,
+    iconValue: ledger.icon == 0
+        ? defaultAccountIconValue(ledger.id)
+        : accountIconKeyForCodePoint(ledger.icon),
+  );
+}
 
 /// Which books the UI is showing.
 ///
@@ -442,7 +574,7 @@ List<Ledger> normalizeLedgers(Iterable<Ledger> source) {
   final seen = <String>{};
   for (final l in source) {
     if (l.id.isEmpty || !seen.add(l.id)) continue;
-    out.add(l);
+    out.add(migrateLedgerIcon(l));
   }
   for (final builtIn in defaultLedgers()) {
     final i = out.indexWhere((l) => l.id == builtIn.id);
@@ -450,14 +582,19 @@ List<Ledger> normalizeLedgers(Iterable<Ledger> source) {
       out.add(builtIn);
     } else {
       // Keep a renamed built-in's name, but restore its invariant flags.
+      final current = migrateLedgerIcon(out[i]);
       out[i] = Ledger(
         id: builtIn.id,
-        name: out[i].name,
+        name: current.name,
         isDefault: builtIn.isDefault,
         sortOrder: builtIn.sortOrder,
-        createdAt: out[i].createdAt,
-        icon: out[i].icon == 0 ? builtIn.icon : out[i].icon,
-        budgets: out[i].budgets,
+        createdAt: current.createdAt,
+        icon: current.icon,
+        iconType: current.iconType,
+        iconValue: current.iconValue.isEmpty
+            ? builtIn.iconValue
+            : current.iconValue,
+        budgets: current.budgets,
       );
     }
   }

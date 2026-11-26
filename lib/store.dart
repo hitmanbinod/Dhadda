@@ -50,6 +50,11 @@ class ExpenseStore extends ChangeNotifier {
   /// copied into the Personal book. Also one-time and resumable.
   static const _kLedgerAccountsMigrated =
       'expense_ledger_accounts_migrated_v1';
+
+  /// Set to 1 once ledgers carry the named `iconType`/`iconValue` fields.
+  /// Old code points are translated, never dropped (see [migrateLedgerIcon]).
+  static const _kLedgerIconFieldsMigrated =
+      'expense_ledger_icon_fields_migrated_v1';
   static const _uuid = Uuid();
 
   /// Cloud change hook. Set by the sync client; called once per mutated
@@ -112,7 +117,7 @@ class ExpenseStore extends ChangeNotifier {
 
   /// Name used in greetings and labels for the active view.
   String get activeAccountName =>
-      _allAccounts ? 'All accounts' : currentLedger.name;
+      _allAccounts ? 'All Accounts' : currentLedger.name;
 
   /// Scope component for aggregate cache keys.
   String get _scopeKey => _allAccounts ? 'all' : currentLedgerId;
@@ -253,6 +258,7 @@ class ExpenseStore extends ChangeNotifier {
     await _loadSyncMeta();
     await _ensureLedgers(p);
     await _ensureAccountFields(p);
+    await _ensureAccountIconFields(p);
     await _ensureV2Init(p);
     _sortTxns();
     loaded = true;
@@ -606,6 +612,33 @@ class ExpenseStore extends ChangeNotifier {
       for (final l in _ledgers)
         l.icon == 0 ? l.copyWith(icon: defaultIcon(l.id)) : l,
     ];
+  }
+
+  /// One-time backfill of `iconType` / `iconValue` on ledgers written by
+  /// older builds. Built-ins get their new glyphs; custom code points and
+  /// emoji choices are preserved. Resumable if persistence fails.
+  Future<void> _ensureAccountIconFields(SharedPreferences p) async {
+    if (p.getInt(_kLedgerIconFieldsMigrated) == 1) return;
+    final next = [for (final l in _ledgers) migrateLedgerIcon(l)];
+    if (_isSameList(next, _ledgers)) {
+      await p.setInt(_kLedgerIconFieldsMigrated, 1);
+      return;
+    }
+    _ledgers = next;
+    try {
+      await _domain?.saveLedgers(_ledgers);
+    } catch (_) {
+      return; // leave the marker unset so the next launch retries
+    }
+    await p.setInt(_kLedgerIconFieldsMigrated, 1);
+    _touch();
+  }
+
+  bool _isSameList(List<Ledger> a, List<Ledger> b) {
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   Future<void> _markLedgersMigrated() async {
@@ -1702,7 +1735,12 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   /// Adds a custom ledger and returns its id. Empty names are rejected.
-  Future<String> addLedger(String name, {int? icon}) async {
+  Future<String> addLedger(
+    String name, {
+    int? icon,
+    String? iconType,
+    String? iconValue,
+  }) async {
     final clean = name.trim();
     if (clean.isEmpty) return '';
     final id = _uuid.v4();
@@ -1710,6 +1748,16 @@ class ExpenseStore extends ChangeNotifier {
       0,
       (max, l) => l.sortOrder > max ? l.sortOrder : max,
     );
+    final type = iconType == kAccountIconTypeEmoji
+        ? kAccountIconTypeEmoji
+        : kAccountIconTypeIcon;
+    final value = (iconValue ?? '').trim();
+    // Legacy callers pass only a code point; keep their exact choice.
+    final resolved = value.isNotEmpty
+        ? value
+        : icon != null && icon != 0
+        ? accountIconKeyForCodePoint(icon)
+        : 'wallet';
     final next = [
       ..._ledgers,
       Ledger(
@@ -1717,7 +1765,9 @@ class ExpenseStore extends ChangeNotifier {
         name: clean,
         sortOrder: sortOrder + 1,
         createdAt: DateTime.now().toUtc().millisecondsSinceEpoch,
-        icon: icon ?? 0,
+        icon: icon ?? accountIconCodePoint(resolved),
+        iconType: type,
+        iconValue: resolved,
       ),
     ];
     await _writeLedgers(next, (d) async {
@@ -1732,13 +1782,25 @@ class ExpenseStore extends ChangeNotifier {
     String id,
     String name, {
     int? icon,
+    String? iconType,
+    String? iconValue,
   }) async {
     final clean = name.trim();
     if (clean.isEmpty || !_ledgers.any((l) => l.id == id)) return false;
     await _writeLedgers(
       [
         for (final l in _ledgers)
-          l.id == id ? l.copyWith(name: clean, icon: icon) : l,
+          l.id == id
+              ? l.copyWith(
+                  name: clean,
+                  icon: iconType != null || iconValue != null
+                      ? accountIconCodePoint(
+                          iconValue ?? l.effectiveIconValue)
+                      : icon,
+                  iconType: iconType,
+                  iconValue: iconValue,
+                )
+              : l,
       ],
       (d) async {
         final rm = _bumpRev(SyncType.ledger, id);

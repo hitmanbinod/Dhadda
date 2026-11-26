@@ -82,13 +82,13 @@ class DriftDomainStore implements DomainStore {
   );
 
   Account _toAccount(AccountRow r) => Account(
-        id: r.id,
-        name: r.name,
-        type: r.type,
-        color: r.color,
-        sortOrder: r.sortOrder,
-        archived: r.archived != 0,
-      );
+    id: r.id,
+    name: r.name,
+    type: r.type,
+    color: r.color,
+    sortOrder: r.sortOrder,
+    archived: r.archived != 0,
+  );
 
   AccountsCompanion _accountCompanion(
     Account a,
@@ -96,15 +96,15 @@ class DriftDomainStore implements DomainStore {
     int rev,
     String by,
   ) => AccountsCompanion(
-        id: Value(a.id),
-        name: Value(a.name),
-        type: Value(a.type),
-        color: Value(a.color),
-        sortOrder: Value(order),
-        archived: Value(a.archived ? 1 : 0),
-        rev: Value(rev),
-        revBy: Value(by),
-      );
+    id: Value(a.id),
+    name: Value(a.name),
+    type: Value(a.type),
+    color: Value(a.color),
+    sortOrder: Value(order),
+    archived: Value(a.archived ? 1 : 0),
+    rev: Value(rev),
+    revBy: Value(by),
+  );
 
   Ledger _toLedger(LedgerRow r) {
     var budgets = <String, double>{};
@@ -120,16 +120,14 @@ class DriftDomainStore implements DomainStore {
       sortOrder: r.sortOrder,
       createdAt: r.createdAt,
       icon: r.icon,
+      iconType: r.iconType,
+      iconValue: r.iconValue,
       budgets: budgets,
     );
   }
 
-  LedgersCompanion _ledgerCompanion(
-    Ledger l,
-    int order,
-    int rev,
-    String by,
-  ) => LedgersCompanion(
+  LedgersCompanion _ledgerCompanion(Ledger l, int order, int rev, String by) =>
+      LedgersCompanion(
         id: Value(l.id),
         name: Value(l.name),
         isDefault: Value(l.isDefault ? 1 : 0),
@@ -138,9 +136,9 @@ class DriftDomainStore implements DomainStore {
         rev: Value(rev),
         revBy: Value(by),
         icon: Value(l.icon),
-        budgets: Value(
-          l.budgets.isEmpty ? '' : jsonEncode(l.budgets),
-        ),
+        iconType: Value(l.iconType),
+        iconValue: Value(l.effectiveIconValue),
+        budgets: Value(l.budgets.isEmpty ? '' : jsonEncode(l.budgets)),
       );
 
   TransactionsCompanion _txnCompanion(Txn t, int rev, String by) =>
@@ -398,7 +396,8 @@ class DriftDomainStore implements DomainStore {
     for (var i = 0; i < rows.length; i++) {
       final l = rows[i];
       final m =
-          meta['${SyncType.ledger}/${l.id}'] ?? const RecordMeta(rev: 0, by: '');
+          meta['${SyncType.ledger}/${l.id}'] ??
+          const RecordMeta(rev: 0, by: '');
       await db.into(db.ledgers).insert(_ledgerCompanion(l, i, m.rev, m.by));
     }
   });

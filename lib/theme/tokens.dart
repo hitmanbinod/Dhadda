@@ -13,6 +13,9 @@ abstract final class Spacing {
   /// Horizontal page margin on phones.
   static const double screen = 20;
 
+  /// Compact controls use a 44dp tap area; the general minimum stays 48dp.
+  static const double tapCompact = 44;
+
   static const EdgeInsets page = EdgeInsets.symmetric(horizontal: screen);
 }
 
@@ -23,6 +26,7 @@ abstract final class Radii {
   static const double icon = 10;
   static const double chip = 999;
   static const double card = 18;
+
   /// Larger Home surfaces (category / event / recent cards).
   static const double cardLarge = 20;
   static const double sheet = 24;
@@ -69,6 +73,18 @@ abstract final class Sizes {
   static const double segmentedHeight = 48;
   static const double searchHeight = 40;
   static const double amountColumn = 80;
+
+  /// Account glyph in the Home header (bare, no tile or border).
+  static const double accountIcon = 26;
+
+  /// Rounded tile used by account rows and the icon pickers.
+  static const double accountTile = 44;
+
+  /// Picker tile in the Add/Edit account sheet (5 columns).
+  static const double accountPickerTile = 56;
+
+  /// Unified outline weight for the account glyph family.
+  static const double accountIconStroke = 1.75;
 }
 
 /// Motion constants. Durations stay inside the 150-300 ms band and every
@@ -78,6 +94,7 @@ abstract final class Motion {
   static const Duration base = Duration(milliseconds: 250);
   static const Duration slow = Duration(milliseconds: 350);
   static const Curve ease = Curves.easeOutCubic;
+
   /// Spring-in for sheets and newly added rows.
   static const Curve spring = Curves.easeOutBack;
 

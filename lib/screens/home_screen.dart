@@ -17,6 +17,7 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
+import '../widgets/account_icon.dart';
 import '../widgets/account_mode_icon.dart';
 import '../widgets/account_switcher_sheet.dart';
 import '../widgets/app_card.dart';
@@ -299,7 +300,21 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               header: _accountRow(store, colors),
-              trailing: _moreMenu(),
+              // The header slot fades out at 50% collapse. Keep both controls
+              // reachable by fading the same pair into the trailing slot, so
+              // the account sheet always opens regardless of scroll offset.
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _accountSwitchButton(
+                    store,
+                    colors,
+                    key: const Key('home-account-switch-collapsed'),
+                  ),
+                  const SizedBox(width: Spacing.xs),
+                  _moreMenu(tapSize: Spacing.tapCompact),
+                ],
+              ),
               controller: _scrollCtrl,
             ),
             if (fallback)
@@ -332,6 +347,7 @@ class _HomeScreenState extends State<HomeScreen> {
             );
           }
 
+          var firstSection = true;
           for (final setting in layout) {
             if (!setting.visible) continue;
             final section = setting.section;
@@ -339,7 +355,11 @@ class _HomeScreenState extends State<HomeScreen> {
             if (section == HomeSection.budgets && budgets.isEmpty) continue;
             if (section == HomeSection.events && monthEvents.isEmpty) continue;
 
-            gap(Spacing.xl);
+            // 24dp from the title block to the first section, 24dp between
+            // the remaining sections. The first gap is smaller because the
+            // bar already reserves 8dp below the fixed 48dp title row.
+            gap(firstSection ? TopBarTokens.titleToFirstSection : Spacing.xl);
+            firstSection = false;
 
             switch (section) {
               case HomeSection.balance:
@@ -576,109 +596,145 @@ class _HomeScreenState extends State<HomeScreen> {
         .push(MaterialPageRoute(builder: (_) => const EditHomeScreen()));
   }
 
-  /// Account control in the empty space above the expanded title. It fades
-  /// out with the header slot at 50% collapse, so taps are ignored after that.
+  /// Fixed 44dp header slot: [avatar] [name + greeting] ... [account] [dots].
+  /// The greeting never carries an account suffix — the bare icon is the
+  /// account indicator.
   Widget _accountRow(ExpenseStore store, AppColors colors) {
     final name = store.userName.trim();
-    // Derived from the store's persisted selection: no second account state.
-    final selection = store.accountSelection;
-    return Row(
-      children: [
-        Expanded(
-          child: Semantics(
-            button: true,
-            label: 'Open settings',
-            child: InkWell(
-              key: const Key('home-profile'),
-              onTap: widget.onOpenSettings,
-              borderRadius: Radii.iconRadius,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ProfileAvatar(
-                    name: name,
-                    style: store.avatarStyle,
-                    size: DesignTokens.homeAvatar,
-                  ),
-                  const SizedBox(width: DesignTokens.homeGap),
-                  Flexible(
-                    child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    return SizedBox(
+      height: TopBarTokens.headerHeight,
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              button: true,
+              label: 'Open settings',
+              child: InkWell(
+                key: const Key('home-profile'),
+                onTap: widget.onOpenSettings,
+                borderRadius: Radii.iconRadius,
+                child: SizedBox(
+                  height: Spacing.tapCompact,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        name.isEmpty ? 'Set your name' : name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.body.copyWith(
-                          fontSize: DesignTokens.homeNameSize,
-                          fontWeight: FontWeight.w600,
-                          color: colors.textPrimary,
-                        ),
+                      ProfileAvatar(
+                        name: name,
+                        style: store.avatarStyle,
+                        size: DesignTokens.homeAvatar,
                       ),
-                      Text(
-                        homeAccountGreeting(
-                          store.activeAccountName,
-                          DateTime.now(),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.caption.copyWith(
-                          fontSize: DesignTokens.homeGreetingSize,
-                          color: colors.textSecondary,
+                      const SizedBox(width: DesignTokens.homeGap),
+                      Flexible(
+                        // Large accessibility fonts must never grow this row:
+                        // the header stays exactly 44dp on every tab.
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                name.isEmpty ? 'Set your name' : name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppType.body.copyWith(
+                                  fontSize: DesignTokens.homeNameSize,
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.textPrimary,
+                                ),
+                              ),
+                              Text(
+                                homeGreeting(name, DateTime.now()),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppType.caption.copyWith(
+                                  fontSize: DesignTokens.homeGreetingSize,
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
-                    ),
                   ),
-                ],
+                ),
               ),
             ),
           ),
-        ),
-        const SizedBox(width: Spacing.sm),
-        Semantics(
-          button: true,
-          label: 'Switch account',
-          child: SizedBox(
-            width: DesignTokens.menuDotsTap,
-            height: DesignTokens.menuDotsTap,
-            child: IconButton(
-              key: const Key('home-account-switch'),
-              padding: EdgeInsets.zero,
-              onPressed: () => AccountSwitcherSheet.show(context, store),
-              icon: SizedBox(
-                width: DesignTokens.homeAvatar,
-                height: DesignTokens.homeAvatar,
-                child: _accountIcon(store, colors, selection),
-              ),
-            ),
+          const SizedBox(width: Spacing.sm),
+          _accountSwitchButton(
+            store,
+            colors,
+            key: const Key('home-account-switch'),
+            keyed: true,
           ),
-        ),
-        const SizedBox(width: Spacing.xs),
-        _moreMenu(buttonKey: const Key('home-more')),
-      ],
+          const SizedBox(width: Spacing.sm),
+          _moreMenu(
+            buttonKey: const Key('home-more'),
+            tapSize: Spacing.tapCompact,
+          ),
+        ],
+      ),
     );
   }
 
-  /// Built-in modes use the shared glyph family. A custom book shows the icon
-  /// its owner picked, so the header never overrides a custom account icon.
-  Widget _accountIcon(
+  /// Bare 26dp account glyph in a 44x44 transparent tap area. The optional
+  /// [iconKey] is only used by the expanded copy so tests can find one glyph.
+  Widget _accountSwitchButton(
     ExpenseStore store,
-    AppColors colors,
-    AccountSelection selection,
-  ) {
-    final mode = accountModeOfSelection(selection);
-    if (mode != null) return AccountModeIcon(mode);
-    return Icon(
-      store.ledgerOf(selection.ledgerId!).iconData,
-      size: DesignTokens.homeSwitchIcon,
-      color: colors.textSecondary,
+    AppColors colors, {
+    Key? key,
+    bool keyed = false,
+  }) {
+    final selection = store.accountSelection;
+    final mode = selection.isAll
+        ? AccountMode.all
+        : accountModeOf(selection.ledgerId);
+    final iconKey = keyed && mode != null
+        ? Key('account-mode-${mode.name}')
+        : null;
+    final Widget icon;
+    if (selection.isAll) {
+      icon = AccountIcon.all(key: iconKey, color: colors.accent);
+    } else {
+      final ledger = store.ledgerOf(selection.ledgerId!);
+      icon = switch (mode) {
+        AccountMode.personal => AccountIcon.personal(
+          key: iconKey,
+          color: colors.accent,
+        ),
+        AccountMode.business => AccountIcon.business(
+          key: iconKey,
+          color: colors.accent,
+        ),
+        _ => AccountIcon.forLedger(ledger, key: iconKey, color: colors.accent),
+      };
+    }
+    return Semantics(
+      key: key,
+      button: true,
+      label: 'Switch account',
+      child: SizedBox(
+        width: Spacing.tapCompact,
+        height: Spacing.tapCompact,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(Spacing.tapCompact / 2),
+            onTap: () => AccountSwitcherSheet.show(context, store),
+            child: Center(child: icon),
+          ),
+        ),
+      ),
     );
   }
 
-  Widget _moreMenu({Key? buttonKey}) {
+  Widget _moreMenu({Key? buttonKey, double? tapSize}) {
     return HomeMoreMenu(
       buttonKey: buttonKey,
+      tapSize: tapSize,
       onEditHome: _openEditHome,
       onSync: () {
         final open = widget.onOpenSync;
@@ -774,21 +830,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (balance < 0 && !hidden)
-          Text.rich(
-            TextSpan(
-              text: 'Balance',
-              style: captionStyle,
-              children: [
-                TextSpan(
-                  text: ' · Overspent',
-                  style: captionStyle.copyWith(color: colors.expense),
-                ),
-              ],
-            ),
-          )
-        else
-          Text('Balance', style: captionStyle),
+        Text('Balance', style: captionStyle),
         const SizedBox(height: Spacing.xs),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -1302,7 +1344,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   'Today',
                   style: AppType.caption.copyWith(color: colors.textSecondary),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: Spacing.xs),
                 Text(
                   money(spendToday),
                   maxLines: 1,
@@ -1313,7 +1355,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     color: colors.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: Spacing.xs),
                 Text(
                   footnote,
                   maxLines: 1,
@@ -1510,7 +1552,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
             ),
             if (past) ...[
-              const SizedBox(height: 2),
+              const SizedBox(height: Spacing.xs),
               Text(
                 'Closed month',
                 style: AppType.caption.copyWith(
@@ -1568,7 +1610,7 @@ class _HomeScreenState extends State<HomeScreen> {
               color: over ? colors.expense : colors.textPrimary,
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: Spacing.xs),
           Text(
             footnote,
             style: AppType.caption.copyWith(
@@ -1629,7 +1671,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: Spacing.xs),
                       Text(
                         over
                             ? 'Over by ${masked ? hiddenMoney() : money(used - budget)}'
@@ -1647,8 +1689,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(width: Spacing.sm),
                 ConstrainedBox(
                   constraints: BoxConstraints(
-                    minWidth:
-                        DesignTokens.homeSectionsCategoryAmountMinWidth,
+                    minWidth: DesignTokens.homeSectionsCategoryAmountMinWidth,
                   ),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
@@ -1656,11 +1697,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Text(
                       '$pct%',
                       style: AppType.caption.copyWith(
-                        fontSize:
-                            DesignTokens.homeSectionsCategoryPercentSize,
-                        color: over
-                            ? colors.expense
-                            : colors.textSecondary,
+                        fontSize: DesignTokens.homeSectionsCategoryPercentSize,
+                        color: over ? colors.expense : colors.textSecondary,
                       ),
                     ),
                   ),
@@ -1716,13 +1754,13 @@ class _HomeScreenState extends State<HomeScreen> {
         child: AppListRow(
           category: c,
           title: txn.note.isEmpty ? c.name : txn.note,
-          subtitle: '${dayStr(txn.dateTime)} · ${c.name} · '
+          subtitle:
+              '${dayStr(txn.dateTime)} · ${c.name} · '
               '${store.accountName(txn.effectiveAccountId)}',
-          amount: '${txn.type == 'income' ? '+' : '\u2212'}'
+          amount:
+              '${txn.type == 'income' ? '+' : '\u2212'}'
               '${money(txn.amount)}',
-          amountColor: txn.type == 'income'
-              ? colors.income
-              : colors.expense,
+          amountColor: txn.type == 'income' ? colors.income : colors.expense,
           onTap: () => showEntryActions(context, store, txn),
         ),
       ),

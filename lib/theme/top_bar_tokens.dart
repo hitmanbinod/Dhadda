@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'tokens.dart';
+
 /// Single source of truth for the shared collapsing top bar.
 ///
 /// Every number used by the bar lives here: screens never repeat a height,
@@ -11,7 +13,18 @@ abstract final class TopBarTokens {
   static const double collapseRange = expandedHeight - collapsedHeight; // 76
 
   /// Symmetrical gutter: title on the left, trailing widgets on the right.
-  static const double horizontalPadding = 18;
+  /// Matches the page's 20dp margin so every tab shares one left edge.
+  static const double horizontalPadding = Spacing.screen;
+
+  /// Fixed header slot. Its height never depends on the name or greeting.
+  static const double headerHeight = Spacing.tapCompact;
+
+  /// Fixed gap between the header slot and the title block.
+  static const double headerToTitle = Spacing.xl;
+
+  /// The first section starts 24dp below the title block. Since the bar keeps
+  /// 8dp below the title, that is a 16dp gap from the bar's lower edge.
+  static const double titleToFirstSection = Spacing.lg;
 
   /// 1dp hairline, alpha driven by the collapse factor t.
   static const double hairlineWidth = 1;
@@ -23,15 +36,19 @@ abstract final class TopBarTokens {
 
   /// Rendered line box; the scale transform shrinks the visual text while the
   /// box keeps its 40dp layout height (that is what centres it at t = 1).
-  static const double titleLineHeight = 40;
-  static const double titleLineHeightFactor = titleLineHeight / titleFontSize;
+  static const double titleLineHeight = 48;
+
+  /// Text line height stays at 1.0 so capped accessibility scaling cannot
+  /// make the 48dp row overflow; the row, not the glyph box, owns the height.
+  static const double titleLineHeightFactor = 1.0;
 
   /// Scale is 1 - 0.45 * t: 38sp -> ~21sp, never by animating font size.
   static const double titleScaleAtCollapsed = 0.55;
 
-  /// Bottom padding is 16 - 8 * t.
-  static const double titleBottomPaddingExpanded = 16;
-  static const double titleBottomPaddingCollapsed = 8;
+  /// Expanded bar: header top 8 + 44 header + 24 gap + 48 title + 8 = 132.
+  /// Collapsed bar centres the same 48dp row in 56dp (4 + 48 + 4).
+  static const double titleBottomPaddingExpanded = Spacing.sm;
+  static const double titleBottomPaddingCollapsed = Spacing.xs;
 
   /// Large accessibility fonts must never clip or overflow the bar.
   static const double maxTitleFontScale = 1.15;

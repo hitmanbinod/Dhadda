@@ -95,12 +95,7 @@ class _CollapsingTopBarDelegate extends SliverPersistentHeaderDelegate {
         ? controller.offset
         : shrinkOffset;
     final t = (scrollOffset / TopBarTokens.collapseRange).clamp(0.0, 1.0);
-    return _BarContent(
-      t: t,
-      title: title,
-      trailing: trailing,
-      header: header,
-    );
+    return _BarContent(t: t, title: title, trailing: trailing, header: header);
   }
 }
 
@@ -155,6 +150,7 @@ class _BarContent extends StatelessWidget {
                 left: TopBarTokens.horizontalPadding,
                 right: TopBarTokens.horizontalPadding,
                 top: DesignTokens.homeHeaderTop,
+                height: TopBarTokens.headerHeight,
                 child: Opacity(
                   opacity: (1 - t / DesignTokens.homeHeaderFadeEnd).clamp(
                     0.0,
@@ -210,9 +206,10 @@ class _BarContent extends StatelessWidget {
                   child: header == null
                       ? trailing
                       : Opacity(
-                          opacity: ((t - DesignTokens.homeHeaderFadeEnd) /
-                                  (1 - DesignTokens.homeHeaderFadeEnd))
-                              .clamp(0.0, 1.0),
+                          opacity:
+                              ((t - DesignTokens.homeHeaderFadeEnd) /
+                                      (1 - DesignTokens.homeHeaderFadeEnd))
+                                  .clamp(0.0, 1.0),
                           child: IgnorePointer(
                             ignoring: t < DesignTokens.homeHeaderFadeEnd,
                             child: trailing,

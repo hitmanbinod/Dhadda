@@ -17,10 +17,14 @@ class HomeMoreMenu extends StatefulWidget {
     required this.onLinkToPc,
     required this.onSettings,
     this.buttonKey,
+    this.tapSize,
   });
 
   /// Key for the visible button; the collapsed-bar copy stays unkeyed.
   final Key? buttonKey;
+
+  /// Defaults to the general 48dp target; Home's 44dp header passes 44.
+  final double? tapSize;
 
   final VoidCallback onEditHome;
   final VoidCallback onSync;
@@ -87,7 +91,8 @@ class _HomeMoreMenuState extends State<HomeMoreMenu> {
       ),
       curve: Motion.ease,
       builder: (context, progress, _) {
-        final scale = DesignTokens.menuScaleBegin +
+        final scale =
+            DesignTokens.menuScaleBegin +
             (1 - DesignTokens.menuScaleBegin) * progress;
         return Transform(
           alignment: Alignment.topRight,
@@ -177,7 +182,11 @@ class _HomeMoreMenuState extends State<HomeMoreMenu> {
             ),
             child: Row(
               children: [
-                Icon(icon, size: DesignTokens.menuIcon, color: colors.textSecondary),
+                Icon(
+                  icon,
+                  size: DesignTokens.menuIcon,
+                  color: colors.textSecondary,
+                ),
                 const SizedBox(width: DesignTokens.menuItemGap),
                 Expanded(
                   child: Text(
@@ -202,9 +211,10 @@ class _HomeMoreMenuState extends State<HomeMoreMenu> {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final tap = widget.tapSize ?? DesignTokens.menuDotsTap;
     return Container(
-      width: DesignTokens.menuDotsTap,
-      height: DesignTokens.menuDotsTap,
+      width: tap,
+      height: tap,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: _open ? colors.selectedFill : null,

@@ -589,7 +589,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       ];
 
   List<HistoryMenuItem> _accountItems(ExpenseStore store) => [
-        const HistoryMenuItem(value: 'all', label: 'All accounts'),
+        const HistoryMenuItem(value: 'all', label: 'All Accounts'),
         for (final l in store.ledgers())
           HistoryMenuItem(value: l.id, label: l.name, icon: l.iconData),
       ];

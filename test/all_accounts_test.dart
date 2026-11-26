@@ -80,7 +80,7 @@ void main() {
       await store.selectAllAccounts();
       expect(store.allAccounts, isTrue);
       expect(store.accountSelection, AccountSelection.all);
-      expect(store.activeAccountName, 'All accounts');
+      expect(store.activeAccountName, 'All Accounts');
       // The last individual book is preserved as the return destination.
       expect(store.currentLedgerId, businessId);
 
@@ -277,22 +277,23 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('account-mode-personal')), findsOneWidget);
-    expect(find.textContaining('· Personal'), findsOneWidget);
+    expect(find.textContaining('· Personal'), findsNothing);
+    expect(find.textContaining('Good '), findsOneWidget);
 
     await store.setCurrentLedger(kBusinessLedgerId);
     await tester.pump();
     expect(find.byKey(const Key('account-mode-business')), findsOneWidget);
-    expect(find.textContaining('· Business'), findsOneWidget);
+    expect(find.textContaining('· Business'), findsNothing);
 
     await store.setCurrentLedger(customId);
     await tester.pump();
-    expect(find.byIcon(Icons.flight), findsOneWidget);
+    expect(find.byIcon(Icons.flight), findsNWidgets(2));
     expect(find.byIcon(Icons.switch_account_outlined), findsNothing);
 
     await store.selectAllAccounts();
     await tester.pump();
     expect(find.byKey(const Key('account-mode-all')), findsOneWidget);
-    expect(find.textContaining('· All accounts'), findsOneWidget);
+    expect(find.textContaining('· All accounts'), findsNothing);
     expect(find.byKey(const Key('home-account-switch')), findsOneWidget);
     expect(find.byKey(const Key('home-more')), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -313,7 +314,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('account-all')), findsOneWidget);
-    expect(find.text('All accounts'), findsOneWidget);
+    expect(find.text('All Accounts'), findsOneWidget);
     expect(find.byKey(ValueKey('account-$customId')), findsOneWidget);
     expect(find.byIcon(Icons.flight), findsOneWidget);
     expect(find.byKey(const Key('account-add')), findsOneWidget);

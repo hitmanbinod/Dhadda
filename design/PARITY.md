@@ -31,6 +31,7 @@ often the same file; that is expected and listed under Intentional differences.
 | Top bar, desktop Add, shortcuts | `lib/main.dart` | same | ✅ synced |
 | Home | `lib/screens/home_screen.dart`, `lib/home_layout.dart` | same | ✅ synced |
 | Home account switcher | `lib/widgets/account_switcher_sheet.dart`, `lib/screens/home_screen.dart`, `lib/format.dart` | same | ✅ synced — bank icon opens the Ledger list; greeting names the active account |
+| Home header refinement (44dp row, bare 26dp accent icon, account-only greeting, fixed title rhythm, icon/emoji account fields) | `lib/screens/home_screen.dart`, `lib/widgets/account_icon.dart`, `lib/widgets/account_switcher_sheet.dart`, `lib/theme/top_bar_tokens.dart`, `lib/theme/tokens.dart` | same Flutter files; standalone `webapp/` PWA | web pending for standalone PWA: this task is Android-only and the PWA is presentation-only/out of scope. Flutter web renders the same shared files automatically. |
 | Home amount treatment | `lib/widgets/money_text.dart` | same | ✅ synced |
 | History | `lib/screens/history_screen.dart` | same (Flutter web) / `webapp/app.js` (standalone PWA) | web pending: Flutter web renders the same screen; the standalone PWA still has its older search/type-only History with no pill filters (prompts 1–2), so the adaptive Spent / Income / Net bar cannot be mirrored there yet |
 | Insights (all sections incl. How you pay) | `lib/screens/insights_screen.dart`, `lib/insights.dart`, `lib/analytics.dart` | same | ✅ synced |

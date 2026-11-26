@@ -39,6 +39,13 @@ class Ledgers extends Table {
   IntColumn get rev => integer().withDefault(const Constant(0))();
   TextColumn get revBy => text().withDefault(const Constant(''))();
   IntColumn get icon => integer().withDefault(const Constant(0))();
+
+  /// 'icon' or 'emoji'; old rows default to 'icon'.
+  TextColumn get iconType =>
+      text().withDefault(const Constant(kAccountIconTypeIcon))();
+
+  /// Named icon key or a single emoji; old rows are backfilled in v6.
+  TextColumn get iconValue => text().withDefault(const Constant(''))();
   TextColumn get budgets => text().withDefault(const Constant(''))();
   @override
   Set<Column> get primaryKey => {id};
@@ -179,9 +186,7 @@ class Tombstones extends Table {
 /// stores them.
 Future<Set<String>> _existingTables(Migrator m) async {
   final rows = await m.database
-      .customSelect(
-        "SELECT name FROM sqlite_master WHERE type = 'table'",
-      )
+      .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
       .get();
   return rows.map((r) => r.read<String>('name').toLowerCase()).toSet();
 }
@@ -229,8 +234,9 @@ class AppDb extends _$AppDb {
 
   /// Single source for the schema version (used by the database and by
   /// privacy-safe diagnostics alike). v4 adds ledgers ("Accounts"); v5 adds
-  /// their icon and per-account budgets.
-  static const dbSchemaVersion = 5;
+  /// their icon and per-account budgets; v6 adds the named `iconType` /
+  /// `iconValue` pair while keeping the legacy code point intact.
+  static const dbSchemaVersion = 6;
 
   @override
   int get schemaVersion => dbSchemaVersion;
@@ -244,11 +250,10 @@ class AppDb extends _$AppDb {
         // Every step is guarded so an interrupted upgrade resumes instead of
         // failing forever — see [_ensureColumns].
         await _ensureColumns(m, categories, [categories.rev, categories.revBy]);
-        await _ensureColumns(
-          m,
-          transactions,
-          [transactions.rev, transactions.revBy],
-        );
+        await _ensureColumns(m, transactions, [
+          transactions.rev,
+          transactions.revBy,
+        ]);
         await _ensureColumns(m, projects, [projects.rev, projects.revBy]);
         await _ensureColumns(m, loans, [loans.rev, loans.revBy]);
         await _ensureColumns(m, loanTopups, [loanTopups.rev, loanTopups.revBy]);
@@ -313,7 +318,7 @@ class AppDb extends _$AppDb {
         await _ensureColumns(m, loans, [loans.ledgerId]);
         for (final stmt in [
           'CREATE INDEX IF NOT EXISTS idx_transactions_ledger '
-          'ON transactions (ledger_id)',
+              'ON transactions (ledger_id)',
           'CREATE INDEX IF NOT EXISTS idx_loans_ledger ON loans (ledger_id)',
         ]) {
           await m.database.customStatement(stmt);
@@ -348,6 +353,29 @@ class AppDb extends _$AppDb {
             "WHERE id = '${l.id}' AND icon = 0",
           );
         }
+      }
+      if (from < 6) {
+        // Named icon fields. Both columns have defaults (NOT NULL), so old
+        // rows stay valid even if this step is interrupted and resumed.
+        await _ensureColumns(m, ledgers, [ledgers.iconType, ledgers.iconValue]);
+        for (final l in defaultLedgers()) {
+          await m.database.customStatement(
+            "UPDATE ledgers SET icon_type = '${l.iconType}', "
+            "icon_value = '${l.iconValue}' WHERE id = '${l.id}'",
+          );
+        }
+        // Custom books keep their old Material code point verbatim through
+        // the `code:<n>` form; the Dart migration resolves it for display.
+        await m.database.customStatement(
+          "UPDATE ledgers SET icon_value = 'code:' || icon "
+          "WHERE icon_value = '' AND icon <> 0 AND id NOT IN "
+          "('$kPersonalLedgerId', '$kBusinessLedgerId')",
+        );
+        await m.database.customStatement(
+          "UPDATE ledgers SET icon_value = 'wallet' "
+          "WHERE icon_value = '' AND icon = 0 AND id NOT IN "
+          "('$kPersonalLedgerId', '$kBusinessLedgerId')",
+        );
       }
     },
   );
