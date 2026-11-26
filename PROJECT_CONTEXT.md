@@ -117,8 +117,10 @@
   `EXPENSESYNC2::<origin>::<code>::<pin>` (`lib/sync/relay_client.dart` `QrV2`);
   `LinkEngine` (`lib/sync/link_sync.dart`) auto-syncs on change (3 s debounce), every
   15 s, and on resume.
-- **Show on PC** (`lib/sync/phone_host_io.dart`): serves bundled Flutter-web UI
-  (`assets/webapp/`, 43 files) + link API on LAN (port 8080 → random fallback),
+- **Show on PC** (`lib/sync/phone_host_io.dart`): serves the bundled plain-JS web
+  app from `webapp/` (incl. `css/`, `js/`, `js/pages/`, `assets/`, `vendor/`; the old
+  `assets/webapp/` Flutter-web bundle is kept on disk for history only) + link API
+  on LAN (port 8080 → random fallback),
   wakelock while serving, served-request counter (`hits`), `GET /api/ping` health,
   explicit `GET /` route, hardened middleware (safe counter bump, caught handler errors
   return `Dhadda host error: …`), SPA fallback to `index.html`, `no-cache`.
@@ -257,7 +259,8 @@ Expense/
 │   └── widgets/ (4: page, glass, entry_actions, delete)
 ├── android/ (manifest, 3 Kotlin files, Kotlin-DSL Gradle; appId com.dhadda.expense)
 ├── web/ (Flutter shell; manifest.json = Dhadda, #009688)
-├── assets/icon/ (launcher sources) + assets/webapp/ (checked-in web build, 43 files)
+├── assets/icon/ (launcher sources) + assets/webapp/ (old checked-in web build, history only)
+├── webapp/ (plain-JS PWA: index.html, app.js, css/, js/, js/pages/, assets/, vendor/; served by phone host)
 ├── server/serve-expense.cjs (zero-dep Node LAN host + relay)
 ├── test/ (12 files, 49 tests) + .github/workflows/build.yml
 ├── windows/ (Flutter scaffold, no custom code) + fastlane/metadata/ (texts only)
@@ -273,7 +276,7 @@ stub `package-lock.json` (server has no npm deps).
 
 | File | Purpose | Technology | Related feature |
 |---|---|---|---|
-| `pubspec.yaml` | Deps (23 direct), version `1.3.1+2`, `assets/webapp/` entries, icon config | Flutter | whole app |
+| `pubspec.yaml` | Deps, version `1.5.1+8`, `webapp/` + nested asset entries, icon config | Flutter | whole app |
 | `lib/main.dart` | Entry, M3 theme, `RootShell` 4 tabs, PIN gate, auto-SMS, resume sync | provider | shell, lock, sync |
 | `lib/store.dart` | Global state + JSON persistence + snapshots + backups (895 lines) | provider/prefs | everything |
 | `lib/models.dart` | Entities + `Snapshot` protocol (472 lines) | dart:convert | data + sync |
@@ -307,7 +310,7 @@ stub `package-lock.json` (server has no npm deps).
 | `server/serve-expense.cjs` | LAN static host + relay (zero-dep) | Node.js | PC sync |
 | `.github/workflows/build.yml` | CI: web→Pages, apk→artifact/Release | GH Actions | CI/CD |
 | `web/manifest.json` | PWA identity (`Dhadda`, `#009688`) | Web | web install |
-| `assets/webapp/` | Embedded web bundle served by phone host | Flutter web | Show on PC |
+| `webapp/` | Plain-JS web app bundled via `pubspec.yaml` and served by phone host as `webapp/<name>` | JS/CSS | Show on PC |
 
 ## 7. Application Screens and Navigation
 
@@ -393,8 +396,9 @@ RULES: (1) Never show payment methods in the account switcher, or accounts in th
 - **Direct WiFi:** `GET /meta → {updatedAt}`, `GET /snapshot → snapshot JSON`,
   `POST /snapshot` (body = snapshot; auth header `x-sync-pin`); sender auto-closes
   after 5 min (`lib/sync/wifi_host_io.dart`).
-- **Phone host extras:** `GET /api/ping → {ok, serve}`; static `assets/webapp/*`
-  with MIME map + `no-cache` + SPA fallback (`lib/sync/phone_host_io.dart`).
+- **Phone host extras:** `GET /api/ping → {ok, serve}`; static `webapp/*`
+  (bundled plain-JS PWA) with MIME map + `no-cache` + SPA fallback
+  (`lib/sync/phone_host_io.dart`, `rootBundle.load('webapp/<name>')`).
 - **QR contracts:** direct `EXPENSESYNC::<url>::<pin>`; link
   `EXPENSESYNC2::<origin>::<code>::<pin>`; phone host = plain URL string.
 - **Client behavior:** 8–20 s timeouts; 403 → wrong PIN, 404 → link gone (clears local
@@ -871,14 +875,20 @@ Verified item by item against the repo (blockers marked ⛔, advisories ⚠️):
 
 ## Embedded Web Build Reproducibility
 
-Exact generation path (verified — no script, no CI step does this): a human runs
-`flutter build web --release --no-tree-shake-icons --pwa-strategy none` (flags from
-CI's web job, minus `--base-href`), then **manually copies** `build/web/` over
-`assets/webapp/` (22 explicit `assets/webapp/...` entries in `pubspec.yaml:82-104`
-bake it into the APK; `phone_host_io.dart:92` serves it via
-`rootBundle.load('assets/webapp/$name')`). Grep for `assets/webapp|build/web` hits
-only `pubspec.yaml`, `phone_host_io.dart`, `build.yml`, and the bundle itself —
-there is no `tool/`, `Makefile`, or workflow step performing the copy.
+Current phone-host path (post-fix): the phone host serves the standalone `webapp/`
+plain-JS PWA directly. `pubspec.yaml` declares `webapp/`, `webapp/css/`,
+`webapp/js/`, `webapp/js/pages/`, `webapp/assets/` and `webapp/vendor/` (each
+subdirectory needs its own entry — Flutter does not recurse), and
+`phone_host_io.dart` loads them with `rootBundle.load('webapp/<name>')` via the
+`_webappAssetKey()` normaliser (leading `/` stripped). No copy into
+`assets/webapp/` is involved, so the two copies cannot drift again.
+
+Historical path (kept on disk for history only): a human used to run
+`flutter build web --release --no-tree-shake-icons --pwa-strategy none` and
+**manually copy** `build/web/` over `assets/webapp/` (22 explicit entries in
+`pubspec.yaml` baked it into the APK; the host served it via
+`rootBundle.load('assets/webapp/$name')`). That manual step is why the old
+bundle's `version.json` lags; it is no longer part of the phone-host path.
 
 Why versions diverge: the APK version comes from `pubspec.yaml` at *APK build* time
 while the web bundle is a *stale artifact* from an earlier, separately-invoked web

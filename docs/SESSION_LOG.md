@@ -327,3 +327,11 @@
 - Brought in from elsewhere: none.
 - Gates: `flutter analyze` clean; `history_search_test` 2/2 pass; 4 pre-existing stale `history_redesign_test` assertions unchanged; debug build pass; release build pass (82.3MB); installed dev: yes (Success); installed production: yes (Success).
 - Next: None.
+
+## 2026-11-26 - Bundle nested webapp folders for the phone-hosted web UI
+- Commit: 7851302
+- Done: Packaging/asset-path fix for "Link to PC". `pubspec.yaml` now declares every nested folder (`webapp/`, `webapp/css/`, `webapp/js/`, `webapp/js/pages/`, `webapp/assets/`, `webapp/vendor/`) because Flutter does not recurse into subdirectories; previously only the root-level plain-JS files (and vendor) were baked into the APK, so every JS/CSS request fell through the SPA fallback to `index.html`. `lib/sync/phone_host_io.dart` now loads `webapp/<name>` instead of the stale compiled-bundle prefix `assets/webapp/<name>` in both `asset()` and `_tryAsset()`, with a `_webappAssetKey()` normaliser that strips a leading `/`. The active port-8765 host (`lan_server.dart`) already used `webapp/<name>` and needs only the new pubspec entries. Old `assets/webapp/` Flutter-web bundle left on disk for history only; no copy into it. `design/PARITY.md` and `PROJECT_CONTEXT.md` updated to say the phone host serves `webapp/` directly. No pairing/session/server logic touched.
+- Brought in from elsewhere: none. Untracked `dhadda-design-pack.zip` / `dhadda-design-pack/` left untouched and unstaged.
+- Gates: `flutter analyze --no-fatal-infos` clean; focused `lan_server` / `use_on_computer` / `lan_security` / `log_privacy` tests 27/27 pass; debug build pass; release build pass (82.6MB). Verified release `flutter_assets/webapp/` contains css/ (9), js/ (10), js/pages/ (4), assets/ (1), vendor/ (7) and that `assets/webapp/` is NOT bundled.
+- Installed dev: yes (`adb install -r` Success); installed production: yes (`adb install -r` Success). Debug blue-icon overlay still committed (11 files) and not ignored.
+- Next: Verify in the browser that the pairing screen renders with 8 code cells and the Network panel shows `webapp/css/*.css` and `webapp/js/*.js` as 200 with JS/CSS content types (not HTML).

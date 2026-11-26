@@ -24,6 +24,13 @@ class PhoneHostSession {
   });
 }
 
+/// Asset-bundle key for a path served by the phone host. Flutter stores the
+/// bundled plain-JS web app under `webapp/` (see pubspec.yaml), not the old
+/// compiled Flutter-web bundle at `assets/webapp/`. Strip a leading slash so
+/// `/css/tokens.css` resolves to `webapp/css/tokens.css`.
+String _webappAssetKey(String name) =>
+    'webapp/${name.startsWith('/') ? name.substring(1) : name}';
+
 const _mime = {
   '.html': 'text/html',
   '.js': 'text/javascript',
@@ -158,14 +165,14 @@ Future<PhoneHostSession> startPhoneHost() async {
   Future<Response> asset(String name) async {
     Uint8List? bytes;
     try {
-      final data = await rootBundle.load('assets/webapp/$name');
+      final data = await rootBundle.load(_webappAssetKey(name));
       bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
     } catch (_) {
       bytes = null;
     }
     bytes ??= await _indexBytes();
     if (bytes == null) {
-      debugPrint('phone-host: assets/webapp bundle missing in this build');
+      debugPrint('phone-host: webapp bundle missing in this build');
       return Response.notFound('app not bundled in this build');
     }
     final dot = name.lastIndexOf('.');
@@ -383,7 +390,7 @@ Future<PhoneHostSession> startPhoneHost() async {
 
 Future<Uint8List?> _tryAsset(String name) async {
   try {
-    final data = await rootBundle.load('assets/webapp/$name');
+    final data = await rootBundle.load(_webappAssetKey(name));
     return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
   } catch (_) {
     return null;

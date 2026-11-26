@@ -45,7 +45,7 @@ often the same file; that is expected and listed under Intentional differences.
 | Expense / Income details | `lib/screens/entry_details_screen.dart`, `lib/widgets/popup_menu.dart` | same | ✅ synced |
 | Add loan | `lib/screens/add_loan_screen.dart`, `lib/widgets/form/` | same | ✅ synced |
 | Toasts / sheets | `lib/widgets/app_snack_bar.dart`, theme | same | ✅ synced |
-| Embedded bundle | `lib/sync/phone_host_io.dart` | `assets/webapp/` (rebuild with `dart tool/build_embedded_web.dart`) | ✅ synced 1.5.0+4 |
+| Embedded bundle / phone-hosted web UI | `lib/sync/phone_host_io.dart` (`pubspec.yaml` bundles `webapp/`, `webapp/css/`, `webapp/js/`, `webapp/js/pages/`, `webapp/assets/`, `webapp/vendor/`) | `webapp/` plain-JS PWA — the phone host now serves it directly as `webapp/<name>` (no copy into `assets/webapp/`; `tool/build_embedded_web.dart` is obsolete for this path) | ✅ synced — served from `webapp/` directly |
 | Use on computer (phone-hosted LAN) | `lib/screens/use_on_computer_screen.dart`, `lib/sync/lan_host.dart` | `webapp/index.html`, `app.js` (pairing page), `lan-sync.js` (remote store), `lan-crypto.js` | ✅ synced — same three-step flow, 6-digit numeric code, "Trust this device", centred QR; short copy on both sides; no new tokens |
 | Widget picker (launcher shortcut + Settings → Widgets) | `lib/screens/menu_screen.dart`, `lib/screens/widget_picker_screen.dart`, `lib/widget_picker_bridge.dart`, `WidgetPickerBridge.kt` | — | web pending: Android-only OS entry point; the Settings row is Android-gated and web has no home-screen widgets |
 

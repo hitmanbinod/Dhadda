@@ -100,7 +100,13 @@ flutter:
 
   assets:
     # Prompt 3: the lightweight plain-JS web app served over LAN.
+    # Flutter does not recurse into subdirectories, so each one needs its
+    # own entry. The phone host loads these as 'webapp/<name>'.
     - webapp/
+    - webapp/css/
+    - webapp/js/
+    - webapp/js/pages/
+    - webapp/assets/
     - webapp/vendor/
     - assets/icon/app_icon.png
     - assets/icons/
