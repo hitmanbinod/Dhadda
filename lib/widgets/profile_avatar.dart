@@ -4,7 +4,7 @@ import '../store.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
-import 'avatar_character.dart';
+import 'character_avatar.dart';
 import 'avatar_photo_stub.dart'
     if (dart.library.io) 'avatar_photo_io.dart';
 
@@ -17,7 +17,7 @@ class ProfileAvatar extends StatelessWidget {
     required this.name,
     this.size = 44,
     this.style = 'initial',
-    this.characterId = 'c1',
+    this.characterId = '0',
     this.emoji = '',
     this.photoPath = '',
     this.ringColor = 'coral',
@@ -72,11 +72,16 @@ class ProfileAvatar extends StatelessWidget {
         shape: BoxShape.circle,
         border: Border.all(color: ring, width: 2),
       ),
-      clipBehavior: Clip.antiAlias,
       child: switch (resolved) {
-        'character' => CustomPaint(
-            painter: AvatarCharacterPainter(characterById(characterId)),
-            size: Size.square(size),
+        // The approved painter owns its own uniform scale, optical centring
+        // and circular clip: only a plain SizedBox may wrap it.
+        'character' => SizedBox(
+            width: size,
+            height: size,
+            child: CharacterAvatar(
+              index: ExpenseStore.avatarCharacterIndex(characterId),
+              size: size,
+            ),
           ),
         'emoji' when emoji.isNotEmpty => Center(
             child: Text(
@@ -85,11 +90,13 @@ class ProfileAvatar extends StatelessWidget {
               style: TextStyle(fontSize: size * 0.5, height: 1),
             ),
           ),
-        'photo' when photoPath.isNotEmpty => Image(
-            image: avatarPhotoProvider(photoPath),
-            width: size,
-            height: size,
-            fit: BoxFit.cover,
+        'photo' when photoPath.isNotEmpty => ClipOval(
+            child: Image(
+              image: avatarPhotoProvider(photoPath),
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+            ),
           ),
         _ => Text(
             initial,
@@ -112,7 +119,7 @@ class SettingsAvatarButton extends StatelessWidget {
     required this.name,
     required this.onTap,
     this.style = 'initial',
-    this.characterId = 'c1',
+    this.characterId = '0',
     this.emoji = '',
     this.photoPath = '',
     this.ringColor = 'coral',

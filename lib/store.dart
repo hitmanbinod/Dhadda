@@ -140,8 +140,28 @@ class ExpenseStore extends ChangeNotifier {
   /// 'classic') are mapped on load and on write.
   String avatarStyle = 'initial';
 
-  /// Which illustrated character (when style == 'character').
-  String avatarCharacterId = 'c1';
+  /// Index into `kAvatarCharacters` (when style == 'character'), stored as a
+  /// decimal string. Legacy ids `c1`..`c8` are mapped to 0..7 on load.
+  String avatarCharacterId = '0';
+
+  /// Number of approved canvas characters (kept here so storage has no
+  /// dependency on the widget layer).
+  static const avatarCharacterCount = 8;
+
+  /// Normalises a persisted character id to a decimal index string.
+  static String normalizeAvatarCharacter(String value) =>
+      avatarCharacterIndex(value).toString();
+
+  /// Resolves either an index string or a legacy `c1`..`c8` id.
+  static int avatarCharacterIndex(String value) {
+    final raw = value.trim();
+    final direct = int.tryParse(raw);
+    if (direct != null) {
+      return direct.clamp(0, avatarCharacterCount - 1);
+    }
+    final legacy = int.tryParse(raw.replaceFirst(RegExp(r'^c'), '')) ?? 1;
+    return (legacy.clamp(1, avatarCharacterCount) - 1);
+  }
 
   /// Single emoji (when style == 'emoji').
   String avatarEmoji = '';
@@ -869,7 +889,9 @@ class ExpenseStore extends ChangeNotifier {
     materialYou = meta['materialYou'] == true;
     userName = '${meta['userName'] ?? ''}';
     avatarStyle = normalizeAvatarStyle('${meta['avatar_style_v1'] ?? ''}');
-    avatarCharacterId = '${meta['avatar_character_v1'] ?? 'c1'}';
+    avatarCharacterId = normalizeAvatarCharacter(
+      '${meta['avatar_character_v1'] ?? '0'}',
+    );
     avatarEmoji = '${meta['avatar_emoji_v1'] ?? ''}';
     avatarPhotoPath = '${meta['avatar_photo_v1'] ?? ''}';
     final ring = '${meta['avatar_ring_v1'] ?? 'coral'}';
@@ -1197,7 +1219,7 @@ class ExpenseStore extends ChangeNotifier {
   }) async {
     userName = name.trim();
     avatarStyle = normalizeAvatarStyle(style);
-    avatarCharacterId = characterId;
+    avatarCharacterId = normalizeAvatarCharacter(characterId);
     avatarEmoji = emoji;
     avatarPhotoPath = photoPath;
     ringColor = avatarRingColors.containsKey(ring) ? ring : 'coral';
@@ -1228,7 +1250,9 @@ class ExpenseStore extends ChangeNotifier {
     final style = value['avatarStyle'];
     if (style is String) avatarStyle = normalizeAvatarStyle(style);
     final character = value['avatarCharacterId'];
-    if (character is String) avatarCharacterId = character;
+    if (character is String) {
+      avatarCharacterId = normalizeAvatarCharacter(character);
+    }
     final emoji = value['avatarEmoji'];
     if (emoji is String) avatarEmoji = emoji;
     final photo = value['avatarPhotoPath'];

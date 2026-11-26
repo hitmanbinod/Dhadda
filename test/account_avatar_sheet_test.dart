@@ -4,7 +4,7 @@ import 'package:expense/data/prefs_domain_store.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/widgets/account_avatar_sheet.dart';
-import 'package:expense/widgets/avatar_character.dart';
+import 'package:expense/widgets/character_avatar.dart';
 import 'package:expense/widgets/profile_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,14 +19,12 @@ Future<ExpenseStore> _store() async {
 }
 
 void main() {
-  test('eight characters cover all six hair variants', () {
+  test('eight approved canvas characters are available by index', () {
     expect(kAvatarCharacters.length, 8);
     expect(kAvatarCharacters.map((c) => c.id).toSet().length, 8);
-    expect(
-      kAvatarCharacters.map((c) => c.hairStyle).toSet(),
-      AvatarHair.values.toSet(),
-    );
-    expect(characterById('missing').id, 'c1');
+    expect(ExpenseStore.avatarCharacterIndex('3'), 3);
+    expect(ExpenseStore.avatarCharacterIndex('c4'), 3);
+    expect(ExpenseStore.avatarCharacterIndex('missing'), 0);
   });
 
   testWidgets('saved profile renders on the avatar and survives a reload', (
@@ -36,7 +34,7 @@ void main() {
     await store.saveProfile(
       name: 'Ram',
       style: 'emoji',
-      characterId: 'c4',
+      characterId: '3',
       emoji: '🦊',
       photoPath: '',
       ring: 'blue',
@@ -55,7 +53,7 @@ void main() {
     expect(reloaded.displayName, 'Ram');
     expect(reloaded.avatarStyle, 'emoji');
     expect(reloaded.avatarEmoji, '🦊');
-    expect(reloaded.avatarCharacterId, 'c4');
+    expect(reloaded.avatarCharacterId, '3');
     expect(reloaded.ringColor, 'blue');
   });
 

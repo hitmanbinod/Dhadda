@@ -459,7 +459,7 @@ void main() {
       expect(find.text('Account & avatar'), findsOneWidget);
       await tester.tap(find.text('Character'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('avatar-character-c1')));
+      await tester.tap(find.byKey(const Key('avatar-character-0')));
       await tester.tap(find.byKey(const Key('settings-account-save')));
       await tester.pumpAndSettle();
       expect(store.avatarStyle, 'character');

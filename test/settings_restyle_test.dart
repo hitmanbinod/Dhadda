@@ -80,13 +80,13 @@ void main() {
 
     await tester.tap(find.text('Character'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('avatar-character-c1')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('avatar-character-c3')));
+    expect(find.byKey(const Key('avatar-character-0')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('avatar-character-2')));
     await tester.tap(find.byKey(const Key('avatar-ring-teal')));
     await tester.tap(find.byKey(const Key('settings-account-save')));
     await tester.pumpAndSettle();
     expect(store.avatarStyle, 'character');
-    expect(store.avatarCharacterId, 'c3');
+    expect(store.avatarCharacterId, '2');
     expect(store.ringColor, 'teal');
   });
 }

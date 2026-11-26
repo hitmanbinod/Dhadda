@@ -9,7 +9,7 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
-import 'avatar_character.dart';
+import 'character_avatar.dart';
 import 'emoji_picker.dart';
 import 'profile_avatar.dart';
 import 'segmented_tabs.dart';
@@ -22,7 +22,7 @@ Future<void> showAccountAvatarSheet(
 ) async {
   final nameCtrl = TextEditingController(text: store.userName);
   var style = ExpenseStore.normalizeAvatarStyle(store.avatarStyle);
-  var characterId = store.avatarCharacterId;
+  var characterIndex = ExpenseStore.avatarCharacterIndex(store.avatarCharacterId);
   var emoji = store.avatarEmoji;
   var photoPath = store.avatarPhotoPath;
   var ring = store.ringColor;
@@ -89,7 +89,7 @@ Future<void> showAccountAvatarSheet(
                             name: nameCtrl.text,
                             size: AppSpacing.previewTile,
                             style: style,
-                            characterId: characterId,
+                            characterId: '$characterIndex',
                             emoji: emoji,
                             photoPath: photoPath,
                             ringColor: ring,
@@ -146,8 +146,8 @@ Future<void> showAccountAvatarSheet(
                 if (style == 'character')
                   _characterGrid(
                     colors: colors,
-                    selected: characterId,
-                    onPick: (id) => setD(() => characterId = id),
+                    selected: characterIndex,
+                    onPick: (i) => setD(() => characterIndex = i),
                   )
                 else if (style == 'emoji')
                   EmojiPicker(
@@ -247,7 +247,7 @@ Future<void> showAccountAvatarSheet(
   await store.saveProfile(
     name: nameCtrl.text,
     style: style,
-    characterId: characterId,
+    characterId: '$characterIndex',
     emoji: emoji,
     photoPath: photoPath,
     ring: ring,
@@ -262,8 +262,8 @@ Future<void> _pickPhoto(void Function(String path) onPicked) async {
 
 Widget _characterGrid({
   required AppColors colors,
-  required String selected,
-  required ValueChanged<String> onPick,
+  required int selected,
+  required ValueChanged<int> onPick,
 }) =>
     GridView.count(
       crossAxisCount: 4,
@@ -273,25 +273,24 @@ Widget _characterGrid({
       primary: false,
       physics: const NeverScrollableScrollPhysics(),
       children: [
-        for (final character in kAvatarCharacters)
-          InkWell(
-            key: Key('avatar-character-${character.id}'),
-            onTap: () => onPick(character.id),
-            child: Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: character.id == selected
-                    ? Border.all(color: colors.accent, width: 2)
-                    : null,
-              ),
-              padding: const EdgeInsets.all(AppSpacing.ringGap),
-              child: FittedBox(
+        for (var i = 0; i < kAvatarCharacters.length; i++)
+          Center(
+            child: InkWell(
+              key: Key('avatar-character-$i'),
+              onTap: () => onPick(i),
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: i == selected ? colors.accent : Colors.transparent,
+                    width: 2,
+                  ),
+                ),
                 child: SizedBox(
                   width: 64,
                   height: 64,
-                  child: CustomPaint(
-                    painter: AvatarCharacterPainter(character),
-                  ),
+                  child: CharacterAvatar(index: i, size: 64),
                 ),
               ),
             ),

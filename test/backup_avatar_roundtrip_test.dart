@@ -34,7 +34,7 @@ void main() {
     await source.saveProfile(
       name: 'Binod',
       style: 'character',
-      characterId: 'c6',
+      characterId: '5',
       emoji: '🦊',
       photoPath: '',
       ring: 'lilac',
@@ -50,7 +50,7 @@ void main() {
     await wiped.saveProfile(
       name: 'Other',
       style: 'emoji',
-      characterId: 'c1',
+      characterId: '0',
       emoji: '🐼',
       photoPath: '',
       ring: 'gold',
@@ -69,7 +69,7 @@ void main() {
     }
     expect(wiped.displayName, 'Binod');
     expect(wiped.avatarStyle, 'character');
-    expect(wiped.avatarCharacterId, 'c6');
+    expect(wiped.avatarCharacterId, '5');
     expect(wiped.avatarEmoji, '🦊');
     expect(wiped.avatarPhotoPath, '');
     expect(wiped.ringColor, 'lilac');
@@ -98,7 +98,7 @@ void main() {
     await target.saveProfile(
       name: 'Someone',
       style: 'emoji',
-      characterId: 'c8',
+      characterId: '7',
       emoji: '🐬',
       photoPath: '',
       ring: 'gold',
@@ -107,7 +107,7 @@ void main() {
 
     expect(target.avatarStyle, 'initial');
     expect(target.ringColor, 'coral');
-    expect(target.avatarCharacterId, 'c1');
+    expect(target.avatarCharacterId, '0');
     expect(target.ledgerOf(kPersonalLedgerId).effectiveIconValue,
         kAccountIconPersonal);
     expect(target.ledgerOf(kBusinessLedgerId).effectiveIconValue,
