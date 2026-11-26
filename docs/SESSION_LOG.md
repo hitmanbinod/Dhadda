@@ -357,5 +357,13 @@
 - Done: Three browser-annotation fixes in the standalone PWA. (1) `webapp/css/pairing.css`: the landing page's `.brand` rule (with its 48px bottom margin) also matched the app-header brand, pushing the logo above the bar; scoped it to `.landing .brand` / `.brand-mark` / `.brand-name` so the header centres normally again. (2) `webapp/css/home.css`: the By category card lives in a narrow 4-column slot, so its rows now use compact 30px tiles, 8px gaps, 16px card padding, a truncating label (`min-width:0` + ellipsis) and a nowrap amount - numbers no longer float outside the card. (3) `webapp/css/home.css` + `webapp/js/pages/home.js`: the account popup sizes to its content (`width: max-content`, 140px min, 224px max) and drops the check mark; the active account is shown with accent colour + 600 weight, matching Android. PARITY account-picker row updated.
 - Brought in from elsewhere: none. Untracked `dhadda-design-pack.zip` / `dhadda-design-pack/` left untouched and unstaged.
 - Gates: `node --check webapp/js/pages/home.js` pass; `flutter analyze --no-fatal-infos` clean; debug build pass; release build pass (82.6MB). Browser-verified on a local static server with injected data: header brand margin-bottom 0 and vertically centred, category rows fully inside the card, popup 140px wide with no `.acct-check` and the active row marked by class `on`.
-- Installed dev: yes (`adb install -r` Success); installed production: NO - `adb install -r` failed with `INSTALL_FAILED_USER_RESTRICTED: Install canceled by user` at the phone prompt. The previously installed release APK is untouched. STOP per project rules; needs user approval to retry.
-- Next: Retry `adb install -r build\app\outputs\flutter-apk\app-release.apk` after the user accepts the phone prompt, then re-check the three annotations on the phone-hosted page.
+- Installed dev: yes (`adb install -r` Success); installed production: yes (first attempt was canceled at the phone prompt with `INSTALL_FAILED_USER_RESTRICTED`; retried on user request and succeeded).
+- Next: None.
+
+## 2026-11-26 - Dhadda favicon for the hosted web UI
+- Commit: ace6bff
+- Done: `webapp/index.html` favicon now points at `assets/logo.png` (the branded Dhadda mark used by the landing page and app header) with `sizes="any"`, instead of the flat `icon-192.png` variant. The PWA manifest still uses `icon-192.png` / `icon-512.png` for installed-app icons.
+- Brought in from elsewhere: none. Untracked `dhadda-design-pack.zip` / `dhadda-design-pack/` left untouched and unstaged.
+- Gates: debug build pass; release build pass (82.6MB).
+- Installed dev: yes (`adb install -r` Success); installed production: yes (`adb install -r` Success).
+- Next: Confirm the browser tab shows the Dhadda logo as its favicon after reloading the phone-hosted page.
