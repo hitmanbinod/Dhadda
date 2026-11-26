@@ -221,10 +221,12 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
     required bool selected,
     required bool divider,
   }) {
+    // Form pick mode only picks a ledger: editing there would change the
+    // chooser's meaning. Home's switcher gets a visible edit button on every
+    // row (long-press stays as a shortcut) and the edit sheet owns deletion.
+    final canManage = widget.onPick == null;
     return GestureDetector(
-      onLongPress: isBuiltInLedgerId(ledger.id)
-          ? null
-          : () => _openEditSheet(ledger),
+      onLongPress: canManage ? () => _openEditSheet(ledger) : null,
       child: InkWell(
         key: ValueKey('account-${ledger.id}'),
         onTap: () => _choose(ledger.id),
@@ -260,6 +262,22 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                       Icons.check,
                       size: DesignTokens.accountSheetCheck,
                       color: colors.expense,
+                    ),
+                  if (canManage)
+                    SizedBox(
+                      width: Spacing.tapCompact,
+                      height: Spacing.tapCompact,
+                      child: IconButton(
+                        key: ValueKey('account-edit-${ledger.id}'),
+                        tooltip: 'Edit account',
+                        padding: EdgeInsets.zero,
+                        onPressed: () => _openEditSheet(ledger),
+                        icon: Icon(
+                          Icons.edit_outlined,
+                          size: DesignTokens.accountSheetIcon,
+                          color: colors.textSecondary,
+                        ),
+                      ),
                     ),
                 ],
               ),
@@ -494,19 +512,24 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                       onIcon: (v) => setD(() => iconValue = v),
                       onEmoji: (v) => setD(() => emoji = v),
                     ),
-                    const SizedBox(height: Spacing.sm),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        key: const Key('account-delete'),
-                        onPressed: () => Navigator.of(ctx).pop('delete'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: colors.expense,
-                          minimumSize: const Size(Sizes.minTap, Sizes.minTap),
+                    if (!isBuiltInLedgerId(ledger.id)) ...[
+                      const SizedBox(height: Spacing.sm),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          key: const Key('account-delete'),
+                          onPressed: () => Navigator.of(ctx).pop('delete'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: colors.expense,
+                            minimumSize: const Size(
+                              Sizes.minTap,
+                              Sizes.minTap,
+                            ),
+                          ),
+                          child: const Text('Delete account'),
                         ),
-                        child: const Text('Delete account'),
                       ),
-                    ),
+                    ],
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(

@@ -279,6 +279,13 @@
 - Gates: release build pass; installed production: yes (Success); installed dev: yes (from the previous task); checks not rerun (no code change).
 - Next: None.
 
+## 2026-11-26 - Manage accounts after creation (edit / delete)
+- Commit: see git log (`accounts: expose edit and delete for created accounts`)
+- Done: Every Home switcher row now has a visible 44dp edit button (`Icons.edit_outlined`, key `account-edit-<ledgerId>`) that opens the existing edit sheet; long-press remains a shortcut. Built-in books get the same rename/icon editor but no Delete action; custom books keep the coral Delete with its confirmation, and deleting reassigns their entries/loans to Personal as before. Edit taps do not select the book or close the switcher, and entry-form pick mode still hides all editing controls. Added `test/account_edit_test.dart` for rename, delete and the built-in guard.
+- Brought in from elsewhere: none. Concurrent widget/sync work was committed by another session; only task files were staged.
+- Gates: flutter analyze clean (No issues found); debug build pass; focused tests (account_edit, all_accounts, home_refinement, account_mode_icon) 20/20 pass; full suite not rerun (last full run had 10 pre-existing stale History/BS failures); installed dev: yes (debug APK reinstalled); installed production: not needed (no native widget change).
+- Next: None.
+
 ## 2026-11-26 - Widgets respect Hide balance
 - Commit: pending (amended; see git log)
 - Done: `WidgetSnapshot.load()` now masks widget amounts when `expense_meta_v1.hideBalance` is on (in addition to a PIN hash), so the Home eye / Settings "Hide balance on launch" hides Today, Month, Lent, Strip, Top spend, Recent, People and Week. `ExpenseStore.setHideBalance()` awaits the pref write and asks Android to repaint widgets; the channel call is fire-and-forget to avoid blocking the test binding. Today's hidden note now reads "Amounts hidden · open app to see"; widget docs and PROJECT_CONTEXT updated.
