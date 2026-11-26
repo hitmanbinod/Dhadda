@@ -313,3 +313,10 @@
 - Brought in from elsewhere: none. Untracked design-pack files and the concurrent `web` commit `18fc90d` were left untouched; no files were staged from them.
 - Gates: `flutter analyze` clean; focused Home/account/popup/emoji/avatar/backup tests all pass (61/61); full suite not rerun (4 pre-existing stale `history_redesign_test` assertions remain). Debug build pass; release build pass (82.3MB); installed dev: yes (`adb install -r` Success); installed production: yes (`adb install -r` Success).
 - Next: Port the PWA icon/avatar pickers and header comparison (PARITY rows marked web pending); History filter menu could migrate to `AppPopupPanel` in a History-scoped task.
+
+## 2026-11-26 - History search bar icon overflow fix
+- Commit: 195e5c7
+- Done: The History search field's sort and clear IconButtons had `BoxConstraints()` with zero padding, so their 20dp glyphs sat against the field edge at narrow widths. Both now keep 44x44 tap targets; the suffix row has a 44dp minimum height and the field keeps an 8dp right inset. Added `test/history_search_test.dart` (360dp and 424dp) asserting both glyphs stay inside the field and both controls are >=44dp.
+- Brought in from elsewhere: none.
+- Gates: `flutter analyze` clean; `history_search_test` 2/2 pass; the 4 pre-existing stale `history_redesign_test` assertions are unchanged; debug build pass; release build pass (82.3MB); installed dev: yes (`adb install -r` Success); installed production: **no** (`INSTALL_FAILED_USER_RESTRICTED: Install canceled by user` — the release APK is built at `build\app\outputs\flutter-apk\app-release.apk`).
+- Next: Accept the phone's install prompt and run `adb -s 4750a3bc install -r build\app\outputs\flutter-apk\app-release.apk` to update the production app; no uninstall needed.
