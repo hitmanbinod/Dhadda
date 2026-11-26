@@ -95,7 +95,27 @@ class ExpenseStore extends ChangeNotifier {
 
   /// Persisted setting (default Personal). Only ids present in [ledgers]
   /// are accepted; a stale id falls back to Personal on load.
+  ///
+  /// This is always a real ledger id — never a sentinel for "All accounts".
   String currentLedgerId = kPersonalLedgerId;
+
+  /// True when the combined Personal + Business + custom view is active.
+  /// Stored next to [currentLedgerId], which keeps naming the individual book
+  /// used as the default for new entries and as the return destination.
+  bool _allAccounts = false;
+  bool get allAccounts => _allAccounts;
+
+  /// Typed view of the persisted selection. No second selection is stored.
+  AccountSelection get accountSelection => _allAccounts
+      ? AccountSelection.all
+      : AccountSelection.ledger(currentLedgerId);
+
+  /// Name used in greetings and labels for the active view.
+  String get activeAccountName =>
+      _allAccounts ? 'All accounts' : currentLedger.name;
+
+  /// Scope component for aggregate cache keys.
+  String get _scopeKey => _allAccounts ? 'all' : currentLedgerId;
 
   String deviceId = '';
   String deviceName = kIsWeb ? 'Browser' : 'Device';
@@ -823,6 +843,8 @@ class ExpenseStore extends ChangeNotifier {
         : [];
     currentLedgerId = '${meta['currentLedgerId'] ?? kPersonalLedgerId}';
     if (currentLedgerId.isEmpty) currentLedgerId = kPersonalLedgerId;
+    // Absent on older installs: individual-book selection stays the default.
+    _allAccounts = meta['all_accounts_v1'] == true;
     final savedUpdated = '${meta['updatedAt'] ?? ''}';
     if (savedUpdated.isNotEmpty) updatedAt = savedUpdated;
     lastSynced = '${meta['lastSynced'] ?? 'never'}';
@@ -922,6 +944,7 @@ class ExpenseStore extends ChangeNotifier {
         'smsMode': smsMode,
         'smsSenders': smsSenders,
         'currentLedgerId': currentLedgerId,
+        'all_accounts_v1': _allAccounts,
         'linkId': linkId,
         'linkPin': linkPin,
         'linkPeer': linkPeer,
@@ -1616,28 +1639,44 @@ class ExpenseStore extends ChangeNotifier {
     return defaultLedgers().first;
   }
 
-  /// Every entry in the active books. Raw [transactions] stays unfiltered so
-  /// backup, sync and migration still see the whole database.
+  /// Every entry in the active books. "All accounts" returns the same raw
+  /// list view — every record once, in its original ledger. Raw [transactions]
+  /// stays unfiltered so backup, sync and migration see the whole database.
   List<Txn> get ledgerTransactions => List<Txn>.unmodifiable(
-        transactions.where((t) => t.ledgerId == currentLedgerId),
+        _allAccounts
+            ? transactions
+            : transactions.where((t) => t.ledgerId == currentLedgerId),
       );
 
-  /// Every loan in the active books.
+  /// Every loan in the active books (all books when All accounts is active).
   List<Loan> get ledgerLoans => List<Loan>.unmodifiable(
-        loans.where((l) => l.ledgerId == currentLedgerId),
+        _allAccounts
+            ? loans
+            : loans.where((l) => l.ledgerId == currentLedgerId),
       );
 
   /// Most recent entries in the active books (transactions are date-sorted).
   List<Txn> recentTransactions([int limit = 8]) =>
       ledgerTransactions.take(limit < 0 ? 0 : limit).toList(growable: false);
 
-  /// Switches the active books. Unknown ids are ignored.
+  /// Switches to one book and leaves the combined view. Unknown ids ignored.
   Future<bool> setCurrentLedger(String id) async {
     if (!_ledgers.any((l) => l.id == id)) return false;
     currentLedgerId = id;
+    _allAccounts = false;
     _saveAll();
     notifyListeners();
     return true;
+  }
+
+  /// Selects the combined view across Personal, Business and every custom
+  /// book. [currentLedgerId] is intentionally left untouched: it is the
+  /// individual book new entries default to and the one we return to.
+  Future<void> selectAllAccounts() async {
+    if (_allAccounts) return;
+    _allAccounts = true;
+    _saveAll();
+    notifyListeners();
   }
 
   Future<void> _writeLedgers(
@@ -1787,9 +1826,21 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   /// Monthly budget for a category in a book. Personal still uses the legacy
-  /// [Category.budget] field; other books use their own budget map.
+  /// [Category.budget] field; other books use their own budget map. In the
+  /// combined view (and without an explicit book) budgets are summed across
+  /// every book — never double-counting, each book contributes once.
   double budgetFor(String categoryId, {String? ledgerId}) {
-    final id = ledgerId ?? currentLedgerId;
+    if (ledgerId == null && _allAccounts) {
+      var sum = 0.0;
+      for (final l in _ledgers) {
+        sum += _budgetInLedger(categoryId, l.id);
+      }
+      return sum;
+    }
+    return _budgetInLedger(categoryId, ledgerId ?? currentLedgerId);
+  }
+
+  double _budgetInLedger(String categoryId, String id) {
     if (id == kPersonalLedgerId) {
       for (final c in categories) {
         if (c.id == categoryId) return c.budget;
@@ -2227,7 +2278,7 @@ class ExpenseStore extends ChangeNotifier {
 
   MonthlyAnalytics monthly(DateTime month) {
     final period = appCalendar.periodOf(month);
-    final key = '$updatedAt|$currentLedgerId|$calendarSystem|${period.index}';
+    final key = '$updatedAt|$_scopeKey|$calendarSystem|${period.index}';
     final hit = _analyticsCache;
     if (hit != null && _analyticsKey == key) return hit;
     final fresh = computeMonthlyAnalytics(
@@ -2269,7 +2320,7 @@ class ExpenseStore extends ChangeNotifier {
   void _ensureInsightsRevision() {
     final now = DateTime.now();
     final revision =
-        '$updatedAt|$currentLedgerId|$calendarSystem|${now.year}-${now.month}-${now.day}';
+        '$updatedAt|$_scopeKey|$calendarSystem|${now.year}-${now.month}-${now.day}';
     if (_insightsRevision == revision) return;
     _insightsRevision = revision;
     _insightsCache.clear();

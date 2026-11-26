@@ -580,9 +580,8 @@ class _HomeScreenState extends State<HomeScreen> {
   /// out with the header slot at 50% collapse, so taps are ignored after that.
   Widget _accountRow(ExpenseStore store, AppColors colors) {
     final name = store.userName.trim();
-    // Derived from the store's active book: no second account state. Custom
-    // books keep the existing switch icon and their own user-picked icon.
-    final mode = accountModeOf(store.currentLedgerId);
+    // Derived from the store's persisted selection: no second account state.
+    final selection = store.accountSelection;
     return Row(
       children: [
         Expanded(
@@ -618,7 +617,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       Text(
                         homeAccountGreeting(
-                          store.currentLedger.name,
+                          store.activeAccountName,
                           DateTime.now(),
                         ),
                         maxLines: 1,
@@ -650,13 +649,7 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: SizedBox(
                 width: DesignTokens.homeAvatar,
                 height: DesignTokens.homeAvatar,
-                child: mode == null
-                    ? Icon(
-                        Icons.switch_account_outlined,
-                        size: DesignTokens.homeSwitchIcon,
-                        color: colors.textSecondary,
-                      )
-                    : AccountModeIcon(mode),
+                child: _accountIcon(store, colors, selection),
               ),
             ),
           ),
@@ -664,6 +657,22 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(width: Spacing.xs),
         _moreMenu(buttonKey: const Key('home-more')),
       ],
+    );
+  }
+
+  /// Built-in modes use the shared glyph family. A custom book shows the icon
+  /// its owner picked, so the header never overrides a custom account icon.
+  Widget _accountIcon(
+    ExpenseStore store,
+    AppColors colors,
+    AccountSelection selection,
+  ) {
+    final mode = accountModeOfSelection(selection);
+    if (mode != null) return AccountModeIcon(mode);
+    return Icon(
+      store.ledgerOf(selection.ledgerId!).iconData,
+      size: DesignTokens.homeSwitchIcon,
+      color: colors.textSecondary,
     );
   }
 

@@ -8,6 +8,7 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import 'account_mode_icon.dart';
 
 /// Bottom-sheet account switcher opened from the account icon on Home.
 /// Lists the real books ([ExpenseStore.ledgers]) — never payment methods.
@@ -92,6 +93,13 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
     Navigator.of(context).pop();
   }
 
+  /// Combined view is only offered by the Home switcher: form pick mode needs
+  /// a real ledger id, so it never appears there.
+  Future<void> _chooseAll() async {
+    await widget.store.selectAllAccounts();
+    if (mounted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
@@ -124,12 +132,14 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
               ),
             ),
             const SizedBox(height: Spacing.sm),
+            if (widget.onPick == null) _allRow(colors),
             for (final ledger in store.ledgers()) ...[
               _row(
                 colors: colors,
                 ledger: ledger,
-                selected: ledger.id ==
-                    (widget.selectedId ?? store.currentLedgerId),
+                selected: widget.selectedId != null
+                    ? ledger.id == widget.selectedId
+                    : !store.allAccounts && ledger.id == store.currentLedgerId,
                 divider: ledger.id != store.ledgers().last.id,
               ),
             ],
@@ -153,6 +163,59 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
         ),
       );
 
+  /// Permanent first row of the Home switcher. Uses the same glyph and check
+  /// language as the individual books, so "all selected" is unambiguous.
+  Widget _allRow(AppColors colors) {
+    return InkWell(
+      key: const Key('account-all'),
+      onTap: _chooseAll,
+      child: Column(
+        children: [
+          SizedBox(
+            height: DesignTokens.accountSheetRowHeight,
+            child: Row(
+              children: [
+                _tile(
+                  colors,
+                  AccountModeIcon(
+                    AccountMode.all,
+                    size: DesignTokens.accountSheetIcon,
+                    color: colors.accent,
+                  ),
+                  filled: true,
+                ),
+                const SizedBox(width: Spacing.md),
+                Expanded(
+                  child: Text(
+                    'All accounts',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.body.copyWith(
+                      fontSize: DesignTokens.accountSheetNameSize,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+                if (widget.store.allAccounts)
+                  Icon(
+                    Icons.check,
+                    size: DesignTokens.accountSheetCheck,
+                    color: colors.accent,
+                  ),
+              ],
+            ),
+          ),
+          Divider(
+            height: DesignTokens.formDividerWidth,
+            thickness: DesignTokens.formDividerWidth,
+            indent: DesignTokens.accountSheetHairlineIndent,
+            color: colors.hairline,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _row({
     required AppColors colors,
     required Ledger ledger,
@@ -172,7 +235,15 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
               height: DesignTokens.accountSheetRowHeight,
               child: Row(
                 children: [
-                  _tile(colors, ledger.iconData, filled: true),
+                  _tile(
+                    colors,
+                    Icon(
+                      ledger.iconData,
+                      size: DesignTokens.accountSheetIcon,
+                      color: colors.accent,
+                    ),
+                    filled: true,
+                  ),
                   const SizedBox(width: Spacing.md),
                   Expanded(
                     child: Text(
@@ -207,7 +278,7 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
     );
   }
 
-  Widget _tile(AppColors colors, IconData icon, {required bool filled}) {
+  Widget _tile(AppColors colors, Widget icon, {required bool filled}) {
     return Container(
       width: DesignTokens.accountSheetTile,
       height: DesignTokens.accountSheetTile,
@@ -221,9 +292,7 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
           DesignTokens.accountSheetTileRadius,
         ),
       ),
-      child: Center(
-        child: Icon(icon, size: DesignTokens.accountSheetIcon, color: colors.accent),
-      ),
+      child: Center(child: icon),
     );
   }
 

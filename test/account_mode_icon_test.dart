@@ -54,7 +54,7 @@ void main() {
   }
 
   testWidgets(
-    'Home switches glyph with the active book, custom stays generic',
+    'Home switches glyph with the selection, custom keeps its own icon',
     (tester) async {
       tester.view.physicalSize = const Size(420, 900);
       tester.view.devicePixelRatio = 1.0;
@@ -83,12 +83,21 @@ void main() {
       expect(find.byKey(const Key('account-mode-business')), findsOneWidget);
       expect(find.byKey(const Key('account-mode-personal')), findsNothing);
 
-      final customId = await store.addLedger('Trip');
+      final customId = await store.addLedger(
+        'Trip',
+        icon: Icons.flight.codePoint,
+      );
       await store.setCurrentLedger(customId);
       await tester.pump();
       expect(find.byKey(const Key('account-mode-business')), findsNothing);
       expect(find.byKey(const Key('account-mode-all')), findsNothing);
-      expect(find.byIcon(Icons.switch_account_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.flight), findsOneWidget);
+      expect(find.byIcon(Icons.switch_account_outlined), findsNothing);
+
+      await store.selectAllAccounts();
+      await tester.pump();
+      expect(find.byKey(const Key('account-mode-all')), findsOneWidget);
+      expect(find.byIcon(Icons.flight), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

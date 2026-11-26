@@ -11,15 +11,19 @@ import '../theme/tokens.g.dart';
 /// replace or override custom account icons.
 enum AccountMode { personal, business, all }
 
-/// Resolves the active book to a predefined mode.
-///
-/// This is a pure view of [ExpenseStore.currentLedgerId] — no second account
-/// state is introduced, and switching/persistence stay entirely in the store.
-AccountMode? accountModeOf(String ledgerId) => switch (ledgerId) {
+/// Resolves an individual book id to a predefined mode.
+/// Custom and unknown ids return null so callers keep their own icon.
+AccountMode? accountModeOf(String? ledgerId) => switch (ledgerId) {
   kPersonalLedgerId => AccountMode.personal,
   kBusinessLedgerId => AccountMode.business,
   _ => null,
 };
+
+/// Resolves a typed [AccountSelection] to a header mode. Only the combined
+/// view and the two built-in books map to a predefined glyph; a custom book
+/// returns null and is rendered with its user-chosen icon instead.
+AccountMode? accountModeOfSelection(AccountSelection selection) =>
+    selection.isAll ? AccountMode.all : accountModeOf(selection.ledgerId);
 
 /// One outline glyph for the active account mode. All three are painted with
 /// the same stroke, caps, joins and 24dp design box so they read as one family.
@@ -28,12 +32,17 @@ class AccountModeIcon extends StatelessWidget {
     this.mode, {
     super.key,
     this.size = DesignTokens.homeSwitchIcon,
+    this.color,
   });
 
   final AccountMode mode;
 
   /// Icon edge length in logical pixels; the stroke stays 1.8px at any size.
   final double size;
+
+  /// Defaults to the theme's secondary foreground role. Surfaces that render
+  /// the glyph on an accent tile (the account sheet) can pass that role in.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +51,7 @@ class AccountModeIcon extends StatelessWidget {
       size: Size.square(size),
       painter: _AccountModePainter(
         mode: mode,
-        color: AppColors.of(context).textSecondary,
+        color: color ?? AppColors.of(context).textSecondary,
       ),
     );
   }

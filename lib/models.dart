@@ -401,6 +401,33 @@ List<Ledger> defaultLedgers() => [
 bool isBuiltInLedgerId(String id) =>
     id == kPersonalLedgerId || id == kBusinessLedgerId;
 
+/// Which books the UI is showing.
+///
+/// [ledgerId] is `null` only for the combined "All accounts" view. Individual
+/// selections hold a real [Ledger.id] — there is no synthetic ledger and no
+/// magic id for "all", so existing transaction/loan associations stay exact.
+class AccountSelection {
+  const AccountSelection._(this.ledgerId);
+
+  /// Personal, Business and every custom book combined, without duplicating
+  /// any record.
+  static const all = AccountSelection._(null);
+
+  factory AccountSelection.ledger(String id) => AccountSelection._(id);
+
+  /// Null exactly when the combined view is active.
+  final String? ledgerId;
+
+  bool get isAll => ledgerId == null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AccountSelection && other.ledgerId == ledgerId;
+
+  @override
+  int get hashCode => Object.hash(runtimeType, ledgerId);
+}
+
 /// Missing/blank ledger ids (old entries, old backups, hand-edited files)
 /// always land in Personal. Never throws on malformed payloads.
 String ledgerIdFromJson(Object? v) {

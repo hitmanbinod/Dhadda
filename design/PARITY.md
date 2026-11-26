@@ -96,6 +96,13 @@ Home's account button now shows one of three theme-driven outline glyphs from
 check) for the two built-in books; custom books keep their own icon. Both
 Flutter platforms render the same widget from that file — no standalone
 `webapp/` change needed.
+All Accounts is now a real, persistent selection: the Home switcher gains a
+permanent top row with the same stacked-layers glyph and check, the header
+shows that glyph (a custom book shows its owner's icon), and Home, History,
+Insights and Lent figures aggregate Personal, Business and every custom book
+without duplicating records. The selection is a local prefs flag
+(`all_accounts_v1`), not part of the Snapshot sync; both Flutter platforms
+share these files, so no separate web edit.
 Home's sections now use a uniform 24 dp gap and 12 dp title-to-card spacing:
 Balance carries an expense-coloured " · Overspent" cue when short (none while
 masked) and a plain 22 dp eye in the right gutter; Stats is one 14 dp-padded
