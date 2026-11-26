@@ -88,7 +88,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('rest: 132dp bar, 38sp bold title, no hairline', (tester) async {
+  testWidgets('rest: 156dp bar, 38sp bold title, no hairline', (tester) async {
     await tester.pumpWidget(harness(width: 360));
     await tester.pumpAndSettle();
 
@@ -117,7 +117,11 @@ void main() {
     await tester.pumpAndSettle();
 
     await scrollTo(tester, TopBarTokens.collapseRange / 2);
-    expect(barHeight(tester), closeTo(94, 0.01));
+    expect(
+      barHeight(tester),
+      closeTo((TopBarTokens.expandedHeight + TopBarTokens.collapsedHeight) / 2,
+          0.01),
+    );
     expect(titleScale(tester), closeTo(0.775, 0.01));
     expect(barDecoration(tester).border!.bottom.color.a, closeTo(0.5, 0.01));
   });

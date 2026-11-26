@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
 
-/// Shared spacing scale. Screens compose these values instead of
-/// inventing their own gaps.
+import 'app_spacing.dart';
+
+/// Shared spacing scale. The numbers live in [AppSpacing]; this class keeps
+/// the established short names used across the rest of the app.
 abstract final class Spacing {
-  static const double xs = 4;
-  static const double sm = 8;
-  static const double md = 12;
-  static const double lg = 16;
-  static const double xl = 24;
-  static const double xxl = 32;
+  static const double xs = AppSpacing.labelToValue;
+  static const double sm = AppSpacing.insightGap;
+  static const double md = AppSpacing.headingToCard;
+  static const double lg = AppSpacing.popupEdge;
+  static const double xl = AppSpacing.sectionGap;
+  static const double xxl = AppSpacing.sectionGap + AppSpacing.popupEdge;
 
   /// Horizontal page margin on phones.
-  static const double screen = 20;
+  static const double screen = AppSpacing.page;
 
   /// Compact controls use a 44dp tap area; the general minimum stays 48dp.
-  static const double tapCompact = 44;
+  static const double tapCompact = AppSpacing.tapTarget;
 
   static const EdgeInsets page = EdgeInsets.symmetric(horizontal: screen);
 }

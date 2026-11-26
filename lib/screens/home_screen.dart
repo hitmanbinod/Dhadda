@@ -11,6 +11,7 @@ import '../calendar/period.dart';
 import '../format.dart';
 import '../home_layout.dart';
 import '../store.dart';
+import '../theme/app_spacing.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -31,6 +32,7 @@ import '../widgets/home_more_menu.dart';
 import '../widgets/page.dart' show kPageMaxWidth, tabScrollBottomPadding;
 import '../widgets/profile_avatar.dart';
 import '../widgets/section_header.dart';
+import '../widgets/spend_comparison.dart';
 import '../sync/sms_scan.dart';
 import 'edit_home_screen.dart';
 
@@ -173,6 +175,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final income = analytics.income;
     final balance = income - spend;
     final byCat = analytics.byCategory;
+    // Month-to-date insight for the currently selected account scope. The
+    // comparison is deliberately independent of the paged month: it always
+    // describes "this time last month" and is hidden for past months.
+    final comparison = isCurrentMonth ? monthToDateComparison(scoped, now) : null;
 
     // Largest categories first, with the tail grouped so the bar and the
     // rows stay readable no matter how many categories exist.
@@ -355,12 +361,16 @@ class _HomeScreenState extends State<HomeScreen> {
             // 24dp from the title block to the first section, 24dp between
             // the remaining sections. The first gap is smaller because the
             // bar already reserves 8dp below the fixed 48dp title row.
-            gap(firstSection ? TopBarTokens.titleToFirstSection : Spacing.xl);
+            gap(firstSection
+                ? TopBarTokens.titleToFirstSection
+                : AppSpacing.sectionGap);
             firstSection = false;
 
             switch (section) {
               case HomeSection.balance:
-                cardSection(_balanceHero(store, colors, balance));
+                cardSection(
+                  _balanceHero(store, colors, balance, comparison),
+                );
                 break;
               case HomeSection.stats:
                 cardSection(
@@ -379,7 +389,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SectionHeader('By category'),
-                      const SizedBox(height: Spacing.md),
+                      const SizedBox(height: AppSpacing.headingToCard),
                       _categoriesCard(
                         context,
                         colors,
@@ -397,7 +407,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SectionHeader('Budgets'),
-                      const SizedBox(height: Spacing.md),
+                      const SizedBox(height: AppSpacing.headingToCard),
                       AppCard.group(
                         children: [
                           for (final c in budgets)
@@ -421,7 +431,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SectionHeader('Events'),
-                      const SizedBox(height: Spacing.md),
+                      const SizedBox(height: AppSpacing.headingToCard),
                       AppCard(
                         radius: Radii.cardLargeRadius,
                         padding: const EdgeInsets.fromLTRB(
@@ -471,7 +481,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: const Text('See all'),
                         ),
                       ),
-                      const SizedBox(height: Spacing.md),
+                      const SizedBox(height: AppSpacing.headingToCard),
                       if (recent.isEmpty)
                         AppCard(
                           child: EmptyState(
@@ -498,7 +508,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SectionHeader('Today'),
-                      const SizedBox(height: Spacing.md),
+                      const SizedBox(height: AppSpacing.headingToCard),
                       _todayCard(
                         colors,
                         spendToday: todaySpend,
@@ -515,7 +525,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SectionHeader('Daily rhythm'),
-                      const SizedBox(height: Spacing.md),
+                      const SizedBox(height: AppSpacing.headingToCard),
                       _rhythmCard(
                         context,
                         colors,
@@ -534,7 +544,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SectionHeader('Forecast'),
-                      const SizedBox(height: Spacing.md),
+                      const SizedBox(height: AppSpacing.headingToCard),
                       _forecastCard(
                         colors,
                         month: _month,
@@ -642,7 +652,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               ),
                               Text(
-                                homeGreeting(name, DateTime.now()),
+                                // Greeting never carries the account (or the
+                                // name) — the bare account glyph is the only
+                                // account indicator in this row.
+                                homeGreeting('', DateTime.now()),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppType.caption.copyWith(
@@ -775,7 +788,12 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _balanceHero(ExpenseStore store, AppColors colors, double balance) {
+  Widget _balanceHero(
+    ExpenseStore store,
+    AppColors colors,
+    double balance,
+    SpendComparison? comparison,
+  ) {
     final hidden = store.hideBalance;
     // Direction is carried by colour alone: a shortfall is shown as a
     // magnitude in the expense (red) role, a surplus in the income (green)
@@ -790,7 +808,7 @@ class _HomeScreenState extends State<HomeScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Balance', style: captionStyle),
-        const SizedBox(height: Spacing.xs),
+        const SizedBox(height: AppSpacing.labelToValue),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -820,6 +838,10 @@ class _HomeScreenState extends State<HomeScreen> {
             _balanceEye(colors, store: store, hidden: hidden),
           ],
         ),
+        if (comparison != null) ...[
+          const SizedBox(height: AppSpacing.insightGap),
+          SpendComparisonLine(key: const Key('home-spend-comparison'), comparison: comparison),
+        ],
       ],
     );
   }

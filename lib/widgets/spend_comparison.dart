@@ -1,0 +1,134 @@
+import 'package:flutter/material.dart';
+
+import '../models.dart';
+import '../theme/app_spacing.dart';
+import '../theme/palette.dart';
+import '../theme/typography.dart';
+
+/// The one place the Home insight wording lives. Change these strings to
+/// reword the comparison everywhere it is shown.
+const String kSpendComparisonLess = 'less than this time last month';
+const String kSpendComparisonMore = 'more than this time last month';
+const String kSpendComparisonSame = 'same as this time last month';
+
+/// Month-to-date spending against the same span in the previous month.
+class SpendComparison {
+ const SpendComparison({
+    required this.current,
+    required this.previous,
+    required this.percent,
+    required this.direction,
+  });
+
+  final double current;
+  final double previous;
+
+  /// Whole-number magnitude of the change.
+  final int percent;
+
+  /// -1 less, 0 same, +1 more.
+  final int direction;
+}
+
+/// Compares day 1 through [now] inclusive with the same day span one month
+/// earlier. Returns null when there is no previous-month spending to compare
+/// (the Home line is hidden in that case).
+SpendComparison? monthToDateComparison(
+  Iterable<Txn> txns,
+  DateTime now,
+) {
+  final start = DateTime(now.year, now.month, 1).millisecondsSinceEpoch;
+  final end =
+      DateTime(now.year, now.month, now.day + 1).millisecondsSinceEpoch;
+  final previousMonthDays = DateTime(now.year, now.month, 0).day;
+  final day = now.day > previousMonthDays ? previousMonthDays : now.day;
+  final prevStart =
+      DateTime(now.year, now.month - 1, 1).millisecondsSinceEpoch;
+  final prevEnd =
+      DateTime(now.year, now.month - 1, day + 1).millisecondsSinceEpoch;
+
+  var currentSpend = 0.0;
+  var previousSpend = 0.0;
+  for (final t in txns) {
+    if (!t.isExpense) continue;
+    final d = t.date;
+    if (d >= start && d < end) {
+      currentSpend += t.amount;
+    } else if (d >= prevStart && d < prevEnd) {
+      previousSpend += t.amount;
+    }
+  }
+  if (previousSpend <= 0) return null;
+
+  final delta = currentSpend - previousSpend;
+  final direction = delta.abs() < 0.005 ? 0 : (delta < 0 ? -1 : 1);
+  final percent = (delta.abs() / previousSpend * 100).round();
+  return SpendComparison(
+    current: currentSpend,
+    previous: previousSpend,
+    percent: direction == 0 ? 0 : (percent == 0 ? 1 : percent),
+    direction: direction,
+  );
+}
+
+/// Small muted insight under the Balance amount: an arrow and one sentence
+/// with the bold, colour-coded percentage. No filled pill.
+class SpendComparisonLine extends StatelessWidget {
+  const SpendComparisonLine({super.key, required this.comparison});
+
+  final SpendComparison comparison;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final lower = comparison.direction < 0;
+    final higher = comparison.direction > 0;
+    final tint = lower ? colors.income : colors.expense;
+    final muted = AppType.caption.copyWith(
+      fontSize: 13,
+      color: colors.textSecondary,
+    );
+    final emphasized = muted.copyWith(
+      fontWeight: FontWeight.w700,
+      color: tint,
+    );
+    return Semantics(
+      label: comparison.direction == 0
+          ? kSpendComparisonSame
+          : '${comparison.percent}% ${lower ? kSpendComparisonLess : kSpendComparisonMore}',
+      child: Row(
+        children: [
+          Icon(
+            higher ? Icons.arrow_upward : Icons.arrow_downward,
+            size: 14,
+            color: comparison.direction == 0 ? colors.textSecondary : tint,
+          ),
+          const SizedBox(width: AppSpacing.labelToValue),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: comparison.direction == 0
+                    ? [TextSpan(text: kSpendComparisonSame, style: muted)]
+                    : [
+                        TextSpan(text: '${comparison.percent}%', style: emphasized),
+                        TextSpan(text: ' ', style: muted),
+                        TextSpan(
+                          text: lower
+                              ? kSpendComparisonLess
+                              : kSpendComparisonMore,
+                          style: muted.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: tint,
+                          ),
+                        ),
+                      ],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -119,7 +119,7 @@ abstract final class DesignTokens {
   static const double homeTitleChevron = 22.0;
   static const double homeSwitchIcon = 22.0;
   static const double homeHeaderFadeEnd = 0.5;
-  static const double homeHeaderTop = 8.0;
+  static const double homeHeaderTop = 32.0;
   static const double homeExtraHeight = 24.0;
 
   static const double accountSheetRadius = 28.0;
