@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../app_dates.dart';
@@ -31,6 +32,7 @@ import '../widgets/history_filter_bar.dart';
 import '../widgets/payment_icon.dart';
 import '../widgets/page.dart' show kPageMaxWidth, tabScrollBottomPadding;
 import '../widgets/profile_avatar.dart';
+import '../widgets/range_picker_dialog.dart';
 import '../widgets/section_header.dart';
 import 'category_entries_screen.dart';
 
@@ -43,6 +45,17 @@ String _dayLabel(DateTime d) {
   }
   return appDayHead(d, sameYear: d.year == now.year);
 }
+
+/// Short form used in the custom-range pill. AD follows the spec's day-first
+/// "10 Nov" style; BS follows the active app calendar's short formatter.
+String _rangeDateLabel(DateTime d) =>
+    appIsBs ? appDayShort(d) : DateFormat('d MMM').format(d);
+
+/// "10 Nov – 25 Nov", or just one day when start and end are the same.
+String _rangePillLabel(DateTime from, DateTime to) =>
+    DateUtils.isSameDay(from, to)
+        ? _rangeDateLabel(from)
+        : '${_rangeDateLabel(from)} – ${_rangeDateLabel(to)}';
 
 /// Searchable history with type/category filters + CSV export.
 /// A request to open History filtered to one day (the Home rhythm strip) or
@@ -590,26 +603,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _pill(
-            anchorKey: _datePillKey,
-            colors: colors,
-            label: _dateLabel,
-            active: true,
-            leadingCalendar: true,
-            items: _dateItems(colors),
-            selected: _dateKey,
-            onSelected: (value) {
-              Haptics.selection();
-              setState(() {
-                _dateKey = value;
-                if (value != 'custom') {
-                  _customFrom = null;
-                  _customTo = null;
-                  _customLabel = null;
-                }
-              });
-            },
-          ),
+          _datePill(colors),
           const SizedBox(width: AppChip.gap),
           _pill(
             anchorKey: _allPillKey,
@@ -694,6 +688,122 @@ class _HistoryScreenState extends State<HistoryScreen> {
             },
           ),
         ],
+      ),
+    );
+  }
+
+  /// The Date pill is the shared menu pill until a custom range is applied;
+  /// then it shows the range with a close glyph instead of the chevron.
+  Widget _datePill(AppColors colors, {bool overlay = false}) {
+    if (_dateKey == 'custom' && _customFrom != null && _customTo != null) {
+      return _customRangePill(colors, overlay: overlay);
+    }
+    return _pill(
+      anchorKey: _datePillKey,
+      colors: colors,
+      label: _dateLabel,
+      active: true,
+      leadingCalendar: true,
+      items: _dateItems(colors),
+      selected: _dateKey,
+      overlay: overlay,
+      onSelected: _onDateSelected,
+    );
+  }
+
+  void _onDateSelected(String value) {
+    Haptics.selection();
+    if (value == 'custom') {
+      _openRangePicker();
+      return;
+    }
+    // Keep the last custom range so the picker can start from it again.
+    setState(() {
+      _dateKey = value;
+      _customLabel = null;
+    });
+  }
+
+  Widget _customRangePill(AppColors colors, {required bool overlay}) {
+    final fill = colors.accent.withValues(alpha: 0.14);
+    final border = overlay
+        ? colors.textPrimary.withValues(alpha: 0.30)
+        : colors.accent.withValues(alpha: 0.35);
+    final text = overlay ? colors.textPrimary : colors.accent;
+    final radius = BorderRadius.circular(DesignTokens.pillRadius);
+    return SizedBox(
+      key: overlay ? null : _datePillKey,
+      height: DesignTokens.pillHeight,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: radius,
+          border: Border.all(color: border),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: HistoryFilterPill.padX),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                InkWell(
+                  borderRadius: radius,
+                  onTap: overlay
+                      ? null
+                      : () => _openMenu(
+                            _datePillKey,
+                            items: _dateItems(colors),
+                            // No row is highlighted while this pill is shown.
+                            selected: '',
+                            onSelected: _onDateSelected,
+                            anchorOverlay: _customRangePill(
+                              colors,
+                              overlay: true,
+                            ),
+                          ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.calendar_month_outlined,
+                        size: HistoryFilterPill.calendarIcon,
+                        color: text,
+                      ),
+                      const SizedBox(width: HistoryFilterPill.gap),
+                      Text(
+                        _dateLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.caption.copyWith(
+                          fontSize: DesignTokens.chipLabelSize,
+                          fontWeight: FontWeight.w500,
+                          color: text,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: HistoryFilterPill.gap),
+                SizedBox(
+                  width: 24,
+                  height: DesignTokens.pillHeight,
+                  child: InkWell(
+                    borderRadius: radius,
+                    onTap: overlay ? null : _resetDateToMonth,
+                    child: Center(
+                      child: Icon(
+                        Icons.close,
+                        size: 14,
+                        color: text,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -783,6 +893,41 @@ class _HistoryScreenState extends State<HistoryScreen> {
     if (value != null) onSelected(value);
   }
 
+  /// Opens the compact range dialog after the date menu closes. Cancel keeps
+  /// the current filter; OK applies the inclusive range. The dialog starts on
+  /// the previous custom range, else the 1st of this month through today.
+  Future<void> _openRangePicker() async {
+    final now = DateTime.now();
+    final initialStart = _customFrom ?? DateTime(now.year, now.month, 1);
+    final initialEnd = _customTo ?? DateTime(now.year, now.month, now.day);
+    if (!mounted) return;
+    final result = await showRangePickerDialog(
+      context: context,
+      initialStart: initialStart,
+      initialEnd: initialEnd.isBefore(initialStart) ? initialStart : initialEnd,
+    );
+    if (!mounted || result == null) return;
+    Haptics.selection();
+    setState(() {
+      _dateKey = 'custom';
+      _customFrom = result.start;
+      _customTo = result.end;
+      _customLabel = _rangePillLabel(result.start, result.end);
+    });
+  }
+
+  /// The close glyph on an applied custom range returns to "This month" and
+  /// forgets the range, so the next picker starts fresh.
+  void _resetDateToMonth() {
+    Haptics.selection();
+    setState(() {
+      _dateKey = 'month';
+      _customFrom = null;
+      _customTo = null;
+      _customLabel = null;
+    });
+  }
+
   void _onSearchChanged(String value) {
     final hasText = value.isNotEmpty;
     if (hasText != _hasSearchText) {
@@ -850,9 +995,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
         final from = _customFrom;
         final to = _customTo;
         if (from == null || to == null) return true;
+        // Inclusive whole days: 00:00 on the start through 23:59:59 on the end.
         final start = DateTime(from.year, from.month, from.day);
-        final end = DateTime(to.year, to.month, to.day + 1);
-        return !d.isBefore(start) && d.isBefore(end);
+        final end = DateTime(to.year, to.month, to.day, 23, 59, 59);
+        return !d.isBefore(start) && !d.isAfter(end);
       case 'all':
         return true;
       default:
