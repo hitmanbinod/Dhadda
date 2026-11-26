@@ -168,7 +168,7 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                   colors,
                   AccountIcon.all(
                     size: Sizes.accountIcon,
-                    color: colors.accent,
+                    color: colors.textSecondary,
                   ),
                   filled: true,
                 ),
@@ -230,7 +230,7 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                     AccountIcon.forLedger(
                       ledger,
                       size: Sizes.accountIcon,
-                      color: colors.accent,
+                      color: colors.textSecondary,
                     ),
                     filled: true,
                   ),
@@ -437,7 +437,7 @@ Widget _accountEditor({
         key: const Key('account-icon-preview'),
         iconType: type,
         iconValue: value,
-        color: colors.accent,
+        color: colors.textSecondary,
       ),
     ),
   );
@@ -455,7 +455,9 @@ Widget _accountEditor({
       primary: false,
       physics: const NeverScrollableScrollPhysics(),
       children: [
-        for (final choice in kAccountIconChoices)
+        // Section 3 turns this into a paged grid; until then show page 1 so
+        // the sheet keeps its compact height.
+        for (final choice in kAccountIconPages.first)
           InkWell(
             key: ValueKey('account-icon-${choice.key}'),
             onTap: () => onPick(choice.key),
@@ -475,9 +477,7 @@ Widget _accountEditor({
                 child: Icon(
                   choice.value,
                   size: Sizes.accountIcon,
-                  color: choice.key == selected
-                      ? colors.accent
-                      : colors.textSecondary,
+                  color: colors.textSecondary,
                 ),
               ),
             ),

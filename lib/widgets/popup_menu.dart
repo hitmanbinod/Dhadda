@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_spacing.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -70,7 +71,9 @@ class AppPopupPanel extends StatelessWidget {
             opacity: progress,
             child: Container(
               width: width,
-              padding: const EdgeInsets.all(DesignTokens.menuPadding),
+              padding: const EdgeInsets.symmetric(
+                vertical: DesignTokens.menuPadding,
+              ),
               decoration: BoxDecoration(
                 color: colors.surface2,
                 borderRadius: BorderRadius.circular(DesignTokens.menuRadius),
@@ -206,7 +209,7 @@ class AppPopupMenu extends StatefulWidget {
     this.buttonBuilder,
     this.tapSize,
     this.width = DesignTokens.menuWidth,
-    this.edgeMargin = Spacing.lg,
+    this.edgeMargin = AppSpacing.popupEdge,
   });
 
   final List<PopupItem> items;
@@ -251,14 +254,10 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
     final origin = box.localToGlobal(Offset.zero);
     final screen = MediaQuery.sizeOf(context);
     final colors = AppColors.of(context);
+    // Every anchored menu is right-aligned to the screen gutter (16dp), so
+    // the account picker and the 3-dots menu land on exactly the same edge.
     final rightMax = screen.width - widget.width - widget.edgeMargin;
-    final maxLeft = rightMax < widget.edgeMargin
-        ? widget.edgeMargin
-        : rightMax;
-    final left = (origin.dx + box.size.width - widget.width).clamp(
-      widget.edgeMargin,
-      maxLeft,
-    );
+    final left = rightMax < widget.edgeMargin ? widget.edgeMargin : rightMax;
     final top = origin.dy + box.size.height + DesignTokens.menuGap;
     final entry = OverlayEntry(
       builder: (context) => Stack(
@@ -268,7 +267,9 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
               behavior: HitTestBehavior.opaque,
               onTap: _close,
               child: ColoredBox(
-                color: colors.shadow.withValues(alpha: 0.18),
+                color: colors.shadow.withValues(
+                  alpha: DesignTokens.menuScrimAlpha,
+                ),
               ),
             ),
           ),

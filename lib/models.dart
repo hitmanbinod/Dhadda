@@ -270,24 +270,59 @@ const kAccountIconPersonal = 'personal';
 const kAccountIconBusiness = 'business';
 const kAccountIconAll = 'all'; // All Accounts selection only, never a ledger.
 
-/// The single finance-themed icon set shown in Add account. Bank and person
-/// are deliberately absent: they are reserved for All Accounts and Personal.
-const kAccountIconChoices = <MapEntry<String, IconData>>[
-  MapEntry('wallet', Icons.account_balance_wallet_outlined),
-  MapEntry('card', Icons.credit_card),
-  MapEntry('toll', Icons.toll_outlined),
-  MapEntry('payments', Icons.payments_outlined),
-  MapEntry('receipt', Icons.receipt_long_outlined),
-  MapEntry('rupee', Icons.currency_rupee),
-  MapEntry('bar_chart', Icons.bar_chart),
-  MapEntry('trending_up', Icons.trending_up),
-  MapEntry('percent', Icons.percent),
-  MapEntry('calculate', Icons.calculate_outlined),
+/// The 30 outlined account icons, in the three 10-tile pages of Add account.
+/// Keys are stable strings (never code points) so stored choices survive a
+/// Flutter upgrade. The reserved defaults — bank (All Accounts), person
+/// (Personal) and briefcase (Business) — are deliberately absent.
+const kAccountIconPages = <List<MapEntry<String, IconData>>>[
+  [
+    MapEntry('wallet', Icons.account_balance_wallet_outlined),
+    MapEntry('card', Icons.credit_card),
+    MapEntry('toll', Icons.toll_outlined),
+    MapEntry('receipt', Icons.receipt_long_outlined),
+    MapEntry('rupee', Icons.currency_rupee),
+    MapEntry('bar_chart', Icons.bar_chart),
+    MapEntry('trending_up', Icons.trending_up),
+    MapEntry('payments', Icons.payments_outlined),
+    MapEntry('percent', Icons.percent),
+    MapEntry('calculate', Icons.calculate_outlined),
+  ],
+  [
+    MapEntry('cart', Icons.shopping_cart_outlined),
+    MapEntry('coffee', Icons.coffee_outlined),
+    MapEntry('restaurant', Icons.restaurant_outlined),
+    MapEntry('car', Icons.directions_car_outlined),
+    MapEntry('flight', Icons.flight_outlined),
+    MapEntry('school', Icons.school_outlined),
+    MapEntry('gift', Icons.card_giftcard_outlined),
+    MapEntry('ticket', Icons.confirmation_number_outlined),
+    MapEntry('bolt', Icons.bolt_outlined),
+    MapEntry('monitor_heart', Icons.monitor_heart_outlined),
+  ],
+  [
+    MapEntry('phone', Icons.phone_android_outlined),
+    MapEntry('wifi', Icons.wifi),
+    MapEntry('shield', Icons.shield_outlined),
+    MapEntry('book', Icons.menu_book_outlined),
+    MapEntry('bus', Icons.directions_bus_outlined),
+    MapEntry('build', Icons.build_outlined),
+    MapEntry('key', Icons.key_outlined),
+    MapEntry('music', Icons.music_note_outlined),
+    MapEntry('fitness', Icons.fitness_center_outlined),
+    MapEntry('beach', Icons.beach_access_outlined),
+  ],
 ];
 
+/// Flat view of [kAccountIconPages] for lookups and persistence.
+final kAccountIconChoices = List<MapEntry<String, IconData>>.unmodifiable([
+  ...kAccountIconPages[0],
+  ...kAccountIconPages[1],
+  ...kAccountIconPages[2],
+]);
+
 IconData? accountIconDataForKey(String key) {
-  if (key == kAccountIconPersonal) return Icons.account_circle_outlined;
-  if (key == kAccountIconBusiness) return Icons.trending_up;
+  if (key == kAccountIconPersonal) return Icons.person_outline_rounded;
+  if (key == kAccountIconBusiness) return Icons.work_outline_rounded;
   if (key == kAccountIconAll) return Icons.account_balance;
   for (final choice in kAccountIconChoices) {
     if (choice.key == key) return choice.value;
@@ -324,12 +359,13 @@ String defaultAccountIconValue(String id) => switch (id) {
 /// possible. Unlisted legacy icons are kept as `code:<n>` instead of lost.
 String accountIconKeyForCodePoint(int code) {
   if (code <= 0) return defaultAccountIconValue(kPersonalLedgerId);
-  for (final choice in kAccountIconChoices) {
-    if (choice.value.codePoint == code) return choice.key;
-  }
-  if (code == Icons.account_balance.codePoint ||
-      code == Icons.account_balance_wallet.codePoint) {
-    return 'wallet';
+  // Built-ins win over the grid: the old trending-up code point is also a
+  // regular choice, but a legacy Business book must keep its reserved icon.
+  if (code == Icons.work.codePoint ||
+      code == Icons.work_outline.codePoint ||
+      code == Icons.work_outline_rounded.codePoint ||
+      code == Icons.trending_up.codePoint) {
+    return kAccountIconBusiness;
   }
   if (code == Icons.account_circle.codePoint ||
       code == Icons.account_circle_outlined.codePoint ||
@@ -337,10 +373,12 @@ String accountIconKeyForCodePoint(int code) {
       code == Icons.person.codePoint) {
     return kAccountIconPersonal;
   }
-  if (code == Icons.work.codePoint ||
-      code == Icons.work_outline.codePoint ||
-      code == Icons.trending_up.codePoint) {
-    return kAccountIconBusiness;
+  for (final choice in kAccountIconChoices) {
+    if (choice.value.codePoint == code) return choice.key;
+  }
+  if (code == Icons.account_balance.codePoint ||
+      code == Icons.account_balance_wallet.codePoint) {
+    return 'wallet';
   }
   return 'code:$code';
 }
@@ -455,8 +493,8 @@ class Ledger {
       }
     }
     return id == kBusinessLedgerId
-        ? Icons.trending_up
-        : Icons.account_circle_outlined;
+        ? Icons.work_outline_rounded
+        : Icons.person_outline_rounded;
   }
 
   @override
@@ -504,14 +542,14 @@ List<Ledger> defaultLedgers() => [
         name: 'Personal',
         isDefault: true,
         sortOrder: 0,
-        icon: Icons.account_circle_outlined.codePoint,
+        icon: Icons.person_outline_rounded.codePoint,
         iconValue: kAccountIconPersonal,
       ),
       Ledger(
         id: kBusinessLedgerId,
         name: 'Business',
         sortOrder: 1,
-        icon: Icons.trending_up.codePoint,
+        icon: Icons.work_outline_rounded.codePoint,
         iconValue: kAccountIconBusiness,
       ),
     ];

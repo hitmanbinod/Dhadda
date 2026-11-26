@@ -40,7 +40,7 @@ class AccountModeIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = color ?? AppColors.of(context).accent;
+    final tint = color ?? AppColors.of(context).textSecondary;
     final key = Key('account-mode-${mode.name}');
     return switch (mode) {
       AccountMode.all => AccountIcon.all(key: key, size: size, color: tint),

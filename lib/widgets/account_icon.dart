@@ -8,10 +8,11 @@ import '../theme/tokens.dart' show Sizes;
 ///
 /// ACCOUNT is whose ledger an entry belongs to (never a payment method).
 /// `account_balance` is reserved for the combined "All Accounts" view and is
-/// deliberately heavier than every other glyph; `account_circle_outlined` is
-/// Personal; Business uses `trending_up` inside a thin rounded-square outline.
-/// Custom books render their stored icon key or a single emoji at the same
-/// edge length, with no tile, fill or border around the control.
+/// deliberately heavier; Personal is a plain outlined person and Business a
+/// plain outlined briefcase. Custom books render their stored icon key or a
+/// single emoji at the same edge length, with no tile, fill or border around
+/// the control. Icons are always neutral — the accent is reserved for the
+/// selected account's label, primary buttons and selected tile borders.
 class AccountIcon extends StatelessWidget {
   const AccountIcon({
     super.key,
@@ -86,7 +87,7 @@ class AccountIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = color ?? AppColors.of(context).accent;
+    final tint = color ?? AppColors.of(context).textSecondary;
     final emoji = iconType == kAccountIconTypeEmoji
         ? singleAccountEmoji(iconValue)
         : '';
@@ -113,22 +114,9 @@ class AccountIcon extends StatelessWidget {
         // Filled Material glyph: the only heavy member of the family.
         return Icon(Icons.account_balance, size: size, color: tint);
       case kAccountIconPersonal:
-        return Icon(Icons.account_circle_outlined, size: size, color: tint);
+        return Icon(Icons.person_outline_rounded, size: size, color: tint);
       case kAccountIconBusiness:
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            Container(
-              width: size,
-              height: size,
-              decoration: BoxDecoration(
-                border: Border.all(color: tint, width: Sizes.accountIconStroke),
-                borderRadius: BorderRadius.circular(size * 0.28),
-              ),
-            ),
-            Icon(Icons.trending_up, size: size * 0.66, color: tint),
-          ],
-        );
+        return Icon(Icons.work_outline_rounded, size: size, color: tint);
       default:
         final data = accountIconDataForKey(iconValue);
         return Icon(

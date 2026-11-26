@@ -51,13 +51,13 @@ class AccountPickerButton extends StatelessWidget {
         ? AccountIcon.all(
             key: glyphKey,
             size: Sizes.accountIcon,
-            color: colors.accent,
+            color: colors.textSecondary,
           )
         : AccountIcon.forLedger(
             ledger!,
             key: glyphKey,
             size: Sizes.accountIcon,
-            color: colors.accent,
+            color: colors.textSecondary,
           );
 
     return AppPopupMenu(
@@ -92,10 +92,11 @@ class AccountPickerButton extends StatelessWidget {
     bool selected(Ledger ledger) =>
         !isAll && ledger.id == activeLedger?.id;
 
-    Widget iconFor(Ledger ledger, bool selected) => AccountIcon.forLedger(
+    // Icons stay neutral even on the selected row; only its label is accented.
+    Widget iconFor(Ledger ledger) => AccountIcon.forLedger(
           ledger,
           size: DesignTokens.menuIcon,
-          color: selected ? colors.accent : colors.textSecondary,
+          color: colors.textSecondary,
         );
 
     return [
@@ -103,7 +104,7 @@ class AccountPickerButton extends StatelessWidget {
         itemKey: const Key('account-all'),
         iconWidget: AccountIcon.all(
           size: DesignTokens.menuIcon,
-          color: isAll ? colors.accent : colors.textSecondary,
+          color: colors.textSecondary,
         ),
         label: 'All Accounts',
         selected: isAll,
@@ -112,7 +113,7 @@ class AccountPickerButton extends StatelessWidget {
       for (final ledger in store.ledgers())
         PopupItem(
           itemKey: ValueKey('account-${ledger.id}'),
-          iconWidget: iconFor(ledger, selected(ledger)),
+          iconWidget: iconFor(ledger),
           label: ledger.name,
           selected: selected(ledger),
           onTap: () => unawaited(store.setCurrentLedger(ledger.id)),

@@ -96,7 +96,8 @@ abstract final class DesignTokens {
 
   static const double menuWidth = 232.0;
   static const double menuRadius = 20.0;
-  static const double menuPadding = 6.0;
+  static const double menuPadding = 8.0;
+  static const double menuScrimAlpha = 0.35;
   static const double menuItemHeight = 48.0;
   static const double menuItemRadius = 14.0;
   static const double menuGap = 8.0;

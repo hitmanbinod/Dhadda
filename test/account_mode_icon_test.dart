@@ -2,6 +2,7 @@ import 'package:expense/models.dart';
 import 'package:expense/screens/home_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/palette.dart';
 import 'package:expense/theme/tokens.dart';
 import 'package:expense/widgets/account_icon.dart';
 import 'package:expense/widgets/account_mode_icon.dart';
@@ -21,14 +22,35 @@ void main() {
     expect(accountModeOf(''), isNull);
   });
 
+  test('icon pages are stable keys and exclude the reserved defaults', () {
+    expect(kAccountIconPages.length, 3);
+    for (final page in kAccountIconPages) {
+      expect(page.length, 10);
+    }
+    final keys = kAccountIconChoices.map((e) => e.key).toSet();
+    expect(keys.length, 30);
+    for (final reserved in [kAccountIconAll, kAccountIconPersonal,
+        kAccountIconBusiness]) {
+      expect(keys.contains(reserved), isFalse);
+    }
+    expect(
+      accountIconDataForKey(kAccountIconPersonal),
+      Icons.person_outline_rounded,
+    );
+    expect(
+      accountIconDataForKey(kAccountIconBusiness),
+      Icons.work_outline_rounded,
+    );
+  });
+
   const expectedIcons = <AccountMode, IconData>{
     AccountMode.all: Icons.account_balance,
-    AccountMode.personal: Icons.account_circle_outlined,
-    AccountMode.business: Icons.trending_up,
+    AccountMode.personal: Icons.person_outline_rounded,
+    AccountMode.business: Icons.work_outline_rounded,
   };
 
   for (final brightness in Brightness.values) {
-    testWidgets('three glyphs share the accent in ${brightness.name}', (
+    testWidgets('three glyphs stay neutral in ${brightness.name}', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -46,10 +68,9 @@ void main() {
         ),
       );
 
-      // AppTheme resolves the accent from the seed, so read the live theme.
-      final expected = Theme.of(
-        tester.element(find.byKey(const Key('account-mode-all'))),
-      ).colorScheme.primary;
+      // Account glyphs never take the accent — only the selected label does.
+      final element = tester.element(find.byKey(const Key('account-mode-all')));
+      final expected = AppColors.of(element).textSecondary;
 
       for (final mode in AccountMode.values) {
         final finder = find.byKey(Key('account-mode-${mode.name}'));
@@ -60,10 +81,7 @@ void main() {
             matching: find.byIcon(expectedIcons[mode]!),
           ),
         );
-        expect(
-          icon.size,
-          mode == AccountMode.business ? Sizes.accountIcon * 0.66 : Sizes.accountIcon,
-        );
+        expect(icon.size, Sizes.accountIcon);
         expect(icon.color, expected);
         final glyph = tester.widget<AccountIcon>(finder);
         expect(glyph.size, Sizes.accountIcon);
