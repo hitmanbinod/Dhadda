@@ -166,8 +166,15 @@ class ExpenseStore extends ChangeNotifier {
   /// Single emoji (when style == 'emoji').
   String avatarEmoji = '';
 
-  /// Gallery photo path (when style == 'photo').
+  /// Rendered 512x512 PNG path (when style == 'photo').
   String avatarPhotoPath = '';
+
+  /// Original gallery image and its framing, kept so the crop can be re-edited
+  /// and so both survive a backup/import round trip.
+  String avatarPhotoOriginalPath = '';
+  double avatarPhotoScale = 1;
+  double avatarPhotoOffsetX = 0;
+  double avatarPhotoOffsetY = 0;
 
   /// Key into [avatarRingColors], applied to the Home header avatar ring.
   String ringColor = 'coral';
@@ -900,6 +907,19 @@ class ExpenseStore extends ChangeNotifier {
     );
     avatarEmoji = '${meta['avatar_emoji_v1'] ?? ''}';
     avatarPhotoPath = '${meta['avatar_photo_v1'] ?? ''}';
+    avatarPhotoOriginalPath = '${meta['avatar_photo_original_v1'] ?? ''}';
+    avatarPhotoScale =
+        meta['avatar_photo_scale_v1'] is num
+            ? (meta['avatar_photo_scale_v1'] as num).toDouble()
+            : 1;
+    avatarPhotoOffsetX =
+        meta['avatar_photo_x_v1'] is num
+            ? (meta['avatar_photo_x_v1'] as num).toDouble()
+            : 0;
+    avatarPhotoOffsetY =
+        meta['avatar_photo_y_v1'] is num
+            ? (meta['avatar_photo_y_v1'] as num).toDouble()
+            : 0;
     final ring = '${meta['avatar_ring_v1'] ?? 'coral'}';
     ringColor = avatarRingColors.containsKey(ring) ? ring : 'coral';
     hideBalance = meta['hideBalance'] == true;
@@ -1040,6 +1060,10 @@ class ExpenseStore extends ChangeNotifier {
         'avatar_character_v1': avatarCharacterId,
         'avatar_emoji_v1': avatarEmoji,
         'avatar_photo_v1': avatarPhotoPath,
+        'avatar_photo_original_v1': avatarPhotoOriginalPath,
+        'avatar_photo_scale_v1': avatarPhotoScale,
+        'avatar_photo_x_v1': avatarPhotoOffsetX,
+        'avatar_photo_y_v1': avatarPhotoOffsetY,
         'avatar_ring_v1': ringColor,
         'hideBalance': hideBalance,
         'one_handed_mode': oneHanded,
@@ -1222,12 +1246,20 @@ class ExpenseStore extends ChangeNotifier {
     required String emoji,
     required String photoPath,
     required String ring,
+    String? originalPath,
+    double? photoScale,
+    double? photoOffsetX,
+    double? photoOffsetY,
   }) async {
     userName = name.trim();
     avatarStyle = normalizeAvatarStyle(style);
     avatarCharacterId = normalizeAvatarCharacter(characterId);
     avatarEmoji = emoji;
     avatarPhotoPath = photoPath;
+    if (originalPath != null) avatarPhotoOriginalPath = originalPath;
+    if (photoScale != null) avatarPhotoScale = photoScale;
+    if (photoOffsetX != null) avatarPhotoOffsetX = photoOffsetX;
+    if (photoOffsetY != null) avatarPhotoOffsetY = photoOffsetY;
     ringColor = avatarRingColors.containsKey(ring) ? ring : 'coral';
     _saveAll();
     await cloudChangeHook?.call('settings', 'userName', {'value': userName});
@@ -1246,6 +1278,10 @@ class ExpenseStore extends ChangeNotifier {
         'avatarCharacterId': avatarCharacterId,
         'avatarEmoji': avatarEmoji,
         'avatarPhotoPath': avatarPhotoPath,
+        'avatarPhotoOriginalPath': avatarPhotoOriginalPath,
+        'avatarPhotoScale': '$avatarPhotoScale',
+        'avatarPhotoOffsetX': '$avatarPhotoOffsetX',
+        'avatarPhotoOffsetY': '$avatarPhotoOffsetY',
         'ringColor': ringColor,
       };
 
@@ -1263,6 +1299,26 @@ class ExpenseStore extends ChangeNotifier {
     if (emoji is String) avatarEmoji = emoji;
     final photo = value['avatarPhotoPath'];
     if (photo is String) avatarPhotoPath = photo;
+    final original = value['avatarPhotoOriginalPath'];
+    if (original is String) avatarPhotoOriginalPath = original;
+    final scale = value['avatarPhotoScale'];
+    if (scale is num) {
+      avatarPhotoScale = scale.toDouble();
+    } else if (scale is String) {
+      avatarPhotoScale = double.tryParse(scale) ?? avatarPhotoScale;
+    }
+    final offsetX = value['avatarPhotoOffsetX'];
+    if (offsetX is num) {
+      avatarPhotoOffsetX = offsetX.toDouble();
+    } else if (offsetX is String) {
+      avatarPhotoOffsetX = double.tryParse(offsetX) ?? avatarPhotoOffsetX;
+    }
+    final offsetY = value['avatarPhotoOffsetY'];
+    if (offsetY is num) {
+      avatarPhotoOffsetY = offsetY.toDouble();
+    } else if (offsetY is String) {
+      avatarPhotoOffsetY = double.tryParse(offsetY) ?? avatarPhotoOffsetY;
+    }
     final ring = value['ringColor'];
     if (ring is String && avatarRingColors.containsKey(ring)) ringColor = ring;
     _saveAll();
@@ -2694,6 +2750,10 @@ class ExpenseStore extends ChangeNotifier {
     avatarCharacterId: avatarCharacterId,
     avatarEmoji: avatarEmoji,
     avatarPhotoPath: avatarPhotoPath,
+    avatarPhotoOriginalPath: avatarPhotoOriginalPath,
+    avatarPhotoScale: avatarPhotoScale,
+    avatarPhotoOffsetX: avatarPhotoOffsetX,
+    avatarPhotoOffsetY: avatarPhotoOffsetY,
     ringColor: ringColor,
     categories: List<Category>.from(categories),
     accounts: List<Account>.from(accounts),

@@ -948,6 +948,12 @@ class Snapshot {
   final String avatarCharacterId;
   final String avatarEmoji;
   final String avatarPhotoPath;
+  /// Original gallery image plus the framing used to render the 512px PNG.
+  /// Both are exported so a restore can re-edit the crop.
+  final String avatarPhotoOriginalPath;
+  final double avatarPhotoScale;
+  final double avatarPhotoOffsetX;
+  final double avatarPhotoOffsetY;
   final String ringColor;
   final List<Category> categories;
   final List<Account> accounts;
@@ -967,9 +973,13 @@ class Snapshot {
     this.userName = '',
     this.displayName = '',
     this.avatarStyle = 'initial',
-    this.avatarCharacterId = 'c1',
+    this.avatarCharacterId = '0',
     this.avatarEmoji = '',
     this.avatarPhotoPath = '',
+    this.avatarPhotoOriginalPath = '',
+    this.avatarPhotoScale = 1,
+    this.avatarPhotoOffsetX = 0,
+    this.avatarPhotoOffsetY = 0,
     this.ringColor = 'coral',
     required this.categories,
     this.accounts = const [],
@@ -991,6 +1001,10 @@ class Snapshot {
         'avatarCharacterId': avatarCharacterId,
         'avatarEmoji': avatarEmoji,
         'avatarPhotoPath': avatarPhotoPath,
+        'avatarPhotoOriginalPath': avatarPhotoOriginalPath,
+        'avatarPhotoScale': avatarPhotoScale,
+        'avatarPhotoOffsetX': avatarPhotoOffsetX,
+        'avatarPhotoOffsetY': avatarPhotoOffsetY,
         'ringColor': ringColor,
         'categories': categories.map((c) => c.toJson()).toList(),
         'accounts': accounts.map((a) => a.toJson()).toList(),
@@ -1008,6 +1022,10 @@ class Snapshot {
         'avatarCharacterId': avatarCharacterId,
         'avatarEmoji': avatarEmoji,
         'avatarPhotoPath': avatarPhotoPath,
+        'avatarPhotoOriginalPath': avatarPhotoOriginalPath,
+        'avatarPhotoScale': avatarPhotoScale,
+        'avatarPhotoOffsetX': avatarPhotoOffsetX,
+        'avatarPhotoOffsetY': avatarPhotoOffsetY,
         'ringColor': ringColor,
       };
 
@@ -1027,9 +1045,19 @@ class Snapshot {
       // avatar and the coral ring, and the old userName remains the name.
       displayName: '${json['displayName'] ?? json['userName'] ?? ''}',
       avatarStyle: '${json['avatarStyle'] ?? 'initial'}',
-      avatarCharacterId: '${json['avatarCharacterId'] ?? 'c1'}',
+      avatarCharacterId: '${json['avatarCharacterId'] ?? '0'}',
       avatarEmoji: '${json['avatarEmoji'] ?? ''}',
       avatarPhotoPath: '${json['avatarPhotoPath'] ?? ''}',
+      avatarPhotoOriginalPath: '${json['avatarPhotoOriginalPath'] ?? ''}',
+      avatarPhotoScale: (json['avatarPhotoScale'] is num)
+          ? (json['avatarPhotoScale'] as num).toDouble()
+          : 1,
+      avatarPhotoOffsetX: (json['avatarPhotoOffsetX'] is num)
+          ? (json['avatarPhotoOffsetX'] as num).toDouble()
+          : 0,
+      avatarPhotoOffsetY: (json['avatarPhotoOffsetY'] is num)
+          ? (json['avatarPhotoOffsetY'] as num).toDouble()
+          : 0,
       ringColor: '${json['ringColor'] ?? 'coral'}',
       categories: listOf(json['categories'], Category.fromJson),
       accounts: listOf(json['accounts'], Account.fromJson),

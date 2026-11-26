@@ -36,8 +36,12 @@ void main() {
       style: 'character',
       characterId: '5',
       emoji: '🦊',
-      photoPath: '',
+      photoPath: '/tmp/avatar-512.png',
       ring: 'lilac',
+      originalPath: '/tmp/original.jpg',
+      photoScale: 2.25,
+      photoOffsetX: -12.5,
+      photoOffsetY: 8,
     );
 
     final json = source.exportJson();
@@ -45,6 +49,8 @@ void main() {
     expect(decoded['version'], 2);
     expect(decoded['displayName'], 'Binod');
     expect(decoded['ringColor'], 'lilac');
+    expect(decoded['avatarPhotoOriginalPath'], '/tmp/original.jpg');
+    expect(decoded['avatarPhotoScale'], 2.25);
 
     final wiped = await _store();
     await wiped.saveProfile(
@@ -71,7 +77,11 @@ void main() {
     expect(wiped.avatarStyle, 'character');
     expect(wiped.avatarCharacterId, '5');
     expect(wiped.avatarEmoji, '🦊');
-    expect(wiped.avatarPhotoPath, '');
+    expect(wiped.avatarPhotoPath, '/tmp/avatar-512.png');
+    expect(wiped.avatarPhotoOriginalPath, '/tmp/original.jpg');
+    expect(wiped.avatarPhotoScale, 2.25);
+    expect(wiped.avatarPhotoOffsetX, -12.5);
+    expect(wiped.avatarPhotoOffsetY, 8);
     expect(wiped.ringColor, 'lilac');
   });
 

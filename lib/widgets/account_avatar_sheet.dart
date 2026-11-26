@@ -9,6 +9,7 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import 'avatar_photo_editor.dart';
 import 'character_avatar.dart';
 import 'emoji_picker.dart';
 import 'profile_avatar.dart';
@@ -25,8 +26,23 @@ Future<void> showAccountAvatarSheet(
   var characterIndex = ExpenseStore.avatarCharacterIndex(store.avatarCharacterId);
   var emoji = store.avatarEmoji;
   var photoPath = store.avatarPhotoPath;
+  var photoOriginal = store.avatarPhotoOriginalPath;
+  var photoScale = store.avatarPhotoScale;
+  var photoDx = store.avatarPhotoOffsetX;
+  var photoDy = store.avatarPhotoOffsetY;
+  final photoEditor = GlobalKey<AvatarPhotoEditorState>();
   var ring = store.ringColor;
   final colors = AppColors.of(context);
+
+  Future<void> pickPhoto() async {
+    final image = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (image == null) return;
+    photoPath = image.path;
+    photoOriginal = image.path;
+    photoScale = 1;
+    photoDx = 0;
+    photoDy = 0;
+  }
 
   final saved = await showModalBottomSheet<bool>(
     context: context,
@@ -142,11 +158,10 @@ Future<void> showAccountAvatarSheet(
                   selectedIndex: ExpenseStore.avatarStyles.indexOf(style),
                   onChanged: (i) => setD(() {
                     style = ExpenseStore.avatarStyles[i];
-                    if (style == 'photo' && photoPath.isEmpty) {
-                      unawaited(_pickPhoto((path) => setD(() {
-                            photoPath = path;
-                            style = 'photo';
-                          })));
+                    if (style == 'photo' && photoOriginal.isEmpty) {
+                      unawaited(
+                        pickPhoto().then((_) => setD(() {})),
+                      );
                     }
                   }),
                 ),
@@ -165,21 +180,32 @@ Future<void> showAccountAvatarSheet(
                     onSelected: (value) => setD(() => emoji = value),
                   )
                 else if (style == 'photo')
-                  Center(
-                    child: OutlinedButton.icon(
-                      key: const Key('avatar-photo-pick'),
-                      onPressed: () => unawaited(
-                        _pickPhoto((path) => setD(() {
-                          photoPath = path;
-                          style = 'photo';
-                        })),
-                      ),
-                      icon: const Icon(Icons.photo_outlined),
-                      label: Text(
-                        photoPath.isEmpty ? 'Choose photo' : 'Change photo',
-                      ),
-                    ),
-                  ),
+                  photoOriginal.isEmpty
+                      ? Center(
+                          child: OutlinedButton.icon(
+                            key: const Key('avatar-photo-pick'),
+                            onPressed: () => unawaited(
+                              pickPhoto().then((_) => setD(() {})),
+                            ),
+                            icon: const Icon(Icons.photo_outlined),
+                            label: const Text('Choose photo'),
+                          ),
+                        )
+                      : AvatarPhotoEditor(
+                          key: photoEditor,
+                          path: photoOriginal,
+                          scale: photoScale,
+                          offsetX: photoDx,
+                          offsetY: photoDy,
+                          onFramingChanged: (s, dx, dy) {
+                            photoScale = s;
+                            photoDx = dx;
+                            photoDy = dy;
+                          },
+                          onChangePhoto: () => unawaited(
+                            pickPhoto().then((_) => setD(() {})),
+                          ),
+                        ),
                 SizedBox(height: AppSpacing.headingToCard),
                 Text(
                   'Ring colour',
@@ -222,20 +248,23 @@ Future<void> showAccountAvatarSheet(
   );
 
   if (saved != true || !context.mounted) return;
+  var renderedPhoto = photoPath;
+  if (style == 'photo' && photoOriginal.isNotEmpty) {
+    final exported = await photoEditor.currentState?.exportPng();
+    if (exported != null && exported.isNotEmpty) renderedPhoto = exported;
+  }
   await store.saveProfile(
     name: nameCtrl.text,
     style: style,
     characterId: '$characterIndex',
     emoji: emoji,
-    photoPath: photoPath,
+    photoPath: renderedPhoto,
     ring: ring,
+    originalPath: photoOriginal.isNotEmpty ? photoOriginal : null,
+    photoScale: photoScale,
+    photoOffsetX: photoDx,
+    photoOffsetY: photoDy,
   );
-}
-
-Future<void> _pickPhoto(void Function(String path) onPicked) async {
-  final image = await ImagePicker().pickImage(source: ImageSource.gallery);
-  if (image == null) return;
-  onPicked(image.path);
 }
 
 Widget _characterGrid({
