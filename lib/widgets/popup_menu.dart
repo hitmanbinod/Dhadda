@@ -10,20 +10,30 @@ import '../theme/typography.dart';
 /// icon and the label (used for destructive actions); [tag] draws a small
 /// trailing badge; [dividerBefore] inserts the menu hairline above the row.
 class PopupItem {
-  final IconData icon;
+  /// Either [icon] or [iconWidget] must be supplied. The widget form is used
+  /// by account rows so their own glyph/emoji is shown at the menu icon size.
+  final IconData? icon;
+  final Widget? iconWidget;
+  final Key? itemKey;
   final String label;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
   final Color? color;
   final String? tag;
   final bool dividerBefore;
+  final bool selected;
 
   const PopupItem({
-    required this.icon,
+    this.icon,
+    this.iconWidget,
+    this.itemKey,
     required this.label,
     required this.onTap,
+    this.onLongPress,
     this.color,
     this.tag,
     this.dividerBefore = false,
+    this.selected = false,
   });
 }
 
@@ -103,15 +113,23 @@ class AppPopupPanel extends StatelessWidget {
   }
 
   Widget _row(AppColors colors, PopupItem item) {
-    final tint = item.color;
+    final tint = item.color ?? (item.selected ? colors.accent : null);
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
+        key: item.itemKey,
         borderRadius: BorderRadius.circular(DesignTokens.menuItemRadius),
+        highlightColor: colors.selectedFill,
         onTap: () {
           Haptics.selection();
           item.onTap();
         },
+        onLongPress: item.onLongPress == null
+            ? null
+            : () {
+                Haptics.tap();
+                item.onLongPress!();
+              },
         child: SizedBox(
           height: DesignTokens.menuItemHeight,
           child: Padding(
@@ -120,11 +138,17 @@ class AppPopupPanel extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(
-                  item.icon,
-                  size: DesignTokens.menuIcon,
-                  color: tint ?? colors.textSecondary,
-                ),
+                if (item.iconWidget != null)
+                  SizedBox.square(
+                    dimension: DesignTokens.menuIcon,
+                    child: item.iconWidget!,
+                  )
+                else
+                  Icon(
+                    item.icon ?? Icons.circle_outlined,
+                    size: DesignTokens.menuIcon,
+                    color: tint ?? colors.textSecondary,
+                  ),
                 const SizedBox(width: DesignTokens.menuItemGap),
                 Expanded(
                   child: Text(
@@ -133,7 +157,8 @@ class AppPopupPanel extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: AppType.body.copyWith(
                       fontSize: DesignTokens.menuLabelSize,
-                      fontWeight: FontWeight.w500,
+                      fontWeight:
+                          item.selected ? FontWeight.w600 : FontWeight.w500,
                       color: tint ?? colors.textPrimary,
                     ),
                   ),
@@ -178,6 +203,10 @@ class AppPopupMenu extends StatefulWidget {
     this.tooltip = 'More',
     this.icon = Icons.more_vert,
     this.iconSize = DesignTokens.menuDots,
+    this.buttonBuilder,
+    this.tapSize,
+    this.width = DesignTokens.menuWidth,
+    this.edgeMargin = Spacing.lg,
   });
 
   final List<PopupItem> items;
@@ -185,6 +214,15 @@ class AppPopupMenu extends StatefulWidget {
   final String tooltip;
   final IconData icon;
   final double iconSize;
+
+  /// Custom trigger (e.g. the Home account glyph). Receives the open state
+  /// and the toggle callback so every menu can share this widget's lifecycle.
+  final Widget Function(BuildContext context, bool open, VoidCallback toggle)?
+      buttonBuilder;
+
+  final double? tapSize;
+  final double width;
+  final double edgeMargin;
 
   @override
   State<AppPopupMenu> createState() => _AppPopupMenuState();
@@ -212,30 +250,50 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
     final box = context.findRenderObject()! as RenderBox;
     final origin = box.localToGlobal(Offset.zero);
     final screen = MediaQuery.sizeOf(context);
-    final left = (origin.dx + box.size.width - DesignTokens.detailsMenuWidth)
-        .clamp(0.0, screen.width - DesignTokens.detailsMenuWidth);
+    final colors = AppColors.of(context);
+    final rightMax = screen.width - widget.width - widget.edgeMargin;
+    final maxLeft = rightMax < widget.edgeMargin
+        ? widget.edgeMargin
+        : rightMax;
+    final left = (origin.dx + box.size.width - widget.width).clamp(
+      widget.edgeMargin,
+      maxLeft,
+    );
     final top = origin.dy + box.size.height + DesignTokens.menuGap;
     final entry = OverlayEntry(
       builder: (context) => Stack(
         children: [
           Positioned.fill(
             child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
+              behavior: HitTestBehavior.opaque,
               onTap: _close,
+              child: ColoredBox(
+                color: colors.shadow.withValues(alpha: 0.18),
+              ),
             ),
           ),
           Positioned(
             left: left,
             top: top,
             child: AppPopupPanel(
+              width: widget.width,
               items: [
                 for (final item in widget.items)
                   PopupItem(
                     icon: item.icon,
+                    iconWidget: item.iconWidget,
+                    itemKey: item.itemKey,
                     label: item.label,
                     color: item.color,
                     tag: item.tag,
                     dividerBefore: item.dividerBefore,
+                    selected: item.selected,
+                    onLongPress: item.onLongPress == null
+                        ? null
+                        : () {
+                            _close();
+                            item.onLongPress!();
+                          },
                     onTap: () {
                       _close();
                       item.onTap();
@@ -254,10 +312,15 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
 
   @override
   Widget build(BuildContext context) {
+    final toggle = _open ? _close : _openMenu;
+    final builder = widget.buttonBuilder;
+    if (builder != null) return builder(context, _open, toggle);
+
     final colors = AppColors.of(context);
+    final tap = widget.tapSize ?? DesignTokens.menuDotsTap;
     return Container(
-      width: DesignTokens.menuDotsTap,
-      height: DesignTokens.menuDotsTap,
+      width: tap,
+      height: tap,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: _open ? colors.selectedFill : null,
@@ -265,12 +328,9 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
       child: IconButton(
         key: widget.buttonKey,
         tooltip: widget.tooltip,
-        onPressed: _open ? _close : _openMenu,
+        onPressed: toggle,
         padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(
-          minWidth: DesignTokens.menuDotsTap,
-          minHeight: DesignTokens.menuDotsTap,
-        ),
+        constraints: BoxConstraints(minWidth: tap, minHeight: tap),
         icon: Icon(
           widget.icon,
           size: widget.iconSize,

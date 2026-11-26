@@ -17,9 +17,7 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
-import '../widgets/account_icon.dart';
-import '../widgets/account_mode_icon.dart';
-import '../widgets/account_switcher_sheet.dart';
+import '../widgets/account_picker_menu.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_list_row.dart';
 import '../widgets/category_tile.dart';
@@ -308,7 +306,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   _accountSwitchButton(
                     store,
-                    colors,
                     key: const Key('home-account-switch-collapsed'),
                   ),
                   const SizedBox(width: Spacing.xs),
@@ -666,7 +663,6 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(width: Spacing.sm),
           _accountSwitchButton(
             store,
-            colors,
             key: const Key('home-account-switch'),
             keyed: true,
           ),
@@ -680,56 +676,19 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Bare 26dp account glyph in a 44x44 transparent tap area. The optional
-  /// [iconKey] is only used by the expanded copy so tests can find one glyph.
+  /// Bare 26dp account glyph in a 44x44 transparent tap area. The glyph and
+  /// the popup it opens both read the selected account's saved icon fields.
   Widget _accountSwitchButton(
-    ExpenseStore store,
-    AppColors colors, {
+    ExpenseStore store, {
     Key? key,
     bool keyed = false,
-  }) {
-    final selection = store.accountSelection;
-    final mode = selection.isAll
-        ? AccountMode.all
-        : accountModeOf(selection.ledgerId);
-    final iconKey = keyed && mode != null
-        ? Key('account-mode-${mode.name}')
-        : null;
-    final Widget icon;
-    if (selection.isAll) {
-      icon = AccountIcon.all(key: iconKey, color: colors.accent);
-    } else {
-      final ledger = store.ledgerOf(selection.ledgerId!);
-      icon = switch (mode) {
-        AccountMode.personal => AccountIcon.personal(
-          key: iconKey,
-          color: colors.accent,
-        ),
-        AccountMode.business => AccountIcon.business(
-          key: iconKey,
-          color: colors.accent,
-        ),
-        _ => AccountIcon.forLedger(ledger, key: iconKey, color: colors.accent),
-      };
-    }
-    return Semantics(
-      key: key,
-      button: true,
-      label: 'Switch account',
-      child: SizedBox(
-        width: Spacing.tapCompact,
-        height: Spacing.tapCompact,
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(Spacing.tapCompact / 2),
-            onTap: () => AccountSwitcherSheet.show(context, store),
-            child: Center(child: icon),
-          ),
-        ),
-      ),
-    );
-  }
+  }) =>
+      AccountPickerButton(
+        store: store,
+        semanticKey: key,
+        keyed: keyed,
+        tapSize: Spacing.tapCompact,
+      );
 
   Widget _moreMenu({Key? buttonKey, double? tapSize}) {
     return HomeMoreMenu(

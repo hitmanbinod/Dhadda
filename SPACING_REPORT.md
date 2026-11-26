@@ -117,3 +117,38 @@ Tap targets: icon/emoji tiles 56dp, toggle segments 48dp, Save/Delete 48dp.
   the symmetry review to Home and the two account sheets. Their title row
   still follows the shared `TopBarTokens` geometry, so top/baseline alignment
   with Home is preserved.
+
+## Popup consistency (follow-up)
+
+`AppPopupMenu` / `AppPopupPanel` (`lib/widgets/popup_menu.dart`) are now the
+single source for the Home 3-dots menu, the new Accounts popup and the
+entry-details/receipt popups. `HomeMoreMenu` is a thin adapter that only
+supplies items and callbacks. Verified identical:
+
+| Property | Shared value | Before / change |
+|---|---|---|
+| Surface / border / radius | `colors.surface2` / `colors.cardBorder` / `menu.radius` 20 | unchanged |
+| Shadow | `colors.shadow@0.45`, blur 32, y 16 | unchanged |
+| Card width | `menu.width` 232 for all anchored menus | Home popup 224 → 232; entry details kept 232; `accountSheetMenuWidth` (232) now used as the same value |
+| Panel padding | `menu.padding` 6 | unchanged |
+| Row height | `menu.itemHeight` 48 | Accounts popup replaced 64dp sheet rows with 48dp popup rows |
+| Row horizontal padding | `menu.itemPaddingX` 20 | was 12 in every menu; changed in `tokens.json` and re-synced |
+| Icon-to-label gap | `menu.itemGap` 16 | was 12; changed in `tokens.json` and re-synced |
+| Icon size | `menu.icon` 20 | Accounts glyph/emoji now 20 (was 26 in the sheet); 3-dots unchanged |
+| Label | `AppType.body`, 15sp, w500; selected account w600 accent | shared |
+| Divider | `colors.hairline`, 1dp, `menu.gap` 8 vertical padding | was 6; changed in `tokens.json` and re-synced |
+| Scrim | `colors.shadow@0.18` over the whole screen, tap to dismiss | Home/entry popups had an invisible hit target; Accounts sheet used `shadow@0.58` |
+| Entrance | `Motion.fast` token equivalent 180ms, easeOutCubic, 0.92→1 scale + fade | Accounts popup now uses the same animation instead of none/route |
+
+Positioning is shared too: right-aligned clamped 16dp from either edge
+(`Spacing.lg`), `menu.gap` 8 below the anchor button. The older entry-details
+popups adopted the new row padding/gap/width and scrim automatically because
+they already used `AppPopupMenu`.
+
+Not migrated: `HistoryMenuCard` (`lib/widgets/history_filter_bar.dart`) is a
+specialised, scrollable 200dp filter menu with 44dp rows, trailing check marks
+and a route-based 0.6 barrier. It shares the 20dp corner radius but is a
+different component contract; migrating it would change History behaviour,
+which this task explicitly excludes. The centred `showPopupChooser` already
+uses `AppPopupPanel`. Modal bottom sheets (Add/Edit account, range picker,
+computer-trust sheets) are full sheets, not dropdowns, and were left alone.

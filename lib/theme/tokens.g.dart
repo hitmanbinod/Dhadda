@@ -94,15 +94,15 @@ abstract final class DesignTokens {
   static const double searchHeight = 44.0;
   static const double searchRadius = 14.0;
 
-  static const double menuWidth = 224.0;
+  static const double menuWidth = 232.0;
   static const double menuRadius = 20.0;
   static const double menuPadding = 6.0;
   static const double menuItemHeight = 48.0;
   static const double menuItemRadius = 14.0;
-  static const double menuGap = 6.0;
-  static const double menuItemPaddingX = 12.0;
+  static const double menuGap = 8.0;
+  static const double menuItemPaddingX = 20.0;
   static const double menuIcon = 20.0;
-  static const double menuItemGap = 12.0;
+  static const double menuItemGap = 16.0;
   static const double menuLabelSize = 15.0;
   static const double menuDots = 24.0;
   static const double menuDotsTap = 48.0;

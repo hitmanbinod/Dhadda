@@ -150,18 +150,7 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
     );
   }
 
-  Widget _handle(AppColors colors) => Center(
-    child: Container(
-      width: DesignTokens.accountSheetHandleWidth,
-      height: DesignTokens.accountSheetHandleHeight,
-      decoration: BoxDecoration(
-        color: colors.textSecondary.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(
-          DesignTokens.accountSheetHandleHeight / 2,
-        ),
-      ),
-    ),
-  );
+  Widget _handle(AppColors colors) => _sheetHandle(colors);
 
   /// Permanent first row of the Home switcher. Uses the same glyph and check
   /// language as the individual books, so "all selected" is unambiguous.
@@ -356,244 +345,16 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
     );
   }
 
-  Future<void> _openAddSheet() async {
-    final nameCtrl = TextEditingController();
-    final emojiCtrl = TextEditingController();
-    var iconType = kAccountIconTypeIcon;
-    var iconValue = kAccountIconChoices.first.key;
-    var emoji = '';
-    var typed = '';
-    final colors = AppColors.of(context);
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: colors.surface2,
-      barrierColor: AccountSwitcherSheet.scrimOf(context),
-      shape: AccountSwitcherSheet._shape(context),
-      builder: (ctx) => _ControllerHost(
-        controllers: [nameCtrl, emojiCtrl],
-        child: (ctx) => StatefulBuilder(
-          builder: (ctx, setD) => SafeArea(
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  DesignTokens.accountSheetHorizontalPadding,
-                  DesignTokens.accountSheetTopPadding,
-                  DesignTokens.accountSheetHorizontalPadding,
-                  MediaQuery.viewInsetsOf(ctx).bottom +
-                      DesignTokens.accountSheetBottomPadding,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _handle(colors),
-                    const SizedBox(height: Spacing.md),
-                    Text(
-                      'Add account',
-                      style: AppType.title.copyWith(
-                        fontSize: DesignTokens.accountSheetTitleSize,
-                        fontWeight: FontWeight.w600,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: Spacing.md),
-                    _accountEditor(
-                      colors: colors,
-                      nameCtrl: nameCtrl,
-                      emojiCtrl: emojiCtrl,
-                      nameKey: const Key('account-new-name'),
-                      hint: 'Account name',
-                      iconType: iconType,
-                      iconValue: iconValue,
-                      emoji: emoji,
-                      typed: typed,
-                      onName: (v) => setD(() => typed = v),
-                      onType: (v) => setD(() => iconType = v),
-                      onIcon: (v) => setD(() => iconValue = v),
-                      onEmoji: (v) => setD(() => emoji = v),
-                    ),
-                    const SizedBox(height: Spacing.md),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        key: const Key('account-new-save'),
-                        onPressed:
-                            typed.trim().isEmpty ||
-                                (iconType == kAccountIconTypeEmoji &&
-                                    emoji.isEmpty)
-                            ? null
-                            : () => Navigator.of(ctx).pop(true),
-                        style: TextButton.styleFrom(
-                          foregroundColor: colors.accent,
-                          minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-                        ),
-                        child: const Text('Save'),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    final name = nameCtrl.text.trim();
-    if (saved != true || !mounted || name.isEmpty) return;
-    await widget.store.addLedger(
-      name,
-      iconType: iconType,
-      iconValue: iconType == kAccountIconTypeEmoji ? emoji : iconValue,
-    );
-    // Controllers are disposed by _ControllerHost when the route unmounts.
-  }
+  Future<void> _openAddSheet() => showAccountAddSheet(context, widget.store);
 
-  Future<void> _openEditSheet(Ledger ledger) async {
-    final nameCtrl = TextEditingController(text: ledger.name);
-    final emojiCtrl = TextEditingController(
-      text: ledger.iconType == kAccountIconTypeEmoji ? ledger.iconValue : '',
-    );
-    var iconType = ledger.iconType;
-    var iconValue =
-        accountIconDataForKey(ledger.effectiveIconValue) != null &&
-            kAccountIconChoices.any((c) => c.key == ledger.effectiveIconValue)
-        ? ledger.effectiveIconValue
-        : kAccountIconChoices.first.key;
-    var emoji = iconType == kAccountIconTypeEmoji ? ledger.iconValue : '';
-    var typed = nameCtrl.text;
-    final colors = AppColors.of(context);
-    final result = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: colors.surface2,
-      barrierColor: AccountSwitcherSheet.scrimOf(context),
-      shape: AccountSwitcherSheet._shape(context),
-      builder: (ctx) => _ControllerHost(
-        controllers: [nameCtrl, emojiCtrl],
-        child: (ctx) => StatefulBuilder(
-          builder: (ctx, setD) => SafeArea(
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  DesignTokens.accountSheetHorizontalPadding,
-                  DesignTokens.accountSheetTopPadding,
-                  DesignTokens.accountSheetHorizontalPadding,
-                  MediaQuery.viewInsetsOf(ctx).bottom +
-                      DesignTokens.accountSheetBottomPadding,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _handle(colors),
-                    const SizedBox(height: Spacing.md),
-                    Text(
-                      'Edit account',
-                      style: AppType.title.copyWith(
-                        fontSize: DesignTokens.accountSheetTitleSize,
-                        fontWeight: FontWeight.w600,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: Spacing.md),
-                    _accountEditor(
-                      colors: colors,
-                      nameCtrl: nameCtrl,
-                      emojiCtrl: emojiCtrl,
-                      nameKey: const Key('account-edit-name'),
-                      hint: 'Account name',
-                      iconType: iconType,
-                      iconValue: iconValue,
-                      emoji: emoji,
-                      typed: typed,
-                      onName: (v) => setD(() => typed = v),
-                      onType: (v) => setD(() => iconType = v),
-                      onIcon: (v) => setD(() => iconValue = v),
-                      onEmoji: (v) => setD(() => emoji = v),
-                    ),
-                    if (!isBuiltInLedgerId(ledger.id)) ...[
-                      const SizedBox(height: Spacing.sm),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton(
-                          key: const Key('account-delete'),
-                          onPressed: () => Navigator.of(ctx).pop('delete'),
-                          style: TextButton.styleFrom(
-                            foregroundColor: colors.expense,
-                            minimumSize: const Size(
-                              Sizes.minTap,
-                              Sizes.minTap,
-                            ),
-                          ),
-                          child: const Text('Delete account'),
-                        ),
-                      ),
-                    ],
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        key: const Key('account-edit-save'),
-                        onPressed:
-                            typed.trim().isEmpty ||
-                                (iconType == kAccountIconTypeEmoji &&
-                                    emoji.isEmpty)
-                            ? null
-                            : () => Navigator.of(ctx).pop('save'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: colors.accent,
-                          minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-                        ),
-                        child: const Text('Save'),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    if (result == null || !mounted) return;
-    if (result == 'delete') {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Delete account?'),
-          content: const Text(
-            'Its entries and loans move to Personal. This cannot be undone.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Keep'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: colors.expense,
-                foregroundColor: colors.onAccent,
-              ),
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Delete'),
-            ),
-          ],
-        ),
-      );
-      if (ok == true) await widget.store.deleteLedger(ledger.id);
-      return;
-    }
-    await widget.store.renameLedger(
-      ledger.id,
-      typed.trim(),
-      iconType: iconType,
-      iconValue: iconType == kAccountIconTypeEmoji ? emoji : iconValue,
-    );
-  }
+  Future<void> _openEditSheet(Ledger ledger) =>
+      showAccountEditSheet(context, widget.store, ledger);
 
-  /// Shared editor body: live preview, name field, Icons/Emoji toggle and the
-  /// matching picker. Every spacing value comes from the 8dp scale.
-  Widget _accountEditor({
+}
+
+/// Shared editor body: live preview, name field, Icons/Emoji toggle and the
+/// matching picker. Every spacing value comes from the 8dp scale.
+Widget _accountEditor({
     required AppColors colors,
     required TextEditingController nameCtrl,
     required TextEditingController emojiCtrl,
@@ -725,7 +486,7 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
     );
   }
 
-  static const _emojiChoices = [
+  const _emojiChoices = [
     '🌱',
     '✈️',
     '🏠',
@@ -810,6 +571,254 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
       ],
     );
   }
+
+Widget _sheetHandle(AppColors colors) => Center(
+      child: Container(
+        width: DesignTokens.accountSheetHandleWidth,
+        height: DesignTokens.accountSheetHandleHeight,
+        decoration: BoxDecoration(
+          color: colors.textSecondary.withValues(alpha: 0.3),
+          borderRadius: BorderRadius.circular(
+            DesignTokens.accountSheetHandleHeight / 2,
+          ),
+        ),
+      ),
+    );
+
+/// Add-account form, shared by the sheet's Add row and the Home picker.
+Future<void> showAccountAddSheet(BuildContext context, ExpenseStore store) async {
+  final nameCtrl = TextEditingController();
+  final emojiCtrl = TextEditingController();
+  var iconType = kAccountIconTypeIcon;
+  var iconValue = kAccountIconChoices.first.key;
+  var emoji = '';
+  var typed = '';
+  final colors = AppColors.of(context);
+  final saved = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: colors.surface2,
+    barrierColor: AccountSwitcherSheet.scrimOf(context),
+    shape: AccountSwitcherSheet._shape(context),
+    builder: (ctx) => _ControllerHost(
+      controllers: [nameCtrl, emojiCtrl],
+      child: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => SafeArea(
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                DesignTokens.accountSheetHorizontalPadding,
+                DesignTokens.accountSheetTopPadding,
+                DesignTokens.accountSheetHorizontalPadding,
+                MediaQuery.viewInsetsOf(ctx).bottom +
+                    DesignTokens.accountSheetBottomPadding,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _sheetHandle(colors),
+                  const SizedBox(height: Spacing.md),
+                  Text(
+                    'Add account',
+                    style: AppType.title.copyWith(
+                      fontSize: DesignTokens.accountSheetTitleSize,
+                      fontWeight: FontWeight.w600,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: Spacing.md),
+                  _accountEditor(
+                    colors: colors,
+                    nameCtrl: nameCtrl,
+                    emojiCtrl: emojiCtrl,
+                    nameKey: const Key('account-new-name'),
+                    hint: 'Account name',
+                    iconType: iconType,
+                    iconValue: iconValue,
+                    emoji: emoji,
+                    typed: typed,
+                    onName: (v) => setD(() => typed = v),
+                    onType: (v) => setD(() => iconType = v),
+                    onIcon: (v) => setD(() => iconValue = v),
+                    onEmoji: (v) => setD(() => emoji = v),
+                  ),
+                  const SizedBox(height: Spacing.md),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      key: const Key('account-new-save'),
+                      onPressed: typed.trim().isEmpty ||
+                              (iconType == kAccountIconTypeEmoji &&
+                                  emoji.isEmpty)
+                          ? null
+                          : () => Navigator.of(ctx).pop(true),
+                      style: TextButton.styleFrom(
+                        foregroundColor: colors.accent,
+                        minimumSize: const Size(Sizes.minTap, Sizes.minTap),
+                      ),
+                      child: const Text('Save'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  final name = nameCtrl.text.trim();
+  if (saved != true || !context.mounted || name.isEmpty) return;
+  await store.addLedger(
+    name,
+    iconType: iconType,
+    iconValue: iconType == kAccountIconTypeEmoji ? emoji : iconValue,
+  );
+}
+
+/// Edit/delete form, shared by the sheet's pencil and the picker's long press.
+Future<void> showAccountEditSheet(
+  BuildContext context,
+  ExpenseStore store,
+  Ledger ledger,
+) async {
+  final nameCtrl = TextEditingController(text: ledger.name);
+  final emojiCtrl = TextEditingController(
+    text: ledger.iconType == kAccountIconTypeEmoji ? ledger.iconValue : '',
+  );
+  var iconType = ledger.iconType;
+  var iconValue =
+      accountIconDataForKey(ledger.effectiveIconValue) != null &&
+          kAccountIconChoices.any((c) => c.key == ledger.effectiveIconValue)
+      ? ledger.effectiveIconValue
+      : kAccountIconChoices.first.key;
+  var emoji = iconType == kAccountIconTypeEmoji ? ledger.iconValue : '';
+  var typed = nameCtrl.text;
+  final colors = AppColors.of(context);
+  final result = await showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: colors.surface2,
+    barrierColor: AccountSwitcherSheet.scrimOf(context),
+    shape: AccountSwitcherSheet._shape(context),
+    builder: (ctx) => _ControllerHost(
+      controllers: [nameCtrl, emojiCtrl],
+      child: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => SafeArea(
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                DesignTokens.accountSheetHorizontalPadding,
+                DesignTokens.accountSheetTopPadding,
+                DesignTokens.accountSheetHorizontalPadding,
+                MediaQuery.viewInsetsOf(ctx).bottom +
+                    DesignTokens.accountSheetBottomPadding,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _sheetHandle(colors),
+                  const SizedBox(height: Spacing.md),
+                  Text(
+                    'Edit account',
+                    style: AppType.title.copyWith(
+                      fontSize: DesignTokens.accountSheetTitleSize,
+                      fontWeight: FontWeight.w600,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: Spacing.md),
+                  _accountEditor(
+                    colors: colors,
+                    nameCtrl: nameCtrl,
+                    emojiCtrl: emojiCtrl,
+                    nameKey: const Key('account-edit-name'),
+                    hint: 'Account name',
+                    iconType: iconType,
+                    iconValue: iconValue,
+                    emoji: emoji,
+                    typed: typed,
+                    onName: (v) => setD(() => typed = v),
+                    onType: (v) => setD(() => iconType = v),
+                    onIcon: (v) => setD(() => iconValue = v),
+                    onEmoji: (v) => setD(() => emoji = v),
+                  ),
+                  if (!isBuiltInLedgerId(ledger.id)) ...[
+                    const SizedBox(height: Spacing.sm),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        key: const Key('account-delete'),
+                        onPressed: () => Navigator.of(ctx).pop('delete'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: colors.expense,
+                          minimumSize:
+                              const Size(Sizes.minTap, Sizes.minTap),
+                        ),
+                        child: const Text('Delete account'),
+                      ),
+                    ),
+                  ],
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      key: const Key('account-edit-save'),
+                      onPressed: typed.trim().isEmpty ||
+                              (iconType == kAccountIconTypeEmoji &&
+                                  emoji.isEmpty)
+                          ? null
+                          : () => Navigator.of(ctx).pop('save'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: colors.accent,
+                        minimumSize: const Size(Sizes.minTap, Sizes.minTap),
+                      ),
+                      child: const Text('Save'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  if (result == null || !context.mounted) return;
+  if (result == 'delete') {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete account?'),
+        content: const Text(
+          'Its entries and loans move to Personal. This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Keep'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: colors.expense,
+              foregroundColor: colors.onAccent,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await store.deleteLedger(ledger.id);
+    return;
+  }
+  await store.renameLedger(
+    ledger.id,
+    typed.trim(),
+    iconType: iconType,
+    iconValue: iconType == kAccountIconTypeEmoji ? emoji : iconValue,
+  );
 }
 
 /// Owns the sheet's text controllers so they are disposed exactly when the
