@@ -110,3 +110,21 @@ No other ambiguity required a decision in this task.
 - Verification note: the in-app browser clears `localStorage` for `file://`
   documents on reload, so persistence was verified over a temporary local
   HTTP origin (`127.0.0.1:8123`) with no app-code change.
+
+## 2026-11-26 — W6 History / Insights / Lent
+
+- The three pages are registered with the router from their own modules and
+  use the same `.wrap`, `.head`, `.card`, `.g`, `.row`, `.tile`, `.seg` and
+  `.chip` components as Home; `pages.css` adds only page-specific rules and
+  uses tokens.css variables for every colour, size and radius.
+- History reads the real `expense_txns_v1` / `expense_*_v1` keys via
+  `DhaddaStats`; Entries group by BS day with a sticky header and net,
+  Categories/Events are read-only summaries. Row clicks reuse the existing
+  `dhadda:entry-details` drawer event.
+- Insights uses the same four periods as Home and computes its summary,
+  monthly trend, category breakdown and top days from `DhaddaStats.analytics`
+  over BS month ranges; it has no separate sample data.
+- Lent groups real loans by person with outstanding totals; Settle dispatches
+  the existing `dhadda:settle-loan` event (no write), as the phone's settle
+  data flow is outside this presentation task. No mockups existed for these
+  three screens, so labels follow `design/UI_TABS_GUIDE.md`.

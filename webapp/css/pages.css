@@ -1,0 +1,49 @@
+/* History / Insights / Lent — same cards, rows and radii as Home. */
+
+.page-tabs { margin-top: 20px; }
+.page-tools { margin: 12px 0 0; }
+.page-search {
+  width: 100%; height: 44px; padding: 0 16px;
+  border: 1px solid var(--line); border-radius: var(--r-tile);
+  background: var(--surface); color: var(--text); font-size: 14px;
+}
+.page-search::placeholder { color: var(--text-3); }
+.page-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+.day-head {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 14px; border-bottom: 1px solid var(--line);
+  background: var(--surface); color: var(--text-3);
+  font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+}
+.day-head .net { color: var(--text-2); letter-spacing: 0; text-transform: none; }
+
+.insight-summary .kv.lg { margin-top: 6px; }
+.insight-stats {
+  display: flex; flex-wrap: wrap; gap: 24px;
+  margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line);
+}
+.insight-stats div { display: flex; flex-direction: column; gap: 4px; }
+.insight-stats span { font-size: 12px; color: var(--text-3); }
+.insight-stats b { font-size: 15px; font-weight: 600; }
+.leg { display: flex; gap: 16px; font-size: 12px; color: var(--text-3); align-items: center; }
+.leg i { display: inline-block; width: 14px; height: 3px; border-radius: var(--r-pill); margin-right: 6px; }
+.leg i.spent { background: var(--spent); }
+.leg i.income { background: var(--income); }
+
+.loan-person { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.loan-person:last-child { border-bottom: 0; }
+.person-row { cursor: pointer; }
+.pa {
+  width: 44px; height: 44px; flex: 0 0 44px; border-radius: var(--r-pill);
+  display: grid; place-items: center; font-size: 14px; font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent);
+}
+.person-chevron { color: var(--text-3); transition: transform 150ms cubic-bezier(.2, .8, .2, 1); }
+.loan-person[data-open="true"] .person-chevron { transform: rotate(180deg); }
+.meter { height: 4px; margin: 0 14px 10px; border-radius: var(--r-pill); background: var(--surface-2); overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: var(--r-pill); background: var(--income); }
+.loan-details { padding: 0 14px 12px; }
+.loan-row .v { min-width: 90px; }
+.loan-row .settle { height: 36px; padding: 0 16px; font-size: 13px; }
