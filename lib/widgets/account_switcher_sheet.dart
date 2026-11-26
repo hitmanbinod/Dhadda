@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../store.dart';
+import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'account_icon.dart';
+import 'emoji_picker.dart';
+import 'picker_pager.dart';
 import 'segmented_tabs.dart';
 
 /// Bottom-sheet account switcher opened from the account icon on Home.
@@ -357,7 +360,6 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
 Widget _accountEditor({
     required AppColors colors,
     required TextEditingController nameCtrl,
-    required TextEditingController emojiCtrl,
     required Key nameKey,
     required String hint,
     required String iconType,
@@ -414,9 +416,9 @@ Widget _accountEditor({
           onChanged: (i) =>
               onType(i == 1 ? kAccountIconTypeEmoji : kAccountIconTypeIcon),
         ),
-        const SizedBox(height: Spacing.md),
+        const SizedBox(height: AppSpacing.headingToCard),
         if (isEmoji)
-          _emojiPicker(colors, emojiCtrl, emoji, onEmoji)
+          EmojiPicker(selected: emoji, onSelected: onEmoji)
         else
           _iconPicker(colors, iconValue, onIcon),
       ],
@@ -424,8 +426,8 @@ Widget _accountEditor({
   }
 
   Widget _previewTile(AppColors colors, String type, String value) => Container(
-    width: Sizes.accountTile,
-    height: Sizes.accountTile,
+    width: AppSpacing.previewTile,
+    height: AppSpacing.previewTile,
     decoration: BoxDecoration(
       color: colors.accent.withValues(
         alpha: DesignTokens.accountSheetTileFillAlpha,
@@ -442,133 +444,52 @@ Widget _accountEditor({
     ),
   );
 
+  /// Three pages of ten outlined icons, with the selected tile marked only
+  /// by its accent border (the glyph itself stays neutral).
   Widget _iconPicker(
     AppColors colors,
     String selected,
     ValueChanged<String> onPick,
   ) {
-    return GridView.count(
-      crossAxisCount: 5,
-      crossAxisSpacing: Spacing.sm,
-      mainAxisSpacing: Spacing.sm,
-      shrinkWrap: true,
-      primary: false,
-      physics: const NeverScrollableScrollPhysics(),
-      children: [
-        // Section 3 turns this into a paged grid; until then show page 1 so
-        // the sheet keeps its compact height.
-        for (final choice in kAccountIconPages.first)
-          InkWell(
-            key: ValueKey('account-icon-${choice.key}'),
-            onTap: () => onPick(choice.key),
-            child: Center(
-              child: Container(
-                width: Sizes.accountPickerTile,
-                height: Sizes.accountPickerTile,
-                decoration: BoxDecoration(
-                  border: choice.key == selected
-                      ? Border.all(
-                          color: colors.accent,
-                          width: Sizes.accountIconStroke,
-                        )
-                      : null,
-                  borderRadius: BorderRadius.circular(Radii.icon),
-                ),
-                child: Icon(
-                  choice.value,
-                  size: Sizes.accountIcon,
-                  color: colors.textSecondary,
-                ),
+    Widget tile(MapEntry<String, IconData> choice) => InkWell(
+          key: ValueKey('account-icon-${choice.key}'),
+          onTap: () => onPick(choice.key),
+          child: Center(
+            child: Container(
+              width: AppSpacing.pickerTile,
+              height: AppSpacing.pickerTile,
+              decoration: BoxDecoration(
+                border: choice.key == selected
+                    ? Border.all(
+                        color: colors.accent,
+                        width: Sizes.accountIconStroke,
+                      )
+                    : null,
+                borderRadius: BorderRadius.circular(Radii.icon),
+              ),
+              child: Icon(
+                choice.value,
+                size: Sizes.accountIcon,
+                color: colors.textSecondary,
               ),
             ),
           ),
-      ],
-    );
-  }
+        );
 
-  const _emojiChoices = [
-    '🌱',
-    '✈️',
-    '🏠',
-    '🎁',
-    '🏋️',
-    '💼',
-    '🧳',
-    '🎓',
-    '🐶',
-    '🧾',
-  ];
-
-  Widget _emojiPicker(
-    AppColors colors,
-    TextEditingController ctrl,
-    String selected,
-    ValueChanged<String> onPick,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextField(
-          key: const Key('account-emoji-field'),
-          controller: ctrl,
-          textAlign: TextAlign.center,
-          onChanged: (value) {
-            final one = singleAccountEmoji(value);
-            if (one != value) {
-              ctrl.value = ctrl.value.copyWith(
-                text: one,
-                selection: TextSelection.collapsed(offset: one.length),
-              );
-            }
-            onPick(one);
-          },
-          cursorColor: colors.accent,
-          style: const TextStyle(fontSize: Sizes.accountTile),
-          decoration: InputDecoration(
-            hintText: 'Type an emoji',
-            hintStyle: AppType.body.copyWith(color: colors.textSecondary),
-            filled: true,
-            fillColor: colors.field,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(Radii.input),
-              borderSide: BorderSide.none,
-            ),
+    return PickerPager(
+      pages: [
+        for (final page in kAccountIconPages)
+          GridView.count(
+            crossAxisCount: 5,
+            crossAxisSpacing: AppSpacing.pickerGap,
+            mainAxisSpacing: AppSpacing.pickerGap,
+            shrinkWrap: true,
+            primary: false,
+            physics: const NeverScrollableScrollPhysics(),
+            children: [for (final choice in page) tile(choice)],
           ),
-        ),
-        const SizedBox(height: Spacing.md),
-        Wrap(
-          spacing: Spacing.sm,
-          runSpacing: Spacing.sm,
-          children: [
-            for (final emoji in _emojiChoices)
-              InkWell(
-                key: ValueKey('account-emoji-$emoji'),
-                onTap: () {
-                  ctrl.value = ctrl.value.copyWith(
-                    text: emoji,
-                    selection: TextSelection.collapsed(offset: emoji.length),
-                  );
-                  onPick(emoji);
-                },
-                child: Container(
-                  width: Sizes.accountPickerTile,
-                  height: Sizes.accountPickerTile,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    border: emoji == selected
-                        ? Border.all(
-                            color: colors.accent,
-                            width: Sizes.accountIconStroke,
-                          )
-                        : null,
-                    borderRadius: BorderRadius.circular(Radii.icon),
-                  ),
-                  child: Text(emoji, style: const TextStyle(fontSize: 24)),
-                ),
-              ),
-          ],
-        ),
       ],
+      semanticLabel: 'Icon pages',
     );
   }
 
@@ -588,7 +509,6 @@ Widget _sheetHandle(AppColors colors) => Center(
 /// Add-account form, shared by the sheet's Add row and the Home picker.
 Future<void> showAccountAddSheet(BuildContext context, ExpenseStore store) async {
   final nameCtrl = TextEditingController();
-  final emojiCtrl = TextEditingController();
   var iconType = kAccountIconTypeIcon;
   var iconValue = kAccountIconChoices.first.key;
   var emoji = '';
@@ -601,7 +521,7 @@ Future<void> showAccountAddSheet(BuildContext context, ExpenseStore store) async
     barrierColor: AccountSwitcherSheet.scrimOf(context),
     shape: AccountSwitcherSheet._shape(context),
     builder: (ctx) => _ControllerHost(
-      controllers: [nameCtrl, emojiCtrl],
+      controllers: [nameCtrl],
       child: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => SafeArea(
           child: SingleChildScrollView(
@@ -631,7 +551,6 @@ Future<void> showAccountAddSheet(BuildContext context, ExpenseStore store) async
                   _accountEditor(
                     colors: colors,
                     nameCtrl: nameCtrl,
-                    emojiCtrl: emojiCtrl,
                     nameKey: const Key('account-new-name'),
                     hint: 'Account name',
                     iconType: iconType,
@@ -657,7 +576,7 @@ Future<void> showAccountAddSheet(BuildContext context, ExpenseStore store) async
                         foregroundColor: colors.accent,
                         minimumSize: const Size(Sizes.minTap, Sizes.minTap),
                       ),
-                      child: const Text('Save'),
+                      child: const Text('Create account'),
                     ),
                   ),
                 ],
@@ -684,9 +603,6 @@ Future<void> showAccountEditSheet(
   Ledger ledger,
 ) async {
   final nameCtrl = TextEditingController(text: ledger.name);
-  final emojiCtrl = TextEditingController(
-    text: ledger.iconType == kAccountIconTypeEmoji ? ledger.iconValue : '',
-  );
   var iconType = ledger.iconType;
   var iconValue =
       accountIconDataForKey(ledger.effectiveIconValue) != null &&
@@ -703,7 +619,7 @@ Future<void> showAccountEditSheet(
     barrierColor: AccountSwitcherSheet.scrimOf(context),
     shape: AccountSwitcherSheet._shape(context),
     builder: (ctx) => _ControllerHost(
-      controllers: [nameCtrl, emojiCtrl],
+      controllers: [nameCtrl],
       child: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => SafeArea(
           child: SingleChildScrollView(
@@ -733,7 +649,6 @@ Future<void> showAccountEditSheet(
                   _accountEditor(
                     colors: colors,
                     nameCtrl: nameCtrl,
-                    emojiCtrl: emojiCtrl,
                     nameKey: const Key('account-edit-name'),
                     hint: 'Account name',
                     iconType: iconType,

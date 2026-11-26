@@ -56,6 +56,9 @@ abstract final class AppSpacing {
   /// Search field height in the emoji picker.
   static const double searchHeight = 44;
 
+  /// Page-dot indicator row under a picker.
+  static const double pageDotsHeight = 24;
+
   /// Minimum tap target on refined controls.
   static const double tapTarget = 44;
 }

@@ -196,15 +196,18 @@ void main() {
     await tester.enterText(find.byKey(const Key('account-new-name')), 'Garden');
     await tester.tap(find.text('Emoji'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('account-emoji-field')), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('account-emoji-field')), '🌱');
+    expect(find.byKey(const Key('account-emoji-search')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('account-emoji-search')), 'wallet');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('account-emoji-💰')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('account-emoji-💰')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('account-new-save')));
     await tester.pumpAndSettle();
 
     final garden = store.ledgers().firstWhere((l) => l.name == 'Garden');
     expect(garden.iconType, kAccountIconTypeEmoji);
-    expect(garden.iconValue, '🌱');
+    expect(garden.iconValue, '💰');
     expect(tester.takeException(), isNull);
   });
 }
