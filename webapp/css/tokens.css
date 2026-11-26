@@ -19,6 +19,19 @@
   --r-pill: 999px;
   --font: Inter, "Noto Sans Devanagari", "Nirmala UI", -apple-system, sans-serif;
 
+  /* Spacing scale from design/tokens.json. Without these, every var(--sN)
+     in the standalone web app silently resolved to zero. */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+
+  /* Card depth used by the "Use on computer" landing screen. */
+  --shadow-card: 0 24px 64px rgba(0, 0, 0, .38);
+
   /* lib/models.dart seed categories (ARGB int -> hex). */
   --cat-food: #EF6C00;
   --cat-travel: #1565C0;

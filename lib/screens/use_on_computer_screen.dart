@@ -64,12 +64,10 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
       setState(() {});
       _maybeShowApproval();
       _ticks++;
-      // If the interface list was empty when the server started, keep trying
-      // so the shown address becomes the real Wi-Fi one.
-      final url = widget.host.url;
-      if (widget.host.running &&
-          (url == null || url.contains('127.0.0.1')) &&
-          _ticks % 5 == 0) {
+      // Keep the shown address in step with the network: if the host started
+      // on mobile data and Wi-Fi comes up later (or the other way around),
+      // refresh so the URL/QR move to the right interface.
+      if (widget.host.running && _ticks % 5 == 0) {
         unawaited(widget.host.refreshNetwork());
       }
     });

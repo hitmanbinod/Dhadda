@@ -54,10 +54,23 @@ class LanHostController extends ChangeNotifier {
         includeLoopback: false,
         type: InternetAddressType.IPv4,
       );
+      // Wi-Fi first: a 10.x cellular interface is often listed before wlan0,
+      // and picking it made the shown "Use on computer" address unreachable
+      // from the PC. Keep the same order as LanServer._privateAddresses.
+      bool wifi(NetworkInterface i) {
+        final n = i.name.toLowerCase();
+        return n.contains('wlan') || n.contains('wifi');
+      }
+
+      final ordered = [
+        ...ifs.where(wifi),
+        ...ifs.where((i) => !wifi(i)),
+      ];
       var found = false;
       var name = '';
-      for (final i in ifs) {
+      for (final i in ordered) {
         for (final a in i.addresses) {
+          if (a.address.startsWith('169.254.')) continue;
           if (a.address.startsWith('192.168.') ||
               a.address.startsWith('10.') ||
               a.address.startsWith('172.')) {

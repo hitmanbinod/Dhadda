@@ -4,8 +4,10 @@
 (function () {
   'use strict';
 
-  var CODE_CELLS = 8;
-  var CODE_LENGTH = 6; // phone's lanCodeLength (design/LAN_PROTOCOL.md)
+  // The phone shows a six-digit code (lib/sync/lan_host.dart), so the web
+  // shows exactly six boxes — no extra cells and no hidden truncation.
+  var CODE_LENGTH = 6;
+  var CODE_CELLS = CODE_LENGTH;
   var trust = true;
   var sync = null;
   var handling401 = false;
@@ -127,12 +129,12 @@
   }
 
   var MESSAGES = {
-    idle: 'Enter the code shown in Dhadda on your phone.',
-    waiting: 'Approve on your phone',
-    success: 'Connected',
-    rejected: 'Rejected on your phone',
-    expired: 'Expired code',
-    unreachable: 'Phone not reachable'
+    idle: 'Enter the six-digit code shown in Dhadda on your phone.',
+    waiting: 'Waiting for approval on your phone…',
+    success: 'Connected. Your expenses are now live here.',
+    rejected: 'Rejected on your phone. Try again with a new code.',
+    expired: 'That code expired. Get a new one on your phone.',
+    unreachable: 'Phone not reachable. Check that both devices are on the same Wi-Fi.'
   };
 
   function show(state, detail) {
@@ -146,16 +148,21 @@
     var note = detail || MESSAGES[state] || '';
     var tone = state === 'success' ? 'pair-ok' :
       (state === 'rejected' || state === 'expired' || state === 'unreachable') ? 'pair-error' : '';
-    app.innerHTML = '<div class="pairing"><div class="pair-card">' +
-      '<div class="pair-title">Use on computer</div>' +
-      '<div class="pair-body">' + esc(note) + '</div>' +
+    var busy = state === 'waiting';
+    app.innerHTML = '<div class="pairing"><main class="pair-card">' +
+      '<img class="pair-mark" src="assets/logo.png" alt="" aria-hidden="true">' +
+      '<h1 class="pair-title">Use on computer</h1>' +
+      '<p class="pair-sub">A quiet ledger, on the bigger screen.</p>' +
+      '<p class="pair-message ' + tone + '" role="status" aria-live="polite">' + esc(note) + '</p>' +
+      '<div class="pair-label">Pairing code</div>' +
       '<div class="pair-cells">' + cells + '</div>' +
       '<label class="pair-toggle"><input type="checkbox" id="pair-trust"' +
         (trust ? ' checked' : '') + '><span>Trust this computer for 30 days</span></label>' +
-      '<button type="button" class="pair-btn" data-pair="connect">' +
-        (state === 'waiting' ? 'Connecting…' : 'Connect') + '</button>' +
-      (state === 'waiting' ? '<div class="pair-body">Approve on your phone</div>' : '') +
-      '</div></div>';
+      '<button type="button" class="pair-btn" data-pair="connect"' + (busy ? ' disabled' : '') + '>' +
+        (busy ? 'Connecting…' : 'Connect') + '</button>' +
+      '<div class="pair-foot"><strong>Same Wi-Fi.</strong> Keep Dhadda open on your phone; ' +
+        'nothing is stored in the cloud.</div>' +
+      '</main></div>';
     bind();
     var first = app.querySelector('.pair-cell');
     if (first) first.focus();
@@ -196,15 +203,23 @@
   function bind() {
     var app = document.getElementById('app');
     var cells = Array.prototype.slice.call(app.querySelectorAll('.pair-cell'));
+    function mark() {
+      cells.forEach(function (c) {
+        if (c.value) c.classList.add('is-filled');
+        else c.classList.remove('is-filled');
+      });
+    }
     cells.forEach(function (cell, index) {
       cell.addEventListener('input', function () {
         cell.value = cell.value.replace(/\D/g, '').slice(-1);
+        mark();
         if (cell.value && index < cells.length - 1) cells[index + 1].focus();
       });
       cell.addEventListener('keydown', function (event) {
         if (event.key === 'Backspace' && !cell.value && index > 0) {
           event.preventDefault();
           cells[index - 1].value = '';
+          mark();
           cells[index - 1].focus();
         } else if (event.key === 'Enter') {
           event.preventDefault();
@@ -217,6 +232,7 @@
         if (!digits) return;
         event.preventDefault();
         for (var i = 0; i < cells.length && i < digits.length; i++) cells[i].value = digits[i];
+        mark();
         cells[Math.min(cells.length - 1, digits.length)].focus();
       });
     });
