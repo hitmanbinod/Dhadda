@@ -391,8 +391,8 @@
 - Next: Phone-check both apps' avatar sheet photo tab and the 4x2 character grid; update the stale History tab tests on `design-refinement`.
 
 ## 2026-11-26 - Revert section 1 (popup/menu sizing) only
-- Commit: PENDING
+- Commit: 55251c8
 - Done: Reverted commit `c1baa67` with `git revert --no-commit`, restoring the pre-section-1 popup/menu behaviour: fixed-width `AppPopupPanel`/history menu, 20dp row padding, 16dp icon gap, stretch/left-aligned labels, and the original account/history/currency/accent/SMS ticks and list pencils. Later work (sections 0, 2, 3, 4 and the concurrent web commits) was preserved: `git revert` auto-merged `account_switcher_sheet.dart`, which still has the 4-page recents ordering. PARITY's popup row restored to its pre-section-1 wording; generated tokens re-verified in sync.
 - Brought in from elsewhere: none. Untracked `dhadda-design-pack*` left untouched.
-- Gates: `py -3 scripts/sync_tokens.py --check` pass; `flutter analyze --no-fatal-infos` clean apart from the 3 verbatim-canvas infos; focused account/menu/avatar/backup tests 23/23 pass. Builds and installs: BELOW.
+- Gates: `py -3 scripts/sync_tokens.py --check` pass; `flutter analyze --no-fatal-infos` clean apart from the 3 verbatim-canvas infos; focused account/menu/avatar/backup tests 23/23 pass. Debug build pass + installed dev; release build pass (82.9MB) + installed production (stale generated `integration_test` entry removed locally before the release build, as before).
 - Next: Start a new session with the corrected section-1 prompt — shrink cards to the longest label while keeping text left-aligned.
