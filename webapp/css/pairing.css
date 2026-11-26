@@ -15,18 +15,19 @@
   max-width: 660px;
 }
 
-.brand {
+/* Scoped to the landing page: .brand is also the app-header class. */
+.landing .brand {
   display: flex;
   align-items: center;
   gap: var(--s2);
   margin-bottom: var(--s7);
 }
-.brand-mark {
+.landing .brand-mark {
   width: 36px;
   height: 36px;
   border-radius: var(--r-tile);
 }
-.brand-name {
+.landing .brand-name {
   font-size: 16px;
   font-weight: 700;
   letter-spacing: -.2px;

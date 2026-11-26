@@ -83,9 +83,11 @@
     var popover = accounts.map(function (acc) {
       var id = acc.id || '';
       var active = acc.id === state.account;
-      return '<button type="button" class="acct-row" data-account="' + esc(id) + '">' +
-        icon('bank', 16) + '<span>' + esc(acc.name) + '</span>' +
-        (active ? '<span class="acct-check">' + icon('check', 16) + '</span>' : '') + '</button>';
+      // Selected account is shown by accent + weight, matching Android's
+      // picker — no check mark.
+      return '<button type="button" class="acct-row' + (active ? ' on' : '') +
+        '" data-account="' + esc(id) + '">' +
+        icon('bank', 16) + '<span>' + esc(acc.name) + '</span></button>';
     }).join('') + '<button type="button" class="acct-row add" data-act="add-account">' +
       esc('Add account') + '</button>';
 
