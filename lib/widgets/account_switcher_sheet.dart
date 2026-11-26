@@ -155,8 +155,8 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
 
   Widget _handle(AppColors colors) => _sheetHandle(colors);
 
-  /// Permanent first row of the Home switcher. Selection is shown by an
-  /// accent label only, the same language as the individual books.
+  /// Permanent first row of the Home switcher. Uses the same glyph and check
+  /// language as the individual books, so "all selected" is unambiguous.
   Widget _allRow(AppColors colors) {
     return InkWell(
       key: const Key('account-all'),
@@ -183,15 +183,16 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                     overflow: TextOverflow.ellipsis,
                     style: AppType.body.copyWith(
                       fontSize: DesignTokens.accountSheetNameSize,
-                      fontWeight: widget.store.allAccounts
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                      color: widget.store.allAccounts
-                          ? colors.accent
-                          : colors.textPrimary,
+                      color: colors.textPrimary,
                     ),
                   ),
                 ),
+                if (widget.store.allAccounts)
+                  Icon(
+                    Icons.check,
+                    size: DesignTokens.accountSheetCheck,
+                    color: colors.expense,
+                  ),
               ],
             ),
           ),
@@ -213,8 +214,8 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
     required bool divider,
   }) {
     // Form pick mode only picks a ledger: editing there would change the
-    // chooser's meaning. In the Home switcher a long press opens the edit
-    // sheet; rows carry no pencil icon.
+    // chooser's meaning. Home's switcher gets a visible edit button on every
+    // row (long-press stays as a shortcut) and the edit sheet owns deletion.
     final canManage = widget.onPick == null;
     return GestureDetector(
       onLongPress: canManage ? () => _openEditSheet(ledger) : null,
@@ -244,11 +245,32 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                       overflow: TextOverflow.ellipsis,
                       style: AppType.body.copyWith(
                         fontSize: DesignTokens.accountSheetNameSize,
-                        fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                        color: selected ? colors.accent : colors.textPrimary,
+                        color: colors.textPrimary,
                       ),
                     ),
                   ),
+                  if (selected)
+                    Icon(
+                      Icons.check,
+                      size: DesignTokens.accountSheetCheck,
+                      color: colors.expense,
+                    ),
+                  if (canManage)
+                    SizedBox(
+                      width: Spacing.tapCompact,
+                      height: Spacing.tapCompact,
+                      child: IconButton(
+                        key: ValueKey('account-edit-${ledger.id}'),
+                        tooltip: 'Edit account',
+                        padding: EdgeInsets.zero,
+                        onPressed: () => _openEditSheet(ledger),
+                        icon: Icon(
+                          Icons.edit_outlined,
+                          size: DesignTokens.accountSheetIcon,
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),

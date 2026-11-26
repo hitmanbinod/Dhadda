@@ -112,7 +112,7 @@ void main() {
     expect(find.text('Jeep to Besisahar'), findsOneWidget);
     expect(find.text('Momo'), findsOneWidget);
     expect(find.text('Share'), findsOneWidget);
-    expect(find.text('Edit'), findsNothing); // long-press edits the card
+    expect(find.text('Edit'), findsOneWidget);
 
     write('event_branch.png', await capture(tester, key));
   });

@@ -389,3 +389,10 @@
 - Brought in from elsewhere: none. Untracked `dhadda-design-pack*` left untouched; PARITY/webapp changes from a concurrent session were not staged.
 - Gates: `flutter analyze --no-fatal-infos` clean apart from 3 infos inherent to the verbatim canvas file; temporary 8-character preview captured at 64/80dp and visually checked, then removed; focused avatar/backup/account/menu tests pass; full `flutter test` 445 pass / 10 pre-existing stale History-tab failures (verified with a stashed baseline). Debug build pass + installed dev; release build pass (82.8MB) + installed production. The first release attempt failed on a stale generated `GeneratedPluginRegistrant.java` entry for the dev-only `integration_test` plugin; the ignored generated file was corrected locally and the rebuild passed — no tracked source was changed for it.
 - Next: Phone-check both apps' avatar sheet photo tab and the 4x2 character grid; update the stale History tab tests on `design-refinement`.
+
+## 2026-11-26 - Revert section 1 (popup/menu sizing) only
+- Commit: PENDING
+- Done: Reverted commit `c1baa67` with `git revert --no-commit`, restoring the pre-section-1 popup/menu behaviour: fixed-width `AppPopupPanel`/history menu, 20dp row padding, 16dp icon gap, stretch/left-aligned labels, and the original account/history/currency/accent/SMS ticks and list pencils. Later work (sections 0, 2, 3, 4 and the concurrent web commits) was preserved: `git revert` auto-merged `account_switcher_sheet.dart`, which still has the 4-page recents ordering. PARITY's popup row restored to its pre-section-1 wording; generated tokens re-verified in sync.
+- Brought in from elsewhere: none. Untracked `dhadda-design-pack*` left untouched.
+- Gates: `py -3 scripts/sync_tokens.py --check` pass; `flutter analyze --no-fatal-infos` clean apart from the 3 verbatim-canvas infos; focused account/menu/avatar/backup tests 23/23 pass. Builds and installs: BELOW.
+- Next: Start a new session with the corrected section-1 prompt — shrink cards to the longest label while keeping text left-aligned.

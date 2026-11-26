@@ -197,7 +197,7 @@ void main() {
     expect(find.text('Events'), findsWidgets);
     expect(find.text('Trek'), findsOneWidget);
     expect(find.text('Share'), findsOneWidget);
-    expect(find.text('Edit'), findsNothing); // long-press edits the card
+    expect(find.text('Edit'), findsOneWidget);
     expect(find.text('Delete event'), findsOneWidget);
   });
 

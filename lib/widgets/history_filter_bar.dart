@@ -6,8 +6,8 @@ import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 
 /// One row of [HistoryMenuCard]. Icons are optional; when present they sit
-/// before the label (category, event, account and payment glyphs). Selection
-/// is shown by the accent label only; no tick glyph is drawn.
+/// before the label (category, event, account and payment glyphs). The check
+/// for the selected row is drawn by the card itself at the far right.
 class HistoryMenuItem {
   final String value;
   final String label;
@@ -114,10 +114,10 @@ class HistoryFilterPill extends StatelessWidget {
 }
 
 /// The one menu card reused by every pill and by the sort button. Popup
-/// surface, 9% hairline, hugging its widest row; at most six 44 dp rows are
-/// visible before the list scrolls.
+/// surface, 9% hairline, 200 dp wide; at most six 44 dp rows are visible
+/// before the list scrolls.
 class HistoryMenuCard extends StatelessWidget {
-  static const double minWidth = DesignTokens.menuMinWidth;
+  static const double width = 200;
   static const double itemHeight = 44;
   static const double maxVisibleItems = 6;
   static const double gap = 8;
@@ -138,52 +138,43 @@ class HistoryMenuCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final maxWidth = MediaQuery.sizeOf(context).width - 2 * Spacing.screen;
     return ClipRRect(
       borderRadius: BorderRadius.circular(DesignTokens.menuRadius),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          minWidth: minWidth,
-          maxWidth: maxWidth,
+      child: Container(
+        width: width,
+        decoration: BoxDecoration(
+          color: colors.surface2,
+          borderRadius: BorderRadius.circular(DesignTokens.menuRadius),
+          border: Border.all(
+            color: colors.textPrimary.withValues(alpha: 0.09),
+          ),
         ),
-        child: IntrinsicWidth(
-          child: Container(
-            decoration: BoxDecoration(
-              color: colors.surface2,
-              borderRadius: BorderRadius.circular(DesignTokens.menuRadius),
-              border: Border.all(
-                color: colors.textPrimary.withValues(alpha: 0.09),
-              ),
-            ),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: _maxHeight),
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.all(DesignTokens.menuPadding),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      for (final item in items) ...[
-                        if (item.dividerBefore) ...[
-                          const SizedBox(height: Spacing.xs),
-                          Divider(
-                            height: 1,
-                            thickness: 1,
-                            color: colors.textPrimary.withValues(alpha: 0.07),
-                          ),
-                          const SizedBox(height: Spacing.xs),
-                        ],
-                        _Item(
-                          item: item,
-                          isSelected: item.value == selected,
-                          maxWidth: maxWidth,
-                          onTap: () => onSelected(item.value),
-                        ),
-                      ],
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: _maxHeight),
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(DesignTokens.menuPadding),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final item in items) ...[
+                    if (item.dividerBefore) ...[
+                      const SizedBox(height: Spacing.xs),
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: colors.textPrimary.withValues(alpha: 0.07),
+                      ),
+                      const SizedBox(height: Spacing.xs),
                     ],
-                  ),
-                ),
+                    _Item(
+                      item: item,
+                      isSelected: item.value == selected,
+                      onTap: () => onSelected(item.value),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
@@ -196,13 +187,11 @@ class HistoryMenuCard extends StatelessWidget {
 class _Item extends StatelessWidget {
   final HistoryMenuItem item;
   final bool isSelected;
-  final double maxWidth;
   final VoidCallback onTap;
 
   const _Item({
     required this.item,
     required this.isSelected,
-    required this.maxWidth,
     required this.onTap,
   });
 
@@ -227,7 +216,6 @@ class _Item extends StatelessWidget {
                 horizontal: DesignTokens.menuItemPaddingX,
               ),
               child: Row(
-                mainAxisSize: MainAxisSize.min,
                 children: [
                   if (item.icon != null) ...[
                     Icon(
@@ -237,12 +225,7 @@ class _Item extends StatelessWidget {
                     ),
                     const SizedBox(width: Spacing.sm),
                   ],
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: maxWidth -
-                          2 * DesignTokens.menuItemPaddingX -
-                          (item.icon == null ? 0 : 18 + Spacing.sm),
-                    ),
+                  Expanded(
                     child: Text(
                       item.label,
                       maxLines: 1,
@@ -254,6 +237,10 @@ class _Item extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (isSelected) ...[
+                    const SizedBox(width: Spacing.xs),
+                    Icon(Icons.check, size: 18, color: colors.accent),
+                  ],
                 ],
               ),
             ),
@@ -278,10 +265,10 @@ Future<String?> showHistoryMenu({
   final screen = MediaQuery.sizeOf(context);
   var left = anchorRect.left;
   if (alignRight ||
-      left + HistoryMenuCard.minWidth > screen.width - Spacing.screen) {
-    left = anchorRect.right - HistoryMenuCard.minWidth;
+      left + HistoryMenuCard.width > screen.width - Spacing.screen) {
+    left = anchorRect.right - HistoryMenuCard.width;
   }
-  final maxLeft = (screen.width - HistoryMenuCard.minWidth - Spacing.xs)
+  final maxLeft = (screen.width - HistoryMenuCard.width - Spacing.xs)
       .clamp(0.0, screen.width)
       .toDouble();
   left = left.clamp(Spacing.xs.toDouble(), maxLeft).toDouble();

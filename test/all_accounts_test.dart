@@ -331,25 +331,23 @@ void main() {
     expect(store.allAccounts, isTrue);
     expect(find.byKey(const Key('account-all')), findsNothing); // sheet closed
 
-    // Reopen: the All label is accented and bold; no row carries a tick.
+    // Reopen: only the All row carries the check, not individual books.
     await tester.tap(find.byKey(const Key('open-sheet')));
     await tester.pumpAndSettle();
-    final allLabel = tester.widget<Text>(
+    expect(
       find.descendant(
         of: find.byKey(const Key('account-all')),
-        matching: find.text('All Accounts'),
+        matching: find.byIcon(Icons.check),
       ),
+      findsOneWidget,
     );
-    final personalLabel = tester.widget<Text>(
+    expect(
       find.descendant(
         of: find.byKey(ValueKey('account-$kPersonalLedgerId')),
-        matching: find.text('Personal'),
+        matching: find.byIcon(Icons.check),
       ),
+      findsNothing,
     );
-    expect(allLabel.style?.fontWeight, FontWeight.w600);
-    expect(personalLabel.style?.fontWeight, FontWeight.w400);
-    expect(allLabel.style?.color, isNot(personalLabel.style?.color));
-    expect(find.byIcon(Icons.check), findsNothing);
 
     // Form pick mode still offers real ledger ids only. Tear down the old
     // navigator first so the pushed sheet route cannot survive the swap.

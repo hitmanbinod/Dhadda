@@ -1511,7 +1511,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
               builder: (_) => CategoryEntriesScreen(category: category),
             ),
           ),
-          onLongPress: () => _customizeCategory(context, store, category),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               Spacing.md,
@@ -1551,6 +1550,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         ),
                       ),
                     ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Customize',
+                  onPressed: () => _customizeCategory(context, store, category),
+                  icon: Icon(
+                    Icons.edit_outlined,
+                    size: 18,
+                    color: colors.textSecondary,
                   ),
                 ),
                 ReorderableDragStartListener(
@@ -1632,14 +1640,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
   ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.md),
-      child: GestureDetector(
-        onLongPress: () => _customizeProject(context, store, project),
-        child: AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              EventBranchGroup(
-                key: ValueKey('events-${project.id}'),
+      child: AppCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          children: [
+            EventBranchGroup(
+              key: ValueKey('events-${project.id}'),
               store: store,
               project: project,
               txns: txns,
@@ -1662,6 +1668,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     label: const Text('Share'),
                   ),
                   TextButton.icon(
+                    onPressed: () => _customizeProject(context, store, project),
+                    icon: const Icon(Icons.edit_outlined, size: 17),
+                    label: const Text('Edit'),
+                  ),
+                  TextButton.icon(
                     onPressed: () => _confirmDeleteProject(
                       context,
                       store,
@@ -1674,11 +1685,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     icon: const Icon(Icons.delete_outline, size: 17),
                     label: const Text('Delete event'),
                   ),
-                  ],
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

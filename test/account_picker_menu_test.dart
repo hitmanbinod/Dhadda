@@ -49,16 +49,14 @@ void main() {
 
     await tester.tap(find.byKey(const Key('home-more')));
     await tester.pumpAndSettle();
-    final overflow = tester.renderObject<RenderBox>(find.byType(AppPopupPanel));
-    expect(overflow.size.width, greaterThanOrEqualTo(DesignTokens.menuMinWidth));
-    expect(overflow.size.width, lessThanOrEqualTo(tester.view.physicalSize.width - 32));
+    final overflow = tester.widget<AppPopupPanel>(find.byType(AppPopupPanel));
+    expect(overflow.width, DesignTokens.menuWidth);
 
     await tester.tapAt(const Offset(8, 500));
     await tester.pumpAndSettle();
     await _openAccounts(tester);
-    final accounts = tester.renderObject<RenderBox>(find.byType(AppPopupPanel));
-    expect(accounts.size.width, greaterThanOrEqualTo(DesignTokens.menuMinWidth));
-    expect(accounts.size.width, lessThanOrEqualTo(tester.view.physicalSize.width - 32));
+    final accounts = tester.widget<AppPopupPanel>(find.byType(AppPopupPanel));
+    expect(accounts.width, overflow.width);
     expect(find.byKey(const Key('account-all')), findsOneWidget);
     expect(find.byKey(const Key('account-add')), findsOneWidget);
     expect(tester.takeException(), isNull);

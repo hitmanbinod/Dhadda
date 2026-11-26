@@ -106,7 +106,6 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                         final category = store.categoryOf(rule.categoryId);
                         return ListTile(
                           key: ValueKey(rule.id),
-                          onLongPress: () => _editRule(context, store, rule),
                           leading: ReorderableDragStartListener(
                             index: index,
                             child: SizedBox(
@@ -147,6 +146,11 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                                           rule.id,
                                           rule.copyWith(enabled: v),
                                         ),
+                              ),
+                              IconButton(
+                                tooltip: 'Edit rule',
+                                icon: const Icon(Icons.edit_outlined),
+                                onPressed: () => _editRule(context, store, rule),
                               ),
                               IconButton(
                                 tooltip: 'Delete rule',

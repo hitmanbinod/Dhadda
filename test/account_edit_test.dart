@@ -38,7 +38,7 @@ Future<void> _openSwitcher(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('custom account can be renamed by long-pressing its row', (
+  testWidgets('custom account can be renamed through its visible edit button', (
     tester,
   ) async {
     final store = await _freshStore();
@@ -47,7 +47,8 @@ void main() {
     await tester.pumpWidget(_shell(store));
     await _openSwitcher(tester);
 
-    await tester.longPress(find.byKey(ValueKey('account-$id')));
+    expect(find.byKey(ValueKey('account-edit-$id')), findsOneWidget);
+    await tester.tap(find.byKey(ValueKey('account-edit-$id')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('account-edit-name')), findsOneWidget);
@@ -57,7 +58,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(store.ledgerOf(id).name, 'Holiday');
-    // Long-pressing Edit must not select the book or close the switcher.
+    // Tapping Edit must not select the book or close the switcher.
     expect(store.currentLedgerId, kPersonalLedgerId);
     expect(find.byKey(ValueKey('account-$id')), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -73,7 +74,7 @@ void main() {
     await tester.pumpWidget(_shell(store));
     await _openSwitcher(tester);
 
-    await tester.longPress(find.byKey(ValueKey('account-$id')));
+    await tester.tap(find.byKey(ValueKey('account-edit-$id')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('account-delete')));
     await tester.pumpAndSettle();
@@ -94,8 +95,12 @@ void main() {
     await tester.pumpWidget(_shell(store));
     await _openSwitcher(tester);
 
-    await tester.longPress(
-      find.byKey(ValueKey('account-$kPersonalLedgerId')),
+    expect(
+      find.byKey(ValueKey('account-edit-$kPersonalLedgerId')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.byKey(ValueKey('account-edit-$kPersonalLedgerId')),
     );
     await tester.pumpAndSettle();
 

@@ -97,7 +97,6 @@ class AccountsScreen extends StatelessWidget {
                           key: ValueKey(a.id),
                           label: '${a.name}, ${a.type}, $entries entries',
                           child: ListTile(
-                            onLongPress: () => _edit(context, store, a),
                             leading: ReorderableDragStartListener(
                               index: index,
                               child: SizedBox(
@@ -132,6 +131,11 @@ class AccountsScreen extends StatelessWidget {
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
+                                IconButton(
+                                  tooltip: 'Edit',
+                                  icon: const Icon(Icons.edit_outlined),
+                                  onPressed: () => _edit(context, store, a),
+                                ),
                                 IconButton(
                                   key: Key('account-delete-${a.id}'),
                                   tooltip: 'Delete',

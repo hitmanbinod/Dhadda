@@ -101,10 +101,9 @@
   --menu-item-height:48px;
   --menu-item-radius:14px;
   --menu-gap:8px;
-  --menu-item-padding-x:16px;
-  --menu-min-width:160px;
+  --menu-item-padding-x:20px;
   --menu-icon:20px;
-  --menu-item-gap:12px;
+  --menu-item-gap:16px;
   --menu-label-size:15px;
   --menu-dots:24px;
   --menu-dots-tap:48px;
