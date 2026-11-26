@@ -189,3 +189,27 @@ No other ambiguity required a decision in this task.
 - `window.dhaddaSync` is set to a force-pull function; the existing WebSocket
   in `lan-sync.js` drives sub-second live updates through `onData` → router
   re-render. No "Synced" status text was added anywhere.
+
+## 2026-11-26 — L2 accent and Home layout follow the phone
+
+- Only `lib/sync/lan_store_adapter.dart` changed on the phone: it adds three
+  existing `settings` rows (`accent`, `homeLayout`, `accounts`) to the LAN
+  snapshot and converts incoming web layout rows back to the phone's
+  `{id, visible}` shape. No domain/store/sync-server code changed.
+- The phone's Home sections map to the web cards `summary` (balance),
+  `category` (categories) and `recent`; `pace`, `payment` and `lent` have no
+  phone section, keep their web defaults and are not hidden by the phone.
+  Spans are always the web defaults. **The phone does not support the web's
+  card order or spans**, so a web reorder is kept only in the web's
+  `dhadda.homeLayout.v1` copy; the phone applies only the visible/hidden
+  flags for the three mapped cards. This is the "otherwise" branch of the
+  acceptance criterion. The phone also forces Balance visible
+  (`normalizeHomeLayout`), so hiding `summary` on the web does not hide it
+  on the phone.
+- Accent is one-way phone → web (`name`, `hex`, `onAccent`); the web uses the
+  same luminance threshold as the phone adapter for `onAccent`. No receipts
+  are sent in either direction.
+- Web layout edits dispatch `dhadda:layout-changed`; `pairing.js` pushes the
+  new array through `DhaddaSync.setLocal('settings','homeLayout',…)`. A
+  remote-apply guard prevents an echo loop. Accounts are stored under
+  `dhadda.accounts.v1` and read by `DhaddaStats.accounts()`.

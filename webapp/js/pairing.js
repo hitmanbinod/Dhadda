@@ -31,8 +31,41 @@
     window.dhaddaShell.setSyncState(state);
   }
 
+  function readMeta() {
+    try { return JSON.parse(localStorage.getItem('expense_meta_v1') || '{}') || {}; }
+    catch (err) { return {}; }
+  }
+
+  function applySettings() {
+    if (!sync) return Promise.resolve();
+    window.__dhaddaApplyingRemote = true;
+    return sync.getAll().then(function (data) {
+      (data.settings || []).forEach(function (row) {
+        var value = row.value;
+        if (row.id === 'accent' && value && /^#[0-9a-f]{6}$/i.test(value.hex || '')) {
+          document.documentElement.style.setProperty('--accent', value.hex);
+          document.documentElement.style.setProperty('--on-accent', value.onAccent || '#1A0D11');
+          var meta = readMeta();
+          meta.accent = value.hex;
+          meta.onAccent = value.onAccent;
+          meta.accentName = value.name;
+          try { localStorage.setItem('expense_meta_v1', JSON.stringify(meta)); } catch (err) {}
+        } else if (row.id === 'homeLayout' && window.dhaddaHomeLayout) {
+          var layout = typeof value === 'string' ? JSON.parse(value) : value;
+          window.dhaddaHomeLayout.setLayout(layout);
+        } else if (row.id === 'accounts') {
+          try { localStorage.setItem('dhadda.accounts.v1', JSON.stringify(value || [])); } catch (err) {}
+        }
+      });
+    }).catch(function () {}).then(function () {
+      window.__dhaddaApplyingRemote = false;
+    });
+  }
+
   function onData() {
-    if (window.dhaddaRouter) window.dhaddaRouter.render();
+    applySettings().then(function () {
+      if (window.dhaddaRouter) window.dhaddaRouter.render();
+    });
   }
 
   function onStatus(text) {
@@ -190,6 +223,13 @@
       return false;
     });
   }
+
+  window.addEventListener('dhadda:layout-changed', function (event) {
+    if (window.__dhaddaApplyingRemote || !sync || !sync.isPaired()) return;
+    sync.setLocal('settings', 'homeLayout', {
+      value: JSON.stringify(event.detail.layout),
+    });
+  });
 
   window.dhaddaPairing = { start: start, show: show, forceSync: forceSync };
 })();

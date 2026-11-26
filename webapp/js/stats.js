@@ -119,12 +119,21 @@
   }
 
   function accounts(data) {
-    var ids = [];
+    var stored = [];
+    try {
+      var rows = JSON.parse(localStorage.getItem('dhadda.accounts.v1') || '[]');
+      if (Array.isArray(rows)) stored = rows;
+    } catch (err) { /* fall back to ids seen in transactions */ }
+    var names = {};
+    stored.forEach(function (row) {
+      if (row && row.id) names[row.id] = row.name || row.id;
+    });
+    var ids = Object.keys(names);
     data.txns.concat(data.loans).forEach(function (row) {
       if (row.ledgerId && ids.indexOf(row.ledgerId) < 0) ids.push(row.ledgerId);
     });
     return [{ id: null, name: 'All accounts' }].concat(ids.map(function (id) {
-      return { id: id, name: BUILTIN_LEDGER[id] || id };
+      return { id: id, name: names[id] || BUILTIN_LEDGER[id] || id };
     }));
   }
 
