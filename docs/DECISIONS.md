@@ -30,3 +30,23 @@ No other ambiguity required a decision in this task.
 - The 10 test dates are the published pairs in `test/bs_calendar_test.dart`
   plus the BS table's first date in `lib/calendar/bs_data.dart`; no expected
   value was guessed.
+
+## 2026-11-26 — W2 app shell
+
+- `webapp/index.html` no longer loads `app.js`, `lan-sync.js`, `demo.js` or the
+  old root `tokens.css`/`app.css`: `app.js` overwrites `#app` on boot and would
+  erase the new shell. Those files remain untouched on disk for later W-page
+  work; the shell now owns `#app` and `webapp/css/*` supplies the tokens.
+- `webapp/assets/logo.svg` does not exist, so the documented fallback (accent
+  tile with "D") is used. No logo asset was invented.
+- Stored accent (`expense_meta_v1`, numeric ARGB or `#RRGGBB`) is applied to
+  `--accent`; `--on-accent` is `#1A0D11` for light accents (relative luminance
+  ≥ 0.5) and `#F5F7F6` for dark ones. With no stored accent the W1 defaults
+  stay in force.
+- The dock pill uses the task's explicit 34px radius (the mock's CSS says
+  28px); all other shell geometry follows `design/Main.dc.html`.
+- Page modules register renderers via `dhaddaRouter.register(name, fn)`; the
+  router passes the `#screen` element. Add and Search dispatch
+  `dhadda:add` / `dhadda:search`; Search also focuses the first
+  `#search, input[type=search], [data-search], #hist-q` on the page. Sync
+  state is driven by `window.dhaddaShell.setSyncState('live'|'syncing'|'offline')`.
