@@ -95,7 +95,9 @@ void main() {
       ),
     );
     expect(allLabel.style?.fontWeight, FontWeight.w600);
-    expect(personalLabel.style?.fontWeight, FontWeight.w500);
+    // Every row keeps the bold width so a selection change cannot resize the
+    // card; only the colour distinguishes the selected account.
+    expect(personalLabel.style?.fontWeight, FontWeight.w600);
     expect(allLabel.style?.color, isNot(personalLabel.style?.color));
     expect(tester.takeException(), isNull);
   });

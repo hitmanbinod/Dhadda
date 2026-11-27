@@ -40,9 +40,9 @@ class PopupItem {
 
 /// The single row widget shared by every popup/dropdown: 16dp side padding,
 /// a reserved 20dp icon slot, a 12dp gap and an [Expanded] label on a 48dp
-/// row. Selection is the accent label at weight 600 with a neutral icon,
-/// never a pill, a tick or a pencil. [baseWeight] keeps unselected labels at
-/// the weight the owning menu uses (w500 for popups, w400 for History).
+/// row. Selection is the accent label with a neutral icon, never a pill, a
+/// tick or a pencil. Every label uses weight 600 so a selection change never
+/// changes the text's width (and therefore never changes the card width).
 /// [reserveIconSlot] keeps an empty icon slot when a sibling row has an
 /// icon; menus with no icons at all start their labels at the 16dp padding.
 class PopupMenuRow extends StatelessWidget {
@@ -66,6 +66,7 @@ class PopupMenuRow extends StatelessWidget {
     this.baseWeight = FontWeight.w500,
     this.reserveIconSlot = true,
     this.highlightColor,
+    this.trailing,
   });
 
   final Key? itemKey;
@@ -81,6 +82,10 @@ class PopupMenuRow extends StatelessWidget {
   final FontWeight baseWeight;
   final bool reserveIconSlot;
   final Color? highlightColor;
+
+  /// Optional control (e.g. a Switch) drawn after the label. It never draws
+  /// a selection background: selection stays an accent label only.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -133,11 +138,17 @@ class PopupMenuRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: AppType.body.copyWith(
                       fontSize: DesignTokens.menuLabelSize,
-                      fontWeight: selected ? FontWeight.w600 : baseWeight,
+                      // One weight for every row: selection changes colour
+                      // only, so the card cannot resize when it moves.
+                      fontWeight: FontWeight.w600,
                       color: labelColor ?? colors.textPrimary,
                     ),
                   ),
                 ),
+                if (trailing != null) ...[
+                  const SizedBox(width: DesignTokens.detailsSoonTagGap),
+                  trailing!,
+                ],
                 if (tag != null) ...[
                   const SizedBox(width: DesignTokens.detailsSoonTagGap),
                   Container(
@@ -195,70 +206,69 @@ class AppPopupPanel extends StatelessWidget {
       ),
       curve: Motion.ease,
       builder: (context, progress, _) {
-        final scale = DesignTokens.menuScaleBegin +
-            (1 - DesignTokens.menuScaleBegin) * progress;
-        return Transform(
-          alignment: Alignment.topRight,
-          transform: Matrix4.diagonal3Values(scale, scale, 1),
-          child: Opacity(
-            opacity: progress,
-            // The card is exactly as wide as its widest row, clamped to the
-            // screen. Rows stay full width and left aligned via stretch.
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minWidth: minWidth,
-                maxWidth: maxWidth,
-              ),
-              child: IntrinsicWidth(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: DesignTokens.menuPadding,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.surface2,
-                    borderRadius: BorderRadius.circular(DesignTokens.menuRadius),
-                    border: Border.all(color: colors.cardBorder),
-                    boxShadow: [
-                      BoxShadow(
-                        color: colors.shadow.withValues(
-                          alpha: DesignTokens.menuShadowAlpha,
+        // Fade only: scaling the card also scales its labels, which reads as
+        // a text glitch when the menu opens.
+        return Opacity(
+          opacity: progress,
+          // The card is exactly as wide as its widest row, clamped to the
+          // screen. Rows stay full width and left aligned via stretch.
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: minWidth,
+              maxWidth: maxWidth,
+            ),
+            child: IntrinsicWidth(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  vertical: DesignTokens.menuPadding,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.surface2,
+                  borderRadius: BorderRadius.circular(DesignTokens.menuRadius),
+                  border: Border.all(color: colors.cardBorder),
+                  boxShadow: [
+                    BoxShadow(
+                      color: colors.shadow.withValues(
+                        alpha: DesignTokens.menuShadowAlpha,
+                      ),
+                      blurRadius: DesignTokens.menuShadowBlur,
+                      offset: Offset(0, DesignTokens.menuShadowY),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final item in items) ...[
+                      if (item.dividerBefore)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: DesignTokens.menuGap,
+                          ),
+                          child: Divider(
+                            height: 1,
+                            thickness: 1,
+                            color: colors.hairline,
+                          ),
                         ),
-                        blurRadius: DesignTokens.menuShadowBlur,
-                        offset: Offset(0, DesignTokens.menuShadowY),
+                      PopupMenuRow(
+                        itemKey: item.itemKey,
+                        icon: item.icon,
+                        iconWidget: item.iconWidget,
+                        color: item.color,
+                        label: item.label,
+                        tag: item.tag,
+                        selected: item.selected,
+                        reserveIconSlot: items.any(
+                          (i) => i.icon != null || i.iconWidget != null,
+                        ),
+                        highlightColor: colors.selectedFill,
+                        onTap: item.onTap,
+                        onLongPress: item.onLongPress,
                       ),
                     ],
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final item in items) ...[
-                        if (item.dividerBefore)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: DesignTokens.menuGap,
-                            ),
-                            child: Divider(
-                              height: 1,
-                              thickness: 1,
-                              color: colors.hairline,
-                            ),
-                          ),
-                        PopupMenuRow(
-                          itemKey: item.itemKey,
-                          icon: item.icon ?? Icons.circle_outlined,
-                          iconWidget: item.iconWidget,
-                          color: item.color,
-                          label: item.label,
-                          tag: item.tag,
-                          selected: item.selected,
-                          highlightColor: colors.selectedFill,
-                          onTap: item.onTap,
-                          onLongPress: item.onLongPress,
-                        ),
-                      ],
-                    ],
-                  ),
+                  ],
                 ),
               ),
             ),
@@ -415,8 +425,16 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
 Future<void> showPopupChooser(
   BuildContext context, {
   required List<PopupItem> items,
+}) =>
+    showPopupChoice<void>(context: context, items: items);
+
+/// Same centred surface as [showPopupChooser], returning the chosen value.
+/// Used by dialog-style pickers that must share the menu row implementation.
+Future<T?> showPopupChoice<T>({
+  required BuildContext context,
+  required List<PopupItem> items,
 }) {
-  return showDialog<void>(
+  return showDialog<T>(
     context: context,
     builder: (ctx) => Dialog(
       backgroundColor: Colors.transparent,

@@ -16,6 +16,7 @@ import '../widgets/account_switcher_sheet.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_chip.dart';
 import '../widgets/form/form.dart';
+import '../widgets/popup_menu.dart';
 import '../widgets/segmented_tabs.dart';
 
 /// Full-screen replacement for the old new-loan dialog. Uses the existing
@@ -320,58 +321,51 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                   );
                 },
                 optionsViewBuilder: (ctx, onSelected, options) {
+                  // Same card bounds and row anatomy as every other menu.
+                  final maxWidth = MediaQuery.sizeOf(ctx).width - 32;
                   return Align(
                     alignment: Alignment.topLeft,
                     child: Material(
                       type: MaterialType.transparency,
-                      child: Container(
-                        padding: const EdgeInsets.all(DesignTokens.menuPadding),
-                        decoration: BoxDecoration(
-                          color: colors.surface2,
-                          borderRadius: BorderRadius.circular(
-                            DesignTokens.menuRadius,
-                          ),
-                          border: Border.all(color: colors.cardBorder),
-                          boxShadow: [
-                            BoxShadow(
-                              color: colors.shadow.withValues(
-                                alpha: DesignTokens.menuShadowAlpha,
-                              ),
-                              blurRadius: DesignTokens.menuShadowBlur,
-                              offset: Offset(0, DesignTokens.menuShadowY),
-                            ),
-                          ],
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minWidth: AppPopupPanel.minWidth,
+                          maxWidth: maxWidth,
                         ),
-                        child: ListView.builder(
-                          shrinkWrap: true,
-                          itemCount: options.length,
-                          itemBuilder: (context, index) {
-                            final option = options.elementAt(index);
-                            return InkWell(
-                              onTap: () => onSelected(option),
-                              child: SizedBox(
-                                height: DesignTokens.menuItemHeight,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal:
-                                        DesignTokens.menuItemPaddingX,
-                                  ),
-                                  child: Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: Text(
-                                      option,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppType.body.copyWith(
-                                        fontSize: DesignTokens.menuLabelSize,
-                                        color: colors.textPrimary,
-                                      ),
-                                    ),
-                                  ),
-                                ),
+                        child: IntrinsicWidth(
+                          child: Container(
+                            padding: const EdgeInsets.all(
+                              DesignTokens.menuPadding,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.surface2,
+                              borderRadius: BorderRadius.circular(
+                                DesignTokens.menuRadius,
                               ),
-                            );
-                          },
+                              border: Border.all(color: colors.cardBorder),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: colors.shadow.withValues(
+                                    alpha: DesignTokens.menuShadowAlpha,
+                                  ),
+                                  blurRadius: DesignTokens.menuShadowBlur,
+                                  offset: Offset(0, DesignTokens.menuShadowY),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (final option in options)
+                                  PopupMenuRow(
+                                    label: option,
+                                    reserveIconSlot: false,
+                                    onTap: () => onSelected(option),
+                                  ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),

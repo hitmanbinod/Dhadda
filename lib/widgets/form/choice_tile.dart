@@ -6,9 +6,9 @@ import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
 
-/// Selectable form choice. The 1.5 dp border is present in both states, so
-/// selecting never changes the tile's size; the 150 ms cross-fade keeps the
-/// selection quiet.
+/// Selectable form choice. The 1.5 dp border is present in both states and
+/// the label weight is constant, so selecting never changes the tile's size.
+/// Selection is an accent label, never a filled tile or an animated colour.
 class ChoiceTile extends StatelessWidget {
   final String label;
   final IconData icon;
@@ -38,18 +38,15 @@ class ChoiceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final duration = Motion.of(context, Motion.fast);
     final corners = BorderRadius.circular(radius);
-    final foreground = selected ? colors.onAccent : colors.textPrimary;
+    final foreground = selected ? colors.accent : colors.textPrimary;
 
     return Semantics(
       button: true,
       selected: selected,
-      child: AnimatedContainer(
-        duration: duration,
-        curve: Motion.ease,
+      child: Container(
         decoration: BoxDecoration(
-          color: selected ? colors.accent : colors.card,
+          color: colors.card,
           borderRadius: corners,
           border: Border.all(
             width: DesignTokens.formChoiceBorder,
@@ -72,27 +69,20 @@ class ChoiceTile extends StatelessWidget {
               child: content ??
                   Row(
                     children: [
-                      TweenAnimationBuilder<Color?>(
-                        duration: duration,
-                        curve: Motion.ease,
-                        tween: ColorTween(end: foreground),
-                        builder: (context, color, child) => Icon(
-                          icon,
-                          size: DesignTokens.formRowIcon,
-                          color: color ?? foreground,
-                        ),
+                      Icon(
+                        icon,
+                        size: DesignTokens.formRowIcon,
+                        color: foreground,
                       ),
                       const SizedBox(width: Spacing.md),
                       Expanded(
-                        child: AnimatedDefaultTextStyle(
-                          duration: duration,
-                          curve: Motion.ease,
+                        child: Text(
+                          label,
+                          maxLines: 1,
                           style: AppType.body.copyWith(
-                            fontWeight:
-                                selected ? FontWeight.w600 : FontWeight.w500,
+                            fontWeight: FontWeight.w600,
                             color: foreground,
                           ),
-                          child: Text(label, maxLines: 1),
                         ),
                       ),
                     ],

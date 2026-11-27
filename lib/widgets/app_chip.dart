@@ -5,8 +5,8 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 
-/// Compact selectable chip. Selected chips use the selected-fill role with
-/// primary text; unselected chips are outlined with secondary text.
+/// Compact selectable chip. The selected chip is outlined in the accent with
+/// an accent label at w600; no chip ever gets a filled background.
 /// Use [AppChip.gap] between chips in a row.
 class AppChip extends StatelessWidget {
   /// Spacing between neighbouring chips.
@@ -31,16 +31,18 @@ class AppChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final radius = BorderRadius.circular(DesignTokens.chipRadius);
-    final textColor =
-        selected ? colors.textPrimary : colors.textSecondary;
+    // Selection is an accent label at w600, never a filled chip. One weight
+    // for every chip also keeps the row width stable when selection moves.
+    final textColor = selected ? colors.accent : colors.textPrimary;
 
     return SizedBox(
       height: DesignTokens.chipHeight,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: selected ? colors.selectedFill : null,
           borderRadius: radius,
-          border: selected ? null : Border.all(color: colors.cardBorder),
+          border: Border.all(
+            color: selected ? colors.accent.withValues(alpha: 0.35) : colors.cardBorder,
+          ),
         ),
         child: Material(
           type: MaterialType.transparency,
@@ -60,7 +62,7 @@ class AppChip extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: AppType.caption.copyWith(
                       fontSize: DesignTokens.chipLabelSize,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                       color: textColor,
                     ),
                   ),

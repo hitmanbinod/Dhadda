@@ -103,15 +103,17 @@ void main() {
     expect(tester.takeException(), isNull, reason: 'photo tab opened');
 
     expect(find.byKey(const Key('avatar-photo-menu')), findsOneWidget);
-    final menuButton = tester.widget<PopupMenuButton>(
-      find.byWidgetPredicate(
+    final roundTap = find.descendant(
+      of: find.byKey(const Key('avatar-photo-menu')),
+      matching: find.byWidgetPredicate(
         (widget) =>
-            widget is PopupMenuButton && widget.tooltip == 'Photo options',
+            widget is InkWell &&
+            widget.borderRadius == BorderRadius.circular(20),
       ),
     );
     expect(
-      menuButton.borderRadius,
-      BorderRadius.circular(20),
+      roundTap,
+      findsOneWidget,
       reason: 'the tap highlight must follow the round button, not a square',
     );
     expect(find.text('Change photo'), findsNothing);

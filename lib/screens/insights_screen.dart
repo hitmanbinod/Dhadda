@@ -27,7 +27,7 @@ import '../widgets/insight_export.dart';
 import '../widgets/insight_report.dart';
 import '../widgets/money_text.dart';
 import '../widgets/page.dart' show kPageMaxWidth;
-import '../widgets/payment_icon.dart';
+import '../widgets/menu_icons.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/range_picker_dialog.dart';
@@ -207,11 +207,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
               const HistoryMenuItem(value: 'year', label: 'This year'),
               const HistoryMenuItem(value: 'fy', label: 'Current FY'),
               const HistoryMenuItem(value: 'all', label: 'All time'),
-              HistoryMenuItem(
+              const HistoryMenuItem(
                 value: 'custom',
                 label: 'Custom Range',
-                icon: Icons.calendar_month_outlined,
-                iconColor: colors.accent,
                 dividerBefore: true,
               ),
             ],
@@ -226,7 +224,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
             active: _filters.account != 'all',
             alignRight: true,
             items: [
-              const HistoryMenuItem(value: 'all', label: 'All accounts'),
+              const HistoryMenuItem(
+                value: 'all',
+                label: 'All accounts',
+                icon: menuBankAllIcon,
+              ),
               for (final l in store.ledgers())
                 HistoryMenuItem(
                   value: l.id,
@@ -248,9 +250,17 @@ class _InsightsScreenState extends State<InsightsScreen> {
             },
             active: _filters.type != 'all',
             items: const [
-              HistoryMenuItem(value: 'all', label: 'All'),
-              HistoryMenuItem(value: 'expense', label: 'Expense'),
-              HistoryMenuItem(value: 'income', label: 'Income'),
+              HistoryMenuItem(value: 'all', label: 'All', icon: menuReceiptIcon),
+              HistoryMenuItem(
+                value: 'expense',
+                label: 'Expense',
+                icon: menuExpenseIcon,
+              ),
+              HistoryMenuItem(
+                value: 'income',
+                label: 'Income',
+                icon: menuIncomeIcon,
+              ),
             ],
             selected: _filters.type,
             onSelected: (v) => _update((f) => f.copyWith(type: v)),
@@ -264,7 +274,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 : store.categoryOf(_filters.category).name,
             active: _filters.category != 'all',
             items: [
-              const HistoryMenuItem(value: 'all', label: 'All categories'),
+              const HistoryMenuItem(
+                value: 'all',
+                label: 'All categories',
+                icon: menuAllIcon,
+              ),
               for (final c in store.categories)
                 HistoryMenuItem(
                   value: c.id,
@@ -283,12 +297,16 @@ class _InsightsScreenState extends State<InsightsScreen> {
             label: _paymentLabel,
             active: _filters.payment != 'all',
             items: [
-              const HistoryMenuItem(value: 'all', label: 'All methods'),
+              const HistoryMenuItem(
+                value: 'all',
+                label: 'All methods',
+                icon: menuAllIcon,
+              ),
               for (final m in _modes)
                 HistoryMenuItem(
                   value: m.$1,
                   label: m.$2,
-                  icon: paymentIconForType(m.$1),
+                  icon: menuPaymentIcon(m.$1),
                 ),
             ],
             selected: _filters.payment,
@@ -1679,15 +1697,21 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     children: [
                       for (final card in InsightCard.values)
                         if (card != InsightCard.summary)
-                          SwitchListTile(
-                            key: Key('report-section-${card.id}'),
-                            value: selected.contains(card.id),
-                            title: Text(card.title),
-                            onChanged: (v) => setSheetState(() {
-                              if (v) {
-                                selected.add(card.id);
-                              } else {
+                          PopupMenuRow(
+                            itemKey: Key('report-section-${card.id}'),
+                            label: card.title,
+                            reserveIconSlot: false,
+                            trailing: IgnorePointer(
+                              child: Switch(
+                                value: selected.contains(card.id),
+                                onChanged: (_) {},
+                              ),
+                            ),
+                            onTap: () => setSheetState(() {
+                              if (selected.contains(card.id)) {
                                 selected.remove(card.id);
+                              } else {
+                                selected.add(card.id);
                               }
                             }),
                           ),

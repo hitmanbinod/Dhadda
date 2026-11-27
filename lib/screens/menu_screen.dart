@@ -16,6 +16,7 @@ import '../theme/typography.dart';
 import '../widgets/account_avatar_sheet.dart';
 import '../widgets/app_card.dart';
 import '../widgets/page.dart';
+import '../widgets/popup_menu.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/settings_row.dart';
 import '../widgets/backup_password.dart';
@@ -731,47 +732,22 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  /// Currency picker as a navigation row instead of an always-open dropdown.
+  /// Currency picker: the same card and rows as every other menu.
   Future<void> _currencyDialog(BuildContext context, ExpenseStore store) async {
-    await showDialog<void>(
+    final picked = await showPopupChoice<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Display currency'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final c in ExpenseStore.currencySymbols.keys)
-                ListTile(
-                  dense: true,
-                  selected: store.currency == c,
-                  title: Text(
-                    '$c - ${ExpenseStore.currencyNames[c]}',
-                    style: TextStyle(
-                      color: store.currency == c
-                          ? AppColors.of(ctx).accent
-                          : null,
-                      fontWeight: store.currency == c ? FontWeight.w600 : null,
-                    ),
-                  ),
-                  onTap: () async {
-                    Navigator.of(ctx).pop();
-                    if (!context.mounted) return;
-                    await store.setCurrency(c);
-                    _say('Currency set to $c.');
-                  },
-                ),
-            ],
+      items: [
+        for (final c in ExpenseStore.currencySymbols.keys)
+          PopupItem(
+            label: '$c - ${ExpenseStore.currencyNames[c]}',
+            selected: store.currency == c,
+            onTap: () => Navigator.of(context).pop(c),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
+      ],
     );
+    if (picked == null || !context.mounted) return;
+    await store.setCurrency(picked);
+    _say('Currency set to $picked.');
   }
 
   /// PIN status plus the existing Set / Change / Disable actions.

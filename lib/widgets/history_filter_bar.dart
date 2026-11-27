@@ -35,6 +35,12 @@ class HistoryFilterPill extends StatelessWidget {
   final bool leadingCalendar;
   final VoidCallback? onTap;
 
+  /// When supplied, the trailing chevron becomes a close glyph with its own
+  /// tap target (History's applied Custom Range pill). The label keeps its
+  /// own tap, so both affordances share this one pill implementation.
+  final VoidCallback? onClose;
+  final String? closeTooltip;
+
   /// Widths/height come from the pill tokens so every pill shares geometry.
   static const double height = DesignTokens.pillHeight;
   static const double radius = DesignTokens.pillRadius;
@@ -50,66 +56,101 @@ class HistoryFilterPill extends StatelessWidget {
     this.open = false,
     this.leadingCalendar = false,
     this.onTap,
+    this.onClose,
+    this.closeTooltip,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final fill = active ? colors.accent.withValues(alpha: 0.14) : null;
-    final border = open
-        ? colors.textPrimary.withValues(alpha: 0.30)
-        : active
-            ? colors.accent.withValues(alpha: 0.35)
-            : colors.textPrimary.withValues(alpha: 0.09);
-    final text = open ? colors.textPrimary : active ? colors.accent : colors.textSecondary;
+    // No selected pill and no colour change on open: the label is always a
+    // full-opacity theme colour, with the accent + w600 reserved for active.
+    final border = active
+        ? colors.accent.withValues(alpha: 0.35)
+        : colors.textPrimary.withValues(alpha: 0.09);
+    final text = active ? colors.accent : colors.textPrimary;
+
+    Widget labelContent({required bool withChevron}) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (leadingCalendar) ...[
+              Icon(
+                Icons.calendar_month_outlined,
+                size: calendarIcon,
+                color: text,
+              ),
+              const SizedBox(width: gap),
+            ],
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.caption.copyWith(
+                fontSize: DesignTokens.chipLabelSize,
+                fontWeight: FontWeight.w600,
+                color: text,
+              ),
+            ),
+            if (withChevron) ...[
+              const SizedBox(width: gap),
+              Icon(
+                open ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                size: chevronIcon,
+                color: text,
+              ),
+            ],
+          ],
+        );
+
+    final child = onClose == null
+        ? InkWell(
+            borderRadius: BorderRadius.circular(radius),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: padX),
+              child: labelContent(withChevron: true),
+            ),
+          )
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              InkWell(
+                borderRadius: BorderRadius.circular(radius),
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: padX),
+                  child: labelContent(withChevron: false),
+                ),
+              ),
+              const SizedBox(width: gap),
+              SizedBox(
+                width: 24,
+                height: height,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(radius),
+                  onTap: onClose,
+                  child: Center(
+                    child: Icon(
+                      Icons.close,
+                      size: 14,
+                      color: text,
+                      semanticLabel: closeTooltip,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: padX),
+            ],
+          );
 
     return SizedBox(
       height: height,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: fill,
           borderRadius: BorderRadius.circular(radius),
           border: Border.all(color: border),
         ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(radius),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: padX),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (leadingCalendar) ...[
-                    Icon(
-                      Icons.calendar_month_outlined,
-                      size: calendarIcon,
-                      color: text,
-                    ),
-                    const SizedBox(width: gap),
-                  ],
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.caption.copyWith(
-                      fontSize: DesignTokens.chipLabelSize,
-                      fontWeight: FontWeight.w500,
-                      color: text,
-                    ),
-                  ),
-                  const SizedBox(width: gap),
-                  Icon(
-                    open ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                    size: chevronIcon,
-                    color: text,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+        child: Material(type: MaterialType.transparency, child: child),
       ),
     );
   }
@@ -146,9 +187,9 @@ class HistoryMenuCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final maxWidth = maxWidthOf(context);
-    // Type/sort (and a period without Custom Range) have no icon at all:
-    // their labels start at the 16dp padding. Menus with any icon keep the
-    // slot on every row so all labels share one left edge.
+    // Icon-free menus (sort, compare, period) start labels at the 16dp
+    // padding. Menus with any icon keep the slot on every row so all labels
+    // share one left edge.
     final hasIcons = items.any((item) => item.icon != null);
     return ClipRRect(
       borderRadius: BorderRadius.circular(DesignTokens.menuRadius),
@@ -190,7 +231,6 @@ class HistoryMenuCard extends StatelessWidget {
                           iconColor: item.iconColor,
                           label: item.label,
                           selected: item.value == selected,
-                          baseWeight: FontWeight.w400,
                           reserveIconSlot: hasIcons,
                           onTap: () => onSelected(item.value),
                         ),

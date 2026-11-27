@@ -6,8 +6,9 @@ import '../store.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
+import '../widgets/menu_icons.dart';
 import '../widgets/page.dart';
-import '../widgets/payment_icon.dart';
+import '../widgets/popup_menu.dart';
 
 const _types = ['cash', 'bank', 'card', 'wallet', 'other'];
 
@@ -303,27 +304,41 @@ class AccountsScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: Spacing.md),
-                DropdownButtonFormField<String>(
-                  initialValue: type,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Type',
-                    border: OutlineInputBorder(),
+                const Text('Type'),
+                const SizedBox(height: 4),
+                InkWell(
+                  key: const Key('account-type-picker'),
+                  onTap: () async {
+                    final picked = await showPopupChoice<String>(
+                      context: ctx,
+                      items: [
+                        for (final t in _types)
+                          PopupItem(
+                            icon: menuPaymentIcon(t),
+                            label: t,
+                            selected: t == type,
+                            onTap: () => Navigator.of(ctx).pop(t),
+                          ),
+                      ],
+                    );
+                    if (picked != null) setD(() => type = picked);
+                  },
+                  child: Container(
+                    height: 48,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: colors.cardBorder),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(menuPaymentIcon(type), size: 20),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(type)),
+                        const Icon(Icons.keyboard_arrow_down, size: 18),
+                      ],
+                    ),
                   ),
-                  items: [
-                    for (final t in _types)
-                      DropdownMenuItem(
-                        value: t,
-                        child: Row(
-                          children: [
-                            Icon(paymentIconForType(t), size: 18),
-                            const SizedBox(width: Spacing.sm),
-                            Text(t),
-                          ],
-                        ),
-                      ),
-                  ],
-                  onChanged: (v) => setD(() => type = v ?? 'cash'),
                 ),
                 const SizedBox(height: Spacing.md),
                 Semantics(
@@ -409,18 +424,46 @@ class AccountsScreen extends StatelessWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
           title: Text('Merge ${source.name} into…'),
-          content: DropdownButtonFormField<String>(
-            initialValue: target,
-            isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'Target payment method',
-              border: OutlineInputBorder(),
+          content: InkWell(
+            key: const Key('merge-target-picker'),
+            onTap: () async {
+              final picked = await showPopupChoice<String>(
+                context: ctx,
+                items: [
+                  for (final a in targets)
+                    PopupItem(
+                      icon: menuPaymentIcon(a.type),
+                      label: a.name,
+                      selected: a.id == target,
+                      onTap: () => Navigator.of(ctx).pop(a.id),
+                    ),
+                ],
+              );
+              if (picked != null) setD(() => target = picked);
+            },
+            child: Container(
+              height: 48,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.of(ctx).cardBorder),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    menuPaymentIcon(
+                      targets.firstWhere((a) => a.id == target).type,
+                    ),
+                    size: 20,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(targets.firstWhere((a) => a.id == target).name),
+                  ),
+                  const Icon(Icons.keyboard_arrow_down, size: 18),
+                ],
+              ),
             ),
-            items: [
-              for (final a in targets)
-                DropdownMenuItem(value: a.id, child: Text(a.name)),
-            ],
-            onChanged: (v) => setD(() => target = v ?? targets.first.id),
           ),
           actions: [
             TextButton(

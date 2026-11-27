@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
-import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 
@@ -33,11 +32,12 @@ class SegmentedTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final duration = Motion.of(context, Motion.fast);
     final labelSize = dense || labels.length == 5
         ? DesignTokens.segmentedLabelSizeDense
         : DesignTokens.segmentedLabelSize;
     final pillRadius = BorderRadius.circular(DesignTokens.segmentedPillRadius);
+    // The track already insets 3dp; 13dp here puts every label at 16dp.
+    const labelInset = 13.0;
 
     return Padding(
       padding: padding,
@@ -64,31 +64,24 @@ class SegmentedTabs extends StatelessWidget {
                       Haptics.selection();
                       onChanged(i);
                     },
-                    child: AnimatedContainer(
-                      duration: duration,
-                      curve: Motion.ease,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: i == selectedIndex ? colors.selectedFill : null,
-                        borderRadius: pillRadius,
-                      ),
-                      child: ExcludeSemantics(
-                        child: AnimatedDefaultTextStyle(
-                          duration: duration,
-                          curve: Motion.ease,
-                          style: AppType.caption.copyWith(
-                            fontSize: labelSize,
-                            color: i == selectedIndex
-                                ? selectedColor ?? colors.textPrimary
-                                : colors.textSecondary,
-                            fontWeight: i == selectedIndex
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                          ),
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: labelInset),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: ExcludeSemantics(
                           child: Text(
                             labels[i],
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
+                            style: AppType.caption.copyWith(
+                              fontSize: labelSize,
+                              // One weight and no colour animation: selection
+                              // is an accent label, not a pill or a text jump.
+                              fontWeight: FontWeight.w600,
+                              color: i == selectedIndex
+                                  ? selectedColor ?? colors.accent
+                                  : colors.textPrimary,
+                            ),
                           ),
                         ),
                       ),

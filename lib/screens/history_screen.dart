@@ -30,7 +30,7 @@ import '../widgets/entry_actions.dart';
 import '../widgets/event_branch_group.dart';
 import '../widgets/event_share.dart';
 import '../widgets/history_filter_bar.dart';
-import '../widgets/payment_icon.dart';
+import '../widgets/menu_icons.dart';
 import '../widgets/page.dart' show kPageMaxWidth;
 import '../widgets/profile_avatar.dart';
 import '../widgets/range_picker_dialog.dart';
@@ -559,22 +559,25 @@ class _HistoryScreenState extends State<HistoryScreen> {
     (value: 'ewallet', label: 'E-wallet'),
   ];
 
-  List<HistoryMenuItem> _dateItems(AppColors colors) => [
+  /// Period is an icon-free menu: every label starts at the 16dp padding.
+  List<HistoryMenuItem> _dateItems() => [
     const HistoryMenuItem(value: 'month', label: 'This month'),
     const HistoryMenuItem(value: 'lastMonth', label: 'Last month'),
     const HistoryMenuItem(value: 'fy', label: 'Current FY'),
     const HistoryMenuItem(value: 'all', label: 'All time'),
-    HistoryMenuItem(
+    const HistoryMenuItem(
       value: 'custom',
       label: 'Custom Range',
-      icon: Icons.calendar_month_outlined,
-      iconColor: colors.accent,
       dividerBefore: true,
     ),
   ];
 
   List<HistoryMenuItem> _categoryItems(ExpenseStore store) => [
-    const HistoryMenuItem(value: 'all', label: 'All categories'),
+    const HistoryMenuItem(
+      value: 'all',
+      label: 'All categories',
+      icon: menuAllIcon,
+    ),
     for (final c in store.categories)
       HistoryMenuItem(
         value: c.id,
@@ -585,17 +588,25 @@ class _HistoryScreenState extends State<HistoryScreen> {
   ];
 
   List<HistoryMenuItem> _paymentItems() => [
-    const HistoryMenuItem(value: 'all', label: 'All methods'),
+    const HistoryMenuItem(
+      value: 'all',
+      label: 'All methods',
+      icon: menuAllIcon,
+    ),
     for (final m in _modes)
       HistoryMenuItem(
         value: m.value,
         label: m.label,
-        icon: paymentIconForType(m.value),
+        icon: menuPaymentIcon(m.value),
       ),
   ];
 
   List<HistoryMenuItem> _eventItems(ExpenseStore store) => [
-    const HistoryMenuItem(value: 'all', label: 'All events'),
+    const HistoryMenuItem(
+      value: 'all',
+      label: 'All events',
+      icon: menuAllIcon,
+    ),
     for (final p in store.projects)
       HistoryMenuItem(
         value: p.id,
@@ -606,7 +617,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
   ];
 
   List<HistoryMenuItem> _accountItems(ExpenseStore store) => [
-    const HistoryMenuItem(value: 'all', label: 'All Accounts'),
+    const HistoryMenuItem(
+      value: 'all',
+      label: 'All Accounts',
+      icon: menuBankAllIcon,
+    ),
     for (final l in store.ledgers())
       HistoryMenuItem(value: l.id, label: l.name, icon: l.iconData),
   ];
@@ -640,9 +655,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 : 'Income',
             active: _type != 'all',
             items: const [
-              HistoryMenuItem(value: 'all', label: 'All'),
-              HistoryMenuItem(value: 'expense', label: 'Expense'),
-              HistoryMenuItem(value: 'income', label: 'Income'),
+              HistoryMenuItem(value: 'all', label: 'All', icon: menuReceiptIcon),
+              HistoryMenuItem(
+                value: 'expense',
+                label: 'Expense',
+                icon: menuExpenseIcon,
+              ),
+              HistoryMenuItem(
+                value: 'income',
+                label: 'Income',
+                icon: menuIncomeIcon,
+              ),
             ],
             selected: _type,
             onSelected: (value) {
@@ -856,7 +879,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       label: _dateLabel,
       active: true,
       leadingCalendar: true,
-      items: _dateItems(colors),
+      items: _dateItems(),
       selected: _dateKey,
       overlay: overlay,
       onSelected: _onDateSelected,
@@ -877,84 +900,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Widget _customRangePill(AppColors colors, {required bool overlay}) {
-    final fill = colors.accent.withValues(alpha: 0.14);
-    final border = overlay
-        ? colors.textPrimary.withValues(alpha: 0.30)
-        : colors.accent.withValues(alpha: 0.35);
-    final text = overlay ? colors.textPrimary : colors.accent;
-    final radius = BorderRadius.circular(DesignTokens.pillRadius);
-    return SizedBox(
+    return HistoryFilterPill(
       key: overlay ? null : _datePillKey,
-      height: DesignTokens.pillHeight,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: fill,
-          borderRadius: radius,
-          border: Border.all(color: border),
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: HistoryFilterPill.padX,
+      label: _dateLabel,
+      active: true,
+      leadingCalendar: true,
+      onTap: overlay
+          ? null
+          : () => _openMenu(
+              _datePillKey,
+              items: _dateItems(),
+              // No row is highlighted while this pill is shown.
+              selected: '',
+              onSelected: _onDateSelected,
+              anchorOverlay: _customRangePill(colors, overlay: true),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                InkWell(
-                  borderRadius: radius,
-                  onTap: overlay
-                      ? null
-                      : () => _openMenu(
-                          _datePillKey,
-                          items: _dateItems(colors),
-                          // No row is highlighted while this pill is shown.
-                          selected: '',
-                          onSelected: _onDateSelected,
-                          anchorOverlay: _customRangePill(
-                            colors,
-                            overlay: true,
-                          ),
-                        ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.calendar_month_outlined,
-                        size: HistoryFilterPill.calendarIcon,
-                        color: text,
-                      ),
-                      const SizedBox(width: HistoryFilterPill.gap),
-                      Text(
-                        _dateLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.caption.copyWith(
-                          fontSize: DesignTokens.chipLabelSize,
-                          fontWeight: FontWeight.w500,
-                          color: text,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: HistoryFilterPill.gap),
-                SizedBox(
-                  width: 24,
-                  height: DesignTokens.pillHeight,
-                  child: InkWell(
-                    borderRadius: radius,
-                    onTap: overlay ? null : _resetDateToMonth,
-                    child: Center(
-                      child: Icon(Icons.close, size: 14, color: text),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      onClose: overlay ? null : _resetDateToMonth,
+      closeTooltip: 'Reset to this month',
     );
   }
 

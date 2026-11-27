@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../format.dart';
 import '../store.dart';
-import '../theme/palette.dart';
+import '../widgets/popup_menu.dart';
 import 'sms.dart';
 
 /// Opt-in SMS import shared by Settings and the Home overflow menu.
@@ -93,35 +93,36 @@ Future<List<SmsCandidate>?> _pickSmsDialog(
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setD) => AlertDialog(
         title: Text('Add ${picked.length} from SMS?'),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: found.length,
-            itemBuilder: (ctx, i) {
-              final c = found[i];
-              final chosen = picked.contains(c.id);
-              return ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                selected: chosen,
-                onTap: () => setD(() {
-                  if (chosen) {
-                    picked.remove(c.id);
-                  } else {
-                    picked.add(c.id);
-                  }
-                }),
-                title: Text(
-                  '${c.isIncome ? '+' : '-'}${money(c.amount)} ${c.merchant.isEmpty ? c.sender : c.merchant}',
-                  style: TextStyle(
-                    color: chosen ? AppColors.of(ctx).accent : null,
-                    fontWeight: chosen ? FontWeight.w600 : null,
-                  ),
-                ),
-                subtitle: Text('${c.sender} · ${dayStr(c.date)}'),
-              );
-            },
+        content: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: AppPopupPanel.minWidth,
+            maxWidth: MediaQuery.sizeOf(ctx).width - 32,
+          ),
+          child: IntrinsicWidth(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final c in found)
+                    PopupMenuRow(
+                      label:
+                          '${c.isIncome ? '+' : '-'}${money(c.amount)} '
+                          '${c.merchant.isEmpty ? c.sender : c.merchant}'
+                          ' · ${dayStr(c.date)}',
+                      reserveIconSlot: false,
+                      selected: picked.contains(c.id),
+                      onTap: () => setD(() {
+                        if (picked.contains(c.id)) {
+                          picked.remove(c.id);
+                        } else {
+                          picked.add(c.id);
+                        }
+                      }),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
         actions: [

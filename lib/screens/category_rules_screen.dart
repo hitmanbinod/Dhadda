@@ -6,7 +6,9 @@ import '../store.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
+import '../widgets/menu_icons.dart';
 import '../widgets/page.dart';
+import '../widgets/popup_menu.dart';
 
 /// Ordered note-contains -> category rules, stored per-device only.
 class CategoryRulesScreen extends StatefulWidget {
@@ -245,32 +247,91 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                 ),
               ),
               const SizedBox(height: Spacing.md),
-              DropdownButtonFormField<String>(
-                initialValue: categoryId,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Category',
-                  border: OutlineInputBorder(),
+              const Text('Category'),
+              const SizedBox(height: 4),
+              InkWell(
+                key: const Key('rule-category-picker'),
+                onTap: () async {
+                  final picked = await showPopupChoice<String>(
+                    context: ctx,
+                    items: [
+                      for (final c in store.categories)
+                        PopupItem(
+                          icon: c.iconData,
+                          label: c.name,
+                          selected: c.id == categoryId,
+                          onTap: () => Navigator.of(ctx).pop(c.id),
+                        ),
+                    ],
+                  );
+                  if (picked != null) setD(() => categoryId = picked);
+                },
+                child: Container(
+                  height: 48,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.of(ctx).cardBorder),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(store.categoryOf(categoryId).iconData, size: 20),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(store.categoryOf(categoryId).name)),
+                      const Icon(Icons.keyboard_arrow_down, size: 18),
+                    ],
+                  ),
                 ),
-                items: [
-                  for (final c in store.categories)
-                    DropdownMenuItem(value: c.id, child: Text(c.name)),
-                ],
-                onChanged: (v) => setD(() => categoryId = v ?? categoryId),
               ),
               const SizedBox(height: Spacing.md),
-              DropdownButtonFormField<String>(
-                initialValue: type,
-                decoration: const InputDecoration(
-                  labelText: 'Applies to',
-                  border: OutlineInputBorder(),
+              const Text('Applies to'),
+              const SizedBox(height: 4),
+              InkWell(
+                key: const Key('rule-type-picker'),
+                onTap: () async {
+                  const choices = [
+                    ('any', 'Any'),
+                    ('expense', 'Expense'),
+                    ('income', 'Income'),
+                  ];
+                  final picked = await showPopupChoice<String>(
+                    context: ctx,
+                    items: [
+                      for (final (value, label) in choices)
+                        PopupItem(
+                          icon: menuTypeIcon(value),
+                          label: label,
+                          selected: value == type,
+                          onTap: () => Navigator.of(ctx).pop(value),
+                        ),
+                    ],
+                  );
+                  if (picked != null) setD(() => type = picked);
+                },
+                child: Container(
+                  height: 48,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.of(ctx).cardBorder),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(menuTypeIcon(type), size: 20),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          type == 'any'
+                              ? 'Any'
+                              : type == 'expense'
+                              ? 'Expense'
+                              : 'Income',
+                        ),
+                      ),
+                      const Icon(Icons.keyboard_arrow_down, size: 18),
+                    ],
+                  ),
                 ),
-                items: const [
-                  DropdownMenuItem(value: 'any', child: Text('Any')),
-                  DropdownMenuItem(value: 'expense', child: Text('Expense')),
-                  DropdownMenuItem(value: 'income', child: Text('Income')),
-                ],
-                onChanged: (v) => setD(() => type = v ?? 'any'),
               ),
             ],
           ),

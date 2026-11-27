@@ -273,9 +273,8 @@ class SettingsChevron extends StatelessWidget {
   }
 }
 
-/// Pill-shaped segmented control with the active pill bound to the app accent
-/// and contrasting [AppColors.onAccent] label. Used for the 3-way theme
-/// selector and the inline 2-way choices (calendar, SMS mode).
+/// Compact segmented control. Selection is an accent label at w600 on a
+/// full-opacity text colour; there is no filled pill and no text animation.
 class PillSegments extends StatelessWidget {
   final List<String> labels;
   final List<Key?>? keys;
@@ -297,7 +296,8 @@ class PillSegments extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final duration = Motion.of(context, Motion.fast);
+    // The track insets 3dp; 13dp here puts every label at 16dp.
+    const labelInset = 13.0;
 
     Widget segment(int i) {
       final active = i == selected;
@@ -313,24 +313,22 @@ class PillSegments extends StatelessWidget {
             Haptics.selection();
             onChanged(i);
           },
-          child: AnimatedContainer(
-            duration: duration,
-            curve: Motion.ease,
-            alignment: Alignment.center,
-            padding: EdgeInsets.symmetric(
-              horizontal: compact ? Spacing.md : Spacing.sm,
+          child: Padding(
+            padding: EdgeInsets.only(
+              left: labelInset,
+              right: compact ? Spacing.md : Spacing.sm,
             ),
-            decoration: BoxDecoration(
-              color: active ? colors.accent : Colors.transparent,
-              borderRadius: Radii.pillRadius,
-            ),
-            child: Text(
-              labels[i],
-              maxLines: 1,
-              style: AppType.caption.copyWith(
-                fontSize: compact ? 12 : 13,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                color: active ? colors.onAccent : colors.textSecondary,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                labels[i],
+                maxLines: 1,
+                style: AppType.caption.copyWith(
+                  fontSize: compact ? 12 : 13,
+                  // Stable weight/colour: the card cannot resize on a tap.
+                  fontWeight: FontWeight.w600,
+                  color: active ? colors.accent : colors.textPrimary,
+                ),
               ),
             ),
           ),

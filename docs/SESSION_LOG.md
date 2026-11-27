@@ -467,3 +467,11 @@
 - Brought in from elsewhere: none. Untracked `dhadda-design-pack/` and `files/` left untouched and unstaged.
 - Gates: `flutter analyze --no-fatal-infos` clean apart from 20 pre-existing infos; focused avatar layout/avatar tests pass. Debug build pass; installed dev: yes (`adb install -r` Success); release build pass (83.7MB); installed production: yes (`adb install -r` Success).
 - Next: Phone-check the three-dot tap feedback in both apps; the "Photo options" tooltip is unchanged and still appears on long press.
+
+## 2026-11-27 - Menu/popup/chip/tab audit and fix
+- Commit: see git log (`menus: audit and fix popups, chips and tabs`)
+- Done: Added `docs/menu-audit.md` (28 verified rows) and fixed every one: fade-only popup open, uniform w600 labels that reserve bold width, 16/20/12/48 shared rows, no selected pill/tick/pencil, full-opacity text, and consistent icon sets (no lone calendar icon, type/payment/category/account "All" rows get glyphs). Migrated the photo menu, event/currency/rule/payment/SMS/suggestion dialogs to `showPopupChoice` + `PopupMenuRow`; chips/segments/ChoiceTile lost their filled selected state and text animations. Added `test/menu_audit_geometry_test.dart` (36 pass, light + dark) and `test/menu_screenshots_test.dart` (36 PNGs). PARITY got a web-pending row; no tokens/CSS/AppSpacing changed.
+- Brought in from elsewhere: none. Untracked `dhadda-design-pack/` and `files/` left untouched; no concurrent files staged.
+- Gates: `flutter analyze --no-fatal-infos` has no errors (pre-existing infos only); focused menu suites 36/36 + 36/36 pass; full `flutter test` 474 pass / 10 pre-existing stale failures (unchanged). Debug build pass; release build pass.
+- Installed dev: yes (`adb install -r app-debug.apk` Success); installed production: yes (`adb install -r app-release.apk` Success).
+- Next: Phone-check each menu in both apps against the light/dark PNGs in `build/visual_checks/menus/`.

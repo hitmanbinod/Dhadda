@@ -16,7 +16,9 @@ import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/account_switcher_sheet.dart';
 import '../widgets/form/form.dart';
+import '../widgets/menu_icons.dart';
 import '../widgets/payment_icon.dart';
+import '../widgets/popup_menu.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/receipt_field.dart';
 
@@ -131,7 +133,7 @@ class _AddScreenState extends State<AddScreen>
   /// Outlined icon at one size in a 20 dp slot, 6 dp gap, ellipsised label.
   Widget _categoryContent(Category c, AppColors colors, bool selected) {
     final iconColor = selected
-        ? colors.onAccent
+        ? colors.accent
         : c.id == 'other'
         ? colors.textSecondary
         : c.colorValue;
@@ -149,8 +151,8 @@ class _AddScreenState extends State<AddScreen>
             overflow: TextOverflow.ellipsis,
             style: AppType.caption.copyWith(
               fontSize: 13.5,
-              fontWeight: FontWeight.w500,
-              color: selected ? colors.onAccent : colors.textPrimary,
+              fontWeight: FontWeight.w600,
+              color: selected ? colors.accent : colors.textPrimary,
             ),
           ),
         ),
@@ -391,7 +393,7 @@ class _AddScreenState extends State<AddScreen>
 
   Widget _paymentTile(Account a, AppColors colors) {
     final selected = _accountId == a.id;
-    final foreground = selected ? colors.onAccent : colors.textSecondary;
+    final foreground = selected ? colors.accent : colors.textPrimary;
     final icon = paymentIconForType(a.type);
     return SizedBox(
       height: DesignTokens.formPaymentTileHeight,
@@ -424,7 +426,7 @@ class _AddScreenState extends State<AddScreen>
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppType.caption.copyWith(
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w600,
                 color: foreground,
               ),
             ),
@@ -674,26 +676,27 @@ class _AddScreenState extends State<AddScreen>
   }
 
   Future<void> _pickEvent(BuildContext context, ExpenseStore store) async {
-    final picked = await showDialog<String>(
+    final picked = await showPopupChoice<String>(
       context: context,
-      builder: (ctx) => SimpleDialog(
-        title: const Text('Event'),
-        children: [
-          SimpleDialogOption(
-            onPressed: () => Navigator.of(ctx).pop(''),
-            child: const Text('No event'),
+      items: [
+        PopupItem(
+          icon: menuAllIcon,
+          label: 'No event',
+          onTap: () => Navigator.of(context).pop(''),
+        ),
+        for (final p in store.projects)
+          PopupItem(
+            icon: p.iconData,
+            label: p.name,
+            onTap: () => Navigator.of(context).pop(p.id),
           ),
-          for (final p in store.projects)
-            SimpleDialogOption(
-              onPressed: () => Navigator.of(ctx).pop(p.id),
-              child: Text(p.name),
-            ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.of(ctx).pop(_kAddNew),
-            child: const Text('+ Add new event'),
-          ),
-        ],
-      ),
+        PopupItem(
+          icon: menuAddIcon,
+          label: 'Add new event',
+          dividerBefore: store.projects.isNotEmpty,
+          onTap: () => Navigator.of(context).pop(_kAddNew),
+        ),
+      ],
     );
     if (picked != null) await _pickProject(picked);
   }
