@@ -123,6 +123,32 @@ void main() {
     expect(data.buckets.length, 2); // October has no entries
   });
 
+  test('custom ranges use weeks only inside one calendar month', () {
+    final across = compute(
+      [
+        txn('1', 'expense', 10, DateTime(2026, 10, 28)),
+        txn('2', 'expense', 20, DateTime(2026, 11, 3)),
+      ],
+      InsightFilters(
+        date: 'custom',
+        customStart: DateTime(2026, 10, 25),
+        customEnd: DateTime(2026, 11, 5),
+      ),
+    );
+    expect(across.weeklyBuckets, isFalse);
+    expect(across.buckets.length, 2);
+
+    final within = compute(
+      [txn('3', 'expense', 10, DateTime(2026, 11, 3))],
+      InsightFilters(
+        date: 'custom',
+        customStart: DateTime(2026, 11, 1),
+        customEnd: DateTime(2026, 11, 30),
+      ),
+    );
+    expect(within.weeklyBuckets, isTrue);
+  });
+
   test('report pagination keeps the summary on page one', () {
     final pages = ReportLayout.paginate([
       InsightCard.largest,

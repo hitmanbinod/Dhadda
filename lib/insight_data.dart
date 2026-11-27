@@ -29,9 +29,9 @@ enum InsightCompare {
   };
 }
 
-/// All pill values in one immutable bundle. The string [key] is the memo key;
-/// it deliberately excludes the compare mode (comparison is cheap and lives
-/// in the same pass, so changing it never rebuilds the base data).
+/// All pill values in one immutable bundle. The string [key] is the stable
+/// memo key for the filters; the screen appends the compare mode when it
+/// builds its single cached pass.
 @immutable
 class InsightFilters {
   const InsightFilters({
@@ -313,12 +313,14 @@ class InsightData {
     return bestDay == null ? null : (day: bestDay, amount: best);
   }
 
-  /// Bucket granularity: weeks for a single month or short custom range,
-  /// months for everything longer.
-  bool get weeklyBuckets =>
-      filters.date == 'month' ||
-      filters.date == 'lastMonth' ||
-      (filters.date == 'custom' && totalDays <= 45);
+  /// Bucket granularity: weeks only inside one calendar month, months for
+  /// longer or multi-month ranges.
+  bool get weeklyBuckets {
+    if (filters.date == 'month' || filters.date == 'lastMonth') return true;
+    if (filters.date != 'custom') return false;
+    final last = end.subtract(const Duration(days: 1));
+    return start.year == last.year && start.month == last.month;
+  }
 
   List<InsightBucket> get buckets => _buckets(byDay);
 

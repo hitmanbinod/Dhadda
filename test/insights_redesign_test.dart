@@ -66,6 +66,7 @@ void main() {
   Widget shell(
     ExpenseStore store, {
     Brightness brightness = Brightness.light,
+    bool disableAnimations = false,
     VoidCallback? onOpenSettings,
     ValueChanged<dynamic>? onOpenLargest,
   }) {
@@ -73,6 +74,13 @@ void main() {
       value: store,
       child: MaterialApp(
         theme: AppTheme.build(const Color(0xFF009688), brightness),
+        builder: disableAnimations
+            ? (context, child) => MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(disableAnimations: true),
+                  child: child ?? const SizedBox.shrink(),
+                )
+            : null,
         home: Scaffold(
           body: InsightsScreen(
             onOpenSettings: onOpenSettings,
@@ -91,6 +99,7 @@ void main() {
     ExpenseStore store, {
     Size size = const Size(420, 1600),
     Brightness brightness = Brightness.light,
+    bool disableAnimations = false,
     VoidCallback? onOpenSettings,
     ValueChanged<dynamic>? onOpenLargest,
   }) async {
@@ -101,6 +110,7 @@ void main() {
       shell(
         store,
         brightness: brightness,
+        disableAnimations: disableAnimations,
         onOpenSettings: onOpenSettings,
         onOpenLargest: onOpenLargest,
       ),
@@ -224,8 +234,39 @@ void main() {
     await store.setHideBalance(true);
     await pumpApp(tester, store);
     expect(find.text(hiddenMoney()), findsWidgets);
+    // Income, Net and Per day must be masked too, not just the hero total.
+    expect(amount(money(2000)), findsNothing);
+    expect(amount(money(1200)), findsNothing);
+    expect(amount(money(800)), findsNothing);
     expect(find.byTooltip('Spent 500.0 · Earned 0.0'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('hero sits 24dp below the pinned pill row', (tester) async {
+    final store = await readyStore();
+    await pumpApp(
+      tester,
+      store,
+      size: const Size(412, 900),
+      disableAnimations: true,
+    );
+    final pillsBottom = tester.getBottomRight(pill('This month')).dy;
+    final heroTop =
+        tester.getTopLeft(find.byKey(const Key('insights-summary-card'))).dy;
+    expect(heroTop - pillsBottom, 24);
+  });
+
+  testWidgets('reduce motion removes the number cross-fades', (tester) async {
+    final store = await readyStore();
+    await pumpApp(tester, store, disableAnimations: true);
+    final switchers = find.descendant(
+      of: find.byKey(const Key('insights-summary-card')),
+      matching: find.byType(AnimatedSwitcher),
+    );
+    expect(switchers, findsWidgets);
+    for (final switcher in tester.widgetList<AnimatedSwitcher>(switchers)) {
+      expect(switcher.duration, Duration.zero);
+    }
   });
 
   testWidgets('filters stay pinned under the collapsed title', (tester) async {

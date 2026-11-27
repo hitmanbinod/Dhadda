@@ -82,6 +82,7 @@ class InsightReportInfo {
     required this.toReturn,
     required this.accent,
     required this.generatedAt,
+    this.loanAgeingLine,
   });
 
   final InsightData data;
@@ -91,6 +92,7 @@ class InsightReportInfo {
   final double toReturn;
   final Color accent;
   final DateTime generatedAt;
+  final String? loanAgeingLine;
 
   String amount(double v) => hidden ? hiddenMoney() : money(v);
 
@@ -1055,15 +1057,14 @@ class _ReportCard extends StatelessWidget {
               if (big != null)
                 Text(
                   info.amount(big.amount),
-                  style: AppType.amount.copyWith(
-                    fontSize: 20,
-                    color: DesignTokens.lightExpense,
-                  ),
+                  style: AppType.amount.copyWith(fontSize: 20),
                 ),
             ],
           ),
         );
       case InsightCard.loanAgeing:
+        final line = info.loanAgeingLine;
+        if (line == null) return const SizedBox.shrink();
         return _card(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1071,7 +1072,7 @@ class _ReportCard extends StatelessWidget {
               _title('Loan ageing'),
               const SizedBox(height: 16),
               Text(
-                'Oldest open loan shown on the Lent tab.',
+                line,
                 style: AppType.body.copyWith(
                   fontSize: 18,
                   color: DesignTokens.lightTextTwo,

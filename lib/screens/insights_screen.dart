@@ -30,6 +30,8 @@ import '../widgets/section_header.dart';
 
 /// One vertical rhythm for the whole page: 20 gutters, 12 title→card,
 /// 32 card→next title, 12/16 inside cards, 24 under the pinned pill row.
+/// The pinned-header sliver already reserves 8dp below the pills, so the
+/// explicit spacer is 16dp to give a true 24dp visual gap.
 abstract final class _Metrics {
   static const double side = 20;
   static const double cardPad = 20;
@@ -37,7 +39,7 @@ abstract final class _Metrics {
   static const double insideWide = 16;
   static const double headingToCard = 12;
   static const double sectionGap = 32;
-  static const double pillToContent = 24;
+  static const double pillToContent = 16;
   static const double bottomExtra = 24;
   static const double pillRowHeight = 42;
   static const double display = 38;
@@ -197,13 +199,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
               delegate: _PinnedPillsDelegate(
                 height: _Metrics.pillRowHeight,
                 child: ColoredBox(
+                  key: const Key('insights-pill-row'),
                   color: colors.background,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      _Metrics.side,
-                      0,
-                      _Metrics.side,
-                      Spacing.sm,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: _Metrics.side,
                     ),
                     child: _pillRow(colors, store),
                   ),
@@ -593,7 +593,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   ),
                 ),
                 if (forecast) ...[
-                  const SizedBox(height: Spacing.xs),
+                  const SizedBox(height: _Metrics.inside),
                   _crossfade(
                     Text(
                       'On pace for ${_amount(data.projected!, hidden)} by month end',
@@ -618,36 +618,32 @@ class _InsightsScreenState extends State<InsightsScreen> {
           card,
           colors,
           _Card.group(
-            dividerIndent: 32,
             children: [
               for (final m in data.movers.take(3))
-                Padding(
-                  padding: EdgeInsets.zero,
-                  child: Row(
-                    children: [
-                      Icon(
-                        store.categoryOf(m.id).iconData,
-                        size: 20,
-                        color: Color(m.color),
-                      ),
-                      const SizedBox(width: _Metrics.inside),
-                      Expanded(
-                        child: Text(
-                          m.name,
-                          style: AppType.body.copyWith(
-                            fontSize: _Metrics.bodySmall,
-                          ),
+                Row(
+                  children: [
+                    Icon(
+                      store.categoryOf(m.id).iconData,
+                      size: 20,
+                      color: Color(m.color),
+                    ),
+                    const SizedBox(width: _Metrics.inside),
+                    Expanded(
+                      child: Text(
+                        m.name,
+                        style: AppType.body.copyWith(
+                          fontSize: _Metrics.bodySmall,
                         ),
                       ),
-                      Text(
-                        '${m.change! < 0 ? '↓' : '↑'} '
-                        '${(m.change!.abs() * 100).round()}%',
-                        style: AppType.amount.copyWith(
-                          color: m.change! < 0 ? colors.income : colors.expense,
-                        ),
+                    ),
+                    Text(
+                      '${m.change! < 0 ? '↓' : '↑'} '
+                      '${(m.change!.abs() * 100).round()}%',
+                      style: AppType.amount.copyWith(
+                        color: m.change! < 0 ? colors.income : colors.expense,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
             ],
           ),
@@ -754,11 +750,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
             ),
           ),
           if (delta != null) ...[
-            const SizedBox(height: Spacing.sm),
+            const SizedBox(height: _Metrics.inside),
             _crossfade(delta),
           ],
           if (highlight != null) ...[
-            const SizedBox(height: Spacing.sm),
+            const SizedBox(height: _Metrics.inside),
             _crossfade(
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -768,7 +764,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     size: 14,
                     color: colors.textSecondary,
                   ),
-                  const SizedBox(width: Spacing.sm),
+                  const SizedBox(width: _Metrics.inside),
                   Expanded(
                     child: Text(
                       highlight,
@@ -939,7 +935,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               color: colors.textSecondary,
             ),
           ),
-          const SizedBox(height: Spacing.sm),
+          const SizedBox(height: _Metrics.inside),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -952,14 +948,23 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     ),
                   )
                 : _crossfade(
-                    _InsightMoney(
-                      value,
-                      AppType.statValue.copyWith(
-                        fontSize: _Metrics.body,
-                        fontWeight: FontWeight.w600,
-                        color: color,
-                      ),
-                    ),
+                    hidden
+                        ? Text(
+                            hiddenMoney(),
+                            style: AppType.statValue.copyWith(
+                              fontSize: _Metrics.body,
+                              fontWeight: FontWeight.w600,
+                              color: color,
+                            ),
+                          )
+                        : _InsightMoney(
+                            value,
+                            AppType.statValue.copyWith(
+                              fontSize: _Metrics.body,
+                              fontWeight: FontWeight.w600,
+                              color: color,
+                            ),
+                          ),
                   ),
           ),
         ],
@@ -968,12 +973,15 @@ class _InsightsScreenState extends State<InsightsScreen> {
   }
 
   /// Filter changes cross-fade only the numbers; cards and charts stay put.
-  Widget _crossfade(Widget child) => AnimatedSwitcher(
-    duration: _Metrics.numberMotion,
-    switchInCurve: Curves.easeOut,
-    switchOutCurve: Curves.easeIn,
-    child: KeyedSubtree(key: ValueKey(_filters.key), child: child),
-  );
+  Widget _crossfade(Widget child) {
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return AnimatedSwitcher(
+      duration: reduceMotion ? Duration.zero : _Metrics.numberMotion,
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeIn,
+      child: KeyedSubtree(key: ValueKey(_filters.key), child: child),
+    );
+  }
 
   String _amount(double value, bool hidden) =>
       hidden ? hiddenMoney() : money(value);
@@ -1094,7 +1102,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     ),
                   ),
                   if (canOpen) ...[
-                    const SizedBox(width: Spacing.xs),
+                    const SizedBox(width: _Metrics.inside),
                     Icon(
                       Icons.chevron_right,
                       size: 16,
@@ -1233,7 +1241,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               color: colors.textSecondary,
             ),
           ),
-          const SizedBox(height: Spacing.sm),
+          const SizedBox(height: _Metrics.inside),
           _crossfade(
             RichText(
               text: TextSpan(
@@ -1265,9 +1273,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
             ),
           ),
           const SizedBox(height: _Metrics.inside),
-          Text(
-            'Highest spend: ${_amount(highest.spend, hidden)} · '
-            '${appTrendMonthShort(highest.start)}',
+          _CaptionIfItFits(
+            text: 'Highest spend: ${_amount(highest.spend, hidden)} · '
+                '${appTrendMonthShort(highest.start)}',
             style: AppType.caption.copyWith(
               fontSize: _Metrics.captionSmall,
               color: colors.textSecondary,
@@ -1311,7 +1319,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: Spacing.sm),
+                const SizedBox(width: _Metrics.inside),
                 Icon(
                   Icons.chevron_right,
                   size: 18,
@@ -1413,7 +1421,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                           color: colors.textPrimary,
                         ),
                       ),
-                      const SizedBox(height: Spacing.sm),
+                      const SizedBox(height: _Metrics.inside),
                       Text(
                         '${dayStr(txn.dateTime)} · ${category.name}',
                         maxLines: 1,
@@ -1426,7 +1434,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(width: Spacing.sm),
+                const SizedBox(width: _Metrics.inside),
                 _crossfade(
                   Text(
                     _amount(txn.amount, hidden),
@@ -1565,16 +1573,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
           ),
         );
       case InsightCard.loanAgeing:
-        final loans = store.ledgerLoans.where((l) => !l.settled).toList()
-          ..sort((a, b) => a.dateLent.compareTo(b.dateLent));
-        if (loans.isEmpty) return null;
-        final oldest = loans.first;
+        final line = _oldestOpenLoanLine(store);
+        if (line == null) return null;
         return _section(
           card,
           colors,
           _Card(
             child: Text(
-              '${oldest.person} · ${dayStr(DateTime.fromMillisecondsSinceEpoch(oldest.dateLent))}',
+              line,
               style: AppType.body.copyWith(fontSize: 15),
             ),
           ),
@@ -1616,7 +1622,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   style: AppType.body.copyWith(fontSize: 15),
                 ),
               ),
-              const SizedBox(width: Spacing.sm),
+              const SizedBox(width: _Metrics.inside),
               Text(row.$2, style: AppType.amount.copyWith(fontSize: 14)),
             ],
           ),
@@ -1734,10 +1740,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
         InsightCard.incomeSources => data.byIncomeSource.isNotEmpty,
         InsightCard.personalBusiness =>
           _filters.account == 'all' && data.byLedger.isNotEmpty,
-        InsightCard.noSpend => true,
+        InsightCard.noSpend => data.totalDays > data.spendDays,
         InsightCard.recurring => data.byNote.isNotEmpty,
         InsightCard.biggestDay => data.biggestDay != null,
-        InsightCard.loanAgeing => store.loans.any((l) => !l.settled),
+        InsightCard.loanAgeing => _oldestOpenLoanLine(store) != null,
         InsightCard.events => data.byEvent.isNotEmpty,
       };
     }).toList();
@@ -1754,7 +1760,19 @@ class _InsightsScreenState extends State<InsightsScreen> {
           Theme.of(context).extension<AppColors>()?.accent ??
           DesignTokens.lightAccent,
       generatedAt: DateTime.now(),
+      loanAgeingLine: _oldestOpenLoanLine(store),
     );
+  }
+
+  /// One line for both the on-page card and the exported report; no loan,
+  /// no card.
+  String? _oldestOpenLoanLine(ExpenseStore store) {
+    final loans = store.ledgerLoans.where((l) => !l.settled).toList()
+      ..sort((a, b) => a.dateLent.compareTo(b.dateLent));
+    if (loans.isEmpty) return null;
+    final oldest = loans.first;
+    return '${oldest.person} · '
+        '${dayStr(DateTime.fromMillisecondsSinceEpoch(oldest.dateLent))}';
   }
 
   Future<void> _export(
@@ -1850,7 +1868,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     color: AppColors.of(ctx).textPrimary,
                   ),
                 ),
-                const SizedBox(height: Spacing.sm),
+                const SizedBox(height: _Metrics.inside),
                 Flexible(
                   child: SingleChildScrollView(
                     child: Column(
@@ -1879,7 +1897,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: Spacing.sm),
+                const SizedBox(height: _Metrics.inside),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
                   child: FilledButton(
@@ -2115,7 +2133,7 @@ class _Bars extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: Spacing.sm),
+        const SizedBox(height: _Metrics.inside),
         Row(
           children: [
             for (final b in buckets)
@@ -2133,7 +2151,7 @@ class _Bars extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: Spacing.xs),
+        const SizedBox(height: _Metrics.inside),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -2649,6 +2667,29 @@ class _InsightMoney extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// A muted caption that is left out entirely when it cannot fit on one line.
+class _CaptionIfItFits extends StatelessWidget {
+  const _CaptionIfItFits({required this.text, required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: style),
+          maxLines: 1,
+          textDirection: Directionality.of(context),
+        )..layout(maxWidth: constraints.maxWidth);
+        if (painter.didExceedMaxLines) return const SizedBox.shrink();
+        return Text(text, maxLines: 1, style: style);
+      },
+    );
+  }
 }
 
 class _SectionAction extends StatelessWidget {

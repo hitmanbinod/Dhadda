@@ -491,3 +491,11 @@
 - Gates: `flutter analyze --no-fatal-infos` exit 0 (23 pre-existing infos only); focused Insights + BS suites pass; full `flutter test` 557 pass / 10 pre-existing stale failures (unchanged). Debug build pass.
 - Installed dev: no (`adb devices` empty; `adb install -r app-debug.apk` -> no devices/emulators found). Installed production: no (no native widget change and no device).
 - Next: Connect the phone and install `build\app\outputs\flutter-apk\app-debug.apk`, then phone-check light/dark at 360 and 412dp, the pinned filters, Compare-only cards, hide-amounts and both exports.
+
+## 2026-11-28 - Insights: close the remaining spec gaps
+- Commit: see git log (`insights: mask mini stats, true 24dp gap, motion and report polish`)
+- Done: Head already had the quiet Insights rebuild; a full spec audit found and fixed the remaining gaps. Income / Net / Per day now follow hide-amounts (`_miniStat` previously ignored `hidden`). The visual gap under the pinned pills is a true 24dp (16dp spacer + the 8dp the pinned-header sliver reserves), and all in-card 8dp gaps moved to the 12dp scale. Number cross-fades honour reduce-motion; the "Highest spend" caption hides when it cannot fit; custom ranges spanning months use monthly buckets. The report's Biggest-day amount is neutral, its loan-ageing card carries real data instead of placeholder copy, and empty no-spend cards are skipped. Added tests for hidden mini stats, 24dp geometry, reduced motion and bucket granularity.
+- Brought in from elsewhere: none. Concurrent edits in `AGENTS.md`, `PROJECT_CONTEXT.md`, `design/PARITY.md`, `docs/menu-audit.md`, the Add/form/menu files and untracked `files/`, `dhadda-design-pack/`, `android/app/src/main/java/` were left untouched and unstaged.
+- Gates: `flutter analyze --no-fatal-infos` exit 0 (27 pre-existing infos only; plain `flutter analyze` reports the same infos); focused Insights + BS suites 26/26 pass. Debug build pass after retrying a concurrent `mergeDebugAssets` collision.
+- Installed dev: yes (`adb -s 4750a3bc install -r app-debug.apk` Success; two adb transports to the same phone required an explicit serial); installed production: not needed (no widget/native change).
+- Next: Phone-check hide-amounts on all three hero stats, the pill gap, and the exported report in both themes.
