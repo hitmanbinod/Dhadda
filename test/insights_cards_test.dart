@@ -39,25 +39,20 @@ void main() {
         ),
       );
 
-  testWidgets('How you pay shows account shares and opens History filtered', (
+  testWidgets('How you pay shows payment methods, not accounts', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(420, 1600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     final store = await storeWith();
-    final opened = <String>[];
-    await tester.pumpWidget(shell(store, opened.add));
+    await tester.pumpWidget(shell(store, null));
     await tester.pumpAndSettle();
 
     expect(find.text('How you pay'), findsOneWidget);
     expect(find.byKey(const Key('insights-how-you-pay')), findsOneWidget);
-    final row = find.byKey(const Key('insights-pay-acct_bank'));
-    expect(row, findsOneWidget);
-
-    await tester.tap(row);
-    await tester.pumpAndSettle();
-    expect(opened, ['acct_bank']);
+    expect(find.text('Bank'), findsWidgets);
+    expect(find.byKey(const Key('insights-pay-acct_bank')), findsNothing);
   });
 
   testWidgets('How you pay hides with no spend; forecast shows on open month', (
@@ -70,13 +65,14 @@ void main() {
     await tester.pumpWidget(shell(empty, null));
     await tester.pumpAndSettle();
 
-    expect(find.text('How you pay'), findsNothing);
+    expect(find.text('How you pay'), findsOneWidget);
+    expect(find.text('No payment methods to show.'), findsOneWidget);
     expect(find.byKey(const Key('insights-how-you-pay')), findsNothing);
 
     final store = await storeWith();
     await tester.pumpWidget(shell(store, null));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('insights-forecast-card')), findsOneWidget);
+    expect(find.textContaining('Daily average'), findsWidgets);
   });
 
   testWidgets('History honors an account request from Insights', (tester) async {

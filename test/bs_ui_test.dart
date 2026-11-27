@@ -4,6 +4,7 @@ import 'package:expense/screens/settings_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/sync/link_sync.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/widgets/history_filter_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -88,7 +89,7 @@ void main() {
     expect(find.text('Kartik 2083'), findsWidgets);
   });
 
-  testWidgets('Insights fiscal chip works in both calendar modes', (
+  testWidgets('Insights Current FY pill works in both calendar modes', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(420, 1800);
@@ -100,11 +101,14 @@ void main() {
       await tester.pumpWidget(shell(store, const InsightsScreen()));
       await tester.pumpAndSettle();
 
-      final chip = find.bySemanticsLabel('Fiscal year');
-      expect(chip, findsOneWidget, reason: mode);
-      await tester.tap(chip);
+      final datePill = find.byType(HistoryFilterPill).first;
+      expect(datePill, findsOneWidget, reason: mode);
+      await tester.tap(datePill);
       await tester.pumpAndSettle();
-      expect(find.textContaining('FY 2083/84'), findsWidgets, reason: mode);
+      expect(find.text('Current FY'), findsWidgets, reason: mode);
+      await tester.tap(find.text('Current FY').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Spent · Current FY'), findsOneWidget, reason: mode);
       expect(tester.takeException(), isNull, reason: mode);
     }
   });

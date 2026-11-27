@@ -6,6 +6,7 @@ import 'package:expense/screens/lent_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/widgets/floating_bottom_bar.dart';
+import 'package:expense/widgets/history_filter_bar.dart';
 import 'package:expense/widgets/segmented_tabs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,16 +71,26 @@ void main() {
     }
   });
 
-  testWidgets('Insights period bar moves to the bottom', (tester) async {
+  testWidgets('Insights keeps its pill row at the top in one-handed mode', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(420, 1600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     final store = await ready(oneHanded: true);
     await tester.pumpWidget(shell(store, const InsightsScreen()));
     await tester.pumpAndSettle();
+    // The old period tab bar is gone: no pinned SegmentedTabs on this tab.
+    expect(find.byType(SegmentedTabs), findsNothing);
+    expect(find.byKey(const Key('insights-share-button')), findsOneWidget);
     final titleY = tester.getTopLeft(find.text('Insights')).dy;
-    final tabsY = tester.getTopLeft(find.byType(SegmentedTabs)).dy;
-    expect(tabsY, greaterThan(titleY));
+    final pillY = tester.getTopLeft(
+      find.byWidgetPredicate(
+        (w) => w is HistoryFilterPill && w.label == 'This month',
+      ),
+    ).dy;
+    expect(pillY, greaterThan(titleY));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('pinned tabs sit just above the bottom navigation', (tester) async {

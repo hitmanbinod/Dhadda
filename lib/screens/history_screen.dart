@@ -68,16 +68,28 @@ class HistoryDayRequest extends ChangeNotifier {
   DateTime? get day => _day;
   String? _accountId;
   String? get accountId => _accountId;
+  String? _categoryId;
+  String? get categoryId => _categoryId;
 
   void open(DateTime day) {
     _day = DateTime(day.year, day.month, day.day);
     _accountId = null;
+    _categoryId = null;
     notifyListeners();
   }
 
   void openAccount(String accountId) {
     _day = null;
     _accountId = accountId;
+    _categoryId = null;
+    notifyListeners();
+  }
+
+  /// Opens History with the Category pill set (Insights "Where it went").
+  void openCategory(String categoryId) {
+    _day = null;
+    _accountId = null;
+    _categoryId = categoryId;
     notifyListeners();
   }
 }
@@ -202,6 +214,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
       _customLabel = dayStr(day);
     }
     _account = (account == null || account.isEmpty) ? 'all' : account;
+    final category = request?.categoryId;
+    _cat = (category == null || category.isEmpty) ? 'all' : category;
   }
 
   /// A rhythm-bar tap or an Insights account tap lands here: clear
@@ -212,7 +226,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
     if (request == null || !mounted) return;
     final day = request.day;
     final account = request.accountId;
-    if (day == null && (account == null || account.isEmpty)) return;
+    final category = request.categoryId;
+    if (day == null &&
+        (account == null || account.isEmpty) &&
+        (category == null || category.isEmpty)) {
+      return;
+    }
     _debounce?.cancel();
     setState(() {
       _view = 'entries';

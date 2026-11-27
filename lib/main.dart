@@ -397,6 +397,12 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     setState(() => _index = 1);
   }
 
+  /// Insights "Where it went": filter History to that category, then switch.
+  void _openHistoryCategory(String categoryId) {
+    _historyDay.openCategory(categoryId);
+    setState(() => _index = 1);
+  }
+
   void _openAdd() {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -614,7 +620,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       ),
       InsightsScreen(
         onOpenSettings: _openSettings,
+        onOpenLent: () => _go(3),
         onOpenAccount: _openHistoryAccount,
+        onOpenCategory: _openHistoryCategory,
       ),
       LentScreen(
         onOpenSettings: _openSettings,

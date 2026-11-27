@@ -11,6 +11,7 @@ import 'category_rules.dart';
 import 'format.dart';
 import 'analytics.dart';
 import 'home_layout.dart';
+import 'insight_layout.dart';
 import 'insights.dart';
 import 'receipts.dart';
 import 'data/db_recovery.dart';
@@ -235,7 +236,15 @@ class ExpenseStore extends ChangeNotifier {
   /// toggle, their persisted choice wins on every later load.
   bool _oneHandedChosen = false;
   List<HomeSectionSetting> homeLayout = defaultHomeLayout();
-  String calendarSystem = 'ad'; // ad | bs — display/grouping only
+  /// Insights card order and visibility, persisted per device like Home's.
+  List<InsightCardSetting> insightLayout = defaultInsightLayout();
+
+  /// Card ids included in exported reports (Summary is always included).
+  List<String> insightReportSections = [
+    for (final card in defaultInsightLayout())
+      if (card.visible && card.card != InsightCard.summary) card.card.id,
+  ];
+  String calendarSystem = 'ad'; // ad | bs - display/grouping only
   List<CategoryRule> categoryRules = [];
   String smsMode = 'manual'; // manual | auto
   List<String> smsSenders = [];
@@ -952,6 +961,13 @@ class ExpenseStore extends ChangeNotifier {
     recentAccountIcons = _decodeStringList(meta['account_recent_icons_v1']);
     recentAccountEmoji = _decodeStringList(meta['account_recent_emoji_v1']);
     hideBalance = meta['hideBalance'] == true;
+    insightLayout = decodeInsightLayout(meta['insight_layout_v1'] as String?);
+    final savedReportSections = _decodeStringList(
+      meta['insight_report_sections_v1'],
+    );
+    if (savedReportSections.isNotEmpty) {
+      insightReportSections = savedReportSections;
+    }
     _oneHandedChosen = meta['one_handed_choice_v1'] == true;
     // Off by default. Only an explicit choice recorded by setOneHanded is
     // honoured from storage; without one, legacy values are ignored so old
@@ -1114,6 +1130,8 @@ class ExpenseStore extends ChangeNotifier {
         'calendarSystem': calendarSystem,
         'category_rules_v1': encodeCategoryRules(categoryRules),
         'home_layout_v1': encodeHomeLayout(homeLayout),
+        'insight_layout_v1': encodeInsightLayout(insightLayout),
+        'insight_report_sections_v1': insightReportSections,
         'home_events_v1': true,
         'smsMode': smsMode,
         'smsSenders': smsSenders,
@@ -1492,6 +1510,23 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   Future<void> resetHomeLayout() => setHomeLayout(defaultHomeLayout());
+
+  /// Applies an Insights card order/visibility list immediately.
+  Future<void> setInsightLayout(List<InsightCardSetting> layout) async {
+    insightLayout = normalizeInsightLayout(layout);
+    _saveAll();
+    notifyListeners();
+  }
+
+  Future<void> resetInsightLayout() =>
+      setInsightLayout(defaultInsightLayout());
+
+  /// Persists the report's chosen section ids.
+  Future<void> setInsightReportSections(Iterable<String> ids) async {
+    insightReportSections = ids.toSet().toList(growable: false);
+    _saveAll();
+    notifyListeners();
+  }
 
   Future<void> setSmsMode(String v) async {
     smsMode = v == 'auto' ? 'auto' : 'manual';

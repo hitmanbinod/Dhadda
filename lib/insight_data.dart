@@ -1,0 +1,659 @@
+// Insights v2: one pass over the filtered entries feeds every card and the
+// exported report. Pure Dart - the store supplies the collections and the UI
+// owns colours, formatting and navigation.
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show immutable;
+import 'package:flutter/material.dart';
+
+import 'app_dates.dart';
+import 'format.dart';
+import 'models.dart';
+
+/// Which window the Compare pill uses, if any.
+enum InsightCompare {
+  previous,
+  yearAgo,
+  off;
+
+  String get label => switch (this) {
+    previous => 'Last month',
+    yearAgo => 'Same month last year',
+    off => 'Off',
+  };
+
+  static InsightCompare fromLabel(String label) => switch (label) {
+    'Same month last year' => yearAgo,
+    'Off' => off,
+    _ => previous,
+  };
+}
+
+/// All pill values in one immutable bundle. The string [key] is the memo key;
+/// it deliberately excludes the compare mode (comparison is cheap and lives
+/// in the same pass, so changing it never rebuilds the base data).
+@immutable
+class InsightFilters {
+  const InsightFilters({
+    this.date = 'month',
+    this.account = 'all',
+    this.type = 'all',
+    this.category = 'all',
+    this.payment = 'all',
+    this.customStart,
+    this.customEnd,
+    this.compare = InsightCompare.previous,
+  });
+
+  final String date;
+  final String account;
+  final String type;
+  final String category;
+  final String payment;
+  final DateTime? customStart;
+  final DateTime? customEnd;
+  final InsightCompare compare;
+
+  InsightFilters copyWith({
+    String? date,
+    String? account,
+    String? type,
+    String? category,
+    String? payment,
+    DateTime? customStart,
+    DateTime? customEnd,
+    InsightCompare? compare,
+    bool clearCustom = false,
+  }) {
+    return InsightFilters(
+      date: date ?? this.date,
+      account: account ?? this.account,
+      type: type ?? this.type,
+      category: category ?? this.category,
+      payment: payment ?? this.payment,
+      customStart: clearCustom ? null : customStart ?? this.customStart,
+      customEnd: clearCustom ? null : customEnd ?? this.customEnd,
+      compare: compare ?? this.compare,
+    );
+  }
+
+  String get key =>
+      '$date|$account|$type|$category|$payment|'
+      '${customStart?.millisecondsSinceEpoch ?? 0}-'
+      '${customEnd?.millisecondsSinceEpoch ?? 0}';
+
+  String dateLabel(DateTime now) {
+    switch (date) {
+      case 'lastMonth':
+        return 'Last month';
+      case 'last3':
+        return 'Last 3 months';
+      case 'last6':
+        return 'Last 6 months';
+      case 'year':
+        return 'This year';
+      case 'fy':
+        return 'Current FY';
+      case 'all':
+        return 'All time';
+      case 'custom':
+        if (customStart != null && customEnd != null) {
+          final a = dayStr(customStart!);
+          final b = dayStr(customEnd!);
+          return a == b ? a : '$a – $b';
+        }
+        return 'Custom range';
+      default:
+        return 'This month';
+    }
+  }
+
+  String get typeLabel => switch (type) {
+    'expense' => 'Expense',
+    'income' => 'Income',
+    _ => 'All types',
+  };
+}
+
+/// One cash-flow / trend bucket. Empty buckets are never created.
+@immutable
+class InsightBucket {
+  const InsightBucket({
+    required this.start,
+    required this.end,
+    required this.spend,
+    required this.income,
+  });
+
+  final DateTime start;
+  final DateTime end;
+  final double spend;
+  final double income;
+
+  double get net => income - spend;
+}
+
+/// A ranked category change used by Category movers and Highlights.
+@immutable
+class InsightMover {
+  const InsightMover({
+    required this.id,
+    required this.name,
+    required this.current,
+    required this.previous,
+    required this.icon,
+    required this.color,
+  });
+
+  final String id;
+  final String name;
+  final double current;
+  final double previous;
+  final int icon;
+  final int color;
+
+  /// Fractional change; null when there is no previous base.
+  double? get change => previous > 0 ? (current - previous) / previous : null;
+}
+
+/// Everything the Insights page can show, computed in a single pass.
+class InsightData {
+  InsightData({
+    required this.filters,
+    required this.start,
+    required this.end,
+    required this.compareStart,
+    required this.compareEnd,
+    required this.compareLabel,
+    required this.periodLabel,
+    required this.spend,
+    required this.income,
+    required this.previousSpend,
+    required this.previousIncome,
+    required this.byCategory,
+    required this.previousByCategory,
+    required this.byPayment,
+    required this.byDay,
+    required this.previousByDay,
+    required this.byMonth,
+    required this.previousByMonth,
+    required this.byWeekday,
+    required this.byNote,
+    required this.byIncomeSource,
+    required this.byLedger,
+    required this.byEvent,
+    required this.topExpenses,
+    required this.txnCount,
+    required this.expenseCount,
+    required this.totalDays,
+    required this.elapsedDays,
+    required this.categories,
+  });
+
+  final InsightFilters filters;
+  final DateTime start;
+  final DateTime end;
+  final DateTime? compareStart;
+  final DateTime? compareEnd;
+  final String compareLabel;
+  final String periodLabel;
+
+  final double spend;
+  final double income;
+  final double previousSpend;
+  final double previousIncome;
+
+  final Map<String, double> byCategory;
+  final Map<String, double> previousByCategory;
+  final Map<String, double> byPayment;
+  final Map<int, (double, double)> byDay;
+  final Map<int, (double, double)> previousByDay;
+  final Map<int, (double, double)> byMonth;
+  final Map<int, (double, double)> previousByMonth;
+  final List<double> byWeekday;
+  final Map<String, double> byNote;
+  final Map<String, double> byIncomeSource;
+  final Map<String, double> byLedger;
+  final Map<String, double> byEvent;
+  final List<Txn> topExpenses;
+  final int txnCount;
+  final int expenseCount;
+  final int totalDays;
+  final int elapsedDays;
+  final List<Category> categories;
+
+  double get net => income - spend;
+  double get savingRate => income > 0 ? net / income : 0;
+  double get averagePerDay => elapsedDays > 0 ? spend / elapsedDays : 0;
+
+  double? get spendChange =>
+      filters.compare != InsightCompare.off && previousSpend > 0
+          ? (spend - previousSpend) / previousSpend
+          : null;
+
+  /// Month-end / period-end projection at the current pace.
+  double? get projected =>
+      elapsedDays > 0 && elapsedDays < totalDays && spend > 0
+          ? averagePerDay * totalDays
+          : null;
+
+  int get activeMonths {
+    var n = 0;
+    for (final entry in byMonth.entries) {
+      if (entry.value.$1 > 0 || entry.value.$2 > 0) n++;
+    }
+    return n;
+  }
+
+  double get averageSavedPerMonth {
+    final months = activeMonths;
+    return months > 0 ? net / months : 0;
+  }
+
+  /// Distinct expense days in the selected window.
+  int get spendDays => byDay.values.where((v) => v.$1 > 0).length;
+
+  int get longestNoSpendStreak {
+    if (totalDays <= 0) return 0;
+    var best = 0;
+    var run = 0;
+    for (var i = 0; i < totalDays; i++) {
+      final day = DateTime(start.year, start.month, start.day + i);
+      final key = dayKey(day);
+      final spent = byDay[key]?.$1 ?? 0;
+      if (spent > 0) {
+        run = 0;
+      } else {
+        run++;
+        if (run > best) best = run;
+      }
+    }
+    return best;
+  }
+
+  /// Highest-spend calendar day in the window.
+  ({DateTime day, double amount})? get biggestDay {
+    DateTime? bestDay;
+    var best = 0.0;
+    for (final entry in byDay.entries) {
+      if (entry.value.$1 > best) {
+        best = entry.value.$1;
+        bestDay = DateTime.fromMillisecondsSinceEpoch(entry.key);
+      }
+    }
+    return bestDay == null ? null : (day: bestDay, amount: best);
+  }
+
+  /// Bucket granularity: weeks for a single month or short custom range,
+  /// months for everything longer.
+  bool get weeklyBuckets =>
+      filters.date == 'month' ||
+      filters.date == 'lastMonth' ||
+      (filters.date == 'custom' && totalDays <= 45);
+
+  List<InsightBucket> get buckets => _buckets(byDay);
+
+  /// Previous-period buckets aligned to the same bucket index.
+  List<InsightBucket> get previousBuckets => _buckets(previousByDay);
+
+  List<InsightBucket> _buckets(Map<int, (double, double)> source) {
+    final result = <InsightBucket>[];
+    void add(DateTime a, DateTime b, (double, double) v) {
+      if (v.$1 > 0 || v.$2 > 0) {
+        result.add(
+          InsightBucket(start: a, end: b, spend: v.$1, income: v.$2),
+        );
+      }
+    }
+
+    if (weeklyBuckets) {
+      final startDay = DateTime(start.year, start.month, start.day);
+      final first = startDay.subtract(
+        Duration(days: startDay.weekday - 1),
+      );
+      final last = DateTime(end.year, end.month, end.day - 1);
+      final map = <int, (double, double)>{};
+      for (final entry in source.entries) {
+        final day = DateTime.fromMillisecondsSinceEpoch(entry.key);
+        final monday =
+            DateTime(day.year, day.month, day.day - (day.weekday - 1));
+        final old = map[dayKey(monday)] ?? (0.0, 0.0);
+        map[dayKey(monday)] = (old.$1 + entry.value.$1, old.$2 + entry.value.$2);
+      }
+      var cursor = first;
+      while (!cursor.isAfter(last)) {
+        final weekEnd = cursor.add(const Duration(days: 7));
+        add(cursor, weekEnd, map[dayKey(cursor)] ?? (0.0, 0.0));
+        cursor = weekEnd;
+      }
+    } else {
+      var cursor = DateTime(start.year, start.month, 1);
+      final last = DateTime(end.year, end.month, 1);
+      while (!cursor.isAfter(last)) {
+        final next = DateTime(cursor.year, cursor.month + 1, 1);
+        var spend = 0.0;
+        var income = 0.0;
+        for (final entry in source.entries) {
+          final day = DateTime.fromMillisecondsSinceEpoch(entry.key);
+          if (!day.isBefore(cursor) && day.isBefore(next)) {
+            spend += entry.value.$1;
+            income += entry.value.$2;
+          }
+        }
+        add(cursor, next, (spend, income));
+        cursor = next;
+      }
+    }
+    return result;
+  }
+
+  /// Last six calendar months ending with the current month, empty hidden.
+  List<InsightBucket> get rhythmBuckets {
+    final now = DateTime.now();
+    final result = <InsightBucket>[];
+    for (var i = 5; i >= 0; i--) {
+      final first = DateTime(now.year, now.month - i, 1);
+      final next = DateTime(first.year, first.month + 1, 1);
+      final totals = byMonth[dayKey(first)] ?? (0.0, 0.0);
+      if (totals.$1 > 0 || totals.$2 > 0) {
+        result.add(
+          InsightBucket(
+            start: first,
+            end: next,
+            spend: totals.$1,
+            income: totals.$2,
+          ),
+        );
+      }
+    }
+    return result;
+  }
+
+  List<InsightMover> get movers {
+    final result = <InsightMover>[];
+    for (final entry in byCategory.entries) {
+      final previous = previousByCategory[entry.key] ?? 0;
+      final c = categories.where((x) => x.id == entry.key).firstOrNull;
+      result.add(
+        InsightMover(
+          id: entry.key,
+          name: c?.name ?? 'Other',
+          current: entry.value,
+          previous: previous,
+          icon: c?.icon ?? Icons.category.codePoint,
+          color: c?.color ?? 0xFF607D8B,
+        ),
+      );
+    }
+    result.sort((a, b) {
+      final av = (a.change ?? 0).abs();
+      final bv = (b.change ?? 0).abs();
+      return bv.compareTo(av);
+    });
+    return result.where((m) => m.change != null && m.change!.abs() >= 0.05).take(3).toList();
+  }
+
+  List<String> get highlights {
+    final lines = <String>[];
+    final top = byCategory.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    if (top.isNotEmpty && compareStart != null) {
+      for (final entry in top.take(4)) {
+        final before = previousByCategory[entry.key] ?? 0;
+        if (before <= 0 || entry.value <= 0) continue;
+        final pct = ((entry.value - before) / before * 100).round();
+        if (pct.abs() < 10) continue;
+        final name = categories
+            .where((c) => c.id == entry.key)
+            .firstOrNull?.name ?? 'Spending';
+        lines.add('$name is ${pct.abs()}% ${pct > 0 ? 'up' : 'down'} '
+            'vs ${compareLabel.toLowerCase()}.');
+        break;
+      }
+    }
+    if (byWeekday.length == 7) {
+      final weekend = byWeekday[6] + byWeekday[0];
+      final weekdayTotal = byWeekday.fold<double>(0, (s, v) => s + v);
+      if (weekdayTotal > 0) {
+        final share = weekend / weekdayTotal;
+        if (expenseCount >= 5 && share < 0.22 && weekend > 0) {
+          lines.add('You spent less on weekends.');
+        } else if (expenseCount >= 5 && share > 0.38) {
+          lines.add('Most of your spending happened on weekends.');
+        }
+      }
+    }
+    if (income > 0 && savingRate >= 0.2 && spend > 0) {
+      lines.add('You saved ${(savingRate * 100).round()}% of what you earned.');
+    }
+    if (lines.isEmpty && spend > 0 && txnCount > 0) {
+      lines.add('You logged $expenseCount expense'
+          '${expenseCount == 1 ? '' : 's'} in ${periodLabel.toLowerCase()}.');
+    }
+    return lines.take(3).toList();
+  }
+}
+
+/// Computes the complete bundle in one pass. [txns] may span every account -
+/// the account pill is applied here; [ledgers] lets an "all accounts" view
+/// attribute an entry to its book.
+InsightData computeInsightData({
+  required List<Txn> txns,
+  required InsightFilters filters,
+  required DateTime now,
+  required List<Category> categories,
+  required List<Ledger> ledgers,
+  required String Function(Txn) ledgerOf,
+}) {
+  final (windowStart, windowEnd, totalDays) = _window(filters, now, txns);
+  final startMs = windowStart.millisecondsSinceEpoch;
+  final endMs = windowEnd.millisecondsSinceEpoch;
+
+  DateTime? compareStart;
+  DateTime? compareEnd;
+  var compareLabel = 'last month';
+  if (filters.compare != InsightCompare.off && filters.date != 'all') {
+    if (filters.compare == InsightCompare.yearAgo) {
+      compareStart = DateTime(windowStart.year - 1, windowStart.month, 1);
+      compareEnd =
+          DateTime(windowEnd.year - 1, windowEnd.month, windowEnd.day);
+      compareLabel = 'the same month last year';
+    } else {
+      final length = windowEnd.difference(windowStart);
+      compareEnd = windowStart;
+      compareStart = windowStart.subtract(length);
+      compareLabel = switch (filters.date) {
+        'month' => 'last month',
+        _ => 'the previous period',
+      };
+    }
+  }
+  final compareStartMs = compareStart?.millisecondsSinceEpoch;
+  final compareEndMs = compareEnd?.millisecondsSinceEpoch;
+
+  final sixStart = DateTime(now.year, now.month - 5, 1);
+  final sixStartMs = sixStart.millisecondsSinceEpoch;
+
+  var spend = 0.0;
+  var income = 0.0;
+  var previousSpend = 0.0;
+  var previousIncome = 0.0;
+  var txnCount = 0;
+  var expenseCount = 0;
+  final byCategory = <String, double>{};
+  final previousByCategory = <String, double>{};
+  final byPayment = <String, double>{};
+  final byDay = <int, (double, double)>{};
+  final previousByDay = <int, (double, double)>{};
+  final byMonth = <int, (double, double)>{};
+  final previousByMonth = <int, (double, double)>{};
+  final byWeekday = List<double>.filled(7, 0);
+  final byNote = <String, double>{};
+  final byIncomeSource = <String, double>{};
+  final byLedger = <String, double>{};
+  final byEvent = <String, double>{};
+  final top = <Txn>[];
+
+  void addTo(Map<int, (double, double)> map, int key, double s, double i) {
+    final old = map[key] ?? (0.0, 0.0);
+    map[key] = (old.$1 + s, old.$2 + i);
+  }
+
+  for (final t in txns) {
+    if (filters.account != 'all' && ledgerOf(t) != filters.account) continue;
+    if (filters.type == 'expense' && !t.isExpense) continue;
+    if (filters.type == 'income' && t.isExpense) continue;
+    if (filters.category != 'all' && t.categoryId != filters.category) continue;
+    if (filters.payment != 'all' && t.mode != filters.payment) continue;
+
+    final d = t.date;
+    final s = t.isExpense ? t.amount : 0.0;
+    final i = t.isExpense ? 0.0 : t.amount;
+    final day = dayKey(t.dateTime);
+    final month = dayKey(DateTime(t.dateTime.year, t.dateTime.month, 1));
+
+    if (d >= sixStartMs) {
+      addTo(byMonth, month, s, i);
+    }
+    if (d >= startMs && d < endMs) {
+      txnCount++;
+      if (t.isExpense) expenseCount++;
+      if (t.isExpense) {
+        spend += s;
+        byCategory[t.categoryId] = (byCategory[t.categoryId] ?? 0) + s;
+        byPayment[t.mode] = (byPayment[t.mode] ?? 0) + s;
+        final note = t.note.trim().toLowerCase();
+        if (note.isNotEmpty) byNote[note] = (byNote[note] ?? 0) + s;
+        if (t.projectId.isNotEmpty) {
+          byEvent[t.projectId] = (byEvent[t.projectId] ?? 0) + s;
+        }
+        byWeekday[t.dateTime.weekday % 7] =
+            byWeekday[t.dateTime.weekday % 7] + s;
+        byLedger[ledgerOf(t)] = (byLedger[ledgerOf(t)] ?? 0) + s;
+        if (top.length < 5 || s > top.last.amount) {
+          top.add(t);
+          top.sort((a, b) => b.amount.compareTo(a.amount));
+          if (top.length > 5) top.removeLast();
+        }
+      } else {
+        income += i;
+        final source = t.note.trim().isEmpty ? 'Income' : t.note.trim();
+        byIncomeSource[source] = (byIncomeSource[source] ?? 0) + i;
+      }
+      addTo(byDay, day, s, i);
+    } else if (compareStartMs != null &&
+        compareEndMs != null &&
+        d >= compareStartMs &&
+        d < compareEndMs) {
+      if (t.isExpense) {
+        previousSpend += s;
+        previousByCategory[t.categoryId] =
+            (previousByCategory[t.categoryId] ?? 0) + s;
+      } else {
+        previousIncome += i;
+      }
+      addTo(previousByDay, day, s, i);
+      addTo(previousByMonth, month, s, i);
+    }
+  }
+
+  final elapsed = _elapsed(windowStart, windowEnd, now, totalDays);
+  return InsightData(
+    filters: filters,
+    start: windowStart,
+    end: windowEnd,
+    compareStart: compareStart,
+    compareEnd: compareEnd,
+    compareLabel: compareLabel,
+    periodLabel: filters.dateLabel(now),
+    spend: spend,
+    income: income,
+    previousSpend: previousSpend,
+    previousIncome: previousIncome,
+    byCategory: byCategory,
+    previousByCategory: previousByCategory,
+    byPayment: byPayment,
+    byDay: byDay,
+    previousByDay: previousByDay,
+    byMonth: byMonth,
+    previousByMonth: previousByMonth,
+    byWeekday: byWeekday,
+    byNote: byNote,
+    byIncomeSource: byIncomeSource,
+    byLedger: byLedger,
+    byEvent: byEvent,
+    topExpenses: top,
+    txnCount: txnCount,
+    expenseCount: expenseCount,
+    totalDays: totalDays,
+    elapsedDays: elapsed,
+    categories: categories,
+  );
+}
+
+int dayKey(DateTime d) => DateTime(d.year, d.month, d.day).millisecondsSinceEpoch;
+
+(DateTime, DateTime, int) _window(
+  InsightFilters f,
+  DateTime now,
+  List<Txn> txns,
+) {
+  DateTime start;
+  DateTime end;
+  switch (f.date) {
+    case 'lastMonth':
+      start = DateTime(now.year, now.month - 1, 1);
+      end = DateTime(now.year, now.month, 1);
+      break;
+    case 'last3':
+      start = DateTime(now.year, now.month - 2, 1);
+      end = DateTime(now.year, now.month + 1, 1);
+      break;
+    case 'last6':
+      start = DateTime(now.year, now.month - 5, 1);
+      end = DateTime(now.year, now.month + 1, 1);
+      break;
+    case 'year':
+      start = DateTime(now.year, 1, 1);
+      end = DateTime(now.year + 1, 1, 1);
+      break;
+    case 'fy':
+      final p = appCalendar.fiscalYearOf(now);
+      start = p.start;
+      end = p.end;
+      break;
+    case 'all':
+      var earliest = now;
+      for (final t in txns) {
+        final d = t.dateTime;
+        if (d.isBefore(earliest)) earliest = d;
+      }
+      start = DateTime(earliest.year, earliest.month, earliest.day);
+      end = DateTime(now.year, now.month, now.day + 1);
+      break;
+    case 'custom':
+      start = f.customStart ?? DateTime(now.year, now.month, 1);
+      end = (f.customEnd ?? now).add(const Duration(days: 1));
+      break;
+    default:
+      start = DateTime(now.year, now.month, 1);
+      end = DateTime(now.year, now.month + 1, 1);
+  }
+  final totalDays = math.max(
+    1,
+    DateTime(end.year, end.month, end.day)
+            .difference(DateTime(start.year, start.month, start.day))
+            .inDays +
+        1,
+  );
+  return (start, end, totalDays);
+}
+
+int _elapsed(DateTime start, DateTime end, DateTime now, int totalDays) {
+  final today = DateTime(now.year, now.month, now.day);
+  final a = DateTime(start.year, start.month, start.day);
+  final b = DateTime(end.year, end.month, end.day - 1);
+  if (today.isBefore(a)) return 0;
+  if (today.isAfter(b)) return totalDays;
+  return today.difference(a).inDays + 1;
+}

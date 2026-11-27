@@ -63,6 +63,7 @@ dependencies:
   image: ^4.5.0
   cryptography: ^2.9.0
   flutter_svg: ^2.5.0
+  pdf: ^3.13.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -446,3 +446,10 @@
 - Installed dev: yes (`adb install -r app-debug.apk` Success); installed production: yes (`adb install -r app-release.apk` Success).
 - Next: Phone-check the shorter name pill and the top-right photo menu in both apps; capture a real screenshot once the Flutter test rasterizer is available.
 
+
+## 2026-11-27 - Insights tab revamp (filters, cards, hide amounts, export)
+- Commit: see git log (`insights: pill filters, richer cards, masked share report (PNG/PDF)`)
+- Done: Removed the period tab bar; the page now uses History's exact pill + floating menu widgets for Date (incl. Custom Range), Account, Type, Category and Payment, plus a Compare pill in the hero. One memoised pass (`computeInsightData`) feeds 11 default cards and 9 opt-in cards ordered/persisted like Edit Home. Money masking reuses `store.hideBalance` on the page, in the PNG and in the PDF. Share popup offers image / A4 multi-page PDF / remembered section choice; report widgets are dedicated light-theme Flutter widgets rasterised via RepaintBoundary (pixelRatio 3) and shared through share_plus. Category legend rows open History filtered through a new `HistoryDayRequest.openCategory`. `pdf` 3.13.1 added; no other new package.
+- Brought in from elsewhere: none. Concurrent avatar edits (`lib/widgets/account_avatar_sheet.dart`, `avatar_name_field.dart`, `avatar_photo_editor.dart`), `dhadda-design-pack/` and `files/` left untouched and unstaged.
+- Gates: `flutter analyze --no-fatal-infos` clean apart from pre-existing infos; focused new/updated Insights tests pass; full `flutter test` 471 pass / 10 pre-existing stale History-tab failures (unchanged by this task). Debug build pass; installed dev: yes (`adb install -r` Success).
+- Next: Phone-check each pill menu, the compare line, hide-amounts, the Customize editor and both exports; port the page to the standalone PWA in a separate web task (PARITY row marked web pending).
