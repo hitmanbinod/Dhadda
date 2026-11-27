@@ -153,6 +153,7 @@ class DriftDomainStore implements DomainStore {
         mode: Value(t.mode),
         projectId: Value(t.projectId),
         ledgerId: Value(t.ledgerId),
+        merchant: Value(t.merchant),
         rev: Value(rev),
         revBy: Value(by),
       );
@@ -168,6 +169,7 @@ class DriftDomainStore implements DomainStore {
     mode: r.mode,
     projectId: r.projectId,
     ledgerId: ledgerIdFromJson(r.ledgerId),
+    merchant: normalizedMerchant(r.merchant),
   );
 
   ProjectsCompanion _projectCompanion(Project p, int rev, String by) =>

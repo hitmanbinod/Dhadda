@@ -1,8 +1,7 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:path/path.dart' as p;
 
 import '../format.dart';
 import '../receipts.dart';
@@ -11,7 +10,6 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
-import '../widgets/app_card.dart';
 import '../widgets/delete.dart';
 import '../widgets/form/form.dart';
 import '../widgets/payment_icon.dart';
@@ -40,22 +38,14 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
   late Txn _txn;
   ReceiptStore? _receiptStore;
   List<String> _receipts = const [];
-  int _page = 0;
   bool _busy = false;
-
-  final PageController _pages = PageController();
+  final Map<String, Future<Uint8List?>> _thumbFutures = {};
 
   @override
   void initState() {
     super.initState();
     _txn = widget.txn;
     _reload();
-  }
-
-  @override
-  void dispose() {
-    _pages.dispose();
-    super.dispose();
   }
 
   bool get _income => !_txn.isExpense;
@@ -70,15 +60,8 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
       _receiptStore = receiptStore;
       _receipts = paths;
       if (fresh.isNotEmpty) _txn = fresh.first;
-      if (_page >= paths.length) _page = 0;
     });
   }
-
-  File _file(String path) => File(
-        isCapturedReceiptPath(path)
-            ? path
-            : p.join(_receiptStore!.root.path, path),
-      );
 
   // ---------- actions ----------
 
@@ -138,6 +121,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
     final picker = ImagePicker();
     final XFile? one;
     if (camera) {
+      await ReceiptCameraPermission.ensureOnce();
       one = await picker.pickImage(
         source: ImageSource.camera,
         maxWidth: 1600,
@@ -145,11 +129,13 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
         imageQuality: 80,
       );
     } else {
+      // System photo picker: no storage permission, no intermediate screen.
       one = await picker.pickImage(
         source: ImageSource.gallery,
         maxWidth: 1600,
         maxHeight: 1600,
         imageQuality: 80,
+        requestFullMetadata: false,
       );
     }
     if (one == null) return const [];
@@ -181,15 +167,20 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
     }
   }
 
-  Future<void> _replaceReceipt(bool camera) async {
+  Future<void> _replaceOne(int index, {required bool camera}) async {
     setState(() => _busy = true);
     try {
       final added = await _capture(camera: camera);
       if (added.isEmpty || !mounted) return;
       final store = _receiptStore ?? await ReceiptStore.create();
-      await store.removeEntry(_txn.id);
+      final old = _receipts[index];
+      if (isCapturedReceiptPath(old)) {
+        await cleanupCapturedPaths([old]);
+      } else {
+        await store.removeOne(old);
+      }
+      _thumbFutures.remove(old);
       await store.attach(_txn.id, added);
-      setState(() => _page = 0);
       await _reload();
     } catch (_) {
       if (mounted) {
@@ -228,8 +219,8 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
     if (ok != true) return;
     final store = _receiptStore ?? await ReceiptStore.create();
     await store.removeEntry(_txn.id);
+    _thumbFutures.clear();
     if (!mounted) return;
-    setState(() => _page = 0);
     await _reload();
   }
 
@@ -253,65 +244,72 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            height: DesignTokens.formAppBarHeight,
-            child: Row(
-              children: [
-                _barIcon(
-                  key: const Key('entry-details-back'),
-                  icon: Icons.arrow_back,
-                  tooltip: 'Back',
-                  colors: colors,
-                  onTap: () => Navigator.of(context).pop(),
-                ),
-                Expanded(
-                  child: Text(
-                    _income ? 'Income details' : 'Expense details',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.title.copyWith(
-                      fontSize: DesignTokens.formTitleSize,
-                      color: colors.textPrimary,
+          // Header clears the status bar / display cutout in both themes.
+          Padding(
+            padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+            child: SizedBox(
+              height: DesignTokens.formAppBarHeight,
+              child: Row(
+                children: [
+                  _barIcon(
+                    key: const Key('entry-details-back'),
+                    icon: Icons.arrow_back,
+                    tooltip: 'Back',
+                    colors: colors,
+                    onTap: () => Navigator.of(context).pop(),
+                  ),
+                  Expanded(
+                    child: Text(
+                      _income ? 'Income details' : 'Expense details',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.title.copyWith(
+                        fontSize: DesignTokens.formTitleSize,
+                        color: colors.textPrimary,
+                      ),
                     ),
                   ),
-                ),
-                _barIcon(
-                  key: const Key('entry-details-edit'),
-                  icon: Icons.edit_outlined,
-                  tooltip: 'Edit',
-                  colors: colors,
-                  onTap: _openEditor,
-                ),
-                AppPopupMenu(
-                  buttonKey: const Key('entry-details-more'),
-                  items: [
-                    PopupItem(
-                      icon: Icons.share,
-                      label: 'Share',
-                      onTap: _soon,
-                    ),
-                    PopupItem(
-                      icon: Icons.call_split,
-                      label: 'Split expense',
-                      tag: 'Soon',
-                      onTap: _soon,
-                    ),
-                    PopupItem(
-                      icon: Icons.delete_outline,
-                      label: 'Delete expense',
-                      color: colors.expense,
-                      dividerBefore: true,
-                      onTap: _deleteEntry,
-                    ),
-                  ],
-                ),
-              ],
+                  _barIcon(
+                    key: const Key('entry-details-edit'),
+                    icon: Icons.edit_outlined,
+                    tooltip: 'Edit',
+                    colors: colors,
+                    onTap: _openEditor,
+                  ),
+                  AppPopupMenu(
+                    buttonKey: const Key('entry-details-more'),
+                    items: [
+                      PopupItem(
+                        icon: Icons.share,
+                        label: 'Share',
+                        onTap: _soon,
+                      ),
+                      PopupItem(
+                        icon: Icons.call_split,
+                        label: 'Split expense',
+                        tag: 'Soon',
+                        onTap: _soon,
+                      ),
+                      PopupItem(
+                        icon: Icons.delete_outline,
+                        label: 'Delete expense',
+                        color: colors.expense,
+                        dividerBefore: true,
+                        onTap: _deleteEntry,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Spacing.screen,
+              padding: EdgeInsets.fromLTRB(
+                Spacing.screen,
+                0,
+                Spacing.screen,
+                MediaQuery.paddingOf(context).bottom + Spacing.md,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -362,7 +360,6 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
   Widget _hero(AppColors colors, Category category) {
     final tint = category.colorValue;
     final amountColor = _income ? colors.income : colors.expense;
-    final sign = _income ? '+' : '\u2212';
     final digits = AppType.editorAmount.copyWith(
       fontSize: DesignTokens.detailsHeroAmountSize,
       fontWeight: FontWeight.w700,
@@ -397,28 +394,16 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
         ),
         const SizedBox(height: DesignTokens.detailsHeroAmountGap),
         Semantics(
-          label: '$sign ${money(_txn.amount, widget.store.currencySymbol)}',
+          label: money(_txn.amount, widget.store.currencySymbol),
           child: ExcludeSemantics(
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: RichText(
-                text: TextSpan(
-                  children: [
-                    TextSpan(text: '$sign ', style: digits),
-                    TextSpan(
-                      text: '${displaySymbol(widget.store.currencySymbol)} ',
-                      style: digits.copyWith(
-                        fontSize: (digits.fontSize ?? 16) *
-                            DesignTokens.formAmountSymbolScale,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    TextSpan(
-                      text: moneyNumber(_txn.amount),
-                      style: digits.copyWith(fontFeatures: AppType.tabular),
-                    ),
-                  ],
+              child: AmountDigits(
+                symbol: displaySymbol(widget.store.currencySymbol),
+                value: _txn.amount.toStringAsFixed(
+                  _txn.amount.truncateToDouble() == _txn.amount ? 0 : 2,
                 ),
+                style: digits,
               ),
             ),
           ),
@@ -453,12 +438,17 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
           icon: category.iconData,
           child: _valueRow('Category', category.name, colors),
         ),
+        if (!_income && (_txn.merchant ?? '').isNotEmpty)
+          FormRow(
+            icon: Icons.storefront_outlined,
+            child: _valueRow('Merchant', _txn.merchant!, colors),
+          ),
         FormRow(
           icon: paymentIconForType(
             store.accountOf(_txn.effectiveAccountId).type,
           ),
           child: _valueRow(
-            'Payment',
+            _income ? 'Received In' : 'Payment Method',
             store.accountName(_txn.effectiveAccountId),
             colors,
           ),
@@ -533,14 +523,12 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
       ),
     ];
     if (_receipts.isNotEmpty) {
-      items.add(
+      items.addAll([
         PopupItem(
           icon: Icons.swap_horiz,
           label: 'Replace receipt',
-          onTap: () => _chooseSource(run: _replaceReceipt),
+          onTap: _askAndReplace,
         ),
-      );
-      items.add(
         PopupItem(
           icon: Icons.delete_outline,
           label: 'Delete receipt',
@@ -548,77 +536,131 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
           dividerBefore: true,
           onTap: _deleteReceipt,
         ),
-      );
+      ]);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  'Receipt',
-                  style: AppType.title.copyWith(
-                    fontSize: DesignTokens.formTitleSize,
-                    color: colors.textPrimary,
-                  ),
-                ),
-              ),
-            ),
             AppPopupMenu(
               buttonKey: const Key('entry-receipt-options'),
               tooltip: 'Receipt options',
               icon: Icons.more_horiz,
               iconSize: DesignTokens.detailsReceiptMoreIcon,
+              alignLeft: true,
               items: items,
+            ),
+            const SizedBox(width: Spacing.sm),
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: RichText(
+                  text: TextSpan(
+                    children: [
+                      TextSpan(
+                        text: 'Receipt',
+                        style: AppType.title.copyWith(
+                          fontSize: DesignTokens.formTitleSize,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                      if (_receipts.isEmpty)
+                        TextSpan(
+                          text: ' optional',
+                          style: AppType.caption
+                              .copyWith(color: colors.textSecondary),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ],
         ),
-        const SizedBox(height: Spacing.md),
-        _receipts.isEmpty ? _emptyReceipt(colors) : _receiptPreview(colors),
+        const SizedBox(height: Spacing.sm),
+        if (_receipts.isEmpty)
+          _emptyReceipt(colors)
+        else
+          SizedBox(
+            height: 84,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _receipts.length,
+              separatorBuilder: (_, _) => const SizedBox(
+                width: DesignTokens.formReceiptThumbGap,
+              ),
+              itemBuilder: (context, i) => _thumb(colors, _receipts[i], i),
+            ),
+          ),
       ],
     );
   }
 
   Widget _emptyReceipt(AppColors colors) {
-    return AppCard(
-      child: SizedBox(
-        height: DesignTokens.detailsReceiptEmptyHeight,
-        child: Row(
+    return Row(
+      children: [
+        Expanded(
+          child: _sourceTile(
+            colors,
+            'Gallery',
+            Icons.image_outlined,
+            false,
+            const Key('details-receipt-gallery'),
+          ),
+        ),
+        const SizedBox(width: Spacing.sm),
+        Expanded(
+          child: _sourceTile(
+            colors,
+            'Camera',
+            Icons.photo_camera_outlined,
+            true,
+            const Key('details-receipt-camera'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _sourceTile(
+    AppColors colors,
+    String label,
+    IconData icon,
+    bool camera,
+    Key key,
+  ) {
+    return SizedBox(
+      height: DesignTokens.formPaymentTileHeight,
+      child: ChoiceTile(
+        key: key,
+        label: label,
+        icon: icon,
+        selected: false,
+        radius: DesignTokens.formPaymentTileRadius,
+        padding: const EdgeInsets.symmetric(
+          horizontal: Spacing.xs,
+          vertical: Spacing.xs,
+        ),
+        onTap: _busy ? null : () => _addReceipt(camera),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              Icons.attach_file,
-              size: DesignTokens.formReceiptIconSize,
-              color: colors.textSecondary,
+              icon,
+              size: DesignTokens.formPaymentIconSize,
+              color: colors.textPrimary,
             ),
-            const SizedBox(width: DesignTokens.formRowGap),
-            Expanded(
-              child: InkWell(
-                onTap: () => _chooseSource(run: _addReceipt),
-                child: Text(
-                  'Add receipt',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.body.copyWith(
-                    fontSize: DesignTokens.formReceiptLabelSize,
-                    color: colors.textSecondary,
-                  ),
-                ),
+            const SizedBox(height: Spacing.sm),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.caption.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colors.textPrimary,
               ),
-            ),
-            _miniIcon(
-              colors,
-              Icons.image_outlined,
-              'Gallery',
-              () => _addReceipt(false),
-            ),
-            _miniIcon(
-              colors,
-              Icons.photo_camera_outlined,
-              'Camera',
-              () => _addReceipt(true),
             ),
           ],
         ),
@@ -626,77 +668,111 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
     );
   }
 
-  Widget _miniIcon(
-    AppColors colors,
-    IconData icon,
-    String tooltip,
-    VoidCallback onTap,
-  ) {
+  Widget _thumb(AppColors colors, String path, int index) {
+    final future = _thumbFutures.putIfAbsent(
+      path,
+      () => ReceiptThumbCache.load(path, store: _receiptStore),
+    );
     return SizedBox(
-      width: DesignTokens.formReceiptTap,
-      height: DesignTokens.formReceiptTap,
-      child: IconButton(
-        tooltip: tooltip,
-        onPressed: _busy ? null : onTap,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(
-          minWidth: DesignTokens.formReceiptTap,
-          minHeight: DesignTokens.formReceiptTap,
-        ),
-        icon: Icon(
-          icon,
-          size: DesignTokens.formReceiptIconSize,
-          color: colors.textSecondary,
-        ),
+      width: 84,
+      height: 84,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              onTap: () => _viewReceipt(index),
+              child: FutureBuilder<Uint8List?>(
+                future: future,
+                builder: (context, snap) {
+                  final radius = BorderRadius.circular(12);
+                  if (snap.hasData && snap.data != null) {
+                    return ClipRRect(
+                      borderRadius: radius,
+                      child: Image.memory(
+                        snap.data!,
+                        width: 84,
+                        height: 84,
+                        fit: BoxFit.cover,
+                        filterQuality: FilterQuality.low,
+                      ),
+                    );
+                  }
+                  return Container(
+                    decoration: BoxDecoration(
+                      color: colors.field,
+                      borderRadius: radius,
+                      border: Border.all(color: colors.cardBorder),
+                    ),
+                    child: Center(
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            right: 0,
+            child: GestureDetector(
+              onTap: () => _removeOne(index),
+              child: Container(
+                width: DesignTokens.formReceiptRemoveSize,
+                height: DesignTokens.formReceiptRemoveSize,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.black.withValues(alpha: 0.6)
+                      : colors.card.withValues(alpha: 0.95),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.close,
+                  size: DesignTokens.formReceiptRemoveSize - Spacing.sm,
+                  color: colors.expense,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _receiptPreview(AppColors colors) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          height: DesignTokens.detailsReceiptPreviewHeight,
-          child: AppCard(
-            color: colors.field,
-            padding: const EdgeInsets.all(Spacing.sm),
-            onTap: () => _viewReceipt(_page),
-            child: PageView.builder(
-              controller: _pages,
-              itemCount: _receipts.length,
-              onPageChanged: (index) => setState(() => _page = index),
-              itemBuilder: (context, index) => Image.file(
-                _file(_receipts[index]),
-                fit: BoxFit.contain,
-                cacheWidth: 512,
-              ),
+  Future<void> _askAndReplace() async {
+    if (_receipts.isEmpty) return;
+    var index = 0;
+    if (_receipts.length > 1) {
+      final picked = await showPopupChoice<int>(
+        context: context,
+        items: [
+          for (var i = 0; i < _receipts.length; i++)
+            PopupItem(
+              icon: Icons.image_outlined,
+              label: 'Receipt ${i + 1}',
+              onTap: () => Navigator.of(context).pop(i),
             ),
-          ),
-        ),
-        if (_receipts.length > 1) ...[
-          const SizedBox(height: DesignTokens.detailsReceiptDotGap),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var i = 0; i < _receipts.length; i++)
-                Container(
-                  width: DesignTokens.detailsReceiptDotSize,
-                  height: DesignTokens.detailsReceiptDotSize,
-                  margin: EdgeInsets.symmetric(
-                    horizontal: DesignTokens.detailsReceiptDotSize / 2,
-                  ),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: i == _page
-                        ? colors.textPrimary
-                        : colors.textPrimary.withValues(alpha: 0.25),
-                  ),
-                ),
-            ],
-          ),
         ],
-      ],
-    );
+      );
+      if (picked == null) return;
+      index = picked;
+    }
+    await _chooseSource(run: (camera) => _replaceOne(index, camera: camera));
+  }
+
+  Future<void> _removeOne(int index) async {
+    if (index < 0 || index >= _receipts.length) return;
+    final path = _receipts[index];
+    final store = _receiptStore ?? await ReceiptStore.create();
+    if (isCapturedReceiptPath(path)) {
+      await cleanupCapturedPaths([path]);
+    } else {
+      await store.removeOne(path);
+    }
+    _thumbFutures.remove(path);
+    await _reload();
   }
 }

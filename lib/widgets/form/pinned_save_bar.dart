@@ -29,8 +29,10 @@ class PinnedSaveBar extends StatelessWidget {
     final colors = AppColors.of(context);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final system = MediaQuery.paddingOf(context).bottom;
+    // The gesture area stays excluded even while the IME is open: viewInsets
+    // and padding are additive, not alternatives.
     final bottom = keyboard > 0
-        ? keyboard + DesignTokens.formSaveBottomGap
+        ? keyboard + system + DesignTokens.formSaveBottomGap
         : math.max(DesignTokens.formSaveBottomGap, system);
     final radius = BorderRadius.circular(DesignTokens.formSaveRadius);
 

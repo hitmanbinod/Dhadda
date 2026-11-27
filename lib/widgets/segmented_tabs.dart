@@ -19,6 +19,10 @@ class SegmentedTabs extends StatelessWidget {
   /// Optional semantic colour for the selected label (expense/income).
   final Color? selectedColor;
 
+  /// Adds a white, softly shadowed pill behind the selection in light mode.
+  /// Dark mode keeps the original flat track. Off for every other control.
+  final bool lightPill;
+
   const SegmentedTabs({
     super.key,
     required this.labels,
@@ -27,6 +31,7 @@ class SegmentedTabs extends StatelessWidget {
     this.padding = EdgeInsets.zero,
     this.dense = false,
     this.selectedColor,
+    this.lightPill = false,
   }) : assert(labels.length > 1);
 
   @override
@@ -57,35 +62,57 @@ class SegmentedTabs extends StatelessWidget {
                   button: true,
                   selected: i == selectedIndex,
                   label: labels[i],
-                  child: InkWell(
-                    borderRadius: pillRadius,
-                    onTap: () {
-                      if (i == selectedIndex) return;
-                      Haptics.selection();
-                      onChanged(i);
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: labelInset),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: ExcludeSemantics(
-                          child: Text(
-                            labels[i],
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppType.caption.copyWith(
-                              fontSize: labelSize,
-                              // One weight and no colour animation: selection
-                              // is an accent label, not a pill or a text jump.
-                              fontWeight: FontWeight.w600,
-                              color: i == selectedIndex
-                                  ? selectedColor ?? colors.accent
-                                  : colors.textPrimary,
+                  child: Stack(
+                    children: [
+                      if (lightPill &&
+                          i == selectedIndex &&
+                          Theme.of(context).brightness == Brightness.light)
+                        Positioned.fill(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: pillRadius,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: colors.shadow,
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      InkWell(
+                        borderRadius: pillRadius,
+                        onTap: () {
+                          if (i == selectedIndex) return;
+                          Haptics.selection();
+                          onChanged(i);
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: labelInset),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: ExcludeSemantics(
+                              child: Text(
+                                labels[i],
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppType.caption.copyWith(
+                                  fontSize: labelSize,
+                                  // One weight and no colour animation: the
+                                  // selected label never changes width.
+                                  fontWeight: FontWeight.w600,
+                                  color: i == selectedIndex
+                                      ? selectedColor ?? colors.accent
+                                      : colors.textPrimary,
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ),

@@ -10,6 +10,8 @@ import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'sync/permissions.dart';
+
 class ReceiptStore {
   ReceiptStore(this.root);
 
@@ -216,6 +218,67 @@ Future<void> cleanupCapturedPaths(Iterable<String> paths) async {
       await File(path).delete();
     } catch (_) {}
   }
+}
+
+/// Resolves a stored relative path or a freshly captured absolute path to a
+/// file. Shared by the form thumbnails and the details screen.
+File receiptFileFor(String path, ReceiptStore? store) => File(
+      isCapturedReceiptPath(path)
+          ? path
+          : (store == null ? path : p.join(store.root.path, path)),
+    );
+
+/// Asks for camera permission at most once per process. The result is cached;
+/// the system photo picker needs no storage permission at all.
+class ReceiptCameraPermission {
+  static bool? _granted;
+
+  static Future<void> ensureOnce() async {
+    if (_granted != null) return;
+    _granted = await Permissions.ensureCamera();
+  }
+}
+
+/// Small, decoded thumbnails live only in memory. Full-resolution pixels are
+/// never handed to the form: decoding and downsampling happen on a background
+/// isolate and the result is cached by path.
+class ReceiptThumbCache {
+  static final Map<String, Uint8List> _cache = {};
+  static const int _maxEntries = 64;
+  static const int _targetPx = 168; // ~84dp at 2x
+
+  static Future<Uint8List?> load(String path, {ReceiptStore? store}) async {
+    final cached = _cache[path];
+    if (cached != null) return cached;
+    final file = receiptFileFor(path, store);
+    try {
+      if (!await file.exists()) return null;
+      final bytes = await file.readAsBytes();
+      final thumb = await compute(_decodeThumb, bytes);
+      if (thumb == null) return null;
+      if (_cache.length >= _maxEntries) _cache.remove(_cache.keys.first);
+      _cache[path] = thumb;
+      return thumb;
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+Uint8List? _decodeThumb(Uint8List bytes) {
+  final decoded = img.decodeImage(bytes);
+  if (decoded == null) return null;
+  img.Image output = decoded;
+  final longest = math.max(decoded.width, decoded.height);
+  if (longest > ReceiptThumbCache._targetPx) {
+    final scale = ReceiptThumbCache._targetPx / longest;
+    output = img.copyResize(
+      decoded,
+      width: (decoded.width * scale).round(),
+      height: (decoded.height * scale).round(),
+    );
+  }
+  return Uint8List.fromList(img.encodeJpg(output, quality: 75));
 }
 
 String formatBytes(int bytes) {

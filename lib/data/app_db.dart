@@ -103,6 +103,8 @@ class Transactions extends Table {
   // Phase 5 ledgers: old rows receive the Personal id during the v4 upgrade.
   TextColumn get ledgerId =>
       text().withDefault(const Constant(kPersonalLedgerId))();
+  /// Optional merchant name on an expense; old rows stay NULL.
+  TextColumn get merchant => text().nullable()();
   IntColumn get rev => integer().withDefault(const Constant(0))();
   TextColumn get revBy => text().withDefault(const Constant(''))();
   @override
@@ -235,8 +237,9 @@ class AppDb extends _$AppDb {
   /// Single source for the schema version (used by the database and by
   /// privacy-safe diagnostics alike). v4 adds ledgers ("Accounts"); v5 adds
   /// their icon and per-account budgets; v6 adds the named `iconType` /
-  /// `iconValue` pair while keeping the legacy code point intact.
-  static const dbSchemaVersion = 6;
+  /// `iconValue` pair while keeping the legacy code point intact; v7 adds the
+  /// optional `merchant` column on transactions.
+  static const dbSchemaVersion = 7;
 
   @override
   int get schemaVersion => dbSchemaVersion;
@@ -376,6 +379,11 @@ class AppDb extends _$AppDb {
           "WHERE icon_value = '' AND icon = 0 AND id NOT IN "
           "('$kPersonalLedgerId', '$kBusinessLedgerId')",
         );
+      }
+      if (from < 7) {
+        // Optional merchant name. NULLable, so old rows stay valid even if
+        // an interrupted upgrade is resumed (see [_ensureColumns]).
+        await _ensureColumns(m, transactions, [transactions.merchant]);
       }
     },
   );

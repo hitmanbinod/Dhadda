@@ -8,8 +8,9 @@ import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
 
-/// Plain amount editor: a quiet card with a caption, the active currency
-/// symbol and a large tabular input. No accent or focus glow.
+/// Plain amount editor: a quiet card with a centred caption, the active
+/// currency symbol hanging to the left of the digits and a large tabular
+/// input. No accent or focus glow.
 class AmountField extends StatelessWidget {
   final TextEditingController? controller;
   final ValueChanged<String>? onChanged;
@@ -18,6 +19,9 @@ class AmountField extends StatelessWidget {
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onSubmitted;
   final List<TextInputFormatter>? inputFormatters;
+
+  /// Semantic expense/income colour used by the digits while typing.
+  final Color? valueColor;
 
   const AmountField({
     super.key,
@@ -28,26 +32,34 @@ class AmountField extends StatelessWidget {
     this.textInputAction,
     this.onSubmitted,
     this.inputFormatters,
+    this.valueColor,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final typing = (controller?.text ?? '').isNotEmpty;
+    final digits = typing
+        ? (valueColor ?? colors.textPrimary)
+        : colors.textSecondary;
     final inputStyle = AppType.editorAmount.copyWith(
       fontSize: DesignTokens.formAmountInputSize,
       fontWeight: FontWeight.w700,
-      color: colors.textPrimary,
+      color: digits,
       fontFeatures: AppType.tabular,
     );
 
     return AppCard(
-      padding: const EdgeInsets.all(DesignTokens.formAmountPadding),
+      // A slightly shorter card; the vertical inset is local so the shared
+      // design tokens stay untouched.
+      padding: const EdgeInsets.symmetric(
+        horizontal: DesignTokens.formAmountPadding,
+        vertical: 10,
+      ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minHeight: DesignTokens.formAmountMinHeight,
-        ),
+        constraints: const BoxConstraints(minHeight: 88),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
@@ -58,49 +70,129 @@ class AmountField extends StatelessWidget {
               ),
             ),
             const SizedBox(height: Spacing.sm),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text(
-                  symbol ?? displaySymbol(),
-                  style: inputStyle.copyWith(
-                    fontSize:
-                        DesignTokens.formAmountInputSize *
-                        DesignTokens.formAmountSymbolScale,
-                    color: colors.textSecondary,
-                  ),
-                ),
-                const SizedBox(width: Spacing.xs),
-                Expanded(
-                  child: TextField(
-                    controller: controller,
-                    onChanged: onChanged,
-                    autofocus: autofocus,
-                    textInputAction: textInputAction,
-                    onSubmitted: onSubmitted,
-                    inputFormatters: inputFormatters,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    style: inputStyle,
-                    decoration: InputDecoration(
-                      hintText: '0',
-                      hintStyle: inputStyle.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                    ),
-                  ),
-                ),
-              ],
+            AmountDigits(
+              symbol: symbol ?? displaySymbol(),
+              controller: controller,
+              onChanged: onChanged,
+              autofocus: autofocus,
+              textInputAction: textInputAction,
+              onSubmitted: onSubmitted,
+              inputFormatters: inputFormatters,
+              style: inputStyle,
+              hint: '0',
+              hintStyle: inputStyle.copyWith(color: colors.textSecondary),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Centres the digits on screen: a visible symbol hangs to the left and an
+/// invisible symbol of the same width reserves space on the right, so the
+/// number itself stays optically centred. Never decodes or holds a bitmap.
+class AmountDigits extends StatelessWidget {
+  final String symbol;
+  final TextEditingController? controller;
+  final ValueChanged<String>? onChanged;
+  final bool autofocus;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
+  final List<TextInputFormatter>? inputFormatters;
+  final TextStyle style;
+  final String hint;
+  final TextStyle? hintStyle;
+
+  /// Read-only value (details screens). When null the editable field is used.
+  final String? value;
+
+  const AmountDigits({
+    super.key,
+    required this.symbol,
+    this.controller,
+    this.onChanged,
+    this.autofocus = false,
+    this.textInputAction,
+    this.onSubmitted,
+    this.inputFormatters,
+    required this.style,
+    this.hint = '',
+    this.hintStyle,
+    this.value,
+  });
+
+  static double _width(String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    return painter.width;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final symbolStyle = style.copyWith(
+      fontSize: (style.fontSize ?? 16) * DesignTokens.formAmountSymbolScale,
+      fontWeight: FontWeight.w500,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = Spacing.xs;
+        final symbolWidth = _width(symbol, symbolStyle);
+        final digits = value ?? controller?.text ?? '';
+        final textStyle = digits.isEmpty ? (hintStyle ?? style) : style;
+        final natural = _width(digits.isEmpty ? hint : digits, textStyle) + 4;
+        final fieldWidth = natural.clamp(
+          24.0,
+          (constraints.maxWidth - 2 * (symbolWidth + gap)).clamp(24.0, 9999.0),
+        );
+        return Center(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(symbol, style: symbolStyle),
+              const SizedBox(width: gap),
+              SizedBox(
+                width: fieldWidth,
+                child: value != null
+                    ? Text(
+                        value!,
+                        maxLines: 1,
+                        textAlign: TextAlign.center,
+                        style: style.copyWith(fontFeatures: AppType.tabular),
+                      )
+                    : TextField(
+                        controller: controller,
+                        onChanged: onChanged,
+                        autofocus: autofocus,
+                        textInputAction: textInputAction,
+                        onSubmitted: onSubmitted,
+                        inputFormatters: inputFormatters,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        textAlign: TextAlign.center,
+                        style: style,
+                        decoration: InputDecoration(
+                          hintText: hint,
+                          hintStyle: hintStyle ?? style,
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                        ),
+                      ),
+              ),
+              const SizedBox(width: gap),
+              Opacity(opacity: 0, child: Text(symbol, style: symbolStyle)),
+            ],
+          ),
+        );
+      },
     );
   }
 }

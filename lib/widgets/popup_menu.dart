@@ -293,6 +293,7 @@ class AppPopupMenu extends StatefulWidget {
     this.buttonBuilder,
     this.tapSize,
     this.edgeMargin = AppSpacing.popupEdge,
+    this.alignLeft = false,
   });
 
   final List<PopupItem> items;
@@ -308,6 +309,10 @@ class AppPopupMenu extends StatefulWidget {
 
   final double? tapSize;
   final double edgeMargin;
+
+  /// Anchor the panel under the button's left edge (default: screen gutter
+  /// on the right). Used by the receipt menu beside a left-aligned title.
+  final bool alignLeft;
 
   @override
   State<AppPopupMenu> createState() => _AppPopupMenuState();
@@ -353,7 +358,8 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
             ),
           ),
           Positioned(
-            right: widget.edgeMargin,
+            left: widget.alignLeft ? origin.dx : null,
+            right: widget.alignLeft ? null : widget.edgeMargin,
             top: top,
             child: AppPopupPanel(
               items: [

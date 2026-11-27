@@ -684,6 +684,8 @@ class Txn {
   final String accountId; // '' = derive from mode (old data)
   final String projectId; // '' = none
   final String ledgerId; // whose books this entry belongs to
+  /// Optional merchant on an expense. Trimmed display name; null when absent.
+  final String? merchant;
 
   const Txn({
     required this.id,
@@ -696,6 +698,7 @@ class Txn {
     this.accountId = '',
     this.projectId = '',
     this.ledgerId = kPersonalLedgerId,
+    this.merchant,
   });
 
   /// The account to use for display/grouping, with a deterministic fallback
@@ -706,7 +709,7 @@ class Txn {
   bool get isExpense => type == 'expense';
   DateTime get dateTime => DateTime.fromMillisecondsSinceEpoch(date);
 
-  Txn copyWith({String? ledgerId}) => Txn(
+  Txn copyWith({String? ledgerId, String? merchant}) => Txn(
         id: id,
         type: type,
         amount: amount,
@@ -717,6 +720,7 @@ class Txn {
         accountId: accountId,
         projectId: projectId,
         ledgerId: ledgerId ?? this.ledgerId,
+        merchant: merchant,
       );
 
   Map<String, dynamic> toJson() => {
@@ -730,6 +734,7 @@ class Txn {
         'accountId': accountId,
         'projectId': projectId,
         'ledgerId': ledgerId,
+        if (merchant != null && merchant!.isNotEmpty) 'merchant': merchant,
       };
 
   factory Txn.fromJson(Map<String, dynamic> json) => Txn(
@@ -746,7 +751,16 @@ class Txn {
         accountId: '${json['accountId'] ?? ''}',
         projectId: '${json['projectId'] ?? ''}',
         ledgerId: ledgerIdFromJson(json['ledgerId']),
+        merchant: normalizedMerchant(json['merchant']),
       );
+}
+
+/// Optional merchant names are stored trimmed. Empty (or non-string) values
+/// become null so old backups and hand-edited files stay lenient.
+String? normalizedMerchant(Object? value) {
+  if (value is! String) return null;
+  final trimmed = value.trim();
+  return trimmed.isEmpty ? null : trimmed;
 }
 
 class Repayment {

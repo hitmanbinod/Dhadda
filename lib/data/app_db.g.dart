@@ -2118,6 +2118,17 @@ class $TransactionsTable extends Transactions
     requiredDuringInsert: false,
     defaultValue: const Constant(kPersonalLedgerId),
   );
+  static const VerificationMeta _merchantMeta = const VerificationMeta(
+    'merchant',
+  );
+  @override
+  late final GeneratedColumn<String> merchant = GeneratedColumn<String>(
+    'merchant',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _revMeta = const VerificationMeta('rev');
   @override
   late final GeneratedColumn<int> rev = GeneratedColumn<int>(
@@ -2150,6 +2161,7 @@ class $TransactionsTable extends Transactions
     mode,
     projectId,
     ledgerId,
+    merchant,
     rev,
     revBy,
   ];
@@ -2238,6 +2250,12 @@ class $TransactionsTable extends Transactions
         ledgerId.isAcceptableOrUnknown(data['ledger_id']!, _ledgerIdMeta),
       );
     }
+    if (data.containsKey('merchant')) {
+      context.handle(
+        _merchantMeta,
+        merchant.isAcceptableOrUnknown(data['merchant']!, _merchantMeta),
+      );
+    }
     if (data.containsKey('rev')) {
       context.handle(
         _revMeta,
@@ -2299,6 +2317,10 @@ class $TransactionsTable extends Transactions
         DriftSqlType.string,
         data['${effectivePrefix}ledger_id'],
       )!,
+      merchant: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}merchant'],
+      ),
       rev: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}rev'],
@@ -2327,6 +2349,9 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
   final String mode;
   final String projectId;
   final String ledgerId;
+
+  /// Optional merchant name on an expense; old rows stay NULL.
+  final String? merchant;
   final int rev;
   final String revBy;
   const TxnRow({
@@ -2340,6 +2365,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     required this.mode,
     required this.projectId,
     required this.ledgerId,
+    this.merchant,
     required this.rev,
     required this.revBy,
   });
@@ -2358,6 +2384,9 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     map['mode'] = Variable<String>(mode);
     map['project_id'] = Variable<String>(projectId);
     map['ledger_id'] = Variable<String>(ledgerId);
+    if (!nullToAbsent || merchant != null) {
+      map['merchant'] = Variable<String>(merchant);
+    }
     map['rev'] = Variable<int>(rev);
     map['rev_by'] = Variable<String>(revBy);
     return map;
@@ -2377,6 +2406,9 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       mode: Value(mode),
       projectId: Value(projectId),
       ledgerId: Value(ledgerId),
+      merchant: merchant == null && nullToAbsent
+          ? const Value.absent()
+          : Value(merchant),
       rev: Value(rev),
       revBy: Value(revBy),
     );
@@ -2398,6 +2430,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       mode: serializer.fromJson<String>(json['mode']),
       projectId: serializer.fromJson<String>(json['projectId']),
       ledgerId: serializer.fromJson<String>(json['ledgerId']),
+      merchant: serializer.fromJson<String?>(json['merchant']),
       rev: serializer.fromJson<int>(json['rev']),
       revBy: serializer.fromJson<String>(json['revBy']),
     );
@@ -2416,6 +2449,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       'mode': serializer.toJson<String>(mode),
       'projectId': serializer.toJson<String>(projectId),
       'ledgerId': serializer.toJson<String>(ledgerId),
+      'merchant': serializer.toJson<String?>(merchant),
       'rev': serializer.toJson<int>(rev),
       'revBy': serializer.toJson<String>(revBy),
     };
@@ -2432,6 +2466,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     String? mode,
     String? projectId,
     String? ledgerId,
+    Value<String?> merchant = const Value.absent(),
     int? rev,
     String? revBy,
   }) => TxnRow(
@@ -2445,6 +2480,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     mode: mode ?? this.mode,
     projectId: projectId ?? this.projectId,
     ledgerId: ledgerId ?? this.ledgerId,
+    merchant: merchant.present ? merchant.value : this.merchant,
     rev: rev ?? this.rev,
     revBy: revBy ?? this.revBy,
   );
@@ -2462,6 +2498,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       mode: data.mode.present ? data.mode.value : this.mode,
       projectId: data.projectId.present ? data.projectId.value : this.projectId,
       ledgerId: data.ledgerId.present ? data.ledgerId.value : this.ledgerId,
+      merchant: data.merchant.present ? data.merchant.value : this.merchant,
       rev: data.rev.present ? data.rev.value : this.rev,
       revBy: data.revBy.present ? data.revBy.value : this.revBy,
     );
@@ -2480,6 +2517,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
           ..write('mode: $mode, ')
           ..write('projectId: $projectId, ')
           ..write('ledgerId: $ledgerId, ')
+          ..write('merchant: $merchant, ')
           ..write('rev: $rev, ')
           ..write('revBy: $revBy')
           ..write(')'))
@@ -2498,6 +2536,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     mode,
     projectId,
     ledgerId,
+    merchant,
     rev,
     revBy,
   );
@@ -2515,6 +2554,7 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
           other.mode == this.mode &&
           other.projectId == this.projectId &&
           other.ledgerId == this.ledgerId &&
+          other.merchant == this.merchant &&
           other.rev == this.rev &&
           other.revBy == this.revBy);
 }
@@ -2530,6 +2570,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
   final Value<String> mode;
   final Value<String> projectId;
   final Value<String> ledgerId;
+  final Value<String?> merchant;
   final Value<int> rev;
   final Value<String> revBy;
   final Value<int> rowid;
@@ -2544,6 +2585,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
     this.mode = const Value.absent(),
     this.projectId = const Value.absent(),
     this.ledgerId = const Value.absent(),
+    this.merchant = const Value.absent(),
     this.rev = const Value.absent(),
     this.revBy = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2559,6 +2601,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
     required String mode,
     required String projectId,
     this.ledgerId = const Value.absent(),
+    this.merchant = const Value.absent(),
     this.rev = const Value.absent(),
     this.revBy = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2581,6 +2624,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
     Expression<String>? mode,
     Expression<String>? projectId,
     Expression<String>? ledgerId,
+    Expression<String>? merchant,
     Expression<int>? rev,
     Expression<String>? revBy,
     Expression<int>? rowid,
@@ -2596,6 +2640,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
       if (mode != null) 'mode': mode,
       if (projectId != null) 'project_id': projectId,
       if (ledgerId != null) 'ledger_id': ledgerId,
+      if (merchant != null) 'merchant': merchant,
       if (rev != null) 'rev': rev,
       if (revBy != null) 'rev_by': revBy,
       if (rowid != null) 'rowid': rowid,
@@ -2613,6 +2658,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
     Value<String>? mode,
     Value<String>? projectId,
     Value<String>? ledgerId,
+    Value<String?>? merchant,
     Value<int>? rev,
     Value<String>? revBy,
     Value<int>? rowid,
@@ -2628,6 +2674,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
       mode: mode ?? this.mode,
       projectId: projectId ?? this.projectId,
       ledgerId: ledgerId ?? this.ledgerId,
+      merchant: merchant ?? this.merchant,
       rev: rev ?? this.rev,
       revBy: revBy ?? this.revBy,
       rowid: rowid ?? this.rowid,
@@ -2667,6 +2714,9 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
     if (ledgerId.present) {
       map['ledger_id'] = Variable<String>(ledgerId.value);
     }
+    if (merchant.present) {
+      map['merchant'] = Variable<String>(merchant.value);
+    }
     if (rev.present) {
       map['rev'] = Variable<int>(rev.value);
     }
@@ -2692,6 +2742,7 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
           ..write('mode: $mode, ')
           ..write('projectId: $projectId, ')
           ..write('ledgerId: $ledgerId, ')
+          ..write('merchant: $merchant, ')
           ..write('rev: $rev, ')
           ..write('revBy: $revBy, ')
           ..write('rowid: $rowid')
@@ -6258,6 +6309,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       required String mode,
       required String projectId,
       Value<String> ledgerId,
+      Value<String?> merchant,
       Value<int> rev,
       Value<String> revBy,
       Value<int> rowid,
@@ -6274,6 +6326,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<String> mode,
       Value<String> projectId,
       Value<String> ledgerId,
+      Value<String?> merchant,
       Value<int> rev,
       Value<String> revBy,
       Value<int> rowid,
@@ -6352,6 +6405,11 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<String> get ledgerId => $composableBuilder(
     column: $table.ledgerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get merchant => $composableBuilder(
+    column: $table.merchant,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6443,6 +6501,11 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get merchant => $composableBuilder(
+    column: $table.merchant,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get rev => $composableBuilder(
     column: $table.rev,
     builder: (column) => ColumnOrderings(column),
@@ -6513,6 +6576,9 @@ class $$TransactionsTableAnnotationComposer
   GeneratedColumn<String> get ledgerId =>
       $composableBuilder(column: $table.ledgerId, builder: (column) => column);
 
+  GeneratedColumn<String> get merchant =>
+      $composableBuilder(column: $table.merchant, builder: (column) => column);
+
   GeneratedColumn<int> get rev =>
       $composableBuilder(column: $table.rev, builder: (column) => column);
 
@@ -6581,6 +6647,7 @@ class $$TransactionsTableTableManager
                 Value<String> mode = const Value.absent(),
                 Value<String> projectId = const Value.absent(),
                 Value<String> ledgerId = const Value.absent(),
+                Value<String?> merchant = const Value.absent(),
                 Value<int> rev = const Value.absent(),
                 Value<String> revBy = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -6595,6 +6662,7 @@ class $$TransactionsTableTableManager
                 mode: mode,
                 projectId: projectId,
                 ledgerId: ledgerId,
+                merchant: merchant,
                 rev: rev,
                 revBy: revBy,
                 rowid: rowid,
@@ -6611,6 +6679,7 @@ class $$TransactionsTableTableManager
                 required String mode,
                 required String projectId,
                 Value<String> ledgerId = const Value.absent(),
+                Value<String?> merchant = const Value.absent(),
                 Value<int> rev = const Value.absent(),
                 Value<String> revBy = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -6625,6 +6694,7 @@ class $$TransactionsTableTableManager
                 mode: mode,
                 projectId: projectId,
                 ledgerId: ledgerId,
+                merchant: merchant,
                 rev: rev,
                 revBy: revBy,
                 rowid: rowid,

@@ -64,37 +64,41 @@ class _FormScaffoldState extends State<FormScaffold> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          height: DesignTokens.formAppBarHeight,
-          child: Row(
-            children: [
-              IconButton(
-                tooltip: 'Back',
-                onPressed: widget.onBack ?? () => Navigator.of(context).pop(),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(
-                  minWidth: DesignTokens.formBackTap,
-                  minHeight: DesignTokens.formBackTap,
-                ),
-                icon: Icon(
-                  Icons.arrow_back,
-                  size: DesignTokens.navIcon,
-                  color: colors.textPrimary,
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  widget.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.title.copyWith(
-                    fontSize: DesignTokens.formTitleSize,
+        // Keep the back button and title clear of the status bar / cutout.
+        Padding(
+          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+          child: SizedBox(
+            height: DesignTokens.formAppBarHeight,
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: 'Back',
+                  onPressed: widget.onBack ?? () => Navigator.of(context).pop(),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: DesignTokens.formBackTap,
+                    minHeight: DesignTokens.formBackTap,
+                  ),
+                  icon: Icon(
+                    Icons.arrow_back,
+                    size: DesignTokens.navIcon,
                     color: colors.textPrimary,
                   ),
                 ),
-              ),
-              if (widget.actions != null) ...widget.actions!,
-            ],
+                Expanded(
+                  child: Text(
+                    widget.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.title.copyWith(
+                      fontSize: DesignTokens.formTitleSize,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+                if (widget.actions != null) ...widget.actions!,
+              ],
+            ),
           ),
         ),
         AnimatedOpacity(

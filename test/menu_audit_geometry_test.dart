@@ -287,7 +287,7 @@ void main() {
     ),
     (
       'Rule Applies-to - icon trio',
-      const [
+      [
         HistoryMenuItem(value: 'any', label: 'Any', icon: menuTypeIcon('any')),
         HistoryMenuItem(value: 'expense', label: 'Expense', icon: menuExpenseIcon),
         HistoryMenuItem(value: 'income', label: 'Income', icon: menuIncomeIcon),

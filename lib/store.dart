@@ -13,6 +13,7 @@ import 'analytics.dart';
 import 'home_layout.dart';
 import 'insight_layout.dart';
 import 'insights.dart';
+import 'merchants.dart';
 import 'receipts.dart';
 import 'data/db_recovery.dart';
 import 'data/domain_store.dart';
@@ -34,6 +35,10 @@ class ExpenseStore extends ChangeNotifier {
   static const _kProjects = 'expense_projects_v1';
   static const _kMeta = 'expense_meta_v1';
   static const _kBackups = 'expense_backups_v1';
+
+  /// Case-insensitive merchant usage (normalised name, lastUsedAt, useCount).
+  /// Merchant spellings themselves live on each expense in [transactions].
+  static const _kMerchants = 'expense_merchants_v1';
 
   /// Set to 1 once the legacy prefs domain data has been verified inside
   /// SQLite. Absent/0 keeps the legacy keys authoritative. Never deleted.
@@ -99,6 +104,9 @@ class ExpenseStore extends ChangeNotifier {
   List<Txn> transactions = [];
   List<Loan> loans = [];
   List<Project> projects = [];
+
+  /// Merchant suggestion data, most recently used first.
+  List<Merchant> merchants = const [];
 
   /// Persisted setting (default Personal). Only ids present in [ledgers]
   /// are accepted; a stale id falls back to Personal on load.
@@ -323,6 +331,7 @@ class ExpenseStore extends ChangeNotifier {
     _prefs ??= await SharedPreferences.getInstance();
     final p = _prefs!;
     _readMeta(p);
+    merchants = MerchantStore.decode(p.getString(_kMerchants));
     dynamicSeedArgb = null;
     if (materialYou) {
       await _refreshDynamicSeed();
@@ -365,6 +374,7 @@ class ExpenseStore extends ChangeNotifier {
     await _ensureAccountIconFields(p);
     await _ensureV2Init(p);
     _sortTxns();
+    _reconcileMerchants();
     loaded = true;
     notifyListeners();
   }
@@ -1616,6 +1626,64 @@ class ExpenseStore extends ChangeNotifier {
     transactions.sort((a, b) => b.date.compareTo(a.date));
   }
 
+  // ---------- merchants ----------
+
+  /// Rebuilds usage data from the merchant names stored on expenses. This
+  /// keeps suggestions correct after a backup restore, a sync merge or a
+  /// hand-edited prefs value while preserving newer local usage counts.
+  void _reconcileMerchants() {
+    final merged = <String, Merchant>{
+      for (final m in merchants) m.key: m,
+    };
+    for (final t in transactions) {
+      final name = normalizedMerchant(t.merchant);
+      if (name == null) continue;
+      final key = merchantKey(name);
+      final old = merged[key];
+      merged[key] = Merchant(
+        name: old?.name ?? name,
+        lastUsedAt: old == null || t.date > old.lastUsedAt
+            ? t.date
+            : old.lastUsedAt,
+        useCount: (old?.useCount ?? 0) + 1,
+      );
+    }
+    merchants = MerchantStore.mostRecent(merged.values);
+  }
+
+  /// Remembers a merchant name from a saved expense. Names are trimmed and
+  /// de-duplicated case-insensitively; the newest spelling is kept.
+  Future<void> rememberMerchant(String? value, {DateTime? at}) async {
+    final name = normalizedMerchant(value);
+    if (name == null) return;
+    final key = merchantKey(name);
+    final now = (at ?? DateTime.now()).millisecondsSinceEpoch;
+    final old = merchants.where((m) => m.key == key).firstOrNull;
+    merchants = [
+      Merchant(
+        name: name,
+        lastUsedAt: old == null || now >= old.lastUsedAt
+            ? now
+            : old.lastUsedAt,
+        useCount: (old?.useCount ?? 0) + 1,
+      ),
+      ...merchants.where((m) => m.key != key),
+    ];
+    try {
+      await _prefs?.setString(_kMerchants, MerchantStore.encode(merchants));
+    } catch (_) {
+      // Suggestion data is a convenience; never fail a saved expense for it.
+    }
+    notifyListeners();
+  }
+
+  /// Eight most recently used merchants for the idle Add-field pills.
+  List<Merchant> get recentMerchants => MerchantStore.mostRecent(merchants);
+
+  /// Up to four prefix-first, then substring matches from all known names.
+  List<Merchant> merchantSuggestions(String query) =>
+      MerchantStore.suggestions(merchants, query);
+
   // ---------- transactions ----------
 
   /// Adds a transaction. Returns false when persisting failed and the
@@ -1631,6 +1699,7 @@ class ExpenseStore extends ChangeNotifier {
     String projectId = '',
     String? ledgerId,
     String? id,
+    String? merchant,
   }) async {
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
@@ -1645,6 +1714,7 @@ class ExpenseStore extends ChangeNotifier {
       accountId: accountId,
       projectId: projectId,
       ledgerId: ledgerId ?? currentLedgerId,
+      merchant: normalizedMerchant(merchant),
     );
     transactions.add(txn);
     _sortTxns();
@@ -1653,6 +1723,9 @@ class ExpenseStore extends ChangeNotifier {
       final rm = _bumpRev(SyncType.txn, txn.id);
       return d.upsertTransaction(txn, rev: rm.rev, by: rm.by);
     });
+    if (ok && normalizedMerchant(merchant) != null) {
+      await rememberMerchant(merchant, at: date);
+    }
     notifyListeners();
     return ok;
   }
@@ -1670,6 +1743,9 @@ class ExpenseStore extends ChangeNotifier {
     String? ledgerId,
     DateTime? date,
     String? projectId,
+
+    /// null keeps the old value; an empty string clears it.
+    String? merchant,
   }) async {
     final i = transactions.indexWhere((t) => t.id == id);
     if (i < 0) return false;
@@ -1687,6 +1763,7 @@ class ExpenseStore extends ChangeNotifier {
       accountId: accountId ?? t.accountId,
       projectId: projectId ?? t.projectId,
       ledgerId: ledgerId ?? t.ledgerId,
+      merchant: merchant == null ? t.merchant : normalizedMerchant(merchant),
     );
     transactions[i] = updated;
     _sortTxns();
@@ -1695,6 +1772,9 @@ class ExpenseStore extends ChangeNotifier {
       final rm = _bumpRev(SyncType.txn, id);
       return d.upsertTransaction(updated, rev: rm.rev, by: rm.by);
     });
+    if (ok && merchant != null && normalizedMerchant(merchant) != null) {
+      await rememberMerchant(merchant, at: updated.dateTime);
+    }
     notifyListeners();
     return ok;
   }
@@ -1904,6 +1984,7 @@ class ExpenseStore extends ChangeNotifier {
                 accountId: target.id,
                 projectId: t.projectId,
                 ledgerId: t.ledgerId,
+                merchant: t.merchant,
               )
             : t,
     ];
@@ -1939,6 +2020,7 @@ class ExpenseStore extends ChangeNotifier {
       accountId: a.id,
       projectId: t.projectId,
       ledgerId: t.ledgerId,
+      merchant: t.merchant,
     );
     transactions[i] = updated;
     _touch();
@@ -2304,6 +2386,7 @@ class ExpenseStore extends ChangeNotifier {
             mode: t.mode,
             projectId: t.projectId,
             ledgerId: t.ledgerId,
+            merchant: t.merchant,
           ),
         );
       } else {
@@ -2793,6 +2876,7 @@ class ExpenseStore extends ChangeNotifier {
             note: t.note,
             mode: t.mode,
             ledgerId: t.ledgerId,
+            merchant: t.merchant,
           ),
         );
       } else {
@@ -3137,6 +3221,7 @@ class ExpenseStore extends ChangeNotifier {
       }
     }
     _sortTxns();
+    _reconcileMerchants();
     updatedAt = remote.updatedAt;
     // Backups carry the display name (optional field; older exports have
     // none) so a restore on another device greets the same person.
@@ -3719,6 +3804,7 @@ class ExpenseStore extends ChangeNotifier {
               : '',
           projectId: projId,
           ledgerId: ledgerIdFromJson(d['ledgerId']),
+          merchant: normalizedMerchant(d['merchant']),
         ),
       );
       meta[_mkey(r.type, r.id)] = RecordMeta(rev: r.rev, by: r.by);
@@ -3824,6 +3910,7 @@ class ExpenseStore extends ChangeNotifier {
       _revs = mat.meta;
       _tombs = {for (final t in mat.tombs) t.key: t};
       _sortTxns();
+      _reconcileMerchants();
       // Tell the next write that the copy it built its edit against is stale.
       _mergeOverwroteMemory = true;
       updatedAt = DateTime.now().toUtc().toIso8601String();
