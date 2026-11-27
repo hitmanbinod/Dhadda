@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'app_card.dart';
 
@@ -273,8 +274,9 @@ class SettingsChevron extends StatelessWidget {
   }
 }
 
-/// Compact segmented control. Selection is an accent label at w600 on a
-/// full-opacity text colour; there is no filled pill and no text animation.
+/// Compact segmented control with a rounded selected-segment pill. Segments
+/// share the width evenly and centre their labels; only the pill background
+/// animates, never the label's weight or colour.
 class PillSegments extends StatelessWidget {
   final List<String> labels;
   final List<Key?>? keys;
@@ -293,11 +295,33 @@ class PillSegments extends StatelessWidget {
     this.fullWidth = false,
   }) : assert(keys == null || keys.length == labels.length);
 
+  /// Measure the longest label so compact (non-full-width) tracks still give
+  /// every segment exactly the same width.
+  double _segmentWidth(BuildContext context, TextStyle style, double pad) {
+    var widest = 0.0;
+    for (final label in labels) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: Directionality.of(context),
+        maxLines: 1,
+      )..layout();
+      widest = painter.width > widest ? painter.width : widest;
+    }
+    return widest + 2 * pad + 4;
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    // The track insets 3dp; 13dp here puts every label at 16dp.
-    const labelInset = 13.0;
+    final fontSize = compact ? 12.0 : 13.0;
+    final horizontalPad = compact ? Spacing.md : Spacing.sm;
+    final pillRadius = BorderRadius.circular(DesignTokens.segmentedPillRadius);
+    final duration = Motion.of(context, const Duration(milliseconds: 180));
+    final measured = _segmentWidth(
+      context,
+      AppType.caption.copyWith(fontSize: fontSize),
+      horizontalPad,
+    );
 
     Widget segment(int i) {
       final active = i == selected;
@@ -305,53 +329,63 @@ class PillSegments extends StatelessWidget {
         button: true,
         selected: active,
         label: labels[i],
-        child: InkWell(
-          key: keys?[i],
-          borderRadius: Radii.pillRadius,
-          onTap: () {
-            if (active) return;
-            Haptics.selection();
-            onChanged(i);
-          },
-          child: Padding(
-            padding: EdgeInsets.only(
-              left: labelInset,
-              right: compact ? Spacing.md : Spacing.sm,
-            ),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                labels[i],
-                maxLines: 1,
-                style: AppType.caption.copyWith(
-                  fontSize: compact ? 12 : 13,
-                  // Stable weight/colour: the card cannot resize on a tap.
-                  fontWeight: FontWeight.w600,
-                  color: active ? colors.accent : colors.textPrimary,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: AnimatedContainer(
+                duration: duration,
+                curve: Motion.ease,
+                decoration: BoxDecoration(
+                  color: active ? colors.selectedFill : Colors.transparent,
+                  borderRadius: pillRadius,
                 ),
               ),
             ),
-          ),
+            Positioned.fill(
+              child: InkWell(
+                key: keys?[i],
+                borderRadius: pillRadius,
+                onTap: () {
+                  if (active) return;
+                  Haptics.selection();
+                  onChanged(i);
+                },
+                child: Center(
+                  child: ExcludeSemantics(
+                    child: Text(
+                      labels[i],
+                      maxLines: 1,
+                      style: AppType.caption.copyWith(
+                        fontSize: fontSize,
+                        fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                        color: active ? colors.accent : colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       );
     }
 
-    return Container(
-      height: compact ? 36 : Sizes.segmentedHeight,
-      padding: const EdgeInsets.all(Radii.segmentInset),
-      decoration: BoxDecoration(
-        color: colors.surface2,
-        borderRadius: Radii.pillRadius,
-      ),
-      child: Row(
-        mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
-        children: [
-          for (var i = 0; i < labels.length; i++)
-            if (fullWidth)
-              Expanded(child: segment(i))
-            else
-              segment(i),
-        ],
+    return SizedBox(
+      width: fullWidth ? null : measured * labels.length + 2 * Radii.segmentInset,
+      child: Container(
+        // 44dp per segment plus the track's 3dp inset on both sides.
+        height: DesignTokens.segmentedHeight + 2 * Radii.segmentInset,
+        padding: const EdgeInsets.all(Radii.segmentInset),
+        decoration: BoxDecoration(
+          color: colors.surface2,
+          borderRadius: Radii.pillRadius,
+        ),
+        child: Row(
+          children: [
+            for (var i = 0; i < labels.length; i++)
+              Expanded(child: segment(i)),
+          ],
+        ),
       ),
     );
   }

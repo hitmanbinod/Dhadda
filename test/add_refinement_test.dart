@@ -119,7 +119,17 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Payment Method'), findsOneWidget);
-      expect(tester.widget<SegmentedTabs>(find.byType(SegmentedTabs)).lightPill, isTrue);
+      final tabs = tester.widget<SegmentedTabs>(find.byType(SegmentedTabs));
+      expect(tabs.labels, ['Expense', 'Income']);
+      expect(tabs.selectedIndex, 0);
+      // The selected-segment pill is now shown in both themes.
+      expect(
+        find.descendant(
+          of: find.byType(SegmentedTabs),
+          matching: find.byType(AnimatedContainer),
+        ),
+        findsNWidgets(2),
+      );
       expect(find.byType(AmountDigits), findsOneWidget);
       expect(richText('Receipt optional'), findsWidgets);
 

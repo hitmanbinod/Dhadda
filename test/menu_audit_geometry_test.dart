@@ -4,6 +4,7 @@
 import 'dart:math' as math;
 
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/palette.dart';
 import 'package:expense/widgets/app_chip.dart';
 import 'package:expense/widgets/history_filter_bar.dart';
 import 'package:expense/widgets/menu_icons.dart';
@@ -346,7 +347,7 @@ void main() {
       });
     }
 
-    testWidgets('chips/tabs: accent label, no fill, opaque text ($theme)',
+    testWidgets('chips pill-free, tabs keep a selected pill, opaque labels ($theme)',
         (tester) async {
       _surface(tester);
       await _pump(
@@ -386,30 +387,57 @@ void main() {
         ),
         findsNothing,
       );
-      // No animated selected pill/background behind any segment.
-      expect(
-        find.descendant(
-          of: find.byType(SegmentedTabs),
-          matching: find.byType(AnimatedContainer),
-        ),
-        findsNothing,
-      );
-      expect(
-        find.descendant(
-          of: find.byType(PillSegments),
-          matching: find.byType(AnimatedContainer),
-        ),
-        findsNothing,
-      );
-      // Every label has the same stable weight: no bold-width selection jump.
-      for (final element
-          in find.descendant(of: find.byType(SegmentedTabs), matching: find.byType(Text)).evaluate()) {
-        expect((element.widget as Text).style?.fontWeight, FontWeight.w600);
+      // Segmented controls (unlike menu rows/chips) keep one rounded pill.
+      final colors = brightness == Brightness.dark
+          ? AppColors.dark
+          : AppColors.light;
+      for (final control in [
+        find.byType(SegmentedTabs),
+        find.byType(PillSegments),
+      ]) {
+        expect(
+          find.descendant(
+            of: control,
+            matching: find.byWidgetPredicate((w) {
+              if (w is! AnimatedContainer) return false;
+              final decoration = w.decoration;
+              return decoration is BoxDecoration &&
+                  decoration.color == colors.selectedFill;
+            }),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: control,
+            matching: find.byWidgetPredicate((w) {
+              if (w is! Container || w.decoration is! BoxDecoration) {
+                return false;
+              }
+              return (w.decoration! as BoxDecoration).color == colors.surface2;
+            }),
+          ),
+          findsOneWidget,
+        );
       }
-      for (final element in find
+      // Selected label is w600, every other label w400, all fully opaque.
+      final tabs = find
+          .descendant(of: find.byType(SegmentedTabs), matching: find.byType(Text))
+          .evaluate()
+          .toList();
+      for (var i = 0; i < tabs.length; i++) {
+        final style = (tabs[i].widget as Text).style!;
+        expect(style.fontWeight, i == 1 ? FontWeight.w600 : FontWeight.w400);
+        expect(style.color!.alpha, 255);
+      }
+      final segments = find
           .descendant(of: find.byType(PillSegments), matching: find.byType(Text))
-          .evaluate()) {
-        expect((element.widget as Text).style?.fontWeight, FontWeight.w600);
+          .evaluate()
+          .toList();
+      for (var i = 0; i < segments.length; i++) {
+        final style = (segments[i].widget as Text).style!;
+        expect(style.fontWeight, i == 2 ? FontWeight.w600 : FontWeight.w400);
+        expect(style.color!.alpha, 255);
       }
     });
   }
