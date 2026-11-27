@@ -30,6 +30,10 @@ class PhotoMenuButton extends StatelessWidget {
     return PopupMenuButton<PhotoAction>(
       tooltip: 'Photo options',
       onSelected: onSelected,
+      // PopupMenuButton wraps a custom child in an InkWell. Without a radius
+      // its rectangular highlight draws a square around the round button.
+      borderRadius: BorderRadius.circular(20),
+      splashRadius: 20,
       offset: const Offset(0, 44),
       elevation: 8,
       constraints: const BoxConstraints(minWidth: 0),

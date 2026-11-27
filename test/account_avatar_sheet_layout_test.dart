@@ -103,6 +103,17 @@ void main() {
     expect(tester.takeException(), isNull, reason: 'photo tab opened');
 
     expect(find.byKey(const Key('avatar-photo-menu')), findsOneWidget);
+    final menuButton = tester.widget<PopupMenuButton>(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is PopupMenuButton && widget.tooltip == 'Photo options',
+      ),
+    );
+    expect(
+      menuButton.borderRadius,
+      BorderRadius.circular(20),
+      reason: 'the tap highlight must follow the round button, not a square',
+    );
     expect(find.text('Change photo'), findsNothing);
     await tester.tap(find.byKey(const Key('avatar-photo-menu')));
     await tester.pumpAndSettle();

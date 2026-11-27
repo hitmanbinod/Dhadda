@@ -460,3 +460,10 @@
 - Brought in from elsewhere: none. Untracked `dhadda-design-pack/` and `files/` left untouched and unstaged.
 - Gates: `flutter analyze --no-fatal-infos` clean apart from 20 pre-existing infos; focused avatar tests pass; full `flutter test` 474 pass / 10 pre-existing stale failures. Debug build pass; installed dev: yes (`adb install -r` Success); installed production: not needed (no native widget change).
 - Next: Phone-check the shorter sheet on Initial/Character/Emoji and the "Gallery" label in the dev app; port the sheet to the standalone PWA if requested.
+
+## 2026-11-27 - Round tap highlight on the photo source menu
+- Commit: see git log (`avatar: round the three-dot tap highlight`)
+- Done: `PopupMenuButton` wraps a custom `child` in an `InkWell` whose default rectangular highlight drew a square around the round three-dot button. Set `borderRadius: BorderRadius.circular(20)` and `splashRadius: 20` so the pressed/hover ink follows the 40dp circle; added a regression assertion in the photo-menu layout test. `design/PARITY.md` avatar row updated (standalone PWA stays web pending; no token changes).
+- Brought in from elsewhere: none. Untracked `dhadda-design-pack/` and `files/` left untouched and unstaged.
+- Gates: `flutter analyze --no-fatal-infos` clean apart from 20 pre-existing infos; focused avatar layout/avatar tests pass. Debug build pass; installed dev: yes (`adb install -r` Success); release build pass (83.7MB); installed production: yes (`adb install -r` Success).
+- Next: Phone-check the three-dot tap feedback in both apps; the "Photo options" tooltip is unchanged and still appears on long press.
