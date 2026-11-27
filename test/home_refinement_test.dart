@@ -195,12 +195,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('account-new-name')), 'Garden');
     await tester.tap(find.text('Emoji'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('account-emoji-search')), findsOneWidget);
-    await tester.enterText(
-      find.byKey(const Key('account-emoji-search')),
-      'wallet',
-    );
-    await tester.pumpAndSettle();
+    expect(find.text('Search emoji'), findsNothing);
     expect(find.byKey(const Key('account-emoji-💰')), findsOneWidget);
     await tester.tap(find.byKey(const Key('account-emoji-💰')));
     await tester.pumpAndSettle();

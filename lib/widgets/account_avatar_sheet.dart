@@ -208,7 +208,11 @@ Future<void> showAccountAvatarSheet(
                             if (style != 'photo') previousStyle = style;
                           }),
                         ),
-                        SizedBox(height: AppSpacing.headingToCard),
+                        SizedBox(
+                          height: style == 'emoji'
+                              ? AppSpacing.page
+                              : AppSpacing.headingToCard,
+                        ),
                         if (style == 'character')
                           _CharacterPager(
                             selected: characterIndex,
@@ -217,8 +221,8 @@ Future<void> showAccountAvatarSheet(
                         else if (style == 'emoji')
                           EmojiPicker(
                             key: const Key('avatar-emoji-picker'),
-                            searchKey: const Key('avatar-emoji-search'),
                             selected: emoji,
+                            recent: store.recentAccountEmoji,
                             onSelected: (value) => setD(() => emoji = value),
                           )
                         else if (style == 'photo')

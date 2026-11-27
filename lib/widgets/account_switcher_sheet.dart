@@ -398,7 +398,7 @@ Widget _accountEditor({
           onChanged: (i) =>
               onType(i == 1 ? kAccountIconTypeEmoji : kAccountIconTypeIcon),
         ),
-        const SizedBox(height: AppSpacing.headingToCard),
+        const SizedBox(height: AppSpacing.page),
         if (isEmoji)
           EmojiPicker(
             selected: emoji,

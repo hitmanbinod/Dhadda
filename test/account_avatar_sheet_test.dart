@@ -89,15 +89,14 @@ void main() {
     expect(find.text('Account & avatar'), findsOneWidget);
     await tester.tap(find.text('Emoji'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('avatar-emoji-search')), 'fox');
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('account-emoji-🦊')));
+    expect(find.text('Search emoji'), findsNothing);
+    await tester.tap(find.byKey(const Key('account-emoji-💰')));
     await tester.tap(find.byKey(const Key('avatar-ring-blue')));
     await tester.tap(find.byKey(const Key('settings-account-save')));
     await tester.pumpAndSettle();
 
     expect(store.avatarStyle, 'emoji');
-    expect(store.avatarEmoji, '🦊');
+    expect(store.avatarEmoji, '💰');
     expect(store.ringColor, 'blue');
   });
 }
