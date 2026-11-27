@@ -263,6 +263,7 @@ class _AddScreenState extends State<AddScreen> {
               selectedColor: Theme.of(context).brightness == Brightness.light
                   ? colors.accent
                   : (_isExpense ? colors.expense : colors.income),
+              lightPill: true,
             ),
             const SizedBox(height: Spacing.lg),
             AmountField(

@@ -492,22 +492,6 @@
 - Installed dev: no (`adb devices` empty; `adb install -r app-debug.apk` -> no devices/emulators found). Installed production: no (no native widget change and no device).
 - Next: Connect the phone and install `build\app\outputs\flutter-apk\app-debug.apk`, then phone-check light/dark at 360 and 412dp, the pinned filters, Compare-only cards, hide-amounts and both exports.
 
-## 2026-11-28 - Segmented controls keep the selected pill
-- Commit: see git log (`segmented: restore the selected-segment pill`)
-- Done: Added `docs/segmented-audit.md` (10 verified segmented controls) and restored the selected-segment pill in both shared widgets: `SegmentedTabs` (avatar, edit account, Add/Edit, Add loan, Lent) and Settings' `PillSegments` (theme, calendar, SMS). Surface track + 3dp inset, 44dp centred equal-width segments, `selectedFill` pill, w600 selected / w400 secondary unselected, full-opacity labels, 180ms background fade only, no content/label/behaviour change; the Add-only light-mode white pill flag is gone. `AGENTS.md` now states the no-pill rule is for popup/menu ROWS only; PARITY/menu-audit/PROJECT_CONTEXT updated (standalone PWA web pending). Added `test/segmented_controls_test.dart` and `test/segmented_screenshots_test.dart` (38 PNGs).
-- Brought in from elsewhere: none. Untracked `dhadda-design-pack/` and `files/` left untouched; no other session's files staged.
-- Gates: `flutter analyze --no-fatal-infos` exit 0 (pre-existing infos only); focused suites 115/115 pass; full `flutter test` 628 pass / 10 pre-existing stale failures (unchanged). Debug build pass; **release build fail** — pre-existing toolchain issue: the generated `GeneratedPluginRegistrant.java` includes dev-only `integration_test`, so `compileReleaseJavaWithJavac` cannot resolve `dev.flutter.plugins.integration_test` (reproduced after deleting the ignored generated file; unrelated to this Dart UI change). No release APK produced.
-- Installed dev: yes (`adb -s 4750a3bc install -r app-debug.apk` Success; two adb entries required `-s`). Installed production: no (release build blocked above).
-- Next: Fix the release toolchain/dev-plugin registration separately, then build/install release and phone-check both apps against `build/visual_checks/segmented/` PNGs.
-
-## 2026-11-28 - Release build and install for the segmented-control pass
-- Commit: see git log (`docs: record successful release install for segmented controls`)
-- Done: Regenerated the ignored, tool-generated `GeneratedPluginRegistrant.java` so the dev-only `integration_test` plugin is no longer registered; `flutter build apk --release` then passed (83.5MB). This supersedes the release-blocked status in the previous entry — no source or pubspec change was needed. `docs/segmented-audit.md` corrected accordingly.
-- Brought in from elsewhere: none. Untracked `dhadda-design-pack/` and `files/` untouched.
-- Gates: debug build pass (previous entry); release build pass; focused segmented suites unchanged (115/115).
-- Installed dev: yes (previous entry, debug APK). Installed production: yes (`adb -s 4750a3bc install -r app-release.apk` Success; first attempt was `INSTALL_FAILED_USER_RESTRICTED` because the phone prompt was declined, retried after approval).
-- Next: Phone-check the selected pill in the production app against `build/visual_checks/segmented/` PNGs (both themes, every option).
-
 ## 2026-11-28 - Insights: close the remaining spec gaps
 - Commit: see git log (`insights: mask mini stats, true 24dp gap, motion and report polish`)
 - Done: Head already had the quiet Insights rebuild; a full spec audit found and fixed the remaining gaps. Income / Net / Per day now follow hide-amounts (`_miniStat` previously ignored `hidden`). The visual gap under the pinned pills is a true 24dp (16dp spacer + the 8dp the pinned-header sliver reserves), and all in-card 8dp gaps moved to the 12dp scale. Number cross-fades honour reduce-motion; the "Highest spend" caption hides when it cannot fit; custom ranges spanning months use monthly buckets. The report's Biggest-day amount is neutral, its loan-ageing card carries real data instead of placeholder copy, and empty no-spend cards are skipped. Added tests for hidden mini stats, 24dp geometry, reduced motion and bucket granularity.
@@ -515,3 +499,11 @@
 - Gates: `flutter analyze --no-fatal-infos` exit 0 (27 pre-existing infos only; plain `flutter analyze` reports the same infos); focused Insights + BS suites 26/26 pass. Debug build pass after retrying a concurrent `mergeDebugAssets` collision.
 - Installed dev: yes (`adb -s 4750a3bc install -r app-debug.apk` Success; two adb transports to the same phone required an explicit serial); installed production: not needed (no widget/native change).
 - Next: Phone-check hide-amounts on all three hero stats, the pill gap, and the exported report in both themes.
+
+## 2026-11-28 - Revert the segmented-control pass
+- Commit: see git log (`revert: restore the pre-segmented-control UI`)
+- Done: User reported the UI broken and asked for the whole fix to be reverted. Reverted commits `13fceb1` and `d2a8565` with `git revert --no-commit` (one commit for this task): `SegmentedTabs`/`PillSegments` and Add's `lightPill` back to their pre-fix state, AGENTS.md/PARITY/menu-audit/PROJECT_CONTEXT notes undone, audit doc and two added test files removed. Concurrent Insights commit `04e4b72` was not touched.
+- Brought in from elsewhere: none. Untracked `dhadda-design-pack/` and `files/` untouched.
+- Gates: `flutter analyze --no-fatal-infos` exit 0; full `flutter test` 561 pass / 10 pre-existing stale failures (unchanged).
+- Installed dev: yes (`adb install -r app-debug.apk` Success after debug rebuild); installed production: yes (`adb install -r app-release.apk` Success after release rebuild, 83.5MB).
+- Next: Phone-check that the cards/UI are back to their pre-fix state in both apps.

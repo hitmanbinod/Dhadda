@@ -7,12 +7,9 @@
   rules"; the applicable standing contract is `AGENTS.md` §9 plus the decisions
   in this task. The "canvas comments" block was supplied as the literal text
   `<paste your comments here>`, so there were no canvas overrides to apply.
-- Update 2026-11-28: the no-selected-pill decision below applies to popup/menu
-  ROWS only. Segmented controls and tab switchers MUST show a rounded
-  selected-segment pill; see `docs/segmented-audit.md`.
 - Problem codes: **A** width not hugging widest row; **B** text not left-aligned
   / rows centred; **C** faded text (Opacity, alpha colour, colour animation);
-  **D** selected pill/background (menu rows only), tick/check, pencil; **E** blank icon slot or
+  **D** selected pill/background, tick/check, pencil; **E** blank icon slot or
   icon set that violates the given icon decisions; **F** row geometry not
   16dp pad / 20dp icon / 12dp gap / 48dp height; **G** separate row
   implementation instead of `PopupMenuRow`; **H** text glitch/jump on open or

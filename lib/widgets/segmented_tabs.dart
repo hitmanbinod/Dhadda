@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
-import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 
-/// Segmented control: a full-width surface track with one rounded selected
-/// pill. Segments share the width evenly and their labels are centred; five
-/// segments use the smaller label size.
+/// Segmented control: a full-width card track with one selected pill.
+/// Labels stay equal-width; five segments use the smaller label size.
 class SegmentedTabs extends StatelessWidget {
   final List<String> labels;
   final int selectedIndex;
@@ -21,6 +19,10 @@ class SegmentedTabs extends StatelessWidget {
   /// Optional semantic colour for the selected label (expense/income).
   final Color? selectedColor;
 
+  /// Adds a white, softly shadowed pill behind the selection in light mode.
+  /// Dark mode keeps the original flat track. Off for every other control.
+  final bool lightPill;
+
   const SegmentedTabs({
     super.key,
     required this.labels,
@@ -29,6 +31,7 @@ class SegmentedTabs extends StatelessWidget {
     this.padding = EdgeInsets.zero,
     this.dense = false,
     this.selectedColor,
+    this.lightPill = false,
   }) : assert(labels.length > 1);
 
   @override
@@ -38,19 +41,18 @@ class SegmentedTabs extends StatelessWidget {
         ? DesignTokens.segmentedLabelSizeDense
         : DesignTokens.segmentedLabelSize;
     final pillRadius = BorderRadius.circular(DesignTokens.segmentedPillRadius);
-    // Only the pill's background fades/slides; the label never animates.
-    final duration = Motion.of(context, const Duration(milliseconds: 180));
+    // The track already insets 3dp; 13dp here puts every label at 16dp.
+    const labelInset = 13.0;
 
     return Padding(
       padding: padding,
       child: Container(
-        // 44dp is the tap target; the track adds its 3dp inset on both sides.
-        height: DesignTokens.segmentedHeight +
-            2 * DesignTokens.segmentedPadding,
+        height: DesignTokens.segmentedHeight,
         padding: const EdgeInsets.all(DesignTokens.segmentedPadding),
         decoration: BoxDecoration(
-          color: colors.surface2,
+          color: colors.card,
           borderRadius: BorderRadius.circular(DesignTokens.segmentedRadius),
+          border: Border.all(color: colors.cardBorder),
         ),
         child: Row(
           children: [
@@ -62,27 +64,35 @@ class SegmentedTabs extends StatelessWidget {
                   label: labels[i],
                   child: Stack(
                     children: [
-                      Positioned.fill(
-                        child: AnimatedContainer(
-                          duration: duration,
-                          curve: Motion.ease,
-                          decoration: BoxDecoration(
-                            color: i == selectedIndex
-                                ? colors.selectedFill
-                                : Colors.transparent,
-                            borderRadius: pillRadius,
+                      if (lightPill &&
+                          i == selectedIndex &&
+                          Theme.of(context).brightness == Brightness.light)
+                        Positioned.fill(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: pillRadius,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: colors.shadow,
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                      Positioned.fill(
-                        child: InkWell(
-                          borderRadius: pillRadius,
-                          onTap: () {
-                            if (i == selectedIndex) return;
-                            Haptics.selection();
-                            onChanged(i);
-                          },
-                          child: Center(
+                      InkWell(
+                        borderRadius: pillRadius,
+                        onTap: () {
+                          if (i == selectedIndex) return;
+                          Haptics.selection();
+                          onChanged(i);
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: labelInset),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
                             child: ExcludeSemantics(
                               child: Text(
                                 labels[i],
@@ -90,14 +100,12 @@ class SegmentedTabs extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: AppType.caption.copyWith(
                                   fontSize: labelSize,
-                                  // Weight and colour switch instantly; never
-                                  // animate them, so labels never jitter.
-                                  fontWeight: i == selectedIndex
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
+                                  // One weight and no colour animation: the
+                                  // selected label never changes width.
+                                  fontWeight: FontWeight.w600,
                                   color: i == selectedIndex
                                       ? selectedColor ?? colors.accent
-                                      : colors.textSecondary,
+                                      : colors.textPrimary,
                                 ),
                               ),
                             ),
