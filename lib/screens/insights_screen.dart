@@ -9,29 +9,49 @@ import '../insight_data.dart';
 import '../insight_layout.dart';
 import '../screens/edit_insights_screen.dart';
 import '../store.dart';
-import '../theme/app_spacing.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
-import '../widgets/app_card.dart';
 import '../widgets/app_chip.dart';
-import '../widgets/app_list_row.dart';
 import '../widgets/app_screen.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/entry_actions.dart';
 import '../widgets/history_filter_bar.dart';
 import '../widgets/insight_export.dart';
 import '../widgets/insight_report.dart';
-import '../widgets/money_text.dart';
 import '../widgets/page.dart' show kPageMaxWidth;
 import '../widgets/menu_icons.dart';
 import '../widgets/popup_menu.dart';
-import '../widgets/profile_avatar.dart';
 import '../widgets/range_picker_dialog.dart';
 import '../widgets/section_header.dart';
+
+/// One vertical rhythm for the whole page: 20 gutters, 12 title→card,
+/// 32 card→next title, 12/16 inside cards, 24 under the pinned pill row.
+abstract final class _Metrics {
+  static const double side = 20;
+  static const double cardPad = 20;
+  static const double inside = 12;
+  static const double insideWide = 16;
+  static const double headingToCard = 12;
+  static const double sectionGap = 32;
+  static const double pillToContent = 24;
+  static const double bottomExtra = 24;
+  static const double pillRowHeight = 42;
+  static const double display = 38;
+  static const double body = 15;
+  static const double bodySmall = 14;
+  static const double caption = 13;
+  static const double captionSmall = 12;
+  static const double cardRadius = 20;
+  static const double tapScale = 0.97;
+  static const Duration cardMotion = Duration(milliseconds: 200);
+  static const Duration chartMotion = Duration(milliseconds: 400);
+  static const Duration numberMotion = Duration(milliseconds: 150);
+  static const Duration stagger = Duration(milliseconds: 30);
+}
 
 /// Insights: a calm, pill-driven read on the filtered entries. Every number
 /// comes from one memoised pass ([computeInsightData]); this screen only
@@ -45,12 +65,17 @@ class InsightsScreen extends StatefulWidget {
   final ValueChanged<String>? onOpenAccount;
   final ValueChanged<String>? onOpenCategory;
 
+  /// "See all" on Largest expenses: History with the active filters, sorted
+  /// by amount. The shell owns navigation.
+  final ValueChanged<InsightData>? onOpenLargest;
+
   const InsightsScreen({
     super.key,
     this.onOpenSettings,
     this.onOpenLent,
     this.onOpenAccount,
     this.onOpenCategory,
+    this.onOpenLargest,
   });
 
   @override
@@ -97,7 +122,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
   }
 
   InsightData _data(ExpenseStore store, DateTime now) {
-    final key = '${store.updatedAt}|${store.calendarSystem}|'
+    final key =
+        '${store.updatedAt}|${store.calendarSystem}|'
         '${now.year}-${now.month}-${now.day}|${_filters.key}|'
         '${_filters.compare.index}';
     if (_cached != null && key == _cacheKey) return _cached!;
@@ -107,8 +133,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
       now: now,
       categories: store.categories,
       ledgers: store.ledgers(),
-      ledgerOf: (t) =>
-          t.ledgerId.isEmpty ? store.currentLedgerId : t.ledgerId,
+      ledgerOf: (t) => t.ledgerId.isEmpty ? store.currentLedgerId : t.ledgerId,
     );
     _cached = data;
     _cacheKey = key;
@@ -131,6 +156,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           (constraints.maxWidth - kPageMaxWidth) / 2,
         );
         final cards = <Widget>[];
+        var cardIndex = 0;
         for (final setting in layout) {
           if (!setting.visible) continue;
           final widget = _cardFor(
@@ -142,38 +168,62 @@ class _InsightsScreenState extends State<InsightsScreen> {
             hidden,
           );
           if (widget == null) continue;
-          if (cards.isNotEmpty) cards.add(const SizedBox(height: Spacing.xxl));
-          cards.add(widget);
+          if (cards.isNotEmpty) {
+            cards.add(const SizedBox(height: _Metrics.sectionGap));
+          }
+          cards.add(_CardEntrance(index: cardIndex++, child: widget));
         }
 
         return AppScreen(
           controller: _scrollCtrl,
+          titleScaleAtCollapsed: 18 / TopBarTokens.titleFontSize,
           title: const TopBarTitle('Insights'),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               _shareButton(context, store, data, colors),
-              const SizedBox(width: Spacing.xs),
-              SettingsAvatarButton.fromStore(
-                store,
+              const SizedBox(width: Spacing.sm),
+              _InsightAvatarButton(
+                name: store.userName,
                 onTap: widget.onOpenSettings,
                 tapSize: TopBarTokens.trailingLayoutTapTarget,
               ),
             ],
           ),
           slivers: [
+            SliverPersistentHeader(
+              pinned: true,
+              floating: true,
+              delegate: _PinnedPillsDelegate(
+                height: _Metrics.pillRowHeight,
+                child: ColoredBox(
+                  color: colors.background,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      _Metrics.side,
+                      0,
+                      _Metrics.side,
+                      Spacing.sm,
+                    ),
+                    child: _pillRow(colors, store),
+                  ),
+                ),
+              ),
+            ),
             SliverPadding(
               padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 0),
               sliver: SliverToBoxAdapter(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SizedBox(height: DesignTokens.insightsTabsTop),
-                    _pillRow(colors, store),
-                    const SizedBox(height: Spacing.xl),
+                    const SizedBox(height: _Metrics.pillToContent),
                     ...cards,
-                    const SizedBox(height: Spacing.xl),
-                    _customizeRow(colors),
+                    const SizedBox(height: _Metrics.sectionGap),
+                    _CardEntrance(
+                      index: cardIndex,
+                      child: _customizeRow(colors),
+                    ),
+                    const SizedBox(height: _Metrics.bottomExtra),
                   ],
                 ),
               ),
@@ -187,132 +237,135 @@ class _InsightsScreenState extends State<InsightsScreen> {
   // ---------------------------------------------------------------- pills
 
   Widget _pillRow(AppColors colors, ExpenseStore store) {
-    return SingleChildScrollView(
-      controller: _pillCtrl,
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _pill(
-            anchorKey: _dateKey,
-            colors: colors,
-            label: _filters.dateLabel(DateTime.now()),
-            active: true,
-            leadingCalendar: true,
-            items: [
-              const HistoryMenuItem(value: 'month', label: 'This month'),
-              const HistoryMenuItem(value: 'lastMonth', label: 'Last month'),
-              const HistoryMenuItem(value: 'last3', label: 'Last 3 months'),
-              const HistoryMenuItem(value: 'last6', label: 'Last 6 months'),
-              const HistoryMenuItem(value: 'year', label: 'This year'),
-              const HistoryMenuItem(value: 'fy', label: 'Current FY'),
-              const HistoryMenuItem(value: 'all', label: 'All time'),
-              const HistoryMenuItem(
-                value: 'custom',
-                label: 'Custom Range',
-                dividerBefore: true,
-              ),
-            ],
-            selected: _filters.date,
-            onSelected: _onDate,
-          ),
-          const SizedBox(width: AppChip.gap),
-          _pill(
-            anchorKey: _accountKey,
-            colors: colors,
-            label: _accountLabel(store),
-            active: _filters.account != 'all',
-            alignRight: true,
-            items: [
-              const HistoryMenuItem(
-                value: 'all',
-                label: 'All accounts',
-                icon: menuBankAllIcon,
-              ),
-              for (final l in store.ledgers())
-                HistoryMenuItem(
-                  value: l.id,
-                  label: l.name,
-                  icon: l.iconData,
+    return Theme(
+      data: Theme.of(context).copyWith(splashFactory: NoSplash.splashFactory),
+      child: SingleChildScrollView(
+        controller: _pillCtrl,
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _pill(
+              anchorKey: _dateKey,
+              colors: colors,
+              label: _filters.dateLabel(DateTime.now()),
+              active: true,
+              leadingCalendar: true,
+              items: [
+                const HistoryMenuItem(value: 'month', label: 'This month'),
+                const HistoryMenuItem(value: 'lastMonth', label: 'Last month'),
+                const HistoryMenuItem(value: 'last3', label: 'Last 3 months'),
+                const HistoryMenuItem(value: 'last6', label: 'Last 6 months'),
+                const HistoryMenuItem(value: 'year', label: 'This year'),
+                const HistoryMenuItem(value: 'fy', label: 'Current FY'),
+                const HistoryMenuItem(value: 'all', label: 'All time'),
+                const HistoryMenuItem(
+                  value: 'custom',
+                  label: 'Custom Range',
+                  dividerBefore: true,
                 ),
-            ],
-            selected: _filters.account,
-            onSelected: (v) => _update((f) => f.copyWith(account: v)),
-          ),
-          const SizedBox(width: AppChip.gap),
-          _pill(
-            anchorKey: _typeKey,
-            colors: colors,
-            label: switch (_filters.type) {
-              'expense' => 'Expense',
-              'income' => 'Income',
-              _ => 'All',
-            },
-            active: _filters.type != 'all',
-            items: const [
-              HistoryMenuItem(value: 'all', label: 'All', icon: menuReceiptIcon),
-              HistoryMenuItem(
-                value: 'expense',
-                label: 'Expense',
-                icon: menuExpenseIcon,
-              ),
-              HistoryMenuItem(
-                value: 'income',
-                label: 'Income',
-                icon: menuIncomeIcon,
-              ),
-            ],
-            selected: _filters.type,
-            onSelected: (v) => _update((f) => f.copyWith(type: v)),
-          ),
-          const SizedBox(width: AppChip.gap),
-          _pill(
-            anchorKey: _categoryKey,
-            colors: colors,
-            label: _filters.category == 'all'
-                ? 'Category'
-                : store.categoryOf(_filters.category).name,
-            active: _filters.category != 'all',
-            items: [
-              const HistoryMenuItem(
-                value: 'all',
-                label: 'All categories',
-                icon: menuAllIcon,
-              ),
-              for (final c in store.categories)
-                HistoryMenuItem(
-                  value: c.id,
-                  label: c.name,
-                  icon: c.iconData,
-                  iconColor: c.colorValue,
+              ],
+              selected: _filters.date,
+              onSelected: _onDate,
+            ),
+            const SizedBox(width: AppChip.gap),
+            _pill(
+              anchorKey: _accountKey,
+              colors: colors,
+              label: _accountLabel(store),
+              active: _filters.account != 'all',
+              alignRight: true,
+              items: [
+                const HistoryMenuItem(
+                  value: 'all',
+                  label: 'All accounts',
+                  icon: menuBankAllIcon,
                 ),
-            ],
-            selected: _filters.category,
-            onSelected: (v) => _update((f) => f.copyWith(category: v)),
-          ),
-          const SizedBox(width: AppChip.gap),
-          _pill(
-            anchorKey: _paymentKey,
-            colors: colors,
-            label: _paymentLabel,
-            active: _filters.payment != 'all',
-            items: [
-              const HistoryMenuItem(
-                value: 'all',
-                label: 'All methods',
-                icon: menuAllIcon,
-              ),
-              for (final m in _modes)
+                for (final l in store.ledgers())
+                  HistoryMenuItem(value: l.id, label: l.name, icon: l.iconData),
+              ],
+              selected: _filters.account,
+              onSelected: (v) => _update((f) => f.copyWith(account: v)),
+            ),
+            const SizedBox(width: AppChip.gap),
+            _pill(
+              anchorKey: _typeKey,
+              colors: colors,
+              label: switch (_filters.type) {
+                'expense' => 'Expense',
+                'income' => 'Income',
+                _ => 'All types',
+              },
+              active: _filters.type != 'all',
+              items: const [
                 HistoryMenuItem(
-                  value: m.$1,
-                  label: m.$2,
-                  icon: menuPaymentIcon(m.$1),
+                  value: 'all',
+                  label: 'All types',
+                  icon: menuReceiptIcon,
                 ),
-            ],
-            selected: _filters.payment,
-            onSelected: (v) => _update((f) => f.copyWith(payment: v)),
-          ),
-        ],
+                HistoryMenuItem(
+                  value: 'expense',
+                  label: 'Expense',
+                  icon: menuExpenseIcon,
+                ),
+                HistoryMenuItem(
+                  value: 'income',
+                  label: 'Income',
+                  icon: menuIncomeIcon,
+                ),
+              ],
+              selected: _filters.type,
+              onSelected: (v) => _update((f) => f.copyWith(type: v)),
+            ),
+            const SizedBox(width: AppChip.gap),
+            _pill(
+              anchorKey: _categoryKey,
+              colors: colors,
+              label: _filters.category == 'all'
+                  ? 'Category'
+                  : store.categoryOf(_filters.category).name,
+              active: _filters.category != 'all',
+              items: [
+                const HistoryMenuItem(
+                  value: 'all',
+                  label: 'All categories',
+                  icon: menuAllIcon,
+                ),
+                for (final c in store.categories)
+                  HistoryMenuItem(
+                    value: c.id,
+                    label: c.name,
+                    icon: c.iconData,
+                    iconColor: c.colorValue,
+                  ),
+              ],
+              selected: _filters.category,
+              onSelected: (v) => _update((f) => f.copyWith(category: v)),
+            ),
+            const SizedBox(width: AppChip.gap),
+            _pill(
+              anchorKey: _paymentKey,
+              colors: colors,
+              label: _paymentLabel,
+              active: _filters.payment != 'all',
+              items: [
+                const HistoryMenuItem(
+                  value: 'all',
+                  label: 'All methods',
+                  icon: menuAllIcon,
+                ),
+                for (final m in _modes)
+                  HistoryMenuItem(
+                    value: m.$1,
+                    label: m.$2,
+                    icon: menuPaymentIcon(m.$1),
+                  ),
+              ],
+              selected: _filters.payment,
+              onSelected: (v) => _update((f) => f.copyWith(payment: v)),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -388,15 +441,16 @@ class _InsightsScreenState extends State<InsightsScreen> {
     required ValueChanged<String> onSelected,
     bool overlay = false,
   }) {
-    return HistoryFilterPill(
-      key: overlay ? null : anchorKey,
-      label: label,
-      active: active,
-      open: !overlay && _openMenuKey == anchorKey,
-      leadingCalendar: leadingCalendar,
-      onTap: overlay
-          ? null
-          : () => _openMenu(
+    return _SoftTap(
+      child: HistoryFilterPill(
+        key: overlay ? null : anchorKey,
+        label: label,
+        active: active,
+        open: !overlay && _openMenuKey == anchorKey,
+        leadingCalendar: leadingCalendar,
+        onTap: overlay
+            ? null
+            : () => _openMenu(
                 anchorKey,
                 items: items,
                 selected: selected,
@@ -415,6 +469,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   overlay: true,
                 ),
               ),
+      ),
     );
   }
 
@@ -473,131 +528,101 @@ class _InsightsScreenState extends State<InsightsScreen> {
     switch (card) {
       case InsightCard.summary:
         if (data.txnCount == 0) {
-          return _quiet(
-            card,
-            data,
-            colors,
-            'Nothing here yet. Add an entry to see your insights.',
+          return _Card(
+            child: Text(
+              'Nothing here yet. Add an entry to see your insights.',
+              style: AppType.body.copyWith(
+                fontSize: _Metrics.bodySmall,
+                color: colors.textSecondary,
+              ),
+            ),
           );
         }
         return _summaryCard(colors, data, hidden);
-      case InsightCard.highlights:
-        if (data.highlights.isEmpty) return null;
-        return _section(
-          card,
-          data,
-          colors,
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final line in data.highlights)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(Icons.auto_awesome, size: 18, color: colors.accent),
-                        const SizedBox(width: Spacing.sm),
-                        Expanded(
-                          child: Text(
-                            line,
-                            style: AppType.body.copyWith(
-                              fontSize: 15,
-                              color: colors.textPrimary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        );
       case InsightCard.cashFlow:
-        if (data.buckets.isEmpty) return _quiet(card, data, colors, 'No cash flow in this period.');
+        if (data.buckets.isEmpty) return null;
         return _section(
           card,
-          data,
           colors,
-          AppCard(
-            padding: const EdgeInsets.fromLTRB(
-              Spacing.lg, Spacing.md, Spacing.lg, Spacing.md,
-            ),
-            child: _Bars(
-              buckets: data.buckets,
-              colors: colors,
-              hidden: hidden,
-              height: 132,
+          _Card(
+            child: _ChartEntrance(
+              child: _Bars(
+                buckets: data.buckets,
+                colors: colors,
+                hidden: hidden,
+                height: 160,
+              ),
             ),
           ),
         );
       case InsightCard.whereItWent:
-        if (data.byCategory.isEmpty) {
-          return _quiet(card, data, colors, 'No spending to break down yet.');
-        }
-        return _section(card, data, colors, _categoryCard(store, data, colors, hidden));
-      case InsightCard.trend:
-        if (data.buckets.isEmpty) {
-          return _quiet(card, data, colors, 'No trend to show yet.');
-        }
+        if (data.byCategory.isEmpty) return null;
         return _section(
           card,
-          data,
           colors,
-          AppCard(
-            padding: const EdgeInsets.fromLTRB(
-              Spacing.lg, Spacing.md, Spacing.lg, Spacing.md,
-            ),
-            child: _TrendChart(
-              current: data.buckets,
-              previous: data.previousBuckets,
-              colors: colors,
-              hidden: hidden,
-            ),
-          ),
+          _categoryCard(store, data, colors, hidden),
         );
-      case InsightCard.forecast:
+      case InsightCard.trend:
+        if (data.spendDays < 5) return null;
+        final forecast = _filters.date == 'month' && data.projected != null;
         return _section(
           card,
-          data,
           colors,
-          AppCard(
+          _Card(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  data.projected == null
-                      ? 'Total spent'
-                      : 'Projected total',
-                  style: AppType.caption.copyWith(color: colors.textSecondary),
+                _ChartEntrance(
+                  child: _TrendChart(
+                    data: data,
+                    colors: colors,
+                    hidden: hidden,
+                    forecast: forecast,
+                    compare:
+                        _filters.compare != InsightCompare.off &&
+                        data.previousTrend.isNotEmpty &&
+                        data.previousSpend > 0,
+                  ),
                 ),
-                const SizedBox(height: Spacing.xs),
-                _moneyText(data.projected ?? data.spend, hidden, colors, AppType.statValue.copyWith(fontSize: 24)),
-                const SizedBox(height: Spacing.xs),
+                const SizedBox(height: _Metrics.inside),
                 Text(
-                  'Daily average ${_amount(data.averagePerDay, hidden)}',
-                  style: AppType.caption.copyWith(color: colors.textSecondary),
+                  'Cumulative spend, ${data.periodLabel}',
+                  style: AppType.caption.copyWith(
+                    fontSize: _Metrics.captionSmall,
+                    color: colors.textSecondary,
+                  ),
                 ),
+                if (forecast) ...[
+                  const SizedBox(height: Spacing.xs),
+                  _crossfade(
+                    Text(
+                      'On pace for ${_amount(data.projected!, hidden)} by month end',
+                      style: AppType.caption.copyWith(
+                        fontSize: _Metrics.captionSmall,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
         );
       case InsightCard.movers:
-        if (data.movers.isEmpty) return null;
+        if (_filters.compare == InsightCompare.off ||
+            data.previousSpend <= 0 ||
+            data.movers.isEmpty) {
+          return null;
+        }
         return _section(
           card,
-          data,
           colors,
-          AppCard.group(
+          _Card.group(
+            dividerIndent: 32,
             children: [
-              for (final m in data.movers)
+              for (final m in data.movers.take(3))
                 Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Spacing.lg,
-                    vertical: Spacing.md,
-                  ),
+                  padding: EdgeInsets.zero,
                   child: Row(
                     children: [
                       Icon(
@@ -605,11 +630,13 @@ class _InsightsScreenState extends State<InsightsScreen> {
                         size: 20,
                         color: Color(m.color),
                       ),
-                      const SizedBox(width: Spacing.sm),
+                      const SizedBox(width: _Metrics.inside),
                       Expanded(
                         child: Text(
                           m.name,
-                          style: AppType.body.copyWith(fontSize: 15),
+                          style: AppType.body.copyWith(
+                            fontSize: _Metrics.bodySmall,
+                          ),
                         ),
                       ),
                       Text(
@@ -626,41 +653,46 @@ class _InsightsScreenState extends State<InsightsScreen> {
           ),
         );
       case InsightCard.howYouPay:
-        if (data.byPayment.isEmpty) {
-          return _quiet(card, data, colors, 'No payment methods to show.');
-        }
-        return _section(
-          card,
-          data,
-          colors,
-          _payCard(store, data, colors, hidden),
-        );
+        if (data.byPayment.isEmpty) return null;
+        return _section(card, colors, _payCard(store, data, colors, hidden));
       case InsightCard.rhythm:
-        if (data.rhythmBuckets.isEmpty) {
-          return _quiet(card, data, colors, 'No monthly rhythm yet.');
-        }
+        if (data.rhythmBuckets.isEmpty) return null;
         return _section(
           card,
-          data,
           colors,
           _rhythmCard(data, colors, hidden),
+          trailing: Text(
+            '6 months',
+            style: AppType.caption.copyWith(
+              fontSize: _Metrics.captionSmall,
+              color: colors.textSecondary,
+            ),
+          ),
         );
       case InsightCard.loans:
-        return _loanCard(card, data, colors, store, hidden);
+        if (store.loans.isEmpty) return null;
+        return _loanCard(card, colors, store, hidden);
       case InsightCard.largest:
-        if (data.topExpenses.isEmpty) {
-          return _quiet(card, data, colors, 'No expenses in this period.');
-        }
+        if (data.topExpenses.isEmpty) return null;
         return _section(
           card,
-          data,
           colors,
-          AppCard.group(
+          _Card.group(
+            dividerIndent: 36 + _Metrics.inside,
             children: [
               for (final t in data.topExpenses.take(5))
                 _expenseRow(context, colors, store, t, hidden),
             ],
           ),
+          trailing: widget.onOpenLargest == null
+              ? null
+              : _SectionAction(
+                  label: 'See all',
+                  onTap: () {
+                    Haptics.selection();
+                    widget.onOpenLargest!(data);
+                  },
+                ),
         );
       default:
         return _optionalCard(card, data, store, colors, hidden);
@@ -669,99 +701,99 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   Widget _section(
     InsightCard card,
-    InsightData data,
     AppColors colors,
-    Widget child,
-  ) {
+    Widget child, {
+    Widget? trailing,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(
-          card.title,
-          trailing: Text(
-            data.periodLabel,
-            style: AppType.caption.copyWith(
-              fontSize: 13,
-              color: colors.textSecondary,
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.headingToCard),
+        SectionHeader(card.title, trailing: trailing),
+        const SizedBox(height: _Metrics.headingToCard),
         child,
       ],
     );
   }
 
-  Widget? _quiet(
-    InsightCard card,
-    InsightData data,
-    AppColors colors,
-    String message,
-  ) =>
-      _section(
-        card,
-        data,
-        colors,
-        AppCard(
-          child: Text(
-            message,
-            style: AppType.caption.copyWith(color: colors.textSecondary),
-          ),
-        ),
-      );
-
   Widget _summaryCard(AppColors colors, InsightData data, bool hidden) {
-    final showIncome = _filters.type != 'expense';
-    return AppCard(
+    final displayStyle = AppType.heroAmount.copyWith(
+      fontSize: _Metrics.display,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -1.2,
+      color: colors.textPrimary,
+    );
+    final delta = _comparison(colors, data);
+    final highlight = data.heroHighlight;
+    return _Card(
       key: const Key('insights-summary-card'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Spent · ${data.periodLabel}',
-            style: AppType.caption.copyWith(color: colors.textSecondary),
-          ),
-          const SizedBox(height: Spacing.xs),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: _comparePill(colors),
-            ),
-          ),
-          const SizedBox(height: Spacing.sm),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: hidden
-                  ? Text(
-                      hiddenMoney(),
-                      style: AppType.heroAmount.copyWith(
-                        color: colors.expense,
-                      ),
-                    )
-                  : MoneyText(
-                      value: data.spend,
-                      digitsStyle: AppType.heroAmount.copyWith(
-                        color: colors.expense,
-                      ),
-                      semanticsLabel: money(data.spend),
-                    ),
-            ),
-          ),
-          const SizedBox(height: Spacing.xs),
-          if (_comparison(colors, data) case final Widget compare?) compare,
-          const SizedBox(height: Spacing.lg),
-          Divider(height: 1, thickness: 1, color: colors.hairline),
-          const SizedBox(height: Spacing.md),
           Row(
             children: [
-              if (showIncome)
-                _miniStat(colors, 'Income', data.income, colors.income, hidden),
-              if (showIncome) _miniDivider(colors),
+              Expanded(
+                child: Text(
+                  'Spent in ${data.periodLabel}',
+                  style: AppType.caption.copyWith(
+                    fontSize: _Metrics.caption,
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ),
+              _comparePill(colors),
+            ],
+          ),
+          const SizedBox(height: _Metrics.inside),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: _crossfade(
+              hidden
+                  ? Text(hiddenMoney(), style: displayStyle)
+                  : _InsightMoney(data.spend, displayStyle),
+            ),
+          ),
+          if (delta != null) ...[
+            const SizedBox(height: Spacing.sm),
+            _crossfade(delta),
+          ],
+          if (highlight != null) ...[
+            const SizedBox(height: Spacing.sm),
+            _crossfade(
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.auto_awesome,
+                    size: 14,
+                    color: colors.textSecondary,
+                  ),
+                  const SizedBox(width: Spacing.sm),
+                  Expanded(
+                    child: Text(
+                      highlight,
+                      style: AppType.caption.copyWith(
+                        fontSize: _Metrics.captionSmall,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: _Metrics.insideWide),
+          Divider(height: 1, thickness: 1, color: colors.hairline),
+          const SizedBox(height: _Metrics.insideWide),
+          Row(
+            children: [
+              _miniStat(
+                colors,
+                'Income',
+                data.income <= 0 ? null : data.income,
+                colors.income,
+                hidden,
+              ),
               _miniStat(
                 colors,
                 'Net',
@@ -769,30 +801,13 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 data.net < 0 ? colors.expense : colors.income,
                 hidden,
               ),
-              if (showIncome && data.income > 0) ...[
-                _miniDivider(colors),
-                Expanded(
-                  child: Column(
-                    children: [
-                      Text(
-                        'Saved',
-                        style: AppType.caption.copyWith(
-                          fontSize: 11,
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${(data.savingRate * 100).round()}%',
-                        style: AppType.statValue.copyWith(
-                          fontSize: 15,
-                          color: colors.income,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+              _miniStat(
+                colors,
+                'Per day',
+                data.perDay,
+                colors.textPrimary,
+                hidden,
+              ),
             ],
           ),
         ],
@@ -801,120 +816,164 @@ class _InsightsScreenState extends State<InsightsScreen> {
   }
 
   Widget _comparePill(AppColors colors) {
-    return HistoryFilterPill(
-      key: _compareKey,
-      label: 'Compare: ${_filters.compare.label}',
-      active: _filters.compare != InsightCompare.off,
-      onTap: () async {
-        final box = _compareKey.currentContext?.findRenderObject() as RenderBox?;
-        if (box == null) return;
-        final rect = box.localToGlobal(Offset.zero) & box.size;
-        Haptics.selection();
-        final value = await showHistoryMenu(
-          context: context,
-          anchorRect: rect,
-          alignRight: true,
-          anchorOverlay: HistoryFilterPill(
-            label: 'Compare: ${_filters.compare.label}',
-            active: _filters.compare != InsightCompare.off,
-            open: true,
+    final active = _filters.compare != InsightCompare.off;
+    return Theme(
+      data: Theme.of(context).copyWith(splashFactory: NoSplash.splashFactory),
+      child: _SoftTap(
+        child: _compareChip(
+          key: _compareKey,
+          colors: colors,
+          active: active,
+          onTap: () async {
+            final box =
+                _compareKey.currentContext?.findRenderObject() as RenderBox?;
+            if (box == null) return;
+            final rect = box.localToGlobal(Offset.zero) & box.size;
+            Haptics.selection();
+            final value = await showHistoryMenu(
+              context: context,
+              anchorRect: rect,
+              alignRight: true,
+              anchorOverlay: _compareChip(
+                colors: colors,
+                active: active,
+                onTap: null,
+              ),
+              selected: _filters.compare.label,
+              items: [
+                for (final mode in InsightCompare.values)
+                  HistoryMenuItem(value: mode.label, label: mode.label),
+              ],
+            );
+            if (value != null && mounted) {
+              _update(
+                (f) => f.copyWith(compare: InsightCompare.fromLabel(value)),
+              );
+            }
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _compareChip({
+    Key? key,
+    required AppColors colors,
+    required bool active,
+    required VoidCallback? onTap,
+  }) {
+    const radius = Radius.circular(13);
+    return SizedBox(
+      key: key,
+      height: 26,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: const BorderRadius.all(radius),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: active ? colors.selectedFill : colors.surface2,
+              borderRadius: const BorderRadius.all(radius),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.compare_arrows,
+                  size: 13,
+                  color: active ? colors.accent : colors.textSecondary,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  'Compare',
+                  style: AppType.caption.copyWith(
+                    fontSize: _Metrics.captionSmall,
+                    fontWeight: FontWeight.w600,
+                    color: active ? colors.accent : colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
           ),
-          selected: _filters.compare.label,
-          items: [
-            for (final mode in InsightCompare.values)
-              HistoryMenuItem(value: mode.label, label: mode.label),
-          ],
-        );
-        if (value != null && mounted) {
-          _update((f) => f.copyWith(compare: InsightCompare.fromLabel(value)));
-        }
-      },
+        ),
+      ),
     );
   }
 
   Widget? _comparison(AppColors colors, InsightData data) {
     final change = data.spendChange;
-    if (change == null) return null;
-    final pct = change * 100;
-    if (pct.abs() < 1) {
-      return Text(
-        'About the same as ${data.compareLabel}.',
-        style: AppType.caption.copyWith(color: colors.textSecondary),
-      );
-    }
-    final less = pct < 0;
-    final color = less ? colors.income : colors.expense;
-    return Row(
-      children: [
-        Icon(
-          less ? Icons.trending_down : Icons.trending_up,
-          size: 16,
-          color: color,
-        ),
-        const SizedBox(width: Spacing.xs),
-        Flexible(
-          child: Text(
-            '${pct.abs().round()}% ${less ? 'less' : 'more'} '
-            'than ${data.compareLabel}',
-            maxLines: 2,
-            style: AppType.caption.copyWith(color: color),
-          ),
-        ),
-      ],
+    if (change == null || data.previousSpend <= 0) return null;
+    final pct = (change * 100).round();
+    final color = pct == 0
+        ? colors.textSecondary
+        : (pct < 0 ? colors.income : colors.expense);
+    final copy = pct == 0
+        ? 'No change vs ${data.compareLabel}'
+        : '${pct.abs()}% ${pct < 0 ? 'less' : 'more'} than ${data.compareLabel}';
+    return Text(
+      copy,
+      maxLines: 2,
+      style: AppType.caption.copyWith(fontSize: _Metrics.caption, color: color),
     );
   }
 
   Widget _miniStat(
     AppColors colors,
     String label,
-    double value,
+    double? value,
     Color color,
     bool hidden,
   ) {
     return Expanded(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppType.caption.copyWith(
-              fontSize: 11,
+              fontSize: _Metrics.captionSmall,
               color: colors.textSecondary,
             ),
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: Spacing.sm),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
-              _amount(value, hidden),
-              maxLines: 1,
-              style: AppType.statValue.copyWith(fontSize: 15, color: color),
-            ),
+            alignment: Alignment.centerLeft,
+            child: value == null
+                ? Text(
+                    '—',
+                    style: AppType.statValue.copyWith(
+                      fontSize: _Metrics.body,
+                      color: colors.textSecondary,
+                    ),
+                  )
+                : _crossfade(
+                    _InsightMoney(
+                      value,
+                      AppType.statValue.copyWith(
+                        fontSize: _Metrics.body,
+                        fontWeight: FontWeight.w600,
+                        color: color,
+                      ),
+                    ),
+                  ),
           ),
         ],
       ),
     );
   }
 
-  Widget _miniDivider(AppColors colors) =>
-      Container(width: 1, height: 28, color: colors.hairline);
-
-  Widget _moneyText(
-    double value,
-    bool hidden,
-    AppColors colors,
-    TextStyle style,
-  ) {
-    if (hidden) {
-      return Text(hiddenMoney(), style: style);
-    }
-    return MoneyText(
-      value: value,
-      digitsStyle: style,
-      semanticsLabel: money(value),
-    );
-  }
+  /// Filter changes cross-fade only the numbers; cards and charts stay put.
+  Widget _crossfade(Widget child) => AnimatedSwitcher(
+    duration: _Metrics.numberMotion,
+    switchInCurve: Curves.easeOut,
+    switchOutCurve: Curves.easeIn,
+    child: KeyedSubtree(key: ValueKey(_filters.key), child: child),
+  );
 
   String _amount(double value, bool hidden) =>
       hidden ? hiddenMoney() : money(value);
@@ -930,117 +989,121 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final entries = data.byCategory.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final slices = <_Slice>[
-      for (final e in entries.take(5))
+      for (final e in entries)
         _Slice(
           label: store.categoryOf(e.key).name,
           value: e.value,
-          color: store.categoryOf(e.key).colorValue,
+          color: _calmColor(store.categoryOf(e.key).colorValue, colors),
           id: e.key,
         ),
     ];
-    if (entries.length > 5) {
-      slices.add(
-        _Slice(
-          label: '${entries.length - 5} smaller categories',
-          value: entries.skip(5).fold<double>(0, (s, e) => s + e.value),
-          color: colors.textSecondary.withValues(alpha: 0.45),
-          id: '',
-        ),
-      );
-    }
-    return AppCard(
+    final top = slices.first;
+    return _Card(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final ring = _Ring(
-            slices: slices,
-            total: data.spend,
-            colors: colors,
-            hidden: hidden,
+          final ring = _ChartEntrance(
+            child: _Ring(
+              slices: slices,
+              colors: colors,
+              topName: top.label,
+              topPercent: _percent(top.value, data.spend),
+            ),
           );
           final legend = Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (final s in slices)
-                _legendRow(s, data.spend, colors, hidden, store),
+              for (final s in slices.take(5))
+                _legendRow(s, data.spend, colors, hidden),
             ],
           );
           if (constraints.maxWidth < 520) {
             return Column(
-              children: [ring, const SizedBox(height: Spacing.lg), legend],
+              children: [
+                ring,
+                const SizedBox(height: _Metrics.insideWide),
+                legend,
+              ],
             );
           }
           return Row(
-            children: [ring, const SizedBox(width: Spacing.xl), Expanded(child: legend)],
+            children: [
+              ring,
+              const SizedBox(width: _Metrics.sectionGap),
+              Expanded(child: legend),
+            ],
           );
         },
       ),
     );
   }
 
-  Widget _legendRow(
-    _Slice slice,
-    double total,
-    AppColors colors,
-    bool hidden,
-    ExpenseStore store,
-  ) {
+  Widget _legendRow(_Slice slice, double total, AppColors colors, bool hidden) {
     final canOpen = slice.id.isNotEmpty && widget.onOpenCategory != null;
-    return Semantics(
-      button: canOpen,
-      label: canOpen ? 'Show ${slice.label} in History' : null,
-      child: InkWell(
-        onTap: canOpen
-            ? () {
-                Haptics.selection();
-                widget.onOpenCategory!(slice.id);
-              }
-            : null,
-        borderRadius: BorderRadius.circular(Radii.icon),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 5),
-          child: Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: slice.color,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  slice.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.body.copyWith(fontSize: 14),
-                ),
-              ),
-              Text(
-                _percent(slice.value, total),
-                style: AppType.caption.copyWith(
-                  fontSize: 12,
-                  color: colors.textSecondary,
-                ),
-              ),
-              const SizedBox(width: Spacing.md),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 110),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    _amount(slice.value, hidden),
-                    style: AppType.amount.copyWith(fontSize: 14),
+    return Theme(
+      data: Theme.of(context).copyWith(splashFactory: NoSplash.splashFactory),
+      child: _SoftTap(
+        child: Semantics(
+          button: canOpen,
+          label: canOpen ? 'Show ${slice.label} in History' : null,
+          child: InkWell(
+            onTap: canOpen
+                ? () {
+                    Haptics.selection();
+                    widget.onOpenCategory!(slice.id);
+                  }
+                : null,
+            borderRadius: BorderRadius.circular(Radii.icon),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: slice.color,
+                      shape: BoxShape.circle,
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      slice.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.body.copyWith(fontSize: 14),
+                    ),
+                  ),
+                  Text(
+                    _percent(slice.value, total),
+                    style: AppType.caption.copyWith(
+                      fontSize: 12,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: Spacing.md),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 110),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        _amount(slice.value, hidden),
+                        style: AppType.amount.copyWith(fontSize: 14),
+                      ),
+                    ),
+                  ),
+                  if (canOpen) ...[
+                    const SizedBox(width: Spacing.xs),
+                    Icon(
+                      Icons.chevron_right,
+                      size: 16,
+                      color: colors.textSecondary,
+                    ),
+                  ],
+                ],
               ),
-              if (canOpen) ...[
-                const SizedBox(width: Spacing.xs),
-                Icon(Icons.chevron_right, size: 16, color: colors.textSecondary),
-              ],
-            ],
+            ),
           ),
         ),
       ),
@@ -1065,11 +1128,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
   ) {
     final entries = data.byPayment.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
-    return AppCard(
+    Color tone(int i) => _calmColor(_payColors[i % _payColors.length], colors);
+    return _Card(
       key: const Key('insights-how-you-pay'),
-      padding: const EdgeInsets.fromLTRB(
-        Spacing.lg, Spacing.md, Spacing.lg, Spacing.md,
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1086,9 +1147,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                         1,
                         (entries[i].value / data.spend * 10000).round(),
                       ),
-                      child: ColoredBox(
-                        color: _payColors[i % _payColors.length],
-                      ),
+                      child: ColoredBox(color: tone(i)),
                     ),
                   ],
                 ],
@@ -1157,60 +1216,60 @@ class _InsightsScreenState extends State<InsightsScreen> {
     for (final b in data.rhythmBuckets) {
       if (b.spend > highest.spend) highest = b;
     }
-    return AppCard(
-      padding: const EdgeInsets.fromLTRB(
-        Spacing.lg, Spacing.md, Spacing.lg, Spacing.md,
-      ),
+    final average = data.averageSavedPerMonth;
+    final numberStyle = AppType.statValue.copyWith(
+      fontSize: 24,
+      fontWeight: FontWeight.w600,
+      color: average < 0 ? colors.expense : colors.income,
+    );
+    return _Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Average saved per month',
-                  style: AppType.caption.copyWith(color: colors.textSecondary),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Spacing.sm,
-                  vertical: 3,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.accent.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(Radii.pill),
-                ),
-                child: Text(
-                  '${(data.savingRate * 100).round()}% saved',
-                  style: AppType.caption.copyWith(
-                    fontSize: 11,
-                    color: colors.accent,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: Spacing.xs),
-          _moneyText(
-            data.averageSavedPerMonth,
-            hidden,
-            colors,
-            AppType.statValue.copyWith(fontSize: 20),
-          ),
-          const SizedBox(height: Spacing.md),
-          _Bars(
-            buckets: data.rhythmBuckets,
-            colors: colors,
-            hidden: hidden,
-            height: 108,
+          Text(
+            'Average net',
+            style: AppType.caption.copyWith(
+              fontSize: _Metrics.caption,
+              color: colors.textSecondary,
+            ),
           ),
           const SizedBox(height: Spacing.sm),
+          _crossfade(
+            RichText(
+              text: TextSpan(
+                children: [
+                  TextSpan(
+                    text: hidden
+                        ? hiddenMoney()
+                        : '${displaySymbol()} ${moneyNumber(average)}',
+                    style: numberStyle,
+                  ),
+                  TextSpan(
+                    text: ' / month',
+                    style: AppType.caption.copyWith(
+                      fontSize: _Metrics.caption,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: _Metrics.insideWide),
+          _ChartEntrance(
+            child: _Bars(
+              buckets: data.rhythmBuckets,
+              colors: colors,
+              hidden: hidden,
+              height: 136,
+            ),
+          ),
+          const SizedBox(height: _Metrics.inside),
           Text(
             'Highest spend: ${_amount(highest.spend, hidden)} · '
             '${appTrendMonthShort(highest.start)}',
             style: AppType.caption.copyWith(
-              fontSize: 12,
+              fontSize: _Metrics.captionSmall,
               color: colors.textSecondary,
             ),
           ),
@@ -1223,15 +1282,22 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   Widget _loanCard(
     InsightCard card,
-    InsightData data,
     AppColors colors,
     ExpenseStore store,
     bool hidden,
   ) {
-    final receive = _loanTotal(store, borrowed: false, account: _filters.account);
-    final return_ = _loanTotal(store, borrowed: true, account: _filters.account);
+    final receive = _loanTotal(
+      store,
+      borrowed: false,
+      account: _filters.account,
+    );
+    final return_ = _loanTotal(
+      store,
+      borrowed: true,
+      account: _filters.account,
+    );
     final settled = receive == 0 && return_ == 0;
-    final content = AppCard(
+    final content = _Card(
       onTap: widget.onOpenLent,
       child: settled
           ? Row(
@@ -1240,27 +1306,36 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   child: Text(
                     'All settled. Nothing to receive or return.',
                     style: AppType.body.copyWith(
-                      fontSize: 14,
+                      fontSize: _Metrics.bodySmall,
                       color: colors.textSecondary,
                     ),
                   ),
                 ),
-                Icon(Icons.chevron_right, size: 18, color: colors.textSecondary),
+                const SizedBox(width: Spacing.sm),
+                Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color: colors.textSecondary,
+                ),
               ],
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _loanRow('To receive', receive, hidden, colors),
-                const SizedBox(height: Spacing.md),
+                const SizedBox(height: _Metrics.inside),
                 _loanRow('To return', return_, hidden, colors),
               ],
             ),
     );
-    return _section(card, data, colors, content);
+    return _section(card, colors, content);
   }
 
-  double _loanTotal(ExpenseStore store, {required bool borrowed, required String account}) {
+  double _loanTotal(
+    ExpenseStore store, {
+    required bool borrowed,
+    required String account,
+  }) {
     var sum = 0.0;
     for (final loan in store.ledgerLoans) {
       if (account != 'all' && loan.ledgerId != account) continue;
@@ -1299,14 +1374,73 @@ class _InsightsScreenState extends State<InsightsScreen> {
     bool hidden,
   ) {
     final category = store.categoryOf(txn.categoryId);
-    return AppListRow(
-      key: Key('insights-expense-${txn.id}'),
-      category: category,
-      title: txn.note.isEmpty ? category.name : txn.note,
-      subtitle: '${dayStr(txn.dateTime)} · ${category.name}',
-      amount: _amount(txn.amount, hidden),
-      amountColor: colors.expense,
-      onTap: () => showEntryActions(context, store, txn),
+    return Theme(
+      data: Theme.of(context).copyWith(splashFactory: NoSplash.splashFactory),
+      child: _SoftTap(
+        child: InkWell(
+          key: Key('insights-expense-${txn.id}'),
+          onTap: () => showEntryActions(context, store, txn),
+          child: Padding(
+            padding: EdgeInsets.zero,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: colors.surface2,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      category.iconData,
+                      size: 18,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: _Metrics.inside),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        txn.note.trim().isEmpty ? category.name : txn.note,
+                        maxLines: 2,
+                        style: AppType.body.copyWith(
+                          fontSize: _Metrics.bodySmall,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: Spacing.sm),
+                      Text(
+                        '${dayStr(txn.dateTime)} · ${category.name}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.caption.copyWith(
+                          fontSize: _Metrics.captionSmall,
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: Spacing.sm),
+                _crossfade(
+                  Text(
+                    _amount(txn.amount, hidden),
+                    style: AppType.amount.copyWith(
+                      fontSize: _Metrics.bodySmall,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -1324,16 +1458,20 @@ class _InsightsScreenState extends State<InsightsScreen> {
         final notes = data.byNote.entries.toList()
           ..sort((a, b) => b.value.compareTo(a.value));
         if (notes.isEmpty) return null;
-        return _section(card, data, colors, _rows(notes.take(5).map(
-          (e) => (e.key, _amount(e.value, hidden)),
-        )));
+        return _section(
+          card,
+          colors,
+          _rows(notes.take(5).map((e) => (e.key, _amount(e.value, hidden)))),
+        );
       case InsightCard.incomeSources:
         final sources = data.byIncomeSource.entries.toList()
           ..sort((a, b) => b.value.compareTo(a.value));
         if (sources.isEmpty) return null;
-        return _section(card, data, colors, _rows(sources.take(5).map(
-          (e) => (e.key, _amount(e.value, hidden)),
-        )));
+        return _section(
+          card,
+          colors,
+          _rows(sources.take(5).map((e) => (e.key, _amount(e.value, hidden)))),
+        );
       case InsightCard.personalBusiness:
         if (_filters.account != 'all' || data.byLedger.isEmpty) return null;
         final names = <String, String>{
@@ -1341,7 +1479,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
         };
         return _section(
           card,
-          data,
           colors,
           _rows(
             data.byLedger.entries.map(
@@ -1352,15 +1489,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
       case InsightCard.weekday:
         if (data.expenseCount == 0) return null;
         final labels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-        final max = data.byWeekday.fold<double>(
-          1,
-          (m, v) => math.max(m, v),
-        );
+        final max = data.byWeekday.fold<double>(1, (m, v) => math.max(m, v));
         return _section(
           card,
-          data,
           colors,
-          AppCard(
+          _Card(
             child: SizedBox(
               height: 120,
               child: Row(
@@ -1375,10 +1508,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                           children: [
                             Container(
                               width: double.infinity,
-                              height: math.max(
-                                2,
-                                data.byWeekday[i] / max * 80,
-                              ),
+                              height: math.max(2, data.byWeekday[i] / max * 80),
                               decoration: BoxDecoration(
                                 color: colors.accent,
                                 borderRadius: const BorderRadius.vertical(
@@ -1403,9 +1533,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
       case InsightCard.noSpend:
         return _section(
           card,
-          data,
           colors,
-          AppCard(
+          _Card(
             child: Text(
               '${data.totalDays - data.spendDays} no-spend days · '
               'longest streak ${data.longestNoSpendStreak} days',
@@ -1419,20 +1548,16 @@ class _InsightsScreenState extends State<InsightsScreen> {
         if (notes.isEmpty) return null;
         return _section(
           card,
-          data,
           colors,
-          _rows(notes.take(5).map(
-            (e) => (e.key, _amount(e.value, hidden)),
-          )),
+          _rows(notes.take(5).map((e) => (e.key, _amount(e.value, hidden)))),
         );
       case InsightCard.biggestDay:
         final big = data.biggestDay;
         if (big == null) return null;
         return _section(
           card,
-          data,
           colors,
-          AppCard(
+          _Card(
             child: Text(
               '${dayStr(big.day)} · ${_amount(big.amount, hidden)}',
               style: AppType.body.copyWith(fontSize: 15),
@@ -1446,9 +1571,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
         final oldest = loans.first;
         return _section(
           card,
-          data,
           colors,
-          AppCard(
+          _Card(
             child: Text(
               '${oldest.person} · ${dayStr(DateTime.fromMillisecondsSinceEpoch(oldest.dateLent))}',
               style: AppType.body.copyWith(fontSize: 15),
@@ -1462,7 +1586,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
         };
         return _section(
           card,
-          data,
           colors,
           _rows(
             data.byEvent.entries.map(
@@ -1475,11 +1598,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
     }
   }
 
-  Widget _rows(Iterable<(String, String)> rows) => AppCard.group(
+  Widget _rows(Iterable<(String, String)> rows) => _Card.group(
     children: [
       for (final row in rows)
         Padding(
-          padding: const EdgeInsets.all(Spacing.lg),
+          padding: const EdgeInsets.symmetric(
+            horizontal: _Metrics.cardPad,
+            vertical: _Metrics.inside,
+          ),
           child: Row(
             children: [
               Expanded(
@@ -1501,13 +1627,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
   // -------------------------------------------------------------- customize
 
   Widget _customizeRow(AppColors colors) {
-    return AppCard(
+    return _Card(
       onTap: () {
         Haptics.selection();
         Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const EditInsightsScreen(),
-          ),
+          MaterialPageRoute<void>(builder: (_) => const EditInsightsScreen()),
         );
       },
       child: Row(
@@ -1538,23 +1662,31 @@ class _InsightsScreenState extends State<InsightsScreen> {
       tooltip: 'Share report',
       icon: Icons.ios_share,
       buttonBuilder: (context, open, toggle) {
-        return Container(
-          width: DesignTokens.homeAvatar,
-          height: DesignTokens.homeAvatar,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: open ? colors.selectedFill : colors.surface2,
-            border: Border.all(color: colors.cardBorder),
-          ),
-          child: IconButton(
-            key: const Key('insights-share-button'),
-            tooltip: 'Share report',
-            onPressed: toggle,
-            padding: EdgeInsets.zero,
-            icon: Icon(
-              Icons.ios_share,
-              size: 20,
-              color: open ? colors.accent : colors.textPrimary,
+        return Tooltip(
+          message: 'Share report',
+          child: SizedBox(
+            width: 34,
+            height: 34,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkResponse(
+                key: const Key('insights-share-button'),
+                radius: 17,
+                onTap: toggle,
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: open ? colors.selectedFill : colors.surface2,
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.ios_share,
+                      size: 18,
+                      color: open ? colors.accent : colors.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         );
@@ -1580,11 +1712,35 @@ class _InsightsScreenState extends State<InsightsScreen> {
     );
   }
 
-  List<InsightCard> _reportSections(ExpenseStore store) {
+  List<InsightCard> _reportSections(ExpenseStore store, InsightData data) {
     final wanted = store.insightReportSections.toSet();
-    return InsightCard.values
-        .where((c) => c != InsightCard.summary && wanted.contains(c.id))
-        .toList();
+    return InsightCard.values.where((c) {
+      if (c == InsightCard.summary || !wanted.contains(c.id)) return false;
+      return switch (c) {
+        InsightCard.summary => false,
+        InsightCard.cashFlow => data.buckets.isNotEmpty,
+        InsightCard.whereItWent => data.byCategory.isNotEmpty,
+        InsightCard.trend => data.spendDays >= 5,
+        InsightCard.movers =>
+          _filters.compare != InsightCompare.off &&
+              data.previousSpend > 0 &&
+              data.movers.isNotEmpty,
+        InsightCard.rhythm => data.rhythmBuckets.isNotEmpty,
+        InsightCard.loans => store.loans.isNotEmpty,
+        InsightCard.largest => data.topExpenses.isNotEmpty,
+        InsightCard.howYouPay => data.byPayment.isNotEmpty,
+        InsightCard.topNotes => data.byNote.isNotEmpty,
+        InsightCard.weekday => data.expenseCount > 0,
+        InsightCard.incomeSources => data.byIncomeSource.isNotEmpty,
+        InsightCard.personalBusiness =>
+          _filters.account == 'all' && data.byLedger.isNotEmpty,
+        InsightCard.noSpend => true,
+        InsightCard.recurring => data.byNote.isNotEmpty,
+        InsightCard.biggestDay => data.biggestDay != null,
+        InsightCard.loanAgeing => store.loans.any((l) => !l.settled),
+        InsightCard.events => data.byEvent.isNotEmpty,
+      };
+    }).toList();
   }
 
   InsightReportInfo _reportInfo(ExpenseStore store, InsightData data) {
@@ -1594,7 +1750,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
       accountLabel: _accountLabel(store),
       toReceive: _loanTotal(store, borrowed: false, account: _filters.account),
       toReturn: _loanTotal(store, borrowed: true, account: _filters.account),
-      accent: Theme.of(context).extension<AppColors>()?.accent ??
+      accent:
+          Theme.of(context).extension<AppColors>()?.accent ??
           DesignTokens.lightAccent,
       generatedAt: DateTime.now(),
     );
@@ -1607,13 +1764,17 @@ class _InsightsScreenState extends State<InsightsScreen> {
     required bool pdf,
   }) async {
     final info = _reportInfo(store, data);
-    final sections = _reportSections(store);
+    final sections = _reportSections(store, data);
     _busy(true);
     try {
       if (pdf) {
         await InsightExporter.sharePdf(context, info: info, sections: sections);
       } else {
-        await InsightExporter.shareImage(context, info: info, sections: sections);
+        await InsightExporter.shareImage(
+          context,
+          info: info,
+          sections: sections,
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -1641,7 +1802,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
               decoration: BoxDecoration(
                 color: AppColors.of(context).surface2,
                 borderRadius: Radii.cardRadius,
-                border: Border.all(color: AppColors.of(context).cardBorder),
               ),
               child: SizedBox(
                 width: 20,
@@ -1672,69 +1832,69 @@ class _InsightsScreenState extends State<InsightsScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => SafeArea(
-        child: Container(
-          margin: const EdgeInsets.all(Spacing.screen),
-          decoration: BoxDecoration(
-            color: AppColors.of(ctx).card,
-            borderRadius: Radii.cardLargeRadius,
-            border: Border.all(color: AppColors.of(ctx).cardBorder),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: Spacing.md),
-              Text(
-                'Choose sections',
-                style: AppType.title.copyWith(
-                  fontSize: 18,
-                  color: AppColors.of(ctx).textPrimary,
-                ),
-              ),
-              const SizedBox(height: Spacing.sm),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      for (final card in InsightCard.values)
-                        if (card != InsightCard.summary)
-                          PopupMenuRow(
-                            itemKey: Key('report-section-${card.id}'),
-                            label: card.title,
-                            reserveIconSlot: false,
-                            trailing: IgnorePointer(
-                              child: Switch(
-                                value: selected.contains(card.id),
-                                onChanged: (_) {},
-                              ),
-                            ),
-                            onTap: () => setSheetState(() {
-                              if (selected.contains(card.id)) {
-                                selected.remove(card.id);
-                              } else {
-                                selected.add(card.id);
-                              }
-                            }),
-                          ),
-                    ],
+          child: Container(
+            margin: const EdgeInsets.all(Spacing.screen),
+            decoration: BoxDecoration(
+              color: AppColors.of(ctx).card,
+              borderRadius: Radii.cardLargeRadius,
+              border: Border.all(color: AppColors.of(ctx).cardBorder),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: Spacing.md),
+                Text(
+                  'Choose sections',
+                  style: AppType.title.copyWith(
+                    fontSize: 18,
+                    color: AppColors.of(ctx).textPrimary,
                   ),
                 ),
-              ),
-              const SizedBox(height: Spacing.sm),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
-                child: FilledButton(
-                  onPressed: () {
-                    store.setInsightReportSections(selected.toList());
-                    Navigator.of(ctx).pop();
-                  },
-                  child: const Text('Done'),
+                const SizedBox(height: Spacing.sm),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        for (final card in InsightCard.values)
+                          if (card != InsightCard.summary)
+                            PopupMenuRow(
+                              itemKey: Key('report-section-${card.id}'),
+                              label: card.title,
+                              reserveIconSlot: false,
+                              trailing: IgnorePointer(
+                                child: Switch(
+                                  value: selected.contains(card.id),
+                                  onChanged: (_) {},
+                                ),
+                              ),
+                              onTap: () => setSheetState(() {
+                                if (selected.contains(card.id)) {
+                                  selected.remove(card.id);
+                                } else {
+                                  selected.add(card.id);
+                                }
+                              }),
+                            ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: Spacing.md),
-            ],
+                const SizedBox(height: Spacing.sm),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
+                  child: FilledButton(
+                    onPressed: () {
+                      store.setInsightReportSections(selected.toList());
+                      Navigator.of(ctx).pop();
+                    },
+                    child: const Text('Done'),
+                  ),
+                ),
+                const SizedBox(height: Spacing.md),
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -1759,15 +1919,15 @@ class _Slice {
 class _Ring extends StatelessWidget {
   const _Ring({
     required this.slices,
-    required this.total,
     required this.colors,
-    required this.hidden,
+    required this.topName,
+    required this.topPercent,
   });
 
   final List<_Slice> slices;
-  final double total;
   final AppColors colors;
-  final bool hidden;
+  final String topName;
+  final String topPercent;
 
   @override
   Widget build(BuildContext context) {
@@ -1783,24 +1943,26 @@ class _Ring extends StatelessWidget {
             ),
           ),
           SizedBox(
-            width: 106,
+            width: 108,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    hidden ? hiddenMoney() : money(total),
-                    maxLines: 1,
-                    style: AppType.statValue.copyWith(fontSize: 20),
+                Text(
+                  topName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.caption.copyWith(
+                    fontSize: _Metrics.captionSmall,
+                    color: colors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'spent',
-                  style: AppType.caption.copyWith(
-                    fontSize: 11,
-                    color: colors.textSecondary,
+                  topPercent,
+                  style: AppType.statValue.copyWith(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w600,
+                    color: colors.textPrimary,
                   ),
                 ),
               ],
@@ -1821,8 +1983,9 @@ class _RingPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    const thickness = 14.0;
-    final radius = math.min(size.width, size.height) / 2 - thickness / 2;
+    // ~10% of the diameter: thin enough to stay quiet, thick enough to read.
+    const stroke = 17.0;
+    final radius = math.min(size.width, size.height) / 2 - stroke / 2;
     final rect = Rect.fromCircle(center: center, radius: radius);
     canvas.drawCircle(
       center,
@@ -1830,23 +1993,25 @@ class _RingPainter extends CustomPainter {
       Paint()
         ..color = track
         ..style = PaintingStyle.stroke
-        ..strokeWidth = thickness,
+        ..strokeWidth = stroke,
     );
     final total = slices.fold<double>(0, (s, slice) => s + slice.value);
     if (total <= 0) return;
+    // One 2dp gap at each segment boundary.
+    final gap = 2 / radius;
     var start = -math.pi / 2;
     for (final slice in slices) {
       final sweep = slice.value / total * math.pi * 2;
-      if (sweep > 0.02) {
+      if (sweep > gap * 2) {
         canvas.drawArc(
           rect,
-          start + 0.01,
-          sweep - 0.02,
+          start + gap / 2,
+          sweep - gap,
           false,
           Paint()
             ..color = slice.color
             ..style = PaintingStyle.stroke
-            ..strokeWidth = thickness,
+            ..strokeWidth = stroke,
         );
       }
       start += sweep;
@@ -1877,83 +2042,115 @@ class _Bars extends StatelessWidget {
       1,
       (m, b) => math.max(m, math.max(b.spend, b.income)),
     );
-    return SizedBox(
-      height: height,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final b in buckets)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                child: Column(
-                  children: [
+    final muted = colors.textSecondary.withValues(alpha: 0.34);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: height - 44,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _GuidePainter(color: colors.hairline),
+                ),
+              ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final b in buckets)
                     Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, constraints) => Align(
-                          alignment: Alignment.bottomCenter,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Container(
-                                width: 9,
-                                height: math.max(
-                                  2,
-                                  b.spend / max * constraints.maxHeight,
+                      child: Tooltip(
+                        triggerMode: TooltipTriggerMode.tap,
+                        message: hidden
+                            ? 'Amounts hidden'
+                            : 'Spent ${money(b.spend)} · Earned ${money(b.income)}',
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              final usable = constraints.maxHeight;
+                              return Align(
+                                alignment: Alignment.bottomCenter,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    if (b.spend > 0)
+                                      Container(
+                                        width: 14,
+                                        height: b.spend / max * usable,
+                                        decoration: BoxDecoration(
+                                          color: muted,
+                                          borderRadius:
+                                              const BorderRadius.vertical(
+                                                top: Radius.circular(7),
+                                              ),
+                                        ),
+                                      ),
+                                    if (b.income > 0) ...[
+                                      const SizedBox(width: 3),
+                                      Container(
+                                        width: 14,
+                                        height: b.income / max * usable,
+                                        decoration: BoxDecoration(
+                                          color: colors.income,
+                                          borderRadius:
+                                              const BorderRadius.vertical(
+                                                top: Radius.circular(7),
+                                              ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
-                                decoration: BoxDecoration(
-                                  color: colors.expense,
-                                  borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(3),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 3),
-                              Container(
-                                width: 9,
-                                height: math.max(
-                                  2,
-                                  b.income / max * constraints.maxHeight,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: colors.income,
-                                  borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(3),
-                                  ),
-                                ),
-                              ),
-                            ],
+                              );
+                            },
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _label(b),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.caption.copyWith(
-                        fontSize: 10,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                    if (!hidden)
-                      Text(
-                        money(b.spend),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.caption.copyWith(
-                          fontSize: 9,
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: Spacing.sm),
+        Row(
+          children: [
+            for (final b in buckets)
+              Expanded(
+                child: Text(
+                  _label(b),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.caption.copyWith(
+                    fontSize: _Metrics.captionSmall,
+                    color: colors.textSecondary,
+                  ),
                 ),
               ),
+          ],
+        ),
+        const SizedBox(height: Spacing.xs),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _LegendDot(
+              color: muted,
+              label: 'Spent',
+              text: colors.textSecondary,
             ),
-        ],
-      ),
+            const SizedBox(width: _Metrics.insideWide),
+            _LegendDot(
+              color: colors.income,
+              label: 'Earned',
+              text: colors.textSecondary,
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -1964,33 +2161,96 @@ class _Bars extends StatelessWidget {
   }
 }
 
-class _TrendChart extends StatelessWidget {
-  const _TrendChart({
-    required this.current,
-    required this.previous,
-    required this.colors,
-    required this.hidden,
+class _GuidePainter extends CustomPainter {
+  const _GuidePainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color.withValues(alpha: 0.45)
+      ..strokeWidth = 1;
+    for (var i = 0; i <= 3; i++) {
+      final y = size.height - i * (size.height / 3);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _GuidePainter old) => old.color != color;
+}
+
+class _LegendDot extends StatelessWidget {
+  const _LegendDot({
+    required this.color,
+    required this.label,
+    required this.text,
   });
 
-  final List<InsightBucket> current;
-  final List<InsightBucket> previous;
+  final Color color;
+  final String label;
+  final Color text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 7,
+        height: 7,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      ),
+      const SizedBox(width: 6),
+      Text(
+        label,
+        style: AppType.caption.copyWith(
+          fontSize: _Metrics.captionSmall,
+          color: text,
+        ),
+      ),
+    ],
+  );
+}
+
+class _TrendChart extends StatelessWidget {
+  const _TrendChart({
+    required this.data,
+    required this.colors,
+    required this.hidden,
+    required this.forecast,
+    required this.compare,
+  });
+
+  final InsightData data;
   final AppColors colors;
   final bool hidden;
+  final bool forecast;
+  final bool compare;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 140,
-      child: CustomPaint(
-        painter: _LinePainter(
-          current: current.map((b) => b.spend).toList(),
-          previous: previous.map((b) => b.spend).toList(),
-          expense: colors.expense,
-          muted: colors.textSecondary,
-          showAxis: !hidden,
+    final endValue = hidden ? hiddenMoney() : money(data.spend);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 148,
+          child: CustomPaint(
+            painter: _LinePainter(
+              current: data.trend,
+              previous: compare ? data.previousTrend : const <double>[],
+              projected: forecast ? data.projected : null,
+              line: colors.textSecondary.withValues(alpha: 0.72),
+              accent: colors.accent,
+              guide: colors.hairline,
+              label: endValue,
+              labelColor: colors.textPrimary,
+            ),
+            child: const SizedBox.expand(),
+          ),
         ),
-        child: const SizedBox.expand(),
-      ),
+      ],
     );
   }
 }
@@ -1999,75 +2259,122 @@ class _LinePainter extends CustomPainter {
   const _LinePainter({
     required this.current,
     required this.previous,
-    required this.expense,
-    required this.muted,
-    required this.showAxis,
+    required this.projected,
+    required this.line,
+    required this.accent,
+    required this.guide,
+    required this.label,
+    required this.labelColor,
   });
 
   final List<double> current;
   final List<double> previous;
-  final Color expense;
-  final Color muted;
-  final bool showAxis;
+  final double? projected;
+  final Color line;
+  final Color accent;
+  final Color guide;
+  final String label;
+  final Color labelColor;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (current.isEmpty) return;
-    final max = math.max(
-      1.0,
-      current.fold<double>(0, (m, v) => math.max(m, v)),
+    final all = [...current, if (projected != null) projected!];
+    final max = math.max(1.0, all.fold<double>(0, (m, v) => math.max(m, v)));
+    final top = 16.0;
+    final bottom = size.height - 20;
+    final actualWidth = projected == null ? size.width : size.width * 0.76;
+    Offset point(int i, double value, double width) => Offset(
+      width * (current.length == 1 ? 1 : i / (current.length - 1)),
+      bottom - value / max * (bottom - top),
     );
-    List<Offset> points(List<double> values) => [
-      for (var i = 0; i < values.length; i++)
-        Offset(
-          size.width * (values.length == 1 ? 0.5 : i / (values.length - 1)),
-          size.height - 26 - values[i] / max * (size.height - 46),
-        ),
-    ];
+
+    // Faint baseline and three horizontal guides.
+    final guidePaint = Paint()
+      ..color = guide.withValues(alpha: 0.45)
+      ..strokeWidth = 1;
+    for (var i = 0; i <= 3; i++) {
+      final y = bottom - i * (bottom - top) / 3;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), guidePaint);
+    }
+
     if (previous.isNotEmpty) {
-      final path = Path()..addPolygon(points(previous), false);
-      final dashed = Path();
-      for (final metric in path.computeMetrics()) {
-        var d = 0.0;
-        while (d < metric.length) {
-          final end = d + 7;
-          dashed.addPath(
-            metric.extractPath(d, math.min(end, metric.length)),
-            Offset.zero,
-          );
-          d = end + 6;
-        }
-      }
+      final count = math.min(previous.length, current.length);
+      final pts = [
+        for (var i = 0; i < count; i++) point(i, previous[i], actualWidth),
+      ];
       canvas.drawPath(
-        dashed,
+        _dashed(Path()..addPolygon(pts, false), 6, 5),
         Paint()
-          ..color = muted.withValues(alpha: 0.4)
+          ..color = guide.withValues(alpha: 0.7)
           ..strokeWidth = 2
           ..style = PaintingStyle.stroke,
       );
     }
+
+    final pts = [
+      for (var i = 0; i < current.length; i++)
+        point(i, current[i], actualWidth),
+    ];
     canvas.drawPath(
-      Path()..addPolygon(points(current), false),
+      Path()..addPolygon(pts, false),
       Paint()
-        ..color = expense
-        ..strokeWidth = 3
+        ..color = line
+        ..strokeWidth = 2.5
         ..style = PaintingStyle.stroke,
     );
-    if (showAxis) {
-      final p = TextPainter(
-        text: TextSpan(
-          text: money(0),
-          style: AppType.caption.copyWith(fontSize: 10, color: muted),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      p.paint(canvas, Offset(0, size.height - p.height));
+
+    final end = pts.last;
+    if (projected != null) {
+      final to = Offset(size.width, bottom - projected! / max * (bottom - top));
+      canvas.drawPath(
+        _dashed(Path()..addPolygon([end, to], false), 3, 4),
+        Paint()
+          ..color = line.withValues(alpha: 0.55)
+          ..strokeWidth = 2
+          ..style = PaintingStyle.stroke,
+      );
     }
+
+    canvas.drawCircle(end, 4, Paint()..color = accent);
+
+    final tp = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: AppType.caption.copyWith(
+          fontSize: _Metrics.captionSmall,
+          color: labelColor,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final x = (end.dx - tp.width / 2).clamp(0.0, size.width - tp.width);
+    final y = (end.dy - tp.height - 8).clamp(0.0, size.height - tp.height);
+    tp.paint(canvas, Offset(x, y));
+  }
+
+  Path _dashed(Path path, double dash, double space) {
+    final result = Path();
+    for (final metric in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < metric.length) {
+        final end = d + dash;
+        result.addPath(
+          metric.extractPath(d, math.min(end, metric.length)),
+          Offset.zero,
+        );
+        d = end + space;
+      }
+    }
+    return result;
   }
 
   @override
   bool shouldRepaint(covariant _LinePainter old) =>
-      old.current != current || old.previous != previous || old.showAxis != showAxis;
+      old.current != current ||
+      old.previous != previous ||
+      old.projected != projected ||
+      old.label != label;
 }
 
 String _percent(double value, double total) {
@@ -2075,4 +2382,369 @@ String _percent(double value, double total) {
   final pct = value / total * 100;
   if (pct > 0 && pct < 1) return '<1%';
   return '${pct.round()}%';
+}
+
+/// Categorical colours are muted toward the surface so charts stay quiet.
+Color _calmColor(Color color, AppColors colors) =>
+    Color.lerp(color, colors.card, 0.32) ?? color;
+
+/// Every Insights card is one filled surface step above the page: no border,
+/// radius 20, padding 20. [group] draws inset hairlines between rows only.
+class _Card extends StatelessWidget {
+  const _Card({super.key, required this.child, this.onTap})
+    : children = null,
+      padding = const EdgeInsets.all(_Metrics.cardPad),
+      dividerIndent = 0,
+      assert(child != null);
+
+  const _Card.group({required this.children, this.dividerIndent = 0})
+    : child = null,
+      onTap = null,
+      padding = const EdgeInsets.symmetric(
+        horizontal: _Metrics.cardPad,
+        vertical: _Metrics.inside,
+      );
+
+  final Widget? child;
+  final List<Widget>? children;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+  final double dividerIndent;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final rows = children;
+    Widget content = Padding(
+      padding: padding,
+      child: rows == null
+          ? child!
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < rows.length; i++) ...[
+                  rows[i],
+                  if (i != rows.length - 1)
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      indent: dividerIndent,
+                      color: colors.hairline,
+                    ),
+                ],
+              ],
+            ),
+    );
+    if (onTap != null) {
+      content = Theme(
+        data: Theme.of(context).copyWith(splashFactory: NoSplash.splashFactory),
+        child: InkWell(onTap: onTap, child: content),
+      );
+    }
+    return _SoftTap(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(_Metrics.cardRadius),
+        ),
+        child: Material(type: MaterialType.transparency, child: content),
+      ),
+    );
+  }
+}
+
+/// Press feedback without ink: 0.97 scale and a soft opacity dip.
+class _SoftTap extends StatefulWidget {
+  const _SoftTap({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_SoftTap> createState() => _SoftTapState();
+}
+
+class _SoftTapState extends State<_SoftTap> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return Listener(
+      onPointerDown: (_) => setState(() => _pressed = true),
+      onPointerUp: (_) => setState(() => _pressed = false),
+      onPointerCancel: (_) => setState(() => _pressed = false),
+      child: AnimatedScale(
+        scale: _pressed && !reduce ? _Metrics.tapScale : 1,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        child: AnimatedOpacity(
+          opacity: _pressed && !reduce ? 0.85 : 1,
+          duration: const Duration(milliseconds: 120),
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Cards fade in and slide up 8dp once, 30ms apart in page order.
+class _CardEntrance extends StatefulWidget {
+  const _CardEntrance({required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  State<_CardEntrance> createState() => _CardEntranceState();
+}
+
+class _CardEntranceState extends State<_CardEntrance>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: _Metrics.cardMotion,
+  );
+
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _controller.value = 1;
+    } else {
+      Future<void>.delayed(_Metrics.stagger * widget.index, () {
+        if (mounted) _controller.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    child: widget.child,
+    builder: (context, child) {
+      final t = Curves.easeOut.transform(_controller.value);
+      return Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, (1 - t) * 8),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
+/// Charts animate once with a soft fade/scale; number changes do not replay it.
+class _ChartEntrance extends StatefulWidget {
+  const _ChartEntrance({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_ChartEntrance> createState() => _ChartEntranceState();
+}
+
+class _ChartEntranceState extends State<_ChartEntrance>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: _Metrics.chartMotion,
+  );
+
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _controller.value = 1;
+    } else {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    child: widget.child,
+    builder: (context, child) {
+      final t = Curves.easeOut.transform(_controller.value);
+      return Opacity(
+        opacity: t,
+        child: Transform.scale(scale: 0.96 + 0.04 * t, child: child),
+      );
+    },
+  );
+}
+
+/// Keeps the filter row directly under the collapsing title while scrolled.
+class _PinnedPillsDelegate extends SliverPersistentHeaderDelegate {
+  const _PinnedPillsDelegate({required this.height, required this.child});
+
+  final double height;
+  final Widget child;
+
+  @override
+  double get minExtent => height;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  bool shouldRebuild(covariant _PinnedPillsDelegate old) =>
+      old.height != height || old.child != child;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) => child;
+}
+
+/// The symbol is the same size and tone as the number, unlike the older
+/// MoneyText treatment used elsewhere in the app.
+class _InsightMoney extends StatelessWidget {
+  const _InsightMoney(this.value, this.style);
+
+  final double value;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: money(value),
+    child: ExcludeSemantics(
+      child: RichText(
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        text: TextSpan(
+          text: '${displaySymbol()} ',
+          style: style.copyWith(fontFeatures: AppType.tabular),
+          children: [
+            TextSpan(
+              text: moneyNumber(value),
+              style: style.copyWith(fontFeatures: AppType.tabular),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _SectionAction extends StatelessWidget {
+  const _SectionAction({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Theme(
+      data: Theme.of(context).copyWith(splashFactory: NoSplash.splashFactory),
+      child: _SoftTap(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(Spacing.sm),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Spacing.sm,
+              vertical: Spacing.xs,
+            ),
+            child: Text(
+              label,
+              style: AppType.caption.copyWith(
+                fontSize: _Metrics.captionSmall,
+                fontWeight: FontWeight.w600,
+                color: colors.accent,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Insights' quiet avatar: a plain filled circle with the initial, no ring.
+class _InsightAvatarButton extends StatelessWidget {
+  const _InsightAvatarButton({
+    required this.name,
+    required this.onTap,
+    required this.tapSize,
+  });
+
+  final String name;
+  final VoidCallback? onTap;
+  final double tapSize;
+
+  String get initial {
+    final trimmed = name.trim();
+    return trimmed.isEmpty
+        ? 'D'
+        : String.fromCharCode(trimmed.runes.first).toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Tooltip(
+      message: 'Settings',
+      child: Semantics(
+        button: true,
+        label: 'Open settings',
+        child: SizedBox(
+          width: tapSize,
+          height: tapSize,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkResponse(
+              onTap: onTap,
+              radius: tapSize / 2,
+              child: Center(
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: colors.surface2,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Text(
+                      initial,
+                      style: AppType.title.copyWith(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

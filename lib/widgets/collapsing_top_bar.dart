@@ -29,6 +29,7 @@ class CollapsingTopBar extends StatelessWidget {
     required this.trailing,
     required this.controller,
     this.header,
+    this.titleScaleAtCollapsed = TopBarTokens.titleScaleAtCollapsed,
   });
 
   /// The title text content. Kept as a widget so a tab can supply its own
@@ -45,6 +46,10 @@ class CollapsingTopBar extends StatelessWidget {
   /// collapse; when present, [trailing] fades in over the same second half.
   final Widget? header;
 
+  /// Per-tab override for the collapsed title scale. Defaults to the shared
+  /// token, so other tabs are unchanged.
+  final double titleScaleAtCollapsed;
+
   @override
   Widget build(BuildContext context) {
     return SliverPersistentHeader(
@@ -55,6 +60,7 @@ class CollapsingTopBar extends StatelessWidget {
         trailing: trailing,
         controller: controller,
         header: header,
+        titleScaleAtCollapsed: titleScaleAtCollapsed,
       ),
     );
   }
@@ -66,12 +72,14 @@ class _CollapsingTopBarDelegate extends SliverPersistentHeaderDelegate {
     required this.trailing,
     required this.controller,
     required this.header,
+    required this.titleScaleAtCollapsed,
   });
 
   final Widget title;
   final Widget trailing;
   final ScrollController controller;
   final Widget? header;
+  final double titleScaleAtCollapsed;
 
   @override
   double get minExtent => TopBarTokens.collapsedHeight;
@@ -95,7 +103,13 @@ class _CollapsingTopBarDelegate extends SliverPersistentHeaderDelegate {
         ? controller.offset
         : shrinkOffset;
     final t = (scrollOffset / TopBarTokens.collapseRange).clamp(0.0, 1.0);
-    return _BarContent(t: t, title: title, trailing: trailing, header: header);
+    return _BarContent(
+      t: t,
+      title: title,
+      trailing: trailing,
+      header: header,
+      titleScaleAtCollapsed: titleScaleAtCollapsed,
+    );
   }
 }
 
@@ -105,12 +119,14 @@ class _BarContent extends StatelessWidget {
     required this.title,
     required this.trailing,
     required this.header,
+    required this.titleScaleAtCollapsed,
   });
 
   final double t;
   final Widget title;
   final Widget trailing;
   final Widget? header;
+  final double titleScaleAtCollapsed;
 
   @override
   Widget build(BuildContext context) {
@@ -121,7 +137,7 @@ class _BarContent extends StatelessWidget {
         (TopBarTokens.titleBottomPaddingExpanded -
                 TopBarTokens.titleBottomPaddingCollapsed) *
             t;
-    final titleScale = 1 - (1 - TopBarTokens.titleScaleAtCollapsed) * t;
+    final titleScale = 1 - (1 - titleScaleAtCollapsed) * t;
     final trailingScale = 1 - (1 - TopBarTokens.trailingScaleAtCollapsed) * t;
 
     // Cap the system font scale for the title only, so very large

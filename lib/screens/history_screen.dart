@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../app_dates.dart';
+import '../insight_data.dart';
 import '../receipts.dart';
 import '../format.dart';
 import '../store.dart';
@@ -71,10 +72,17 @@ class HistoryDayRequest extends ChangeNotifier {
   String? _categoryId;
   String? get categoryId => _categoryId;
 
+  /// "See all" on Insights carries the active filters and the exact window,
+  /// so History can show the same slice sorted by amount.
+  InsightFilters? insightFilters;
+  DateTime? insightStart;
+  DateTime? insightEnd;
+
   void open(DateTime day) {
     _day = DateTime(day.year, day.month, day.day);
     _accountId = null;
     _categoryId = null;
+    insightFilters = null;
     notifyListeners();
   }
 
@@ -82,6 +90,7 @@ class HistoryDayRequest extends ChangeNotifier {
     _day = null;
     _accountId = accountId;
     _categoryId = null;
+    insightFilters = null;
     notifyListeners();
   }
 
@@ -90,6 +99,18 @@ class HistoryDayRequest extends ChangeNotifier {
     _day = null;
     _accountId = null;
     _categoryId = categoryId;
+    insightFilters = null;
+    notifyListeners();
+  }
+
+  /// Opens History with the same filters and range as Insights, highest first.
+  void openLargest(InsightData data) {
+    _day = null;
+    _accountId = null;
+    _categoryId = null;
+    insightFilters = data.filters;
+    insightStart = data.start;
+    insightEnd = data.end;
     notifyListeners();
   }
 }
@@ -200,6 +221,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
   /// Maps an incoming day/account request onto the new filter state. A day
   /// becomes a one-day custom range; an account sets only the Account pill.
   void _applyRequestValues(HistoryDayRequest? request) {
+    final insight = request?.insightFilters;
+    if (insight != null) {
+      final end = request!.insightEnd;
+      _dateKey = 'custom';
+      _customFrom = request.insightStart;
+      _customTo = end == null ? null : end.subtract(const Duration(days: 1));
+      _customLabel = null;
+      _account = insight.account == 'all' ? 'all' : insight.account;
+      _type = insight.type == 'all' ? 'all' : insight.type;
+      _cat = insight.category == 'all' ? 'all' : insight.category;
+      _payment = insight.payment == 'all' ? 'all' : insight.payment;
+      _event = 'all';
+      _sort = 'high';
+      return;
+    }
     final day = request?.day;
     final account = request?.accountId;
     if (day == null) {
@@ -227,7 +263,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final day = request.day;
     final account = request.accountId;
     final category = request.categoryId;
-    if (day == null &&
+    if (request.insightFilters == null &&
+        day == null &&
         (account == null || account.isEmpty) &&
         (category == null || category.isEmpty)) {
       return;
@@ -602,11 +639,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   ];
 
   List<HistoryMenuItem> _eventItems(ExpenseStore store) => [
-    const HistoryMenuItem(
-      value: 'all',
-      label: 'All events',
-      icon: menuAllIcon,
-    ),
+    const HistoryMenuItem(value: 'all', label: 'All events', icon: menuAllIcon),
     for (final p in store.projects)
       HistoryMenuItem(
         value: p.id,
@@ -655,7 +688,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 : 'Income',
             active: _type != 'all',
             items: const [
-              HistoryMenuItem(value: 'all', label: 'All', icon: menuReceiptIcon),
+              HistoryMenuItem(
+                value: 'all',
+                label: 'All',
+                icon: menuReceiptIcon,
+              ),
               HistoryMenuItem(
                 value: 'expense',
                 label: 'Expense',

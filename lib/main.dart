@@ -8,6 +8,7 @@ import 'package:local_auth/local_auth.dart';
 import 'package:provider/provider.dart';
 
 import 'app_shortcuts.dart';
+import 'insight_data.dart';
 import 'screens/add_screen.dart';
 import 'screens/database_problem_screen.dart';
 import 'screens/history_screen.dart';
@@ -95,6 +96,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   final LanHostController _lanHost = lanHost;
   final HistoryDayRequest _historyDay = HistoryDayRequest();
   final HistorySearchRequest _historySearch = HistorySearchRequest();
+
   /// One-shot request from the Lent launcher shortcut: open the loan form
   /// with "lent" (money to receive) preselected.
   final LoanAddRequest _loanAdd = LoanAddRequest();
@@ -138,9 +140,12 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     _link.start();
     if (kEnableCloudSync) {
       _cloud = CloudSync(store);
-      _cloud!.load().then((_) {
-        if (mounted) _cloud!.startForeground();
-      }).catchError((_) {});
+      _cloud!
+          .load()
+          .then((_) {
+            if (mounted) _cloud!.startForeground();
+          })
+          .catchError((_) {});
     }
     store.onLoansChanged = () => Reminders.refresh(store);
     Reminders.refresh(store);
@@ -207,9 +212,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   Future<void> _cleanReceipts(ExpenseStore store) async {
     try {
       final receipts = await ReceiptStore.create();
-      await receipts.cleanOrphans({
-        for (final t in store.transactions) t.id,
-      });
+      await receipts.cleanOrphans({for (final t in store.transactions) t.id});
     } catch (_) {}
   }
 
@@ -263,10 +266,13 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
           type: c.isIncome ? 'income' : 'expense',
           amount: c.amount,
           accountId: store.accountIdForModeOrDefault(c.mode),
-          categoryId: store.categoryRuleFor(
-                c.merchant.isEmpty ? c.body : c.merchant,
-                c.isIncome ? 'income' : 'expense',
-              )?.categoryId ??
+          categoryId:
+              store
+                  .categoryRuleFor(
+                    c.merchant.isEmpty ? c.body : c.merchant,
+                    c.isIncome ? 'income' : 'expense',
+                  )
+                  ?.categoryId ??
               categorizeSms(
                 merchant: c.merchant,
                 body: c.body,
@@ -374,8 +380,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         if (v != null) await PinThrottle(v.prefs).recordSuccess();
         if (mounted) {
           setState(() => _locked = false);
-          WidgetsBinding.instance
-              .addPostFrameCallback((_) => _applyQuickAction());
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _applyQuickAction(),
+          );
         }
       }
     } catch (_) {
@@ -403,6 +410,12 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     setState(() => _index = 1);
   }
 
+  /// Insights "See all": same filters and range, sorted by highest amount.
+  void _openHistoryLargest(InsightData data) {
+    _historyDay.openLargest(data);
+    setState(() => _index = 1);
+  }
+
   void _openAdd() {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -424,9 +437,8 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   }
 
   void _openWidgetPicker() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const WidgetPickerScreen()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const WidgetPickerScreen()));
   }
 
   void _openSettings() {
@@ -558,10 +570,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
             label: const Text('Add'),
           ),
           const SizedBox(width: Spacing.sm),
-          SettingsAvatarButton.fromStore(
-            store,
-            onTap: _openSettings,
-          ),
+          SettingsAvatarButton.fromStore(store, onTap: _openSettings),
         ],
       ),
     );
@@ -594,8 +603,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
           vault: vault,
           onUnlock: () {
             setState(() => _locked = false);
-            WidgetsBinding.instance
-                .addPostFrameCallback((_) => _applyQuickAction());
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => _applyQuickAction(),
+            );
           },
         ),
       );
@@ -623,11 +633,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         onOpenLent: () => _go(3),
         onOpenAccount: _openHistoryAccount,
         onOpenCategory: _openHistoryCategory,
+        onOpenLargest: _openHistoryLargest,
       ),
-      LentScreen(
-        onOpenSettings: _openSettings,
-        addRequest: _loanAdd,
-      ),
+      LentScreen(onOpenSettings: _openSettings, addRequest: _loanAdd),
     ];
     final wide = MediaQuery.widthOf(context) > 900;
     // Every tab draws its own large title now (Settings is a pushed route),
@@ -650,10 +658,14 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
           _go(0);
           _homeMonth.page(1);
         }),
-        SingleActivator(LogicalKeyboardKey.digit1): () => _shortcut(() => _go(0)),
-        SingleActivator(LogicalKeyboardKey.digit2): () => _shortcut(() => _go(1)),
-        SingleActivator(LogicalKeyboardKey.digit3): () => _shortcut(() => _go(2)),
-        SingleActivator(LogicalKeyboardKey.digit4): () => _shortcut(() => _go(3)),
+        SingleActivator(LogicalKeyboardKey.digit1): () =>
+            _shortcut(() => _go(0)),
+        SingleActivator(LogicalKeyboardKey.digit2): () =>
+            _shortcut(() => _go(1)),
+        SingleActivator(LogicalKeyboardKey.digit3): () =>
+            _shortcut(() => _go(2)),
+        SingleActivator(LogicalKeyboardKey.digit4): () =>
+            _shortcut(() => _go(3)),
         SingleActivator(LogicalKeyboardKey.escape): () {
           final nav = kRootNavigatorKey.currentState;
           if (nav != null && nav.canPop()) nav.pop();
@@ -664,57 +676,61 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         child: Stack(
           children: [
             Scaffold(
-      body: AnnotatedRegion<SystemUiOverlayStyle>(
-        value:
-            (Theme.of(context).brightness == Brightness.dark
-                    ? SystemUiOverlayStyle.light
-                    : SystemUiOverlayStyle.dark)
-                .copyWith(statusBarColor: Colors.transparent),
-        child: SafeArea(
-          top: true,
-          bottom: false,
-          child: Row(
-            children: [
-              if (wide)
-                SizedBox(
-                  width: 224,
-                  child: NavigationRail(
-                    extended: true,
-                    selectedIndex: _index,
-                    onDestinationSelected: _go,
-                    leading: _sidebarBrand(context),
-                    trailing: _sidebarFooter(context),
-                    destinations: [
-                      for (final d in _destinations)
-                        NavigationRailDestination(
-                          icon: d.icon,
-                          selectedIcon: d.selectedIcon,
-                          label: Text(d.label),
+              body: AnnotatedRegion<SystemUiOverlayStyle>(
+                value:
+                    (Theme.of(context).brightness == Brightness.dark
+                            ? SystemUiOverlayStyle.light
+                            : SystemUiOverlayStyle.dark)
+                        .copyWith(statusBarColor: Colors.transparent),
+                child: SafeArea(
+                  top: true,
+                  bottom: false,
+                  child: Row(
+                    children: [
+                      if (wide)
+                        SizedBox(
+                          width: 224,
+                          child: NavigationRail(
+                            extended: true,
+                            selectedIndex: _index,
+                            onDestinationSelected: _go,
+                            leading: _sidebarBrand(context),
+                            trailing: _sidebarFooter(context),
+                            destinations: [
+                              for (final d in _destinations)
+                                NavigationRailDestination(
+                                  icon: d.icon,
+                                  selectedIcon: d.selectedIcon,
+                                  label: Text(d.label),
+                                ),
+                            ],
+                          ),
                         ),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            if (wide) _topBar(context, store, colors),
+                            Expanded(
+                              child: IndexedStack(
+                                index: _index,
+                                children: pages,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
-              Expanded(
-                child: Column(
-                  children: [
-                    if (wide) _topBar(context, store, colors),
-                    Expanded(
-                      child: IndexedStack(index: _index, children: pages),
-                    ),
-                  ],
-                ),
               ),
-            ],
-          ),
-        ),
-      ),
-          ),
+            ),
             if (!wide) FloatingBottomBar.scrim(colors),
             if (!wide)
               Positioned(
                 left: DesignTokens.navSideMargin,
                 right: DesignTokens.navSideMargin,
-                bottom: MediaQuery.paddingOf(context).bottom +
+                bottom:
+                    MediaQuery.paddingOf(context).bottom +
                     DesignTokens.navBottomMargin,
                 child: FloatingBottomBar(
                   selectedIndex: _index,

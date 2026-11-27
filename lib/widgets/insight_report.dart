@@ -21,17 +21,15 @@ abstract final class ReportLayout {
   static const double gap = 24;
 
   static double height(InsightCard card) => switch (card) {
-    InsightCard.highlights => 184,
-    InsightCard.summary => 296,
+    InsightCard.summary => 340,
     InsightCard.cashFlow => 320,
-    InsightCard.whereItWent => 380,
-    InsightCard.trend => 320,
-    InsightCard.forecast => 208,
+    InsightCard.whereItWent => 400,
+    InsightCard.trend => 340,
     InsightCard.movers => 252,
     InsightCard.howYouPay => 300,
-    InsightCard.rhythm => 360,
+    InsightCard.rhythm => 400,
     InsightCard.loans => 196,
-    InsightCard.largest => 412,
+    InsightCard.largest => 460,
     InsightCard.topNotes => 260,
     InsightCard.weekday => 232,
     InsightCard.incomeSources => 300,
@@ -48,8 +46,9 @@ abstract final class ReportLayout {
     const usable = pageHeight - header - footer - 2 * pad;
     final pages = <List<InsightCard>>[];
     final summary = selected.contains(InsightCard.summary);
-    final rest =
-        selected.where((c) => c != InsightCard.summary).toList(growable: false);
+    final rest = selected
+        .where((c) => c != InsightCard.summary)
+        .toList(growable: false);
     var current = <InsightCard>[];
     var used = 0.0;
     if (summary) {
@@ -100,12 +99,20 @@ class InsightReportInfo {
       '${data.filters.category == 'all' ? '' : '  ·  Category'}'
       '${data.filters.payment == 'all' ? '' : '  ·  Payment'}';
 
-  String get compareLine => data.filters.compare == InsightCompare.off
-      ? 'Comparison off'
-      : data.spendChange == null
-      ? 'No previous data to compare'
-      : '${(data.spendChange! * 100).abs().round()}% '
-          '${data.spendChange! < 0 ? 'less' : 'more'} than ${data.compareLabel}';
+  String get compareLine {
+    final change = data.spendChange;
+    if (change == null || data.previousSpend <= 0) return '';
+    final pct = (change * 100).round();
+    return pct == 0
+        ? 'No change vs ${data.compareLabel}'
+        : '${pct.abs()}% ${pct < 0 ? 'less' : 'more'} than ${data.compareLabel}';
+  }
+
+  Color get compareColor {
+    final change = data.spendChange;
+    if (change == null || change == 0) return DesignTokens.lightTextTwo;
+    return change < 0 ? DesignTokens.lightIncome : DesignTokens.lightExpense;
+  }
 }
 
 /// One tall report for image export.
@@ -257,7 +264,7 @@ class _ReportHeader extends StatelessWidget {
                   color: DesignTokens.lightTextTwo,
                 ),
               ),
-              if (!compact) ...[
+              if (!compact && info.compareLine.isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Text(
                   info.compareLine,
@@ -319,46 +326,77 @@ class _ReportSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = info.data;
+    final highlight = d.heroHighlight;
     return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Spent · ${d.periodLabel}',
+            'Spent in ${d.periodLabel}',
             style: AppType.caption.copyWith(
               fontSize: 18,
               color: DesignTokens.lightTextTwo,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           _ReportMoney(
             text: info.amount(d.spend),
             style: AppType.heroAmount.copyWith(
               fontSize: 60,
-              color: DesignTokens.lightExpense,
+              fontWeight: FontWeight.w600,
+              color: DesignTokens.lightText,
             ),
           ),
-          const SizedBox(height: 6),
-          Text(
-            info.compareLine,
-            style: AppType.caption.copyWith(
-              fontSize: 18,
-              color: DesignTokens.lightTextTwo,
+          if (info.compareLine.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              info.compareLine,
+              style: AppType.caption.copyWith(
+                fontSize: 18,
+                color: info.compareColor,
+              ),
             ),
-          ),
-          const SizedBox(height: 24),
+          ],
+          if (highlight != null) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                const Icon(
+                  Icons.auto_awesome,
+                  size: 17,
+                  color: DesignTokens.lightTextTwo,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    highlight,
+                    style: AppType.caption.copyWith(
+                      fontSize: 17,
+                      color: DesignTokens.lightTextTwo,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 20),
           const Divider(height: 1, color: DesignTokens.lightHairline),
           const SizedBox(height: 20),
           Row(
             children: [
-              _stat('Income', info.amount(d.income), DesignTokens.lightIncome),
-              _stat('Net', info.amount(d.net), d.net < 0 ? DesignTokens.lightExpense : DesignTokens.lightIncome),
-              if (d.income > 0)
-                _stat(
-                  'Saved',
-                  '${(d.savingRate * 100).round()}%',
-                  DesignTokens.lightText,
-                ),
+              _stat(
+                'Income',
+                d.income > 0 ? info.amount(d.income) : '—',
+                DesignTokens.lightIncome,
+              ),
+              _stat(
+                'Net',
+                info.amount(d.net),
+                d.net < 0
+                    ? DesignTokens.lightExpense
+                    : DesignTokens.lightIncome,
+              ),
+              _stat('Per day', info.amount(d.perDay), DesignTokens.lightText),
             ],
           ),
         ],
@@ -409,10 +447,11 @@ Widget _card({required Widget child}) => Container(
   decoration: BoxDecoration(
     color: DesignTokens.lightSurface,
     borderRadius: BorderRadius.circular(20),
-    border: Border.all(color: DesignTokens.lightHairline),
   ),
   child: child,
 );
+
+Color _mutedExpense() => DesignTokens.lightTextTwo.withValues(alpha: 0.45);
 
 Widget _title(String title) => Text(
   title,
@@ -435,34 +474,6 @@ class _ReportCard extends StatelessWidget {
     switch (card) {
       case InsightCard.summary:
         return const SizedBox.shrink();
-      case InsightCard.highlights:
-        return _card(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _title('Highlights'),
-              const SizedBox(height: 16),
-              for (final line in d.highlights) ...[
-                Row(
-                  children: [
-                    Icon(Icons.auto_awesome, size: 18, color: info.accent),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        line,
-                        style: AppType.body.copyWith(
-                          fontSize: 18,
-                          color: DesignTokens.lightText,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-              ],
-            ],
-          ),
-        );
       case InsightCard.cashFlow:
         return _card(
           child: Column(
@@ -495,7 +506,19 @@ class _ReportCard extends StatelessWidget {
                     SizedBox(
                       width: 190,
                       height: 190,
-                      child: _Donut(values: entries.map((e) => e.value).toList(), categories: d.categories),
+                      child: _Donut(
+                        values: entries.map((e) => e.value).toList(),
+                        categories: d.categories,
+                        topName:
+                            d.categories
+                                .where((c) => c.id == entries.first.key)
+                                .firstOrNull
+                                ?.name ??
+                            'Other',
+                        topPercent: d.spend > 0
+                            ? '${(entries.first.value / d.spend * 100).round()}%'
+                            : '0%',
+                      ),
                     ),
                     const SizedBox(width: 24),
                     Expanded(
@@ -506,17 +529,50 @@ class _ReportCard extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(vertical: 5),
                               child: Row(
                                 children: [
+                                  Container(
+                                    width: 9,
+                                    height: 9,
+                                    decoration: BoxDecoration(
+                                      color: Color.lerp(
+                                        d.categories
+                                                .where((c) => c.id == e.key)
+                                                .firstOrNull
+                                                ?.colorValue ??
+                                            DesignTokens.lightTextTwo,
+                                        DesignTokens.lightSurface,
+                                        0.32,
+                                      ),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
                                   Expanded(
                                     child: Text(
                                       d.categories
-                                          .where((c) => c.id == e.key)
-                                          .firstOrNull?.name ?? 'Other',
-                                      style: AppType.body.copyWith(fontSize: 17),
+                                              .where((c) => c.id == e.key)
+                                              .firstOrNull
+                                              ?.name ??
+                                          'Other',
+                                      style: AppType.body.copyWith(
+                                        fontSize: 17,
+                                      ),
                                     ),
                                   ),
                                   Text(
+                                    d.spend > 0
+                                        ? '${(e.value / d.spend * 100).round()}%'
+                                        : '0%',
+                                    style: AppType.caption.copyWith(
+                                      fontSize: 16,
+                                      color: DesignTokens.lightTextTwo,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 20),
+                                  Text(
                                     info.amount(e.value),
-                                    style: AppType.amount.copyWith(fontSize: 17),
+                                    style: AppType.amount.copyWith(
+                                      fontSize: 17,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -531,6 +587,11 @@ class _ReportCard extends StatelessWidget {
           ),
         );
       case InsightCard.trend:
+        final forecast = d.filters.date == 'month' && d.projected != null;
+        final compare =
+            d.filters.compare != InsightCompare.off &&
+            d.previousTrend.isNotEmpty &&
+            d.previousSpend > 0;
         return _card(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -539,33 +600,29 @@ class _ReportCard extends StatelessWidget {
               const SizedBox(height: 12),
               Expanded(
                 child: _ReportTrend(
-                  current: d.buckets,
-                  previous: d.previousBuckets,
-                  showAxis: !info.hidden,
+                  current: d.trend,
+                  previous: compare ? d.previousTrend : const <double>[],
+                  projected: forecast ? d.projected : null,
                 ),
-              ),
-            ],
-          ),
-        );
-      case InsightCard.forecast:
-        return _card(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _title('Month-end forecast'),
-              const SizedBox(height: 12),
-              _ReportMoney(
-                text: info.amount(d.projected ?? d.spend),
-                style: AppType.statValue.copyWith(fontSize: 34),
               ),
               const SizedBox(height: 8),
               Text(
-                'Daily average ${info.amount(d.averagePerDay)}',
+                'Cumulative spend, ${d.periodLabel}',
                 style: AppType.caption.copyWith(
-                  fontSize: 18,
+                  fontSize: 16,
                   color: DesignTokens.lightTextTwo,
                 ),
               ),
+              if (forecast) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'On pace for ${info.amount(d.projected!)} by month end',
+                  style: AppType.caption.copyWith(
+                    fontSize: 16,
+                    color: DesignTokens.lightTextTwo,
+                  ),
+                ),
+              ],
             ],
           ),
         );
@@ -583,13 +640,20 @@ class _ReportCard extends StatelessWidget {
                     children: [
                       Icon(
                         d.categories
-                            .where((c) => c.id == m.id)
-                            .firstOrNull?.iconData ?? Icons.category,
+                                .where((c) => c.id == m.id)
+                                .firstOrNull
+                                ?.iconData ??
+                            Icons.category,
                         size: 20,
                         color: Color(m.color),
                       ),
                       const SizedBox(width: 12),
-                      Expanded(child: Text(m.name, style: AppType.body.copyWith(fontSize: 18))),
+                      Expanded(
+                        child: Text(
+                          m.name,
+                          style: AppType.body.copyWith(fontSize: 18),
+                        ),
+                      ),
                       Text(
                         '${m.change! < 0 ? '↓' : '↑'} '
                         '${(m.change!.abs() * 100).round()}%',
@@ -655,18 +719,57 @@ class _ReportCard extends StatelessWidget {
           ),
         );
       case InsightCard.rhythm:
+        var highest = d.rhythmBuckets.first;
+        for (final b in d.rhythmBuckets) {
+          if (b.spend > highest.spend) highest = b;
+        }
+        final average = d.averageSavedPerMonth;
         return _card(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _title('Monthly rhythm'),
-              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(child: _title('Monthly rhythm')),
+                  Text(
+                    '6 months',
+                    style: AppType.caption.copyWith(
+                      fontSize: 16,
+                      color: DesignTokens.lightTextTwo,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
               Text(
-                'Average saved per month ${info.amount(d.averageSavedPerMonth)}'
-                '   ·   ${(d.savingRate * 100).round()}% saved',
+                'Average net',
                 style: AppType.caption.copyWith(
                   fontSize: 18,
                   color: DesignTokens.lightTextTwo,
+                ),
+              ),
+              const SizedBox(height: 6),
+              RichText(
+                text: TextSpan(
+                  children: [
+                    TextSpan(
+                      text: info.amount(average),
+                      style: AppType.statValue.copyWith(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w600,
+                        color: average < 0
+                            ? DesignTokens.lightExpense
+                            : DesignTokens.lightIncome,
+                      ),
+                    ),
+                    TextSpan(
+                      text: ' / month',
+                      style: AppType.caption.copyWith(
+                        fontSize: 18,
+                        color: DesignTokens.lightTextTwo,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 16),
@@ -675,6 +778,15 @@ class _ReportCard extends StatelessWidget {
                   buckets: d.rhythmBuckets,
                   hidden: info.hidden,
                   accent: info.accent,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Highest spend: ${info.amount(highest.spend)} · '
+                '${appTrendMonthShort(highest.start)}',
+                style: AppType.caption.copyWith(
+                  fontSize: 16,
+                  color: DesignTokens.lightTextTwo,
                 ),
               ),
             ],
@@ -710,39 +822,73 @@ class _ReportCard extends StatelessWidget {
             children: [
               _title('Largest expenses'),
               const SizedBox(height: 8),
-              for (final t in d.topExpenses.take(5))
+              for (final t in d.topExpenses.take(5)) ...[
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: DesignTokens.lightSurfaceTwo,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Center(
+                          child: Icon(
+                            d.categories
+                                    .where((c) => c.id == t.categoryId)
+                                    .firstOrNull
+                                    ?.iconData ??
+                                Icons.category,
+                            size: 20,
+                            color: DesignTokens.lightTextTwo,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
                       Expanded(
-                        child: Text(
-                          t.note.isEmpty
-                              ? d.categories
-                                  .where((c) => c.id == t.categoryId)
-                                  .firstOrNull?.name ?? 'Expense'
-                              : t.note,
-                          style: AppType.body.copyWith(fontSize: 17),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              t.note.trim().isEmpty
+                                  ? (d.categories
+                                            .where((c) => c.id == t.categoryId)
+                                            .firstOrNull
+                                            ?.name ??
+                                        'Expense')
+                                  : t.note,
+                              maxLines: 2,
+                              style: AppType.body.copyWith(fontSize: 17),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${dayStr(t.dateTime)} · '
+                              '${d.categories.where((c) => c.id == t.categoryId).firstOrNull?.name ?? 'Expense'}',
+                              style: AppType.caption.copyWith(
+                                fontSize: 15,
+                                color: DesignTokens.lightTextTwo,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      Text(
-                        dayStr(t.dateTime),
-                        style: AppType.caption.copyWith(
-                          fontSize: 16,
-                          color: DesignTokens.lightTextTwo,
-                        ),
-                      ),
-                      const SizedBox(width: 20),
+                      const SizedBox(width: 16),
                       Text(
                         info.amount(t.amount),
                         style: AppType.amount.copyWith(
                           fontSize: 17,
-                          color: DesignTokens.lightExpense,
+                          color: DesignTokens.lightText,
                         ),
                       ),
                     ],
                   ),
                 ),
+                if (t != d.topExpenses.take(5).last)
+                  const Divider(height: 1, color: DesignTokens.lightHairline),
+              ],
             ],
           ),
         );
@@ -760,8 +906,16 @@ class _ReportCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(
                     children: [
-                      Expanded(child: Text(e.key, style: AppType.body.copyWith(fontSize: 17))),
-                      Text(info.amount(e.value), style: AppType.amount.copyWith(fontSize: 17)),
+                      Expanded(
+                        child: Text(
+                          e.key,
+                          style: AppType.body.copyWith(fontSize: 17),
+                        ),
+                      ),
+                      Text(
+                        info.amount(e.value),
+                        style: AppType.amount.copyWith(fontSize: 17),
+                      ),
                     ],
                   ),
                 ),
@@ -793,8 +947,16 @@ class _ReportCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(
                     children: [
-                      Expanded(child: Text(e.key, style: AppType.body.copyWith(fontSize: 17))),
-                      Text(info.amount(e.value), style: AppType.amount.copyWith(fontSize: 17)),
+                      Expanded(
+                        child: Text(
+                          e.key,
+                          style: AppType.body.copyWith(fontSize: 17),
+                        ),
+                      ),
+                      Text(
+                        info.amount(e.value),
+                        style: AppType.amount.copyWith(fontSize: 17),
+                      ),
                     ],
                   ),
                 ),
@@ -813,8 +975,16 @@ class _ReportCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(
                     children: [
-                      Expanded(child: Text(e.key, style: AppType.body.copyWith(fontSize: 17))),
-                      Text(info.amount(e.value), style: AppType.amount.copyWith(fontSize: 17)),
+                      Expanded(
+                        child: Text(
+                          e.key,
+                          style: AppType.body.copyWith(fontSize: 17),
+                        ),
+                      ),
+                      Text(
+                        info.amount(e.value),
+                        style: AppType.amount.copyWith(fontSize: 17),
+                      ),
                     ],
                   ),
                 ),
@@ -854,8 +1024,16 @@ class _ReportCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(
                     children: [
-                      Expanded(child: Text(e.key, style: AppType.body.copyWith(fontSize: 17))),
-                      Text(info.amount(e.value), style: AppType.amount.copyWith(fontSize: 17)),
+                      Expanded(
+                        child: Text(
+                          e.key,
+                          style: AppType.body.copyWith(fontSize: 17),
+                        ),
+                      ),
+                      Text(
+                        info.amount(e.value),
+                        style: AppType.amount.copyWith(fontSize: 17),
+                      ),
                     ],
                   ),
                 ),
@@ -916,8 +1094,16 @@ class _ReportCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(
                     children: [
-                      Expanded(child: Text(e.key, style: AppType.body.copyWith(fontSize: 17))),
-                      Text(info.amount(e.value), style: AppType.amount.copyWith(fontSize: 17)),
+                      Expanded(
+                        child: Text(
+                          e.key,
+                          style: AppType.body.copyWith(fontSize: 17),
+                        ),
+                      ),
+                      Text(
+                        info.amount(e.value),
+                        style: AppType.amount.copyWith(fontSize: 17),
+                      ),
                     ],
                   ),
                 ),
@@ -931,8 +1117,13 @@ class _ReportCard extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 10),
     child: Row(
       children: [
-        Expanded(child: Text(label, style: AppType.body.copyWith(fontSize: 18))),
-        Text(info.amount(value), style: AppType.statValue.copyWith(fontSize: 20)),
+        Expanded(
+          child: Text(label, style: AppType.body.copyWith(fontSize: 18)),
+        ),
+        Text(
+          info.amount(value),
+          style: AppType.statValue.copyWith(fontSize: 20),
+        ),
       ],
     ),
   );
@@ -1011,94 +1202,114 @@ class _ReportBars extends StatelessWidget {
       1,
       (m, b) => math.max(m, math.max(b.spend, b.income)),
     );
+    final muted = _mutedExpense();
     return Column(
       children: [
         Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          child: Stack(
             children: [
-              for (final b in buckets)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.end,
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _ReportGuidePainter(
+                    color: DesignTokens.lightHairline,
+                  ),
+                ),
+              ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final b in buckets)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
                           children: [
-                            Container(
-                              width: 18,
-                              height: math.max(2, b.spend / max * 150),
-                              decoration: BoxDecoration(
-                                color: DesignTokens.lightExpense,
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(3),
-                                ),
-                              ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                if (b.spend > 0)
+                                  Container(
+                                    width: 24,
+                                    height: b.spend / max * 150,
+                                    decoration: BoxDecoration(
+                                      color: muted,
+                                      borderRadius: const BorderRadius.vertical(
+                                        top: Radius.circular(12),
+                                      ),
+                                    ),
+                                  ),
+                                if (b.income > 0) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    width: 24,
+                                    height: b.income / max * 150,
+                                    decoration: BoxDecoration(
+                                      color: DesignTokens.lightIncome,
+                                      borderRadius: const BorderRadius.vertical(
+                                        top: Radius.circular(12),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
-                            const SizedBox(width: 4),
-                            Container(
-                              width: 18,
-                              height: math.max(2, b.income / max * 150),
-                              decoration: BoxDecoration(
-                                color: DesignTokens.lightIncome,
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(3),
-                                ),
-                              ),
+                            const SizedBox(height: 8),
+                            Text(
+                              appTrendMonthShort(b.start),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppType.caption.copyWith(fontSize: 14),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          _bucketLabel(b),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppType.caption.copyWith(fontSize: 14),
-                        ),
-                        if (!hidden)
-                          Text(
-                            money(b.spend),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppType.caption.copyWith(
-                              fontSize: 12,
-                              color: DesignTokens.lightTextTwo,
-                            ),
-                          ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
+                ],
+              ),
             ],
           ),
         ),
       ],
     );
   }
+}
 
-  String _bucketLabel(InsightBucket b) =>
-      appTrendMonthShort(b.start);
+class _ReportGuidePainter extends CustomPainter {
+  const _ReportGuidePainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color.withValues(alpha: 0.45)
+      ..strokeWidth = 1;
+    for (var i = 0; i <= 3; i++) {
+      final y = size.height - i * (size.height / 3);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ReportGuidePainter old) => old.color != color;
 }
 
 class _ReportTrend extends StatelessWidget {
   const _ReportTrend({
     required this.current,
     required this.previous,
-    required this.showAxis,
+    required this.projected,
   });
 
-  final List<InsightBucket> current;
-  final List<InsightBucket> previous;
-  final bool showAxis;
+  final List<double> current;
+  final List<double> previous;
+  final double? projected;
 
   @override
   Widget build(BuildContext context) {
-    final points = current.map((b) => b.spend).toList();
-    final faint = previous.map((b) => b.spend).toList();
-    if (points.isEmpty) {
+    if (current.isEmpty) {
       return Center(
         child: Text(
           'No trend data in this period.',
@@ -1111,9 +1322,9 @@ class _ReportTrend extends StatelessWidget {
     }
     return CustomPaint(
       painter: _TrendPainter(
-        points: points,
-        previous: faint,
-        showAxis: showAxis,
+        points: current,
+        previous: previous,
+        projected: projected,
       ),
       child: const SizedBox.expand(),
     );
@@ -1124,69 +1335,81 @@ class _TrendPainter extends CustomPainter {
   const _TrendPainter({
     required this.points,
     required this.previous,
-    required this.showAxis,
+    required this.projected,
   });
 
   final List<double> points;
   final List<double> previous;
-  final bool showAxis;
+  final double? projected;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (points.isEmpty) return;
-    final max = math.max(
-      1.0,
-      points.fold<double>(0, (m, v) => math.max(m, v)),
+    final all = [...points, if (projected != null) projected!];
+    final max = math.max(1.0, all.fold<double>(0, (m, v) => math.max(m, v)));
+    final top = 12.0;
+    final bottom = size.height - 12;
+    final width = projected == null ? size.width : size.width * 0.76;
+    Offset offset(int i, double value) => Offset(
+      width * (points.length == 1 ? 1 : i / (points.length - 1)),
+      bottom - value / max * (bottom - top),
     );
-    List<Offset> offsets(List<double> values) => [
-      for (var i = 0; i < values.length; i++)
-        Offset(
-          size.width * (values.length == 1 ? 0.5 : i / (values.length - 1)),
-          size.height - 30 - values[i] / max * (size.height - 60),
-        ),
-    ];
+
+    final guide = Paint()
+      ..color = DesignTokens.lightHairline.withValues(alpha: 0.45)
+      ..strokeWidth = 1;
+    for (var i = 0; i <= 3; i++) {
+      final y = bottom - i * (bottom - top) / 3;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), guide);
+    }
+
     if (previous.isNotEmpty) {
-      final faint = Paint()
-        ..color = DesignTokens.lightTextThree.withValues(alpha: 0.5)
-        ..strokeWidth = 3
-        ..style = PaintingStyle.stroke;
-      final path = Path()..addPolygon(offsets(previous), false);
+      final count = math.min(previous.length, points.length);
+      final faint = [for (var i = 0; i < count; i++) offset(i, previous[i])];
       canvas.drawPath(
-        _dashed(path),
-        faint,
+        _dashed(Path()..addPolygon(faint, false), 12, 10),
+        Paint()
+          ..color = DesignTokens.lightTextThree.withValues(alpha: 0.5)
+          ..strokeWidth = 3
+          ..style = PaintingStyle.stroke,
       );
     }
-    final solid = Paint()
-      ..color = DesignTokens.lightExpense
-      ..strokeWidth = 5
-      ..style = PaintingStyle.stroke;
-    canvas.drawPath(Path()..addPolygon(offsets(points), false), solid);
-    if (showAxis) {
-      final textPainter = TextPainter(
-        text: TextSpan(
-          text: '0',
-          style: AppType.caption.copyWith(
-            fontSize: 13,
-            color: DesignTokens.lightTextTwo,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      textPainter.paint(canvas, Offset(0, size.height - textPainter.height));
+
+    final pts = [for (var i = 0; i < points.length; i++) offset(i, points[i])];
+    canvas.drawPath(
+      Path()..addPolygon(pts, false),
+      Paint()
+        ..color = DesignTokens.lightTextTwo.withValues(alpha: 0.8)
+        ..strokeWidth = 4
+        ..style = PaintingStyle.stroke,
+    );
+    if (projected != null) {
+      final to = Offset(size.width, bottom - projected! / max * (bottom - top));
+      canvas.drawPath(
+        _dashed(Path()..addPolygon([pts.last, to], false), 5, 6),
+        Paint()
+          ..color = DesignTokens.lightTextThree.withValues(alpha: 0.6)
+          ..strokeWidth = 3
+          ..style = PaintingStyle.stroke,
+      );
     }
+    canvas.drawCircle(pts.last, 6, Paint()..color = infoAccent());
   }
 
-  Path _dashed(Path path) {
+  /// A quiet accent dot, never the semantic expense colour.
+  Color infoAccent() => DesignTokens.lightAccent;
+
+  Path _dashed(Path path, double dash, double space) {
     final result = Path();
     for (final metric in path.computeMetrics()) {
       var distance = 0.0;
       while (distance < metric.length) {
-        final end = distance + 10;
+        final end = distance + dash;
         result.addPath(
           metric.extractPath(distance, math.min(end, metric.length)),
           Offset.zero,
         );
-        distance = end + 8;
+        distance = end + space;
       }
     }
     return result;
@@ -1194,7 +1417,9 @@ class _TrendPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _TrendPainter old) =>
-      old.points != points || old.previous != previous || old.showAxis != showAxis;
+      old.points != points ||
+      old.previous != previous ||
+      old.projected != projected;
 }
 
 class _WeekdayBars extends StatelessWidget {
@@ -1240,14 +1465,48 @@ class _WeekdayBars extends StatelessWidget {
 }
 
 class _Donut extends StatelessWidget {
-  const _Donut({required this.values, required this.categories});
+  const _Donut({
+    required this.values,
+    required this.categories,
+    required this.topName,
+    required this.topPercent,
+  });
 
   final List<double> values;
   final List<Category> categories;
+  final String topName;
+  final String topPercent;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    painter: _DonutPainter(values: values, categories: categories),
+  Widget build(BuildContext context) => Stack(
+    alignment: Alignment.center,
+    children: [
+      CustomPaint(
+        painter: _DonutPainter(values: values, categories: categories),
+        child: const SizedBox.expand(),
+      ),
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            topName,
+            style: AppType.caption.copyWith(
+              fontSize: 15,
+              color: DesignTokens.lightTextTwo,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            topPercent,
+            style: AppType.statValue.copyWith(
+              fontSize: 30,
+              fontWeight: FontWeight.w600,
+              color: DesignTokens.lightText,
+            ),
+          ),
+        ],
+      ),
+    ],
   );
 }
 
@@ -1261,25 +1520,34 @@ class _DonutPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final total = values.fold<double>(0, (s, v) => s + v);
     if (total <= 0) return;
+    const stroke = 20.0;
+    final radius = size.width / 2 - stroke / 2;
     final rect = Rect.fromCircle(
       center: Offset(size.width / 2, size.height / 2),
-      radius: size.width / 2 - 10,
+      radius: radius,
     );
+    final gap = 2 / radius;
     var start = -math.pi / 2;
     for (var i = 0; i < values.length; i++) {
       final sweep = values[i] / total * math.pi * 2;
-      canvas.drawArc(
-        rect,
-        start + 0.01,
-        math.max(0, sweep - 0.02),
-        false,
-        Paint()
-          ..color = i < categories.length
-              ? categories[i].colorValue
-              : DesignTokens.lightTextThree
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 20,
-      );
+      if (sweep > gap * 2) {
+        canvas.drawArc(
+          rect,
+          start + gap / 2,
+          sweep - gap,
+          false,
+          Paint()
+            ..color = Color.lerp(
+              i < categories.length
+                  ? categories[i].colorValue
+                  : DesignTokens.lightTextThree,
+              DesignTokens.lightSurface,
+              0.32,
+            )!
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = stroke,
+        );
+      }
       start += sweep;
     }
   }

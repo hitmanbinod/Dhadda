@@ -66,7 +66,10 @@ void main() {
     expect(monthLabel(tester), 'Mangsir 2083');
 
     // Data stays Gregorian: the entry's stored date is untouched.
-    expect(store.transactions.single.date, DateTime(2026, 11, 20).millisecondsSinceEpoch);
+    expect(
+      store.transactions.single.date,
+      DateTime(2026, 11, 20).millisecondsSinceEpoch,
+    );
   });
 
   testWidgets('tapping the month opens the built-in BS picker', (tester) async {
@@ -108,7 +111,7 @@ void main() {
       expect(find.text('Current FY'), findsWidgets, reason: mode);
       await tester.tap(find.text('Current FY').first);
       await tester.pumpAndSettle();
-      expect(find.text('Spent · Current FY'), findsOneWidget, reason: mode);
+      expect(find.text('Spent in Current FY'), findsOneWidget, reason: mode);
       expect(tester.takeException(), isNull, reason: mode);
     }
   });

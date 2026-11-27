@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/palette.dart';
+import '../theme/top_bar_tokens.dart';
 import 'collapsing_top_bar.dart';
 import 'page.dart' show tabScrollBottomPadding;
 
@@ -22,6 +23,7 @@ class AppScreen extends StatelessWidget {
     this.onRefresh,
     this.overlay,
     this.bottomPadding = true,
+    this.titleScaleAtCollapsed,
   }) : body = null;
 
   /// Variant for tabs whose inner lists need [NestedScrollView] (History).
@@ -35,7 +37,8 @@ class AppScreen extends StatelessWidget {
     this.overlay,
   }) : slivers = null,
        onRefresh = null,
-       bottomPadding = false;
+       bottomPadding = false,
+       titleScaleAtCollapsed = null;
 
   final ScrollController controller;
   final Widget title;
@@ -52,6 +55,9 @@ class AppScreen extends StatelessWidget {
   /// `SliverFillRemaining(hasScrollBody: false)`: it already ends at the
   /// viewport bottom, so adding clearance would create scroll space.
   final bool bottomPadding;
+
+  /// Optional per-tab collapsed title scale (null keeps the shared token).
+  final double? titleScaleAtCollapsed;
 
   /// Content can never be dragged out of view. Short tabs get no scroll
   /// extent at all; long tabs stop at their last item.
@@ -71,6 +77,8 @@ class AppScreen extends StatelessWidget {
     trailing: trailing,
     header: header,
     controller: controller,
+    titleScaleAtCollapsed:
+        titleScaleAtCollapsed ?? TopBarTokens.titleScaleAtCollapsed,
   );
 
   @override

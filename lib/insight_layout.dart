@@ -2,20 +2,19 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-/// Cards shown on the Insights page. The first eleven are on by default;
-/// the rest are opt-in from Customize insights.
+/// Cards shown on the Insights page. The first eight are on by default; the
+/// rest are opt-in from Customize insights (movers and loans stay on by default
+/// but can be hidden there).
 enum InsightCard {
-  highlights,
   summary,
   cashFlow,
   whereItWent,
   trend,
-  forecast,
   movers,
-  howYouPay,
   rhythm,
   loans,
   largest,
+  howYouPay,
   topNotes,
   weekday,
   incomeSources,
@@ -27,17 +26,15 @@ enum InsightCard {
   events;
 
   String get id => switch (this) {
-    InsightCard.highlights => 'highlights',
     InsightCard.summary => 'summary',
     InsightCard.cashFlow => 'cashFlow',
     InsightCard.whereItWent => 'whereItWent',
     InsightCard.trend => 'trend',
-    InsightCard.forecast => 'forecast',
     InsightCard.movers => 'movers',
-    InsightCard.howYouPay => 'howYouPay',
     InsightCard.rhythm => 'rhythm',
     InsightCard.loans => 'loans',
     InsightCard.largest => 'largest',
+    InsightCard.howYouPay => 'howYouPay',
     InsightCard.topNotes => 'topNotes',
     InsightCard.weekday => 'weekday',
     InsightCard.incomeSources => 'incomeSources',
@@ -50,17 +47,15 @@ enum InsightCard {
   };
 
   String get title => switch (this) {
-    InsightCard.highlights => 'Highlights',
     InsightCard.summary => 'Summary',
     InsightCard.cashFlow => 'Cash flow',
     InsightCard.whereItWent => 'Where it went',
     InsightCard.trend => 'Spending trend',
-    InsightCard.forecast => 'Month-end forecast',
     InsightCard.movers => 'Category movers',
-    InsightCard.howYouPay => 'How you pay',
     InsightCard.rhythm => 'Monthly rhythm',
     InsightCard.loans => 'Money on loan',
     InsightCard.largest => 'Largest expenses',
+    InsightCard.howYouPay => 'How you pay',
     InsightCard.topNotes => 'Top notes',
     InsightCard.weekday => 'Weekday pattern',
     InsightCard.incomeSources => 'Income sources',
@@ -73,17 +68,15 @@ enum InsightCard {
   };
 
   String get description => switch (this) {
-    InsightCard.highlights => 'Plain-language notes from your data.',
-    InsightCard.summary => 'Spent, income, net and savings rate.',
+    InsightCard.summary => 'Spent, income, net and per-day average.',
     InsightCard.cashFlow => 'Income and spending over time.',
     InsightCard.whereItWent => 'Donut and ranked categories.',
-    InsightCard.trend => 'This period against the previous one.',
-    InsightCard.forecast => 'Projected total and daily average.',
-    InsightCard.movers => 'Categories that rose or fell.',
-    InsightCard.howYouPay => 'A stacked bar by payment method.',
-    InsightCard.rhythm => 'Monthly saving habit over six months.',
+    InsightCard.trend => 'Cumulative spend over the selected range.',
+    InsightCard.movers => 'Categories that rose or fell (Compare only).',
+    InsightCard.rhythm => 'Average net and spending over six months.',
     InsightCard.loans => 'What you owe and what is owed to you.',
     InsightCard.largest => 'Your five biggest expenses.',
+    InsightCard.howYouPay => 'A stacked bar by payment method.',
     InsightCard.topNotes => 'Repeated notes, added up.',
     InsightCard.weekday => 'Spending across seven days.',
     InsightCard.incomeSources => 'Where money came from.',
@@ -95,7 +88,10 @@ enum InsightCard {
     InsightCard.events => 'Spending by event.',
   };
 
-  bool get defaultVisible => index <= InsightCard.largest.index;
+  bool get defaultVisible =>
+      index <= InsightCard.largest.index ||
+      this == InsightCard.movers ||
+      this == InsightCard.loans;
 }
 
 InsightCard? insightCardFromId(String id) {
@@ -119,7 +115,9 @@ class InsightCardSetting {
 
   @override
   bool operator ==(Object other) =>
-      other is InsightCardSetting && other.card == card && other.visible == visible;
+      other is InsightCardSetting &&
+      other.card == card &&
+      other.visible == visible;
 
   @override
   int get hashCode => Object.hash(card, visible);

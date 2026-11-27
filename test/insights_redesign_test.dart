@@ -8,10 +8,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Insights v2: pill-driven windows, hero summary, category ring, rhythm,
-/// loans and the shared collapsing top bar at both phone and desktop sizes.
+/// Insights v2: pill-driven windows, quiet hero, ring, rhythm and loans, plus
+/// the pinned filter row and the shared collapsing top bar at phone widths.
 void main() {
-  Future<ExpenseStore> readyStore({String? currency}) async {
+  Future<ExpenseStore> readyStore({
+    String? currency,
+    bool withLoan = true,
+  }) async {
     SharedPreferences.setMockInitialValues({});
     final store = ExpenseStore();
     await store.load();
@@ -22,17 +25,40 @@ void main() {
         DateTime(now.year, now.month - monthsAgo, d, 12);
 
     await store.addTransaction(
-      type: 'expense', amount: 500, categoryId: 'food',
-      date: day(0, 4), note: 'Momo', mode: 'cash');
+      type: 'expense',
+      amount: 500,
+      categoryId: 'food',
+      date: day(0, 4),
+      note: 'Momo',
+      mode: 'cash',
+    );
     await store.addTransaction(
-      type: 'expense', amount: 300, categoryId: 'travel',
-      date: day(0, 3), note: 'Bus', mode: 'cash');
+      type: 'expense',
+      amount: 300,
+      categoryId: 'travel',
+      date: day(0, 3),
+      note: 'Bus',
+      mode: 'cash',
+    );
     await store.addTransaction(
-      type: 'income', amount: 2000, categoryId: 'other',
-      date: day(0, 2), note: 'Salary', mode: 'bank');
+      type: 'income',
+      amount: 2000,
+      categoryId: 'other',
+      date: day(0, 2),
+      note: 'Salary',
+      mode: 'bank',
+    );
     await store.addTransaction(
-      type: 'expense', amount: 1000, categoryId: 'shopping',
-      date: day(1, 5), note: 'Jacket', mode: 'card');
+      type: 'expense',
+      amount: 1000,
+      categoryId: 'shopping',
+      date: day(1, 5),
+      note: 'Jacket',
+      mode: 'card',
+    );
+    if (withLoan) {
+      await store.addLoan(person: 'Ram', amount: 1000, date: day(0, 1));
+    }
     if (currency != null) await store.setCurrency(currency);
     return store;
   }
@@ -41,12 +67,21 @@ void main() {
     ExpenseStore store, {
     Brightness brightness = Brightness.light,
     VoidCallback? onOpenSettings,
+    ValueChanged<dynamic>? onOpenLargest,
   }) {
     return ChangeNotifierProvider<ExpenseStore>.value(
       value: store,
       child: MaterialApp(
         theme: AppTheme.build(const Color(0xFF009688), brightness),
-        home: Scaffold(body: InsightsScreen(onOpenSettings: onOpenSettings)),
+        home: Scaffold(
+          body: InsightsScreen(
+            onOpenSettings: onOpenSettings,
+            // The callback is typed; the shell below re-wraps it.
+            onOpenLargest: onOpenLargest == null
+                ? null
+                : (data) => onOpenLargest(data),
+          ),
+        ),
       ),
     );
   }
@@ -57,26 +92,41 @@ void main() {
     Size size = const Size(420, 1600),
     Brightness brightness = Brightness.light,
     VoidCallback? onOpenSettings,
+    ValueChanged<dynamic>? onOpenLargest,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpWidget(
-      shell(store, brightness: brightness, onOpenSettings: onOpenSettings),
+      shell(
+        store,
+        brightness: brightness,
+        onOpenSettings: onOpenSettings,
+        onOpenLargest: onOpenLargest,
+      ),
     );
     await tester.pumpAndSettle();
   }
 
-  Finder pill(String label) => find.byWidgetPredicate(
-    (w) => w is HistoryFilterPill && w.label == label,
+  Finder pill(String label) =>
+      find.byWidgetPredicate((w) => w is HistoryFilterPill && w.label == label);
+
+  /// Amounts render through a RichText with an identical symbol/digit style.
+  Finder amount(String label) => find.byWidgetPredicate(
+    (w) => w is RichText && w.text.toPlainText() == label,
   );
 
-  testWidgets('summary, highlights, ring, rhythm, loans and date pill', (
+  testWidgets('quiet hero, no Highlights card, ring, rhythm and loans', (
     tester,
   ) async {
     final store = await readyStore();
     var settings = 0;
-    await pumpApp(tester, store, onOpenSettings: () => settings++);
+    await pumpApp(
+      tester,
+      store,
+      onOpenSettings: () => settings++,
+      onOpenLargest: (_) {},
+    );
     expect(tester.takeException(), isNull);
 
     expect(find.text('Insights'), findsOneWidget);
@@ -84,32 +134,35 @@ void main() {
     await tester.tap(find.byTooltip('Settings'));
     expect(settings, 1);
 
-    // Hero: 800 spent, 2000 income, 1200 net, 60% saved, 20% less.
-    expect(find.text('Spent · This month'), findsOneWidget);
-    expect(find.text(money(800)), findsWidgets);
+    // Hero: 800 spent, 2000 income, 1200 net, 20% less.
+    expect(find.text('Spent in This month'), findsOneWidget);
+    expect(amount(money(800)), findsWidgets);
     expect(find.text('Income'), findsOneWidget);
-    expect(find.text(money(2000)), findsOneWidget);
+    expect(amount(money(2000)), findsWidgets);
     expect(find.text('Net'), findsOneWidget);
-    expect(find.text(money(1200)), findsOneWidget);
-    expect(find.textContaining('Daily average'), findsWidgets);
-    expect(find.text('60%'), findsWidgets);
+    expect(amount(money(1200)), findsWidgets);
+    expect(find.text('Per day'), findsOneWidget);
+    expect(find.text('Saved'), findsNothing);
     expect(find.text('20% less than last month'), findsOneWidget);
-    expect(find.text('Compare: Last month'), findsOneWidget);
+    expect(find.text('Compare'), findsOneWidget);
+    expect(find.text('Highlights'), findsNothing);
+    expect(find.textContaining('made up'), findsOneWidget);
 
-    // Highlights + donut + rhythm + loans + largest expenses.
-    expect(find.text('Highlights'), findsOneWidget);
+    // Ring + six-month rhythm + current loan balance + largest expenses.
     expect(find.text('Where it went'), findsOneWidget);
-    expect(find.text('Food'), findsOneWidget);
-    expect(find.text('Travel'), findsOneWidget);
+    expect(find.text('Food'), findsWidgets);
+    expect(find.text('Travel'), findsWidgets);
     expect(find.text('63%'), findsWidgets);
     expect(find.text('38%'), findsWidgets);
     expect(find.text('Monthly rhythm'), findsOneWidget);
+    expect(find.text('6 months'), findsOneWidget);
+    expect(find.text('Average net'), findsOneWidget);
     expect(find.text('Money on loan'), findsOneWidget);
-    expect(
-      find.text('All settled. Nothing to receive or return.'),
-      findsOneWidget,
-    );
+    // A created but unpaid loan shows both directions.
+    expect(find.text('To receive'), findsOneWidget);
+    expect(find.text('To return'), findsOneWidget);
     expect(find.text('Largest expenses'), findsOneWidget);
+    expect(find.text('See all'), findsOneWidget);
     expect(find.text('Customize insights'), findsOneWidget);
 
     // The Date pill opens the shared floating menu; no period tab bar exists.
@@ -118,17 +171,28 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Last 3 months'));
     await tester.pumpAndSettle();
-    expect(find.text('Spent · Last 3 months'), findsOneWidget);
-    expect(find.text(money(1800)), findsWidgets);
-    // With no previous three months there is no comparison sentence at all.
-    expect(find.text('No previous spending to compare.'), findsNothing);
-    expect(tester.takeException(), isNull);
-
+    expect(find.text('Spent in Last 3 months'), findsOneWidget);
+    expect(amount(money(1800)), findsWidgets);
     expect(find.textContaining('Jacket'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('empty period shows a quiet invitation and keeps loans', (
+  testWidgets('See all sends the active filters to History', (tester) async {
+    final store = await readyStore();
+    Object? received;
+    await pumpApp(
+      tester,
+      store,
+      size: const Size(420, 2400),
+      onOpenLargest: (data) => received = data,
+    );
+    await tester.ensureVisible(find.text('See all'));
+    await tester.tap(find.text('See all'));
+    await tester.pumpAndSettle();
+    expect(received, isNotNull);
+  });
+
+  testWidgets('empty period shows a quiet invitation, no loan section', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -137,8 +201,7 @@ void main() {
     await pumpApp(tester, store, size: const Size(400, 1200));
 
     expect(find.textContaining('Nothing here yet'), findsOneWidget);
-    expect(find.text('Money on loan'), findsOneWidget);
-    expect(find.text('All settled. Nothing to receive or return.'), findsOneWidget);
+    expect(find.text('Money on loan'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -147,11 +210,36 @@ void main() {
   ) async {
     final store = await readyStore(currency: 'USD');
     await pumpApp(tester, store);
-    expect(find.text(money(800)), findsWidgets);
-    expect(find.textContaining('\u0930\u0942'), findsNothing);
+    expect(amount(money(800)), findsWidgets);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is RichText && w.text.toPlainText().contains('\u0930\u0942'),
+      ),
+      findsNothing,
+    );
   });
 
-  testWidgets('share menu offers image, PDF and section choice', (tester) async {
+  testWidgets('hidden amounts mask the whole page', (tester) async {
+    final store = await readyStore();
+    await store.setHideBalance(true);
+    await pumpApp(tester, store);
+    expect(find.text(hiddenMoney()), findsWidgets);
+    expect(find.byTooltip('Spent 500.0 · Earned 0.0'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('filters stay pinned under the collapsed title', (tester) async {
+    final store = await readyStore();
+    await pumpApp(tester, store, size: const Size(412, 700));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    expect(pill('This month'), findsOneWidget);
+    expect(tester.getTopLeft(pill('This month')).dy, lessThan(140));
+  });
+
+  testWidgets('share menu offers image, PDF and section choice', (
+    tester,
+  ) async {
     final store = await readyStore();
     await pumpApp(tester, store);
     await tester.tap(find.byKey(const Key('insights-share-button')));
@@ -162,10 +250,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('lays out at phone and desktop in both themes', (tester) async {
+  testWidgets('lays out at 360 and 412 in both themes', (tester) async {
     final store = await readyStore();
     for (final brightness in [Brightness.light, Brightness.dark]) {
-      for (final size in [const Size(360, 740), const Size(1280, 800)]) {
+      for (final size in [
+        const Size(360, 740),
+        const Size(412, 915),
+        const Size(1280, 800),
+      ]) {
         await pumpApp(tester, store, size: size, brightness: brightness);
         expect(
           tester.takeException(),

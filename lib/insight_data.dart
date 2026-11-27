@@ -175,6 +175,8 @@ class InsightData {
     required this.byPayment,
     required this.byDay,
     required this.previousByDay,
+    required this.trend,
+    required this.previousTrend,
     required this.byMonth,
     required this.previousByMonth,
     required this.byWeekday,
@@ -208,6 +210,11 @@ class InsightData {
   final Map<String, double> byPayment;
   final Map<int, (double, double)> byDay;
   final Map<int, (double, double)> previousByDay;
+
+  /// Cumulative spend, one point per day of the selected window. Computed once
+  /// alongside the other analytics so charts never recompute on scroll.
+  final List<double> trend;
+  final List<double> previousTrend;
   final Map<int, (double, double)> byMonth;
   final Map<int, (double, double)> previousByMonth;
   final List<double> byWeekday;
@@ -226,16 +233,38 @@ class InsightData {
   double get savingRate => income > 0 ? net / income : 0;
   double get averagePerDay => elapsedDays > 0 ? spend / elapsedDays : 0;
 
+  /// Per-day figure under the hero: the full selected range, not just the
+  /// elapsed part of an open month.
+  double get perDay => totalDays > 0 ? spend / totalDays : 0;
+
+  /// At most one concrete, data-derived highlight for the hero. Lines without
+  /// a number are deliberately omitted.
+  String? get heroHighlight {
+    if (spend <= 0 || byCategory.length < 2) return null;
+    final ranked = byCategory.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final top = ranked.take(2).toList();
+    final share = (top[0].value + top[1].value) / spend * 100;
+    if (share < 25) return null;
+    final names = top
+        .map((e) {
+          final name = categories.where((c) => c.id == e.key).firstOrNull?.name;
+          return (name == null || name.isEmpty) ? 'Other' : name;
+        })
+        .join(' and ');
+    return '$names made up ${share.round()}% of spending.';
+  }
+
   double? get spendChange =>
       filters.compare != InsightCompare.off && previousSpend > 0
-          ? (spend - previousSpend) / previousSpend
-          : null;
+      ? (spend - previousSpend) / previousSpend
+      : null;
 
   /// Month-end / period-end projection at the current pace.
   double? get projected =>
       elapsedDays > 0 && elapsedDays < totalDays && spend > 0
-          ? averagePerDay * totalDays
-          : null;
+      ? averagePerDay * totalDays
+      : null;
 
   int get activeMonths {
     var n = 0;
@@ -300,25 +329,27 @@ class InsightData {
     final result = <InsightBucket>[];
     void add(DateTime a, DateTime b, (double, double) v) {
       if (v.$1 > 0 || v.$2 > 0) {
-        result.add(
-          InsightBucket(start: a, end: b, spend: v.$1, income: v.$2),
-        );
+        result.add(InsightBucket(start: a, end: b, spend: v.$1, income: v.$2));
       }
     }
 
     if (weeklyBuckets) {
       final startDay = DateTime(start.year, start.month, start.day);
-      final first = startDay.subtract(
-        Duration(days: startDay.weekday - 1),
-      );
+      final first = startDay.subtract(Duration(days: startDay.weekday - 1));
       final last = DateTime(end.year, end.month, end.day - 1);
       final map = <int, (double, double)>{};
       for (final entry in source.entries) {
         final day = DateTime.fromMillisecondsSinceEpoch(entry.key);
-        final monday =
-            DateTime(day.year, day.month, day.day - (day.weekday - 1));
+        final monday = DateTime(
+          day.year,
+          day.month,
+          day.day - (day.weekday - 1),
+        );
         final old = map[dayKey(monday)] ?? (0.0, 0.0);
-        map[dayKey(monday)] = (old.$1 + entry.value.$1, old.$2 + entry.value.$2);
+        map[dayKey(monday)] = (
+          old.$1 + entry.value.$1,
+          old.$2 + entry.value.$2,
+        );
       }
       var cursor = first;
       while (!cursor.isAfter(last)) {
@@ -390,48 +421,14 @@ class InsightData {
       final bv = (b.change ?? 0).abs();
       return bv.compareTo(av);
     });
-    return result.where((m) => m.change != null && m.change!.abs() >= 0.05).take(3).toList();
+    return result
+        .where((m) => m.change != null && m.change!.abs() >= 0.05)
+        .take(3)
+        .toList();
   }
 
-  List<String> get highlights {
-    final lines = <String>[];
-    final top = byCategory.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    if (top.isNotEmpty && compareStart != null) {
-      for (final entry in top.take(4)) {
-        final before = previousByCategory[entry.key] ?? 0;
-        if (before <= 0 || entry.value <= 0) continue;
-        final pct = ((entry.value - before) / before * 100).round();
-        if (pct.abs() < 10) continue;
-        final name = categories
-            .where((c) => c.id == entry.key)
-            .firstOrNull?.name ?? 'Spending';
-        lines.add('$name is ${pct.abs()}% ${pct > 0 ? 'up' : 'down'} '
-            'vs ${compareLabel.toLowerCase()}.');
-        break;
-      }
-    }
-    if (byWeekday.length == 7) {
-      final weekend = byWeekday[6] + byWeekday[0];
-      final weekdayTotal = byWeekday.fold<double>(0, (s, v) => s + v);
-      if (weekdayTotal > 0) {
-        final share = weekend / weekdayTotal;
-        if (expenseCount >= 5 && share < 0.22 && weekend > 0) {
-          lines.add('You spent less on weekends.');
-        } else if (expenseCount >= 5 && share > 0.38) {
-          lines.add('Most of your spending happened on weekends.');
-        }
-      }
-    }
-    if (income > 0 && savingRate >= 0.2 && spend > 0) {
-      lines.add('You saved ${(savingRate * 100).round()}% of what you earned.');
-    }
-    if (lines.isEmpty && spend > 0 && txnCount > 0) {
-      lines.add('You logged $expenseCount expense'
-          '${expenseCount == 1 ? '' : 's'} in ${periodLabel.toLowerCase()}.');
-    }
-    return lines.take(3).toList();
-  }
+  List<String> get highlights =>
+      heroHighlight == null ? const <String>[] : <String>[heroHighlight!];
 }
 
 /// Computes the complete bundle in one pass. [txns] may span every account -
@@ -455,8 +452,7 @@ InsightData computeInsightData({
   if (filters.compare != InsightCompare.off && filters.date != 'all') {
     if (filters.compare == InsightCompare.yearAgo) {
       compareStart = DateTime(windowStart.year - 1, windowStart.month, 1);
-      compareEnd =
-          DateTime(windowEnd.year - 1, windowEnd.month, windowEnd.day);
+      compareEnd = DateTime(windowEnd.year - 1, windowEnd.month, windowEnd.day);
       compareLabel = 'the same month last year';
     } else {
       final length = windowEnd.difference(windowStart);
@@ -558,6 +554,10 @@ InsightData computeInsightData({
   }
 
   final elapsed = _elapsed(windowStart, windowEnd, now, totalDays);
+  final trend = _cumulativeSpend(byDay, windowStart, totalDays);
+  final previousTrend = compareStart == null
+      ? const <double>[]
+      : _cumulativeSpend(previousByDay, compareStart, totalDays);
   return InsightData(
     filters: filters,
     start: windowStart,
@@ -575,6 +575,8 @@ InsightData computeInsightData({
     byPayment: byPayment,
     byDay: byDay,
     previousByDay: previousByDay,
+    trend: trend,
+    previousTrend: previousTrend,
     byMonth: byMonth,
     previousByMonth: previousByMonth,
     byWeekday: byWeekday,
@@ -591,7 +593,24 @@ InsightData computeInsightData({
   );
 }
 
-int dayKey(DateTime d) => DateTime(d.year, d.month, d.day).millisecondsSinceEpoch;
+/// One cumulative spend value per day, starting at [start]. Empty days keep
+/// the running total flat so the trend reads as one continuous timeline.
+List<double> _cumulativeSpend(
+  Map<int, (double, double)> byDay,
+  DateTime start,
+  int days,
+) {
+  var total = 0.0;
+  return [
+    for (var i = 0; i < days; i++)
+      total +=
+          byDay[dayKey(DateTime(start.year, start.month, start.day + i))]?.$1 ??
+          0,
+  ];
+}
+
+int dayKey(DateTime d) =>
+    DateTime(d.year, d.month, d.day).millisecondsSinceEpoch;
 
 (DateTime, DateTime, int) _window(
   InsightFilters f,
@@ -641,9 +660,11 @@ int dayKey(DateTime d) => DateTime(d.year, d.month, d.day).millisecondsSinceEpoc
   }
   final totalDays = math.max(
     1,
-    DateTime(end.year, end.month, end.day)
-            .difference(DateTime(start.year, start.month, start.day))
-            .inDays +
+    DateTime(
+          end.year,
+          end.month,
+          end.day,
+        ).difference(DateTime(start.year, start.month, start.day)).inDays +
         1,
   );
   return (start, end, totalDays);
