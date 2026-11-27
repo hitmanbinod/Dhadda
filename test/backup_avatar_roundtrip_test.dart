@@ -89,7 +89,7 @@ void main() {
     expect(wiped.recentAccountEmoji.first, '🦊');
   });
 
-  test('old backup without avatar fields restores Initial and coral', () async {
+  test('old backup without avatar fields restores the new default', () async {
     final legacy = jsonDecode((await _store()).exportJson())
         as Map<String, dynamic>;
     legacy['version'] = 1;
@@ -121,7 +121,7 @@ void main() {
 
     expect(target.avatarStyle, 'initial');
     expect(target.ringColor, 'coral');
-    expect(target.avatarCharacterId, '0');
+    expect(target.avatarCharacterId, '5');
     expect(target.ledgerOf(kPersonalLedgerId).effectiveIconValue,
         kAccountIconPersonal);
     expect(target.ledgerOf(kBusinessLedgerId).effectiveIconValue,

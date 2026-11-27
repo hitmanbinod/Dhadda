@@ -1,5 +1,5 @@
-// Account & avatar sheet: four styles, illustrated characters, emoji search
-// and the six ring swatches.
+// Account & avatar sheet: four styles, 16 illustrated characters over two
+// pages, and the twelve ring swatches.
 import 'package:expense/data/prefs_domain_store.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
@@ -19,12 +19,20 @@ Future<ExpenseStore> _store() async {
 }
 
 void main() {
-  test('eight approved canvas characters are available by index', () {
-    expect(kAvatarCharacters.length, 8);
-    expect(kAvatarCharacters.map((c) => c.id).toSet().length, 8);
+  test('16 approved canvas characters are available over two pages', () {
+    expect(kAvatarCharacters.length, 16);
+    expect(kAvatarCharacters.map((c) => c.id).toSet().length, 16);
+    expect(kCharactersPerPage, 8);
+    expect(kCharacterPageCount, 2);
     expect(ExpenseStore.avatarCharacterIndex('3'), 3);
+    expect(ExpenseStore.avatarCharacterIndex('15'), 15);
     expect(ExpenseStore.avatarCharacterIndex('c4'), 3);
-    expect(ExpenseStore.avatarCharacterIndex('missing'), 0);
+    expect(ExpenseStore.avatarCharacterIndex('missing'), 5);
+  });
+
+  test('a fresh profile starts on character index 5', () async {
+    final store = await _store();
+    expect(store.avatarCharacterId, '5');
   });
 
   testWidgets('saved profile renders on the avatar and survives a reload', (

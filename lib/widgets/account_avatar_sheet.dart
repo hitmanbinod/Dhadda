@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../store.dart';
 import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
+import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'avatar_name_field.dart';
@@ -153,8 +154,7 @@ Future<void> showAccountAvatarSheet(
                 ),
                 SizedBox(height: AppSpacing.headingToCard),
                 if (style == 'character')
-                  _characterGrid(
-                    colors: colors,
+                  _CharacterPager(
                     selected: characterIndex,
                     onPick: (i) => setD(() => characterIndex = i),
                   )
@@ -253,43 +253,140 @@ Future<void> showAccountAvatarSheet(
   );
 }
 
-Widget _characterGrid({
-  required AppColors colors,
-  required int selected,
-  required ValueChanged<int> onPick,
-}) =>
-    GridView.count(
-      crossAxisCount: 4,
-      crossAxisSpacing: AppSpacing.pickerGap,
-      mainAxisSpacing: AppSpacing.pickerGap,
-      shrinkWrap: true,
-      primary: false,
-      physics: const NeverScrollableScrollPhysics(),
-      children: [
-        for (var i = 0; i < kAvatarCharacters.length; i++)
-          Center(
-            child: InkWell(
-              key: Key('avatar-character-$i'),
-              onTap: () => onPick(i),
-              child: Container(
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: i == selected ? colors.accent : Colors.transparent,
-                    width: 2,
-                  ),
-                ),
-                child: SizedBox(
-                  width: 64,
-                  height: 64,
-                  child: CharacterAvatar(index: i, size: 64),
-                ),
+/// The 16 approved characters, eight per page. The grid keeps a fixed height
+/// so swiping between pages never resizes the sheet.
+class _CharacterPager extends StatefulWidget {
+  const _CharacterPager({required this.selected, required this.onPick});
+
+  final int selected;
+  final ValueChanged<int> onPick;
+
+  @override
+  State<_CharacterPager> createState() => _CharacterPagerState();
+}
+
+class _CharacterPagerState extends State<_CharacterPager> {
+  // 64dp avatar + 3dp padding on both sides + a 2dp border on both sides.
+  static const double _tile = 64 + 2 * AppSpacing.ringGap + 2 * 2;
+  static const double _gap = 8;
+  static const double _gridHeight = _tile * 2 + _gap;
+  static const double _gridWidth = _tile * 4 + _gap * 3;
+
+  late final PageController _controller;
+  late int _page;
+
+  @override
+  void initState() {
+    super.initState();
+    _page = widget.selected ~/ kCharactersPerPage;
+    _controller = PageController(initialPage: _page);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Widget _cell(AppColors colors, int index) => Center(
+        child: InkWell(
+          key: Key('avatar-character-$index'),
+          onTap: () => widget.onPick(index),
+          child: Container(
+            width: _tile,
+            height: _tile,
+            padding: const EdgeInsets.all(AppSpacing.ringGap),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color:
+                    index == widget.selected ? colors.accent : Colors.transparent,
+                width: 2,
+              ),
+            ),
+            child: Center(
+              child: SizedBox(
+                width: 64,
+                height: 64,
+                child: CharacterAvatar(index: index, size: 64),
               ),
             ),
           ),
+        ),
+      );
+
+  Widget _pageGrid(AppColors colors, int page) {
+    final start = page * kCharactersPerPage;
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: SizedBox(
+        width: _gridWidth,
+        height: _gridHeight,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var row = 0; row < 2; row++) ...[
+              if (row > 0) const SizedBox(height: _gap),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var col = 0; col < 4; col++) ...[
+                    if (col > 0) const SizedBox(width: _gap),
+                    _cell(colors, start + row * 4 + col),
+                  ],
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: _gridHeight,
+          child: PageView(
+            key: const Key('avatar-character-pages'),
+            controller: _controller,
+            onPageChanged: (page) => setState(() => _page = page),
+            children: [
+              for (var page = 0; page < kCharacterPageCount; page++)
+                _pageGrid(colors, page),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.labelToValue),
+        SizedBox(
+          height: 6,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var page = 0; page < kCharacterPageCount; page++)
+                AnimatedContainer(
+                  duration: Motion.of(context, Motion.base),
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  width: page == _page ? 18 : 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: page == _page
+                        ? colors.accent
+                        : colors.textSecondary.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ],
     );
+  }
+}
 
 /// Twelve 40dp swatches in two evenly spaced rows of six. The selection ring
 /// uses the on-surface role; every swatch keeps its 2dp border so nothing

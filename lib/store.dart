@@ -141,26 +141,32 @@ class ExpenseStore extends ChangeNotifier {
   String avatarStyle = 'initial';
 
   /// Index into `kAvatarCharacters` (when style == 'character'), stored as a
-  /// decimal string. Legacy ids `c1`..`c8` are mapped to 0..7 on load.
-  String avatarCharacterId = '0';
+  /// decimal string 0..15. Legacy ids `c1`..`c8` map to the same 0..7 indices.
+  String avatarCharacterId = '$defaultAvatarCharacterIndex';
+
+  /// New profiles start on the approved guy character (index 5).
+  static const defaultAvatarCharacterIndex = 5;
 
   /// Number of approved canvas characters (kept here so storage has no
   /// dependency on the widget layer).
-  static const avatarCharacterCount = 8;
+  static const avatarCharacterCount = 16;
 
   /// Normalises a persisted character id to a decimal index string.
   static String normalizeAvatarCharacter(String value) =>
       avatarCharacterIndex(value).toString();
 
-  /// Resolves either an index string or a legacy `c1`..`c8` id.
+  /// Resolves a decimal index, a legacy `c1`..`c8` id, or the default index.
   static int avatarCharacterIndex(String value) {
     final raw = value.trim();
     final direct = int.tryParse(raw);
     if (direct != null) {
       return direct.clamp(0, avatarCharacterCount - 1);
     }
-    final legacy = int.tryParse(raw.replaceFirst(RegExp(r'^c'), '')) ?? 1;
-    return (legacy.clamp(1, avatarCharacterCount) - 1);
+    final legacy = int.tryParse(raw.replaceFirst(RegExp(r'^c'), ''));
+    if (legacy != null) {
+      return (legacy.clamp(1, avatarCharacterCount) - 1);
+    }
+    return defaultAvatarCharacterIndex;
   }
 
   /// Single emoji (when style == 'emoji').
@@ -919,7 +925,7 @@ class ExpenseStore extends ChangeNotifier {
     userName = '${meta['userName'] ?? ''}';
     avatarStyle = normalizeAvatarStyle('${meta['avatar_style_v1'] ?? ''}');
     avatarCharacterId = normalizeAvatarCharacter(
-      '${meta['avatar_character_v1'] ?? '0'}',
+      '${meta['avatar_character_v1'] ?? defaultAvatarCharacterIndex}',
     );
     avatarEmoji = '${meta['avatar_emoji_v1'] ?? ''}';
     avatarPhotoPath = '${meta['avatar_photo_v1'] ?? ''}';

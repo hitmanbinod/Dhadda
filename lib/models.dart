@@ -1017,7 +1017,7 @@ class Snapshot {
     this.userName = '',
     this.displayName = '',
     this.avatarStyle = 'initial',
-    this.avatarCharacterId = '0',
+    this.avatarCharacterId = '5',
     this.avatarEmoji = '',
     this.avatarPhotoPath = '',
     this.avatarPhotoOriginalPath = '',
@@ -1095,7 +1095,7 @@ class Snapshot {
       // avatar and the coral ring, and the old userName remains the name.
       displayName: '${json['displayName'] ?? json['userName'] ?? ''}',
       avatarStyle: '${json['avatarStyle'] ?? 'initial'}',
-      avatarCharacterId: '${json['avatarCharacterId'] ?? '0'}',
+      avatarCharacterId: '${json['avatarCharacterId'] ?? '5'}',
       avatarEmoji: '${json['avatarEmoji'] ?? ''}',
       avatarPhotoPath: '${json['avatarPhotoPath'] ?? ''}',
       avatarPhotoOriginalPath: '${json['avatarPhotoOriginalPath'] ?? ''}',
