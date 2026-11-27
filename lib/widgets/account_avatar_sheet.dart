@@ -6,9 +6,9 @@ import 'package:image_picker/image_picker.dart';
 import '../store.dart';
 import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
-import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import 'avatar_name_field.dart';
 import 'avatar_photo_editor.dart';
 import 'character_avatar.dart';
 import 'emoji_picker.dart';
@@ -125,6 +125,7 @@ Future<void> showAccountAvatarSheet(
                         nameCtrl.text.trim().isEmpty
                             ? 'Set your name'
                             : nameCtrl.text.trim(),
+                        textAlign: TextAlign.center,
                         style: AppType.body.copyWith(
                           color: colors.textSecondary,
                         ),
@@ -133,24 +134,9 @@ Future<void> showAccountAvatarSheet(
                   ),
                 ),
                 SizedBox(height: AppSpacing.headingToCard),
-                TextField(
+                AvatarNameField(
                   controller: nameCtrl,
                   onChanged: (_) => setD(() {}),
-                  textCapitalization: TextCapitalization.words,
-                  cursorColor: colors.accent,
-                  style: AppType.body.copyWith(color: colors.textPrimary),
-                  decoration: InputDecoration(
-                    labelText: 'Your name',
-                    labelStyle: AppType.body.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                    filled: true,
-                    fillColor: colors.field,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(Radii.input),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
                 ),
                 SizedBox(height: AppSpacing.headingToCard),
                 SegmentedTabs(
