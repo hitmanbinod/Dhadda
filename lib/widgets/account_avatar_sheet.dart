@@ -250,7 +250,7 @@ Future<void> showAccountAvatarSheet(
                                         ),
                                       ),
                                       Align(
-                                        alignment: Alignment.centerRight,
+                                        alignment: Alignment.topRight,
                                         child: photoMenu(hasPhoto: false),
                                       ),
                                     ],

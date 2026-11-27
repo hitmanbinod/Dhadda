@@ -30,8 +30,9 @@ class AvatarPhotoEditor extends StatefulWidget {
   final double offsetY;
   final void Function(double scale, double dx, double dy) onFramingChanged;
 
-  /// Overlaid at the right edge of the preview row, vertically centred. It
-  /// cannot widen the sheet because the row is a full-width Stack.
+  /// Overlaid at the right edge of the preview row, aligned with the top of
+  /// the preview circle. It cannot widen the sheet because the row is a
+  /// full-width Stack.
   final Widget? menuButton;
 
   @override
@@ -153,7 +154,7 @@ class AvatarPhotoEditorState extends State<AvatarPhotoEditor> {
               ),
               if (widget.menuButton != null)
                 Align(
-                  alignment: Alignment.centerRight,
+                  alignment: Alignment.topRight,
                   child: widget.menuButton!,
                 ),
             ],

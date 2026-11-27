@@ -438,3 +438,11 @@
 - Installed dev: yes (`adb install -r app-debug.apk` Success); installed production: yes (`adb install -r app-release.apk` Success).
 - Next: Phone-check each History menu in both apps against the home 3-dots menu; fix the 10 stale History-tab tests in a separate, explicitly scoped task.
 
+## 2026-11-27 - Avatar sheet: unlabelled name pill and top-aligned photo menu
+- Commit: see git log (`avatar: unlabelled name pill and top-aligned photo menu`)
+- Done: Removed the "Your name" label from `AvatarNameField` and reduced its vertical padding 12→10dp (shorter pill, single text field); the 40dp three-dot menu now uses `Alignment.topRight` in both `AvatarPhotoEditor` and the empty-photo placeholder in `account_avatar_sheet.dart`, so its top edge lines up with the preview ring. Updated the avatar-sheet row in `design/PARITY.md` (standalone PWA remains web pending).
+- Brought in from elsewhere: none. Concurrent insights-session files (`lib/insight_*`, `lib/screens/insights_screen.dart`, `lib/main.dart`, `lib/store.dart`, `pubspec.*`, related tests) and untracked `dhadda-design-pack/`, `files/` were left untouched and unstaged.
+- Gates: `flutter analyze --no-fatal-infos` clean apart from 13 known pre-existing infos; focused avatar tests 9/9 pass; full `flutter test` 465 pass / 10 pre-existing stale failures. Debug build pass; release build pass (83.7MB) after the usual temporary no-op stub for the dev-only `integration_test` plugin in the ignored generated registrant (stub removed). A stylised before/after preview (`build/visual_checks/avatar_preview.html`) was shown in the browser before building; in-app Flutter PNG capture hung in this environment and was abandoned.
+- Installed dev: yes (`adb install -r app-debug.apk` Success); installed production: yes (`adb install -r app-release.apk` Success).
+- Next: Phone-check the shorter name pill and the top-right photo menu in both apps; capture a real screenshot once the Flutter test rasterizer is available.
+
