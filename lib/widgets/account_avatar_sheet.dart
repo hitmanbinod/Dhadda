@@ -3,15 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../sync/permissions.dart';
 import '../store.dart';
 import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import 'app_snack_bar.dart';
 import 'avatar_name_field.dart';
 import 'avatar_photo_editor.dart';
 import 'character_avatar.dart';
+import 'photo_menu_button.dart';
 import 'emoji_picker.dart';
 import 'profile_avatar.dart';
 import 'segmented_tabs.dart';
@@ -34,16 +37,11 @@ Future<void> showAccountAvatarSheet(
   final photoEditor = GlobalKey<AvatarPhotoEditorState>();
   var ring = store.ringColor;
   final colors = AppColors.of(context);
-
-  Future<void> pickPhoto() async {
-    final image = await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (image == null) return;
-    photoPath = image.path;
-    photoOriginal = image.path;
-    photoScale = 1;
-    photoDx = 0;
-    photoDy = 0;
-  }
+  // Style to restore when the photo is removed. It is persisted so removing a
+  // photo in a later session still returns to the style used before it.
+  var previousStyle = style == 'photo'
+      ? ExpenseStore.normalizeAvatarStyle(store.avatarPreviousStyle)
+      : style;
 
   final saved = await showModalBottomSheet<bool>(
     context: context,
@@ -56,180 +54,267 @@ Future<void> showAccountAvatarSheet(
       ),
     ),
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setD) => SafeArea(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.headingToCard,
-              AppSpacing.page,
-              MediaQuery.viewInsetsOf(ctx).bottom + AppSpacing.sectionGap,
-            ),
+      builder: (ctx, setD) {
+        final media = MediaQuery.of(ctx);
+
+        Future<void> handlePhotoAction(PhotoAction action) async {
+          if (action == PhotoAction.remove) {
+            setD(() {
+              photoPath = '';
+              photoOriginal = '';
+              photoScale = 1;
+              photoDx = 0;
+              photoDy = 0;
+              style = previousStyle;
+            });
+            AppSnackBar.show(ctx, 'Photo removed');
+            return;
+          }
+          if (action == PhotoAction.camera) {
+            final granted = await Permissions.ensureCamera();
+            if (!granted) {
+              if (ctx.mounted) AppSnackBar.show(ctx, 'Camera access denied');
+              return;
+            }
+          }
+          final image = await ImagePicker().pickImage(
+            source: action == PhotoAction.camera
+                ? ImageSource.camera
+                : ImageSource.gallery,
+            maxWidth: 1600,
+            maxHeight: 1600,
+            imageQuality: 80,
+          );
+          if (image == null || !ctx.mounted) return;
+          setD(() {
+            if (style != 'photo') previousStyle = style;
+            style = 'photo';
+            photoPath = image.path;
+            photoOriginal = image.path;
+            photoScale = 1;
+            photoDx = 0;
+            photoDy = 0;
+          });
+        }
+
+        Widget photoMenu({required bool hasPhoto}) => PhotoMenuButton(
+              key: const Key('avatar-photo-menu'),
+              onSelected: handlePhotoAction,
+              hasPhoto: hasPhoto,
+            );
+
+        return ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: media.size.height * 0.92),
+          child: SafeArea(
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(
-                  child: Container(
-                    width: AppSpacing.previewTile,
-                    height: AppSpacing.labelToValue,
-                    decoration: BoxDecoration(
-                      color: colors.textSecondary.withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(
-                        AppSpacing.labelToValue / 2,
-                      ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpacing.page,
+                      AppSpacing.headingToCard,
+                      AppSpacing.page,
+                      AppSpacing.sectionGap,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: AppSpacing.previewTile,
+                            height: AppSpacing.labelToValue,
+                            decoration: BoxDecoration(
+                              color: colors.textSecondary
+                                  .withValues(alpha: 0.3),
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.labelToValue / 2,
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: AppSpacing.headingToCard),
+                        Text(
+                          'Account & avatar',
+                          style: AppType.title.copyWith(
+                            fontSize: DesignTokens.accountSheetTitleSize,
+                            fontWeight: FontWeight.w600,
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                        SizedBox(height: AppSpacing.headingToCard),
+                        Center(
+                          child: Column(
+                            children: [
+                              Container(
+                                width: 92,
+                                height: 92,
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Color(
+                                      ExpenseStore.avatarRingColors[ring] ??
+                                          ExpenseStore.avatarRingColors[
+                                              'coral']!,
+                                    ),
+                                    width: 2,
+                                  ),
+                                ),
+                                child: Center(
+                                  child: ProfileAvatar(
+                                    name: nameCtrl.text,
+                                    size: 80,
+                                    style: style,
+                                    characterId: '$characterIndex',
+                                    emoji: emoji,
+                                    photoPath: photoPath,
+                                    ringColor: ring,
+                                    showRing: false,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(height: AppSpacing.labelToValue),
+                              Text(
+                                nameCtrl.text.trim().isEmpty
+                                    ? 'Set your name'
+                                    : nameCtrl.text.trim(),
+                                textAlign: TextAlign.center,
+                                style: AppType.body.copyWith(
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(height: AppSpacing.headingToCard),
+                        AvatarNameField(
+                          controller: nameCtrl,
+                          onChanged: (_) => setD(() {}),
+                        ),
+                        SizedBox(height: AppSpacing.headingToCard),
+                        SegmentedTabs(
+                          labels: const [
+                            'Initial',
+                            'Character',
+                            'Emoji',
+                            'Photo',
+                          ],
+                          selectedIndex:
+                              ExpenseStore.avatarStyles.indexOf(style),
+                          onChanged: (i) => setD(() {
+                            if (style != 'photo') previousStyle = style;
+                            style = ExpenseStore.avatarStyles[i];
+                            if (style != 'photo') previousStyle = style;
+                          }),
+                        ),
+                        SizedBox(height: AppSpacing.headingToCard),
+                        if (style == 'character')
+                          _CharacterPager(
+                            selected: characterIndex,
+                            onPick: (i) => setD(() => characterIndex = i),
+                          )
+                        else if (style == 'emoji')
+                          EmojiPicker(
+                            key: const Key('avatar-emoji-picker'),
+                            searchKey: const Key('avatar-emoji-search'),
+                            selected: emoji,
+                            onSelected: (value) => setD(() => emoji = value),
+                          )
+                        else if (style == 'photo')
+                          photoOriginal.isEmpty
+                              ? SizedBox(
+                                  width: double.infinity,
+                                  height: 188,
+                                  child: Stack(
+                                    alignment: Alignment.center,
+                                    children: [
+                                      Container(
+                                        width: 188,
+                                        height: 188,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: colors.cardBorder,
+                                            width: 2,
+                                          ),
+                                        ),
+                                        child: Icon(
+                                          Icons.photo_outlined,
+                                          size: 40,
+                                          color: colors.textSecondary,
+                                        ),
+                                      ),
+                                      Align(
+                                        alignment: Alignment.centerRight,
+                                        child: photoMenu(hasPhoto: false),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : AvatarPhotoEditor(
+                                  key: photoEditor,
+                                  path: photoOriginal,
+                                  scale: photoScale,
+                                  offsetX: photoDx,
+                                  offsetY: photoDy,
+                                  onFramingChanged: (s, dx, dy) {
+                                    photoScale = s;
+                                    photoDx = dx;
+                                    photoDy = dy;
+                                  },
+                                  menuButton: photoMenu(hasPhoto: true),
+                                ),
+                        SizedBox(height: AppSpacing.headingToCard),
+                        Text(
+                          'Ring colour',
+                          style: AppType.body.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        _ringSwatches(
+                          colors: colors,
+                          selected: ring,
+                          onPick: (key) => setD(() => ring = key),
+                        ),
+                        const SizedBox(height: AppSpacing.headingToCard),
+                      ],
                     ),
                   ),
                 ),
-                SizedBox(height: AppSpacing.headingToCard),
-                Text(
-                  'Account & avatar',
-                  style: AppType.title.copyWith(
-                    fontSize: DesignTokens.accountSheetTitleSize,
-                    fontWeight: FontWeight.w600,
-                    color: colors.textPrimary,
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.page,
+                    0,
+                    AppSpacing.page,
+                    16 + media.viewInsets.bottom,
                   ),
-                ),
-                SizedBox(height: AppSpacing.headingToCard),
-                Center(
-                  child: Column(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Container(
-                        width: 92,
-                        height: 92,
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Color(
-                              ExpenseStore.avatarRingColors[ring] ??
-                                  ExpenseStore.avatarRingColors['coral']!,
-                            ),
-                            width: 2,
-                          ),
-                        ),
-                        child: Center(
-                          child: ProfileAvatar(
-                            name: nameCtrl.text,
-                            size: 80,
-                            style: style,
-                            characterId: '$characterIndex',
-                            emoji: emoji,
-                            photoPath: photoPath,
-                            ringColor: ring,
-                            showRing: false,
-                          ),
-                        ),
+                      TextButton(
+                        onPressed: () => Navigator.of(ctx).pop(false),
+                        child: const Text('Cancel'),
                       ),
-                      SizedBox(height: AppSpacing.labelToValue),
-                      Text(
-                        nameCtrl.text.trim().isEmpty
-                            ? 'Set your name'
-                            : nameCtrl.text.trim(),
-                        textAlign: TextAlign.center,
-                        style: AppType.body.copyWith(
-                          color: colors.textSecondary,
+                      FilledButton(
+                        key: const Key('settings-account-save'),
+                        onPressed: () => Navigator.of(ctx).pop(true),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: colors.accent,
+                          foregroundColor: colors.onAccent,
                         ),
+                        child: const Text('Save'),
                       ),
                     ],
                   ),
                 ),
-                SizedBox(height: AppSpacing.headingToCard),
-                AvatarNameField(
-                  controller: nameCtrl,
-                  onChanged: (_) => setD(() {}),
-                ),
-                SizedBox(height: AppSpacing.headingToCard),
-                SegmentedTabs(
-                  labels: const ['Initial', 'Character', 'Emoji', 'Photo'],
-                  selectedIndex: ExpenseStore.avatarStyles.indexOf(style),
-                  onChanged: (i) => setD(() {
-                    style = ExpenseStore.avatarStyles[i];
-                    if (style == 'photo' && photoOriginal.isEmpty) {
-                      unawaited(
-                        pickPhoto().then((_) => setD(() {})),
-                      );
-                    }
-                  }),
-                ),
-                SizedBox(height: AppSpacing.headingToCard),
-                if (style == 'character')
-                  _CharacterPager(
-                    selected: characterIndex,
-                    onPick: (i) => setD(() => characterIndex = i),
-                  )
-                else if (style == 'emoji')
-                  EmojiPicker(
-                    key: const Key('avatar-emoji-picker'),
-                    searchKey: const Key('avatar-emoji-search'),
-                    selected: emoji,
-                    onSelected: (value) => setD(() => emoji = value),
-                  )
-                else if (style == 'photo')
-                  photoOriginal.isEmpty
-                      ? Center(
-                          child: OutlinedButton.icon(
-                            key: const Key('avatar-photo-pick'),
-                            onPressed: () => unawaited(
-                              pickPhoto().then((_) => setD(() {})),
-                            ),
-                            icon: const Icon(Icons.photo_outlined),
-                            label: const Text('Choose photo'),
-                          ),
-                        )
-                      : AvatarPhotoEditor(
-                          key: photoEditor,
-                          path: photoOriginal,
-                          scale: photoScale,
-                          offsetX: photoDx,
-                          offsetY: photoDy,
-                          onFramingChanged: (s, dx, dy) {
-                            photoScale = s;
-                            photoDx = dx;
-                            photoDy = dy;
-                          },
-                          onChangePhoto: () => unawaited(
-                            pickPhoto().then((_) => setD(() {})),
-                          ),
-                        ),
-                SizedBox(height: AppSpacing.headingToCard),
-                Text(
-                  'Ring colour',
-                  style: AppType.body.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: colors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _ringSwatches(
-                  colors: colors,
-                  selected: ring,
-                  onPick: (key) => setD(() => ring = key),
-                ),
-                SizedBox(height: AppSpacing.headingToCard),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    TextButton(
-                      onPressed: () => Navigator.of(ctx).pop(false),
-                      child: const Text('Cancel'),
-                    ),
-                    FilledButton(
-                      key: const Key('settings-account-save'),
-                      onPressed: () => Navigator.of(ctx).pop(true),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: colors.accent,
-                        foregroundColor: colors.onAccent,
-                      ),
-                      child: const Text('Save'),
-                    ),
-                  ],
-                ),
               ],
             ),
           ),
-        ),
-      ),
+        );
+      },
     ),
   );
 
@@ -246,10 +331,11 @@ Future<void> showAccountAvatarSheet(
     emoji: emoji,
     photoPath: renderedPhoto,
     ring: ring,
-    originalPath: photoOriginal.isNotEmpty ? photoOriginal : null,
+    originalPath: photoOriginal,
     photoScale: photoScale,
     photoOffsetX: photoDx,
     photoOffsetY: photoDy,
+    previousStyle: previousStyle,
   );
 }
 

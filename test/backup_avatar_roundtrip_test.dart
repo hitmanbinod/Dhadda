@@ -42,6 +42,7 @@ void main() {
       photoScale: 2.25,
       photoOffsetX: -12.5,
       photoOffsetY: 8,
+      previousStyle: 'character',
     );
 
     source.rememberAccountChoice(kAccountIconTypeIcon, 'star');
@@ -52,6 +53,7 @@ void main() {
     expect(decoded['displayName'], 'Binod');
     expect(decoded['ringColor'], 'lilac');
     expect(decoded['avatarPhotoOriginalPath'], '/tmp/original.jpg');
+    expect(decoded['avatarPreviousStyle'], 'character');
     expect(decoded['avatarPhotoScale'], 2.25);
 
     final wiped = await _store();
@@ -77,6 +79,7 @@ void main() {
     }
     expect(wiped.displayName, 'Binod');
     expect(wiped.avatarStyle, 'character');
+    expect(wiped.avatarPreviousStyle, 'character');
     expect(wiped.avatarCharacterId, '5');
     expect(wiped.avatarEmoji, '🦊');
     expect(wiped.avatarPhotoPath, '/tmp/avatar-512.png');
@@ -120,6 +123,7 @@ void main() {
     await target.importFilePayload(jsonEncode(legacy));
 
     expect(target.avatarStyle, 'initial');
+    expect(target.avatarPreviousStyle, 'initial');
     expect(target.ringColor, 'coral');
     expect(target.avatarCharacterId, '5');
     expect(target.ledgerOf(kPersonalLedgerId).effectiveIconValue,

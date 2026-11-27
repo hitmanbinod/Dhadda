@@ -169,6 +169,9 @@ class ExpenseStore extends ChangeNotifier {
     return defaultAvatarCharacterIndex;
   }
 
+  /// Last non-photo style, restored when the photo is removed.
+  String avatarPreviousStyle = 'initial';
+
   /// Single emoji (when style == 'emoji').
   String avatarEmoji = '';
 
@@ -924,6 +927,8 @@ class ExpenseStore extends ChangeNotifier {
     materialYou = meta['materialYou'] == true;
     userName = '${meta['userName'] ?? ''}';
     avatarStyle = normalizeAvatarStyle('${meta['avatar_style_v1'] ?? ''}');
+    avatarPreviousStyle =
+        normalizeAvatarStyle('${meta['avatar_previous_style_v1'] ?? 'initial'}');
     avatarCharacterId = normalizeAvatarCharacter(
       '${meta['avatar_character_v1'] ?? defaultAvatarCharacterIndex}',
     );
@@ -1092,6 +1097,7 @@ class ExpenseStore extends ChangeNotifier {
         'materialYou': materialYou,
         'userName': userName,
         'avatar_style_v1': avatarStyle,
+        'avatar_previous_style_v1': avatarPreviousStyle,
         'avatar_character_v1': avatarCharacterId,
         'avatar_emoji_v1': avatarEmoji,
         'avatar_photo_v1': avatarPhotoPath,
@@ -1287,8 +1293,12 @@ class ExpenseStore extends ChangeNotifier {
     double? photoScale,
     double? photoOffsetX,
     double? photoOffsetY,
+    String? previousStyle,
   }) async {
     userName = name.trim();
+    if (previousStyle != null) {
+      avatarPreviousStyle = normalizeAvatarStyle(previousStyle);
+    }
     avatarStyle = normalizeAvatarStyle(style);
     avatarCharacterId = normalizeAvatarCharacter(characterId);
     avatarEmoji = emoji;
@@ -1312,6 +1322,7 @@ class ExpenseStore extends ChangeNotifier {
   Map<String, String> avatarSettingsValue() => {
         'displayName': userName,
         'avatarStyle': avatarStyle,
+        'avatarPreviousStyle': avatarPreviousStyle,
         'avatarCharacterId': avatarCharacterId,
         'avatarEmoji': avatarEmoji,
         'avatarPhotoPath': avatarPhotoPath,
@@ -1330,6 +1341,10 @@ class ExpenseStore extends ChangeNotifier {
     if (name is String && name.isNotEmpty) userName = name;
     final style = value['avatarStyle'];
     if (style is String) avatarStyle = normalizeAvatarStyle(style);
+    final previous = value['avatarPreviousStyle'];
+    if (previous is String) {
+      avatarPreviousStyle = normalizeAvatarStyle(previous);
+    }
     final character = value['avatarCharacterId'];
     if (character is String) {
       avatarCharacterId = normalizeAvatarCharacter(character);
@@ -2794,6 +2809,7 @@ class ExpenseStore extends ChangeNotifier {
     userName: userName,
     displayName: userName,
     avatarStyle: avatarStyle,
+    avatarPreviousStyle: avatarPreviousStyle,
     avatarCharacterId: avatarCharacterId,
     avatarEmoji: avatarEmoji,
     avatarPhotoPath: avatarPhotoPath,

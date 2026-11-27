@@ -10,7 +10,7 @@ import '../theme/typography.dart';
 import 'avatar_photo_stub.dart'
     if (dart.library.io) 'avatar_photo_io.dart';
 
-/// Photo tab editor. A 240dp circular crop with the accent ring, an
+/// Photo tab editor. A 180dp circular crop with the accent ring, an
 /// InteractiveViewer underneath (pan + pinch, 1x-4x) and a zoom slider.
 /// The visible circle is rendered to a 512x512 PNG by [exportPng].
 class AvatarPhotoEditor extends StatefulWidget {
@@ -21,7 +21,7 @@ class AvatarPhotoEditor extends StatefulWidget {
     required this.offsetX,
     required this.offsetY,
     required this.onFramingChanged,
-    required this.onChangePhoto,
+    this.menuButton,
   });
 
   final String path;
@@ -29,14 +29,17 @@ class AvatarPhotoEditor extends StatefulWidget {
   final double offsetX;
   final double offsetY;
   final void Function(double scale, double dx, double dy) onFramingChanged;
-  final VoidCallback onChangePhoto;
+
+  /// Overlaid at the right edge of the preview row, vertically centred. It
+  /// cannot widen the sheet because the row is a full-width Stack.
+  final Widget? menuButton;
 
   @override
   State<AvatarPhotoEditor> createState() => AvatarPhotoEditorState();
 }
 
 class AvatarPhotoEditorState extends State<AvatarPhotoEditor> {
-  static const double _size = 240;
+  static const double _size = 180;
   static const double _maxScale = 4;
 
   final _boundary = GlobalKey();
@@ -106,38 +109,54 @@ class AvatarPhotoEditorState extends State<AvatarPhotoEditor> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: _size + 8,
+        SizedBox(
+          width: double.infinity,
           height: _size + 8,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: colors.accent, width: 2),
-          ),
-          child: Center(
-            child: RepaintBoundary(
-              key: _boundary,
-              child: ClipOval(
-                child: SizedBox(
-                  width: _size,
-                  height: _size,
-                  child: InteractiveViewer(
-                    transformationController: _controller,
-                    minScale: 1,
-                    maxScale: _maxScale,
-                    onInteractionEnd: (_) => _readInteraction(),
-                    child: Image(
-                      image: avatarPhotoProvider(widget.path),
-                      width: _size,
-                      height: _size,
-                      fit: BoxFit.cover,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Center(
+                child: Container(
+                  width: _size + 8,
+                  height: _size + 8,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: colors.accent, width: 2),
+                  ),
+                  child: Center(
+                    child: RepaintBoundary(
+                      key: _boundary,
+                      child: ClipOval(
+                        child: SizedBox(
+                          width: _size,
+                          height: _size,
+                          child: InteractiveViewer(
+                            transformationController: _controller,
+                            minScale: 1,
+                            maxScale: _maxScale,
+                            onInteractionEnd: (_) => _readInteraction(),
+                            child: Image(
+                              image: avatarPhotoProvider(widget.path),
+                              width: _size,
+                              height: _size,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
+              if (widget.menuButton != null)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: widget.menuButton!,
+                ),
+            ],
           ),
         ),
         const SizedBox(height: AppSpacing.headingToCard),
@@ -171,11 +190,6 @@ class AvatarPhotoEditorState extends State<AvatarPhotoEditor> {
           'Drag to reposition · pinch or slide to zoom',
           textAlign: TextAlign.center,
           style: AppType.caption.copyWith(color: colors.textSecondary),
-        ),
-        TextButton(
-          key: const Key('avatar-change-photo'),
-          onPressed: widget.onChangePhoto,
-          child: const Text('Change photo'),
         ),
       ],
     );

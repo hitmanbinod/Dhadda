@@ -986,6 +986,7 @@ class Snapshot {
   final String userName; // display name; '' when absent (older exports)
   final String displayName; // current name field; falls back to userName
   final String avatarStyle; // initial | character | emoji | photo
+  final String avatarPreviousStyle; // non-photo style to restore on removal
   final String avatarCharacterId;
   final String avatarEmoji;
   final String avatarPhotoPath;
@@ -1017,6 +1018,7 @@ class Snapshot {
     this.userName = '',
     this.displayName = '',
     this.avatarStyle = 'initial',
+    this.avatarPreviousStyle = 'initial',
     this.avatarCharacterId = '5',
     this.avatarEmoji = '',
     this.avatarPhotoPath = '',
@@ -1044,6 +1046,7 @@ class Snapshot {
         'userName': userName,
         'displayName': displayName.isEmpty ? userName : displayName,
         'avatarStyle': avatarStyle,
+        'avatarPreviousStyle': avatarPreviousStyle,
         'avatarCharacterId': avatarCharacterId,
         'avatarEmoji': avatarEmoji,
         'avatarPhotoPath': avatarPhotoPath,
@@ -1067,6 +1070,7 @@ class Snapshot {
   Map<String, dynamic> avatarSettings() => {
         'displayName': displayName.isEmpty ? userName : displayName,
         'avatarStyle': avatarStyle,
+        'avatarPreviousStyle': avatarPreviousStyle,
         'avatarCharacterId': avatarCharacterId,
         'avatarEmoji': avatarEmoji,
         'avatarPhotoPath': avatarPhotoPath,
@@ -1095,6 +1099,7 @@ class Snapshot {
       // avatar and the coral ring, and the old userName remains the name.
       displayName: '${json['displayName'] ?? json['userName'] ?? ''}',
       avatarStyle: '${json['avatarStyle'] ?? 'initial'}',
+      avatarPreviousStyle: '${json['avatarPreviousStyle'] ?? 'initial'}',
       avatarCharacterId: '${json['avatarCharacterId'] ?? '5'}',
       avatarEmoji: '${json['avatarEmoji'] ?? ''}',
       avatarPhotoPath: '${json['avatarPhotoPath'] ?? ''}',
