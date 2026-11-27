@@ -107,7 +107,43 @@ void main() {
     await tester.tap(find.byKey(const Key('avatar-photo-menu')));
     await tester.pumpAndSettle();
     expect(find.text('Take photo'), findsOneWidget);
-    expect(find.text('Choose from gallery'), findsOneWidget);
+    expect(find.text('Gallery'), findsOneWidget);
     expect(find.text('Remove photo'), findsNothing);
+  });
+
+  testWidgets('Sheet hugs its content and grows for the Photo tab', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final store = await _store();
+
+    await tester.pumpWidget(
+      _app(store, EdgeInsets.zero, size: const Size(420, 800)),
+    );
+    await tester.tap(find.byKey(const Key('open-avatar-sheet')));
+    await tester.pumpAndSettle();
+
+    final title = find.text('Account & avatar');
+    final initialTop = tester.getTopLeft(title).dy;
+    final swatchesBottom = tester.getBottomLeft(find.text('Ring colour')).dy;
+    final saveTop = tester.getTopLeft(
+      find.byKey(const Key('settings-account-save')),
+    ).dy;
+    expect(
+      saveTop - swatchesBottom,
+      lessThan(160),
+      reason: 'short tabs must not leave an empty gap above the footer',
+    );
+
+    await tester.tap(find.text('Photo'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(title).dy,
+      lessThan(initialTop),
+      reason: 'the taller Photo tab grows the sheet',
+    );
   });
 }

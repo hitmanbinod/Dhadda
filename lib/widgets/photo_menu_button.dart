@@ -1,4 +1,4 @@
-// photo_menu_button.dart -- three-dots menu for the Photo tab (Take photo / Choose from gallery / Remove photo).
+// photo_menu_button.dart -- three-dots menu for the Photo tab (Take photo / Gallery / Remove photo).
 // If the project already has the shared AppPopupMenu, reuse its styling; otherwise this widget is self-contained.
 import 'package:flutter/material.dart';
 
@@ -37,7 +37,7 @@ class PhotoMenuButton extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: cs.outlineVariant)),
       itemBuilder: (ctx) => [
         _item(ctx, Icons.photo_camera_outlined, 'Take photo', PhotoAction.camera),
-        _item(ctx, Icons.photo_library_outlined, 'Choose from gallery', PhotoAction.gallery),
+        _item(ctx, Icons.photo_library_outlined, 'Gallery', PhotoAction.gallery),
         if (hasPhoto) const PopupMenuDivider(height: 1),
         if (hasPhoto) _item(ctx, Icons.delete_outline_rounded, 'Remove photo', PhotoAction.remove, destructive: true),
       ],

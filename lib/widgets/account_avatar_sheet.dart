@@ -109,7 +109,11 @@ Future<void> showAccountAvatarSheet(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(
+                // Let the sheet hug its content (Initial/Character/Emoji are
+                // short) and only grow to the 92% cap for taller tabs such as
+                // Photo. Expanded here would pin every tab to full height and
+                // leave a large empty gap above the footer.
+                Flexible(
                   child: SingleChildScrollView(
                     padding: EdgeInsets.fromLTRB(
                       AppSpacing.page,

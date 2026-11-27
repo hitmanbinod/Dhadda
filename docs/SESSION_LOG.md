@@ -453,3 +453,10 @@
 - Brought in from elsewhere: none. Concurrent avatar edits (`lib/widgets/account_avatar_sheet.dart`, `avatar_name_field.dart`, `avatar_photo_editor.dart`), `dhadda-design-pack/` and `files/` left untouched and unstaged.
 - Gates: `flutter analyze --no-fatal-infos` clean apart from pre-existing infos; focused new/updated Insights tests pass; full `flutter test` 471 pass / 10 pre-existing stale History-tab failures (unchanged by this task). Debug build pass; installed dev: yes (`adb install -r` Success).
 - Next: Phone-check each pill menu, the compare line, hide-amounts, the Customize editor and both exports; port the page to the standalone PWA in a separate web task (PARITY row marked web pending).
+
+## 2026-11-27 - Avatar sheet: Gallery label and content-height card
+- Commit: see git log (`avatar: Gallery label and content-height sheet`)
+- Done: Photo source menu now reads "Gallery" instead of "Choose from gallery". The account sheet scroll body is `Flexible` instead of `Expanded`, so Initial/Character/Emoji cards hug their content with no dead space while the Photo tab still grows up to the 92% cap and Save stays pinned. Added a layout regression test for the gap and sheet growth; `design/PARITY.md` updated (standalone PWA stays web pending; no token changes).
+- Brought in from elsewhere: none. Untracked `dhadda-design-pack/` and `files/` left untouched and unstaged.
+- Gates: `flutter analyze --no-fatal-infos` clean apart from 20 pre-existing infos; focused avatar tests pass; full `flutter test` 474 pass / 10 pre-existing stale failures. Debug build pass; installed dev: yes (`adb install -r` Success); installed production: not needed (no native widget change).
+- Next: Phone-check the shorter sheet on Initial/Character/Emoji and the "Gallery" label in the dev app; port the sheet to the standalone PWA if requested.
