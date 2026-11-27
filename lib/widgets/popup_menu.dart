@@ -38,15 +38,135 @@ class PopupItem {
   });
 }
 
+/// The single row widget shared by every popup/dropdown: 16dp side padding,
+/// a reserved 20dp icon slot, a 12dp gap and an [Expanded] label on a 48dp
+/// row. Selection is the accent label at weight 600 with a neutral icon,
+/// never a pill, a tick or a pencil. [baseWeight] keeps unselected labels at
+/// the weight the owning menu uses (w500 for popups, w400 for History).
+class PopupMenuRow extends StatelessWidget {
+  static const double paddingX = 16;
+  static const double iconGap = 12;
+  static const double iconSize = 20;
+  static const double height = 48;
+
+  const PopupMenuRow({
+    super.key,
+    this.itemKey,
+    this.icon,
+    this.iconWidget,
+    this.iconColor,
+    required this.label,
+    required this.onTap,
+    this.onLongPress,
+    this.color,
+    this.tag,
+    this.selected = false,
+    this.baseWeight = FontWeight.w500,
+    this.highlightColor,
+  });
+
+  final Key? itemKey;
+  final IconData? icon;
+  final Widget? iconWidget;
+  final Color? iconColor;
+  final String label;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+  final Color? color;
+  final String? tag;
+  final bool selected;
+  final FontWeight baseWeight;
+  final Color? highlightColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final labelColor = color ?? (selected ? colors.accent : null);
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        key: itemKey,
+        borderRadius: BorderRadius.circular(DesignTokens.menuItemRadius),
+        highlightColor: highlightColor,
+        onTap: () {
+          Haptics.selection();
+          onTap();
+        },
+        onLongPress: onLongPress == null
+            ? null
+            : () {
+                Haptics.tap();
+                onLongPress!();
+              },
+        child: SizedBox(
+          height: height,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: paddingX),
+            child: Row(
+              children: [
+                // Empty rows still reserve the icon slot so every label in
+                // the panel shares one left edge.
+                SizedBox.square(
+                  dimension: iconSize,
+                  child: iconWidget ??
+                      (icon == null
+                          ? null
+                          : Icon(
+                              icon,
+                              size: iconSize,
+                              color: color ?? iconColor ?? colors.textSecondary,
+                            )),
+                ),
+                const SizedBox(width: iconGap),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.body.copyWith(
+                      fontSize: DesignTokens.menuLabelSize,
+                      fontWeight: selected ? FontWeight.w600 : baseWeight,
+                      color: labelColor ?? colors.textPrimary,
+                    ),
+                  ),
+                ),
+                if (tag != null) ...[
+                  const SizedBox(width: DesignTokens.detailsSoonTagGap),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Spacing.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.field,
+                      borderRadius: BorderRadius.circular(
+                        DesignTokens.detailsSoonTagRadius,
+                      ),
+                    ),
+                    child: Text(
+                      tag!,
+                      style: AppType.caption.copyWith(
+                        fontSize: DesignTokens.detailsSoonTagSize,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The popup surface itself: surface2 card, card-border, quiet shadow and the
 /// same scale/fade entrance as the Home overflow menu. Reused by anchored
 /// menus and by [showPopupChooser].
 class AppPopupPanel extends StatelessWidget {
   /// Card hugs its widest row, clamped to [minWidth, screen width - 32].
-  /// These row metrics are local so the shared tokens stay untouched.
+  /// Row metrics live in [PopupMenuRow] so the shared tokens stay untouched.
   static const double minWidth = 160;
-  static const double rowPaddingX = 16;
-  static const double iconGap = 12;
 
   final List<PopupItem> items;
 
@@ -116,7 +236,18 @@ class AppPopupPanel extends StatelessWidget {
                               color: colors.hairline,
                             ),
                           ),
-                        _row(colors, item),
+                        PopupMenuRow(
+                          itemKey: item.itemKey,
+                          icon: item.icon ?? Icons.circle_outlined,
+                          iconWidget: item.iconWidget,
+                          color: item.color,
+                          label: item.label,
+                          tag: item.tag,
+                          selected: item.selected,
+                          highlightColor: colors.selectedFill,
+                          onTap: item.onTap,
+                          onLongPress: item.onLongPress,
+                        ),
                       ],
                     ],
                   ),
@@ -129,87 +260,6 @@ class AppPopupPanel extends StatelessWidget {
     );
   }
 
-  Widget _row(AppColors colors, PopupItem item) {
-    // Selection is shown only by the accent label at weight 600; the icon
-    // stays neutral (except an explicitly destructive colour).
-    final labelColor = item.color ?? (item.selected ? colors.accent : null);
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        key: item.itemKey,
-        borderRadius: BorderRadius.circular(DesignTokens.menuItemRadius),
-        highlightColor: colors.selectedFill,
-        onTap: () {
-          Haptics.selection();
-          item.onTap();
-        },
-        onLongPress: item.onLongPress == null
-            ? null
-            : () {
-                Haptics.tap();
-                item.onLongPress!();
-              },
-        child: SizedBox(
-          height: DesignTokens.menuItemHeight,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: rowPaddingX,
-            ),
-            child: Row(
-              children: [
-                if (item.iconWidget != null)
-                  SizedBox.square(
-                    dimension: DesignTokens.menuIcon,
-                    child: item.iconWidget!,
-                  )
-                else
-                  Icon(
-                    item.icon ?? Icons.circle_outlined,
-                    size: DesignTokens.menuIcon,
-                    color: item.color ?? colors.textSecondary,
-                  ),
-                const SizedBox(width: iconGap),
-                Expanded(
-                  child: Text(
-                    item.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.body.copyWith(
-                      fontSize: DesignTokens.menuLabelSize,
-                      fontWeight:
-                          item.selected ? FontWeight.w600 : FontWeight.w500,
-                      color: labelColor ?? colors.textPrimary,
-                    ),
-                  ),
-                ),
-                if (item.tag != null) ...[
-                  const SizedBox(width: DesignTokens.detailsSoonTagGap),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: Spacing.xs,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.field,
-                      borderRadius: BorderRadius.circular(
-                        DesignTokens.detailsSoonTagRadius,
-                      ),
-                    ),
-                    child: Text(
-                      item.tag!,
-                      style: AppType.caption.copyWith(
-                        fontSize: DesignTokens.detailsSoonTagSize,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// Anchored overflow button. The button keeps a selectedFill circle while the

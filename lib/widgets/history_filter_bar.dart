@@ -5,6 +5,7 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import 'popup_menu.dart';
 
 /// One row of [HistoryMenuCard]. Icons are optional; when present they sit
 /// before the label (category, event, account and payment glyphs). Selection
@@ -116,13 +117,10 @@ class HistoryFilterPill extends StatelessWidget {
 
 /// The one menu card reused by every pill and by the sort button. Popup
 /// surface, 9% hairline, hugging its widest row; at most six 48 dp rows are
-/// visible before the list scrolls. Row metrics are local so the shared
-/// tokens stay untouched.
+/// visible before the list scrolls. Rows use the shared [PopupMenuRow] so
+/// every menu has the same geometry and tick-free selection.
 class HistoryMenuCard extends StatelessWidget {
   static const double minWidth = 160;
-  static const double rowPaddingX = 16;
-  static const double iconGap = 12;
-  static const double iconSize = 20;
   static const double itemHeight = 48;
   static const double maxVisibleItems = 6;
   static const double gap = 8;
@@ -177,83 +175,20 @@ class HistoryMenuCard extends StatelessWidget {
                           ),
                           const SizedBox(height: Spacing.xs),
                         ],
-                        _Item(
-                          item: item,
-                          isSelected: item.value == selected,
+                        // One shared row widget for every menu: no tick and
+                        // no selected-row pill, only the accent label.
+                        PopupMenuRow(
+                          icon: item.icon,
+                          iconColor: item.iconColor,
+                          label: item.label,
+                          selected: item.value == selected,
+                          baseWeight: FontWeight.w400,
                           onTap: () => onSelected(item.value),
                         ),
                       ],
                     ],
                   ),
                 ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Item extends StatelessWidget {
-  final HistoryMenuItem item;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _Item({
-    required this.item,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final text = isSelected ? colors.accent : colors.textPrimary;
-    return SizedBox(
-      height: HistoryMenuCard.itemHeight,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: isSelected ? colors.accent.withValues(alpha: 0.14) : null,
-          borderRadius: BorderRadius.circular(DesignTokens.menuItemRadius),
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(DesignTokens.menuItemRadius),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: HistoryMenuCard.rowPaddingX,
-              ),
-              child: Row(
-                children: [
-                  // Every row keeps an icon slot, even when this item has no
-                  // glyph, so icons and labels share one left edge.
-                  SizedBox.square(
-                    dimension: HistoryMenuCard.iconSize,
-                    child: item.icon == null
-                        ? null
-                        : Icon(
-                            item.icon,
-                            size: HistoryMenuCard.iconSize,
-                            color: item.iconColor ?? colors.textSecondary,
-                          ),
-                  ),
-                  const SizedBox(width: HistoryMenuCard.iconGap),
-                  Expanded(
-                    child: Text(
-                      item.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.body.copyWith(
-                        fontSize: DesignTokens.menuLabelSize,
-                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                        color: text,
-                      ),
-                    ),
-                  ),
-                ],
               ),
             ),
           ),

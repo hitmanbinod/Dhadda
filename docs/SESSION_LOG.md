@@ -413,3 +413,11 @@
 - Installed dev: yes (`adb install -r app-debug.apk` Success after a device appeared); installed production: yes (`adb install -r app-release.apk` Success).
 - Next: With a device attached, install both APKs and verify Home/History/Insights/Lent scroll extents, the pinned header and the centred Lent empty state; then re-check the stale History-tab tests.
 
+## 2026-11-27 - One shared menu row, no selected pill or tick
+- Commit: see git log (`menus: one shared row and no selected pill or tick`)
+- Done: Added `PopupMenuRow` in `lib/widgets/popup_menu.dart` as the single row widget: ConstrainedBox(160, screen-32) cards still wrap IntrinsicWidth > stretch Column, each row is 16dp padding + reserved 20dp icon slot + 12dp gap + Expanded label on 48dp, selected = accent label at w600 with a neutral icon. `AppPopupPanel` and `HistoryMenuCard` now both use it; History's second `_Item` row and its accent@14% selected-row background are gone. Unselected weight stays w500 for popups / w400 for History via a row parameter; no tokens, tokens.g.dart, tokens.css or AppSpacing edits. `menu_card_geometry_test.dart` gained explicit 48dp row-height and no-selected-background assertions alongside the existing left-edge, clamped-width, no-tick and no-centred-row checks.
+- Brought in from elsewhere: none. Concurrent avatar commits (`4d2fa46`, `d7f2534`) and their modified/untracked files, plus `dhadda-design-pack*`, `files/` and `lib/widgets/photo_menu_button.dart`, were left untouched and unstaged.
+- Gates: `flutter analyze --no-fatal-infos` clean apart from infos in the concurrent avatar/photo files; focused account/menu/history tests pass except 4 known stale `history_redesign_test.dart` assertions; full `flutter test` 458 pass / 10 pre-existing stale failures. Debug build pass; release build pass (82.9MB) after the usual local stub for the dev-only `integration_test` plugin in the ignored generated registrant (stub removed afterwards).
+- Installed dev: yes (`adb install -r app-debug.apk` Success); installed production: yes (`adb install -r app-release.apk` Success).
+- Next: Phone-check the Home 3-dots, account, History filter and sort menus in both apps; web already marks the active account with accent + 600 and no tick, so no PARITY change was needed within this menu-only scope.
+

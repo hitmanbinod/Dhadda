@@ -15,6 +15,48 @@ const _icon = 20.0;
 const _gap = 12.0;
 const _rowPad = 16.0;
 
+/// Every row sits in an explicit 48dp Sized Box; check the widget and its
+/// rendered height so a taller row cannot pass by accident.
+void _expectRowHeight(WidgetTester tester, Finder card) {
+  final rows = find.descendant(of: card, matching: find.byType(Row)).evaluate().length;
+  final boxes = find.descendant(
+    of: card,
+    matching: find.byWidgetPredicate((w) => w is SizedBox && w.height == 48),
+  );
+  expect(boxes, findsNWidgets(rows), reason: 'every menu row is 48dp tall');
+  for (final element in boxes.evaluate()) {
+    final box = tester.renderObject<RenderBox>(
+      find.byElementPredicate((candidate) => candidate == element),
+    );
+    expect(box.size.height, closeTo(48, 0.5));
+  }
+}
+
+/// A selected row is an accent label, never a filled pill. Inspect the
+/// wrapper chain between each row and the column, where a highlight would
+/// be drawn; badges inside a row (tags) are not selection backgrounds.
+void _expectNoSelectedBackground(WidgetTester tester, Finder card) {
+  final column = find
+      .descendant(of: card, matching: find.byType(Column))
+      .first
+      .evaluate()
+      .single;
+  for (final row in find.descendant(of: card, matching: find.byType(Row)).evaluate()) {
+    row.visitAncestorElements((ancestor) {
+      if (ancestor == column) return false;
+      final widget = ancestor.widget;
+      Color? color;
+      if (widget is DecoratedBox && widget.decoration is BoxDecoration) {
+        color = (widget.decoration as BoxDecoration).color;
+      } else if (widget is Container && widget.decoration is BoxDecoration) {
+        color = (widget.decoration! as BoxDecoration).color;
+      }
+      expect(color, isNull, reason: 'no selected-row pill/background');
+      return true;
+    });
+  }
+}
+
 void _surface(WidgetTester tester) {
   tester.view.physicalSize = _screen;
   tester.view.devicePixelRatio = 1.0;
@@ -72,6 +114,8 @@ void _expectContentSized(
     labelLefts.add(children.last.localToGlobal(Offset.zero).dx);
   }
   expect(rowFinder, findsWidgets);
+  _expectRowHeight(tester, card);
+  _expectNoSelectedBackground(tester, card);
 
   // One common left edge for icons and one for labels.
   expect(lefts.every((x) => (x - lefts.first).abs() < 0.5), isTrue,
