@@ -62,9 +62,8 @@
   every control) added.
 - All ten controls are marked `fixed`: focused tests pass (light + dark,
   every option), 38 PNGs were captured in `build/visual_checks/segmented/`,
-  `flutter analyze --no-fatal-infos` has no errors, the debug build installed
-  on the phone. The release build is blocked by a pre-existing toolchain
-  problem unrelated to this change: the generated
-  `GeneratedPluginRegistrant.java` includes the dev-only `integration_test`
-  plugin in release mode, so `:app:compileReleaseJavaWithJavac` cannot find
-  that package. No release APK was produced or installed.
+  `flutter analyze --no-fatal-infos` has no errors, and both debug and release
+  builds installed on the phone. An earlier release attempt failed because a
+  stale generated `GeneratedPluginRegistrant.java` still registered the
+  dev-only `integration_test` plugin; regenerating it (the file is ignored and
+  tool-generated) resolved the failure. No source or pubspec change was needed.

@@ -500,6 +500,14 @@
 - Installed dev: yes (`adb -s 4750a3bc install -r app-debug.apk` Success; two adb entries required `-s`). Installed production: no (release build blocked above).
 - Next: Fix the release toolchain/dev-plugin registration separately, then build/install release and phone-check both apps against `build/visual_checks/segmented/` PNGs.
 
+## 2026-11-28 - Release build and install for the segmented-control pass
+- Commit: see git log (`docs: record successful release install for segmented controls`)
+- Done: Regenerated the ignored, tool-generated `GeneratedPluginRegistrant.java` so the dev-only `integration_test` plugin is no longer registered; `flutter build apk --release` then passed (83.5MB). This supersedes the release-blocked status in the previous entry — no source or pubspec change was needed. `docs/segmented-audit.md` corrected accordingly.
+- Brought in from elsewhere: none. Untracked `dhadda-design-pack/` and `files/` untouched.
+- Gates: debug build pass (previous entry); release build pass; focused segmented suites unchanged (115/115).
+- Installed dev: yes (previous entry, debug APK). Installed production: yes (`adb -s 4750a3bc install -r app-release.apk` Success; first attempt was `INSTALL_FAILED_USER_RESTRICTED` because the phone prompt was declined, retried after approval).
+- Next: Phone-check the selected pill in the production app against `build/visual_checks/segmented/` PNGs (both themes, every option).
+
 ## 2026-11-28 - Insights: close the remaining spec gaps
 - Commit: see git log (`insights: mask mini stats, true 24dp gap, motion and report polish`)
 - Done: Head already had the quiet Insights rebuild; a full spec audit found and fixed the remaining gaps. Income / Net / Per day now follow hide-amounts (`_miniStat` previously ignored `hidden`). The visual gap under the pinned pills is a true 24dp (16dp spacer + the 8dp the pinned-header sliver reserves), and all in-card 8dp gaps moved to the 12dp scale. Number cross-fades honour reduce-motion; the "Highest spend" caption hides when it cannot fit; custom ranges spanning months use monthly buckets. The report's Biggest-day amount is neutral, its loan-ageing card carries real data instead of placeholder copy, and empty no-spend cards are skipped. Added tests for hidden mini stats, 24dp geometry, reduced motion and bucket granularity.
