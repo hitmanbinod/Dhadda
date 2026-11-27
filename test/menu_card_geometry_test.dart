@@ -74,13 +74,16 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
   await tester.pumpAndSettle();
 }
 
-/// Asserts the three geometry rules for one card finder. [outerPad] is the
-/// card's own horizontal padding around the row column (0 for AppPopupPanel,
-/// 8 for HistoryMenuCard's Padding(all: menuPadding)).
+/// Asserts the geometry rules for one card finder. [outerPad] is the card's
+/// own horizontal padding around the row column (0 for AppPopupPanel, 8 for
+/// HistoryMenuCard's Padding(all: menuPadding)). [iconSlot] is true when the
+/// menu reserves the 20dp icon slot on every row; menus with no icons at all
+/// start their labels at the padding instead.
 void _expectContentSized(
   WidgetTester tester,
   Finder card, {
   required double outerPad,
+  required bool iconSlot,
 }) {
   final box = tester.renderObject<RenderBox>(card);
   final lefts = <double>[];
@@ -109,7 +112,7 @@ void _expectContentSized(
     rowBox.visitChildren((child) {
       if (child is RenderBox) children.add(child);
     });
-    expect(children.length, greaterThanOrEqualTo(2));
+    expect(children.length, greaterThanOrEqualTo(iconSlot ? 2 : 1));
     lefts.add(children.first.localToGlobal(Offset.zero).dx);
     labelLefts.add(children.last.localToGlobal(Offset.zero).dx);
   }
@@ -117,12 +120,14 @@ void _expectContentSized(
   _expectRowHeight(tester, card);
   _expectNoSelectedBackground(tester, card);
 
-  // One common left edge for icons and one for labels.
+  // One common left edge for icons (or the label itself when there are no
+  // icons) and one for labels.
   expect(lefts.every((x) => (x - lefts.first).abs() < 0.5), isTrue,
-      reason: 'icons must share a left edge: $lefts');
+      reason: 'rows must share a left edge: $lefts');
   expect(labelLefts.every((x) => (x - labelLefts.first).abs() < 0.5), isTrue,
       reason: 'labels must share a left edge: $labelLefts');
-  expect(labelLefts.first - lefts.first, closeTo(_icon + _gap, 0.5));
+  expect(labelLefts.first - lefts.first,
+      closeTo(iconSlot ? _icon + _gap : 0, 0.5));
 
   final column = tester.widget<Column>(
     find.descendant(of: card, matching: find.byType(Column)).first,
@@ -131,8 +136,11 @@ void _expectContentSized(
       reason: 'rows must stretch to the common width');
 
   // 1dp card border on each side.
-  final natural =
-      2 * outerPad + 2 * _rowPad + _icon + _gap + widestText + 2;
+  final natural = 2 * outerPad +
+      2 * _rowPad +
+      (iconSlot ? _icon + _gap : 0) +
+      widestText +
+      2;
   final expected = math.min(math.max(natural, AppPopupPanel.minWidth),
       _screen.width - 2 * _edge);
   expect(box.size.width, closeTo(expected, 1.0),
@@ -182,24 +190,65 @@ void main() {
     testWidgets('AppPopupPanel - $name', (tester) async {
       _surface(tester);
       await _pump(tester, AppPopupPanel(items: items));
-      _expectContentSized(tester, find.byType(AppPopupPanel), outerPad: 0);
+      _expectContentSized(tester, find.byType(AppPopupPanel), outerPad: 0,
+          iconSlot: true);
       expect(find.byIcon(Icons.check), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
 
-  final historyCases = <(String, List<HistoryMenuItem>, String)>[
+  final historyCases = <(String, List<HistoryMenuItem>, String, bool)>[
     (
-      'All / Expense / Income',
+      'period - This month / Last month / Current FY / All time / Custom Range',
+      const [
+        HistoryMenuItem(value: 'month', label: 'This month'),
+        HistoryMenuItem(value: 'lastMonth', label: 'Last month'),
+        HistoryMenuItem(value: 'fy', label: 'Current FY'),
+        HistoryMenuItem(value: 'all', label: 'All time'),
+        HistoryMenuItem(
+          value: 'custom',
+          label: 'Custom Range',
+          icon: Icons.calendar_month_outlined,
+          dividerBefore: true,
+        ),
+      ],
+      'fy',
+      true,
+    ),
+    (
+      'period without Custom Range has no icons',
+      const [
+        HistoryMenuItem(value: 'month', label: 'This month'),
+        HistoryMenuItem(value: 'lastMonth', label: 'Last month'),
+        HistoryMenuItem(value: 'fy', label: 'Current FY'),
+        HistoryMenuItem(value: 'all', label: 'All time'),
+      ],
+      'all',
+      false,
+    ),
+    (
+      'type - All / Expense / Income',
       const [
         HistoryMenuItem(value: 'all', label: 'All'),
         HistoryMenuItem(value: 'expense', label: 'Expense'),
         HistoryMenuItem(value: 'income', label: 'Income'),
       ],
-      'all',
+      'expense',
+      false,
     ),
     (
-      'Payment filter',
+      'Category',
+      [
+        const HistoryMenuItem(value: 'all', label: 'All categories'),
+        HistoryMenuItem(value: 'food', label: 'Food', icon: Icons.restaurant),
+        HistoryMenuItem(value: 'travel', label: 'Travel', icon: Icons.flight),
+        HistoryMenuItem(value: 'home', label: 'Home', icon: Icons.home),
+      ],
+      'travel',
+      true,
+    ),
+    (
+      'Payment',
       [
         const HistoryMenuItem(value: 'all', label: 'All methods'),
         HistoryMenuItem(value: 'cash', label: 'Cash', icon: Icons.money),
@@ -208,26 +257,42 @@ void main() {
         HistoryMenuItem(value: 'ewallet', label: 'E-wallet', icon: Icons.account_balance_wallet),
       ],
       'card',
+      true,
     ),
     (
-      'Category filter',
-      const [
-        HistoryMenuItem(value: 'all', label: 'All categories'),
+      'Event',
+      [
+        const HistoryMenuItem(value: 'all', label: 'All events'),
+        HistoryMenuItem(value: 'trek', label: 'Trek', icon: Icons.hiking),
+        HistoryMenuItem(value: 'wedding', label: 'Wedding', icon: Icons.celebration),
       ],
-      'all',
+      'trek',
+      true,
     ),
     (
-      'Sort menu',
+      'account filter',
+      [
+        const HistoryMenuItem(value: 'all', label: 'All Accounts'),
+        HistoryMenuItem(value: 'personal', label: 'Personal', icon: Icons.person_outline),
+        HistoryMenuItem(value: 'business', label: 'Business', icon: Icons.work_outline),
+      ],
+      'personal',
+      true,
+    ),
+    (
+      'sort - Newest / Oldest / Highest / Lowest',
       const [
         HistoryMenuItem(value: 'newest', label: 'Newest first'),
         HistoryMenuItem(value: 'oldest', label: 'Oldest first'),
         HistoryMenuItem(value: 'high', label: 'Highest amount'),
+        HistoryMenuItem(value: 'low', label: 'Lowest amount'),
       ],
       'newest',
+      false,
     ),
   ];
 
-  for (final (name, items, selected) in historyCases) {
+  for (final (name, items, selected, iconSlot) in historyCases) {
     testWidgets('HistoryMenuCard - $name', (tester) async {
       _surface(tester);
       await _pump(tester, HistoryMenuCard(
@@ -235,7 +300,8 @@ void main() {
         selected: selected,
         onSelected: (_) {},
       ));
-      _expectContentSized(tester, find.byType(HistoryMenuCard), outerPad: 8);
+      _expectContentSized(tester, find.byType(HistoryMenuCard), outerPad: 8,
+          iconSlot: iconSlot);
       expect(find.byIcon(Icons.check), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -263,7 +329,8 @@ void main() {
     expect(topLeft.dy, closeTo(100 + 48 + 8, 1.0));
     final right = panel.localToGlobal(Offset(panel.size.width, 0)).dx;
     expect(right, closeTo(_screen.width - _edge, 1.0));
-    _expectContentSized(tester, find.byType(AppPopupPanel), outerPad: 0);
+    _expectContentSized(tester, find.byType(AppPopupPanel), outerPad: 0,
+        iconSlot: true);
     expect(tester.takeException(), isNull);
   });
 }

@@ -125,6 +125,10 @@ class HistoryMenuCard extends StatelessWidget {
   static const double maxVisibleItems = 6;
   static const double gap = 8;
 
+  /// Same clamp as AppPopupPanel, expressed with local constants only.
+  static double maxWidthOf(BuildContext context) =>
+      MediaQuery.sizeOf(context).width - 2 * AppSpacing.popupEdge;
+
   final List<HistoryMenuItem> items;
   final String selected;
   final ValueChanged<String> onSelected;
@@ -141,7 +145,11 @@ class HistoryMenuCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final maxWidth = MediaQuery.sizeOf(context).width - 2 * AppSpacing.popupEdge;
+    final maxWidth = maxWidthOf(context);
+    // Type/sort (and a period without Custom Range) have no icon at all:
+    // their labels start at the 16dp padding. Menus with any icon keep the
+    // slot on every row so all labels share one left edge.
+    final hasIcons = items.any((item) => item.icon != null);
     return ClipRRect(
       borderRadius: BorderRadius.circular(DesignTokens.menuRadius),
       // Same bounds as AppPopupPanel: hug the widest row, clamped to screen.
@@ -183,6 +191,7 @@ class HistoryMenuCard extends StatelessWidget {
                           label: item.label,
                           selected: item.value == selected,
                           baseWeight: FontWeight.w400,
+                          reserveIconSlot: hasIcons,
                           onTap: () => onSelected(item.value),
                         ),
                       ],
@@ -212,8 +221,9 @@ Future<String?> showHistoryMenu({
   final screen = MediaQuery.sizeOf(context);
   const edge = AppSpacing.popupEdge;
   var left = anchorRect.left;
-  // Same 16dp gutter and 160dp minimum as AppPopupPanel. The card itself
-  // hugs its widest row; when aligned right its edge stays 16dp in.
+  // Same 16dp gutter, 160dp minimum and screen-32 maximum as AppPopupPanel.
+  // The card itself hugs its widest row; when aligned right its edge stays
+  // 16dp in.
   final alignToRight =
       alignRight || left + HistoryMenuCard.minWidth > screen.width - edge;
   if (alignToRight) left = anchorRect.right - HistoryMenuCard.minWidth;

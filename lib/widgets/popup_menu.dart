@@ -43,6 +43,8 @@ class PopupItem {
 /// row. Selection is the accent label at weight 600 with a neutral icon,
 /// never a pill, a tick or a pencil. [baseWeight] keeps unselected labels at
 /// the weight the owning menu uses (w500 for popups, w400 for History).
+/// [reserveIconSlot] keeps an empty icon slot when a sibling row has an
+/// icon; menus with no icons at all start their labels at the 16dp padding.
 class PopupMenuRow extends StatelessWidget {
   static const double paddingX = 16;
   static const double iconGap = 12;
@@ -62,6 +64,7 @@ class PopupMenuRow extends StatelessWidget {
     this.tag,
     this.selected = false,
     this.baseWeight = FontWeight.w500,
+    this.reserveIconSlot = true,
     this.highlightColor,
   });
 
@@ -76,12 +79,15 @@ class PopupMenuRow extends StatelessWidget {
   final String? tag;
   final bool selected;
   final FontWeight baseWeight;
+  final bool reserveIconSlot;
   final Color? highlightColor;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final labelColor = color ?? (selected ? colors.accent : null);
+    final showIconSlot =
+        reserveIconSlot || iconWidget != null || icon != null;
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -104,20 +110,22 @@ class PopupMenuRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: paddingX),
             child: Row(
               children: [
-                // Empty rows still reserve the icon slot so every label in
-                // the panel shares one left edge.
-                SizedBox.square(
-                  dimension: iconSize,
-                  child: iconWidget ??
-                      (icon == null
-                          ? null
-                          : Icon(
-                              icon,
-                              size: iconSize,
-                              color: color ?? iconColor ?? colors.textSecondary,
-                            )),
-                ),
-                const SizedBox(width: iconGap),
+                // A menu with any icon keeps one shared icon edge; a menu
+                // with no icons at all starts labels at the 16dp padding.
+                if (showIconSlot) ...[
+                  SizedBox.square(
+                    dimension: iconSize,
+                    child: iconWidget ??
+                        (icon == null
+                            ? null
+                            : Icon(
+                                icon,
+                                size: iconSize,
+                                color: color ?? iconColor ?? colors.textSecondary,
+                              )),
+                  ),
+                  const SizedBox(width: iconGap),
+                ],
                 Expanded(
                   child: Text(
                     label,
