@@ -1,0 +1,331 @@
+import 'package:flutter/material.dart';
+
+import '../app_dates.dart';
+import '../format.dart';
+import '../store.dart';
+import '../theme/palette.dart';
+import '../theme/tokens.dart';
+import '../theme/typography.dart';
+import 'amount_text.dart';
+import 'app_card.dart';
+import 'category_tile.dart';
+import 'entry_actions.dart';
+import 'popup_menu.dart';
+
+/// Local History event-card grid. These are component metrics for this card
+/// only: they are deliberately not shared tokens, so no other screen moves.
+abstract final class _EventGrid {
+  static const double cardRadius = 16;
+  static const double headerPadTop = 12;
+  static const double headerPadBottom = 12;
+  static const double headerPadLeft = 16;
+  static const double tile = 36;
+  static const double entryTile = 32;
+  static const double gap = 12;
+  static const double entryHeight = 60;
+  static const double entryPadX = 16;
+  static const double amountGap = 12;
+  static const double bottomPad = 8;
+  static const double headerTitleSize = 15;
+  static const double entryTitleSize = 14;
+  static const double headerSubtitleSize = 13;
+  static const double entrySubtitleSize = 12;
+  static const double menuTap = 36;
+  static const double menuIcon = 20;
+  static const double menuRight = 8;
+}
+
+/// The History event card: one 16dp card with a header (calendar tile, name,
+/// count/spent, three-dot menu) and its entries on a single 36dp grid.
+///
+/// Tapping the header expands/collapses; tapping the three-dot button never
+/// does. The menu is the shared [AppPopupPanel]/[PopupMenuRow] surface, so it
+/// keeps the app's 48dp rows, 16dp padding, 20dp icons and 12dp gap.
+class HistoryEventCard extends StatefulWidget {
+  final ExpenseStore store;
+  final Project project;
+
+  /// This event's entries, newest first (already filtered by the caller).
+  final List<Txn> txns;
+  final bool initiallyExpanded;
+
+  final VoidCallback onEdit;
+  final VoidCallback onShare;
+  final VoidCallback onDelete;
+
+  const HistoryEventCard({
+    super.key,
+    required this.store,
+    required this.project,
+    required this.txns,
+    this.initiallyExpanded = true,
+    required this.onEdit,
+    required this.onShare,
+    required this.onDelete,
+  });
+
+  @override
+  State<HistoryEventCard> createState() => _HistoryEventCardState();
+}
+
+class _HistoryEventCardState extends State<HistoryEventCard> {
+  late bool _expanded = widget.initiallyExpanded;
+  final AppPopupMenuController _menu = AppPopupMenuController();
+
+  @override
+  void dispose() {
+    _menu.close();
+    super.dispose();
+  }
+
+  void _toggle() => setState(() => _expanded = !_expanded);
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final p = widget.project;
+    final spent = widget.txns.fold(
+      0.0,
+      (sum, t) => t.isExpense ? sum + t.amount : sum,
+    );
+
+    return GestureDetector(
+      // Long-press anywhere on the card opens the same menu as the button.
+      onLongPress: _menu.open,
+      behavior: HitTestBehavior.opaque,
+      child: AppCard(
+        key: ValueKey('event-card-${p.id}'),
+        radius: BorderRadius.circular(_EventGrid.cardRadius),
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _header(colors, p, spent),
+            AnimatedSize(
+              duration: Motion.of(context, Motion.base),
+              curve: Motion.ease,
+              alignment: Alignment.topCenter,
+              child: _expanded
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final t in widget.txns) _entry(colors, t),
+                        const SizedBox(height: _EventGrid.bottomPad),
+                      ],
+                    )
+                  : const SizedBox(width: double.infinity),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _header(AppColors colors, Project p, double spent) {
+    final tint = p.colorValue;
+    return Row(
+      children: [
+        Expanded(
+          child: InkWell(
+            onTap: _toggle,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                _EventGrid.headerPadLeft,
+                _EventGrid.headerPadTop,
+                0,
+                _EventGrid.headerPadBottom,
+              ),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: _EventGrid.tile,
+                    height: _EventGrid.tile,
+                    child: Center(
+                      child: Container(
+                        width: _EventGrid.tile,
+                        height: _EventGrid.tile,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: tint.withValues(alpha: 0.15),
+                          borderRadius: Radii.iconRadius,
+                        ),
+                        child: Icon(
+                          p.iconData,
+                          color: tint,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: _EventGrid.gap),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          p.name,
+                          key: ValueKey('event-title-${p.id}'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppType.body.copyWith(
+                            fontSize: _EventGrid.headerTitleSize,
+                            fontWeight: FontWeight.w600,
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${widget.txns.length} entries · '
+                          'Spent ${money(spent)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppType.caption.copyWith(
+                            fontSize: _EventGrid.headerSubtitleSize,
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(right: _EventGrid.menuRight),
+          child: AppPopupMenu(
+            controller: _menu,
+            buttonKey: ValueKey('event-menu-${p.id}'),
+            tooltip: 'Event options',
+            icon: Icons.more_vert,
+            iconSize: _EventGrid.menuIcon,
+            tapSize: _EventGrid.menuTap,
+            buttonBuilder: (context, open, toggle) => IconButton(
+              key: ValueKey('event-menu-${p.id}'),
+              tooltip: 'Event options',
+              onPressed: toggle,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(
+                width: _EventGrid.menuTap,
+                height: _EventGrid.menuTap,
+              ),
+              style: IconButton.styleFrom(
+                minimumSize: const Size(
+                  _EventGrid.menuTap,
+                  _EventGrid.menuTap,
+                ),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              iconSize: _EventGrid.menuIcon,
+              icon: Icon(
+                Icons.more_vert,
+                size: _EventGrid.menuIcon,
+                color: colors.textSecondary,
+              ),
+            ),
+            items: [
+              PopupItem(
+                icon: Icons.edit_outlined,
+                label: 'Edit',
+                onTap: widget.onEdit,
+              ),
+              PopupItem(
+                icon: Icons.share,
+                label: 'Share',
+                onTap: widget.onShare,
+              ),
+              PopupItem(
+                icon: Icons.delete_outline,
+                label: 'Delete',
+                color: colors.expense,
+                onTap: widget.onDelete,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _entry(AppColors colors, Txn t) {
+    final category = widget.store.categoryOf(t.categoryId);
+    final title = t.note.isEmpty ? category.name : t.note;
+    final subtitle =
+        '${appDayShort(t.dateTime)} · ${category.name} · ${_modeLabel(t.mode)}';
+    return InkWell(
+      onTap: () => showEntryActions(context, widget.store, t),
+      child: SizedBox(
+        height: _EventGrid.entryHeight,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: _EventGrid.entryPadX,
+          ),
+          child: Row(
+            children: [
+              SizedBox(
+                width: _EventGrid.tile,
+                height: _EventGrid.tile,
+                child: Center(
+                  child: CategoryTile(
+                    category: category,
+                    size: _EventGrid.entryTile,
+                  ),
+                ),
+              ),
+              const SizedBox(width: _EventGrid.gap),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      key: ValueKey('event-entry-title-${t.id}'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.body.copyWith(
+                        fontSize: _EventGrid.entryTitleSize,
+                        fontWeight: FontWeight.w500,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.caption.copyWith(
+                        fontSize: _EventGrid.entrySubtitleSize,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: _EventGrid.amountGap),
+              AmountText(
+                t.amount,
+                key: ValueKey('event-entry-amount-${t.id}'),
+                type: t.type,
+                style: AppType.amount.copyWith(
+                  fontSize: _EventGrid.entryTitleSize,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String _modeLabel(String mode) => switch (mode) {
+  'cash' => 'Cash',
+  'bank' => 'Bank',
+  'card' => 'Card',
+  'ewallet' || 'wallet' => 'E-wallet',
+  _ => 'Cash',
+};

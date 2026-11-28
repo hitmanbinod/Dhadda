@@ -49,6 +49,15 @@ class HistoryFilterPill extends StatelessWidget {
   static const double calendarIcon = 16;
   static const double chevronIcon = DesignTokens.chipChevronSize;
 
+  /// Active label/border/tint metrics. Local to the chip so no shared token
+  /// (and no other screen) changes. The tint is a flat fill painted once,
+  /// behind the label; it never becomes a blur or a second glyph.
+  static const double activeTintAlpha = 0.10;
+  static const double inactiveBorderAlpha = 0.09;
+  static const FontWeight activeWeight = FontWeight.w600;
+  static const FontWeight inactiveWeight = FontWeight.w400;
+  static const List<Shadow> noShadows = <Shadow>[];
+
   const HistoryFilterPill({
     super.key,
     required this.label,
@@ -63,12 +72,16 @@ class HistoryFilterPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    // No selected pill and no colour change on open: the label is always a
-    // full-opacity theme colour, with the accent + w600 reserved for active.
+    // Selection is one label at full opacity: accent + w600 on an accent
+    // hairline over a flat accent tint. Nothing is painted twice, no shadow
+    // or opacity is applied to the glyphs, and the colour never animates.
     final border = active
-        ? colors.accent.withValues(alpha: 0.35)
-        : colors.textPrimary.withValues(alpha: 0.09);
+        ? colors.accent
+        : colors.textPrimary.withValues(alpha: inactiveBorderAlpha);
     final text = active ? colors.accent : colors.textPrimary;
+    final fill = active
+        ? colors.accent.withValues(alpha: activeTintAlpha)
+        : null;
 
     Widget labelContent({required bool withChevron}) => Row(
           mainAxisSize: MainAxisSize.min,
@@ -87,8 +100,9 @@ class HistoryFilterPill extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: AppType.caption.copyWith(
                 fontSize: DesignTokens.chipLabelSize,
-                fontWeight: FontWeight.w600,
+                fontWeight: active ? activeWeight : inactiveWeight,
                 color: text,
+                shadows: noShadows,
               ),
             ),
             if (withChevron) ...[
@@ -147,6 +161,7 @@ class HistoryFilterPill extends StatelessWidget {
       height: height,
       child: DecoratedBox(
         decoration: BoxDecoration(
+          color: fill,
           borderRadius: BorderRadius.circular(radius),
           border: Border.all(color: border),
         ),

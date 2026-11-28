@@ -507,3 +507,12 @@
 - Gates: `flutter analyze --no-fatal-infos` exit 0; full `flutter test` 561 pass / 10 pre-existing stale failures (unchanged).
 - Installed dev: yes (`adb install -r app-debug.apk` Success after debug rebuild); installed production: yes (`adb install -r app-release.apk` Success after release rebuild, 83.5MB).
 - Next: Phone-check that the cards/UI are back to their pre-fix state in both apps.
+
+## 2026-11-28 - History event cards, three-dot menu and chip glow audit
+- Commit: see git log (`history: rebuild event cards, add three-dot menu, fix chip glow`)
+- Done: Rebuilt the History event card on one 16dp grid (36dp tile column, 12dp gaps, 60dp rows, amount 16dp from card edge aligned with the header three-dot icon, no dividers/rails/chevron, 8dp tail); used in Entries and Events views, Home keeps its original group. Added a shared-popup three-dot menu (Edit/Share/Delete, red Delete) plus long-press, plain-text share helper and "Delete event?" dialog; deleting still untags and keeps entries. Chips are painted once at full opacity with a flat accent tint (active w600 accent, inactive w400 text); removed the only real light-mode label shadow behind `SegmentedTabs.lightPill`. Findings in `docs/glow-audit.md`; PARITY row marked web pending.
+- Brought in from elsewhere: none. Untracked `dhadda-design-pack/` and `files/` left untouched.
+- Gates: `flutter analyze --no-fatal-infos` has no warnings/errors (26 pre-existing infos); focused card/menu/chip suites pass (8/8 new card tests, 10/10 screenshots); full `flutter test` 571 pass / 10 pre-existing stale failures (unchanged). Debug build pass; release build pass (83.6MB).
+- Installed dev: yes (`adb -s adb-4750a3bc-ewPaNc._adb-tls-connect._tcp install -r app-debug.apk` Success after phone reconnected).
+- Installed production: yes (`adb -s adb-4750a3bc-ewPaNc._adb-tls-connect._tcp install -r app-release.apk` Success, 83.6MB).
+- Next: Phone-check light/dark event cards, menu, dialog and chips against `build/visual_checks/history_events/`.

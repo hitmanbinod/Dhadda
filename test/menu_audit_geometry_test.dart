@@ -346,7 +346,7 @@ void main() {
       });
     }
 
-    testWidgets('chips/tabs: accent label, no fill, opaque text ($theme)',
+    testWidgets('chips/tabs: accent label, flat tint, opaque text ($theme)',
         (tester) async {
       _surface(tester);
       await _pump(
@@ -373,18 +373,39 @@ void main() {
       _expectOpaqueLabels(tester, find.byType(SegmentedTabs));
       _expectOpaqueLabels(tester, find.byType(PillSegments));
 
-      // No filled selected chip/tab/segment background.
+      // The selected chip is one label over a flat accent tint. No hidden
+      // second Text (bold-width reserve), no blur/shadow behind the glyphs.
       expect(
         find.descendant(
           of: find.byType(AppChip).first,
-          matching: find.byWidgetPredicate((w) {
-            if (w is DecoratedBox && w.decoration is BoxDecoration) {
-              return (w.decoration as BoxDecoration).color != null;
-            }
-            return false;
-          }),
+          matching: find.byType(Text),
         ),
-        findsNothing,
+        findsOneWidget,
+      );
+      final selectedChip = tester.widget<DecoratedBox>(
+        find
+            .descendant(
+              of: find.byType(AppChip).first,
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      final chipDecoration = selectedChip.decoration as BoxDecoration;
+      expect(chipDecoration.color, isNotNull);
+      expect(chipDecoration.color!.alpha, lessThan(255));
+      expect(chipDecoration.boxShadow ?? const <BoxShadow>[], isEmpty);
+      expect(
+        tester.widget<Text>(find.text('Pending')).style?.fontWeight,
+        FontWeight.w600,
+      );
+      expect(
+        tester.widget<Text>(find.text('Settled')).style?.fontWeight,
+        FontWeight.w400,
+      );
+      expect(
+        tester.widget<Text>(find.text('Settled')).style?.shadows ??
+            const <Shadow>[],
+        isEmpty,
       );
       // No animated selected pill/background behind any segment.
       expect(

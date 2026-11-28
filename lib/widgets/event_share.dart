@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../app_dates.dart';
 import '../format.dart';
 import '../store.dart';
 
@@ -73,6 +74,72 @@ Future<Uint8List?> buildEventCardForTest(ExpenseStore store, Project p) {
   final txns = store.projectTxns(p.id).toList()
     ..sort((a, b) => b.date.compareTo(a.date));
   return _renderCard(store, p, txns);
+}
+
+/// Plain-text event summary used by the History event menu: the event name,
+/// its entry count and total spent, then one line per entry
+/// (`date · title · amount`). Shared with the PNG report's text fallback.
+String eventShareText(ExpenseStore store, Project p, List<Txn> txns) {
+  final sorted = List<Txn>.of(txns)
+    ..sort((a, b) => b.date.compareTo(a.date));
+  final spent = sorted.fold(0.0, (s, t) => t.isExpense ? s + t.amount : s);
+  final b = StringBuffer(p.name);
+  b.write('\n${sorted.length} ${sorted.length == 1 ? 'entry' : 'entries'}'
+      ' · Spent ${_money(store, spent)}');
+  for (final t in sorted) {
+    final title = t.note.isEmpty
+        ? store.categoryOf(t.categoryId).name
+        : t.note;
+    b.write(
+      '\n${appDayShort(t.dateTime)} · $title · '
+      '${t.isExpense ? '\u2212' : '+'}${_money(store, t.amount)}',
+    );
+  }
+  return b.toString();
+}
+
+/// Shares [eventShareText] through the platform share sheet, with the same
+/// copy dialog fallback as [shareEventReport].
+Future<void> shareEventText(
+  BuildContext context,
+  ExpenseStore store,
+  Project p,
+) async {
+  final txns = store.projectTxns(p.id).toList()
+    ..sort((a, b) => b.date.compareTo(a.date));
+  final text = eventShareText(store, p, txns);
+  try {
+    await SharePlus.instance.share(
+      ShareParams(text: text, subject: p.name),
+    );
+    return;
+  } catch (_) {
+    // Fall through to the copy dialog.
+  }
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text('${p.name} - summary'),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(child: SelectableText(text)),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: text));
+            if (ctx.mounted) Navigator.of(ctx).pop();
+          },
+          child: const Text('Copy & close'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: const Text('Close'),
+        ),
+      ],
+    ),
+  );
 }
 
 String _safeName(String s) =>

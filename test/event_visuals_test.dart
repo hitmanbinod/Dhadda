@@ -107,12 +107,17 @@ void main() {
     await tester.tap(find.text('Trek'));
     await tester.pumpAndSettle();
 
-    // The branch shows every tagged entry, newest first, plus actions.
+    // The branch shows every tagged entry, newest first, plus its menu.
     expect(find.text('Split from Sita'), findsOneWidget);
     expect(find.text('Jeep to Besisahar'), findsOneWidget);
     expect(find.text('Momo'), findsOneWidget);
+    expect(find.byTooltip('Event options'), findsOneWidget);
+    expect(find.text('Share'), findsNothing);
+    await tester.tap(find.byTooltip('Event options'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit'), findsOneWidget);
     expect(find.text('Share'), findsOneWidget);
-    expect(find.text('Edit'), findsNothing); // long-press edits the card
+    expect(find.text('Delete'), findsOneWidget);
 
     write('event_branch.png', await capture(tester, key));
   });

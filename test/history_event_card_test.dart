@@ -1,0 +1,258 @@
+import 'package:expense/models.dart';
+import 'package:expense/screens/history_screen.dart';
+import 'package:expense/store.dart';
+import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/palette.dart';
+import 'package:expense/widgets/event_share.dart';
+import 'package:expense/widgets/history_filter_bar.dart';
+import 'package:expense/widgets/popup_menu.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// History event cards: one grid, one three-dot menu, one delete dialog.
+/// Geometry is checked in dp against the card and the header icon itself.
+void main() {
+  Future<(ExpenseStore, Project, List<Txn>)> seeded() async {
+    SharedPreferences.setMockInitialValues({});
+    final store = ExpenseStore();
+    await store.load();
+    final now = DateTime.now();
+    final day = DateTime(now.year, now.month, 14, 12);
+    final id = await store.addProject('Trek', 'Annapurna');
+    await store.addTransaction(
+      type: 'expense',
+      amount: 6800,
+      categoryId: 'travel',
+      date: day,
+      note: '6 person stay package',
+      mode: 'cash',
+      projectId: id,
+    );
+    await store.addTransaction(
+      type: 'expense',
+      amount: 4270,
+      categoryId: 'food',
+      date: day.subtract(const Duration(days: 1)),
+      note: 'Minmart Groceries',
+      mode: 'card',
+      projectId: id,
+    );
+    final project = store.projectOf(id);
+    final txns = store.projectTxns(id).toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+    return (store, project, txns);
+  }
+
+  Widget shell(ExpenseStore store, {Brightness brightness = Brightness.light}) =>
+      ChangeNotifierProvider<ExpenseStore>.value(
+        value: store,
+        child: MaterialApp(
+          theme: AppTheme.build(const Color(0xFF009688), brightness),
+          home: const Scaffold(body: HistoryScreen()),
+        ),
+      );
+
+  Future<void> pumpHistory(WidgetTester tester, ExpenseStore store) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(shell(store));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('header has a three-dot button, no chevron', (tester) async {
+    final (store, project, _) = await seeded();
+    await pumpHistory(tester, store);
+    final card = find.byKey(ValueKey('event-card-${project.id}'));
+    expect(card, findsOneWidget);
+    final chevrons = find.descendant(
+      of: card,
+      matching: find.byIcon(Icons.keyboard_arrow_up),
+    );
+    expect(chevrons, findsNothing);
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.byIcon(Icons.keyboard_arrow_down),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: card, matching: find.byTooltip('Event options')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('menu order, error colour, and no expansion on tap', (
+    tester,
+  ) async {
+    final (store, project, txns) = await seeded();
+    await pumpHistory(tester, store);
+
+    await tester.tap(find.byTooltip('Event options'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit'), findsOneWidget);
+    expect(find.text('Share'), findsOneWidget);
+    expect(find.text('Delete'), findsOneWidget);
+    final editY = tester.getCenter(find.text('Edit')).dy;
+    final shareY = tester.getCenter(find.text('Share')).dy;
+    final deleteY = tester.getCenter(find.text('Delete')).dy;
+    expect(editY, lessThan(shareY));
+    expect(shareY, lessThan(deleteY));
+
+    final expectedError = AppColors.resolve(
+      seed: const Color(0xFF009688),
+      brightness: Brightness.light,
+    ).expense;
+    expect(tester.widget<Text>(find.text('Delete')).style?.color, expectedError);
+
+    // Anchored 8dp below the button, its right edge 16dp from the screen.
+    final buttonRect = tester.getRect(
+      find.byKey(ValueKey('event-menu-${project.id}')),
+    );
+    final panelRect = tester.getRect(find.byType(AppPopupPanel));
+    expect(panelRect.top - buttonRect.bottom, closeTo(8, 1));
+    expect(tester.view.physicalSize.width - panelRect.right, closeTo(16, 1));
+
+    // Tapping the menu button never collapses the expanded card.
+    expect(
+      find.byKey(ValueKey('event-entry-title-${txns.first.id}')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('amount and title share one grid with the header', (
+    tester,
+  ) async {
+    final (store, project, txns) = await seeded();
+    await pumpHistory(tester, store);
+
+    final cardRect = tester.getRect(
+      find.byKey(ValueKey('event-card-${project.id}')),
+    );
+    final iconRect = tester.getRect(
+      find.descendant(
+        of: find.byKey(ValueKey('event-card-${project.id}')),
+        matching: find.byIcon(Icons.more_vert),
+      ),
+    );
+    final amountRect = tester.getRect(
+      find.byKey(ValueKey('event-entry-amount-${txns.first.id}')),
+    );
+    expect(amountRect.right, closeTo(iconRect.right, 1));
+    expect(cardRect.right - amountRect.right, closeTo(16, 1));
+
+    final headerTitleLeft = tester.getTopLeft(
+      find.byKey(ValueKey('event-title-${project.id}')),
+    ).dx;
+    final entryTitleLeft = tester.getTopLeft(
+      find.byKey(ValueKey('event-entry-title-${txns.first.id}')),
+    ).dx;
+    expect(entryTitleLeft, closeTo(headerTitleLeft, 1));
+    expect(headerTitleLeft - cardRect.left, closeTo(64, 1));
+  });
+
+  testWidgets('event card has no dividers or connector lines', (
+    tester,
+  ) async {
+    final (store, project, _) = await seeded();
+    await pumpHistory(tester, store);
+    final card = find.byKey(ValueKey('event-card-${project.id}'));
+    expect(
+      find.descendant(of: card, matching: find.byType(Divider)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: card, matching: find.byType(VerticalDivider)),
+      findsNothing,
+    );
+  });
+
+  for (final brightness in [Brightness.light, Brightness.dark]) {
+    testWidgets('chip label is painted once, opaque, $brightness', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(420, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.build(const Color(0xFF009688), brightness),
+          home: Scaffold(
+            body: Row(
+              children: const [
+                HistoryFilterPill(label: 'Expense', active: true),
+                HistoryFilterPill(label: 'Income'),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final active = tester.widget<Text>(find.text('Expense'));
+      final inactive = tester.widget<Text>(find.text('Income'));
+      for (final text in [active, inactive]) {
+        expect(text.style?.color, isNotNull);
+        expect((text.style!.color!.a * 255).round(), 255);
+        expect(text.style!.shadows ?? const <Shadow>[], isEmpty);
+      }
+      expect(active.style?.fontWeight, FontWeight.w600);
+      expect(inactive.style?.fontWeight, FontWeight.w400);
+      expect(find.text('Expense'), findsOneWidget);
+      expect(find.text('Income'), findsOneWidget);
+    });
+  }
+
+  testWidgets('delete asks first; Cancel keeps the event', (tester) async {
+    final (store, project, txns) = await seeded();
+    await pumpHistory(tester, store);
+
+    await tester.tap(find.byTooltip('Event options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete event?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(store.projects.any((p) => p.id == project.id), isTrue);
+    expect(find.byKey(ValueKey('event-card-${project.id}')), findsOneWidget);
+    expect(
+      find.byKey(ValueKey('event-entry-title-${txns.first.id}')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('header toggles entries; share text is plain and per entry', (
+    tester,
+  ) async {
+    final (store, project, txns) = await seeded();
+    await pumpHistory(tester, store);
+
+    await tester.tap(find.byKey(ValueKey('event-title-${project.id}')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(ValueKey('event-entry-title-${txns.first.id}')),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(ValueKey('event-title-${project.id}')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(ValueKey('event-entry-title-${txns.first.id}')),
+      findsOneWidget,
+    );
+
+    final text = eventShareText(store, project, txns);
+    expect(text, contains(project.name));
+    expect(text, contains('2 entries'));
+    expect(text, contains('Spent'));
+    for (final t in txns) {
+      expect(text, contains(t.note));
+    }
+    expect(text, contains(' · '));
+  });
+}

@@ -194,11 +194,17 @@ void main() {
 
     await tester.tap(find.text('Events'));
     await tester.pumpAndSettle();
-    expect(find.text('Events'), findsWidgets);
+    expect(find.text('Events'), findsOneWidget);
     expect(find.text('Trek'), findsOneWidget);
+    expect(find.byTooltip('Event options'), findsOneWidget);
+    expect(find.text('Share'), findsNothing);
+    expect(find.text('Edit'), findsNothing);
+    expect(find.text('Delete event'), findsNothing);
+    await tester.tap(find.byTooltip('Event options'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit'), findsOneWidget);
     expect(find.text('Share'), findsOneWidget);
-    expect(find.text('Edit'), findsNothing); // long-press edits the card
-    expect(find.text('Delete event'), findsOneWidget);
+    expect(find.text('Delete'), findsOneWidget);
   });
 
   testWidgets('top bar has Export CSV and avatar, but no sync or calendar', (

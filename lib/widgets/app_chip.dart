@@ -5,12 +5,20 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 
-/// Compact selectable chip. The selected chip is outlined in the accent with
-/// an accent label at w600; no chip ever gets a filled background.
+/// Compact selectable chip. The active chip is an accent label at w600 on a
+/// flat accent tint with an accent hairline; the inactive label is the full
+/// opacity theme text colour at w400. The label is painted once, with no
+/// shadow or opacity, so it cannot glow or double.
 /// Use [AppChip.gap] between chips in a row.
 class AppChip extends StatelessWidget {
   /// Spacing between neighbouring chips.
   static const double gap = DesignTokens.chipGap;
+
+  /// Active metrics are local to the chip so no shared token changes.
+  static const double activeTintAlpha = 0.10;
+  static const FontWeight activeWeight = FontWeight.w600;
+  static const FontWeight inactiveWeight = FontWeight.w400;
+  static const List<Shadow> noShadows = <Shadow>[];
 
   final String label;
   final bool selected;
@@ -31,17 +39,20 @@ class AppChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final radius = BorderRadius.circular(DesignTokens.chipRadius);
-    // Selection is an accent label at w600, never a filled chip. One weight
-    // for every chip also keeps the row width stable when selection moves.
+    // One label, one colour, one weight per state. No hidden bold copy, no
+    // shadow, no opacity: the active chip cannot read as glowing/doubled.
     final textColor = selected ? colors.accent : colors.textPrimary;
 
     return SizedBox(
       height: DesignTokens.chipHeight,
       child: DecoratedBox(
         decoration: BoxDecoration(
+          color: selected
+              ? colors.accent.withValues(alpha: activeTintAlpha)
+              : null,
           borderRadius: radius,
           border: Border.all(
-            color: selected ? colors.accent.withValues(alpha: 0.35) : colors.cardBorder,
+            color: selected ? colors.accent : colors.cardBorder,
           ),
         ),
         child: Material(
@@ -62,8 +73,9 @@ class AppChip extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: AppType.caption.copyWith(
                       fontSize: DesignTokens.chipLabelSize,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: selected ? activeWeight : inactiveWeight,
                       color: textColor,
+                      shadows: noShadows,
                     ),
                   ),
                   if (trailingIcon != null) ...[

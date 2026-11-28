@@ -280,6 +280,20 @@ class AppPopupPanel extends StatelessWidget {
 
 }
 
+/// A tiny handle that lets a parent open or close an [AppPopupMenu] without
+/// tapping its button (for example a long-press on a card). The menu still
+/// owns its overlay, dismissal and lifecycle; this only forwards the two
+/// actions while the menu is mounted.
+class AppPopupMenuController {
+  VoidCallback? _open;
+  VoidCallback? _close;
+
+  bool get isAttached => _open != null;
+
+  void open() => _open?.call();
+  void close() => _close?.call();
+}
+
 /// Anchored overflow button. The button keeps a selectedFill circle while the
 /// popup is open, and a tap outside dismisses it.
 class AppPopupMenu extends StatefulWidget {
@@ -294,6 +308,7 @@ class AppPopupMenu extends StatefulWidget {
     this.tapSize,
     this.edgeMargin = AppSpacing.popupEdge,
     this.alignLeft = false,
+    this.controller,
   });
 
   final List<PopupItem> items;
@@ -314,6 +329,9 @@ class AppPopupMenu extends StatefulWidget {
   /// on the right). Used by the receipt menu beside a left-aligned title.
   final bool alignLeft;
 
+  /// Optional external open/close handle (long-press on a card).
+  final AppPopupMenuController? controller;
+
   @override
   State<AppPopupMenu> createState() => _AppPopupMenuState();
 }
@@ -321,9 +339,41 @@ class AppPopupMenu extends StatefulWidget {
 class _AppPopupMenuState extends State<AppPopupMenu> {
   OverlayEntry? _entry;
   bool _open = false;
+  late final VoidCallback _openCallback = _openMenu;
+  late final VoidCallback _closeCallback = _close;
+
+  @override
+  void initState() {
+    super.initState();
+    _attachController(widget.controller);
+  }
+
+  @override
+  void didUpdateWidget(covariant AppPopupMenu oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      _detachController(oldWidget.controller);
+      _attachController(widget.controller);
+    }
+  }
+
+  void _attachController(AppPopupMenuController? controller) {
+    if (controller == null) return;
+    controller._open = _openCallback;
+    controller._close = _closeCallback;
+  }
+
+  void _detachController(AppPopupMenuController? controller) {
+    if (controller == null) return;
+    if (controller._open == _openCallback) {
+      controller._open = null;
+      controller._close = null;
+    }
+  }
 
   @override
   void dispose() {
+    _detachController(widget.controller);
     _entry?.remove();
     _entry = null;
     super.dispose();

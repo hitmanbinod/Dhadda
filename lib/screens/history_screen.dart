@@ -28,8 +28,8 @@ import '../widgets/collapsing_top_bar.dart';
 import '../widgets/delete.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/entry_actions.dart';
-import '../widgets/event_branch_group.dart';
 import '../widgets/event_share.dart';
+import '../widgets/history_event_card.dart';
 import '../widgets/history_filter_bar.dart';
 import '../widgets/menu_icons.dart';
 import '../widgets/page.dart' show kPageMaxWidth;
@@ -1334,34 +1334,59 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ],
           ),
         ),
-        AppCard.group(
-          children: [
-            for (final item in day.items)
-              if (item is Txn)
-                _entryRow(colors, store, item)
-              else
-                _eventGroup(store, item as (Project, List<Txn>)),
-          ],
-        ),
+        _dayCards(colors, store, day),
       ],
     );
   }
 
-  Widget _eventGroup(ExpenseStore store, (Project, List<Txn>) group) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Spacing.xs,
-        vertical: Spacing.xs,
-      ),
-      child: EventBranchGroup(
-        key: ValueKey('evt-${group.$1.id}'),
-        store: store,
-        project: group.$1,
-        txns: group.$2,
-      ),
+  /// One day's rows. Plain entries share the day's grouped card; every event
+  /// is its own 16dp card (so it can have the History grid, its own header
+  /// menu and no internal divider lines).
+  Widget _dayCards(AppColors colors, ExpenseStore store, _DayGroup day) {
+    final cards = <Widget>[];
+    final rows = <Widget>[];
+    void flushRows() {
+      if (rows.isEmpty) return;
+      cards.add(AppCard.group(children: List<Widget>.of(rows)));
+      rows.clear();
+    }
+
+    for (final item in day.items) {
+      if (item is Txn) {
+        rows.add(_entryRow(colors, store, item));
+        continue;
+      }
+      flushRows();
+      cards.add(_eventGroup(store, item as (Project, List<Txn>)));
+    }
+    flushRows();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: cards,
     );
   }
 
+  Widget _eventGroup(ExpenseStore store, (Project, List<Txn>) group) {
+    final project = group.$1;
+    return Padding(
+      padding: const EdgeInsets.only(top: Spacing.sm),
+      child: HistoryEventCard(
+        key: ValueKey('evt-${project.id}'),
+        store: store,
+        project: project,
+        txns: group.$2,
+        onEdit: () => _customizeProject(context, store, project),
+        onShare: () => shareEventText(context, store, project),
+        onDelete: () => _confirmDeleteProject(
+          context,
+          store,
+          project.id,
+          project.name,
+        ),
+      ),
+    );
+  }
   Widget _entryRow(AppColors colors, ExpenseStore store, Txn txn) {
     final c = store.categoryOf(txn.categoryId);
     final title = txn.note.isEmpty ? c.name : txn.note;
@@ -1616,7 +1641,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     final p = store.projects[i];
                     final txns = store.projectTxns(p.id).toList()
                       ..sort((a, b) => b.date.compareTo(a.date));
-                    return _eventCard(colors, store, p, txns);
+                    return _eventCard(store, p, txns);
                   },
                 ),
         ),
@@ -1625,61 +1650,25 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Widget _eventCard(
-    AppColors colors,
     ExpenseStore store,
     Project project,
     List<Txn> txns,
   ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.md),
-      child: GestureDetector(
-        onLongPress: () => _customizeProject(context, store, project),
-        child: AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              EventBranchGroup(
-                key: ValueKey('events-${project.id}'),
-                store: store,
-                project: project,
-                txns: txns,
-                initiallyExpanded: false,
-              ),
-              Divider(height: 1, thickness: 1, color: colors.hairline),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Spacing.sm,
-                  vertical: Spacing.xs,
-                ),
-                child: OverflowBar(
-                  alignment: MainAxisAlignment.end,
-                  spacing: Spacing.xs,
-                  overflowSpacing: 0,
-                  children: [
-                    TextButton.icon(
-                      onPressed: () =>
-                          shareEventReport(context, store, project),
-                      icon: const Icon(Icons.ios_share, size: 17),
-                      label: const Text('Share'),
-                    ),
-                    TextButton.icon(
-                      onPressed: () => _confirmDeleteProject(
-                        context,
-                        store,
-                        project.id,
-                        project.name,
-                      ),
-                      style: TextButton.styleFrom(
-                        foregroundColor: colors.expense,
-                      ),
-                      icon: const Icon(Icons.delete_outline, size: 17),
-                      label: const Text('Delete event'),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+      child: HistoryEventCard(
+        key: ValueKey('events-${project.id}'),
+        store: store,
+        project: project,
+        txns: txns,
+        initiallyExpanded: false,
+        onEdit: () => _customizeProject(context, store, project),
+        onShare: () => shareEventText(context, store, project),
+        onDelete: () => _confirmDeleteProject(
+          context,
+          store,
+          project.id,
+          project.name,
         ),
       ),
     );
@@ -1902,12 +1891,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Delete "$name"?'),
-        content: const Text('Its entries stay in History, just untagged.'),
+        title: const Text('Delete event?'),
+        content: Text('"$name" will be removed. Its entries stay in History, '
+            'just untagged.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Keep'),
+            child: const Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
