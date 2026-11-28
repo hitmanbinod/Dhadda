@@ -277,6 +277,10 @@ abstract final class DesignTokens {
   static const double formSheetNameRadius = 18.0;
   static const double formSheetSwitchHeight = 56.0;
   static const double formSheetCtaSize = 20.0;
+  static const double formAmountMaxInputSize = 40.0;
+  static const double formAmountMinInputSize = 24.0;
+  static const double formAmountSymbolGap = 6.0;
+  static const double formMerchantBadgeSize = 32.0;
 
   static const double detailsHeroTop = 20.0;
   static const double detailsHeroTile = 64.0;

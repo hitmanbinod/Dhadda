@@ -124,9 +124,12 @@ String categorizeSms({
   required String body,
   required List<Category> candidates,
 }) {
-  if (candidates.isEmpty) return '';
+  // SMS imports are expenses: income category names must never capture them.
+  final expenseCandidates =
+      candidates.where((c) => c.type != 'income').toList();
+  if (expenseCandidates.isEmpty) return '';
   final hay = '${merchant.toLowerCase()} ${body.toLowerCase()}';
-  for (final c in candidates) {
+  for (final c in expenseCandidates) {
     final n = c.name.trim().toLowerCase();
     if (n.length > 2 && n != 'other' && hay.contains(n)) {
       return c.id;
@@ -134,17 +137,17 @@ String categorizeSms({
   }
   for (final e in _catKeywords.entries) {
     if (hay.contains(e.key)) {
-      for (final c in candidates) {
+      for (final c in expenseCandidates) {
         if (c.name.toLowerCase() == e.value.toLowerCase()) {
           return c.id;
         }
       }
     }
   }
-  for (final c in candidates) {
+  for (final c in expenseCandidates) {
     if (c.id == 'other') return c.id;
   }
-  return candidates.first.id;
+  return expenseCandidates.first.id;
 }
 
 /// Returns null when the SMS is not a recognizable transaction.

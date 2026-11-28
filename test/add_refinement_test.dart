@@ -120,7 +120,7 @@ void main() {
 
       expect(find.text('Payment Method'), findsOneWidget);
       expect(tester.widget<SegmentedTabs>(find.byType(SegmentedTabs)).lightPill, isTrue);
-      expect(find.byType(AmountDigits), findsOneWidget);
+      expect(find.byKey(const Key('amount-value')), findsOneWidget);
       expect(richText('Receipt optional'), findsWidgets);
 
       final back = tester.getTopLeft(find.byIcon(Icons.arrow_back)).dy;
@@ -188,7 +188,7 @@ void main() {
       // Long press enters edit mode: Done replaces New and the hint appears.
       await tester.longPress(tiles.first);
       await tester.pumpAndSettle();
-      expect(find.text('Drag to reorder · tap ✕ to remove'), findsOneWidget);
+      expect(find.text('Drag to reorder'), findsOneWidget);
       expect(find.text('Done'), findsOneWidget);
     });
 
@@ -215,7 +215,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(richContaining('Coffee House'), findsWidgets);
-      expect(richText('+ Add “cof” as new merchant'), findsWidgets);
+      expect(richText('Add “cof” as new merchant'), findsWidgets);
       expect(find.byKey(const Key('merchant-clear')), findsOneWidget);
     });
   });

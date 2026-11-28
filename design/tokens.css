@@ -268,6 +268,10 @@
   --form-sheet-name-radius:18px;
   --form-sheet-switch-height:56px;
   --form-sheet-cta-size:20px;
+  --form-amount-max-input-size:40px;
+  --form-amount-min-input-size:24px;
+  --form-amount-symbol-gap:6px;
+  --form-merchant-badge-size:32px;
   --details-hero-top:20px;
   --details-hero-tile:64px;
   --details-hero-tile-radius:20px;

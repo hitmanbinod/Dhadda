@@ -1731,6 +1731,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       namePlaceholder: 'Event name (Trip, Wedding, Birthday…)',
       iconSet: FormIconSet.event,
       cta: 'Create event',
+      existingNames: store.projects.map((p) => p.name),
     );
     if (choice == null || choice.name.isEmpty) return;
     final id = await store.addProject(choice.name, '');
@@ -2054,6 +2055,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       namePlaceholder: 'Category name (Gym, Baby, Car…)',
       iconSet: FormIconSet.category,
       cta: 'Create category',
+      existingNames: store.categories.map((c) => c.name),
     );
     if (choice == null || choice.name.isEmpty) return;
     final id = await store.addCategory(choice.name.trim());

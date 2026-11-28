@@ -73,6 +73,8 @@ class Categories extends Table {
   IntColumn get color => integer()();
   RealColumn get budget => real()();
   IntColumn get sortOrder => integer()();
+  /// expense | income. Old rows default to expense.
+  TextColumn get type => text().withDefault(const Constant('expense'))();
   // Phase 4 sync metadata: per-record logical revision + author device.
   // Defaults keep pre-v2 rows valid (rev 0 = unknown history baseline).
   IntColumn get rev => integer().withDefault(const Constant(0))();
@@ -238,8 +240,9 @@ class AppDb extends _$AppDb {
   /// privacy-safe diagnostics alike). v4 adds ledgers ("Accounts"); v5 adds
   /// their icon and per-account budgets; v6 adds the named `iconType` /
   /// `iconValue` pair while keeping the legacy code point intact; v7 adds the
-  /// optional `merchant` column on transactions.
-  static const dbSchemaVersion = 7;
+  /// optional `merchant` column on transactions; v8 adds the category
+  /// `type` column so expense and income sets stay separate.
+  static const dbSchemaVersion = 8;
 
   @override
   int get schemaVersion => dbSchemaVersion;
@@ -384,6 +387,10 @@ class AppDb extends _$AppDb {
         // Optional merchant name. NULLable, so old rows stay valid even if
         // an interrupted upgrade is resumed (see [_ensureColumns]).
         await _ensureColumns(m, transactions, [transactions.merchant]);
+      }
+      if (from < 8) {
+        // Old categories are expenses; the default keeps existing rows valid.
+        await _ensureColumns(m, categories, [categories.type]);
       }
     },
   );

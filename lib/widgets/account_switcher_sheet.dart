@@ -516,6 +516,7 @@ Future<void> showAccountAddSheet(BuildContext context, ExpenseStore store) async
     cta: 'Create account',
     nameKey: const Key('account-new-name'),
     ctaKey: const Key('account-new-save'),
+    existingNames: store.ledgers().map((l) => l.name),
     recentIcons: store.recentAccountIcons,
     recentEmoji: store.recentAccountEmoji,
   );

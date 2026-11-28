@@ -1584,6 +1584,16 @@ class $CategoriesTable extends Categories
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('expense'),
+  );
   static const VerificationMeta _revMeta = const VerificationMeta('rev');
   @override
   late final GeneratedColumn<int> rev = GeneratedColumn<int>(
@@ -1612,6 +1622,7 @@ class $CategoriesTable extends Categories
     color,
     budget,
     sortOrder,
+    type,
     rev,
     revBy,
   ];
@@ -1672,6 +1683,12 @@ class $CategoriesTable extends Categories
     } else if (isInserting) {
       context.missing(_sortOrderMeta);
     }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    }
     if (data.containsKey('rev')) {
       context.handle(
         _revMeta,
@@ -1717,6 +1734,10 @@ class $CategoriesTable extends Categories
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
       )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
       rev: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}rev'],
@@ -1741,6 +1762,9 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
   final int color;
   final double budget;
   final int sortOrder;
+
+  /// expense | income. Old rows default to expense.
+  final String type;
   final int rev;
   final String revBy;
   const CategoryRow({
@@ -1750,6 +1774,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     required this.color,
     required this.budget,
     required this.sortOrder,
+    required this.type,
     required this.rev,
     required this.revBy,
   });
@@ -1762,6 +1787,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     map['color'] = Variable<int>(color);
     map['budget'] = Variable<double>(budget);
     map['sort_order'] = Variable<int>(sortOrder);
+    map['type'] = Variable<String>(type);
     map['rev'] = Variable<int>(rev);
     map['rev_by'] = Variable<String>(revBy);
     return map;
@@ -1775,6 +1801,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       color: Value(color),
       budget: Value(budget),
       sortOrder: Value(sortOrder),
+      type: Value(type),
       rev: Value(rev),
       revBy: Value(revBy),
     );
@@ -1792,6 +1819,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       color: serializer.fromJson<int>(json['color']),
       budget: serializer.fromJson<double>(json['budget']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      type: serializer.fromJson<String>(json['type']),
       rev: serializer.fromJson<int>(json['rev']),
       revBy: serializer.fromJson<String>(json['revBy']),
     );
@@ -1806,6 +1834,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       'color': serializer.toJson<int>(color),
       'budget': serializer.toJson<double>(budget),
       'sortOrder': serializer.toJson<int>(sortOrder),
+      'type': serializer.toJson<String>(type),
       'rev': serializer.toJson<int>(rev),
       'revBy': serializer.toJson<String>(revBy),
     };
@@ -1818,6 +1847,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     int? color,
     double? budget,
     int? sortOrder,
+    String? type,
     int? rev,
     String? revBy,
   }) => CategoryRow(
@@ -1827,6 +1857,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     color: color ?? this.color,
     budget: budget ?? this.budget,
     sortOrder: sortOrder ?? this.sortOrder,
+    type: type ?? this.type,
     rev: rev ?? this.rev,
     revBy: revBy ?? this.revBy,
   );
@@ -1838,6 +1869,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       color: data.color.present ? data.color.value : this.color,
       budget: data.budget.present ? data.budget.value : this.budget,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      type: data.type.present ? data.type.value : this.type,
       rev: data.rev.present ? data.rev.value : this.rev,
       revBy: data.revBy.present ? data.revBy.value : this.revBy,
     );
@@ -1852,6 +1884,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
           ..write('color: $color, ')
           ..write('budget: $budget, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('type: $type, ')
           ..write('rev: $rev, ')
           ..write('revBy: $revBy')
           ..write(')'))
@@ -1860,7 +1893,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
 
   @override
   int get hashCode =>
-      Object.hash(id, name, icon, color, budget, sortOrder, rev, revBy);
+      Object.hash(id, name, icon, color, budget, sortOrder, type, rev, revBy);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1871,6 +1904,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
           other.color == this.color &&
           other.budget == this.budget &&
           other.sortOrder == this.sortOrder &&
+          other.type == this.type &&
           other.rev == this.rev &&
           other.revBy == this.revBy);
 }
@@ -1882,6 +1916,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
   final Value<int> color;
   final Value<double> budget;
   final Value<int> sortOrder;
+  final Value<String> type;
   final Value<int> rev;
   final Value<String> revBy;
   final Value<int> rowid;
@@ -1892,6 +1927,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     this.color = const Value.absent(),
     this.budget = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.type = const Value.absent(),
     this.rev = const Value.absent(),
     this.revBy = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1903,6 +1939,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     required int color,
     required double budget,
     required int sortOrder,
+    this.type = const Value.absent(),
     this.rev = const Value.absent(),
     this.revBy = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1919,6 +1956,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     Expression<int>? color,
     Expression<double>? budget,
     Expression<int>? sortOrder,
+    Expression<String>? type,
     Expression<int>? rev,
     Expression<String>? revBy,
     Expression<int>? rowid,
@@ -1930,6 +1968,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
       if (color != null) 'color': color,
       if (budget != null) 'budget': budget,
       if (sortOrder != null) 'sort_order': sortOrder,
+      if (type != null) 'type': type,
       if (rev != null) 'rev': rev,
       if (revBy != null) 'rev_by': revBy,
       if (rowid != null) 'rowid': rowid,
@@ -1943,6 +1982,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     Value<int>? color,
     Value<double>? budget,
     Value<int>? sortOrder,
+    Value<String>? type,
     Value<int>? rev,
     Value<String>? revBy,
     Value<int>? rowid,
@@ -1954,6 +1994,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
       color: color ?? this.color,
       budget: budget ?? this.budget,
       sortOrder: sortOrder ?? this.sortOrder,
+      type: type ?? this.type,
       rev: rev ?? this.rev,
       revBy: revBy ?? this.revBy,
       rowid: rowid ?? this.rowid,
@@ -1981,6 +2022,9 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
     if (rev.present) {
       map['rev'] = Variable<int>(rev.value);
     }
@@ -2002,6 +2046,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
           ..write('color: $color, ')
           ..write('budget: $budget, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('type: $type, ')
           ..write('rev: $rev, ')
           ..write('revBy: $revBy, ')
           ..write('rowid: $rowid')
@@ -5948,6 +5993,7 @@ typedef $$CategoriesTableCreateCompanionBuilder = CategoriesCompanion Function({
   required int color,
   required double budget,
   required int sortOrder,
+  Value<String> type,
   Value<int> rev,
   Value<String> revBy,
   Value<int> rowid,
@@ -5959,6 +6005,7 @@ typedef $$CategoriesTableUpdateCompanionBuilder = CategoriesCompanion Function({
   Value<int> color,
   Value<double> budget,
   Value<int> sortOrder,
+  Value<String> type,
   Value<int> rev,
   Value<String> revBy,
   Value<int> rowid,
@@ -6023,6 +6070,11 @@ class $$CategoriesTableFilterComposer
 
   ColumnFilters<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6101,6 +6153,11 @@ class $$CategoriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get rev => $composableBuilder(
     column: $table.rev,
     builder: (column) => ColumnOrderings(column),
@@ -6138,6 +6195,9 @@ class $$CategoriesTableAnnotationComposer
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
 
   GeneratedColumn<int> get rev =>
       $composableBuilder(column: $table.rev, builder: (column) => column);
@@ -6205,6 +6265,7 @@ class $$CategoriesTableTableManager
                 Value<int> color = const Value.absent(),
                 Value<double> budget = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<String> type = const Value.absent(),
                 Value<int> rev = const Value.absent(),
                 Value<String> revBy = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -6215,6 +6276,7 @@ class $$CategoriesTableTableManager
                 color: color,
                 budget: budget,
                 sortOrder: sortOrder,
+                type: type,
                 rev: rev,
                 revBy: revBy,
                 rowid: rowid,
@@ -6227,6 +6289,7 @@ class $$CategoriesTableTableManager
                 required int color,
                 required double budget,
                 required int sortOrder,
+                Value<String> type = const Value.absent(),
                 Value<int> rev = const Value.absent(),
                 Value<String> revBy = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -6237,6 +6300,7 @@ class $$CategoriesTableTableManager
                 color: color,
                 budget: budget,
                 sortOrder: sortOrder,
+                type: type,
                 rev: rev,
                 revBy: revBy,
                 rowid: rowid,

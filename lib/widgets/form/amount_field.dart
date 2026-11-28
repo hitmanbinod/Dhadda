@@ -8,9 +8,46 @@ import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
 
-/// Plain amount editor: a quiet card with a centred caption, the active
-/// currency symbol hanging to the left of the digits and a large tabular
-/// input. No accent or focus glow.
+/// Keeps at most 12 digits, one decimal point and two decimals, then groups
+/// the integer part with thousands separators. Safe to feed to [parseAmount].
+String formatAmountInput(String raw) {
+  final cleaned = raw.replaceAll(',', '');
+  final match = RegExp(r'(\d*)(?:\.(\d{0,2}))?').firstMatch(cleaned);
+  var whole = match?.group(1) ?? '';
+  var fraction = match?.group(2) ?? '';
+  if (whole.length > 12) whole = whole.substring(0, 12);
+  if (fraction.length > 2) fraction = fraction.substring(0, 2);
+  if (whole.length + fraction.length > 12) {
+    fraction = fraction.substring(0, 12 - whole.length);
+  }
+  final grouped = StringBuffer();
+  for (var i = 0; i < whole.length; i++) {
+    if (i > 0 && (whole.length - i) % 3 == 0) grouped.write(',');
+    grouped.write(whole[i]);
+  }
+  final result = grouped.toString();
+  return fraction.isEmpty ? result : '$result.$fraction';
+}
+
+class _AmountFormatter extends TextInputFormatter {
+  const _AmountFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final formatted = formatAmountInput(newValue.text);
+    return newValue.copyWith(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+}
+
+/// Plain amount editor: a quiet card with a caption and a plain, left-aligned
+/// Text for the value. The system keyboard feeds a zero-size hidden field, so
+/// the visible amount never scrolls horizontally or shows a caret/spacer.
 class AmountField extends StatelessWidget {
   final TextEditingController? controller;
   final ValueChanged<String>? onChanged;
@@ -55,8 +92,6 @@ class AmountField extends StatelessWidget {
     );
 
     return AppCard(
-      // A slightly shorter card; the vertical inset is local so the shared
-      // design tokens stay untouched.
       padding: const EdgeInsets.symmetric(
         horizontal: DesignTokens.formAmountPadding,
         vertical: 10,
@@ -77,16 +112,15 @@ class AmountField extends StatelessWidget {
               ),
             ),
             const SizedBox(height: Spacing.sm),
-            AmountDigits(
-              symbol: symbol ?? displaySymbol(),
+            _AmountEditor(
               controller: controller,
               onChanged: onChanged,
+              symbol: symbol ?? displaySymbol(),
               autofocus: autofocus,
               textInputAction: textInputAction,
               onSubmitted: onSubmitted,
               inputFormatters: inputFormatters,
               style: inputStyle,
-              hint: '0',
               hintStyle: inputStyle.copyWith(color: colors.textSecondary),
               alignLeft: alignLeft,
             ),
@@ -97,9 +131,175 @@ class AmountField extends StatelessWidget {
   }
 }
 
-/// Centres the digits on screen: a visible symbol hangs to the left and an
-/// invisible symbol of the same width reserves space on the right, so the
-/// number itself stays optically centred. Never decodes or holds a bitmap.
+class _AmountEditor extends StatefulWidget {
+  const _AmountEditor({
+    this.controller,
+    this.onChanged,
+    required this.symbol,
+    required this.autofocus,
+    this.textInputAction,
+    this.onSubmitted,
+    this.inputFormatters,
+    required this.style,
+    required this.hintStyle,
+    required this.alignLeft,
+  });
+
+  final TextEditingController? controller;
+  final ValueChanged<String>? onChanged;
+  final String symbol;
+  final bool autofocus;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
+  final List<TextInputFormatter>? inputFormatters;
+  final TextStyle style;
+  final TextStyle hintStyle;
+  final bool alignLeft;
+
+  @override
+  State<_AmountEditor> createState() => _AmountEditorState();
+}
+
+class _AmountEditorState extends State<_AmountEditor> {
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller?.addListener(_controllerChanged);
+    if (widget.autofocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focus.requestFocus();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller?.removeListener(_controllerChanged);
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _controllerChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _changed(String value) {
+    // The input formatter already wrote the grouped value into the
+    // controller; only notify the host here.
+    widget.onChanged?.call(formatAmountInput(value));
+  }
+
+  static double _width(String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    return painter.width;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final raw = widget.controller?.text ?? '';
+    final display = raw.isEmpty ? '0' : formatAmountInput(raw);
+    final textStyle = raw.isEmpty ? widget.hintStyle : widget.style;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final gap = DesignTokens.formAmountSymbolGap;
+        var size = DesignTokens.formAmountMaxInputSize;
+        while (size > DesignTokens.formAmountMinInputSize &&
+            _width(display, textStyle.copyWith(fontSize: size)) >
+                constraints.maxWidth - gap -
+                    _width(
+                      widget.symbol,
+                      textStyle.copyWith(
+                        fontSize: size * DesignTokens.formAmountSymbolScale,
+                      ),
+                    )) {
+          size -= 1;
+        }
+        final symbolStyle = textStyle.copyWith(
+          fontSize: size * DesignTokens.formAmountSymbolScale,
+          fontWeight: FontWeight.w500,
+        );
+        final visible = Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Text(widget.symbol, style: symbolStyle),
+            SizedBox(width: gap),
+            Text(
+              display,
+              key: const Key('amount-value'),
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.visible,
+              textAlign: TextAlign.left,
+              style: textStyle.copyWith(fontSize: size),
+            ),
+          ],
+        );
+        return Stack(
+          children: [
+            GestureDetector(
+              onTap: () => _focus.requestFocus(),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: widget.alignLeft
+                    ? Alignment.centerLeft
+                    : Alignment.center,
+                child: visible,
+              ),
+            ),
+            // Offscreen field: keeps the system keyboard without ever
+            // showing a scrolling editor or spacer next to the value.
+            Positioned(
+              left: -10000,
+              top: 0,
+              child: SizedBox(
+                width: 120,
+                height: 48,
+                  child: TextField(
+                    key: const Key('amount-input'),
+                    controller: widget.controller,
+                    focusNode: _focus,
+                    maxLines: 1,
+                    onChanged: _changed,
+                    textInputAction: widget.textInputAction,
+                    onSubmitted: widget.onSubmitted,
+                    inputFormatters: [
+                      ...?widget.inputFormatters,
+                      const _AmountFormatter(),
+                    ],
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    scrollPadding: EdgeInsets.zero,
+                    decoration: const InputDecoration(
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      isDense: true,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                    style: const TextStyle(fontSize: 1),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Centres the digits on details screens: a visible symbol hangs to the left
+/// and an invisible symbol of the same width reserves space on the right.
 class AmountDigits extends StatelessWidget {
   final String symbol;
   final TextEditingController? controller;

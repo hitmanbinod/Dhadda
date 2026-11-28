@@ -72,6 +72,15 @@ class _AddScreenState extends State<AddScreen> {
   int _sheetDepth = 0;
   bool _merchantSelected = false;
 
+  // One long-press drag reorders the current type's tiles in place.
+  List<String>? _dragOrder;
+  String? _dragId;
+  int _dragSlot = 0;
+  double _tileWidth = 0;
+  final GlobalKey _gridKey = GlobalKey();
+  OverlayEntry? _dragOverlay;
+  ValueNotifier<Offset>? _dragPosition;
+
   @override
   void initState() {
     super.initState();
@@ -112,6 +121,8 @@ class _AddScreenState extends State<AddScreen> {
     _note.dispose();
     _merchant.dispose();
     _categoryPager.dispose();
+    _dragOverlay?.remove();
+    _dragPosition?.dispose();
     super.dispose();
   }
 
@@ -143,6 +154,11 @@ class _AddScreenState extends State<AddScreen> {
     }
   }
 
+  String get _categoryType => _isExpense ? 'expense' : 'income';
+
+  List<Category> _visibleCategories(ExpenseStore store) =>
+      store.categoriesOf(_categoryType);
+
   /// Icon above label: the same tile component as Payment Method, with the
   /// category's own icon colour kept exactly as before.
   Widget _categoryContent(Category c, AppColors colors, bool selected) {
@@ -171,76 +187,166 @@ class _AddScreenState extends State<AddScreen> {
     );
   }
 
-  /// One 72dp / 16dp-radius category tile. Long press enters edit mode; in
-  /// edit mode the tile becomes a drag target and gains a remove badge.
+  /// One 72dp / 16dp-radius tile, identical in normal and edit mode. Edit
+  /// mode only adds the red remove badge; a long press starts the drag in the
+  /// same gesture (see [_startDrag]).
   Widget _categoryTile(
     Category c,
     int index,
     AppColors colors,
-    ExpenseStore store,
-  ) {
+    ExpenseStore store, {
+    required bool editing,
+    required bool dragging,
+  }) {
     final selected = _categoryId == c.id;
     final tile = ChoiceTile(
-      key: ValueKey(c.id),
+      key: ValueKey('category-${c.id}'),
       label: c.name,
       icon: c.iconData,
       selected: selected,
       radius: DesignTokens.formPaymentTileRadius,
       padding: const EdgeInsets.all(Spacing.sm),
-      onTap: _reordering ? null : () => _selectCategory(c.id),
-      onLongPress: () => setState(() => _reordering = true),
+      onTap: editing ? null : () => _selectCategory(c.id),
       content: _categoryContent(c, colors, selected),
     );
-    if (!_reordering) return tile;
-    return DragTarget<String>(
-      onWillAcceptWithDetails: (details) => details.data != c.id,
-      onAcceptWithDetails: (details) async {
-        await store.moveCategoryTo(details.data, index);
-      },
-      builder: (context, candidate, rejected) => LongPressDraggable<String>(
-        data: c.id,
-        feedback: Transform.scale(
-          scale: 1.07,
-          child: Container(
-            width: 96,
-            height: DesignTokens.formPaymentTileHeight,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(
-                DesignTokens.formPaymentTileRadius,
-              ),
-              boxShadow: [
-                BoxShadow(color: colors.shadow, blurRadius: 14, offset: const Offset(0, 5)),
-              ],
-            ),
-            child: tile,
-          ),
-        ),
-        childWhenDragging: Opacity(opacity: 0.35, child: tile),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            tile,
-            Positioned(
-              top: DesignTokens.formMerchantBadgeOffset,
-              right: DesignTokens.formMerchantBadgeOffset,
-              child: GestureDetector(
-                onTap: () => _deleteCategory(c, store),
-                child: Container(
-                  width: 22,
-                  height: 22,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE5484D),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: colors.background, width: 2),
+    final body = SizedBox(
+      height: DesignTokens.formPaymentTileHeight,
+      child: Opacity(opacity: dragging ? 0.35 : 1, child: tile),
+    );
+    return GestureDetector(
+      key: ValueKey('drag-${c.id}'),
+      onLongPressStart: (details) => _startDrag(c.id, index, details.globalPosition),
+      onLongPressMoveUpdate: (details) => _moveDrag(details.globalPosition),
+      onLongPressEnd: (_) => _endDrag(),
+      child: editing
+          ? Stack(
+              clipBehavior: Clip.none,
+              children: [
+                body,
+                Positioned(
+                  top: DesignTokens.formMerchantBadgeOffset,
+                  right: DesignTokens.formMerchantBadgeOffset,
+                  child: SizedBox(
+                    width: DesignTokens.formMerchantBadgeSize,
+                    height: DesignTokens.formMerchantBadgeSize,
+                    child: InkWell(
+                      key: Key('category-remove-${c.id}'),
+                      onTap: () => _deleteCategory(c, store),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE5484D),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: colors.background, width: 2),
+                        ),
+                        child: const Icon(
+                          Icons.close,
+                          size: 16,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
                   ),
-                  child: const Icon(Icons.close, size: 14, color: Colors.white),
+                ),
+              ],
+            )
+          : body,
+    );
+  }
+
+  void _startDrag(String id, int slot, Offset position) {
+    final cats = _visibleCategories(context.read<ExpenseStore>());
+    _dragPosition?.dispose();
+    _dragPosition = ValueNotifier<Offset>(position);
+    setState(() {
+      _reordering = true;
+      _dragId = id;
+      _dragSlot = slot;
+      _dragOrder = cats.map((c) => c.id).toList();
+    });
+    _dragOverlay?.remove();
+    _dragOverlay = OverlayEntry(
+      builder: (context) {
+        final colors = AppColors.of(context);
+        final category = context
+            .read<ExpenseStore>()
+            .categories
+            .where((c) => c.id == id)
+            .firstOrNull;
+        if (category == null) return const SizedBox.shrink();
+        return ValueListenableBuilder<Offset>(
+          valueListenable: _dragPosition!,
+          builder: (context, at, _) => Positioned(
+            left: at.dx - _tileWidth / 2,
+            top: at.dy - DesignTokens.formPaymentTileHeight / 2,
+            child: IgnorePointer(
+              child: Transform.scale(
+                scale: 1.07,
+                child: Container(
+                  width: _tileWidth,
+                  height: DesignTokens.formPaymentTileHeight,
+                  decoration: BoxDecoration(
+                    color: colors.card,
+                    borderRadius: BorderRadius.circular(
+                      DesignTokens.formPaymentTileRadius,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: colors.shadow,
+                        blurRadius: 14,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: _categoryContent(category, colors, false),
                 ),
               ),
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
+    Overlay.of(context, rootOverlay: true).insert(_dragOverlay!);
+  }
+
+  void _moveDrag(Offset global) {
+    _dragPosition?.value = global;
+    final order = _dragOrder;
+    final box = _gridKey.currentContext?.findRenderObject() as RenderBox?;
+    if (order == null || box == null || _tileWidth <= 0) return;
+    final local = box.globalToLocal(global);
+    final gap = Spacing.sm;
+    const height = DesignTokens.formPaymentTileHeight;
+    final total = order.length;
+    final pageCount = (total - _categoryPage * 8).clamp(0, 8);
+    if (pageCount <= 0) return;
+    final col = (local.dx / (_tileWidth + gap)).round().clamp(0, 3);
+    final row = (local.dy / (height + gap)).round().clamp(0, 1);
+    final inPage = (row * 4 + col).clamp(0, pageCount - 1);
+    final slot = (_categoryPage * 8 + inPage).clamp(0, total - 1);
+    if (slot == _dragSlot) return;
+    setState(() {
+      final moving = order.removeAt(_dragSlot);
+      order.insert(slot, moving);
+      _dragSlot = slot;
+    });
+  }
+
+  Future<void> _endDrag() async {
+    final order = _dragOrder;
+    final id = _dragId;
+    final slot = _dragSlot;
+    _dragOverlay?.remove();
+    _dragOverlay = null;
+    _dragPosition?.dispose();
+    _dragPosition = null;
+    setState(() {
+      _dragOrder = null;
+      _dragId = null;
+    });
+    if (order == null || id == null) return;
+    await context
+        .read<ExpenseStore>()
+        .moveCategoryTo(id, slot, type: _categoryType);
   }
 
   Future<void> _deleteCategory(Category c, ExpenseStore store) async {
@@ -248,11 +354,10 @@ class _AddScreenState extends State<AddScreen> {
     await store.deleteCategory(c.id);
     if (!mounted) return;
     setState(() {
-      if (wasSelected) {
-        _categoryId = store.categories.isNotEmpty ? store.categories.first.id : null;
-      }
-      final pages = (store.categories.length / 8).ceil();
-      if (_categoryPage >= pages) _categoryPage = pages - 1 < 0 ? 0 : pages - 1;
+      final left = _visibleCategories(store);
+      if (wasSelected) _categoryId = left.isNotEmpty ? left.first.id : null;
+      final pages = (left.length / 8).ceil().clamp(1, 9999);
+      if (_categoryPage >= pages) _categoryPage = pages - 1;
     });
   }
 
@@ -261,9 +366,8 @@ class _AddScreenState extends State<AddScreen> {
     final store = context.watch<ExpenseStore>();
     final colors = AppColors.of(context);
     final editing = widget.txn != null;
-    _categoryId ??= store.categories.isNotEmpty
-        ? store.categories.first.id
-        : null;
+    final visibleCats = _visibleCategories(store);
+    _categoryId ??= visibleCats.isNotEmpty ? visibleCats.first.id : null;
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -292,7 +396,24 @@ class _AddScreenState extends State<AddScreen> {
             SegmentedTabs(
               labels: const ['Expense', 'Income'],
               selectedIndex: _isExpense ? 0 : 1,
-              onChanged: (i) => setState(() => _isExpense = i == 0),
+              onChanged: (i) async {
+                if ((i == 0) == _isExpense) return;
+                final s = context.read<ExpenseStore>();
+                if (i == 1 && s.categoriesOf('income').isEmpty) {
+                  await s.ensureIncomeCategories();
+                }
+                if (!mounted) return;
+                setState(() {
+                  _isExpense = i == 0;
+                  _categoryId = null;
+                  _categoryPage = 0;
+                  _reordering = false;
+                  _dragOrder = null;
+                  _dragId = null;
+                  _suggestedCategoryId = null;
+                  _categoryChosen = false;
+                });
+              },
               selectedColor: Theme.of(context).brightness == Brightness.light
                   ? colors.accent
                   : (_isExpense ? colors.expense : colors.income),
@@ -353,14 +474,21 @@ class _AddScreenState extends State<AddScreen> {
     });
   }
 
-  /// Four columns, two rows per page, in the saved category order. Pages are
-  /// paged horizontally with small dots; long-press swaps New for Done.
+  /// Four weight-1 columns, two rows per page, in this type's saved order.
+  /// The same tile is used in normal and edit mode; only the badge changes.
   Widget _categorySection(
     BuildContext context,
     AppColors colors,
     ExpenseStore store,
   ) {
-    final pages = (store.categories.length / 8).ceil().clamp(1, 9999);
+    final visible = _visibleCategories(store);
+    final byId = {for (final c in visible) c.id: c};
+    final order = _dragOrder ?? visible.map((c) => c.id).toList();
+    final cats = [
+      for (final id in order)
+        if (byId[id] != null) byId[id]!,
+    ];
+    final pages = (cats.length / 8).ceil().clamp(1, 9999);
     if (_categoryPage >= pages) _categoryPage = pages - 1;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -400,49 +528,52 @@ class _AddScreenState extends State<AddScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: Spacing.sm),
             child: Text(
-              'Drag to reorder · tap ✕ to remove',
+              'Drag to reorder',
               style: AppType.caption.copyWith(color: colors.textSecondary),
             ),
           ),
         SizedBox(
+          key: _gridKey,
           height: DesignTokens.formPaymentTileHeight * 2 + Spacing.sm,
           child: PageView.builder(
             controller: _categoryPager,
+            physics: _reordering
+                ? const NeverScrollableScrollPhysics()
+                : const AlwaysScrollableScrollPhysics(),
             clipBehavior: Clip.none,
             onPageChanged: (i) => setState(() => _categoryPage = i),
             itemCount: pages,
             itemBuilder: (context, page) {
-              final count = (store.categories.length - page * 8).clamp(0, 8);
-              return Column(
-                children: [
-                  for (var row = 0; row < 2; row++)
-                    Padding(
-                      padding: EdgeInsets.only(
-                        bottom: row == 0 ? Spacing.sm : 0,
-                      ),
-                      child: Row(
-                        children: [
-                          for (var col = 0; col < 4; col++) ...[
-                            if (col > 0) const SizedBox(width: Spacing.sm),
-                            Expanded(
-                              child: SizedBox(
-                                height: DesignTokens.formPaymentTileHeight,
-                                child: col + row * 4 < count
-                                    ? _categoryTile(
-                                        store.categories[
-                                            page * 8 + col + row * 4],
-                                        page * 8 + col + row * 4,
-                                        colors,
-                                        store,
-                                      )
-                                    : const SizedBox(),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                ],
+              final count = (cats.length - page * 8).clamp(0, 8);
+              return LayoutBuilder(
+                builder: (context, box) {
+                  const gap = Spacing.sm;
+                  const height = DesignTokens.formPaymentTileHeight;
+                  final width = (box.maxWidth - gap * 3) / 4;
+                  if (page == _categoryPage) _tileWidth = width;
+                  return Stack(
+                    children: [
+                      for (var j = 0; j < count; j++)
+                        AnimatedPositioned(
+                          key: ValueKey('slot-${cats[page * 8 + j].id}'),
+                          duration: Motion.of(context, Motion.base),
+                          curve: Motion.ease,
+                          left: (j % 4) * (width + gap),
+                          top: (j ~/ 4) * (height + gap),
+                          width: width,
+                          height: height,
+                          child: _categoryTile(
+                            cats[page * 8 + j],
+                            page * 8 + j,
+                            colors,
+                            store,
+                            editing: _reordering,
+                            dragging: _dragId == cats[page * 8 + j].id,
+                          ),
+                        ),
+                    ],
+                  );
+                },
               );
             },
           ),
@@ -597,7 +728,7 @@ class _AddScreenState extends State<AddScreen> {
         context,
         title: 'Account',
         selected: _ledgerId,
-        newLabel: '+ New account',
+        newLabel: 'New account',
         items: [
           for (final ledger in store.ledgers())
             PickerItem<String>(
@@ -616,6 +747,7 @@ class _AddScreenState extends State<AddScreen> {
               cta: 'Create account',
               nameKey: const Key('account-new-name'),
               ctaKey: const Key('account-new-save'),
+              existingNames: store.ledgers().map((l) => l.name),
               recentIcons: store.recentAccountIcons,
               recentEmoji: store.recentAccountEmoji,
             ),
@@ -691,18 +823,15 @@ class _AddScreenState extends State<AddScreen> {
           ),
         ),
         if (_isExpense)
-          FormRow(
+          MerchantField(
+            store: store,
             icon: Icons.storefront_outlined,
             iconColor: _merchantSelected ? colors.accent : null,
-            alignIconTop: true,
-            child: MerchantField(
-              store: store,
-              initial: _merchant.text.isEmpty ? null : _merchant.text,
-              onChanged: (value) => _merchant.text = value,
-              onConfirm: _confirmMerchant,
-              onSelectedChanged: (selected) =>
-                  setState(() => _merchantSelected = selected),
-            ),
+            initial: _merchant.text.isEmpty ? null : _merchant.text,
+            onChanged: (value) => _merchant.text = value,
+            onConfirm: _confirmMerchant,
+            onSelectedChanged: (selected) =>
+                setState(() => _merchantSelected = selected),
           ),
         FormRow(
           icon: Icons.account_balance_outlined,
@@ -823,14 +952,15 @@ class _AddScreenState extends State<AddScreen> {
         context,
         title: 'Event',
         selected: _projectId,
-        newLabel: '+ New event',
+        newLabel: 'New event',
         items: [
           PickerItem<String>(
             value: '',
             label: 'No event',
             icon: menuAllIcon,
           ),
-          for (final p in store.projects)
+          for (final p in [...store.projects]
+            ..sort((a, b) => a.createdAt.compareTo(b.createdAt)))
             PickerItem<String>(
               value: p.id,
               label: p.name,
@@ -845,6 +975,7 @@ class _AddScreenState extends State<AddScreen> {
               namePlaceholder: 'Event name (Trip, Wedding, Birthday…)',
               iconSet: FormIconSet.event,
               cta: 'Create event',
+              existingNames: store.projects.map((p) => p.name),
             ),
           );
           if (choice == null || choice.name.isEmpty) return null;
@@ -876,20 +1007,12 @@ class _AddScreenState extends State<AddScreen> {
         namePlaceholder: 'Category name (Gym, Baby, Car…)',
         iconSet: FormIconSet.category,
         cta: 'Create category',
+        existingNames: _visibleCategories(store).map((c) => c.name),
       ),
     );
     if (choice == null || choice.name.isEmpty || !mounted) return;
     final trimmed = choice.name.trim();
-    // Reuse an existing category instead of silently duplicating it.
-    final existing = store.categories.cast<Category?>().firstWhere(
-          (c) => c!.name.toLowerCase() == trimmed.toLowerCase(),
-          orElse: () => null,
-        );
-    if (existing != null) {
-      _selectCategory(existing.id);
-      return;
-    }
-    final id = await store.addCategory(trimmed);
+    final id = await store.addCategory(trimmed, type: _categoryType);
     final icon = choice.iconCodePoint;
     if (icon != null) await store.updateCategory(id, icon: icon);
     if (!mounted) return;

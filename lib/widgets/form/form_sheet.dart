@@ -63,6 +63,7 @@ Future<FormSheetValue?> showFormSheet(
   String? initialName,
   Key? nameKey,
   Key? ctaKey,
+  Iterable<String> existingNames = const [],
   List<String> recentIcons = const [],
   List<String> recentEmoji = const [],
 }) {
@@ -80,6 +81,7 @@ Future<FormSheetValue?> showFormSheet(
       initialName: initialName,
       nameKey: nameKey,
       ctaKey: ctaKey,
+      existingNames: existingNames,
       recentIcons: recentIcons,
       recentEmoji: recentEmoji,
     ),
@@ -96,6 +98,7 @@ class FormSheet extends StatefulWidget {
     this.initialName,
     this.nameKey,
     this.ctaKey,
+    this.existingNames = const [],
     this.recentIcons = const [],
     this.recentEmoji = const [],
   });
@@ -107,6 +110,9 @@ class FormSheet extends StatefulWidget {
   final String? initialName;
   final Key? nameKey;
   final Key? ctaKey;
+
+  /// Names already in use; a case-insensitive match keeps the CTA disabled.
+  final Iterable<String> existingNames;
   final List<String> recentIcons;
   final List<String> recentEmoji;
 
@@ -121,6 +127,14 @@ class _FormSheetState extends State<FormSheet> {
   late String _emoji;
 
   bool get _isEmoji => _type == kAccountIconTypeEmoji;
+
+  /// Reads the live controller on every build and on submit, never a value
+  /// captured when the sheet was opened.
+  bool _nameAvailable(String name) {
+    if (name.isEmpty) return false;
+    final key = name.toLowerCase();
+    return !widget.existingNames.any((n) => n.trim().toLowerCase() == key);
+  }
 
   @override
   void initState() {
@@ -141,7 +155,7 @@ class _FormSheetState extends State<FormSheet> {
 
   void _submit() {
     final name = _name.text.trim();
-    if (name.isEmpty || (_isEmoji && _emoji.isEmpty)) return;
+    if (!_nameAvailable(name) || (_isEmoji && _emoji.isEmpty)) return;
     Navigator.of(context).pop(
       FormSheetValue(
         name: name,
@@ -154,8 +168,8 @@ class _FormSheetState extends State<FormSheet> {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final enabled =
-        _name.text.trim().isNotEmpty && (!_isEmoji || _emoji.isNotEmpty);
+    final enabled = _nameAvailable(_name.text.trim()) &&
+        (!_isEmoji || _emoji.isNotEmpty);
     return SafeArea(
       child: SingleChildScrollView(
         child: Padding(

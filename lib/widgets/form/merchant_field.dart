@@ -7,26 +7,31 @@ import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
 
-/// Optional merchant row for expenses. Idle: "Add merchant" plus the eight
-/// most recently used names as small pills. Typing: prefix-first matches and
-/// an explicit "Add" row; confirming stores the name and shows the selected
-/// state. All data is local and offline; nothing here touches sync or keys.
+/// Optional merchant section for expenses. The 56dp input row uses the same
+/// 16dp padding, 20dp glyph and 12dp gap as the Account/Event rows; recents
+/// and suggestions sit below at that same 16dp content edge. All data is
+/// local and offline; nothing here touches sync or storage keys.
 class MerchantField extends StatefulWidget {
   final ExpenseStore store;
   final String? initial;
   final ValueChanged<String> onChanged;
 
+  /// Leading glyph, tinted by the host when a name is confirmed.
+  final IconData icon;
+  final Color? iconColor;
+
   /// Confirms a typed/picked name in the merchant store and returns the
   /// canonical spelling (an existing name is reused case-insensitively).
   final Future<String?> Function(String value)? onConfirm;
 
-  /// Lets the host tint the leading storefront glyph in the selected state.
   final ValueChanged<bool>? onSelectedChanged;
 
   const MerchantField({
     super.key,
     required this.store,
     required this.onChanged,
+    this.icon = Icons.storefront_outlined,
+    this.iconColor,
     this.initial,
     this.onConfirm,
     this.onSelectedChanged,
@@ -94,104 +99,130 @@ class _MerchantFieldState extends State<MerchantField> {
         ? widget.store.merchantSuggestions(query)
         : const <Merchant>[];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          height: DesignTokens.formRowHeight,
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('merchant-field'),
-                  controller: _controller,
-                  focusNode: _focus,
-                  onChanged: (value) {
-                    setState(() => _confirmed = false);
-                    widget.onSelectedChanged?.call(false);
-                    widget.onChanged(value.trim());
-                  },
-                  onSubmitted: _commit,
-                  textInputAction: TextInputAction.done,
-                  textCapitalization: TextCapitalization.words,
-                  cursorColor: colors.accent,
-                  style: AppType.body.copyWith(
-                    fontSize: DesignTokens.formDetailLabelSize,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: 'Add merchant',
-                    hintStyle: AppType.body.copyWith(
-                      fontSize: DesignTokens.formDetailLabelSize,
-                      color: colors.textSecondary,
-                    ),
-                    filled: false,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    isDense: true,
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                ),
-              ),
-              if (_controller.text.isNotEmpty)
-                IconButton(
-                  key: const Key('merchant-clear'),
-                  tooltip: 'Clear merchant',
-                  onPressed: () => _set(''),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: DesignTokens.formReceiptTap / 2,
-                    minHeight: DesignTokens.formReceiptTap / 2,
-                  ),
-                  icon: Icon(
-                    Icons.close,
-                    size: DesignTokens.formRowIcon - 2,
-                    color: colors.textSecondary,
-                  ),
-                ),
-            ],
-          ),
-        ),
-        if (recents.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: Spacing.xs, bottom: Spacing.xs),
-            child: SizedBox(
-              height: DesignTokens.formMerchantPillHeight,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: recents.length,
-                separatorBuilder: (_, _) => const SizedBox(width: Spacing.xs),
-                itemBuilder: (context, i) {
-                  final m = recents[i];
-                  return _pill(
-                    colors,
-                    m.name,
-                    merchantKey(m.name) == merchantKey(query) && _confirmed,
-                    () => _commit(m.name),
-                  );
-                },
-              ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: DesignTokens.formRowHeight,
             ),
-          ),
-        if (!_confirmed && query.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: Spacing.xs),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final m in matches) ...[
-                  _suggestion(colors, m.name, query, () => _commit(m.name)),
-                  Divider(
-                    height: DesignTokens.formDividerWidth,
-                    thickness: DesignTokens.formDividerWidth,
-                    color: colors.hairline,
+                SizedBox(
+                  height: DesignTokens.formRowHeight,
+                  child: Center(
+                    child: Icon(
+                      widget.icon,
+                      size: DesignTokens.formRowIcon,
+                      color: widget.iconColor ?? colors.textSecondary,
+                    ),
                   ),
-                ],
-                _addRow(colors, query),
+                ),
+                const SizedBox(width: DesignTokens.formRowGap),
+                Expanded(
+                  child: SizedBox(
+                    height: DesignTokens.formRowHeight,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            key: const Key('merchant-field'),
+                            controller: _controller,
+                            focusNode: _focus,
+                            onChanged: (value) {
+                              setState(() => _confirmed = false);
+                              widget.onSelectedChanged?.call(false);
+                              widget.onChanged(value.trim());
+                            },
+                            onSubmitted: _commit,
+                            textInputAction: TextInputAction.done,
+                            textCapitalization: TextCapitalization.words,
+                            cursorColor: colors.accent,
+                            style: AppType.body.copyWith(
+                              fontSize: DesignTokens.formDetailLabelSize,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Add merchant',
+                              hintStyle: AppType.body.copyWith(
+                                fontSize: DesignTokens.formDetailLabelSize,
+                                color: colors.textSecondary,
+                              ),
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              isDense: true,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                          ),
+                        ),
+                        if (_controller.text.isNotEmpty)
+                          IconButton(
+                            key: const Key('merchant-clear'),
+                            tooltip: 'Clear merchant',
+                            onPressed: () => _set(''),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: DesignTokens.formReceiptTap / 2,
+                              minHeight: DesignTokens.formReceiptTap / 2,
+                            ),
+                            icon: Icon(
+                              Icons.close,
+                              size: DesignTokens.formRowIcon - 2,
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
-      ],
+          if (recents.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: Spacing.xs, bottom: Spacing.xs),
+              child: SizedBox(
+                height: DesignTokens.formMerchantPillHeight,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: recents.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: Spacing.sm),
+                  itemBuilder: (context, i) {
+                    final m = recents[i];
+                    return _pill(
+                      colors,
+                      m.name,
+                      merchantKey(m.name) == merchantKey(query) && _confirmed,
+                      () => _commit(m.name),
+                    );
+                  },
+                ),
+              ),
+            ),
+          if (!_confirmed && query.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: Spacing.xs),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final m in matches) ...[
+                    _suggestion(colors, m.name, query, () => _commit(m.name)),
+                    Divider(
+                      height: DesignTokens.formDividerWidth,
+                      thickness: DesignTokens.formDividerWidth,
+                      color: colors.hairline,
+                    ),
+                  ],
+                  _addRow(colors, query),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -274,7 +305,7 @@ class _MerchantFieldState extends State<MerchantField> {
   }
 
   Widget _addRow(AppColors colors, String query) {
-    final label = '+ Add “$query” as new merchant';
+    final label = 'Add “$query” as new merchant';
     return SizedBox(
       height: DesignTokens.formMerchantSuggestionHeight,
       child: InkWell(

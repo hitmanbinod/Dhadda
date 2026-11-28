@@ -2246,7 +2246,40 @@ class ExpenseStore extends ChangeNotifier {
 
   // ---------- categories & budgets ----------
 
-  Future<String> addCategory(String name, {double budget = 0}) async {
+  /// The categories belonging to one add-form type, in saved order.
+  List<Category> categoriesOf(String type) => [
+        for (final c in categories)
+          if (c.type == (type == 'income' ? 'income' : 'expense')) c,
+      ];
+
+  /// Adds the income seed set to older installs that only ever had expenses.
+  /// Idempotent and safe to call when the Income tab is first opened.
+  Future<void> ensureIncomeCategories() async {
+    if (categories.any((c) => c.type == 'income')) return;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    final otherAt = categories.indexWhere((c) => c.id == 'other');
+    if (otherAt < 0) {
+      categories.addAll(defaultIncomeCategories());
+    } else {
+      categories.insertAll(otherAt, defaultIncomeCategories());
+    }
+    _touch();
+    await _persistDomain(before, prevUpdated, (d) async {
+      for (final seed in defaultIncomeCategories()) {
+        final rm = _bumpRev(SyncType.cat, seed.id);
+        await d.saveRecordMeta(SyncType.cat, seed.id, rm.rev, rm.by);
+      }
+      await d.saveCategories(categories);
+    });
+    notifyListeners();
+  }
+
+  Future<String> addCategory(
+    String name, {
+    double budget = 0,
+    String type = 'expense',
+  }) async {
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     final newId = _uuid.v4();
@@ -2272,6 +2305,7 @@ class ExpenseStore extends ChangeNotifier {
         icon: newIcon,
         color: newColor,
         budget: budget,
+        type: type == 'income' ? 'income' : 'expense',
       ),
     );
     _touch();
@@ -2375,6 +2409,7 @@ class ExpenseStore extends ChangeNotifier {
       color: color ?? c.color,
       budget:
           currentLedgerId == kPersonalLedgerId ? budget ?? c.budget : c.budget,
+      type: c.type,
     );
     _touch();
     await _persistDomain(before, prevUpdated, (d) async {
@@ -2460,17 +2495,38 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   /// Moves a category to an exact position (drag & drop, menu edges).
-  /// Out-of-range positions clamp to the ends.
-  Future<void> moveCategoryTo(String id, int index) async {
+  /// Out-of-range positions clamp to the ends. When [type] is supplied the
+  /// index is within that type only, so Expense and Income keep their own
+  /// saved order; without it the index is global (legacy callers).
+  Future<void> moveCategoryTo(String id, int index, {String? type}) async {
     final i = categories.indexWhere((c) => c.id == id);
     if (i < 0) return;
-    var j = index;
-    if (j < 0) j = 0;
-    if (j >= categories.length) j = categories.length - 1;
-    if (i == j) return;
+    int j = 0;
+    String? targetId;
+    bool forward = false;
+    if (type == null) {
+      j = index.clamp(0, categories.length - 1);
+      if (i == j) return;
+    } else {
+      final sameType = categoriesOf(type);
+      final from = sameType.indexWhere((c) => c.id == id);
+      if (from < 0 || sameType.isEmpty) return;
+      final to = index.clamp(0, sameType.length - 1);
+      if (from == to) return;
+      forward = from < to;
+      targetId = sameType[to].id;
+    }
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     final c = categories.removeAt(i);
+    if (targetId != null) {
+      j = categories.indexWhere((item) => item.id == targetId);
+      if (j < 0) {
+        j = categories.length;
+      } else if (forward) {
+        j += 1;
+      }
+    }
     categories.insert(j, c);
     _touch();
     await _persistDomain(before, prevUpdated, (d) async {

@@ -20,6 +20,12 @@ void main() {
         (w) => w is RichText && w.text.toPlainText() == text,
       );
 
+  Finder richText(String text) => rich(text);
+
+  Finder richContaining(String part) => find.byWidgetPredicate(
+        (w) => w is RichText && w.text.toPlainText().contains(part),
+      );
+
   Future<ExpenseStore> freshStore() async {
     SharedPreferences.setMockInitialValues({});
     final store = ExpenseStore();
@@ -42,11 +48,7 @@ void main() {
   }
 
   Future<void> enterAmount(WidgetTester tester, String value) async {
-    final field = find.descendant(
-      of: find.byType(AmountDigits),
-      matching: find.byType(TextField),
-    );
-    await tester.enterText(field, value);
+    await tester.enterText(find.byKey(const Key('amount-input')), value);
     await tester.pumpAndSettle();
   }
 
@@ -184,8 +186,11 @@ void main() {
   ) async {
     final store = await freshStore();
     await pumpAdd(tester, store);
-    expect(tester.widget<AmountDigits>(find.byType(AmountDigits)).alignLeft,
-        isTrue);
+    final amount = tester.widget<Text>(find.byKey(const Key('amount-value')));
+    expect(amount.maxLines, 1);
+    expect(amount.softWrap, isFalse);
+    expect(amount.textAlign, TextAlign.left);
+    expect(amount.style!.fontSize, lessThanOrEqualTo(40));
 
     final txn = Txn(
       id: 'details-1',
@@ -231,13 +236,15 @@ void main() {
       store.categories.map((c) => c.name),
       contains('Gym'),
     );
-    // The new tile is on the second page; page there to verify selection.
-    await tester.fling(
-      find.byType(PageView).first,
-      const Offset(-300, 0),
-      1000,
-    );
-    await tester.pumpAndSettle();
+    // The new tile is on the last page; page there to verify selection.
+    for (var i = 0; i < 2; i++) {
+      await tester.fling(
+        find.byType(PageView).first,
+        const Offset(-300, 0),
+        1000,
+      );
+      await tester.pumpAndSettle();
+    }
     expect(
       find.byWidgetPredicate(
         (w) => w is ChoiceTile && w.label == 'Gym' && w.selected,
@@ -259,7 +266,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(PickerSheet<String>), findsOneWidget);
     expect(find.byKey(const Key('add-save')), findsNothing);
-    expect(find.text('+ New account'), findsOneWidget);
+    expect(find.text('New account'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('picker-new')));
     await tester.pumpAndSettle();
@@ -287,7 +294,7 @@ void main() {
     await tester.tap(eventRow);
     await tester.pumpAndSettle();
     expect(find.byType(PickerSheet<String>), findsOneWidget);
-    expect(find.text('+ New event'), findsOneWidget);
+    expect(find.text('New event'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('picker-new')));
     await tester.pumpAndSettle();
@@ -307,5 +314,172 @@ void main() {
     expect(store.projects.map((p) => p.name), contains('Trip'));
     expect(find.text('Trip'), findsWidgets);
     expect(find.byKey(const Key('add-save')), findsOneWidget);
+  });
+
+  testWidgets('Income has its own category set and new ones belong to it', (
+    tester,
+  ) async {
+    final store = await freshStore();
+    expect(
+      store.categoriesOf('expense').map((c) => c.name),
+      contains('Food'),
+    );
+    expect(
+      store.categoriesOf('income').map((c) => c.name),
+      [
+        'Salary',
+        'Business',
+        'Freelance',
+        'Gift',
+        'Refund',
+        'Interest',
+        'Bonus',
+        'Other',
+      ],
+    );
+    expect(store.categoriesOf('expense').every((c) => c.type == 'expense'),
+        isTrue);
+
+    await pumpAdd(tester, store);
+    await tester.tap(find.text('Income'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Salary'), findsOneWidget);
+    expect(find.text('Food'), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is ChoiceTile && w.label == 'Salary' && w.selected,
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const Key('add-new-category')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('form-sheet-name')), 'Rental');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('form-sheet-cta')));
+    await tester.pumpAndSettle();
+
+    expect(store.categoriesOf('income').map((c) => c.name), contains('Rental'));
+    expect(store.categoriesOf('expense').map((c) => c.name),
+        isNot(contains('Rental')));
+  });
+
+  testWidgets('long press starts a drag and the saved order survives restart', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    final store = await freshStore();
+    await pumpAdd(tester, store);
+
+    final first = tester.getCenter(find.byKey(const Key('drag-food')));
+    final second = tester.getCenter(find.byKey(const Key('drag-travel')));
+    final gesture = await tester.startGesture(first);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(find.text('Drag to reorder'), findsOneWidget);
+    await gesture.moveTo(second);
+    await tester.pumpAndSettle();
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(store.categoriesOf('expense')[0].id, 'travel');
+    final reloaded = ExpenseStore();
+    await reloaded.load();
+    expect(reloaded.categoriesOf('expense')[0].id, 'travel');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('merchant extras align with the storefront glyph', (tester) async {
+    tester.view.physicalSize = const Size(420, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    final store = await freshStore();
+    await store.ensureMerchant('Coffee House');
+    await pumpAdd(tester, store);
+
+    final iconX = tester.getTopLeft(find.byIcon(Icons.storefront_outlined)).dx;
+    final pillX = tester
+        .getTopLeft(
+          find.ancestor(
+            of: find.text('Coffee House'),
+            matching: find.byType(Material),
+          ).first,
+        )
+        .dx;
+    expect(pillX, closeTo(iconX, 1));
+
+    await tester.enterText(
+      find.byKey(const Key('merchant-field')),
+      'cof',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.byKey(const Key('merchant-add'))).dx,
+      closeTo(iconX, 1),
+    );
+    expect(richText('Add “cof” as new merchant'), findsOneWidget);
+    expect(richContaining('+ Add'), findsNothing);
+  });
+
+  test('amount input groups digits, caps decimals and never scrolls', () {
+    expect(formatAmountInput('1234567.891'), '1,234,567.89');
+    expect(formatAmountInput('1234567890123'), '123,456,789,012');
+    expect(formatAmountInput('12.345'), '12.34');
+  });
+
+  testWidgets('long amounts stay visible with shrinking type', (tester) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    final store = await freshStore();
+    await pumpAdd(tester, store);
+    await tester.enterText(
+      find.byKey(const Key('amount-input')),
+      '123456789012.99',
+    );
+    await tester.pumpAndSettle();
+
+    final amount = tester.widget<Text>(find.byKey(const Key('amount-value')));
+    expect(amount.data, '123,456,789,012');
+    expect(amount.softWrap, isFalse);
+    expect(amount.maxLines, 1);
+    expect(amount.style!.fontSize, greaterThanOrEqualTo(24));
+    expect(amount.style!.fontSize, lessThanOrEqualTo(40));
+    expect(amount.textAlign, TextAlign.left);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('duplicate names disable the create button', (tester) async {
+    final store = await freshStore();
+    await store.addProject('Trip', '');
+    await pumpAdd(tester, store);
+
+    final eventRow = find.ancestor(
+      of: find.text('No event'),
+      matching: find.byType(InkWell),
+    ).first;
+    await tester.tap(eventRow);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('picker-new')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('form-sheet-name')), ' trip ');
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextButton>(find.byKey(const Key('form-sheet-cta')))
+          .onPressed,
+      isNull,
+    );
+    await tester.enterText(find.byKey(const Key('form-sheet-name')), 'Trip 2');
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextButton>(find.byKey(const Key('form-sheet-cta')))
+          .onPressed,
+      isNotNull,
+    );
   });
 }

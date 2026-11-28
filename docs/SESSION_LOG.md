@@ -525,3 +525,12 @@
 - Installed dev: yes (`adb -s 4750a3bc install -r app-debug.apk` Success; phone reconnected after the first attempt found no device).
 - Installed production: yes (`adb -s 4750a3bc install -r app-release.apk` Success, 83.7MB).
 - Next: Phone-check receipt states, merchant commit/save, category badges, left-aligned amount and the new sheets in both apps.
+
+## 2026-11-28 - Add form pass 3: per-type categories, drag reorder and plain amount
+- Commit: see git log (`forms: per-type categories, one-gesture drag and plain amount`)
+- Done: `Category.type` (expense|income) is persisted in JSON and a new SQLite v8 column; fresh installs get the eight income seeds (Salary…Bonus star…Other, existing glyph/colour tokens), old categories decode as expense and older installs gain income seeds on first Income visit. Add's tab swaps and resets the category set, new categories belong to the current type, and order is saved per type (`moveCategoryTo(type:)`). Edit mode uses the same 72dp weight-1 tile; a single long press starts the overlay drag (1.07 scale, shadow), animated slots and a saved nearest-slot drop, with page swiping off and the exact "Drag to reorder" hint. Merchant pills/suggestions now start at the 16dp card content edge; add rows use a plus icon only (no "+" in labels). FormSheet validates live trimmed names against existing case-insensitive names for categories/events/accounts; events are created, selected and listed oldest→newest. Amount is a plain non-wrapping Text (40→24sp, grouping, 12-digit cap, 6dp symbol gap) fed by an offscreen keyboard field with no spacer/clip/overlay. SMS auto-categorisation ignores income names. PARITY updated; standalone PWA stays web pending; no icons/colours changed.
+- Brought in from elsewhere: none. Untracked `dhadda-design-pack/` and `files/` left untouched and unstaged.
+- Gates: `flutter analyze --no-fatal-infos` exit 0 (26 pre-existing infos); focused add/sheet/account/sync/sms suites pass (14 new gates in `add_pass_test.dart`); full `flutter test` 585 pass / 10 pre-existing stale failures (unchanged). `python scripts/sync_tokens.py --check` clean; `dart run build_runner build` regenerated `app_db.g.dart`.
+- Installed dev: no (`adb devices` empty; no device connected at install time; debug APK built).
+- Installed production: no (same; release APK built at `build\app\outputs\flutter-apk\app-release.apk`, 83.7MB).
+- Next: Phone-check Income categories, long-press drag on both tabs, merchant alignment, plus labels, event creation and long amounts in both apps.

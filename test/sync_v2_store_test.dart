@@ -389,7 +389,7 @@ void main() {
         await a.importSnapshotV2(b.exportSnapshotV2());
         await b.importSnapshotV2(a.exportSnapshotV2());
         expect(a.categories.map((c) => c.id), b.categories.map((c) => c.id));
-        expect(a.categories.last.id, 'other'); // invariant holds
+        expect(a.categoriesOf('expense').last.id, 'other'); // invariant holds
         expect(
           a.categories.map((c) => c.budget),
           b.categories.map((c) => c.budget),
@@ -984,6 +984,12 @@ void main() {
       final stopwatch = Stopwatch()..start();
       expect(
         await b.importSnapshotV2(a.exportSnapshotV2()),
+        startsWith('Synced'),
+      );
+      // The legacy fixture has no income categories, so the first round
+      // brings the income seed set across; the next round is quiet.
+      expect(
+        await a.importSnapshotV2(b.exportSnapshotV2()),
         startsWith('Synced'),
       );
       expect(

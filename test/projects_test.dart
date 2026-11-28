@@ -150,7 +150,7 @@ void main() {
     expect(a.categories[1].id, first);
     await a.moveCategory(first, -1); // back
     expect(a.categories.first.id, first);
-    expect(a.categories.last.id, 'other');
+    expect(a.categoriesOf('expense').last.id, 'other');
     await a.moveCategory('missing', 1); // no crash
     await a.moveCategory(a.categories.first.id, -5); // clamped
     expect(a.categories.length, defaultCategories().length);

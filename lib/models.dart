@@ -59,12 +59,16 @@ class Category {
   final int color;
   final double budget;
 
+  /// expense | income. Older records default to expense on decode.
+  final String type;
+
   const Category({
     required this.id,
     required this.name,
     required this.icon,
     required this.color,
     this.budget = 0,
+    this.type = 'expense',
   });
 
   Map<String, dynamic> toJson() => {
@@ -73,6 +77,7 @@ class Category {
         'icon': icon,
         'color': color,
         'budget': budget,
+        'type': type == 'income' ? 'income' : 'expense',
       };
 
   factory Category.fromJson(Map<String, dynamic> json) => Category(
@@ -86,6 +91,7 @@ class Category {
         budget: json['budget'] is num
             ? (json['budget'] as num).toDouble()
             : 0,
+        type: json['type'] == 'income' ? 'income' : 'expense',
       );
 
   /// Display icon: the stored pick wins, legacy ids fall back
@@ -93,6 +99,10 @@ class Category {
   IconData get iconData {
     for (final i in kIconChoices) {
       if (i.codePoint == icon) return i;
+    }
+    // Income seeds use the existing account glyph tokens (including the star).
+    for (final choice in kAccountIconChoices) {
+      if (choice.value.codePoint == icon) return choice.value;
     }
     switch (id) {
       case 'food':
@@ -122,6 +132,72 @@ Category fuelDefault() => Category(
       icon: Icons.local_gas_station.codePoint,
       color: 0xFF795548,
     );
+
+/// The eight income categories, in the order shown by the Income tab. Icons
+/// come from the existing account glyph tokens; colours from the category
+/// palette. Bonus is the star glyph.
+List<Category> defaultIncomeCategories() {
+  int glyph(String key) =>
+      accountIconDataForKey(key)?.codePoint ?? Icons.category.codePoint;
+  return [
+    Category(
+      id: 'income_salary',
+      name: 'Salary',
+      icon: glyph('rupee'),
+      color: kColorChoices[4],
+      type: 'income',
+    ),
+    Category(
+      id: 'income_business',
+      name: 'Business',
+      icon: glyph('bar_chart'),
+      color: kColorChoices[1],
+      type: 'income',
+    ),
+    Category(
+      id: 'income_freelance',
+      name: 'Freelance',
+      icon: glyph('calculate'),
+      color: kColorChoices[2],
+      type: 'income',
+    ),
+    Category(
+      id: 'income_gift',
+      name: 'Gift',
+      icon: glyph('card_giftcard'),
+      color: kColorChoices[3],
+      type: 'income',
+    ),
+    Category(
+      id: 'income_refund',
+      name: 'Refund',
+      icon: glyph('payments'),
+      color: kColorChoices[5],
+      type: 'income',
+    ),
+    Category(
+      id: 'income_interest',
+      name: 'Interest',
+      icon: glyph('trending_up'),
+      color: kColorChoices[8],
+      type: 'income',
+    ),
+    Category(
+      id: 'income_bonus',
+      name: 'Bonus',
+      icon: Icons.star.codePoint,
+      color: kColorChoices[7],
+      type: 'income',
+    ),
+    Category(
+      id: 'income_other',
+      name: 'Other',
+      icon: Icons.category.codePoint,
+      color: kColorChoices[11],
+      type: 'income',
+    ),
+  ];
+}
 
 List<Category> defaultCategories() => [
       Category(
@@ -155,6 +231,9 @@ List<Category> defaultCategories() => [
           name: 'Health',
           icon: Icons.favorite.codePoint,
           color: 0xFF2E7D32),
+      // Other stays last globally as the sync merge expects; the income set
+      // sits immediately before it.
+      ...defaultIncomeCategories(),
       Category(
           id: 'other',
           name: 'Other',
@@ -946,6 +1025,9 @@ class Project {
     this.icon = 0,
     this.color = 0xFF009688,
   });
+
+  /// Event creation time in epoch milliseconds (persisted as `created`).
+  int get createdAt => created;
 
   IconData get iconData {
     for (final i in kIconChoices) {

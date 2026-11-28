@@ -408,7 +408,7 @@ void main() {
           a.categories.map((c) => c.id),
           containsAll(['food', 'fuel', 'other']),
         );
-        expect(a.categories.last.id, 'other');
+        expect(a.categoriesOf('expense').last.id, 'other');
         final prefs = await SharedPreferences.getInstance();
         expect(prefs.getInt(_marker), 1);
         final first = _domainOf(a).summarize();

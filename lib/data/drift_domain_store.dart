@@ -69,6 +69,7 @@ class DriftDomainStore implements DomainStore {
     color: Value(c.color),
     budget: Value(c.budget),
     sortOrder: Value(order),
+    type: Value(c.type == 'income' ? 'income' : 'expense'),
     rev: Value(rev),
     revBy: Value(by),
   );
@@ -79,6 +80,7 @@ class DriftDomainStore implements DomainStore {
     icon: r.icon,
     color: r.color,
     budget: r.budget,
+    type: r.type == 'income' ? 'income' : 'expense',
   );
 
   Account _toAccount(AccountRow r) => Account(
