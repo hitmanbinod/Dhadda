@@ -281,6 +281,9 @@ abstract final class DesignTokens {
   static const double formAmountMinInputSize = 24.0;
   static const double formAmountSymbolGap = 6.0;
   static const double formMerchantBadgeSize = 32.0;
+  static const double formDetailLabelWidth = 72.0;
+  static const double formCategoryBadgeSize = 24.0;
+  static const double formCategoryBadgeInset = 4.0;
 
   static const double detailsHeroTop = 20.0;
   static const double detailsHeroTile = 64.0;

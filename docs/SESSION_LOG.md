@@ -534,3 +534,12 @@
 - Installed dev: yes (`adb -s 4750a3bc install -r app-debug.apk` Success; phone reconnected after the first attempt found no device).
 - Installed production: yes (`adb -s 4750a3bc install -r app-release.apk` Success, 83.7MB).
 - Next: Phone-check Income categories, long-press drag on both tabs, merchant alignment, plus labels, event creation and long amounts in both apps.
+
+## 2026-11-28 - Two Add-screen alignment fixes
+- Commit: see git log (`forms: align Account/Event values and keep edit tiles full size`)
+- Done: Account and Event rows now give their labels a shared 72dp slot so the value placeholders ("Personal" / "No event") start at the same x. In edit mode the tile's inner Stack uses `StackFit.expand`, so the card no longer shrinks to its intrinsic width when the delete badge appears; the badge moved inside the card (4dp inset), shrank to 24dp with a 12dp ✕. Added two gates: value-x alignment and tile-size/badge geometry. PARITY updated; web stays pending; no icon or colour changes.
+- Brought in from elsewhere: none. Untracked `dhadda-design-pack/` and `files/` left untouched.
+- Gates: `flutter analyze --no-fatal-infos` exit 0 (26 pre-existing infos); focused add suites pass (2 new gates); full `flutter test` 587 pass / 10 pre-existing stale failures; `sync_tokens.py --check` clean. Debug build pass; release build pass (83.7MB).
+- Installed dev: yes (`adb -s 4750a3bc install -r app-debug.apk` Success).
+- Installed production: yes (`adb -s 4750a3bc install -r app-release.apk` Success, 83.7MB).
+- Next: Phone-check the two alignments in both apps.

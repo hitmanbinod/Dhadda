@@ -220,15 +220,17 @@ class _AddScreenState extends State<AddScreen> {
       onLongPressEnd: (_) => _endDrag(),
       child: editing
           ? Stack(
-              clipBehavior: Clip.none,
+              // Fill the slot in both modes; loose fit shrinks the tile to
+              // its intrinsic width as soon as the badge enters the Stack.
+              fit: StackFit.expand,
               children: [
                 body,
                 Positioned(
-                  top: DesignTokens.formMerchantBadgeOffset,
-                  right: DesignTokens.formMerchantBadgeOffset,
+                  top: DesignTokens.formCategoryBadgeInset,
+                  right: DesignTokens.formCategoryBadgeInset,
                   child: SizedBox(
-                    width: DesignTokens.formMerchantBadgeSize,
-                    height: DesignTokens.formMerchantBadgeSize,
+                    width: DesignTokens.formCategoryBadgeSize,
+                    height: DesignTokens.formCategoryBadgeSize,
                     child: InkWell(
                       key: Key('category-remove-${c.id}'),
                       onTap: () => _deleteCategory(c, store),
@@ -236,11 +238,14 @@ class _AddScreenState extends State<AddScreen> {
                         decoration: BoxDecoration(
                           color: const Color(0xFFE5484D),
                           shape: BoxShape.circle,
-                          border: Border.all(color: colors.background, width: 2),
+                          border: Border.all(
+                            color: colors.background,
+                            width: 1.5,
+                          ),
                         ),
                         child: const Icon(
                           Icons.close,
-                          size: 16,
+                          size: 12,
                           color: Colors.white,
                         ),
                       ),
@@ -840,12 +845,15 @@ class _AddScreenState extends State<AddScreen> {
             onTap: () => _pickAccount(store),
             child: Row(
               children: [
-                Text(
-                  'Account',
-                  style: AppType.body.copyWith(
-                    fontSize: DesignTokens.formDetailLabelSize,
-                    fontWeight: FontWeight.w500,
-                    color: colors.textPrimary,
+                SizedBox(
+                  width: DesignTokens.formDetailLabelWidth,
+                  child: Text(
+                    'Account',
+                    style: AppType.body.copyWith(
+                      fontSize: DesignTokens.formDetailLabelSize,
+                      fontWeight: FontWeight.w500,
+                      color: colors.textPrimary,
+                    ),
                   ),
                 ),
                 const Spacer(),
@@ -876,12 +884,15 @@ class _AddScreenState extends State<AddScreen> {
             onTap: () => _pickEvent(context, store),
             child: Row(
               children: [
-                Text(
-                  'Event',
-                  style: AppType.body.copyWith(
-                    fontSize: DesignTokens.formDetailLabelSize,
-                    fontWeight: FontWeight.w500,
-                    color: colors.textPrimary,
+                SizedBox(
+                  width: DesignTokens.formDetailLabelWidth,
+                  child: Text(
+                    'Event',
+                    style: AppType.body.copyWith(
+                      fontSize: DesignTokens.formDetailLabelSize,
+                      fontWeight: FontWeight.w500,
+                      color: colors.textPrimary,
+                    ),
                   ),
                 ),
                 const Spacer(),

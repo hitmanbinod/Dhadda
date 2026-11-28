@@ -272,6 +272,9 @@
   --form-amount-min-input-size:24px;
   --form-amount-symbol-gap:6px;
   --form-merchant-badge-size:32px;
+  --form-detail-label-width:72px;
+  --form-category-badge-size:24px;
+  --form-category-badge-inset:4px;
   --details-hero-top:20px;
   --details-hero-tile:64px;
   --details-hero-tile-radius:20px;

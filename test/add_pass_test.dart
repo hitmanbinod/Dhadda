@@ -176,7 +176,7 @@ void main() {
     await tester.longPress(tiles.first);
     await tester.pumpAndSettle();
     final badges = find.byWidgetPredicate(
-      (w) => w is Positioned && w.top == -7 && w.right == -7,
+      (w) => w is Positioned && w.top == 4 && w.right == 4,
     );
     expect(badges, findsWidgets);
   });
@@ -481,5 +481,49 @@ void main() {
           .onPressed,
       isNotNull,
     );
+  });
+
+  testWidgets('Account and Event values start at the same x', (tester) async {
+    final store = await freshStore();
+    await pumpAdd(tester, store);
+
+    final accountX = tester.getTopLeft(find.text('Personal')).dx;
+    final eventX = tester.getTopLeft(find.text('No event')).dx;
+    expect(eventX, closeTo(accountX, 1));
+  });
+
+  testWidgets('edit tiles keep their size and the badge sits inside', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    final store = await freshStore();
+    await pumpAdd(tester, store);
+
+    final tile = find.byKey(const Key('category-food'));
+    final normalSize = tester.getSize(tile);
+    await tester.longPress(find.byKey(const Key('drag-food')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Drag to reorder'), findsOneWidget);
+    expect(tester.getSize(tile), normalSize);
+
+    final badges = find.byWidgetPredicate(
+      (w) => w is Positioned && w.top == 4 && w.right == 4,
+    );
+    expect(badges, findsWidgets);
+    final badgeSize = tester.getSize(badges.first);
+    expect(badgeSize.width, 24);
+    expect(badgeSize.height, 24);
+    expect(
+      tester.getBottomRight(badges.first).dx,
+      lessThanOrEqualTo(tester.getBottomRight(tile).dx),
+    );
+    final close = find.descendant(
+      of: badges.first,
+      matching: find.byIcon(Icons.close),
+    );
+    expect(tester.widget<Icon>(close).size, 12);
   });
 }
