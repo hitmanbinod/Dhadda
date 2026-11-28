@@ -14,12 +14,10 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
-import '../widgets/account_switcher_sheet.dart';
 import '../widgets/form/form.dart';
 import '../widgets/form/merchant_field.dart';
 import '../widgets/menu_icons.dart';
 import '../widgets/payment_icon.dart';
-import '../widgets/popup_menu.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/receipt_field.dart';
 
@@ -53,7 +51,6 @@ class _AddScreenState extends State<AddScreen> {
   final _merchant = TextEditingController();
   String? _categoryId;
   String _projectId = '';
-  static const _kAddNew = '__add_new_event__';
   DateTime _date = DateTime.now();
   TimeOfDay _time = TimeOfDay.now();
   String _mode = 'cash';
@@ -69,6 +66,11 @@ class _AddScreenState extends State<AddScreen> {
   List<String> _incomingReceipts = [];
   List<String> _storedReceipts = [];
   List<String> _originalReceipts = [];
+
+  /// Nested add/customise sheets stack; the Save bar returns only when the
+  /// last one closes.
+  int _sheetDepth = 0;
+  bool _merchantSelected = false;
 
   @override
   void initState() {
@@ -87,6 +89,7 @@ class _AddScreenState extends State<AddScreen> {
     );
     _note.text = t.note;
     _merchant.text = t.merchant ?? '';
+    _merchantSelected = t.merchant != null && t.merchant!.trim().isNotEmpty;
     _categoryId = store.categories.any((c) => c.id == t.categoryId)
         ? t.categoryId
         : (store.categories.isNotEmpty ? store.categories.first.id : null);
@@ -110,6 +113,34 @@ class _AddScreenState extends State<AddScreen> {
     _merchant.dispose();
     _categoryPager.dispose();
     super.dispose();
+  }
+
+  /// Opens a modal sheet and keeps the pinned Save bar hidden for its whole
+  /// lifetime, including a FormSheet stacked on a PickerSheet.
+  Future<T?> _runSheet<T>(Future<T?> Function() open) async {
+    setState(() => _sheetDepth++);
+    try {
+      return await open();
+    } finally {
+      if (mounted) setState(() => _sheetDepth--);
+    }
+  }
+
+  /// Confirms a merchant name before the entry is saved: reuse an existing
+  /// spelling, or insert a new one with its first use count.
+  Future<String> _confirmMerchant(String value) =>
+      context.read<ExpenseStore>().ensureMerchant(value);
+
+  /// Save commits typed-but-unconfirmed merchant text as the expense merchant.
+  Future<void> _commitMerchantBeforeSave() async {
+    if (!_isExpense) return;
+    final typed = _merchant.text.trim();
+    if (typed.isEmpty) return;
+    final canonical = await _confirmMerchant(typed);
+    _merchant.text = canonical.isEmpty ? typed : canonical;
+    if (!_merchantSelected && mounted) {
+      setState(() => _merchantSelected = true);
+    }
   }
 
   /// Icon above label: the same tile component as Payment Method, with the
@@ -186,11 +217,12 @@ class _AddScreenState extends State<AddScreen> {
         ),
         childWhenDragging: Opacity(opacity: 0.35, child: tile),
         child: Stack(
+          clipBehavior: Clip.none,
           children: [
             tile,
             Positioned(
-              top: 0,
-              right: 0,
+              top: DesignTokens.formMerchantBadgeOffset,
+              right: DesignTokens.formMerchantBadgeOffset,
               child: GestureDetector(
                 onTap: () => _deleteCategory(c, store),
                 child: Container(
@@ -242,6 +274,7 @@ class _AddScreenState extends State<AddScreen> {
         saveLabel: editing ? 'Save changes' : (_isExpense ? 'Save expense' : 'Save income'),
         onSave: _save,
         saveBarKey: const Key('add-save'),
+        saveBarVisible: _sheetDepth == 0,
         onBack: () {
           if (_reordering) {
             setState(() => _reordering = false);
@@ -277,6 +310,7 @@ class _AddScreenState extends State<AddScreen> {
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
               ],
+              alignLeft: true,
             ),
             const SizedBox(height: Spacing.xl),
             _categorySection(context, colors, store),
@@ -287,8 +321,6 @@ class _AddScreenState extends State<AddScreen> {
             const SizedBox(height: Spacing.xl),
             _detailsCard(context, colors, store),
             const SizedBox(height: Spacing.xl),
-            _receiptHeader(colors),
-            const SizedBox(height: Spacing.md),
             ReceiptField(
               initial: _originalReceipts,
               onChanged: (paths) => _storedReceipts = paths,
@@ -376,25 +408,43 @@ class _AddScreenState extends State<AddScreen> {
           height: DesignTokens.formPaymentTileHeight * 2 + Spacing.sm,
           child: PageView.builder(
             controller: _categoryPager,
+            clipBehavior: Clip.none,
             onPageChanged: (i) => setState(() => _categoryPage = i),
             itemCount: pages,
-            itemBuilder: (context, page) => GridView.builder(
-              physics: const NeverScrollableScrollPhysics(),
-              padding: EdgeInsets.zero,
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 4,
-                mainAxisExtent: DesignTokens.formPaymentTileHeight,
-                crossAxisSpacing: Spacing.sm,
-                mainAxisSpacing: Spacing.sm,
-              ),
-              itemCount: (store.categories.length - page * 8).clamp(0, 8),
-              itemBuilder: (context, j) => _categoryTile(
-                store.categories[page * 8 + j],
-                page * 8 + j,
-                colors,
-                store,
-              ),
-            ),
+            itemBuilder: (context, page) {
+              final count = (store.categories.length - page * 8).clamp(0, 8);
+              return Column(
+                children: [
+                  for (var row = 0; row < 2; row++)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        bottom: row == 0 ? Spacing.sm : 0,
+                      ),
+                      child: Row(
+                        children: [
+                          for (var col = 0; col < 4; col++) ...[
+                            if (col > 0) const SizedBox(width: Spacing.sm),
+                            Expanded(
+                              child: SizedBox(
+                                height: DesignTokens.formPaymentTileHeight,
+                                child: col + row * 4 < count
+                                    ? _categoryTile(
+                                        store.categories[
+                                            page * 8 + col + row * 4],
+                                        page * 8 + col + row * 4,
+                                        colors,
+                                        store,
+                                      )
+                                    : const SizedBox(),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
         ),
         if (pages > 1)
@@ -495,27 +545,6 @@ class _AddScreenState extends State<AddScreen> {
     );
   }
 
-  Widget _receiptHeader(AppColors colors) => Semantics(
-        header: true,
-        child: RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: 'Receipt',
-                style: AppType.title.copyWith(
-                  fontSize: DesignTokens.formTitleSize,
-                  color: colors.textPrimary,
-                ),
-              ),
-              TextSpan(
-                text: ' optional',
-                style: AppType.caption.copyWith(color: colors.textSecondary),
-              ),
-            ],
-          ),
-        ),
-      );
-
   Widget _detailHalf(
     AppColors colors, {
     required IconData icon,
@@ -563,7 +592,45 @@ class _AddScreenState extends State<AddScreen> {
   }
 
   Future<void> _pickAccount(ExpenseStore store) async {
-    final picked = await AccountSwitcherSheet.pick(context, store, _ledgerId);
+    final picked = await _runSheet<String?>(
+      () => showPickerSheet<String>(
+        context,
+        title: 'Account',
+        selected: _ledgerId,
+        newLabel: '+ New account',
+        items: [
+          for (final ledger in store.ledgers())
+            PickerItem<String>(
+              value: ledger.id,
+              label: ledger.name,
+              icon: ledger.iconData,
+            ),
+        ],
+        onCreateNew: () async {
+          final choice = await _runSheet<FormSheetValue>(
+            () => showFormSheet(
+              context,
+              title: 'Add account',
+              namePlaceholder: 'Account name',
+              iconSet: FormIconSet.account,
+              cta: 'Create account',
+              nameKey: const Key('account-new-name'),
+              ctaKey: const Key('account-new-save'),
+              recentIcons: store.recentAccountIcons,
+              recentEmoji: store.recentAccountEmoji,
+            ),
+          );
+          if (choice == null || choice.name.isEmpty) return null;
+          final id = await store.addLedger(
+            choice.name,
+            iconType: choice.iconType,
+            iconValue: choice.iconValue,
+          );
+          store.rememberAccountChoice(choice.iconType, choice.iconValue);
+          return id;
+        },
+      ),
+    );
     if (picked != null && mounted) setState(() => _ledgerId = picked);
   }
 
@@ -626,10 +693,15 @@ class _AddScreenState extends State<AddScreen> {
         if (_isExpense)
           FormRow(
             icon: Icons.storefront_outlined,
+            iconColor: _merchantSelected ? colors.accent : null,
+            alignIconTop: true,
             child: MerchantField(
               store: store,
               initial: _merchant.text.isEmpty ? null : _merchant.text,
               onChanged: (value) => _merchant.text = value,
+              onConfirm: _confirmMerchant,
+              onSelectedChanged: (selected) =>
+                  setState(() => _merchantSelected = selected),
             ),
           ),
         FormRow(
@@ -743,137 +815,85 @@ class _AddScreenState extends State<AddScreen> {
     );
   }
 
+  /// Events are picked from the shared PickerSheet; its last row opens the
+  /// shared FormSheet and the new event is selected automatically.
   Future<void> _pickEvent(BuildContext context, ExpenseStore store) async {
-    final picked = await showPopupChoice<String>(
-      context: context,
-      items: [
-        PopupItem(
-          icon: menuAllIcon,
-          label: 'No event',
-          onTap: () => Navigator.of(context).pop(''),
-        ),
-        for (final p in store.projects)
-          PopupItem(
-            icon: p.iconData,
-            label: p.name,
-            onTap: () => Navigator.of(context).pop(p.id),
+    final picked = await _runSheet<String?>(
+      () => showPickerSheet<String>(
+        context,
+        title: 'Event',
+        selected: _projectId,
+        newLabel: '+ New event',
+        items: [
+          PickerItem<String>(
+            value: '',
+            label: 'No event',
+            icon: menuAllIcon,
           ),
-        PopupItem(
-          icon: menuAddIcon,
-          label: 'Add new event',
-          dividerBefore: store.projects.isNotEmpty,
-          onTap: () => Navigator.of(context).pop(_kAddNew),
-        ),
-      ],
-    );
-    if (picked != null) await _pickProject(picked);
-  }
-
-  /// Event picked from the dropdown - or created inline without
-  /// leaving the Add screen.
-  Future<void> _pickProject(String? v) async {
-    if (v == null) return;
-    if (v != _kAddNew) {
-      setState(() => _projectId = v);
-      return;
-    }
-    final name = TextEditingController();
-    final note = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('New event'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-                controller: name,
-                autofocus: true,
-                decoration: const InputDecoration(
-                    labelText: 'Name (Trekking, Outing...)',
-                    border: OutlineInputBorder())),
-            const SizedBox(height: 12),
-            TextField(
-                controller: note,
-                decoration: const InputDecoration(
-                    labelText: 'Note (optional)',
-                    border: OutlineInputBorder())),
-          ],
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel')),
-          FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Add')),
+          for (final p in store.projects)
+            PickerItem<String>(
+              value: p.id,
+              label: p.name,
+              icon: p.iconData,
+            ),
         ],
+        onCreateNew: () async {
+          final choice = await _runSheet<FormSheetValue>(
+            () => showFormSheet(
+              context,
+              title: 'New event',
+              namePlaceholder: 'Event name (Trip, Wedding, Birthday…)',
+              iconSet: FormIconSet.event,
+              cta: 'Create event',
+            ),
+          );
+          if (choice == null || choice.name.isEmpty) return null;
+          final name = choice.name.toLowerCase();
+          final existing = store.projects.cast<Project?>().firstWhere(
+                (p) => p!.name.toLowerCase() == name,
+                orElse: () => null,
+              );
+          if (existing != null) return existing.id;
+          final id = await store.addProject(choice.name, '');
+          final icon = choice.iconCodePoint ?? kIconChoices.first.codePoint;
+          await store.updateProject(id, icon: icon);
+          return id;
+        },
       ),
     );
-    if (ok == true && name.text.trim().isNotEmpty && mounted) {
-      final id = await context
-          .read<ExpenseStore>()
-          .addProject(name.text.trim(), note.text.trim());
-      setState(() => _projectId = id);
-    }
+    if (picked != null && mounted) setState(() => _projectId = picked);
   }
 
-  /// Category picked from the chip row - or created inline without
-  /// leaving the Add screen.
+  /// Category created through the shared FormSheet, then selected in place.
   Future<void> _newCategory(
-      BuildContext context, ExpenseStore store) async {
-    final name = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('New category'),
-        content: TextField(
-          controller: name,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          // Accept the keyboard's Done key: with the keyboard open, some
-          // devices swallow the first tap on the dialog buttons.
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => Navigator.of(ctx).pop(true),
-          decoration: const InputDecoration(
-            labelText: 'Name (Gym, Baby, Car...)',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Add'),
-          ),
-        ],
+    BuildContext context,
+    ExpenseStore store,
+  ) async {
+    final choice = await _runSheet<FormSheetValue>(
+      () => showFormSheet(
+        context,
+        title: 'New category',
+        namePlaceholder: 'Category name (Gym, Baby, Car…)',
+        iconSet: FormIconSet.category,
+        cta: 'Create category',
       ),
     );
-    final trimmed = name.text.trim();
-    if (ok != true || trimmed.isEmpty || !mounted) return;
+    if (choice == null || choice.name.isEmpty || !mounted) return;
+    final trimmed = choice.name.trim();
     // Reuse an existing category instead of silently duplicating it.
-    final existing = store.categories
-        .cast<Category?>()
-        .firstWhere(
+    final existing = store.categories.cast<Category?>().firstWhere(
           (c) => c!.name.toLowerCase() == trimmed.toLowerCase(),
           orElse: () => null,
         );
     if (existing != null) {
-      setState(() {
-        _categoryId = existing.id;
-        _categoryChosen = true;
-      });
+      _selectCategory(existing.id);
       return;
     }
     final id = await store.addCategory(trimmed);
+    final icon = choice.iconCodePoint;
+    if (icon != null) await store.updateCategory(id, icon: icon);
     if (!mounted) return;
-    setState(() {
-      _categoryId = id;
-      _categoryChosen = true;
-    });
+    _selectCategory(id);
   }
 
   void _onNoteChanged(String value) {
@@ -909,7 +929,9 @@ class _AddScreenState extends State<AddScreen> {
       await _saveEdit(amount);
       return;
     }
-    final ok = await context.read<ExpenseStore>().addTransaction(
+    final store = context.read<ExpenseStore>();
+    await _commitMerchantBeforeSave();
+    final ok = await store.addTransaction(
           type: _isExpense ? 'expense' : 'income',
           amount: amount,
           categoryId: _categoryId!,
@@ -948,6 +970,7 @@ class _AddScreenState extends State<AddScreen> {
   Future<void> _saveEdit(double amount) async {
     final store = context.read<ExpenseStore>();
     final txn = widget.txn!;
+    await _commitMerchantBeforeSave();
     final ok = await store.updateTransaction(
       txn.id,
       amount: amount,

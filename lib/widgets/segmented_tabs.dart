@@ -23,6 +23,10 @@ class SegmentedTabs extends StatelessWidget {
   /// Dark mode keeps the original flat track. Off for every other control.
   final bool lightPill;
 
+  /// Track height. Forms use the shared 56dp sheet switch; every other
+  /// control keeps the original 44dp track.
+  final double height;
+
   const SegmentedTabs({
     super.key,
     required this.labels,
@@ -32,6 +36,7 @@ class SegmentedTabs extends StatelessWidget {
     this.dense = false,
     this.selectedColor,
     this.lightPill = false,
+    this.height = DesignTokens.segmentedHeight,
   }) : assert(labels.length > 1);
 
   @override
@@ -47,7 +52,7 @@ class SegmentedTabs extends StatelessWidget {
     return Padding(
       padding: padding,
       child: Container(
-        height: DesignTokens.segmentedHeight,
+        height: height,
         padding: const EdgeInsets.all(DesignTokens.segmentedPadding),
         decoration: BoxDecoration(
           color: colors.card,

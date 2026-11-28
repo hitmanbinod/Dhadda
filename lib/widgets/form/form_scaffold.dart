@@ -20,6 +20,9 @@ class FormScaffold extends StatefulWidget {
   /// Optional caption rendered just above the pinned save button.
   final Widget? saveCaption;
 
+  /// Hidden while a modal add/customise sheet is open over the form.
+  final bool saveBarVisible;
+
   const FormScaffold({
     super.key,
     required this.title,
@@ -30,6 +33,7 @@ class FormScaffold extends StatefulWidget {
     this.onBack,
     this.saveBarKey,
     this.saveCaption,
+    this.saveBarVisible = true,
   });
 
   @override
@@ -113,12 +117,13 @@ class _FormScaffoldState extends State<FormScaffold> {
             child: widget.body,
           ),
         ),
-        PinnedSaveBar(
-          key: widget.saveBarKey,
-          label: widget.saveLabel,
-          onPressed: widget.onSave,
-          caption: widget.saveCaption,
-        ),
+        if (widget.saveBarVisible)
+          PinnedSaveBar(
+            key: widget.saveBarKey,
+            label: widget.saveLabel,
+            onPressed: widget.onSave,
+            caption: widget.saveCaption,
+          ),
       ],
     );
   }

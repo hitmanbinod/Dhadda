@@ -1677,6 +1677,29 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Commits a merchant from the Add form without saving an expense yet. An
+  /// existing name (matched case-insensitively) is reused verbatim; a new one
+  /// is inserted with its first use. Usage is updated again when the entry is
+  /// saved, exactly as for a merchant picked from the recents.
+  Future<String> ensureMerchant(String? value, {DateTime? at}) async {
+    final name = normalizedMerchant(value);
+    if (name == null) return '';
+    final old = merchants.where((m) => m.key == merchantKey(name)).firstOrNull;
+    if (old != null) return old.name;
+    final now = (at ?? DateTime.now()).millisecondsSinceEpoch;
+    merchants = [
+      Merchant(name: name, lastUsedAt: now, useCount: 1),
+      ...merchants,
+    ];
+    try {
+      await _prefs?.setString(_kMerchants, MerchantStore.encode(merchants));
+    } catch (_) {
+      // A convenience list must never block the form.
+    }
+    notifyListeners();
+    return name;
+  }
+
   /// Eight most recently used merchants for the idle Add-field pills.
   List<Merchant> get recentMerchants => MerchantStore.mostRecent(merchants);
 

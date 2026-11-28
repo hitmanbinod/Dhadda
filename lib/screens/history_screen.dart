@@ -29,6 +29,7 @@ import '../widgets/delete.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/entry_actions.dart';
 import '../widgets/event_share.dart';
+import '../widgets/form/form_sheet.dart';
 import '../widgets/history_event_card.dart';
 import '../widgets/history_filter_bar.dart';
 import '../widgets/menu_icons.dart';
@@ -1724,47 +1725,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
     BuildContext context,
     ExpenseStore store,
   ) async {
-    final name = TextEditingController();
-    final note = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('New event'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: name,
-              decoration: const InputDecoration(
-                labelText: 'Name (Trekking, Outing...)',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: note,
-              decoration: const InputDecoration(
-                labelText: 'Note (optional)',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Add'),
-          ),
-        ],
-      ),
+    final choice = await showFormSheet(
+      context,
+      title: 'New event',
+      namePlaceholder: 'Event name (Trip, Wedding, Birthday…)',
+      iconSet: FormIconSet.event,
+      cta: 'Create event',
     );
-    if (ok == true && name.text.trim().isNotEmpty) {
-      await store.addProject(name.text.trim(), note.text.trim());
-    }
+    if (choice == null || choice.name.isEmpty) return;
+    final id = await store.addProject(choice.name, '');
+    final icon = choice.iconCodePoint ?? kIconChoices.first.codePoint;
+    await store.updateProject(id, icon: icon);
   }
 
   Future<void> _customizeProject(
@@ -2077,30 +2048,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
     BuildContext context,
     ExpenseStore store,
   ) async {
-    final ctrl = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('New category'),
-        content: TextField(
-          controller: ctrl,
-          decoration: const InputDecoration(labelText: 'Name'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Add'),
-          ),
-        ],
-      ),
+    final choice = await showFormSheet(
+      context,
+      title: 'New category',
+      namePlaceholder: 'Category name (Gym, Baby, Car…)',
+      iconSet: FormIconSet.category,
+      cta: 'Create category',
     );
-    if (ok == true && ctrl.text.trim().isNotEmpty) {
-      await store.addCategory(ctrl.text.trim());
-    }
+    if (choice == null || choice.name.isEmpty) return;
+    final id = await store.addCategory(choice.name.trim());
+    final icon = choice.iconCodePoint;
+    if (icon != null) await store.updateCategory(id, icon: icon);
   }
 
   Future<void> _exportCsv(

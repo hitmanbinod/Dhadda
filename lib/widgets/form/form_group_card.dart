@@ -16,6 +16,8 @@ class FormGroupCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppCard.group(
       dividerIndent: DesignTokens.formRowDividerIndent,
+      // Merchant suggestions and category badges must not be cut off.
+      clipBehavior: Clip.none,
       children: children,
     );
   }
@@ -27,11 +29,20 @@ class FormRow extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
 
+  /// Overrides the neutral glyph when a field holds a confirmed value.
+  final Color? iconColor;
+
+  /// Centres the glyph on the 56dp input line only, never on the suggestions
+  /// that appear underneath it.
+  final bool alignIconTop;
+
   const FormRow({
     super.key,
     required this.icon,
     required this.child,
     this.onTap,
+    this.iconColor,
+    this.alignIconTop = false,
   });
 
   @override
@@ -46,11 +57,19 @@ class FormRow extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
           child: Row(
+            crossAxisAlignment: alignIconTop
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.center,
             children: [
-              Icon(
-                icon,
-                size: DesignTokens.formRowIcon,
-                color: colors.textSecondary,
+              SizedBox(
+                height: alignIconTop ? DesignTokens.formRowHeight : null,
+                child: Center(
+                  child: Icon(
+                    icon,
+                    size: DesignTokens.formRowIcon,
+                    color: iconColor ?? colors.textSecondary,
+                  ),
+                ),
               ),
               const SizedBox(width: DesignTokens.formRowGap),
               Expanded(child: child),

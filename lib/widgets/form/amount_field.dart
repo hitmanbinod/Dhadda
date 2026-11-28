@@ -23,6 +23,10 @@ class AmountField extends StatelessWidget {
   /// Semantic expense/income colour used by the digits while typing.
   final Color? valueColor;
 
+  /// Add screens left-align the label and the hanging-symbol value; details
+  /// screens keep the optically centred digits.
+  final bool alignLeft;
+
   const AmountField({
     super.key,
     this.controller,
@@ -33,6 +37,7 @@ class AmountField extends StatelessWidget {
     this.onSubmitted,
     this.inputFormatters,
     this.valueColor,
+    this.alignLeft = false,
   });
 
   @override
@@ -59,7 +64,9 @@ class AmountField extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 88),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
+          crossAxisAlignment: alignLeft
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
@@ -81,6 +88,7 @@ class AmountField extends StatelessWidget {
               style: inputStyle,
               hint: '0',
               hintStyle: inputStyle.copyWith(color: colors.textSecondary),
+              alignLeft: alignLeft,
             ),
           ],
         ),
@@ -107,6 +115,9 @@ class AmountDigits extends StatelessWidget {
   /// Read-only value (details screens). When null the editable field is used.
   final String? value;
 
+  /// Left-aligned on Add; details keep the centred digits.
+  final bool alignLeft;
+
   const AmountDigits({
     super.key,
     required this.symbol,
@@ -120,6 +131,7 @@ class AmountDigits extends StatelessWidget {
     this.hint = '',
     this.hintStyle,
     this.value,
+    this.alignLeft = false,
   });
 
   static double _width(String text, TextStyle style) {
@@ -148,50 +160,55 @@ class AmountDigits extends StatelessWidget {
           24.0,
           (constraints.maxWidth - 2 * (symbolWidth + gap)).clamp(24.0, 9999.0),
         );
-        return Center(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(symbol, style: symbolStyle),
-              const SizedBox(width: gap),
-              SizedBox(
-                width: fieldWidth,
-                child: value != null
-                    ? Text(
-                        value!,
-                        maxLines: 1,
-                        textAlign: TextAlign.center,
-                        style: style.copyWith(fontFeatures: AppType.tabular),
-                      )
-                    : TextField(
-                        controller: controller,
-                        onChanged: onChanged,
-                        autofocus: autofocus,
-                        textInputAction: textInputAction,
-                        onSubmitted: onSubmitted,
-                        inputFormatters: inputFormatters,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        textAlign: TextAlign.center,
-                        style: style,
-                        decoration: InputDecoration(
-                          hintText: hint,
-                          hintStyle: hintStyle ?? style,
-                          isDense: true,
-                          contentPadding: EdgeInsets.zero,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                        ),
+        final digitsRow = Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Text(symbol, style: symbolStyle),
+            const SizedBox(width: gap),
+            SizedBox(
+              width: fieldWidth,
+              child: value != null
+                  ? Text(
+                      value!,
+                      maxLines: 1,
+                      textAlign:
+                          alignLeft ? TextAlign.left : TextAlign.center,
+                      style: style.copyWith(fontFeatures: AppType.tabular),
+                    )
+                  : TextField(
+                      controller: controller,
+                      onChanged: onChanged,
+                      autofocus: autofocus,
+                      textInputAction: textInputAction,
+                      onSubmitted: onSubmitted,
+                      inputFormatters: inputFormatters,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
                       ),
-              ),
+                      textAlign:
+                          alignLeft ? TextAlign.left : TextAlign.center,
+                      style: style,
+                      decoration: InputDecoration(
+                        hintText: hint,
+                        hintStyle: hintStyle ?? style,
+                        isDense: true,
+                        contentPadding: EdgeInsets.zero,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                      ),
+                    ),
+            ),
+            if (!alignLeft) ...[
               const SizedBox(width: gap),
               Opacity(opacity: 0, child: Text(symbol, style: symbolStyle)),
             ],
-          ),
+          ],
         );
+        return alignLeft
+            ? Align(alignment: Alignment.centerLeft, child: digitsRow)
+            : Center(child: digitsRow);
       },
     );
   }

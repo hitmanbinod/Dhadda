@@ -11,6 +11,7 @@ import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'account_icon.dart';
 import 'emoji_picker.dart';
+import 'form/form_sheet.dart';
 import 'picker_pager.dart';
 import 'segmented_tabs.dart';
 
@@ -505,93 +506,26 @@ Widget _sheetHandle(AppColors colors) => Center(
     );
 
 /// Add-account form, shared by the sheet's Add row and the Home picker.
+/// Uses the same [FormSheet] as every other add/customise flow.
 Future<void> showAccountAddSheet(BuildContext context, ExpenseStore store) async {
-  final nameCtrl = TextEditingController();
-  var iconType = kAccountIconTypeIcon;
-  var iconValue = kAccountIconChoices.first.key;
-  var emoji = '';
-  var typed = '';
-  final colors = AppColors.of(context);
-  final saved = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: colors.surface2,
-    barrierColor: AccountSwitcherSheet.scrimOf(context),
-    shape: AccountSwitcherSheet._shape(context),
-    builder: (ctx) => _ControllerHost(
-      controllers: [nameCtrl],
-      child: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => SafeArea(
-          child: SingleChildScrollView(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.page,
-                DesignTokens.accountSheetTopPadding,
-                AppSpacing.page,
-                MediaQuery.viewInsetsOf(ctx).bottom +
-                    DesignTokens.accountSheetBottomPadding,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _sheetHandle(colors),
-                  const SizedBox(height: Spacing.md),
-                  Text(
-                    'Add account',
-                    style: AppType.title.copyWith(
-                      fontSize: DesignTokens.accountSheetTitleSize,
-                      fontWeight: FontWeight.w600,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: Spacing.md),
-                  _accountEditor(
-                    colors: colors,
-                    nameCtrl: nameCtrl,
-                    nameKey: const Key('account-new-name'),
-                    hint: 'Account name',
-                    iconType: iconType,
-                    iconValue: iconValue,
-                    emoji: emoji,
-                    typed: typed,
-                    recentIcons: store.recentAccountIcons,
-                    recentEmoji: store.recentAccountEmoji,
-                    onName: (v) => setD(() => typed = v),
-                    onType: (v) => setD(() => iconType = v),
-                    onIcon: (v) => setD(() => iconValue = v),
-                    onEmoji: (v) => setD(() => emoji = v),
-                  ),
-                  const SizedBox(height: Spacing.md),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      key: const Key('account-new-save'),
-                      onPressed: typed.trim().isEmpty ||
-                              (iconType == kAccountIconTypeEmoji &&
-                                  emoji.isEmpty)
-                          ? null
-                          : () => Navigator.of(ctx).pop(true),
-                      style: TextButton.styleFrom(
-                        foregroundColor: colors.accent,
-                        minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-                      ),
-                      child: const Text('Create account'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
+  final choice = await showFormSheet(
+    context,
+    title: 'Add account',
+    namePlaceholder: 'Account name',
+    iconSet: FormIconSet.account,
+    cta: 'Create account',
+    nameKey: const Key('account-new-name'),
+    ctaKey: const Key('account-new-save'),
+    recentIcons: store.recentAccountIcons,
+    recentEmoji: store.recentAccountEmoji,
   );
-  final name = nameCtrl.text.trim();
-  if (saved != true || !context.mounted || name.isEmpty) return;
-  final value = iconType == kAccountIconTypeEmoji ? emoji : iconValue;
-  await store.addLedger(name, iconType: iconType, iconValue: value);
-  store.rememberAccountChoice(iconType, value);
+  if (choice == null || choice.name.isEmpty || !context.mounted) return;
+  await store.addLedger(
+    choice.name,
+    iconType: choice.iconType,
+    iconValue: choice.iconValue,
+  );
+  store.rememberAccountChoice(choice.iconType, choice.iconValue);
 }
 
 /// Edit/delete form, shared by the switcher's and the picker's long press.

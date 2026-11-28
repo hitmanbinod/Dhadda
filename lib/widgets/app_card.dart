@@ -20,6 +20,9 @@ class AppCard extends StatelessWidget {
   /// Left inset for [AppCard.group] separators.
   final double dividerIndent;
 
+  /// Forms let suggestions and badges sit on the card edge without clipping.
+  final Clip clipBehavior;
+
   const AppCard({
     super.key,
     required this.child,
@@ -28,6 +31,7 @@ class AppCard extends StatelessWidget {
     this.color,
     this.radius,
     this.dividerIndent = 0,
+    this.clipBehavior = Clip.antiAlias,
   }) : children = null,
        assert(child != null);
 
@@ -39,6 +43,7 @@ class AppCard extends StatelessWidget {
     this.color,
     this.radius,
     this.dividerIndent = 0,
+    this.clipBehavior = Clip.antiAlias,
   }) : child = null,
        assert(children != null);
 
@@ -74,7 +79,7 @@ class AppCard extends StatelessWidget {
         borderRadius: radius ?? Radii.cardLargeRadius,
         border: Border.all(color: colors.cardBorder),
       ),
-      clipBehavior: Clip.antiAlias,
+      clipBehavior: clipBehavior,
       child: Material(
         type: MaterialType.transparency,
         child: onTap == null

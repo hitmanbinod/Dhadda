@@ -516,3 +516,12 @@
 - Installed dev: yes (`adb -s adb-4750a3bc-ewPaNc._adb-tls-connect._tcp install -r app-debug.apk` Success after phone reconnected).
 - Installed production: yes (`adb -s adb-4750a3bc-ewPaNc._adb-tls-connect._tcp install -r app-release.apk` Success, 83.6MB).
 - Next: Phone-check light/dark event cards, menu, dialog and chips against `build/visual_checks/history_events/`.
+
+## 2026-11-28 - Add form pass: merchant, receipt, categories, amount and one sheet system
+- Commit: see git log (`forms: one receipt heading, committing merchant and shared add sheets`)
+- Done: ReceiptField now owns a single "Receipt optional" heading with the ⋯ button on the right of attached thumbnails; the duplicate Add-screen heading is gone. Merchant row is a 56dp FormRow (16/20/12) with icon centred on the input line, 30dp recents and 44dp suggestions with 1px dividers; Add/suggestion/Done reuse an existing name case-insensitively via `ExpenseStore.ensureMerchant` and save usage on Save. Category pages use four weight-1 columns with 72dp tiles and per-tile −7dp red badges; Add left-aligns the amount while Details keeps centred digits. New reusable `FormSheet` (Add account, New category, New event) and `PickerSheet` (Account/Event) replace Add's centred dialogs and Event dropdown; Save bar hides while any sheet is open and new categories/events are auto-selected. History's New category/New event add dialogs use the same FormSheet. Added form/sheet metrics to `design/tokens.json` (regenerated tokens, no icon/colour changes); PARITY rows updated, standalone PWA stays web pending.
+- Brought in from elsewhere: none. Untracked `dhadda-design-pack/` and `files/` left untouched and unstaged.
+- Gates: `flutter analyze --no-fatal-infos` exit 0 (26 pre-existing infos); focused add/sheet/account suites pass (8/8 new `add_pass_test.dart` gates); full `flutter test` 579 pass / 10 pre-existing stale failures (unchanged). Debug build pass; release build pass (83.7MB). `python scripts/sync_tokens.py --check` clean.
+- Installed dev: no (`adb devices` empty; install reported "no devices/emulators found").
+- Installed production: no (no device; release APK built at `build\app\outputs\flutter-apk\app-release.apk`).
+- Next: Connect the phone, install both APKs and phone-check receipt states, merchant commit/save, category badges, left-aligned amount and the new sheets in both apps.

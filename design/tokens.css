@@ -256,6 +256,18 @@
   --form-receipt-thumb-gap:10px;
   --form-receipt-pad:14px;
   --form-receipt-remove-size:22px;
+  --form-merchant-pill-height:30px;
+  --form-merchant-suggestion-height:44px;
+  --form-merchant-badge-offset:-7px;
+  --form-sheet-handle-width:40px;
+  --form-sheet-title-size:26px;
+  --form-sheet-preview-tile:88px;
+  --form-sheet-preview-radius:24px;
+  --form-sheet-fill-alpha:0.16px;
+  --form-sheet-name-field-height:64px;
+  --form-sheet-name-radius:18px;
+  --form-sheet-switch-height:56px;
+  --form-sheet-cta-size:20px;
   --details-hero-top:20px;
   --details-hero-tile:64px;
   --details-hero-tile-radius:20px;
