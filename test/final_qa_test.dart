@@ -74,7 +74,7 @@ void main() {
             await tester.pumpWidget(shell(store, brightness, seed));
             await tester.pumpAndSettle();
 
-            for (final label in ['Home', 'History', 'Insights', 'Lent']) {
+            for (final label in ['Home', 'History', 'Insights', 'Ledger']) {
               await tester.tap(navLabel(label));
               await tester.pumpAndSettle();
               expect(tester.takeException(), isNull, reason: '$label $width $brightness $seed $config');

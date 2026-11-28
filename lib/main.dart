@@ -126,9 +126,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       label: 'Insights',
     ),
     NavigationDestination(
-      icon: Icon(Icons.handshake_outlined),
-      selectedIcon: Icon(Icons.handshake),
-      label: 'Lent',
+      icon: Icon(Icons.menu_book_outlined),
+      selectedIcon: Icon(Icons.menu_book),
+      label: 'Ledger',
     ),
   ];
 
@@ -150,6 +150,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     store.onLoansChanged = () => Reminders.refresh(store);
     Reminders.refresh(store);
     store.addListener(_maybeAutoSms);
+    _loanAdd.addListener(_onLedgerChanged);
     _cleanReceipts(store);
     WidgetsBinding.instance.addObserver(this);
     _initWidgets();
@@ -308,6 +309,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     _historyDay.dispose();
     _historySearch.dispose();
     _homeMonth.dispose();
+    _loanAdd.removeListener(_onLedgerChanged);
     _loanAdd.dispose();
     _topSearch.dispose();
     try {
@@ -391,6 +393,11 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   }
 
   void _go(int i) => setState(() => _index = i);
+
+  /// The Ledger segment decides whether the shared + button is available.
+  void _onLedgerChanged() {
+    if (mounted) setState(() {});
+  }
 
   /// Home's rhythm strip: filter History to that day, then switch tabs.
   void _openHistoryDay(DateTime day) {
@@ -513,7 +520,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
 
   /// Desktop top bar: page title, search, theme toggle, Add, avatar.
   Widget _topBar(BuildContext context, ExpenseStore store, AppColors colors) {
-    final titles = ['Home', 'History', 'Insights', 'Lent'];
+    final titles = ['Home', 'History', 'Insights', 'Ledger'];
     return Container(
       height: 60,
       padding: const EdgeInsets.symmetric(horizontal: Spacing.xl),
@@ -737,11 +744,12 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
                   onDestinationSelected: _go,
                   onAdd: () {
                     if (_index == 3) {
-                      _loanAdd.open();
+                      _loanAdd.requestAdd();
                     } else {
                       _openAdd();
                     }
                   },
+                  showAdd: !(_index == 3 && _loanAdd.section == 'groups'),
                 ),
               ),
           ],

@@ -19,6 +19,18 @@ class SegmentedTabs extends StatelessWidget {
   /// Optional semantic colour for the selected label (expense/income).
   final Color? selectedColor;
 
+  /// Optional colour for unselected labels. Defaults to the full-opacity
+  /// theme text colour, so existing callers are unchanged.
+  final Color? unselectedColor;
+
+  /// Optional 16dp stroke glyphs before each label. When supplied there must
+  /// be exactly one per label; controls without icons look exactly as before.
+  final List<IconData>? icons;
+
+  /// Paints a soft accent tint behind the selected pill. Opt-in so the
+  /// shared control keeps its original look on every other screen.
+  final bool tintSelected;
+
   /// Adds a white, softly shadowed pill behind the selection in light mode.
   /// Dark mode keeps the original flat track. Off for every other control.
   final bool lightPill;
@@ -35,9 +47,18 @@ class SegmentedTabs extends StatelessWidget {
     this.padding = EdgeInsets.zero,
     this.dense = false,
     this.selectedColor,
+    this.unselectedColor,
+    this.icons,
+    this.tintSelected = false,
     this.lightPill = false,
     this.height = DesignTokens.segmentedHeight,
-  }) : assert(labels.length > 1);
+  }) : assert(labels.length > 1),
+       assert(icons == null || icons.length == labels.length);
+
+  /// Tint used by the opt-in selected pill. Local, so no shared token moves.
+  static const double selectedTintAlpha = 0.12;
+  static const double iconSize = 16;
+  static const double iconGap = 6;
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +90,17 @@ class SegmentedTabs extends StatelessWidget {
                   label: labels[i],
                   child: Stack(
                     children: [
+                      if (tintSelected && i == selectedIndex)
+                        Positioned.fill(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: colors.accent.withValues(
+                                alpha: selectedTintAlpha,
+                              ),
+                              borderRadius: pillRadius,
+                            ),
+                          ),
+                        ),
                       if (lightPill &&
                           i == selectedIndex &&
                           Theme.of(context).brightness == Brightness.light)
@@ -92,20 +124,7 @@ class SegmentedTabs extends StatelessWidget {
                           child: Align(
                             alignment: Alignment.centerLeft,
                             child: ExcludeSemantics(
-                              child: Text(
-                                labels[i],
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppType.caption.copyWith(
-                                  fontSize: labelSize,
-                                  // One weight and no colour animation: the
-                                  // selected label never changes width.
-                                  fontWeight: FontWeight.w600,
-                                  color: i == selectedIndex
-                                      ? selectedColor ?? colors.accent
-                                      : colors.textPrimary,
-                                ),
-                              ),
+                              child: _label(i, labelSize, colors),
                             ),
                           ),
                         ),
@@ -117,6 +136,35 @@ class SegmentedTabs extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _label(int i, double labelSize, AppColors colors) {
+    final selected = i == selectedIndex;
+    final color = selected
+        ? selectedColor ?? colors.accent
+        : unselectedColor ?? colors.textPrimary;
+    final text = Text(
+      labels[i],
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: AppType.caption.copyWith(
+        fontSize: labelSize,
+        // One weight and no colour animation: the selected label never
+        // changes width.
+        fontWeight: FontWeight.w600,
+        color: color,
+      ),
+    );
+    final glyph = icons?[i];
+    if (glyph == null) return text;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(glyph, size: iconSize, color: color),
+        const SizedBox(width: iconGap),
+        Flexible(child: text),
+      ],
     );
   }
 }

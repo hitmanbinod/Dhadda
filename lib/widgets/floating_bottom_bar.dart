@@ -14,19 +14,23 @@ class FloatingBottomBar extends StatelessWidget {
     'assets/icons/nav_home.svg',
     'assets/icons/nav_history.svg',
     'assets/icons/nav_insights.svg',
-    'assets/icons/nav_lent.svg',
+    'assets/icons/nav_ledger.svg',
   ];
-  static const _labels = ['Home', 'History', 'Insights', 'Lent'];
+  static const _labels = ['Home', 'History', 'Insights', 'Ledger'];
 
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
   final VoidCallback onAdd;
+
+  /// A segment with no add flow yet (Groups in Part 2) hides the button.
+  final bool showAdd;
 
   const FloatingBottomBar({
     super.key,
     required this.selectedIndex,
     required this.onDestinationSelected,
     required this.onAdd,
+    this.showAdd = true,
   });
 
   /// Full-width fade behind the bar. Transparent to taps.
@@ -94,8 +98,10 @@ class FloatingBottomBar extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: DesignTokens.navGap),
-              _addButton(colors),
+              if (showAdd) ...[
+                const SizedBox(width: DesignTokens.navGap),
+                _addButton(colors),
+              ],
             ],
           ),
         ),

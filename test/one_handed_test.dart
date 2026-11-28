@@ -141,7 +141,7 @@ void main() {
     final store = await ready(oneHanded: true);
     await tester.pumpWidget(shell(store, const LentScreen()));
     await tester.pumpAndSettle();
-    final titleY = tester.getTopLeft(find.text('Lent').first).dy;
+    final titleY = tester.getTopLeft(find.text('Ledger').first).dy;
     final tabsY = tester.getTopLeft(find.byType(SegmentedTabs).first).dy;
     expect(tabsY, greaterThan(titleY));
     expect(tester.takeException(), isNull);

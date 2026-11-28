@@ -543,3 +543,12 @@
 - Installed dev: yes (`adb -s 4750a3bc install -r app-debug.apk` Success).
 - Installed production: yes (`adb -s 4750a3bc install -r app-release.apk` Success, 83.7MB).
 - Next: Phone-check the two alignments in both apps.
+
+## 2026-11-28 - Ledger tab Part 1: shell, loans and events
+- Commit: see git log (`ledger: rename Lent tab and add three-segment loans/events shell`)
+- Done: Renamed the tab and page title to Ledger with a new open-book nav glyph; the header now has a round three-dots button before the existing avatar. Replaced the Lent/Borrowed toggle with Loans/Groups/Events segments. Loans shows summary rows (tap to filter by type), chips and one card of newest-first loans; Events is a plain list using the shared event create/edit/delete helpers. The + button follows the selected segment. Groups and the QR cards menu item are placeholders for Parts 2/3.
+- Brought in from elsewhere: none. Untracked `Dhadda_Ledger_Tab_Prompt.md`, `dhadda-design-pack/` and `files/` left untouched; the pre-existing uncommitted `popup_menu.dart` weight change was not staged.
+- Gates: `flutter analyze --no-fatal-infos` exit 0 (26 pre-existing infos); `flutter build apk --debug` pass; full `flutter test` 586 pass / 11 failures (10 stale plus 1 from the unstaged `popup_menu.dart` weight change), no new failures.
+- Installed dev: no (task says do not install unless the project guide requires it).
+- Installed production: no.
+- Next: Part 2 in a fresh session — Groups and split bills.

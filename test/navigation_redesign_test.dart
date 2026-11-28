@@ -68,7 +68,7 @@ void main() {
     await pumpApp(tester, store);
 
     expect(find.byType(FloatingBottomBar), findsOneWidget);
-    for (final label in ['Home', 'History', 'Insights', 'Lent']) {
+    for (final label in ['Home', 'History', 'Insights', 'Ledger']) {
       expect(navLabel(label), findsOneWidget);
     }
     expect(navLabel('Menu'), findsNothing);
@@ -88,7 +88,7 @@ void main() {
 
     await tester.tap(navLabel('History'));
     await tester.pumpAndSettle();
-    await tester.tap(navLabel('Lent'));
+    await tester.tap(navLabel('Ledger'));
     await tester.pumpAndSettle();
 
     // Back to Home: the profile row opens the same route.
@@ -125,7 +125,7 @@ void main() {
               : find.byType(FloatingBottomBar),
           findsOneWidget,
         );
-        for (final label in ['History', 'Insights', 'Lent', 'Home']) {
+        for (final label in ['History', 'Insights', 'Ledger', 'Home']) {
           await tester.tap(navLabel(label));
           await tester.pumpAndSettle();
           expect(
