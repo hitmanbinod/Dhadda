@@ -8,7 +8,7 @@
 #                                               # redeploy with production CORS locked
 set -euo pipefail
 cd "$(dirname "$0")/.."
-ARGS="--config sync-server/wrangler.toml"
+ARGS="--config archive/cloudflare-sync/wrangler.toml"
 if [ -n "${PAGES_URL:-}" ]; then
   ARGS="$ARGS --var ALLOWED_ORIGIN:$PAGES_URL"
 fi

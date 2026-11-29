@@ -32,7 +32,7 @@ that would break the "no new dependency" intent). Please say which in your `go`.
 | File export/import | `file_sync.dart` | Manual plaintext/encrypted JSON files, CSV export. |
 | Snapshot v2 | `lib/sync/sync_v2.dart` | Per-record `(rev, by)` logical revisions + tombstones, deterministic LWW merge. **No wall-clock LWW** — better than the brief's `ua` tie-break for clock skew. |
 | Sync icon | `lib/main.dart:361-364` | Pushes `SyncScreen(engine: _link)` — the LAN relay hub. |
-| Web sidebar status | `web-v2/app.js` `shell()` | Hard-coded `Not connected` dot + text; the Sync icon shows a toast "Sync is a later task". |
+| Web sidebar status | `archive/web-v2-prototype/app.js` `shell()` | Hard-coded `Not connected` dot + text; the Sync icon shows a toast "Sync is a later task". |
 
 **Verdict:** reuse the *concepts and stable UUIDs* (Snapshot v2's per-record
 revision, tombstones, existing record IDs and category/event/account tables),
@@ -84,7 +84,7 @@ in Phase 0.
 
 ## 3. Web data layer (web-v2, Prompt 1)
 
-`web-v2/app.js`: `localStorage` with the same Android-compatible keys
+`archive/web-v2-prototype/app.js`: `localStorage` with the same Android-compatible keys
 `expense_cats_v1`, `expense_txns_v1`, `expense_loans_v1`,
 `expense_projects_v1`, `expense_meta_v1`. Demo mode (`?demo=1`) loads
 `demo-data.js` into memory and never touches storage. Record shapes mirror
@@ -92,7 +92,7 @@ in Phase 0.
 outbox, no crypto, no IndexedDB, and no server calls. Prompt 2 must:
 - back up the old localStorage JSON to IndexedDB `dhadda-prebackup`, offer
   Download backup, then switch reads/writes to the vault IndexedDB store;
-- keep `web-v2/` screens unchanged (Presentation interface intact).
+- keep `archive/web-v2-prototype/` screens unchanged (Presentation interface intact).
 
 ## 4. Baselines (measured today)
 
@@ -163,7 +163,7 @@ deviceId, link/session state.
 
 No Gradle/manifest/signing/applicationId changes. No new dependencies.
 
-**Web files:** `web-v2/` store/crypto/sync modules + status line + pairing
+**Web files:** `archive/web-v2-prototype/` store/crypto/sync modules + status line + pairing
 screens; `webapp/` PWA shell, manifest, service worker, `_headers`;
 `sync-server/` Worker + `schema.sql` + `wrangler.toml`; `sync/test-vectors.json`;
 `scripts/deploy-web`, `scripts/deploy-sync`, `scripts/sync-simulate`.

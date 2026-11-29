@@ -63,7 +63,7 @@ ledger split is done.
 
 - `webapp/app.js` — settings row "Accounts" → Manage (`data-act="accounts"`, `:350`), card titled "Account" (`:357`), modal "Account & avatar" (`:404-406`). No Cash/Bank/Card/E-wallet or Payment UI exists in the shipped JS web app (parity gap).
 - `webapp/sync.js:20` — v2 key map `accounts:'accounts'`; `:167` clears the five legacy prefs keys.
-- `web-v2/app.js:341,344,391` and `web-v2/sync.js:167` — same in the experimental prototype.
+- `archive/web-v2-prototype/app.js:341,344,391` and `archive/web-v2-prototype/sync.js:167` — same in the experimental prototype.
 - `assets/webapp/main.dart.js` — embedded compiled Flutter bundle: seeded `acct_cash/"Cash"`, `acct_bank/"Bank"`, `acct_card/"Card"`, `acct_ewallet/"E-wallet"` (`:153879-153882`), mode list (`:153915`), `accountIdForMode` switch (`:10200-10206`), `effectiveAccountId` (`:59077`), Accounts screen (`:65140`), "How you pay" (`:156441`).
 - `design/tokens.json:260,283-285` / `design/tokens.css:193,216-218` / `webapp/tokens.css` — `--form-payment-*` metrics.
 
@@ -144,7 +144,7 @@ Flutter:
 - `lib/screens/add_screen.dart:27,37` (`file_sync.dart`): `'Expense backup'`, `'Copy backup JSON'` (backup UI, no payment word).
 
 Web:
-- `webapp/app.js:350` — `'Accounts'` + `'Manage'`; `:357` — `'Account'`; `:404` — `'Account &amp; avatar'`; `:405-406` — `'Name'`, `'Save'`. Same in `web-v2/app.js:341,344,391`.
+- `webapp/app.js:350` — `'Accounts'` + `'Manage'`; `:357` — `'Account'`; `:404` — `'Account &amp; avatar'`; `:405-406` — `'Name'`, `'Save'`. Same in `archive/web-v2-prototype/app.js:341,344,391`.
 - `assets/webapp/main.dart.js` (embedded compiled bundle) — `'Accounts'` (`:65140`), `'Accounts label how you pay. They hold no balance.'` (`:65143`), `'Account'` (`:65413`), `'Name the ways you pay'`/`'Accounts'` (`:68099`), `'How you pay'` (`:156441`), `'Account & avatar'` (`:157170`), seeded Cash/Bank/Card/E-wallet (`:153879-153882`).
 - Design mocks (reference only): `design/reference/dhadda-mock.html:798` `'Cash','Bank','Card','eWallet'`; `:1153` `'Any mode'`, `'Mode'`; `design/reference/html-previews/dhadda_oneui_preview.html:149-152` `'Cash','Bank transfer','E-wallet'`.
 

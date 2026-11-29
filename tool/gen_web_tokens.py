@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Generate web-v2/tokens.css from the 'web' sections of design/tokens.json.
+"""Generate the archived prototype's tokens.css from design/tokens.json.
 
-Reads only design/tokens.json. The generated file is consumed by web-v2/app.css.
+Reads only design/tokens.json. The generated file is consumed by the archived
+web-v2 prototype (archive/web-v2-prototype/app.css).
 Android's lib/theme/tokens.g.dart is intentionally untouched.
 """
 import json
@@ -41,7 +42,7 @@ def main():
     m = DATA['motion']
     out.append(f"  --ease:cubic-bezier({','.join(str(x) for x in m['ease'])});")
     out.append('}')
-    target = ROOT / 'web-v2' / 'tokens.css'
+    target = ROOT / 'archive' / 'web-v2-prototype' / 'tokens.css'
     target.parent.mkdir(exist_ok=True)
     target.write_text('\n'.join(out) + '\n', encoding='utf-8')
     print(f'wrote {target.relative_to(ROOT)}')

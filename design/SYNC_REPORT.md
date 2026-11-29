@@ -54,8 +54,8 @@ hidden; no native code, Gradle, signing or applicationId changed.
 
 1. `npx wrangler login`
 2. `npx wrangler d1 create dhadda-vault` → paste `database_id` into
-   `sync-server/wrangler.toml`.
-3. `npx wrangler d1 execute dhadda-vault --remote --file=sync-server/schema.sql`
+   `archive/cloudflare-sync/wrangler.toml`.
+3. `npx wrangler d1 execute dhadda-vault --remote --file=archive/cloudflare-sync/schema.sql`
 4. `./scripts/deploy-sync` → note the Worker URL.
 5. `WORKER_URL=https://dhadda-sync.<sub>.workers.dev ./scripts/deploy-web`
 6. Edit `webapp/_headers` CSP `connect-src` and `webapp/config.js` are rewritten

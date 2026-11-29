@@ -4,7 +4,7 @@
 web-v2 plus manifest/service worker), served from Cloudflare Pages
 `https://dhadda-web.pages.dev`; the sync Worker is
 `https://dhadda-sync.<subdomain>.workers.dev` with D1 `dhadda-vault`.
-`web-v2/` is now only the presentation source. Both sides use
+`archive/web-v2-prototype/` is now only the presentation source. Both sides use
 `design/SYNC_PROTOCOL.md`; the phone creates the vault/key in Settings →
 Web access. Existing LAN sync and the embedded Flutter-web bundle are unchanged.
 
@@ -16,7 +16,7 @@ by a phone-hosted LAN mode. Phases 3–4 landed the matching "Use on computer"
 screens on both sides. No new design tokens were introduced.
 
 **`web-v2` experiment:** this branch adds a separate lightweight web app under
-`web-v2/` (plain JS/CSS, no framework, ~17 KB gzip including demo data). It
+`archive/web-v2-prototype/` (plain JS/CSS, no framework, ~17 KB gzip including demo data). It
 does **not** change Android or the existing Flutter-web build. The legacy rows
 below still describe the shipped Flutter-web path. See
 `design/WEB_V2_PHASE0.md` and `design/WEB_V2_REPORT.md`.

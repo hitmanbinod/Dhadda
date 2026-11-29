@@ -114,7 +114,7 @@ with the missing parent ids (no data contents).
   `Synced just now` / `Synced 2 min ago` · `Offline, N changes waiting` ·
   `Sync error (tap for details)`.
 
-## 9. Server API (`sync-server/`)
+## 9. Server API (`archive/cloudflare-sync/`)
 
 All JSON over HTTPS. `Authorization: Bearer <token>` on every route except
 vault creation. Token stored server-side as SHA-256 and compared in constant
@@ -129,7 +129,7 @@ time; returned once at creation or rotation.
 | DELETE | `/v1/vault` | `{}` | `{deleted:true}` |
 
 Hardening: body ≤ 512 KB, ≤ 500 rows/push, per-vault rate limit, CORS only for
-the Pages origin, no request-body logging, schema in `sync-server/schema.sql`,
+the Pages origin, no request-body logging, schema in `archive/cloudflare-sync/schema.sql`,
 `wrangler.toml` contains no secrets.
 
 ## 10. Pairing
