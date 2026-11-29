@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../store.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'character_avatar.dart';
 import 'avatar_photo_stub.dart'
@@ -112,6 +113,53 @@ class ProfileAvatar extends StatelessWidget {
             ),
           ),
       },
+    );
+  }
+}
+
+/// The one account avatar used in every tab header: Home's 40dp ringed
+/// [ProfileAvatar] built straight from the store, so photo, initial and ring
+/// match Home exactly on History, Insights and Ledger too. Home passes no
+/// [onTap] because its greeting row already owns the tap; the other tabs pass
+/// their settings action and get this app's standard button semantics.
+class AccountAvatarButton extends StatelessWidget {
+  const AccountAvatarButton({
+    super.key,
+    required this.store,
+    this.onTap,
+    this.tapSize = Sizes.minTap,
+  });
+
+  final ExpenseStore store;
+  final VoidCallback? onTap;
+  final double tapSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final avatar = ProfileAvatar.fromStore(
+      store,
+      size: DesignTokens.homeAvatar,
+    );
+    final action = onTap;
+    if (action == null) return avatar;
+    return Tooltip(
+      message: 'Settings',
+      child: Semantics(
+        button: true,
+        label: 'Open settings',
+        child: SizedBox(
+          width: tapSize,
+          height: tapSize,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkResponse(
+              onTap: action,
+              radius: tapSize / 2,
+              child: Center(child: avatar),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

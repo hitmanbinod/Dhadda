@@ -230,8 +230,8 @@ class _LentScreenState extends State<LentScreen> {
         children: [
           _moreMenu(colors),
           const SizedBox(width: Spacing.xs),
-          SettingsAvatarButton.fromStore(
-            store,
+          AccountAvatarButton(
+            store: store,
             onTap: widget.onOpenSettings,
             tapSize: TopBarTokens.trailingLayoutTapTarget,
           ),

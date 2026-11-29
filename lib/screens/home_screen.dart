@@ -592,10 +592,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      ProfileAvatar.fromStore(
-                        store,
-                        size: DesignTokens.homeAvatar,
-                      ),
+                      AccountAvatarButton(store: store),
                       const SizedBox(width: DesignTokens.homeGap),
                       Flexible(
                         // Large accessibility fonts must never grow this row:
