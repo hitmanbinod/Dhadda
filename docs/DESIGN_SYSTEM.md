@@ -1,0 +1,97 @@
+# Design system (extracted from the code)
+
+Android leads and the web follows. The contract lives in `design/PARITY.md`;
+tokens are generated from `design/tokens.json` by
+`python3 scripts/sync_tokens.py` into `lib/theme/tokens.g.dart` and
+`design/tokens.css`. Visual references are in `design/reference/`.
+
+## Colours
+
+Roles are `AppColors extends ThemeExtension` in `lib/theme/palette.dart`:
+`background`, `card`, `surface2`, `cardBorder`, `hairline`, `textPrimary`,
+`textSecondary`, `accent`, `onAccent`, `expense`, `income`, `warn`, `lent`,
+`shadow`, `track`, `field`, `selectedFill`. Read them with `AppColors.of(context)`.
+
+| Role | Dark ("Ink") | Light ("Paper") |
+|---|---|---|
+| background | `#0B100F` | `#F5F3EE` |
+| surface / card | `#121A18` | `#FFFFFF` |
+| surface2 | `#18221F` | `#EFEDE7` |
+| text primary / secondary | `#ECF3F0` / `#8E9E99` | `#14201D` / `#5C6B67` |
+| accent / on-accent | `#7BDCC0` / `#04201A` | `#0E8C76` / `#FFFFFF` |
+| expense / income | `#F2A092` / `#8FD3A9` | `#B84B3C` / `#23784A` |
+| warn / lent | `#E9C27A` / `#A9A6F0` | `#8A6411` / `#5B57C9` |
+
+Category palette (8): `#7BDCC0 #E7BC73 #8EA7F2 #BE9CEB #F2A092 #7FCBEA
+#EE9DB9 #A8CF7F`. Preset accents (15, default teal `0xFF009688`) and avatar
+ring swatches are in `lib/store.dart`; Material You can seed the accent on
+Android 12+.
+
+**Never invent a colour.** Use a role or an existing token.
+
+## Typography
+
+`lib/theme/typography.dart` (`AppType`): largeTitle 34/w700, heroAmount 56/w700
+(tabular), editorAmount 48/w700, yearTitle 22/w500, sectionTitle 20/w600,
+title 17/w600, body 16/w400, statValue 17/w600 tabular, amount 15/w600 tabular,
+caption 13/w400, captionStrong 13/w600, button 15/w600, navLabel 11/w600.
+Amounts use tabular figures. Active filter labels are **w400**: this device has
+no real w600 Roboto face, so Flutter fakes bold by stroking and it halos in
+light mode (see `docs/glow-audit.md`).
+
+## Spacing, radii, motion
+
+- `lib/theme/app_spacing.dart` (`AppSpacing`): page 20, section 24, heading→card
+  12, label→value 4, header top 32, header row 44, header→title 24, title row
+  48, title→first section 8, popup edge 16, popup row 48, popup inset 20,
+  icon gap 16, tap target 44.
+- `lib/theme/tokens.dart`: `Spacing` 4/8/12/16/24/40, `Radii` icon 10,
+  chip 999, card 18, cardLarge/sheet 20/24, field 12, segmented 10,
+  `Sizes` min tap 48, icon tile 36, nav icon 22, account icon 26.
+  Spacing is deliberately symmetrical; prefer 4dp increments.
+- `lib/theme/top_bar_tokens.dart`: collapsing bar expanded
+  32+44+24+48+8 = **156dp**, collapsed 56dp, snap at 45% over 200ms.
+  `lib/widgets/collapsing_top_bar.dart` + `lib/widgets/app_screen.dart` are the
+  one shared implementation used by all four tabs.
+- `Motion`: 150/250/350ms, `easeOutCubic`/`easeOutBack`; zero when reduced
+  motion is requested.
+
+## Icons
+
+`kIconChoices` and 40 named account glyph keys live in `lib/models.dart`;
+outlined strokes are 1.75dp (the "All Accounts" bank glyph is 2.5dp). Payment
+glyphs come from `lib/widgets/payment_icon.dart` (money/bank/card/wallet),
+menu glyphs from `lib/widgets/menu_icons.dart`, nav icons from
+`assets/icons/nav_*.svg`. **Account icons must not use the accent colour** —
+keep them neutral and mark selection with accent tint/label only.
+
+## Component standards
+
+- `AppCard`: 20dp radius, 1dp border, no elevation.
+- Popup cards (`popup_menu.dart`): content-hugging width, 20dp radius, 48dp
+  rows, 16dp horizontal padding, 20dp icon, 12dp gap. **No tick, pill or
+  pencil on the selected row** — accent label + flat accent tint marks it.
+- Pill filters (`app_filter_chip.dart`): 36dp tall, radius 18, 14dp horizontal
+  padding, 13sp label, 14dp icon, 8dp gap, flat 10% accent tint, no shadow.
+  Shared by History, Insights and Ledger.
+- Segmented controls (`segmented_tabs.dart`), avatars (`profile_avatar.dart`,
+  `character_avatar.dart`, 16 canvas characters), floating bottom bar (capsule
+  + round Add), form sheets (`lib/widgets/form/` with pinned save bar).
+- One UI-style collapsing top bar: fade the trailing header by 50% collapse;
+  four tabs share it.
+
+## Light / dark
+
+`themeMode` is persisted (`system|light|dark`); `AppTheme.build` creates both
+themes from the same seed. Status-bar icons follow brightness. The active
+accent can come from the user's preset or from the Android wallpaper.
+
+## Web mirroring
+
+`design/PARITY.md` lists each screen and marks "web pending" where the
+standalone PWA (`webapp/`) has an older presentation. Flutter-web shares the
+same Dart widgets as Android. Warning: the PWA loads hand-written
+`webapp/css/tokens.css`; generated `design/tokens.css` and
+`archive/web-v2-prototype/tokens.css` have different values. Do not assume the
+three are identical. When Android UI changes, update the web and PARITY.md in
+the same task, or mark the row web pending with a reason.

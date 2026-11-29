@@ -1,5 +1,29 @@
 # Decisions
 
+## Current decisions (verified 2026-11-29)
+
+- **Cloud sync shelved.** `lib/sync/cloud_sync.dart` is behind
+  `kEnableCloudSync = false`; the Worker/D1 code lives in
+  `archive/cloudflare-sync/`. The live path is the phone-hosted LAN server.
+- **Accounts vs Payments.** `Ledger` (with `ledgerId`) is whose books an entry
+  belongs to; the legacy `Account` class plus `Txn.mode`/`accountId` is how it
+  was paid. Code names were deliberately left unchanged to avoid migration risk.
+- **Local-only data.** Groups, QR card images and receipts are not synced. They
+  travel in local backups only where applicable, and group data never affects
+  Home/History/Insights totals.
+- **LAN pairing.** Six-digit numeric codes and a QR; trust is session-only or
+  30 days. Web and Dart crypto are kept in sync via `design/test-vectors/lan.json`.
+- **No fake bold.** Active chip/menu labels use w400 because the device has no
+  real w600 Roboto face; selection is accent tint/label, never a tick or pill.
+- **Blue debug icon.** The `.dev` debug build keeps the blue launcher overlay in
+  `android/app/src/debug/res`; release never uses it.
+- **Cleanup, not refactor.** Old experiments and stale docs were moved to
+  `archive/` or `design/reference/`, not deleted, and no app behaviour changed.
+  The old single-file `webapp/app.js` etc. stayed in place because `sw.js` and
+  `_headers` still reference them.
+
+## Historical session decisions (kept for context; verify against code)
+
 ## 2026-11-26 — Which web task to run
 
 The session header was supplied without a `TASK:` line. Per rule 8 ("do not ask

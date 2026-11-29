@@ -3,6 +3,13 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — repository cleanup (no app behaviour change)
+
+Archived old experiments and stale docs, reorganised design references, updated
+.gitignore, and wrote a complete documentation set (`README.md`, `AGENTS.md`,
+`docs/PROJECT_CONTEXT.md`, `DESIGN_SYSTEM.md`, `ARCHITECTURE.md`, `WORKFLOW.md`,
+`ROADMAP.md`, `DECISIONS.md`). No UI, data or sync behaviour changed.
+
 ## 1.5.0 (versionCode 4)
 
 Rounds 1-3: redesigned UI, Insights and customizable Home; Nepali (BS)

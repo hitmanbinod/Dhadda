@@ -1,0 +1,206 @@
+# Project context — Dhadda (code-verified, 2026-11-29)
+
+This is the master context for the repository. It describes what is **true in
+the code today**. If a statement and the code disagree, the code wins. Anything
+not verified is marked `UNVERIFIED:`. The older large context file is kept at
+`archive/legacy-docs/PROJECT_CONTEXT_2026-09.md` for history only.
+
+## 1. Purpose and principles
+
+- Dhadda is a minimal, privacy-focused, single-user expense tracker. It is
+  meant to feel professional and calm (an "Apple-level" standard) without
+  growing into a finance suite.
+- The **phone is the host and source of truth**. There is no cloud account, no
+  login server and no background service that uploads data.
+- Offline-first: every feature works without a network. Sync is an explicit,
+  user-controlled addition over the user's own LAN.
+- Data is local: Drift/SQLite for records plus a settings blob in
+  SharedPreferences. Exports are explicit; backups are rolling and local.
+- Keep the app small. Do not add features that were not requested. Android
+  leads; the web follows (see `docs/DESIGN_SYSTEM.md`).
+
+## 2. Tech stack
+
+| Area | What is used | Where |
+|---|---|---|
+| UI | Flutter, Dart 3, Material 3 | `lib/`, theme in `lib/theme/` |
+| State | one `ExpenseStore extends ChangeNotifier` + short-lived notifiers | `lib/store.dart`, `lib/main.dart` |
+| Persistence | Drift/SQLite (schema **v10**) on Android/desktop; SharedPreferences JSON fallback on web/tests | `lib/data/app_db.dart`, `drift_domain_store.dart`, `prefs_domain_store.dart` |
+| Native Android | Kotlin: widgets, LAN foreground service, mDNS, SMS, brightness, shortcuts | `android/app/src/main/kotlin/com/dhadda/expense/` |
+| Web UI | plain JS/CSS PWA, hash router, vendored crypto + QR | `webapp/` |
+| Servers | phone-hosted LAN server (live); Cloudflare Worker (shelved) | `lib/sync/lan_server.dart`, `archive/cloudflare-sync/` |
+| Sync | record-level v2 merge, link/relay, direct WiFi, LAN pairing | `lib/sync/` |
+| Charts / QR / PDF | `fl_chart`, `qr_flutter`, `flutter_zxing`, `pdf` | `pubspec.yaml` |
+| Security | PIN with PBKDF2-HMAC-SHA256, biometric, encrypted backup (Argon2id + XChaCha20-Poly1305) | `lib/security.dart`, `lib/sync/backup_crypto.dart` |
+| Version | `1.5.1+8` | `pubspec.yaml`, `lib/version.dart` |
+
+## 3. Architecture in one paragraph
+
+`main.dart` creates one `ExpenseStore`, applies the theme and PIN gate, and hosts
+four tabs in an `IndexedStack`. Screens read/write the store; the store writes
+through a `DomainStore` interface (SQLite on the phone, SharedPreferences
+elsewhere) and keeps sync revisions/tombstones. Analytics and Insights are
+computed from the store into plain data objects. Native Android features are
+reached through MethodChannels. Full detail: `docs/ARCHITECTURE.md`.
+
+## 4. Data model and database schema
+
+Source of truth: `lib/models.dart`, `lib/data/app_db.dart` (generated
+`app_db.g.dart`), `lib/data/drift_domain_store.dart`.
+
+### The two concepts that must never be mixed
+
+| Concept | Code | UI word | Rules |
+|---|---|---|---|
+| Whose books an entry belongs to | `Ledger`, `Txn.ledgerId`, `Loan.ledgerId` | **Account** | Built-ins `ledger_personal` (default) and `ledger_business`; custom books get UUIDs. `AccountSelection.all` (`ledgerId == null`) is a view across all books, never a stored ledger. Budgets are per book. |
+| How an entry was paid | legacy class `Account`, `Txn.mode` (`cash|bank|card|ewallet`), `Txn.accountId` | **Payment** | Defaults `acct_cash`, `acct_bank`, `acct_card`, `acct_ewallet`. No balance lives here. Payment tiles set both `mode` and `accountId`. Method names in code are legacy and deliberately not renamed. |
+
+Every entry has **both** fields. Home/History/Insights/Ledger filter by the
+active book; "All accounts" aggregates each record once. Reports by Account and
+by Payment are separate.
+
+### Tables (schema v10)
+
+`accounts`, `ledgers`, `receipts`, `categories`, `transactions`, `projects`,
+`loans`, `loan_topups`, `loan_repayments`, `groups`, `group_members`,
+`group_expenses`, `group_expense_shares`, `group_settlements`, `qr_cards`,
+`tombstones` (composite key `type` + `recordId`). Money is stored as REAL.
+`transactions` is indexed by date, category, project, account and ledger.
+
+Groups, QR cards and receipts are phone-local: no `rev`/`revBy`, no sync.
+Group data never changes Home/History/Insights totals.
+
+### Migrations (all idempotent and resumable)
+
+- **v1→2:** sync revisions on categories/transactions/projects/loans/topups/
+  repayments; `tombstones`; date/category/project indexes.
+- **v2→3:** `accounts`, `receipts`, `transactions.accountId`; seed four payment
+  methods; backfill `account_id` from `mode` without rewriting `mode`.
+- **v3→4:** `ledgers`, `ledgerId` on transactions and loans; seed Personal and
+  Business; backfill blank ids to Personal.
+- **v4→5:** `ledgers.icon`, `ledgers.budgets`.
+- **v5→6:** `ledgers.iconType`, `ledgers.iconValue`; backfill built-ins.
+- **v6→7:** nullable `transactions.merchant`.
+- **v7→8:** `categories.type` (old rows = expense).
+- **v8→9:** five split-bill group tables.
+- **v9→10:** `qr_cards`.
+
+Extra Dart-side migrations in `lib/store.dart` move legacy SharedPreferences
+data into SQLite and seed/update account and icon fields. Snapshot format is
+**v2** (`kSnapshotVersion = 2`); older backup files are still readable.
+
+### Settings storage
+
+All settings live in the `expense_meta_v1` JSON blob: theme, accent, currency,
+user name/avatar fields, hide balance, one-handed mode, calendar system,
+category rules, Home/Insights layout, payment/ledger selection, SMS mode and
+senders, and LAN link fields. Other keys include `expense_pin_hash_v1`,
+`expense_biometric_v1`, `expense_pin_fails_v1`, `expense_sms_ids_v1`,
+`expense_lan_trusted_v1`, `expense_merchants_v1`, `expense_backups_v1` (max 5),
+and cloud-prefix keys from the shelved feature. Exact key lists are in
+`lib/store.dart`, `lib/security.dart` and `lib/data/prefs_domain_store.dart`.
+
+## 5. Features by screen
+
+- **Home** (`lib/screens/home_screen.dart`): AD/BS month pager, Balance with
+  hide eye, Stats, By-category breakdown with budget bars, Events, Recent,
+  Today ring, Daily rhythm, Forecast. Sections are reordered/hidden in
+  Edit Home (`lib/home_layout.dart`). Header avatar → Settings; bank glyph →
+  Account switcher; three dots → Home menu (Edit Home, Scan messages, Link to
+  PC, Widgets).
+- **History** (`history_screen.dart`): search, pill filters (date window or
+  custom range, type, category, payment, event, account, sort), collapsing
+  header, day groups, CSV export, category drill-down, entry details.
+  UNVERIFIED/known issue: the old Categories/Events views in this file are
+  unreachable.
+- **Insights** (`insights_screen.dart`, `insight_data.dart`): pinned pill
+  filters, 18 selectable cards, Customize screen, masked PNG/A4 PDF share
+  report.
+- **Ledger** (`lent_screen.dart`; formerly "Lent"): Loans (pending/settled,
+  lend/borrow, top-ups, repayments, reminders), Groups (split bills equal /
+  exact / percent, settle up), Events (project pots). Three dots → QR cards.
+  The + button follows the selected segment.
+- **Add / edit** (`add_screen.dart`): expense/income, amount, category grid
+  (drag reorder), merchant suggestions, note, date/time, receipt photo,
+  Account picker, Payment tiles, event picker, auto-category suggestion.
+- **Settings** (`settings_screen.dart` → `menu_screen.dart`): avatar/name,
+  theme/accent/Material You, AD/BS calendar, hide balance, one-handed mode,
+  Edit Home, widget picker, currency, payment methods, category rules,
+  PIN/biometric, Use on computer, receipts usage, backups/export/import, sync,
+  SMS import, About, Erase all.
+- **Other routes:** payment methods (`accounts_screen.dart`), auto-category
+  rules, Edit Home/Insights, entry details, category entries, add loan, new
+  group, split bill, group detail, QR cards (+ editor/viewer), sync, Use on
+  computer, widget picker, lock gate, SQLite recovery screen.
+- **Placeholders / dead code:** "Share" and "Split expense" in entry details
+  only show "Coming soon"; `lib/screens/web_access_screen.dart` is unreachable
+  because cloud sync is disabled. Do not treat these as finished features.
+
+## 6. Sync design
+
+- **Record-level v2 merge** (`lib/sync/sync_v2.dart`): each record carries
+  `{t,id,rev,by,dead,parent,d}`. Higher revision wins; ties are broken by the
+  larger device id. No wall-clock decision. Deletes write tombstones.
+- **Link/relay** (`link_sync.dart`, `link_store.dart`, `relay_client.dart`):
+  codes + PINs, mailboxes on a PC relay or the phone; auto-sync after changes,
+  on a timer and on resume. The high-entropy link secret travels in the QR,
+  never in request headers.
+- **Direct WiFi** (`wifi_host_io.dart`, `wifi_client.dart`): phone hosts a
+  shelf server; pairing by `EXPENSESYNC::` QR with a 6-digit PIN.
+- **Use on computer / LAN** (`lan_server.dart`, `lan_host.dart`,
+  `lan_crypto.dart`, `use_on_computer_screen.dart`): phone hosts on port 8765,
+  shows a 6-digit code and QR, prefers the Wi‑Fi address, approves pending
+  computers, and remembers trust for **this session only** or **30 days**.
+  Web crypto mirrors Dart crypto and is checked against
+  `design/test-vectors/lan.json`.
+- **Shelved:** Cloudflare Worker/D1 vault (`archive/cloudflare-sync/`,
+  `lib/sync/cloud_sync.dart`) is behind `kEnableCloudSync = false`; do not
+  deploy it. Settings → Web access has no reachable UI.
+- **Not synced:** group bills, QR card images, receipts, analytics settings.
+- LAN traffic is plain HTTP on a trusted home network (see `docs/SECURITY_LAN.md`).
+
+## 7. Widgets and backups
+
+- Nine registered providers in `DhaddaWidgets.kt`: Today, Month, Lent, Quick
+  add, Strip, Top spend, Recent, **People**, **Week**. They read
+  `WidgetSnapshot.load()` (`WidgetData.kt`), which reads Flutter SharedPreferences
+  and the SQLite file read-only. PIN or hide-balance masks all numbers.
+  Actions route through `AppShortcuts.kt` → `app_shortcuts.dart` → `RootShell`.
+  Details: `docs/WIDGETS_CATALOG.md`, `docs/WIDGET_RULES.md`.
+- Four static launcher shortcuts: Add expense, Link to PC, Widgets, Show QR.
+- Backups: five rolling local snapshots, JSON export/import (share sheet/file
+  picker), optional encrypted envelope, CSV export. Old backups remain
+  readable. Photos stay in app-private files; only paths are saved.
+
+## 8. App ids, flavours, version
+
+- Release: `com.dhadda.expense`, red icon, built from this checkout with
+  `flutter build apk --release`.
+- Dev/debug: `com.dhadda.expense.dev`, **blue** icon overlay in
+  `android/app/src/debug/res`, built with `--debug`. Never ship the blue icon.
+- Both come from the same source tree; no file copying between checkouts.
+
+## 9. Known issues (as observed in the code/docs)
+
+- `docs/ACCOUNT_VS_PAYMENT_AUDIT.md` is an **old** audit that says Ledger is not
+  implemented; the code contradicts it. Trust this file instead.
+- `docs/DESIGN_STATUS.md` and `design/PARITY.md` contain older branch/HEAD
+  references and several "web pending" rows.
+- Three token CSS files exist with different values; the PWA uses the
+  hand-written `webapp/css/tokens.css`.
+- `test/` has a number of stale UI assertions reported in `docs/SESSION_LOG.md`.
+  UNVERIFIED: current full `flutter test` pass/fail count after the cleanup.
+- Release signing needs `android/key.properties` (never commit it).
+
+## 10. Short changelog
+
+- 2026-09: v1.3.1 — SharedPreferences-only beta, file/WiFi sync, SMS import.
+- 2026-10–11: Drift/SQLite v1→v8, accounts vs payments, Insights v2, avatar
+  system, backups v2, F-Droid metadata.
+- 2026-11-13: v1.5.x line — event branches, category drill-down, resilient
+  file import (`master` tip `2afcd8f`).
+- 2026-11-20→29: UI refinement, widgets v2, People/Week widgets, LAN pairing,
+  Ledger tab, groups/split bills, QR cards, Show QR shortcut, shared top bars
+  and filter chips (branches `ui-refine` … `ledger-tab`).
+- 2026-11-29: repository cleanup — archive old experiments/docs, reorganise
+  design references, rewrite documentation; no app behaviour changes.

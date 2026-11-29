@@ -613,3 +613,12 @@
 - Gates: `flutter analyze --no-fatal-infos` exit 0 (pre-existing infos only, no new warnings); focused chip/history/insights suites pass; full `flutter test` 624 pass / 11 pre-existing stale UI failures (unchanged); `flutter build apk --debug` pass; `flutter build apk --release` pass (84.5MB). Light/dark chip-row screenshots in `build/visual_checks/filter_chips/`; goldens in `test/goldens/`.
 - Installed dev: yes (`adb -s 4750a3bc install -r app-debug.apk` Success). Installed production: yes (`adb -s 4750a3bc install -r app-release.apk` Success). On-device: dark (dev) and light (production) with "Expense" active and menu open — label crisp, no glow/doubling/fading; dev theme restored to Auto.
 - Next: none in scope; web parity untouched as required by this task.
+
+## 2026-11-29 - Repository cleanup: organise, archive, document
+- Commit: `91db9db`, `ec750e8`, `23ed7b7`, plus the documentation commit on `cleanup/organize`
+- Done: Phase 1 scan saved to `docs/SCAN_REPORT.md`; safety tag `backup-before-cleanup` at `1dfc6c4` and backup copy at `C:\Users\obino\Desktop\Dhadda_backup_20261129`; branch `cleanup/organize`. Professional `.gitignore`; ignored caches deleted; stale root docs, AI handoffs, shelved cloud/web-v2 experiments and design previews moved to `archive/` or `design/reference/` with path fixes; `package-lock.json` stub removed; `archive/`, `webapp/` and `design/reference/` READMEs added. Wrote the full documentation set listed in `docs/CHANGELOG.md`. Stash, second worktree and golden images untouched.
+- Brought in from elsewhere: none.
+- Gates: `flutter analyze --no-fatal-infos` 21 infos / 0 errors (baseline 28; reduction from excluding archived Dart snippets); `flutter build apk --debug` pass after every batch; PWA static server HTTP 200 for `index.html` and `css/tokens.css`. No install in this task.
+- Installed dev: no (cleanup task; debug APK not installed). Installed production: no.
+- Next: Phase 5 git consolidation and GitHub decisions; owner must check both installed apps and decide on the unmerged `lan-sync` / `topbar-oneui` branches.
+

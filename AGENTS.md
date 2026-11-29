@@ -1,90 +1,74 @@
 # Dhadda: agent rules
 
-OpenCode loads this file automatically at the start of every session. Follow it without being asked.
+Dhadda is a privacy-first, offline expense tracker: a Flutter/Android app with a
+phone-hosted LAN web UI. The phone is the host and source of truth — no cloud,
+no accounts, no ads. Product data stays on the device unless the user exports it.
 
-## 1. Where to work (read first)
+## READ FIRST (before any feature or UI work)
 
-- Work ONLY in the main project folder `C:\Users\obino\Desktop\Dhadda`, on the branch that is already checked out there. Do not create worktrees. Do not create or switch branches: the user switches branches himself. Today the branch is `widgets-v2`; other branches exist (`sync`, `web-v2`).
-- If your working directory contains `\worktree\`, STOP before editing anything and tell the user: "This session is in a worktree. Please start it in C:\Users\obino\Desktop\Dhadda." Continue only if the user then says "continue in the worktree". In that case: first run `git merge <the main folder's branch>` inside the worktree (stop on conflicts); at the end run `git -C "C:\Users\obino\Desktop\Dhadda" merge --ff-only <this worktree's branch>` (stop if it refuses). Never copy files between checkouts as a substitute for merging.
-- Only one session writes to the project at a time.
+- `docs/PROJECT_CONTEXT.md` — features, data model, sync, domain rules.
+- `docs/DESIGN_SYSTEM.md` — colours, typography, spacing, components.
+- `docs/WORKFLOW.md` — safe working procedure.
 
-## 2. Start of every session
+## Where to work
 
-- Run `git status --short` and `git log --oneline -5`. Read the last 5 entries of `docs/SESSION_LOG.md` and `docs/PROJECT_CONTEXT.md` if they exist.
-- If the task says a file must already exist and it does not, SEARCH before stopping:
-  1. `git ls-files | Select-String "<name>"`, then `Get-ChildItem -Recurse -Filter "<name>"` inside `android\app\src`, `lib`, `docs`, `tool`
-  2. `git worktree list`, and look in every other path it lists
-  3. `git branch -a`, then `git log --all --oneline -- <path>`
-  4. If found on a committed branch: `git checkout <branch> -- <path>`. If found only as an uncommitted file elsewhere: `Copy-Item` it (never move or delete the source).
-  5. Report each one as `BROUGHT IN: <path> FROM <where>`. Stop only if it is nowhere.
+- Work only in `C:\Users\obino\Desktop\Dhadda`, on the single task branch. The
+  user switches branches. Do **not** create extra git worktrees.
+- If the session directory contains `\worktree\`, STOP and say: "This session is
+  in a worktree. Please start it in C:\Users\obino\Desktop\Dhadda."
+- Only one session writes to the project at a time. Start with
+  `git status --short` and `git log --oneline -5`; leave other sessions' work
+  and untracked files alone.
+- Commit only files your task changed, with explicit paths. Never use
+  `git add -A`, `git add .`, force push, `reset --hard`, `clean`, `uninstall`,
+  or delete branches/worktrees without approval.
 
-## 3. How to work
+## How to work
 
-- Do only what the task says. List other ideas at the end of your report; do not do them.
-- Run one command at a time. A Flutter build can take 3 minutes: wait for it.
-- PowerShell 5.1: use `;` instead of `&&`. Edit files with your editor tools only. NEVER use PowerShell `-replace`, `Set-Content` or `Out-File` on source files: it corrupts Devanagari text such as the rupee sign.
-- Stop and report only when: a needed file is missing everywhere (section 2), a build or check fails for a reason you cannot trace to your own edit, a merge has conflicts you cannot resolve by keeping both sides, or the task is ambiguous in a way the repo cannot answer.
+- Do exactly the requested task. Keep the app minimal: no unrequested features
+  and no new dependencies without asking first.
+- Follow the design system — never invent colours, icons or spacing.
+  **Account** = whose ledger an entry belongs to (Personal/Business/custom);
+  **Payment** = how it was paid (Cash/Bank/Card/E-wallet). Never conflate them.
+- Edit files with editor tools. Never use PowerShell `-replace`, `Set-Content`
+  or `Out-File` on source files: it corrupts Devanagari text. PowerShell 5.1
+  uses `;`, not `&&`.
+- Run one long command at a time; a Flutter build can take 3+ minutes. Wait for it.
+- Before finishing: `flutter analyze --no-fatal-infos` and
+  `flutter build apk --debug` must pass; commit; update `docs/PROJECT_CONTEXT.md`
+  (and `docs/DESIGN_SYSTEM.md` if UI changed) plus `docs/CHANGELOG.md`; append
+  `docs/SESSION_LOG.md`.
+- Tell the owner the exact install command after checking `adb devices`:
+  `adb install -r build\app\outputs\flutter-apk\app-debug.apk`.
+  For widget changes or when asked, also build `--release` and install
+  `app-release.apk`.
 
-## 4. End of every task (all steps, in this order)
+## Do not touch / standing rules
 
-1. Checks pass. Widget tasks: `dart run tool/check_widgets.dart widget_<name>`, then `flutter build apk --debug`.
-2. Append an entry to `docs/SESSION_LOG.md` (format in section 9). If you added or renamed something other sessions need (classes, resources, files), add 1 to 3 lines under `## Widgets` in `docs/PROJECT_CONTEXT.md`.
-3. Commit with explicit paths: `git add <paths>` then `git commit -m "<area>: <what>"`. One commit per task. Stage only files your task changed.
-4. Install on the phone. Run `adb devices` first.
-   - Dev app (debug build): `flutter build apk --debug`, then `adb install -r build\app\outputs\flutter-apk\app-debug.apk`. Do this every task.
-   - Production app (release build): `flutter build apk --release`, then `adb install -r build\app\outputs\flutter-apk\app-release.apk`. Do this when the task changes widgets, or when the user says "release".
-   - If an install fails, STOP and report. Never uninstall.
-5. Final report: task, commit hash, gates (last lines), installed on dev yes or no, installed on production yes or no, files changed, anything left for later.
+- `android/`, `lib/`, `pubspec.yaml`, Gradle files and the app ids
+  `com.dhadda.expense` / `com.dhadda.expense.dev` are build-critical. Verify a
+  build after any change there.
+- The `.dev` debug build must keep the blue launcher icon in
+  `android/app/src/debug/res`; never ship it in a release. Production is red.
+  Both apps are built from this same checkout.
+- Never commit keystores (`*.jks`, `*.keystore`), `key.properties`,
+  `local.properties`, `.env`, tokens, or build outputs. If any are tracked,
+  tell the owner and untrack with `git rm --cached`.
+- `archive/` is reference only — never import from it. Do not rename
+  `webapp/` paths: they are packaged as assets and served over LAN.
+- Widget tasks: run `dart run tool/check_widgets.dart widget_<name>` before the build.
+- Android leads, web follows: an Android UI change must also update the web UI,
+  `design/tokens.json` (then `python3 scripts/sync_tokens.py`) and
+  `design/PARITY.md` in the same task, or mark the row "web pending" with a reason.
 
-## 5. NEVER (unless the user asks in this session)
+## Quick commands
 
-- `git add -A`, `git add .`, `git reset --hard`, `git clean`, `git checkout .`, `git restore .`, `git push --force`, deleting branches or worktrees
-- `adb uninstall`, `adb shell pm clear` (they delete the user's data)
-- editing files outside the task's file list
-- staging files your task did not change. These often show as modified from other work: `webapp/`, `lib/sync/`, `scripts/`, `test/use_on_computer_test.dart`, `windows/flutter/generated_*`
-
-## 6. Project facts (keep short and true; update when they change)
-
-- Flutter app with native Android home-screen widgets.
-- Widget code: providers in `android/app/src/main/kotlin/com/dhadda/expense/DhaddaWidgets.kt`; data from `WidgetSnapshot.load()` in `WidgetData.kt`; layout rules in `docs/WIDGET_RULES.md` (allowed tags only: FrameLayout, LinearLayout, RelativeLayout, TextView, ImageView, ImageButton, Button, ProgressBar; never `<View>`).
-
-## 7. Dev build icon (standing rule — maintain this)
-
-- The dev/debug build (`com.dhadda.expense.dev`, the `.dev` `applicationIdSuffix`) MUST use the **blue** launcher icon. The production app keeps the normal (non-blue) icon. Never swap these, and never ship the blue icon in a release.
-- The blue asset set lives in `android/app/src/debug/res/`: `mipmap-*/ic_launcher.png` and `drawable-*/ic_launcher_foreground.png`. Preserve it whenever launcher or branding assets are changed — if icons are regenerated, regenerate the blue debug set too and verify the installed dev app shows blue.
-- These files must be COMMITTED to git, otherwise every checkout other than the main folder loses the blue icon. Check with `git ls-files android/app/src/debug/res`. If it lists nothing, or `git check-ignore -v android/app/src/debug/res` shows an ignore rule, tell the user. Never delete the debug resource overlay.
-
-## 8. Widgets: dev and production apps (standing rule — maintain this)
-
-- The production app (`com.dhadda.expense`, red icon) is the release build. The dev app (`com.dhadda.expense.dev`, blue icon) is the debug build. BOTH are built from the SAME checkout (the main folder), so they get the same widget list and design automatically. Never copy or mirror files between checkouts or worktrees to keep them in step.
-- A widget task is finished only when it works in BOTH apps: build and install the debug AND release builds (section 4) and check the widget picker of each.
-- Current widget set: Today, Month, Lent, Quick add, Strip, Top spend, Recent. Planned: People, Week.
-- If a widget shows in one app's picker but not the other, the cause is a stale install or a build from a different checkout. Rebuild both from the main folder and reinstall both.
-- Android home-screen widgets have no web equivalent: the web parity rules below do not apply to widget-only tasks.
-
-## 9. Android <-> Web design parity (standing rules)
-
-- Android leads, web follows. `design/PARITY.md` is the contract; `design/tokens.json` feeds the web tokens via `scripts/sync_tokens.py`.
-- Any task that changes Android UI (layout, colours, text, spacing, a new screen, section or setting) must, in the SAME task, update the web UI, tokens.json (then run `python3 scripts/sync_tokens.py`) and `design/PARITY.md`. If the web part cannot be done now, set the row to "web pending" in PARITY.md with the reason.
-- Never hard-code colours, radii or spacing in web components; use the CSS variables from `design/tokens.css` or the Flutter theme roles fed by `lib/theme/tokens.g.dart` (both generated from tokens.json).
-- Do not add a feature to only one platform unless it is listed under "Intentional differences" in `design/PARITY.md`.
-- Web changes are presentation only. Never touch storage keys, schema, sync or import/export format.
-- When the user says "sync web" (or "sync web with Android"): read "Last synced Android commit" in PARITY.md; run `git log --oneline <hash>..HEAD -- <Android UI paths>` and `git diff <hash>..HEAD -- <Android UI paths>`; apply every UI change to the web; update tokens and PARITY.md; set the new "Last synced" hash; summarise in 10 lines or fewer.
-
-See `design/DESIGN_SYSTEM.md` for the token/layout/component reference and `design/reference/dhadda-mock.html` for the approved mock (read in slices).
-
-## 10. Branch notes (apply only when that branch is checked out)
-
-- **Branch `sync`:** Prompt 2 adds an end-to-end encrypted cloud sync contract. The phone is the source of a random 256-bit vault key; the key and bearer token travel only in the pairing-link fragment, never in requests. The Cloudflare Worker/D1 stores `{t,id,ua,d,iv,ct,seq}` ciphertext rows only. LWW is by `ua`, ties by larger `device_id`; server keeps tombstones 180 days. Sync code: `lib/sync/cloud_sync.dart`, `webapp/sync.js`, `archive/cloudflare-sync/`. Never log tokens/keys or touch app data on a device. See `design/SYNC_PROTOCOL.md`.
-- **Branch `web-v2`:** an experimental separate lightweight web app lives in `archive/web-v2-prototype/` (plain JS/CSS, generated `tokens.css`). It is a presentation-only prototype: do not change Android, sync/packaging or the real store from it. See `design/WEB_V2_REPORT.md` and `design/FEATURE_MATRIX.md`.
-
-## 11. SESSION_LOG.md entry format (newest at the bottom)
-
-```
-## YYYY-MM-DD - <task name>
-- Commit: <short hash>
-- Done: <1 to 3 lines>
-- Brought in from elsewhere: <none, or the BROUGHT IN lines>
-- Gates: check <pass/fail>, build <pass/fail>; installed dev: <yes/no (reason)>; installed production: <yes/no/not needed>
-- Next: <1 line>
+```text
+flutter pub get
+flutter analyze --no-fatal-infos
+flutter test
+flutter build apk --debug
+flutter build apk --release
+adb devices
+adb install -r build\app\outputs\flutter-apk\app-debug.apk
 ```
