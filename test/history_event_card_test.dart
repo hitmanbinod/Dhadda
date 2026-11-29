@@ -227,6 +227,38 @@ void main() {
     );
   });
 
+  testWidgets('open pill menu paints its anchor only once', (tester) async {
+    final (store, _, _) = await seeded();
+    await pumpHistory(tester, store);
+
+    await tester.tap(find.text('All'));
+    await tester.pumpAndSettle();
+
+    final original = find.byWidgetPredicate(
+      (w) => w is HistoryFilterPill && w.key is GlobalKey && w.open,
+    );
+    final hiddenAncestors = find.ancestor(
+      of: original.first,
+      matching: find.byType(Visibility),
+    );
+    expect(hiddenAncestors, findsWidgets);
+    expect(
+      tester.widget<Visibility>(hiddenAncestors.first).visible,
+      isFalse,
+      reason: 'dimmed original would ghost through the bright overlay',
+    );
+    final overlay = find.byWidgetPredicate(
+      (w) => w is HistoryFilterPill && w.key == null,
+    );
+    final overlayVisibilities = find.ancestor(
+      of: overlay.first,
+      matching: find.byType(Visibility),
+    );
+    if (overlayVisibilities.evaluate().isNotEmpty) {
+      expect(tester.widget<Visibility>(overlayVisibilities.first).visible, isTrue);
+    }
+  });
+
   testWidgets('header toggles entries; share text is plain and per entry', (
     tester,
   ) async {

@@ -939,7 +939,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Widget _customRangePill(AppColors colors, {required bool overlay}) {
-    return HistoryFilterPill(
+    final pill = HistoryFilterPill(
       key: overlay ? null : _datePillKey,
       label: _dateLabel,
       active: true,
@@ -957,6 +957,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       onClose: overlay ? null : _resetDateToMonth,
       closeTooltip: 'Reset to this month',
     );
+    return overlay ? pill : _hideOpenAnchor(_datePillKey, pill);
   }
 
   Widget _pill({
@@ -971,11 +972,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
     bool alignRight = false,
     bool overlay = false,
   }) {
-    return HistoryFilterPill(
+    final pill = HistoryFilterPill(
       key: overlay ? null : anchorKey,
       label: label,
       active: active,
-      open: !overlay && _openMenuKey == anchorKey,
+      open: overlay ? true : _openMenuKey == anchorKey,
       leadingCalendar: leadingCalendar,
       onTap: overlay
           ? null
@@ -999,7 +1000,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ),
             ),
     );
+    return overlay ? pill : _hideOpenAnchor(anchorKey, pill);
   }
+
+  /// While a pill's menu is open the dialog paints a bright copy above the
+  /// scrim. Keeping the dimmed original painted underneath makes the label
+  /// look doubled/glowing, so take the original out of paint (layout and the
+  /// GlobalKey stay) until the menu closes.
+  Widget _hideOpenAnchor(GlobalKey key, Widget pill) =>
+      _openMenuKey == key
+          ? Visibility(
+              visible: false,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: pill,
+            )
+          : pill;
 
   /// Scrolls a pill fully into view, measures it, then opens the shared menu.
   Future<void> _openMenu(

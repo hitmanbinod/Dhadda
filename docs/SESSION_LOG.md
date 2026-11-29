@@ -560,3 +560,11 @@
 - Gates: focus suites 57/57 pass; debug build pass; release build pass (83.8MB).
 - Installed dev: yes (`adb -s adb-4750a3bc-ewPaNc._adb-tls-connect._tcp install -r app-debug.apk` Success). Installed production: yes (`adb -s ... install -r app-release.apk` Success).
 - Next: Phone-check the light-mode chips and date menu; note that active labels are now w400 instead of w600 because w600 cannot render natively on this device.
+
+## 2026-11-29 - Second root cause: doubled anchor pill
+- Commit: see git log (`history: paint the open filter pill once`)
+- Done: The remaining light-mode glow on the *open* chip was not the font: `showHistoryMenu` painted a bright copy of the pill above the 60% scrim while the dimmed original stayed painted underneath, so its glyph edges ghosted through the bright copy. `HistoryScreen._hideOpenAnchor` now takes the original out of paint (`Visibility(visible: false, maintainSize/Animation/State: true)`) while its menu is open; the bright overlay is the only painted copy, with the up chevron. Covers both the normal filter pills and the applied custom-range pill. Added a test that the open pill has an invisible Visibility ancestor.
+- Brought in from elsewhere: none. Other session's Ledger work and untracked files untouched. Removed a stale `integration_test` line from the untracked generated `GeneratedPluginRegistrant.java` so release could compile; no tracked source changed for that.
+- Gates: `flutter analyze --no-fatal-infos` clean; focused suites pass (9/9 card tests including the new one); debug build pass; release build pass (84.3MB).
+- Installed dev: no (phone not connected when built; dev APK installed and verified on emulator instead). Installed production: yes (`adb -s adb-4750a3bc-ewPaNc._adb-tls-connect._tcp install -r app-release.apk` Success; also installed and verified on emulator: `build/visual_checks/prod_no_ghost.png`).
+- Next: Phone-check the open-chip label in light mode.
