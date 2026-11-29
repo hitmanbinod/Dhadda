@@ -41,7 +41,7 @@ void main() {
     const code =
         'EXPENSESYNC2::http://192.0.2.10:9::TESTCODE::4321::deadbeef';
     await tester.enterText(
-      find.widgetWithText(TextField, 'Paste code text (easiest)'),
+      find.widgetWithText(TextField, 'Code'),
       code,
     );
     await tester.tap(find.text('Sync now'));

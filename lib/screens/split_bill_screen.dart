@@ -247,7 +247,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
       backgroundColor: colors.background,
       body: FormScaffold(
         title: widget.editing == null ? 'Split a bill' : 'Edit expense',
-        saveLabel: 'Save split',
+        saveLabel: 'Save',
         onSave: problem == null ? _save : null,
         saveCaption: problem == null
             ? null
@@ -289,7 +289,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
                     cursorColor: colors.accent,
                     style: AppType.body.copyWith(color: colors.textPrimary),
                     decoration: InputDecoration(
-                      hintText: 'What was it for',
+                      hintText: 'Note',
                       hintStyle:
                           AppType.body.copyWith(color: colors.textSecondary),
                       border: InputBorder.none,

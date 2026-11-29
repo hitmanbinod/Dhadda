@@ -144,8 +144,8 @@ class _QrCardEditorScreenState extends State<QrCardEditorScreen> {
                     const SizedBox(height: Spacing.md),
                     Text(
                       _picked != null || _hasImage
-                          ? 'Tap to change image'
-                          : 'Choose QR image',
+                          ? 'Change image'
+                          : 'Choose image',
                       textAlign: TextAlign.center,
                       style: AppType.caption.copyWith(
                         color: colors.textSecondary,
@@ -161,7 +161,7 @@ class _QrCardEditorScreenState extends State<QrCardEditorScreen> {
                 _field(
                   key: const Key('qr-card-label'),
                   controller: _label,
-                  hint: 'Label (e.g. Savings · Nabil Bank)',
+                  hint: 'Label',
                   onChanged: (_) => setState(() {}),
                 ),
                 _field(
@@ -173,7 +173,7 @@ class _QrCardEditorScreenState extends State<QrCardEditorScreen> {
                 _field(
                   key: const Key('qr-card-ref'),
                   controller: _ref,
-                  hint: 'Reference (optional, e.g. •••• 4521)',
+                  hint: 'Reference',
                 ),
               ],
             ),

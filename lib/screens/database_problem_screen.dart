@@ -55,8 +55,7 @@ class DatabaseProblemScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Nothing has been deleted. Trying again usually fixes a '
-                      'file left behind by an interrupted upgrade.',
+                      'Nothing deleted',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall,
                     ),

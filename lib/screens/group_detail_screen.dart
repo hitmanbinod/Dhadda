@@ -170,7 +170,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
                   FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                 ],
                 decoration: InputDecoration(
-                  labelText: 'Amount (${widget.store.currencySymbol})',
+                  labelText: 'Amount',
                   border: const OutlineInputBorder(),
                 ),
               ),

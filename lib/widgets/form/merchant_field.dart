@@ -145,7 +145,7 @@ class _MerchantFieldState extends State<MerchantField> {
                               fontSize: DesignTokens.formDetailLabelSize,
                             ),
                             decoration: InputDecoration(
-                              hintText: 'Add merchant',
+                              hintText: 'Merchant',
                               hintStyle: AppType.body.copyWith(
                                 fontSize: DesignTokens.formDetailLabelSize,
                                 color: colors.textSecondary,
@@ -162,7 +162,7 @@ class _MerchantFieldState extends State<MerchantField> {
                         if (_controller.text.isNotEmpty)
                           IconButton(
                             key: const Key('merchant-clear'),
-                            tooltip: 'Clear merchant',
+                            tooltip: 'Clear',
                             onPressed: () => _set(''),
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(
@@ -305,7 +305,7 @@ class _MerchantFieldState extends State<MerchantField> {
   }
 
   Widget _addRow(AppColors colors, String query) {
-    final label = 'Add “$query” as new merchant';
+    final label = 'Add “$query”';
     return SizedBox(
       height: DesignTokens.formMerchantSuggestionHeight,
       child: InkWell(

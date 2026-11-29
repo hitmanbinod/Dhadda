@@ -66,7 +66,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('split-title')), 'Dinner');
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Save split'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
 
     final expense = store.groups.single.expenses.single;
@@ -96,7 +96,7 @@ void main() {
     tester.widget<SegmentedTabs>(find.byType(SegmentedTabs)).onChanged(1);
     await tester.pumpAndSettle();
 
-    final save = find.widgetWithText(FilledButton, 'Save split');
+    final save = find.widgetWithText(FilledButton, 'Save');
     expect(tester.widget<FilledButton>(save).onPressed, isNull);
 
     await tester.enterText(
@@ -129,7 +129,7 @@ void main() {
     tester.widget<SegmentedTabs>(find.byType(SegmentedTabs)).onChanged(2);
     await tester.pumpAndSettle();
 
-    final save = find.widgetWithText(FilledButton, 'Save split');
+    final save = find.widgetWithText(FilledButton, 'Save');
     expect(tester.widget<FilledButton>(save).onPressed, isNull);
     await tester.enterText(
       find.byKey(const Key('split-share-$kYouMemberId')),

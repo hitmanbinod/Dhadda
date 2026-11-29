@@ -490,7 +490,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         textInputAction: TextInputAction.search,
         onChanged: _onSearchChanged,
         decoration: InputDecoration(
-          hintText: 'Search notes, categories, modes',
+          hintText: 'Search',
           hintStyle: AppType.body.copyWith(
             fontSize: DesignTokens.historySearchHintSize,
             color: colors.textSecondary,
@@ -1259,7 +1259,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     if (store.ledgerTransactions.isEmpty && !filtering) {
       return const EmptyState(
         icon: Icons.receipt_long_outlined,
-        message: 'No entries yet. Add one from Home.',
+        message: 'No entries',
         padding: EdgeInsets.symmetric(vertical: Spacing.xxl),
       );
     }
@@ -1765,7 +1765,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                   ],
                   decoration: const InputDecoration(
-                    labelText: 'Monthly budget (0 = none)',
+                    labelText: 'Budget',
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -1894,9 +1894,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final choice = await showFormSheet(
       context,
       title: 'New category',
-      namePlaceholder: 'Category name (Gym, Baby, Car…)',
+      namePlaceholder: 'Category name',
       iconSet: FormIconSet.category,
-      cta: 'Create category',
+      cta: 'Create',
       existingNames: store.categories.map((c) => c.name),
     );
     if (choice == null || choice.name.isEmpty) return;

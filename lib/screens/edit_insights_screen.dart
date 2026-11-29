@@ -61,7 +61,7 @@ class EditInsightsScreen extends StatelessWidget {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Drag to reorder. Changes apply to Insights immediately.',
+                  'Drag to reorder',
                   style: AppType.caption.copyWith(color: colors.textSecondary),
                 ),
               ),

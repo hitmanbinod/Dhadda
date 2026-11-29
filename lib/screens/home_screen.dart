@@ -1211,7 +1211,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(width: Spacing.md),
             Expanded(
               child: Text(
-                'Today only appears in the current month.',
+                'Current month only',
                 style: AppType.body.copyWith(
                   fontSize: 14,
                   color: colors.textSecondary,
@@ -1421,7 +1421,7 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Tap a day to open History',
+                  'Tap for History',
                   style: AppType.caption.copyWith(
                     fontSize: 12,
                     color: colors.textSecondary,
@@ -1485,7 +1485,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: Spacing.xs),
             Text(
-              past ? money(spend) : 'Starts when the month does.',
+              past ? money(spend) : 'Month start',
               style: past
                   ? AppType.sectionTitle.copyWith(
                       fontSize: 24,
@@ -1516,7 +1516,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return AppCard(
         key: const Key('home-forecast-card'),
         child: Text(
-          'A forecast appears after five days.',
+          'After five days',
           style: AppType.body.copyWith(
             fontSize: 14,
             color: colors.textSecondary,

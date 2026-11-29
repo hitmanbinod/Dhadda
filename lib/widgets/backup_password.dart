@@ -26,8 +26,7 @@ Future<String?> askBackupPassword(
             mainAxisSize: MainAxisSize.min,
             children: [
               const Text(
-                'Use a real passphrase (not your 4-digit app PIN). '
-                'Lose it and the backup cannot be opened.',
+                'Separate passphrase',
                 style: TextStyle(fontSize: 12),
               ),
               const SizedBox(height: 12),

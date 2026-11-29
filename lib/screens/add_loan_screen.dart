@@ -179,7 +179,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
       backgroundColor: colors.background,
       body: FormScaffold(
         title: _borrowed ? 'Borrow money' : 'Lend money',
-        saveLabel: 'Save loan',
+        saveLabel: 'Save',
         onSave: _save,
         saveCaption: _error == null
             ? null
@@ -529,7 +529,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
               color: colors.textPrimary,
             ),
             decoration: InputDecoration(
-              hintText: 'Note (optional)',
+              hintText: 'Note',
               hintStyle: AppType.body.copyWith(
                 fontSize: DesignTokens.formNoteSize,
                 color: colors.textSecondary,
@@ -626,8 +626,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'For on-time reminders, allow “Alarms & reminders” for Dhadda in '
-            'system settings. Without it, reminders may arrive late.',
+            'Allow reminders',
             style: AppType.caption.copyWith(
               fontSize: DesignTokens.chipLabelSize,
               color: colors.textSecondary,

@@ -188,7 +188,7 @@ class AvatarPhotoEditorState extends State<AvatarPhotoEditor> {
           ],
         ),
         Text(
-          'Drag to reposition · pinch or slide to zoom',
+          'Drag to reposition',
           textAlign: TextAlign.center,
           style: AppType.caption.copyWith(color: colors.textSecondary),
         ),

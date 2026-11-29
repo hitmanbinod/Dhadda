@@ -10,8 +10,7 @@ import '../widget_picker_bridge.dart';
 import '../widgets/app_card.dart';
 import '../widgets/page.dart';
 
-const _manualHint =
-    'Or long-press an empty spot on the home screen, then choose Widgets → Dhadda.';
+const _manualHint = 'Long-press home screen';
 
 const _fallbackDescriptions = <String, String>{
   'TodayWidget': "Today's spending at a glance.",
@@ -96,8 +95,7 @@ class _WidgetPickerScreenState extends State<WidgetPickerScreen> {
             padding: pageInsets(context),
             children: [
               Text(
-                'All Dhadda home-screen widgets. Tap one to place it on your '
-                'home screen.',
+                'Tap to place',
                 style: AppType.body.copyWith(color: colors.textSecondary),
               ),
               const SizedBox(height: Spacing.md),
@@ -106,8 +104,7 @@ class _WidgetPickerScreenState extends State<WidgetPickerScreen> {
                   padding: const EdgeInsets.only(bottom: Spacing.md),
                   child: AppCard(
                     child: Text(
-                      'This launcher does not support automatic placement. '
-                      '$_manualHint',
+                      _manualHint,
                       style: AppType.caption.copyWith(color: colors.textSecondary),
                     ),
                   ),

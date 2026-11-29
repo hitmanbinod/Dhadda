@@ -237,13 +237,12 @@
     var note = detail || MESSAGES[state] || '';
     var busy = state === 'waiting';
     app.innerHTML = pairShell('code',
-      '<p class="code-copy">On your phone, open <strong>Settings → Use on computer</strong>, ' +
-      'tap <strong>Get a new code</strong> and enter the six digits here.</p>' +
+      '<p class="code-copy">Enter the six-digit code</p>' +
       '<p class="code-message ' + toneFor(state) + '" role="status" aria-live="polite">' +
       esc(note) + '</p>' +
       '<div class="code-field"><div class="pair-cells">' + codeCells() + '</div></div>' +
       '<label class="pair-toggle"><input type="checkbox" id="pair-trust"' +
-      (trust ? ' checked' : '') + '><span>Trust this computer for 30 days</span></label>' +
+      (trust ? ' checked' : '') + '><span>Trust for 30 days</span></label>' +
       '<div class="code-actions">' +
       '<button type="button" class="code-cancel" data-pair="cancel"' +
       (busy ? ' disabled' : '') + '>Cancel</button>' +

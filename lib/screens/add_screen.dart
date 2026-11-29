@@ -380,7 +380,7 @@ class _AddScreenState extends State<AddScreen> {
         title: editing
             ? (_isExpense ? 'Edit expense' : 'Edit income')
             : (_isExpense ? 'Add expense' : 'Add income'),
-        saveLabel: editing ? 'Save changes' : (_isExpense ? 'Save expense' : 'Save income'),
+        saveLabel: 'Save',
         onSave: _save,
         saveBarKey: const Key('add-save'),
         saveBarVisible: _sheetDepth == 0,
@@ -749,7 +749,7 @@ class _AddScreenState extends State<AddScreen> {
               title: 'Add account',
               namePlaceholder: 'Account name',
               iconSet: FormIconSet.account,
-              cta: 'Create account',
+              cta: 'Create',
               nameKey: const Key('account-new-name'),
               ctaKey: const Key('account-new-save'),
               existingNames: store.ledgers().map((l) => l.name),
@@ -935,7 +935,7 @@ class _AddScreenState extends State<AddScreen> {
               fontSize: DesignTokens.formNoteSize,
             ),
             decoration: InputDecoration(
-              hintText: 'Note (optional)',
+              hintText: 'Note',
               hintStyle: AppType.body.copyWith(
                 fontSize: DesignTokens.formNoteSize,
                 color: colors.textSecondary,
@@ -983,9 +983,9 @@ class _AddScreenState extends State<AddScreen> {
             () => showFormSheet(
               context,
               title: 'New event',
-              namePlaceholder: 'Event name (Trip, Wedding, Birthday…)',
+              namePlaceholder: 'Event name',
               iconSet: FormIconSet.event,
-              cta: 'Create event',
+              cta: 'Create',
               existingNames: store.projects.map((p) => p.name),
             ),
           );
@@ -1015,9 +1015,9 @@ class _AddScreenState extends State<AddScreen> {
       () => showFormSheet(
         context,
         title: 'New category',
-        namePlaceholder: 'Category name (Gym, Baby, Car…)',
+        namePlaceholder: 'Category name',
         iconSet: FormIconSet.category,
-        cta: 'Create category',
+        cta: 'Create',
         existingNames: _visibleCategories(store).map((c) => c.name),
       ),
     );

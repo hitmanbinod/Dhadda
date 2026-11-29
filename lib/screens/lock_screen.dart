@@ -100,7 +100,7 @@ class _LockScreenState extends State<LockScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Enter your 4-digit PIN',
+              'PIN',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 20),

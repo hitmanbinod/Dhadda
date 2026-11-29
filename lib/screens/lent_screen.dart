@@ -1243,7 +1243,7 @@ class _LentScreenState extends State<LentScreen> {
                   FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                 ],
                 decoration: InputDecoration(
-                  labelText: 'Amount (${store.currencySymbol})',
+                  labelText: 'Amount',
                   border: const OutlineInputBorder(),
                 ),
               ),
@@ -1253,7 +1253,7 @@ class _LentScreenState extends State<LentScreen> {
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => Navigator.of(ctx).pop(true),
                 decoration: const InputDecoration(
-                  labelText: 'Note (optional)',
+                  labelText: 'Note',
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -1457,8 +1457,7 @@ class _LentScreenState extends State<LentScreen> {
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
               ],
               decoration: InputDecoration(
-                labelText:
-                    "Amount (${store.currencySymbol}, pending ${money(l.pending)})",
+                labelText: 'Amount',
                 border: const OutlineInputBorder(),
               ),
             ),
@@ -1468,7 +1467,7 @@ class _LentScreenState extends State<LentScreen> {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => Navigator.of(ctx).pop(true),
               decoration: const InputDecoration(
-                labelText: 'Note (optional)',
+                labelText: 'Note',
                 border: OutlineInputBorder(),
               ),
             ),

@@ -609,16 +609,16 @@ class _SyncScreenState extends State<SyncScreen> {
                       FilledButton.icon(
                         onPressed: _busy ? null : _scanQuick,
                         icon: const Icon(Icons.qr_code_scanner),
-                        label: const Text('Scan other device code'),
+                        label: const Text('Scan'),
                       )
                     else
-                      const Text('On this browser, paste the code text:'),
+                      const Text('Code'),
                     const SizedBox(height: 8),
                     if (kIsWeb)
                       TextField(
                         controller: _quickCode,
                         decoration: const InputDecoration(
-                          labelText: 'Paste code text here',
+                          labelText: 'Code',
                           border: OutlineInputBorder(),
                         ),
                       )
@@ -626,7 +626,7 @@ class _SyncScreenState extends State<SyncScreen> {
                       TextField(
                         controller: _quickCode,
                         decoration: const InputDecoration(
-                          labelText: 'Paste code text (easiest)',
+                          labelText: 'Code',
                           border: OutlineInputBorder(),
                         ),
                       ),
@@ -636,7 +636,7 @@ class _SyncScreenState extends State<SyncScreen> {
                         keyboardType: TextInputType.url,
                         decoration: const InputDecoration(
                           labelText: 'Server',
-                          hintText: 'shown under the desktop QR',
+                          hintText: 'Address',
                           border: OutlineInputBorder(),
                         ),
                       ),
@@ -724,7 +724,7 @@ class _SyncScreenState extends State<SyncScreen> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text('Waiting for the other device... (auto-closes)'),
+                    const Text('Waiting…'),
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
                       onPressed: _finishOffer,
@@ -841,17 +841,15 @@ class _SyncScreenState extends State<SyncScreen> {
                         FilledButton.icon(
                           onPressed: _busy ? null : _scanAndReceive,
                           icon: const Icon(Icons.qr_code_scanner),
-                          label: const Text('Scan sender QR'),
+                          label: const Text('Scan'),
                         )
                       else
-                        const Text(
-                          'Web cannot scan - type the address + PIN shown on the sender.',
-                        ),
+                        const Text('Address and PIN'),
                       const SizedBox(height: 8),
                       TextField(
                         controller: _recvUrl,
                         decoration: const InputDecoration(
-                          labelText: 'Sender address (http://192.168.1.x:port)',
+                          labelText: 'Address',
                           border: OutlineInputBorder(),
                         ),
                       ),
@@ -876,7 +874,7 @@ class _SyncScreenState extends State<SyncScreen> {
                                 ),
                               )
                             : const Icon(Icons.sync),
-                        label: const Text('Receive / exchange now'),
+                        label: const Text('Receive'),
                       ),
                       const SizedBox(height: 4),
                       const Text(

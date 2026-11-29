@@ -215,7 +215,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.byType(FormSheet), findsOneWidget);
-    expect(find.text('Create category'), findsOneWidget);
+    expect(find.text('Create'), findsOneWidget);
     expect(
       tester
           .widget<TextButton>(find.byKey(const Key('form-sheet-cta')))
@@ -298,7 +298,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('picker-new')));
     await tester.pumpAndSettle();
-    expect(find.text('Create event'), findsOneWidget);
+    expect(find.text('Create'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('form-sheet-name')), 'Trip');
     await tester.pumpAndSettle();
     expect(
@@ -420,7 +420,7 @@ void main() {
       tester.getTopLeft(find.byKey(const Key('merchant-add'))).dx,
       closeTo(iconX, 1),
     );
-    expect(richText('Add “cof” as new merchant'), findsOneWidget);
+    expect(richText('Add “cof”'), findsOneWidget);
     expect(richContaining('+ Add'), findsNothing);
   });
 

@@ -15,9 +15,9 @@ Future<void> showNewEventSheet(
   final choice = await showFormSheet(
     context,
     title: 'New event',
-    namePlaceholder: 'Event name (Trip, Wedding, Birthday…)',
+    namePlaceholder: 'Event name',
     iconSet: FormIconSet.event,
-    cta: 'Create event',
+    cta: 'Create',
     existingNames: store.projects.map((p) => p.name),
   );
   if (choice == null || choice.name.isEmpty) return;
@@ -58,7 +58,7 @@ Future<void> showEditEventDialog(
               TextField(
                 controller: note,
                 decoration: const InputDecoration(
-                  labelText: 'Note (optional)',
+                  labelText: 'Note',
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -153,8 +153,7 @@ Future<void> confirmDeleteEvent(
     context: context,
     builder: (ctx) => AlertDialog(
       title: const Text('Delete event?'),
-      content: Text('"$name" will be removed. Its entries stay in History, '
-          'just untagged.'),
+      content: Text('"$name" will be removed.'),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),

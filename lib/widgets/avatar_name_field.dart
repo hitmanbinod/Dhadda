@@ -26,7 +26,7 @@ class AvatarNameField extends StatelessWidget {
         decoration: InputDecoration(
           isDense: true,
           counterText: '',
-          hintText: 'Set your name',
+          hintText: 'Name',
           hintStyle: TextStyle(fontSize: 16, height: 22 / 16, fontWeight: FontWeight.w600, color: cs.onSurface.withOpacity(0.35)),
           contentPadding: EdgeInsets.zero,
           border: InputBorder.none,

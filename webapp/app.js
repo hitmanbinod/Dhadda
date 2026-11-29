@@ -280,7 +280,7 @@ function history() {
       ${amount(t.amount,t.type)}<button class="icon-btn" data-edit="${esc(t.id)}" title="Edit">${ic('edit')}</button><button class="icon-btn" data-dup="${esc(t.id)}" title="Duplicate">${ic('copy')}</button><button class="icon-btn" data-del="${esc(t.id)}" title="Delete">${ic('trash')}</button></div>`).join('')}`).join('');
   return `<div class="content"><div class="page-head"><h1 class="page-title">History</h1></div>
     <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
-      <input class="input" id="hist-q" placeholder="Search notes, categories, modes" value="${esc(state.histQuery)}" style="max-width:320px">
+      <input class="input" id="hist-q" placeholder="Search" value="${esc(state.histQuery)}" style="max-width:320px">
       ${['all','expense','income'].map(v=>`<button class="chip" data-type="${v}" aria-pressed="${state.histType===v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}
       <button class="chip" data-view="categories" aria-pressed="${state.histView==='categories'}">Categories</button>
       <button class="chip" data-view="events" aria-pressed="${state.histView==='events'}">Events</button>
@@ -350,10 +350,10 @@ function settings() {
     <div class="stack">
       <div class="card"><div class="card-title" style="margin-bottom:10px">Appearance</div>
         ${row('Theme',theme)}${row('Accent colour',`<span style="width:14px;height:14px;border-radius:50%;background:${m.accent};display:inline-block"></span>`)}
-        ${row('Hide balance on launch',`<button class="switch" data-act="hide" role="switch" aria-checked="${!!m.hideBalance}"></button>`,'Mask amounts until tapped')}</div>
+        ${row('Hide balance on launch',`<button class="switch" data-act="hide" role="switch" aria-checked="${!!m.hideBalance}"></button>`,'Tap to reveal')}</div>
       <div class="card"><div class="card-title" style="margin-bottom:10px">Preferences</div>
         ${row('Calendar',`<div class="segmented"><button data-cal="ad" aria-pressed="${m.calendarSystem==='ad'}">AD</button><button data-cal="bs" aria-pressed="${m.calendarSystem==='bs'}">BS</button></div>`)}
-        ${m.calendarSystem==='bs'?'<div class="row-sub" style="padding:8px 0">Calendar data for 2084 onward is an estimate.</div>':''}
+        ${m.calendarSystem==='bs'?'<div class="row-sub" style="padding:8px 0">Estimated from 2084</div>':''}
         ${row('Display currency',`<select class="input" data-act="currency" style="width:90px">${Object.keys(SYMBOLS).map(c=>`<option ${c===m.currency?'selected':''}>${c}</option>`).join('')}</select>`)}
         ${row('Edit Home',`<button class="chip" data-act="customize">Open</button>`)}</div>
       <div class="card"><div class="card-title" style="margin-bottom:10px">Your data</div>
@@ -361,13 +361,13 @@ function settings() {
         ${row('Auto-category rules',`<button class="chip" data-act="rules">Manage</button>`)}
         ${row('Receipts',`<span class="muted">${DEMO?'Demo store':'On this device'}</span>`)}</div>
       <div class="card"><div class="card-title" style="margin-bottom:10px">Connection</div>
-        ${row('Phone',`<span class="muted">${esc(SYNC.status ? SYNC.status() : '')}</span>`,'Your data stays on the phone')}
+        ${row('Phone',`<span class="muted">${esc(SYNC.status ? SYNC.status() : '')}</span>`,'On your phone')}
         ${row('Disconnect',`<button class="chip" data-act="disconnect">Disconnect</button>`)}
-        ${row('Forget this computer',`<button class="chip" data-act="forget">Forget</button>`,'You will need the code next time')}</div>
+        ${row('Forget this computer',`<button class="chip" data-act="forget">Forget</button>`,'Code needed')}</div>
       <div class="card"><div class="card-title" style="margin-bottom:10px">Account</div>
         ${row('Profile',`<button class="chip" data-act="account">${esc(m.userName||'Set name')}</button>`,'Name and avatar style')}</div>
       <div class="card"><div class="card-title" style="margin-bottom:10px">About</div>
-        ${row('App lock, SMS import, reminders',`<span class="muted">Device-only</span>`,'These features stay on the phone app.')}
+        ${row('App lock, SMS import, reminders',`<span class="muted">Device-only</span>`,'On the phone')}
         ${row('Erase all data',`<button class="chip" data-act="erase">Erase</button>`)}</div>
     </div></div>`;
 }
@@ -377,7 +377,7 @@ function renderOverlay() {
   const o = $('#overlay'); if (!o) return;
   let html = '';
   if (state.palette) html += `<div class="scrim blur" data-close="palette"><div class="palette" data-stop>
-      <input class="input" id="palette-q" placeholder="Search entries, jump to a screen, run a command" value="${esc(state.paletteQuery)}">
+      <input class="input" id="palette-q" placeholder="Search" value="${esc(state.paletteQuery)}">
       <div class="palette-list">${paletteItems().map((x,i)=>`<button class="palette-item" data-pal="${esc(x.cmd)}" aria-selected="${i===0}">${ic(x.icon)}<span>${esc(x.label)}</span></button>`).join('')}</div></div></div>`;
   if (state.drawer) html += `<div class="scrim" data-close="drawer"><div class="drawer" data-stop><div class="card-head"><h2>Customize Home</h2><button class="icon-btn" data-close="drawer">${ic('close')}</button></div>
       ${(meta().homeLayout||[]).map(s=>`<div class="drawer-row">${ic('more')}<span style="flex:1">${SECTION_LABELS[s.id]||s.id}</span><button class="switch" data-section="${s.id}" role="switch" aria-checked="${s.visible}" ${s.id==='balance'?'disabled':''}></button></div>`).join('')}</div></div>`;
@@ -406,9 +406,9 @@ function modalHtml() {
       <div class="segmented" style="margin-bottom:16px"><button data-entry-type="expense" aria-pressed="${m.typeValue!=='income'}">Expense</button><button data-entry-type="income" aria-pressed="${m.typeValue==='income'}">Income</button></div>
       <label class="field-label">Amount</label><div class="card tight" style="display:flex;align-items:center;gap:8px;margin-bottom:16px"><span class="symbol">${sym()}</span><input id="entry-amount" class="input" style="border:0;padding:0;font-size:28px;font-weight:700" inputmode="decimal" value="${t?t.amount:''}" placeholder="0"></div>
       <label class="field-label">Category</label><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">${data.cats.map(c=>`<button class="chip" data-entry-cat="${esc(c.id)}" aria-pressed="${m.catId===c.id}">${esc(c.name)}</button>`).join('')}</div>
-      <label class="field-label">Note</label><input id="entry-note" class="input" style="margin-bottom:16px" value="${esc(t?.note||'')}" placeholder="Note (optional)">
+      <label class="field-label">Note</label><input id="entry-note" class="input" style="margin-bottom:16px" value="${esc(t?.note||'')}" placeholder="Note">
       <label class="field-label">Date</label><input id="entry-date" class="input" type="date" style="margin-bottom:16px" value="${new Date(t?.date||Date.now()).toISOString().slice(0,10)}">
-      <div style="display:flex;gap:12px"><button class="btn-primary" data-act="save-entry">Save entry</button>${t?`<button class="chip" data-act="duplicate-entry">Duplicate</button><button class="chip" data-act="delete-entry">Delete</button>`:''}</div>
+      <div style="display:flex;gap:12px"><button class="btn-primary" data-act="save-entry">Save</button>${t?`<button class="chip" data-act="duplicate-entry">Duplicate</button><button class="chip" data-act="delete-entry">Delete</button>`:''}</div>
     </div></div>`;
   }
   if (m.type === 'account') return `<div class="scrim" data-close="modal"><div class="sheet" data-stop><div class="sheet-head"><h2 class="card-title">Account &amp; avatar</h2><button class="icon-btn" data-close="modal">${ic('close')}</button></div>
@@ -417,7 +417,7 @@ function modalHtml() {
   if (m.type === 'loan') return `<div class="scrim" data-close="modal"><div class="sheet" data-stop><div class="sheet-head"><h2 class="card-title">New loan</h2><button class="icon-btn" data-close="modal">${ic('close')}</button></div>
     <label class="field-label">Person</label><input id="loan-person" class="input" style="margin-bottom:12px">
     <label class="field-label">Amount</label><input id="loan-amount" class="input" inputmode="decimal" style="margin-bottom:16px">
-    <button class="btn-primary" data-act="save-loan">Save loan</button></div></div>`;
+    <button class="btn-primary" data-act="save-loan">Save</button></div></div>`;
   return '';
 }
 
@@ -450,7 +450,7 @@ function firstRun() {
         <button class="chip" data-act="pair-tab" data-tab="qr" ${!codeTab?'aria-current="true"':''}>Scan with phone</button>
       </div>
       ${codeTab ? `
-        <input id="pair-code" class="input" maxlength="7" placeholder="123-456" autocomplete="off" inputmode="numeric">
+        <input id="pair-code" class="input" maxlength="7" placeholder="Code" autocomplete="off" inputmode="numeric">
       ` : `
         <button class="btn-primary" style="width:auto;padding:0 20px" data-act="start-qr">Show pairing QR</button>
         <div style="margin-top:16px;display:flex;justify-content:center">${qrHtml}</div>

@@ -352,7 +352,7 @@ async function beginQr(trust, name) {
     t, trust, qrKey,
   };
   const qr = { v: 1, sid: h.sid, epc: C.hex(epcPub), s: C.hex(s) };
-  return { qr: JSON.stringify(qr), text: 'On your phone tap Scan computer’s QR' };
+  return { qr: JSON.stringify(qr), text: 'Scan computer QR' };
 }
 
 async function pollQr() {

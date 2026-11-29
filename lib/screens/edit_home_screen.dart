@@ -61,7 +61,7 @@ class EditHomeScreen extends StatelessWidget {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Drag to reorder. Changes apply to Home immediately.',
+                  'Drag to reorder',
                   style: AppType.caption.copyWith(color: colors.textSecondary),
                 ),
               ),

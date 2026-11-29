@@ -215,7 +215,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(richContaining('Coffee House'), findsWidgets);
-      expect(richText('Add “cof” as new merchant'), findsWidgets);
+      expect(richText('Add “cof”'), findsWidgets);
       expect(find.byKey(const Key('merchant-clear')), findsOneWidget);
     });
   });

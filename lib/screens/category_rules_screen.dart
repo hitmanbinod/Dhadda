@@ -78,7 +78,7 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                 padding: pageInsets(context),
                 children: [
                   Text(
-                    'The first matching rule wins. Drag to set priority.',
+                    'First match wins',
                     style: AppType.caption.copyWith(color: colors.textSecondary),
                   ),
                   const SizedBox(height: Spacing.md),
@@ -86,8 +86,7 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: Spacing.xl),
                       child: Text(
-                        'No rules yet. Add one to categorise notes '
-                        'automatically.',
+                        'No rules',
                         style: AppType.body.copyWith(
                           color: colors.textSecondary,
                         ),
@@ -190,7 +189,7 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                     controller: _test,
                     onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(
-                      labelText: 'Type a note',
+                      labelText: 'Note',
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -205,7 +204,7 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                   ),
                   const SizedBox(height: Spacing.lg),
                   Text(
-                    'Rules are saved on this phone only.',
+                    'Local only',
                     style: AppType.caption.copyWith(
                       color: colors.textSecondary,
                     ),

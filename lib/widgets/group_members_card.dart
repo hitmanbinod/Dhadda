@@ -68,7 +68,7 @@ class _GroupMembersCardState extends State<GroupMembersCard> {
                     cursorColor: colors.accent,
                     style: AppType.body.copyWith(color: colors.textPrimary),
                     decoration: InputDecoration(
-                      hintText: 'Add a name',
+                      hintText: 'Name',
                       hintStyle:
                           AppType.body.copyWith(color: colors.textSecondary),
                       border: InputBorder.none,
@@ -79,7 +79,7 @@ class _GroupMembersCardState extends State<GroupMembersCard> {
               ),
               IconButton(
                 key: const Key('group-member-add'),
-                tooltip: 'Add member',
+                tooltip: 'Add',
                 onPressed: _submit,
                 icon: Icon(Icons.add, color: colors.accent),
               ),

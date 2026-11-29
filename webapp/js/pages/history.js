@@ -124,7 +124,7 @@
           (view.id === state.view ? ' class="on"' : '') + '>' + view.label + '</button>';
       }).join('') + '</div>' +
       '<div class="page-tools">' +
-        '<input class="page-search" id="hist-q" placeholder="Search notes, categories, modes" value="' + esc(state.query) + '">' +
+        '<input class="page-search" id="hist-q" placeholder="Search" value="' + esc(state.query) + '">' +
         '<div class="page-chips">' + chipsHtml(data) + '</div>' +
       '</div>' +
       '<div class="g"><section class="card span-12" id="hist-results">' + resultsHtml(data) + '</section></div>' +

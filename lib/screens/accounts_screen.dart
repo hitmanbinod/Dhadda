@@ -66,17 +66,17 @@ class AccountsScreen extends StatelessWidget {
                 padding: pageInsets(context),
                 children: [
                   Text(
-                    'Payment methods label how you pay. They hold no balance.',
+                    'Payment methods',
                     style: AppType.caption.copyWith(color: colors.textSecondary),
                   ),
                   const SizedBox(height: Spacing.md),
                   if (sorted.isEmpty)
                     Semantics(
-                      label: 'No active payment methods. Add one below.',
+                      label: 'No payment methods',
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: Spacing.lg),
                         child: Text(
-                          'No active payment methods. Add one below.',
+                          'No payment methods',
                           style: AppType.body.copyWith(
                             color: colors.textSecondary,
                           ),
@@ -164,13 +164,11 @@ class AccountsScreen extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: () => _edit(context, store, null),
                     icon: const Icon(Icons.add),
-                    label: const Text('Add payment method'),
+                    label: const Text('Add'),
                   ),
                   const SizedBox(height: Spacing.lg),
                   Text(
-                    'A payment method with entries cannot be hard-deleted — '
-                    'archive or merge it instead. The last active payment '
-                    'method is kept.',
+                    'Archive or merge',
                     style: AppType.caption.copyWith(color: colors.textSecondary),
                   ),
                   if (archived.isNotEmpty) ...[
@@ -344,7 +342,7 @@ class AccountsScreen extends StatelessWidget {
                 Semantics(
                   header: true,
                   child: Text(
-                    'Colour (optional)',
+                    'Colour',
                     style: AppType.caption.copyWith(color: colors.textSecondary),
                   ),
                 ),

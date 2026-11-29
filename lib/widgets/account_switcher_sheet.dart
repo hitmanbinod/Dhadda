@@ -513,7 +513,7 @@ Future<void> showAccountAddSheet(BuildContext context, ExpenseStore store) async
     title: 'Add account',
     namePlaceholder: 'Account name',
     iconSet: FormIconSet.account,
-    cta: 'Create account',
+    cta: 'Create',
     nameKey: const Key('account-new-name'),
     ctaKey: const Key('account-new-save'),
     existingNames: store.ledgers().map((l) => l.name),
@@ -607,7 +607,7 @@ Future<void> showAccountEditSheet(
                           minimumSize:
                               const Size(Sizes.minTap, Sizes.minTap),
                         ),
-                        child: const Text('Delete account'),
+                        child: const Text('Delete'),
                       ),
                     ),
                   ],
@@ -641,9 +641,7 @@ Future<void> showAccountEditSheet(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete account?'),
-        content: const Text(
-          'Its entries and loans move to Personal. This cannot be undone.',
-        ),
+        content: const Text('Cannot be undone'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),

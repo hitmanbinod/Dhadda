@@ -114,7 +114,7 @@
       return '<button type="button" data-dw="pay" data-mode="' + id + '"' +
         (form.mode === id ? ' class="on"' : '') + '>' + label + '</button>';
     }).join('');
-    var label = view.id ? 'Save changes' : (form.type === 'income' ? 'Save income' : 'Save expense');
+    var label = 'Save';
     return headerHtml(view.id ? 'Edit entry' : 'New entry') +
       '<div class="dw-body">' +
         '<div class="dw-type seg">' +
@@ -128,7 +128,7 @@
         dateSelectsHtml(bs) +
         '<div class="dw-label">Category</div><div class="dw-chips">' + chips + '</div>' +
         '<div class="dw-label">Payment</div><div class="dw-seg">' + modes + '</div>' +
-        '<input class="dw-note" id="dw-note" placeholder="Note (optional)" value="' + esc(form.note) + '">' +
+        '<input class="dw-note" id="dw-note" placeholder="Note" value="' + esc(form.note) + '">' +
         '<button type="button" class="dw-save" data-dw="save">' + label + '</button>' +
       '</div>';
   }

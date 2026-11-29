@@ -536,7 +536,7 @@ class _MenuScreenState extends State<MenuScreen> {
                         Padding(
                           padding: const EdgeInsets.only(left: inset),
                           child: Text(
-                            'Needs a separate passphrase',
+                            'Separate passphrase',
                             style: AppType.caption.copyWith(
                               fontSize: 11.5,
                               color: colors.textSecondary,
@@ -598,7 +598,7 @@ class _MenuScreenState extends State<MenuScreen> {
                       controller: _smsSender,
                       textCapitalization: TextCapitalization.characters,
                       decoration: InputDecoration(
-                        hintText: '(eSewa, Nabil..)',
+                        hintText: 'Senders',
                         border: const OutlineInputBorder(),
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
@@ -683,8 +683,7 @@ class _MenuScreenState extends State<MenuScreen> {
           ),
           const SizedBox(height: Spacing.xl),
           Text(
-            'Private by design: data lives on your devices. '
-            'No account, no server fees, ever.',
+            'Private by design',
             style: AppType.caption.copyWith(color: colors.textSecondary),
           ),
         ],

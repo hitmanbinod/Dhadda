@@ -124,13 +124,12 @@ class _ScanScreenState extends State<ScanScreen> {
               padding: const EdgeInsets.all(16),
               child: Column(
                 children: [
-                  const Text(
-                      'Camera not finding it? Paste the code text shown under the QR instead:'),
+                  const Text('Code'),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _manual,
                     decoration: const InputDecoration(
-                      labelText: 'EXPENSESYNC2::http://...::...::...',
+                      labelText: 'Code',
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -150,7 +149,7 @@ class _ScanScreenState extends State<ScanScreen> {
                       _done = true;
                       Navigator.of(context).pop(t);
                     },
-                    child: const Text('Use this code'),
+                    child: const Text('Use'),
                   ),
                 ],
               ),

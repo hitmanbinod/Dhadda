@@ -248,8 +248,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
           ),
           const SizedBox(height: Spacing.sm + 2),
           Text(
-            'See and manage your expenses on a bigger screen. '
-            'Your data stays on this phone.',
+            'On your computer',
             style: AppType.body.copyWith(
               fontSize: 15,
               height: 22 / 15,
@@ -280,8 +279,8 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
               Flexible(
                 child: Text(
                   host.hasAddress
-                      ? 'Keep this phone and the computer on the same Wi-Fi'
-                      : 'Connect to Wi-Fi first',
+                      ? 'Same Wi-Fi'
+                      : 'Connect to Wi-Fi',
                   textAlign: TextAlign.center,
                   style: AppType.caption.copyWith(color: colors.textSecondary),
                 ),
@@ -301,7 +300,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
           contentPadding: const EdgeInsets.symmetric(
               horizontal: Spacing.md + 6, vertical: Spacing.sm),
           title: Text('More ways to sync', style: AppType.title),
-          subtitle: Text('Phone to phone, or a backup file',
+          subtitle: Text('Phone or file',
               style: AppType.caption.copyWith(color: colors.textSecondary)),
           trailing: Icon(Icons.chevron_right, color: colors.textSecondary),
           onTap: () => Navigator.of(context).push(
