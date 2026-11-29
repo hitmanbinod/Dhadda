@@ -54,7 +54,10 @@ class HistoryFilterPill extends StatelessWidget {
   /// behind the label; it never becomes a blur or a second glyph.
   static const double activeTintAlpha = 0.10;
   static const double inactiveBorderAlpha = 0.09;
-  static const FontWeight activeWeight = FontWeight.w600;
+  /// w400 is deliberate: this device's font has no real 600 weight, so
+  /// Flutter fakes w600 by stroking the glyphs, which reads as a glow/halo
+  /// on light surfaces. Selection is shown by colour, border and tint.
+  static const FontWeight activeWeight = FontWeight.w400;
   static const FontWeight inactiveWeight = FontWeight.w400;
   static const List<Shadow> noShadows = <Shadow>[];
 

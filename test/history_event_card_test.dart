@@ -201,7 +201,7 @@ void main() {
         expect((text.style!.color!.a * 255).round(), 255);
         expect(text.style!.shadows ?? const <Shadow>[], isEmpty);
       }
-      expect(active.style?.fontWeight, FontWeight.w600);
+      expect(active.style?.fontWeight, FontWeight.w400);
       expect(inactive.style?.fontWeight, FontWeight.w400);
       expect(find.text('Expense'), findsOneWidget);
       expect(find.text('Income'), findsOneWidget);

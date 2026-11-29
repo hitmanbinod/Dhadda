@@ -396,7 +396,7 @@ void main() {
       expect(chipDecoration.boxShadow ?? const <BoxShadow>[], isEmpty);
       expect(
         tester.widget<Text>(find.text('Pending')).style?.fontWeight,
-        FontWeight.w600,
+        FontWeight.w400,
       );
       expect(
         tester.widget<Text>(find.text('Settled')).style?.fontWeight,

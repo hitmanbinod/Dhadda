@@ -551,4 +551,12 @@
 - Gates: `flutter analyze --no-fatal-infos` exit 0 (26 pre-existing infos); `flutter build apk --debug` pass; full `flutter test` 586 pass / 11 failures (10 stale plus 1 from the unstaged `popup_menu.dart` weight change), no new failures.
 - Installed dev: no (task says do not install unless the project guide requires it).
 - Installed production: no.
-- Next: Part 2 in a fresh session — Groups and split bills.
+- Next: Part 2 in a fresh session - Groups and split bills.
+
+## 2026-11-29 - Root cause of the light-mode text glow
+- Commit: see git log (`history: remove fake-bold glow from chips and menu labels`)
+- Done: Verified on device with A/B builds that the glow was NOT a second Text, a shadow or alpha: the device has no real w600 Roboto face, so Flutter faked 600 by stroking the glyphs. w500 and w600 rendered pixel-identical; w400 produces an unstroked 3px stem instead of the 6px fake-bold stem. Set `HistoryFilterPill` / `AppChip` active labels and `PopupMenuRow` labels to w400 (selection stays opaque accent + border + flat tint), updated the stale weight assertions and `docs/glow-audit.md`. Verified in light mode on an emulator screenshot (`build/visual_checks/fixed_menu_light2.png`).
+- Brought in from elsewhere: none. Untracked `Dhadda_Ledger_Tab_Prompt.md`, `dhadda-design-pack/` and `files/` left untouched; other session's work untouched.
+- Gates: focus suites 57/57 pass; debug build pass; release build pass (83.8MB).
+- Installed dev: yes (`adb -s adb-4750a3bc-ewPaNc._adb-tls-connect._tcp install -r app-debug.apk` Success). Installed production: yes (`adb -s ... install -r app-release.apk` Success).
+- Next: Phone-check the light-mode chips and date menu; note that active labels are now w400 instead of w600 because w600 cannot render natively on this device.

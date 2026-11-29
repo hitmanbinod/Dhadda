@@ -140,7 +140,9 @@ class PopupMenuRow extends StatelessWidget {
                       fontSize: DesignTokens.menuLabelSize,
                       // One weight for every row: selection changes colour
                       // only, so the card cannot resize when it moves.
-                      fontWeight: FontWeight.w600,
+                      // w400: the platform fakes w600 by stroking glyphs,
+                      // which halos menu labels on the light popup surface.
+                      fontWeight: FontWeight.w400,
                       color: labelColor ?? colors.textPrimary,
                     ),
                   ),

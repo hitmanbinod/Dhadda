@@ -16,7 +16,9 @@ class AppChip extends StatelessWidget {
 
   /// Active metrics are local to the chip so no shared token changes.
   static const double activeTintAlpha = 0.10;
-  static const FontWeight activeWeight = FontWeight.w600;
+  /// w400 avoids the fake-bold stroke the platform uses for w600, which
+  /// halos the glyph on light surfaces; selection is colour + tint + border.
+  static const FontWeight activeWeight = FontWeight.w400;
   static const FontWeight inactiveWeight = FontWeight.w400;
   static const List<Shadow> noShadows = <Shadow>[];
 
