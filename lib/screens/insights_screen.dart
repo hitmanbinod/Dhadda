@@ -15,7 +15,7 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
-import '../widgets/app_chip.dart';
+import '../widgets/app_filter_chip.dart';
 import '../widgets/app_screen.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/entry_actions.dart';
@@ -25,6 +25,7 @@ import '../widgets/insight_report.dart';
 import '../widgets/page.dart' show kPageMaxWidth;
 import '../widgets/menu_icons.dart';
 import '../widgets/popup_menu.dart';
+import '../widgets/profile_avatar.dart';
 import '../widgets/range_picker_dialog.dart';
 import '../widgets/section_header.dart';
 
@@ -185,8 +186,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
             children: [
               _shareButton(context, store, data, colors),
               const SizedBox(width: Spacing.sm),
-              _InsightAvatarButton(
-                name: store.userName,
+              AccountAvatarButton(
+                store: store,
                 onTap: widget.onOpenSettings,
                 tapSize: TopBarTokens.trailingLayoutTapTarget,
               ),
@@ -268,7 +269,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               selected: _filters.date,
               onSelected: _onDate,
             ),
-            const SizedBox(width: AppChip.gap),
+            const SizedBox(width: AppFilterChip.gap),
             _pill(
               anchorKey: _accountKey,
               colors: colors,
@@ -287,7 +288,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               selected: _filters.account,
               onSelected: (v) => _update((f) => f.copyWith(account: v)),
             ),
-            const SizedBox(width: AppChip.gap),
+            const SizedBox(width: AppFilterChip.gap),
             _pill(
               anchorKey: _typeKey,
               colors: colors,
@@ -317,7 +318,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               selected: _filters.type,
               onSelected: (v) => _update((f) => f.copyWith(type: v)),
             ),
-            const SizedBox(width: AppChip.gap),
+            const SizedBox(width: AppFilterChip.gap),
             _pill(
               anchorKey: _categoryKey,
               colors: colors,
@@ -342,7 +343,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               selected: _filters.category,
               onSelected: (v) => _update((f) => f.copyWith(category: v)),
             ),
-            const SizedBox(width: AppChip.gap),
+            const SizedBox(width: AppFilterChip.gap),
             _pill(
               anchorKey: _paymentKey,
               colors: colors,
@@ -441,34 +442,20 @@ class _InsightsScreenState extends State<InsightsScreen> {
     required ValueChanged<String> onSelected,
     bool overlay = false,
   }) {
-    return _SoftTap(
-      child: HistoryFilterPill(
-        key: overlay ? null : anchorKey,
-        label: label,
-        active: active,
-        open: !overlay && _openMenuKey == anchorKey,
-        leadingCalendar: leadingCalendar,
-        onTap: overlay
-            ? null
-            : () => _openMenu(
-                anchorKey,
-                items: items,
-                selected: selected,
-                alignRight: alignRight,
-                onSelected: onSelected,
-                anchorOverlay: _pill(
-                  anchorKey: anchorKey,
-                  colors: colors,
-                  label: label,
-                  active: active,
-                  leadingCalendar: leadingCalendar,
-                  alignRight: alignRight,
-                  items: items,
-                  selected: selected,
-                  onSelected: onSelected,
-                  overlay: true,
-                ),
-              ),
+    return AppFilterChip(
+      key: anchorKey,
+      label: label,
+      active: active,
+      leadingCalendar: leadingCalendar,
+      trailingIcon: _openMenuKey == anchorKey
+          ? Icons.keyboard_arrow_up
+          : Icons.keyboard_arrow_down,
+      onTap: () => _openMenu(
+        anchorKey,
+        items: items,
+        selected: selected,
+        alignRight: alignRight,
+        onSelected: onSelected,
       ),
     );
   }
@@ -478,7 +465,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
     required List<HistoryMenuItem> items,
     required String selected,
     required ValueChanged<String> onSelected,
-    required Widget anchorOverlay,
     bool alignRight = false,
   }) async {
     final ctx = key.currentContext;
@@ -505,7 +491,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final value = await showHistoryMenu(
       context: context,
       anchorRect: rect,
-      anchorOverlay: anchorOverlay,
       items: items,
       selected: selected,
       alignRight: alignRight,
@@ -2727,65 +2712,3 @@ class _SectionAction extends StatelessWidget {
   }
 }
 
-/// Insights' quiet avatar: a plain filled circle with the initial, no ring.
-class _InsightAvatarButton extends StatelessWidget {
-  const _InsightAvatarButton({
-    required this.name,
-    required this.onTap,
-    required this.tapSize,
-  });
-
-  final String name;
-  final VoidCallback? onTap;
-  final double tapSize;
-
-  String get initial {
-    final trimmed = name.trim();
-    return trimmed.isEmpty
-        ? 'D'
-        : String.fromCharCode(trimmed.runes.first).toUpperCase();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return Tooltip(
-      message: 'Settings',
-      child: Semantics(
-        button: true,
-        label: 'Open settings',
-        child: SizedBox(
-          width: tapSize,
-          height: tapSize,
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkResponse(
-              onTap: onTap,
-              radius: tapSize / 2,
-              child: Center(
-                child: Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: colors.surface2,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Text(
-                      initial,
-                      style: AppType.title.copyWith(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
