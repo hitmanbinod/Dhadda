@@ -124,8 +124,9 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   exact / percent, settle up), Events (project pots). Three dots → QR cards.
   The + button follows the selected segment.
 - **Add / edit** (`add_screen.dart`): expense/income, amount, category grid
-  (drag reorder), merchant suggestions, note, date/time, receipt photo,
-  Account picker, Payment tiles, event picker, auto-category suggestion.
+  (drag reorder), merchant suggestions (the "Add …" row is label-only, with no
+  leading `+` icon), note, date/time, receipt photo, Account picker, Payment
+  tiles, event picker, auto-category suggestion.
 - **Settings** (`settings_screen.dart` → `menu_screen.dart`): avatar/name,
   theme/accent/Material You, AD/BS calendar, hide balance, one-handed mode,
   Edit Home, widget picker, currency, payment methods, category rules,

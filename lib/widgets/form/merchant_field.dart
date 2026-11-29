@@ -313,12 +313,6 @@ class _MerchantFieldState extends State<MerchantField> {
         onTap: () => _commit(query),
         child: Row(
           children: [
-            Icon(
-              Icons.add,
-              size: DesignTokens.formNewIconSize - 2,
-              color: colors.accent,
-            ),
-            const SizedBox(width: Spacing.xs),
             Expanded(
               child: RichText(
                 text: TextSpan(

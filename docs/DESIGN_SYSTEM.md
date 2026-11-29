@@ -74,6 +74,9 @@ keep them neutral and mark selection with accent tint/label only.
   surface-container ramp toward `surfaceVariant` for a visible luminance step
   over the card; light adds only 6% `surfaceVariant` to the white card. Event
   title is 17/600, entry title 14/400, entry amount 14/500 — all opaque.
+- Merchant field (`lib/widgets/form/merchant_field.dart`): the "Add …" row is
+  label-only — no leading `+` icon or extra icon gap. It keeps the 44dp
+  suggestion row height, 15sp accent label and the 16dp card content edge.
 - Popup cards (`popup_menu.dart`): content-hugging width, 20dp radius, 48dp
   rows, 16dp horizontal padding, 20dp icon, 12dp gap. **No tick, pill or
   pencil on the selected row** — accent label + flat accent tint marks it.

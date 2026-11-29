@@ -3,6 +3,13 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Merchant "Add" row is label-only
+
+The `+` icon before the "Add …" merchant suggestion on the Add expense screen
+has been removed. The row keeps its tappable accent label, row height and
+alignment. No colour, token or spacing changes; the standalone web PWA has no
+merchant row and stays web pending.
+
 ## Unreleased — History event card tone and text weights
 
 The entries panel now lifts clearly above the card in dark mode (a theme

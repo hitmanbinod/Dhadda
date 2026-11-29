@@ -630,3 +630,11 @@
 - Installed dev: yes (`adb -s 4750a3bc install -r build\app\outputs\flutter-apk\app-debug.apk` Success). Installed production: yes (`adb -s 4750a3bc install -r build\app\outputs\flutter-apk\app-release.apk` Success, 84.5MB). Release build pass.
 - Next: owner phone-check both themes; `design/PARITY.md` row marked web pending with the colour/weight-only reason.
 
+## 2026-11-29 - Add expense: label-only merchant "Add" row
+- Commit: see git log (`add: remove + icon from merchant Add row`)
+- Done: Removed the leading `+` icon (and its 4dp gap) from the merchant "Add …" suggestion row in `lib/widgets/form/merchant_field.dart`. The accent label, 44dp row height, tap target/key, alignment and behaviour are unchanged; no token, colour or spacing changes. Updated `docs/PROJECT_CONTEXT.md`, `docs/DESIGN_SYSTEM.md`, `docs/CHANGELOG.md` and `design/PARITY.md` (the standalone PWA has no merchant row to mirror, so this row stays web pending).
+- Brought in from elsewhere: `merchant_field.dart` also carried three unstaged string edits from another session (hint, tooltip and "Add …" label); only our icon-removal hunk was staged and their hunks were left untouched. Other pre-existing modified `lib/` files were left alone.
+- Gates: `flutter pub get` ok; `flutter analyze --no-fatal-infos` exit 0 (21 pre-existing infos, no new warnings); `flutter build apk --debug` pass (only the pre-existing flutter_timezone KGP Gradle warning). No widget task. No webapp change, so no PWA serve check was needed.
+- Installed dev: no — `adb devices` lists no connected device. When one is attached: `adb install -r build\app\outputs\flutter-apk\app-debug.apk`.
+- Next: owner phone-check the Add expense merchant suggestion row; decide whether to mirror the label-only row in the standalone PWA.
+
