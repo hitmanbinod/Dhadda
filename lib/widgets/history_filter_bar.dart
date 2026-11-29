@@ -4,7 +4,6 @@ import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
-import '../theme/typography.dart';
 import 'popup_menu.dart';
 
 /// One row of [HistoryMenuCard]. Icons are optional; when present they sit
@@ -24,154 +23,6 @@ class HistoryMenuItem {
     this.iconColor,
     this.dividerBefore = false,
   });
-}
-
-/// A filter pill in History's horizontally scrolling row. [active] tints it
-/// with the theme accent; [open] is the short state while its menu is shown.
-class HistoryFilterPill extends StatelessWidget {
-  final String label;
-  final bool active;
-  final bool open;
-  final bool leadingCalendar;
-  final VoidCallback? onTap;
-
-  /// When supplied, the trailing chevron becomes a close glyph with its own
-  /// tap target (History's applied Custom Range pill). The label keeps its
-  /// own tap, so both affordances share this one pill implementation.
-  final VoidCallback? onClose;
-  final String? closeTooltip;
-
-  /// Widths/height come from the pill tokens so every pill shares geometry.
-  static const double height = DesignTokens.pillHeight;
-  static const double radius = DesignTokens.pillRadius;
-  static const double padX = 13;
-  static const double gap = 6;
-  static const double calendarIcon = 16;
-  static const double chevronIcon = DesignTokens.chipChevronSize;
-
-  /// Active label/border/tint metrics. Local to the chip so no shared token
-  /// (and no other screen) changes. The tint is a flat fill painted once,
-  /// behind the label; it never becomes a blur or a second glyph.
-  static const double activeTintAlpha = 0.10;
-  static const double inactiveBorderAlpha = 0.09;
-  /// w400 is deliberate: this device's font has no real 600 weight, so
-  /// Flutter fakes w600 by stroking the glyphs, which reads as a glow/halo
-  /// on light surfaces. Selection is shown by colour, border and tint.
-  static const FontWeight activeWeight = FontWeight.w400;
-  static const FontWeight inactiveWeight = FontWeight.w400;
-  static const List<Shadow> noShadows = <Shadow>[];
-
-  const HistoryFilterPill({
-    super.key,
-    required this.label,
-    this.active = false,
-    this.open = false,
-    this.leadingCalendar = false,
-    this.onTap,
-    this.onClose,
-    this.closeTooltip,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    // Selection is one label at full opacity: accent + w600 on an accent
-    // hairline over a flat accent tint. Nothing is painted twice, no shadow
-    // or opacity is applied to the glyphs, and the colour never animates.
-    final border = active
-        ? colors.accent
-        : colors.textPrimary.withValues(alpha: inactiveBorderAlpha);
-    final text = active ? colors.accent : colors.textPrimary;
-    final fill = active
-        ? colors.accent.withValues(alpha: activeTintAlpha)
-        : null;
-
-    Widget labelContent({required bool withChevron}) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (leadingCalendar) ...[
-              Icon(
-                Icons.calendar_month_outlined,
-                size: calendarIcon,
-                color: text,
-              ),
-              const SizedBox(width: gap),
-            ],
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppType.caption.copyWith(
-                fontSize: DesignTokens.chipLabelSize,
-                fontWeight: active ? activeWeight : inactiveWeight,
-                color: text,
-                shadows: noShadows,
-              ),
-            ),
-            if (withChevron) ...[
-              const SizedBox(width: gap),
-              Icon(
-                open ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                size: chevronIcon,
-                color: text,
-              ),
-            ],
-          ],
-        );
-
-    final child = onClose == null
-        ? InkWell(
-            borderRadius: BorderRadius.circular(radius),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: padX),
-              child: labelContent(withChevron: true),
-            ),
-          )
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              InkWell(
-                borderRadius: BorderRadius.circular(radius),
-                onTap: onTap,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: padX),
-                  child: labelContent(withChevron: false),
-                ),
-              ),
-              const SizedBox(width: gap),
-              SizedBox(
-                width: 24,
-                height: height,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(radius),
-                  onTap: onClose,
-                  child: Center(
-                    child: Icon(
-                      Icons.close,
-                      size: 14,
-                      color: text,
-                      semanticLabel: closeTooltip,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: padX),
-            ],
-          );
-
-    return SizedBox(
-      height: height,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: fill,
-          borderRadius: BorderRadius.circular(radius),
-          border: Border.all(color: border),
-        ),
-        child: Material(type: MaterialType.transparency, child: child),
-      ),
-    );
-  }
 }
 
 /// The one menu card reused by every pill and by the sort button. Popup
@@ -265,13 +116,13 @@ class HistoryMenuCard extends StatelessWidget {
   }
 }
 
-/// Opens the shared menu under [anchorRect] with a 60% scrim. The anchor
-/// widget is painted again above the scrim so the opened pill stays bright.
-/// Returns the chosen value, or null when dismissed.
+/// Opens the shared menu under [anchorRect]. The chip underneath stays
+/// painted exactly once and is not dimmed, so its label cannot ghost or
+/// fade while the menu is open. Returns the chosen value, or null when
+/// dismissed.
 Future<String?> showHistoryMenu({
   required BuildContext context,
   required Rect anchorRect,
-  required Widget anchorOverlay,
   required List<HistoryMenuItem> items,
   required String selected,
   bool alignRight = false,
@@ -304,17 +155,10 @@ Future<String?> showHistoryMenu({
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Dismiss menu',
-    barrierColor: Colors.black.withValues(alpha: 0.6),
+    barrierColor: Colors.transparent,
     transitionDuration: Duration.zero,
     pageBuilder: (ctx, _, _) => Stack(
       children: [
-        Positioned(
-          left: anchorRect.left,
-          top: anchorRect.top,
-          width: anchorRect.width,
-          height: anchorRect.height,
-          child: IgnorePointer(child: anchorOverlay),
-        ),
         if (alignToRight)
           Positioned(
             right: edge,

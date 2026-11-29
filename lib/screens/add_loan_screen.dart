@@ -14,7 +14,7 @@ import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/account_switcher_sheet.dart';
 import '../widgets/app_card.dart';
-import '../widgets/app_chip.dart';
+import '../widgets/app_filter_chip.dart';
 import '../widgets/form/form.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/segmented_tabs.dart';
@@ -386,8 +386,8 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
       child: Row(
         children: [
           for (var i = 0; i < people.length; i++) ...[
-            if (i > 0) const SizedBox(width: AppChip.gap),
-            AppChip(
+            if (i > 0) const SizedBox(width: AppFilterChip.gap),
+            AppFilterChip(
               label: people[i],
               onTap: () {
                 Haptics.selection();

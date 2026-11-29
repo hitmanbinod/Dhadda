@@ -4,7 +4,7 @@ import 'package:expense/screens/settings_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/sync/link_sync.dart';
 import 'package:expense/theme/app_theme.dart';
-import 'package:expense/widgets/history_filter_bar.dart';
+import 'package:expense/widgets/app_filter_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -104,7 +104,7 @@ void main() {
       await tester.pumpWidget(shell(store, const InsightsScreen()));
       await tester.pumpAndSettle();
 
-      final datePill = find.byType(HistoryFilterPill).first;
+      final datePill = find.byType(AppFilterChip).first;
       expect(datePill, findsOneWidget, reason: mode);
       await tester.tap(datePill);
       await tester.pumpAndSettle();

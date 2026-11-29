@@ -440,7 +440,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
     required List<HistoryMenuItem> items,
     required String selected,
     required ValueChanged<String> onSelected,
-    bool overlay = false,
   }) {
     return AppFilterChip(
       key: anchorKey,
@@ -800,85 +799,33 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final active = _filters.compare != InsightCompare.off;
     return Theme(
       data: Theme.of(context).copyWith(splashFactory: NoSplash.splashFactory),
-      child: _SoftTap(
-        child: _compareChip(
-          key: _compareKey,
-          colors: colors,
-          active: active,
-          onTap: () async {
-            final box =
-                _compareKey.currentContext?.findRenderObject() as RenderBox?;
-            if (box == null) return;
-            final rect = box.localToGlobal(Offset.zero) & box.size;
-            Haptics.selection();
-            final value = await showHistoryMenu(
-              context: context,
-              anchorRect: rect,
-              alignRight: true,
-              anchorOverlay: _compareChip(
-                colors: colors,
-                active: active,
-                onTap: null,
-              ),
-              selected: _filters.compare.label,
-              items: [
-                for (final mode in InsightCompare.values)
-                  HistoryMenuItem(value: mode.label, label: mode.label),
-              ],
+      child: AppFilterChip(
+        key: _compareKey,
+        label: 'Compare',
+        active: active,
+        leadingIcon: Icons.compare_arrows,
+        onTap: () async {
+          final box =
+              _compareKey.currentContext?.findRenderObject() as RenderBox?;
+          if (box == null) return;
+          final rect = box.localToGlobal(Offset.zero) & box.size;
+          Haptics.selection();
+          final value = await showHistoryMenu(
+            context: context,
+            anchorRect: rect,
+            alignRight: true,
+            selected: _filters.compare.label,
+            items: [
+              for (final mode in InsightCompare.values)
+                HistoryMenuItem(value: mode.label, label: mode.label),
+            ],
+          );
+          if (value != null && mounted) {
+            _update(
+              (f) => f.copyWith(compare: InsightCompare.fromLabel(value)),
             );
-            if (value != null && mounted) {
-              _update(
-                (f) => f.copyWith(compare: InsightCompare.fromLabel(value)),
-              );
-            }
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _compareChip({
-    Key? key,
-    required AppColors colors,
-    required bool active,
-    required VoidCallback? onTap,
-  }) {
-    const radius = Radius.circular(13);
-    return SizedBox(
-      key: key,
-      height: 26,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: const BorderRadius.all(radius),
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: active ? colors.selectedFill : colors.surface2,
-              borderRadius: const BorderRadius.all(radius),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.compare_arrows,
-                  size: 13,
-                  color: active ? colors.accent : colors.textSecondary,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  'Compare',
-                  style: AppType.caption.copyWith(
-                    fontSize: _Metrics.captionSmall,
-                    fontWeight: FontWeight.w600,
-                    color: active ? colors.accent : colors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+          }
+        },
       ),
     );
   }

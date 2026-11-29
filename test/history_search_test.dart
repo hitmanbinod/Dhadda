@@ -55,7 +55,9 @@ void main() {
       final calendar = tester.getRect(find.byWidgetPredicate(
         (w) => w is Icon && w.icon == Icons.calendar_month_outlined,
       ));
-      expect(magnifier.center.dx, closeTo(calendar.center.dx, 0.5));
+      // The shared chip uses 14dp horizontal padding, so the calendar glyph
+      // sits 1dp further in than with the old 13dp pill.
+      expect(magnifier.center.dx, closeTo(calendar.center.dx, 1.5));
 
       await tester.enterText(
         find.byKey(const Key('history-search')),

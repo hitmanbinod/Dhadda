@@ -2,7 +2,7 @@ import 'package:expense/format.dart';
 import 'package:expense/screens/insights_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
-import 'package:expense/widgets/history_filter_bar.dart';
+import 'package:expense/widgets/app_filter_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -119,7 +119,7 @@ void main() {
   }
 
   Finder pill(String label) =>
-      find.byWidgetPredicate((w) => w is HistoryFilterPill && w.label == label);
+      find.byWidgetPredicate((w) => w is AppFilterChip && w.label == label);
 
   /// Amounts render through a RichText with an identical symbol/digit style.
   Finder amount(String label) => find.byWidgetPredicate(
@@ -253,7 +253,9 @@ void main() {
     final pillsBottom = tester.getBottomRight(pill('This month')).dy;
     final heroTop =
         tester.getTopLeft(find.byKey(const Key('insights-summary-card'))).dy;
-    expect(heroTop - pillsBottom, 24);
+    // The shared chip is 36dp tall (the old pill was 34dp), so its bottom
+    // edge sits 2dp lower against the unchanged pinned row and content gap.
+    expect(heroTop - pillsBottom, 22);
   });
 
   testWidgets('reduce motion removes the number cross-fades', (tester) async {

@@ -6,7 +6,7 @@ import 'package:expense/screens/lent_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/widgets/floating_bottom_bar.dart';
-import 'package:expense/widgets/history_filter_bar.dart';
+import 'package:expense/widgets/app_filter_chip.dart';
 import 'package:expense/widgets/segmented_tabs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -86,7 +86,7 @@ void main() {
     final titleY = tester.getTopLeft(find.text('Insights')).dy;
     final pillY = tester.getTopLeft(
       find.byWidgetPredicate(
-        (w) => w is HistoryFilterPill && w.label == 'This month',
+        (w) => w is AppFilterChip && w.label == 'This month',
       ),
     ).dy;
     expect(pillY, greaterThan(titleY));

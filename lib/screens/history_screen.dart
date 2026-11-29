@@ -20,7 +20,7 @@ import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
-import '../widgets/app_chip.dart';
+import '../widgets/app_filter_chip.dart';
 import '../widgets/app_list_row.dart';
 import '../widgets/app_screen.dart';
 import '../widgets/category_tile.dart';
@@ -527,7 +527,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     Haptics.selection();
                     setState(() => _sort = value);
                   },
-                  anchorOverlay: const SizedBox.shrink(),
                 ),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(
@@ -679,7 +678,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _datePill(colors),
-          const SizedBox(width: AppChip.gap),
+          const SizedBox(width: AppFilterChip.gap),
           _pill(
             anchorKey: _allPillKey,
             colors: colors,
@@ -712,7 +711,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               setState(() => _type = value);
             },
           ),
-          const SizedBox(width: AppChip.gap),
+          const SizedBox(width: AppFilterChip.gap),
           _pill(
             anchorKey: _catPillKey,
             colors: colors,
@@ -725,7 +724,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               setState(() => _cat = value);
             },
           ),
-          const SizedBox(width: AppChip.gap),
+          const SizedBox(width: AppFilterChip.gap),
           _pill(
             anchorKey: _paymentPillKey,
             colors: colors,
@@ -744,7 +743,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               setState(() => _payment = value);
             },
           ),
-          const SizedBox(width: AppChip.gap),
+          const SizedBox(width: AppFilterChip.gap),
           _pill(
             anchorKey: _eventPillKey,
             colors: colors,
@@ -757,7 +756,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               setState(() => _event = value);
             },
           ),
-          const SizedBox(width: AppChip.gap),
+          const SizedBox(width: AppFilterChip.gap),
           _pill(
             anchorKey: _accountPillKey,
             colors: colors,
@@ -908,9 +907,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   /// The Date pill is the shared menu pill until a custom range is applied;
   /// then it shows the range with a close glyph instead of the chevron.
-  Widget _datePill(AppColors colors, {bool overlay = false}) {
+  Widget _datePill(AppColors colors) {
     if (_dateKey == 'custom' && _customFrom != null && _customTo != null) {
-      return _customRangePill(colors, overlay: overlay);
+      return _customRangePill(colors);
     }
     return _pill(
       anchorKey: _datePillKey,
@@ -920,7 +919,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
       leadingCalendar: true,
       items: _dateItems(),
       selected: _dateKey,
-      overlay: overlay,
       onSelected: _onDateSelected,
     );
   }
@@ -938,26 +936,22 @@ class _HistoryScreenState extends State<HistoryScreen> {
     });
   }
 
-  Widget _customRangePill(AppColors colors, {required bool overlay}) {
-    final pill = HistoryFilterPill(
-      key: overlay ? null : _datePillKey,
+  Widget _customRangePill(AppColors colors) {
+    return AppFilterChip(
+      key: _datePillKey,
       label: _dateLabel,
       active: true,
       leadingCalendar: true,
-      onTap: overlay
-          ? null
-          : () => _openMenu(
-              _datePillKey,
-              items: _dateItems(),
-              // No row is highlighted while this pill is shown.
-              selected: '',
-              onSelected: _onDateSelected,
-              anchorOverlay: _customRangePill(colors, overlay: true),
-            ),
-      onClose: overlay ? null : _resetDateToMonth,
+      onTap: () => _openMenu(
+        _datePillKey,
+        items: _dateItems(),
+        // No row is highlighted while this pill is shown.
+        selected: '',
+        onSelected: _onDateSelected,
+      ),
+      onClose: _resetDateToMonth,
       closeTooltip: 'Reset to this month',
     );
-    return overlay ? pill : _hideOpenAnchor(_datePillKey, pill);
   }
 
   Widget _pill({
@@ -970,53 +964,24 @@ class _HistoryScreenState extends State<HistoryScreen> {
     required String selected,
     required ValueChanged<String> onSelected,
     bool alignRight = false,
-    bool overlay = false,
   }) {
-    final pill = HistoryFilterPill(
-      key: overlay ? null : anchorKey,
+    return AppFilterChip(
+      key: anchorKey,
       label: label,
       active: active,
-      open: overlay ? true : _openMenuKey == anchorKey,
       leadingCalendar: leadingCalendar,
-      onTap: overlay
-          ? null
-          : () => _openMenu(
-              anchorKey,
-              items: items,
-              selected: selected,
-              onSelected: onSelected,
-              alignRight: alignRight,
-              // A bright copy of this pill is drawn above the scrim.
-              anchorOverlay: _pill(
-                anchorKey: anchorKey,
-                colors: colors,
-                label: label,
-                active: active,
-                leadingCalendar: leadingCalendar,
-                items: items,
-                selected: selected,
-                onSelected: onSelected,
-                overlay: true,
-              ),
-            ),
+      trailingIcon: _openMenuKey == anchorKey
+          ? Icons.keyboard_arrow_up
+          : Icons.keyboard_arrow_down,
+      onTap: () => _openMenu(
+        anchorKey,
+        items: items,
+        selected: selected,
+        onSelected: onSelected,
+        alignRight: alignRight,
+      ),
     );
-    return overlay ? pill : _hideOpenAnchor(anchorKey, pill);
   }
-
-  /// While a pill's menu is open the dialog paints a bright copy above the
-  /// scrim. Keeping the dimmed original painted underneath makes the label
-  /// look doubled/glowing, so take the original out of paint (layout and the
-  /// GlobalKey stay) until the menu closes.
-  Widget _hideOpenAnchor(GlobalKey key, Widget pill) =>
-      _openMenuKey == key
-          ? Visibility(
-              visible: false,
-              maintainSize: true,
-              maintainAnimation: true,
-              maintainState: true,
-              child: pill,
-            )
-          : pill;
 
   /// Scrolls a pill fully into view, measures it, then opens the shared menu.
   Future<void> _openMenu(
@@ -1024,7 +989,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
     required List<HistoryMenuItem> items,
     required String selected,
     required ValueChanged<String> onSelected,
-    required Widget anchorOverlay,
     bool alignRight = false,
   }) async {
     final ctx = key.currentContext;
@@ -1051,7 +1015,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final value = await showHistoryMenu(
       context: context,
       anchorRect: rect,
-      anchorOverlay: anchorOverlay,
       items: items,
       selected: selected,
       alignRight: alignRight,

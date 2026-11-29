@@ -1,0 +1,172 @@
+import 'package:flutter/material.dart';
+
+import '../theme/palette.dart';
+import '../theme/tokens.g.dart';
+import '../theme/typography.dart';
+
+/// The one filter chip used by History, Insights and Lent.
+///
+/// The label is a single [Text], built once, with a fully opaque colour and
+/// no shadow, blur or opacity. There is no hidden bold copy and no style
+/// animation: changing [active] restyles the chip immediately.
+class AppFilterChip extends StatelessWidget {
+  const AppFilterChip({
+    super.key,
+    required this.label,
+    this.active = false,
+    this.leadingCalendar = false,
+    this.leadingIcon,
+    this.trailingIcon,
+    this.onTap,
+    this.onClose,
+    this.closeTooltip,
+  });
+
+  /// Spacing between neighbouring chips.
+  static const double gap = DesignTokens.chipGap;
+
+  /// Chip geometry. Local so no shared token moves.
+  static const double height = 36;
+  static const double radius = 18;
+  static const double paddingX = 14;
+  static const double labelSize = 13;
+  static const double iconSize = 14;
+  static const double leadingIconSize = 16;
+  static const double iconGap = 6;
+  static const double closeSlot = 24;
+
+  /// The accent is blended onto the surface with a solid result; no
+  /// [Opacity] widget or alpha-reduced label colour is involved.
+  static const double tintAlpha = 0.10;
+  static const FontWeight activeWeight = FontWeight.w600;
+  static const FontWeight inactiveWeight = FontWeight.w400;
+
+  final String label;
+  final bool active;
+  final bool leadingCalendar;
+
+  /// Optional glyph before the label, e.g. Compare's arrows.
+  final IconData? leadingIcon;
+
+  /// Optional trailing chevron (or any other glyph). Its colour is the
+  /// label colour, with no opacity.
+  final IconData? trailingIcon;
+
+  final VoidCallback? onTap;
+
+  /// When set, the trailing glyph becomes a close button with its own tap
+  /// target (History's applied Custom Range pill).
+  final VoidCallback? onClose;
+  final String? closeTooltip;
+
+  /// A solid colour: a 10% accent tint alpha-blended onto the surface.
+  static Color solidAccentFill(Color accent, Color surface) {
+    final tint = Color.fromARGB(
+      (tintAlpha * 255).round(),
+      (accent.r * 255).round().clamp(0, 255),
+      (accent.g * 255).round().clamp(0, 255),
+      (accent.b * 255).round().clamp(0, 255),
+    );
+    return Color.alphaBlend(tint, surface);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = AppColors.of(context);
+    final labelColor = active ? colors.accent : theme.colorScheme.onSurface;
+    final borderColor = active ? colors.accent : theme.colorScheme.outline;
+    final fill = active
+        ? solidAccentFill(colors.accent, theme.colorScheme.surface)
+        : Colors.transparent;
+    final shape = BorderRadius.circular(radius);
+
+    final leading = leadingIcon ??
+        (leadingCalendar ? Icons.calendar_month_outlined : null);
+    final labelRow = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (leading != null) ...[
+          Icon(
+            leading,
+            size: leadingIconSize,
+            color: labelColor,
+          ),
+          const SizedBox(width: iconGap),
+        ],
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppType.caption.copyWith(
+            fontSize: labelSize,
+            fontWeight: active ? activeWeight : inactiveWeight,
+            color: labelColor,
+          ),
+        ),
+      ],
+    );
+
+    final Widget child = onClose == null
+        ? InkWell(
+            borderRadius: shape,
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: paddingX),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  labelRow,
+                  if (trailingIcon != null) ...[
+                    const SizedBox(width: iconGap),
+                    Icon(trailingIcon, size: iconSize, color: labelColor),
+                  ],
+                ],
+              ),
+            ),
+          )
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              InkWell(
+                borderRadius: shape,
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: paddingX),
+                  child: labelRow,
+                ),
+              ),
+              const SizedBox(width: iconGap),
+              SizedBox(
+                width: closeSlot,
+                height: height,
+                child: InkWell(
+                  borderRadius: shape,
+                  onTap: onClose,
+                  child: Center(
+                    child: Icon(
+                      Icons.close,
+                      size: iconSize,
+                      color: labelColor,
+                      semanticLabel: closeTooltip,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: paddingX),
+            ],
+          );
+
+    return Container(
+      height: height,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: shape,
+          border: Border.all(color: borderColor),
+        ),
+        child: Material(type: MaterialType.transparency, child: child),
+      ),
+    );
+  }
+}

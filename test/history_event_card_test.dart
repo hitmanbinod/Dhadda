@@ -4,7 +4,7 @@ import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/palette.dart';
 import 'package:expense/widgets/event_share.dart';
-import 'package:expense/widgets/history_filter_bar.dart';
+import 'package:expense/widgets/app_filter_chip.dart';
 import 'package:expense/widgets/popup_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -190,8 +190,8 @@ void main() {
           home: Scaffold(
             body: Row(
               children: const [
-                HistoryFilterPill(label: 'Expense', active: true),
-                HistoryFilterPill(label: 'Income'),
+                AppFilterChip(label: 'Expense', active: true),
+                AppFilterChip(label: 'Income'),
               ],
             ),
           ),
@@ -206,7 +206,7 @@ void main() {
         expect((text.style!.color!.a * 255).round(), 255);
         expect(text.style!.shadows ?? const <Shadow>[], isEmpty);
       }
-      expect(active.style?.fontWeight, FontWeight.w400);
+      expect(active.style?.fontWeight, FontWeight.w600);
       expect(inactive.style?.fontWeight, FontWeight.w400);
       expect(find.text('Expense'), findsOneWidget);
       expect(find.text('Income'), findsOneWidget);
@@ -232,36 +232,37 @@ void main() {
     );
   });
 
-  testWidgets('open pill menu paints its anchor only once', (tester) async {
+  testWidgets('open pill menu paints one chip label, no hidden copy',
+      (tester) async {
     final (store, _, _) = await seeded();
     await pumpHistory(tester, store);
 
+    final before = find.byType(AppFilterChip).evaluate().length;
     await tester.tap(find.text('All'));
     await tester.pumpAndSettle();
 
-    final original = find.byWidgetPredicate(
-      (w) => w is HistoryFilterPill && w.key is GlobalKey && w.open,
-    );
-    final hiddenAncestors = find.ancestor(
-      of: original.first,
-      matching: find.byType(Visibility),
-    );
-    expect(hiddenAncestors, findsWidgets);
-    expect(
-      tester.widget<Visibility>(hiddenAncestors.first).visible,
-      isFalse,
-      reason: 'dimmed original would ghost through the bright overlay',
-    );
-    final overlay = find.byWidgetPredicate(
-      (w) => w is HistoryFilterPill && w.key == null,
-    );
-    final overlayVisibilities = find.ancestor(
-      of: overlay.first,
-      matching: find.byType(Visibility),
-    );
-    if (overlayVisibilities.evaluate().isNotEmpty) {
-      expect(tester.widget<Visibility>(overlayVisibilities.first).visible, isTrue);
+    // No second (bright overlay) chip is mounted while the menu is open.
+    expect(find.byType(AppFilterChip), findsNWidgets(before));
+    final chips = find.byType(AppFilterChip);
+    for (final chip in chips.evaluate()) {
+      expect(
+        find.descendant(
+          of: find.byWidget(chip.widget),
+          matching: find.byType(Text),
+        ),
+        findsOneWidget,
+      );
     }
+    for (final ancestor in find
+        .ancestor(of: chips, matching: find.byType(Visibility))
+        .evaluate()) {
+      expect(
+        (ancestor.widget as Visibility).visible,
+        isTrue,
+        reason: 'a hidden chip would ghost behind the menu',
+      );
+    }
+    expect(find.ancestor(of: chips, matching: find.byType(Opacity)), findsNothing);
   });
 
   testWidgets('header toggles entries; share text is plain and per entry', (

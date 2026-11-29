@@ -4,7 +4,7 @@
 import 'dart:math' as math;
 
 import 'package:expense/theme/app_theme.dart';
-import 'package:expense/widgets/app_chip.dart';
+import 'package:expense/widgets/app_filter_chip.dart';
 import 'package:expense/widgets/history_filter_bar.dart';
 import 'package:expense/widgets/menu_icons.dart';
 import 'package:expense/widgets/popup_menu.dart';
@@ -353,8 +353,8 @@ void main() {
         tester,
         Column(
           children: [
-            AppChip(label: 'Pending', selected: true),
-            AppChip(label: 'Settled'),
+            AppFilterChip(label: 'Pending', active: true),
+            AppFilterChip(label: 'Settled'),
             SegmentedTabs(
               labels: const ['Lent', 'Borrowed'],
               selectedIndex: 1,
@@ -369,7 +369,7 @@ void main() {
         ),
         brightness,
       );
-      _expectOpaqueLabels(tester, find.byType(AppChip).first);
+      _expectOpaqueLabels(tester, find.byType(AppFilterChip).first);
       _expectOpaqueLabels(tester, find.byType(SegmentedTabs));
       _expectOpaqueLabels(tester, find.byType(PillSegments));
 
@@ -377,7 +377,7 @@ void main() {
       // second Text (bold-width reserve), no blur/shadow behind the glyphs.
       expect(
         find.descendant(
-          of: find.byType(AppChip).first,
+          of: find.byType(AppFilterChip).first,
           matching: find.byType(Text),
         ),
         findsOneWidget,
@@ -385,18 +385,19 @@ void main() {
       final selectedChip = tester.widget<DecoratedBox>(
         find
             .descendant(
-              of: find.byType(AppChip).first,
+              of: find.byType(AppFilterChip).first,
               matching: find.byType(DecoratedBox),
             )
             .first,
       );
       final chipDecoration = selectedChip.decoration as BoxDecoration;
       expect(chipDecoration.color, isNotNull);
-      expect(chipDecoration.color!.alpha, lessThan(255));
+      // The active fill is a solid alpha-blend, not an alpha-reduced paint.
+      expect((chipDecoration.color!.a * 255).round(), 255);
       expect(chipDecoration.boxShadow ?? const <BoxShadow>[], isEmpty);
       expect(
         tester.widget<Text>(find.text('Pending')).style?.fontWeight,
-        FontWeight.w400,
+        FontWeight.w600,
       );
       expect(
         tester.widget<Text>(find.text('Settled')).style?.fontWeight,

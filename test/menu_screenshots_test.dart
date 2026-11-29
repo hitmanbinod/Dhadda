@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:expense/theme/app_theme.dart';
-import 'package:expense/widgets/app_chip.dart';
+import 'package:expense/widgets/app_filter_chip.dart';
 import 'package:expense/widgets/history_filter_bar.dart';
 import 'package:expense/widgets/menu_icons.dart';
 import 'package:expense/widgets/popup_menu.dart';
@@ -267,11 +267,11 @@ void main() {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: const [
-                AppChip(label: 'Pending', selected: true),
+                AppFilterChip(label: 'Pending', active: true),
                 SizedBox(width: 8),
-                AppChip(label: 'Settled'),
+                AppFilterChip(label: 'Settled'),
                 SizedBox(width: 8),
-                AppChip(label: 'All'),
+                AppFilterChip(label: 'All'),
               ],
             ),
             const SizedBox(height: 12),

@@ -20,7 +20,7 @@ import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
-import '../widgets/app_chip.dart';
+import '../widgets/app_filter_chip.dart';
 import '../widgets/app_screen.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/empty_state.dart';
@@ -384,10 +384,10 @@ class _LentScreenState extends State<LentScreen> {
         child: Row(
           children: [
             for (final label in const ['Pending', 'Settled', 'All']) ...[
-              if (label != 'Pending') const SizedBox(width: AppChip.gap),
-              AppChip(
+              if (label != 'Pending') const SizedBox(width: AppFilterChip.gap),
+              AppFilterChip(
                 label: label,
-                selected: _filter == label.toLowerCase(),
+                active: _filter == label.toLowerCase(),
                 onTap: () {
                   Haptics.selection();
                   setState(() => _filter = label.toLowerCase());
@@ -408,11 +408,11 @@ class _LentScreenState extends State<LentScreen> {
         child: Row(
           children: [
             for (final label in const ['Active', 'Settled', 'All']) ...[
-              if (label != 'Active') const SizedBox(width: AppChip.gap),
-              AppChip(
+              if (label != 'Active') const SizedBox(width: AppFilterChip.gap),
+              AppFilterChip(
                 key: Key('group-filter-${label.toLowerCase()}'),
                 label: label,
-                selected: _groupFilter == label.toLowerCase(),
+                active: _groupFilter == label.toLowerCase(),
                 onTap: () {
                   Haptics.selection();
                   setState(() => _groupFilter = label.toLowerCase());
