@@ -245,10 +245,10 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                       overflow: TextOverflow.ellipsis,
                       style: AppType.body.copyWith(
                         fontSize: DesignTokens.accountSheetNameSize,
-                        fontWeight:
-                            selected ? FontWeight.w600 : FontWeight.w400,
-                        color:
-                            selected ? colors.accent : colors.textPrimary,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                        color: selected ? colors.accent : colors.textPrimary,
                       ),
                     ),
                   ),
@@ -333,7 +333,6 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
 
   Future<void> _openEditSheet(Ledger ledger) =>
       showAccountEditSheet(context, widget.store, ledger);
-
 }
 
 /// Shared editor body: live preview, name field, Icons/Emoji toggle and the
@@ -401,11 +400,7 @@ Widget _accountEditor({
         ),
         const SizedBox(height: AppSpacing.page),
         if (isEmoji)
-          EmojiPicker(
-            selected: emoji,
-            onSelected: onEmoji,
-            recent: recentEmoji,
-          )
+        EmojiPicker(selected: emoji, onSelected: onEmoji, recent: recentEmoji)
         else
           _iconPicker(colors, iconValue, onIcon, recentIcons),
       ],
@@ -453,20 +448,14 @@ Widget _accountEditor({
               height: AppSpacing.pickerTile,
               decoration: BoxDecoration(
                 border: key == selected
-                    ? Border.all(
-                        color: colors.accent,
-                        width: Sizes.accountIconStroke,
-                      )
+              ? Border.all(color: colors.accent, width: Sizes.accountIconStroke)
                     : null,
                 borderRadius: BorderRadius.circular(Radii.icon),
               ),
               child: IconTheme(
-                data: IconThemeData(
-                  weight: key == kAccountIconAll ? 700 : 400,
-                ),
+          data: IconThemeData(weight: key == kAccountIconAll ? 700 : 400),
                 child: Icon(
-                  accountIconDataForKey(key) ??
-                      Icons.account_balance_wallet_outlined,
+            accountIconDataForKey(key) ?? Icons.account_balance_wallet_outlined,
                   size: Sizes.accountIcon,
                   color: colors.textSecondary,
                 ),
@@ -507,7 +496,10 @@ Widget _sheetHandle(AppColors colors) => Center(
 
 /// Add-account form, shared by the sheet's Add row and the Home picker.
 /// Uses the same [FormSheet] as every other add/customise flow.
-Future<void> showAccountAddSheet(BuildContext context, ExpenseStore store) async {
+Future<void> showAccountAddSheet(
+  BuildContext context,
+  ExpenseStore store,
+) async {
   final choice = await showFormSheet(
     context,
     title: 'Add account',
@@ -595,36 +587,26 @@ Future<void> showAccountEditSheet(
                     onIcon: (v) => setD(() => iconValue = v),
                     onEmoji: (v) => setD(() => emoji = v),
                   ),
-                  if (!isBuiltInLedgerId(ledger.id)) ...[
-                    const SizedBox(height: Spacing.sm),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
+                  FormSheetFooter(
+                    cta: 'Save',
+                    enabled:
+                        typed.trim().isNotEmpty &&
+                        (iconType != kAccountIconTypeEmoji || emoji.isNotEmpty),
+                    saveKey: const Key('account-edit-save'),
+                    onSave: () => Navigator.of(ctx).pop('save'),
+                    delete: isBuiltInLedgerId(ledger.id)
+                        ? null
+                        : TextButton(
                         key: const Key('account-delete'),
                         onPressed: () => Navigator.of(ctx).pop('delete'),
                         style: TextButton.styleFrom(
                           foregroundColor: colors.expense,
-                          minimumSize:
-                              const Size(Sizes.minTap, Sizes.minTap),
+                              minimumSize: const Size(
+                                Sizes.minTap,
+                                Sizes.minTap,
                         ),
-                        child: const Text('Delete'),
                       ),
-                    ),
-                  ],
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      key: const Key('account-edit-save'),
-                      onPressed: typed.trim().isEmpty ||
-                              (iconType == kAccountIconTypeEmoji &&
-                                  emoji.isEmpty)
-                          ? null
-                          : () => Navigator.of(ctx).pop('save'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: colors.accent,
-                        minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-                      ),
-                      child: const Text('Save'),
+                            child: const Text('Delete'),
                     ),
                   ),
                 ],

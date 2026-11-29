@@ -1,7 +1,6 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
-import 'category_palette.dart';
 import 'palette.dart';
 import 'tokens.dart';
 import 'typography.dart';
@@ -11,7 +10,6 @@ import 'typography.dart';
 /// the raw seed theme with the app's semantic roles.
 abstract final class AppTheme {
   static ThemeData build(Color seed, Brightness brightness) {
-    CategoryPalette.brightness = brightness;
     final scheme = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
@@ -24,7 +22,8 @@ abstract final class AppTheme {
     // Component themes set their label styles explicitly, bypassing the
     // family the theme merges in from Typography. Carry that resolved family
     // over so no label falls back to a harness font (solid blocks in tests).
-    final resolvedFamily = Typography.material2021().black.labelLarge?.fontFamily;
+    final resolvedFamily =
+        Typography.material2021().black.labelLarge?.fontFamily;
     TextStyle fam(TextStyle style) =>
         style.copyWith(fontFamily: resolvedFamily);
     final buttonText = fam(AppType.button);
@@ -74,10 +73,9 @@ abstract final class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: fam(AppType.title.copyWith(
-          fontSize: 18,
-          color: colors.textPrimary,
-        )),
+        titleTextStyle: fam(
+          AppType.title.copyWith(fontSize: 18, color: colors.textPrimary),
+        ),
         iconTheme: IconThemeData(color: colors.textPrimary, size: 22),
         actionsIconTheme: IconThemeData(color: colors.textPrimary, size: 22),
       ),
@@ -95,13 +93,12 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: const RoundedRectangleBorder(borderRadius: Radii.sheetRadius),
-        titleTextStyle: fam(AppType.sectionTitle.copyWith(
-          color: colors.textPrimary,
-        )),
-        contentTextStyle: fam(AppType.body.copyWith(
-          fontSize: 14,
-          color: colors.textSecondary,
-        )),
+        titleTextStyle: fam(
+          AppType.sectionTitle.copyWith(color: colors.textPrimary),
+        ),
+        contentTextStyle: fam(
+          AppType.body.copyWith(fontSize: 14, color: colors.textSecondary),
+        ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: colors.card,
@@ -117,10 +114,9 @@ abstract final class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: colors.card,
-        contentTextStyle: fam(AppType.body.copyWith(
-          fontSize: 14,
-          color: colors.textPrimary,
-        )),
+        contentTextStyle: fam(
+          AppType.body.copyWith(fontSize: 14, color: colors.textPrimary),
+        ),
         actionTextColor: colors.accent,
         elevation: 0,
         behavior: SnackBarBehavior.floating,
@@ -152,10 +148,12 @@ abstract final class AppTheme {
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
-          return fam(AppType.navLabel.copyWith(
+          return fam(
+            AppType.navLabel.copyWith(
             color: selected ? colors.accent : colors.textSecondary,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-          ));
+            ),
+          );
         }),
       ),
       navigationRailTheme: NavigationRailThemeData(
@@ -249,9 +247,7 @@ abstract final class AppTheme {
         secondarySelectedColor: colors.accent,
         side: BorderSide(color: colors.cardBorder),
         shape: const RoundedRectangleBorder(borderRadius: Radii.chipRadius),
-        labelStyle: fam(
-          AppType.caption.copyWith(color: colors.textSecondary),
-        ),
+        labelStyle: fam(AppType.caption.copyWith(color: colors.textSecondary)),
         secondaryLabelStyle: fam(
           AppType.caption.copyWith(color: colors.onAccent),
         ),

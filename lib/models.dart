@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import 'groups.dart';
 import 'qr_cards.dart';
-import 'theme/category_palette.dart';
 
 export 'groups.dart';
 export 'qr_cards.dart';
@@ -90,14 +89,9 @@ class Category {
   factory Category.fromJson(Map<String, dynamic> json) => Category(
         id: '${json['id'] ?? ''}',
         name: '${json['name'] ?? 'Other'}',
-        icon: json['icon'] is int
-            ? json['icon'] as int
-            : Icons.category.codePoint,
-        color:
-            json['color'] is int ? json['color'] as int : 0xFF607D8B,
-        budget: json['budget'] is num
-            ? (json['budget'] as num).toDouble()
-            : 0,
+    icon: json['icon'] is int ? json['icon'] as int : Icons.category.codePoint,
+    color: json['color'] is int ? json['color'] as int : 0xFF607D8B,
+    budget: json['budget'] is num ? (json['budget'] as num).toDouble() : 0,
         type: json['type'] == 'income' ? 'income' : 'expense',
       );
 
@@ -129,9 +123,7 @@ class Category {
     }
   }
 
-  /// A stored palette key resolves to this theme's shade; categories without
-  /// one keep their original colour unchanged.
-  Color get colorValue => CategoryPalette.resolve(id, color);
+  Color get colorValue => Color(color);
 }
 
 /// Added after v1.0: existing installs receive it via migration in load().
@@ -213,33 +205,39 @@ List<Category> defaultCategories() => [
           id: 'food',
           name: 'Food',
           icon: Icons.restaurant.codePoint,
-          color: 0xFFEF6C00),
+    color: 0xFFEF6C00,
+  ),
       Category(
           id: 'travel',
           name: 'Travel',
           icon: Icons.directions_bus.codePoint,
-          color: 0xFF1565C0),
+    color: 0xFF1565C0,
+  ),
       fuelDefault(),
       Category(
           id: 'rent',
           name: 'Rent',
           icon: Icons.home.codePoint,
-          color: 0xFF6A1B9A),
+    color: 0xFF6A1B9A,
+  ),
       Category(
           id: 'shopping',
           name: 'Shopping',
           icon: Icons.shopping_bag.codePoint,
-          color: 0xFFC2185B),
+    color: 0xFFC2185B,
+  ),
       Category(
           id: 'bills',
           name: 'Bills',
           icon: Icons.receipt_long.codePoint,
-          color: 0xFF00838F),
+    color: 0xFF00838F,
+  ),
       Category(
           id: 'health',
           name: 'Health',
           icon: Icons.favorite.codePoint,
-          color: 0xFF2E7D32),
+    color: 0xFF2E7D32,
+  ),
       // Other stays last globally as the sync merge expects; the income set
       // sits immediately before it.
       ...defaultIncomeCategories(),
@@ -536,9 +534,8 @@ class Ledger {
   });
 
   /// Migrated icon value, never empty for a well-formed ledger.
-  String get effectiveIconValue => iconValue.trim().isEmpty
-      ? defaultAccountIconValue(id)
-      : iconValue.trim();
+  String get effectiveIconValue =>
+      iconValue.trim().isEmpty ? defaultAccountIconValue(id) : iconValue.trim();
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -587,8 +584,7 @@ class Ledger {
     String? iconType,
     String? iconValue,
     Map<String, double>? budgets,
-  }) =>
-      Ledger(
+  }) => Ledger(
         id: id,
         name: name ?? this.name,
         isDefault: isDefault ?? this.isDefault,
@@ -638,9 +634,9 @@ class Ledger {
         icon,
         iconType,
         effectiveIconValue,
-        Object.hashAllUnordered(budgets.entries.map(
-          (e) => Object.hash(e.key, e.value),
-        )),
+    Object.hashAllUnordered(
+      budgets.entries.map((e) => Object.hash(e.key, e.value)),
+    ),
       );
 }
 
@@ -828,8 +824,7 @@ class Txn {
   factory Txn.fromJson(Map<String, dynamic> json) => Txn(
         id: '${json['id'] ?? ''}',
         type: json['type'] == 'income' ? 'income' : 'expense',
-        amount:
-            json['amount'] is num ? (json['amount'] as num).toDouble() : 0,
+    amount: json['amount'] is num ? (json['amount'] as num).toDouble() : 0,
         categoryId: '${json['categoryId'] ?? 'other'}',
         date: json['date'] is int
             ? json['date'] as int
@@ -864,13 +859,16 @@ class Repayment {
     this.note = '',
   });
 
-  Map<String, dynamic> toJson() =>
-      {'id': id, 'amount': amount, 'date': date, 'note': note};
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'amount': amount,
+    'date': date,
+    'note': note,
+  };
 
   factory Repayment.fromJson(Map<String, dynamic> json) => Repayment(
         id: '${json['id'] ?? ''}',
-        amount:
-            json['amount'] is num ? (json['amount'] as num).toDouble() : 0,
+    amount: json['amount'] is num ? (json['amount'] as num).toDouble() : 0,
         date: json['date'] is int
             ? json['date'] as int
             : DateTime.now().millisecondsSinceEpoch,
@@ -893,13 +891,16 @@ class Topup {
     this.note = '',
   });
 
-  Map<String, dynamic> toJson() =>
-      {'id': id, 'amount': amount, 'date': date, 'note': note};
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'amount': amount,
+    'date': date,
+    'note': note,
+  };
 
   factory Topup.fromJson(Map<String, dynamic> json) => Topup(
         id: '${json['id'] ?? ''}',
-        amount:
-            json['amount'] is num ? (json['amount'] as num).toDouble() : 0,
+    amount: json['amount'] is num ? (json['amount'] as num).toDouble() : 0,
         date: json['date'] is int
             ? json['date'] as int
             : DateTime.now().millisecondsSinceEpoch,
@@ -913,9 +914,12 @@ class Topup {
 int _legacyRemindAt(Object? v) {
   if (v != 'daily' && v != 'weekly' && v != 'monthly') return 0;
   final now = DateTime.now();
-  return DateTime(now.year, now.month, now.day, 9)
-      .add(const Duration(days: 1))
-      .millisecondsSinceEpoch;
+  return DateTime(
+    now.year,
+    now.month,
+    now.day,
+    9,
+  ).add(const Duration(days: 1)).millisecondsSinceEpoch;
 }
 
 class Loan {
@@ -927,11 +931,14 @@ class Loan {
   final String note;
   final List<Repayment> repayments;
   final List<Topup> topups;
+
   /// 'lent' (you gave) or 'borrowed' (you took). Same math both ways:
   /// pending = principal - repaid.
   final String kind;
+
   /// One-time reminder moment as epoch millis. 0 = off.
   final int remindAt;
+
   /// Whose books this loan belongs to.
   final String ledgerId;
 
@@ -951,10 +958,8 @@ class Loan {
 
   bool get isBorrowed => kind == 'borrowed';
 
-  double get returned =>
-      repayments.fold(0, (sum, r) => sum + r.amount);
-  double get extraLent =>
-      topups.fold(0, (sum, t) => sum + t.amount);
+  double get returned => repayments.fold(0, (sum, r) => sum + r.amount);
+  double get extraLent => topups.fold(0, (sum, t) => sum + t.amount);
   double get totalLent => lent + extraLent;
   double get pending => totalLent - returned;
   bool get settled => pending <= 0.005;
@@ -1064,9 +1069,7 @@ class Project {
             ? json['created'] as int
             : DateTime.now().millisecondsSinceEpoch,
         icon: json['icon'] is int ? json['icon'] as int : 0,
-        color: json['color'] is int
-            ? json['color'] as int
-            : 0xFF009688,
+    color: json['color'] is int ? json['color'] as int : 0xFF009688,
       );
 }
 
@@ -1095,6 +1098,7 @@ class Snapshot {
   final String avatarCharacterId;
   final String avatarEmoji;
   final String avatarPhotoPath;
+
   /// Original gallery image plus the framing used to render the 512px PNG.
   /// Both are exported so a restore can re-edit the crop.
   final String avatarPhotoOriginalPath;
@@ -1102,6 +1106,7 @@ class Snapshot {
   final double avatarPhotoOffsetX;
   final double avatarPhotoOffsetY;
   final String ringColor;
+
   /// Most-recently-used account icon keys and emoji (max ten each).
   final List<String> recentAccountIcons;
   final List<String> recentAccountEmoji;

@@ -65,7 +65,8 @@ void main() {
   testWidgets('exactly one receipt heading: thumbnails plus right menu', (
     tester,
   ) async {
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(
+      MaterialApp(
       theme: AppTheme.build(const Color(0xFF009688), Brightness.light),
       home: Scaffold(
         body: ReceiptField(
@@ -73,7 +74,8 @@ void main() {
           onChanged: (_) {},
         ),
       ),
-    ));
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(rich('Receipt optional'), findsOneWidget);
@@ -91,21 +93,16 @@ void main() {
     final store = await freshStore();
     await pumpAdd(tester, store);
 
-    await tester.enterText(
-      find.byKey(const Key('merchant-field')),
-      '  cof  ',
-    );
+    await tester.enterText(find.byKey(const Key('merchant-field')), '  cof  ');
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('merchant-add')));
     await tester.pumpAndSettle();
 
-    expect(
-      store.merchants.map((m) => m.name.toLowerCase()),
-      contains('cof'),
-    );
+    expect(store.merchants.map((m) => m.name.toLowerCase()), contains('cof'));
     expect(store.merchants.first.useCount, 1);
     expect(
-      tester.widget<TextField>(find.byKey(const Key('merchant-field')))
+      tester
+          .widget<TextField>(find.byKey(const Key('merchant-field')))
           .controller!
           .text,
       'cof',
@@ -203,11 +200,15 @@ void main() {
       shell(store, EntryDetailsScreen(store: store, txn: txn)),
     );
     await tester.pumpAndSettle();
-    expect(tester.widget<AmountDigits>(find.byType(AmountDigits)).alignLeft,
-        isFalse);
+    expect(
+      tester.widget<AmountDigits>(find.byType(AmountDigits)).alignLeft,
+      isFalse,
+    );
   });
 
-  testWidgets('New category is a sheet and creates then selects', (tester) async {
+  testWidgets('New category is a sheet and creates then selects', (
+    tester,
+  ) async {
     final store = await freshStore();
     await pumpAdd(tester, store);
 
@@ -218,24 +219,18 @@ void main() {
     expect(find.text('Create'), findsOneWidget);
     expect(
       tester
-          .widget<TextButton>(find.byKey(const Key('form-sheet-cta')))
+          .widget<FilledButton>(find.byKey(const Key('form-sheet-cta')))
           .onPressed,
       isNull,
     );
 
-    await tester.enterText(
-      find.byKey(const Key('form-sheet-name')),
-      'Gym',
-    );
+    await tester.enterText(find.byKey(const Key('form-sheet-name')), 'Gym');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('form-sheet-cta')), findsOneWidget);
     await tester.tap(find.byKey(const Key('form-sheet-cta')));
     await tester.pumpAndSettle();
 
-    expect(
-      store.categories.map((c) => c.name),
-      contains('Gym'),
-    );
+    expect(store.categories.map((c) => c.name), contains('Gym'));
     // The new tile is on the last page; page there to verify selection.
     for (var i = 0; i < 2; i++) {
       await tester.fling(
@@ -276,7 +271,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<TextButton>(find.byKey(const Key('account-new-save')))
+          .widget<FilledButton>(find.byKey(const Key('account-new-save')))
           .onPressed,
       isNotNull,
     );
@@ -287,10 +282,9 @@ void main() {
     expect(store.ledgers().map((l) => l.name), contains('Garden'));
     expect(find.byKey(const Key('add-save')), findsOneWidget);
 
-    final eventRow = find.ancestor(
-      of: find.text('No event'),
-      matching: find.byType(InkWell),
-    ).first;
+    final eventRow = find
+        .ancestor(of: find.text('No event'), matching: find.byType(InkWell))
+        .first;
     await tester.tap(eventRow);
     await tester.pumpAndSettle();
     expect(find.byType(PickerSheet<String>), findsOneWidget);
@@ -303,7 +297,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<TextButton>(find.byKey(const Key('form-sheet-cta')))
+          .widget<FilledButton>(find.byKey(const Key('form-sheet-cta')))
           .onPressed,
       isNotNull,
     );
@@ -320,13 +314,8 @@ void main() {
     tester,
   ) async {
     final store = await freshStore();
-    expect(
-      store.categoriesOf('expense').map((c) => c.name),
-      contains('Food'),
-    );
-    expect(
-      store.categoriesOf('income').map((c) => c.name),
-      [
+    expect(store.categoriesOf('expense').map((c) => c.name), contains('Food'));
+    expect(store.categoriesOf('income').map((c) => c.name), [
         'Salary',
         'Business',
         'Freelance',
@@ -335,10 +324,11 @@ void main() {
         'Interest',
         'Bonus',
         'Other',
-      ],
+    ]);
+    expect(
+      store.categoriesOf('expense').every((c) => c.type == 'expense'),
+      isTrue,
     );
-    expect(store.categoriesOf('expense').every((c) => c.type == 'expense'),
-        isTrue);
 
     await pumpAdd(tester, store);
     await tester.tap(find.text('Income'));
@@ -361,8 +351,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(store.categoriesOf('income').map((c) => c.name), contains('Rental'));
-    expect(store.categoriesOf('expense').map((c) => c.name),
-        isNot(contains('Rental')));
+    expect(
+      store.categoriesOf('expense').map((c) => c.name),
+      isNot(contains('Rental')),
+    );
   });
 
   testWidgets('long press starts a drag and the saved order survives restart', (
@@ -392,7 +384,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('merchant extras align with the storefront glyph', (tester) async {
+  testWidgets('merchant extras align with the storefront glyph', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(420, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -403,18 +397,17 @@ void main() {
     final iconX = tester.getTopLeft(find.byIcon(Icons.storefront_outlined)).dx;
     final pillX = tester
         .getTopLeft(
-          find.ancestor(
+          find
+              .ancestor(
             of: find.text('Coffee House'),
             matching: find.byType(Material),
-          ).first,
+              )
+              .first,
         )
         .dx;
     expect(pillX, closeTo(iconX, 1));
 
-    await tester.enterText(
-      find.byKey(const Key('merchant-field')),
-      'cof',
-    );
+    await tester.enterText(find.byKey(const Key('merchant-field')), 'cof');
     await tester.pumpAndSettle();
     expect(
       tester.getTopLeft(find.byKey(const Key('merchant-add'))).dx,
@@ -457,10 +450,9 @@ void main() {
     await store.addProject('Trip', '');
     await pumpAdd(tester, store);
 
-    final eventRow = find.ancestor(
-      of: find.text('No event'),
-      matching: find.byType(InkWell),
-    ).first;
+    final eventRow = find
+        .ancestor(of: find.text('No event'), matching: find.byType(InkWell))
+        .first;
     await tester.tap(eventRow);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('picker-new')));
@@ -469,7 +461,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<TextButton>(find.byKey(const Key('form-sheet-cta')))
+          .widget<FilledButton>(find.byKey(const Key('form-sheet-cta')))
           .onPressed,
       isNull,
     );
@@ -477,7 +469,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<TextButton>(find.byKey(const Key('form-sheet-cta')))
+          .widget<FilledButton>(find.byKey(const Key('form-sheet-cta')))
           .onPressed,
       isNotNull,
     );

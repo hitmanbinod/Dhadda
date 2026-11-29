@@ -6,6 +6,7 @@ import '../store.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
+import '../widgets/form/form.dart';
 import '../widgets/menu_icons.dart';
 import '../widgets/page.dart';
 import '../widgets/popup_menu.dart';
@@ -67,14 +68,18 @@ class AccountsScreen extends StatelessWidget {
                 children: [
                   Text(
                     'Payment methods',
-                    style: AppType.caption.copyWith(color: colors.textSecondary),
+                    style: AppType.caption.copyWith(
+                      color: colors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: Spacing.md),
                   if (sorted.isEmpty)
                     Semantics(
                       label: 'No payment methods',
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: Spacing.lg),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: Spacing.lg,
+                        ),
                         child: Text(
                           'No payment methods',
                           style: AppType.body.copyWith(
@@ -169,7 +174,9 @@ class AccountsScreen extends StatelessWidget {
                   const SizedBox(height: Spacing.lg),
                   Text(
                     'Archive or merge',
-                    style: AppType.caption.copyWith(color: colors.textSecondary),
+                    style: AppType.caption.copyWith(
+                      color: colors.textSecondary,
+                    ),
                   ),
                   if (archived.isNotEmpty) ...[
                     const SizedBox(height: Spacing.md),
@@ -277,131 +284,31 @@ class AccountsScreen extends StatelessWidget {
     ExpenseStore store,
     Account? account,
   ) async {
-    final colors = AppColors.of(context);
-    final name = TextEditingController(text: account?.name ?? '');
-    var type = account?.type ?? 'cash';
-    var color = account?.color ?? 0;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: Text(account == null
-              ? 'Add payment method'
-              : 'Edit payment method'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  controller: name,
-                  autofocus: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Name',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: Spacing.md),
-                const Text('Type'),
-                const SizedBox(height: 4),
-                InkWell(
-                  key: const Key('account-type-picker'),
-                  onTap: () async {
-                    final picked = await showPopupChoice<String>(
-                      context: ctx,
-                      items: [
-                        for (final t in _types)
-                          PopupItem(
-                            icon: menuPaymentIcon(t),
-                            label: t,
-                            selected: t == type,
-                            onTap: () => Navigator.of(ctx).pop(t),
-                          ),
-                      ],
-                    );
-                    if (picked != null) setD(() => type = picked);
-                  },
-                  child: Container(
-                    height: 48,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: colors.cardBorder),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(menuPaymentIcon(type), size: 20),
-                        const SizedBox(width: 12),
-                        Expanded(child: Text(type)),
-                        const Icon(Icons.keyboard_arrow_down, size: 18),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: Spacing.md),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    'Colour',
-                    style: AppType.caption.copyWith(color: colors.textSecondary),
-                  ),
-                ),
-                const SizedBox(height: Spacing.xs),
-                Wrap(
-                  spacing: Spacing.sm,
-                  runSpacing: Spacing.sm,
-                  children: [
-                    for (final v in kColorChoices)
-                      GestureDetector(
-                        key: Key('account-color-$v'),
-                        onTap: () => setD(() => color = v),
-                        child: Container(
-                          width: 28,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            color: Color(v),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: color == v
-                                  ? Theme.of(ctx).colorScheme.onSurface
-                                  : Colors.transparent,
-                              width: 3,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: Spacing.xs),
-                TextButton(
-                  onPressed: () => setD(() => color = 0),
-                  child: const Text('Use default'),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (name.text.trim().isEmpty) return;
-                Navigator.of(ctx).pop(true);
-              },
-              child: const Text('Save'),
-            ),
-          ],
-        ),
-      ),
+    final adding = account == null;
+    final choice = await showFormSheet(
+      context,
+      title: adding ? 'New payment method' : 'Edit payment method',
+      namePlaceholder: 'Name',
+      iconSet: FormIconSet.none,
+      cta: adding ? 'Create' : 'Save',
+      initialName: account?.name ?? '',
+      showTypePicker: true,
+      initialType: account?.type ?? _types.first,
+      typeOptions: _types,
+      typeKey: const Key('account-type-picker'),
+      showColorPicker: true,
+      initialColorValue: account?.color ?? 0,
+      colorKeyPrefix: 'account-color',
+      useDefaultLabel: 'Use default',
+      onUseDefault: () {},
     );
-    if (ok != true || name.text.trim().isEmpty) return;
-    if (account == null) {
-      await store.addAccount(name.text, type, color: color);
+    if (choice == null || choice.name.isEmpty) return;
+    final color = choice.colorValue ?? 0;
+    if (adding) {
+      await store.addAccount(choice.name, choice.type, color: color);
     } else {
       await store.updateAccount(
-        account.copyWith(name: name.text.trim(), type: type, color: color),
+        account.copyWith(name: choice.name, type: choice.type, color: color),
       );
     }
   }
@@ -411,7 +318,9 @@ class AccountsScreen extends StatelessWidget {
     ExpenseStore store,
     Account source,
   ) async {
-    final targets = store.activeAccounts.where((a) => a.id != source.id).toList();
+    final targets = store.activeAccounts
+        .where((a) => a.id != source.id)
+        .toList();
     if (targets.isEmpty) {
       _say(context, 'There is no other active payment method to merge into.');
       return;

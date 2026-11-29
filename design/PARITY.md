@@ -25,6 +25,14 @@ below still describe the shipped Flutter-web path. See
 Both platforms are one Flutter codebase. "Android file" and "Web file" are
 often the same file; that is expected and listed under Intentional differences.
 
+Batch 1 forms (2026-11-29): the shared `FormSheet`, its new Cancel + pill
+footer, filled fields, 6-column icon grid, 12 colour swatches, live preview
+tile, and the migrated event/category/payment-method sheets are **web pending**
+for the standalone PWA. Reason: this task explicitly forbids changing
+`design/tokens.json`, `lib/theme/tokens.g.dart`, `design/tokens.css` and
+`AppSpacing`, and the PWA has no equivalent bottom-sheet editor. Flutter web
+shares the Android widgets unchanged.
+
 Minimal-copy pass (`62144f3`): sheet name fields, placeholder/label copy and
 button verbs were shortened in the shared Flutter widgets. The standalone PWA
 (`webapp/app.js`, `webapp/js/drawer.js`, `webapp/js/pages/history.js`,

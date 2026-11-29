@@ -1,0 +1,128 @@
+# Form audit (code-verified 2026-11-29, read-only)
+
+Total forms: 35 (5 use the new sheet style, 18 use old dialogs/overlays, 12 are full screens).
+
+Scope: the Flutter app in `lib/`. Routes were enumerated from `lib/main.dart` (`RootShell` tab `IndexedStack`, `_openAdd`, `_openSync`, `_openSettings`, `_openQrCards`, shortcut routes) and from every `Navigator.push` in `lib/screens/` and `lib/widgets/`. Each row below was read in source; no classification is taken from file names alone. Add and Edit variants that share one widget are counted once.
+
+| # | Form name (as the user sees it) | Add / Edit / Both | File and widget name | Presentation | Style | Fields it contains (label and type) | Has icon picker? Has colour picker? | Where it is opened from | How big or complex |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New category / Edit category (shared sheet) — **Batch 1 migrated** | Both | `lib/widgets/form/form_sheet.dart` — `showFormSheet` / `FormSheet` (called from `lib/screens/add_screen.dart` `_newCategory`, `_editCategory`; `lib/screens/history_screen.dart` `_addCategoryDialog`) | bottom sheet | NEW – 28dp rounded sheet, handle, filled name field, accent text CTA (`Create` / `Save`); Edit variant adds `Delete` text | Name: text; Icons/Emoji: segmented control; Icon: 5-per-page grid; Emoji: paged grid; Colour: 8 swatches (Edit variant only); Delete action (Edit only) | icon yes; colour yes (Edit only) | Add screen → Category → `New`, or category tile tap in reorder mode; History → Categories/Events → `Add category` | medium (4; 6 in Edit) |
+| 2 | New event — **Batch 1 migrated** | Add | `lib/widgets/event_actions.dart` — `showNewEventSheet`; also `lib/screens/add_screen.dart` `_pickEvent` → `showFormSheet` | bottom sheet | NEW – rounded sheet, handle, filled name field, accent text `Create` | Name: text; Icons/Emoji: segmented control; Icon: page grid; Emoji: paged grid | icon yes; colour no | Add screen → Event row → `New event`; History → Events → `New event`; Ledger + button on Events segment | small (2–3) |
+| 3 | Add account (ledger/book) — **Batch 1 footer** | Add | `lib/widgets/account_switcher_sheet.dart` — `showAccountAddSheet`; also `lib/screens/add_screen.dart` `_pickAccount` → `showFormSheet` | bottom sheet | NEW – rounded sheet, handle, filled name field, accent text `Create` | Name: text; Icons/Emoji: segmented control; Icon: paged 40-glyph grid; Emoji: paged grid | icon yes; colour no | Home account switcher → Add row; account picker menu → Add; Add screen → Account row → `New account` | small (2–3) |
+| 4 | Edit account (ledger/book) — **Batch 1 footer** | Edit | `lib/widgets/account_switcher_sheet.dart` — `showAccountEditSheet` (uses `_accountEditor`) | bottom sheet | NEW – rounded sheet, handle, filled name field, accent text `Save`, `Delete` text | Name: text; Icons/Emoji: segmented control; Icon: paged 40-glyph grid; Emoji: paged grid; Delete action (custom books only) | icon yes; colour no | Long-press a book in Home account switcher or in the form account picker | medium (3) |
+| 5 | Account & avatar — **Batch 1 footer** | Edit | `lib/widgets/account_avatar_sheet.dart` — `showAccountAvatarSheet` | bottom sheet | NEW – rounded sheet, handle, filled name field, `Cancel` text + accent `Save` pill | Name: text; Initial/Character/Emoji/Photo: segmented control; Character: 16-character pager; Emoji: paged grid; Photo: picker + crop/scale/offset editor; Ring colour: swatches | icon no (character/emoji/photo); colour yes (ring swatches) | Settings → account card / avatar / pencil (`menu_screen.dart` `_accountDialog`) | large (7+) |
+| 6 | Add payment method / Edit payment method — **Batch 1 migrated** | Both | `lib/screens/accounts_screen.dart` — `_edit` | centered dialog | OLD – AlertDialog, outlined `Name` field, `Cancel` + `Save` | Name: outlined text; Type: dropdown popup (`cash`/`bank`/`card`/`wallet`/`other`); Colour: swatch wrap; `Use default` text button | icon no; colour yes | Settings → Payment methods → `Add`, or long-press a method row | medium (4) |
+| 7 | Merge payment method into another | Edit (applies a change) | `lib/screens/accounts_screen.dart` — `_merge` | centered dialog | OLD – AlertDialog with one dropdown, `Cancel` + `Merge` | Target method: dropdown popup | icon no; colour no | Settings → Payment methods → merge icon on active row, or `Merge` on an archived row | small (1) |
+| 8 | Add rule / Edit rule (auto-category) | Both | `lib/screens/category_rules_screen.dart` — `_editRule` | centered dialog | OLD – AlertDialog, outlined fields, `Cancel` + `Save` | Note contains: outlined text; Category: dropdown popup; Applies to: dropdown popup (Any/Expense/Income) | icon no; colour no | Settings → Auto-category rules → `Add rule`, or long-press a rule row | small (3) |
+| 9 | Edit category (legacy editor with budget) — **Batch 1 migrated** | Edit | `lib/screens/history_screen.dart` — `_customizeCategory` | centered dialog | OLD – AlertDialog, outlined fields, icon/colour grids, `Delete`/`Cancel`/`Save` | Name: outlined text; Budget: outlined number; Icon: 6-column grid; Colour: 6-column swatch grid; Delete action | icon yes; colour yes | History → Categories drill-down → category menu → Edit/customize | medium (4) |
+| 10 | Edit event (legacy editor) — **Batch 1 migrated** | Edit | `lib/widgets/event_actions.dart` — `showEditEventDialog` | centered dialog | OLD – AlertDialog, outlined fields, icon/colour grids, `Cancel` + `Save` | Name: outlined text; Note: outlined text; Icon: 6-column grid; Colour: 6-column swatch grid | icon yes; colour yes | History → Events → event menu → Edit; Ledger → Events → event menu/tap → Edit | medium (4) |
+| 11 | Accent colour | Edit (setting) | `lib/screens/menu_screen.dart` — `_accentDialog` | centered dialog | OLD – AlertDialog with swatch wrap, `Close` + `Custom…` | Accent: 15 preset swatches (+ current custom swatch) | icon no; colour yes | Settings → Appearance → Accent colour row | small (1) |
+| 12 | Pick an accent (custom colour) | Edit (setting) | `lib/screens/menu_screen.dart` — `_pickCustom` | centered dialog | OLD – AlertDialog containing `ColorPicker` wheel + hex code, `Cancel` + `Use` | Accent: colour wheel / colour-code field | icon no; colour yes | From the Accent colour dialog → `Custom…`, or tapping the custom swatch | small (1) |
+| 13 | Display currency | Edit (setting) | `lib/screens/menu_screen.dart` — `_currencyDialog` → `widgets/popup_menu.dart` `showPopupChoice` | centered dialog | OLD – centred transparent `Dialog` popup list (dropdown equivalent), immediate apply | Currency: single-choice list (`code - name`) | icon no; colour no | Settings → Money → Display currency row | small (1) |
+| 14 | PIN (Set / Change / Disable) | Both (setting) | `lib/screens/menu_screen.dart` — `_pinDialog` action menu + `_askPin` input dialog | centered dialog | OLD – AlertDialog, outlined masked field, `Cancel` + `OK` | 4-digit PIN: masked numeric text (asked twice when setting/changing; once when disabling) | icon no; colour no | Settings → Security → PIN lock row → Set / Change / Disable PIN | small (1) |
+| 15 | Encrypt backup / Decrypt backup password | Both (setting action) | `lib/widgets/backup_password.dart` — `askBackupPassword` | centered dialog | OLD – AlertDialog, outlined password fields, `Cancel` + `Continue` | Backup password: masked text; Repeat password: masked text (export only) | icon no; colour no | Settings → Data → `Encrypted export`; Settings import or Sync import of an encrypted file (`_maybeDecrypt`) | small (1–2) |
+| 16 | Add entries from SMS | Add | `lib/sync/sms_scan.dart` — `_pickSmsDialog` (via `scanSmsNow`) | centered dialog | OLD – AlertDialog, selectable rows (checkbox-like), `Cancel` + `Add` | Candidate SMS rows: multi-select toggles | icon no; colour no | Settings → SMS → `Scan SMS now`; Home three-dots → Scan messages | small (1 multi-select) |
+| 17 | Lent more / Borrowed more (top-up) | Add | `lib/screens/lent_screen.dart` — `_topupDialog` | centered dialog | OLD – AlertDialog, outlined fields, `Cancel` + `Save` | Amount: outlined number; Note: outlined text; Date: date picker button | icon no; colour no | Ledger → Loans → loan row menu → top-up action | small (3) |
+| 18 | Repayment | Add | `lib/screens/lent_screen.dart` — `_repaymentDialog` | centered dialog | OLD – AlertDialog, outlined fields, `Cancel` + `Save` | Amount: outlined number (prefilled with pending); Note: outlined text | icon no; colour no | Ledger → Loans → loan row menu → repayment action | small (2) |
+| 19 | Remind me to ask / to return (one-time reminder) | Edit | `lib/screens/lent_screen.dart` — `_remindDialog` | centered dialog | OLD – AlertDialog with `SwitchListTile`, date + time pickers, `Cancel` + `Save` | Remind once: switch; date: date picker; time: time picker | icon no; colour no | Ledger → Loans → loan row menu → Remind action | small (3) |
+| 20 | Settle up | Add | `lib/screens/group_detail_screen.dart` — `_settleUp` | centered dialog | OLD – AlertDialog, dropdown rows + outlined amount, `Cancel` + `Save` | From: member dropdown; To: member dropdown; Amount: outlined number (prefilled) | icon no; colour no | Group detail → `Settle up` button | small (3) |
+| 21 | Choose sections (report) | Edit (setting) | `lib/screens/insights_screen.dart` — `_chooseSections` | bottom sheet | OLD – custom rounded card sheet with switch rows, single `Done` button (no `Cancel`) | Report sections: 17 switch rows (all `InsightCard` except summary) | icon no; colour no | Insights → Share report → `Choose sections` | large (17 switches) |
+| 22 | Date / time pickers (shared) | Both | `lib/app_dates.dart` `showAppDatePicker`; `lib/widgets/bs_date_picker.dart` `showBsDatePicker`; Flutter `showDatePicker` / `showTimePicker` | centered dialog | OLD – platform Material date/time dialogs; BS variant is app-owned AlertDialog with year/month/day grids | Date: calendar day grid (AD platform picker or BS year/month/day grid); Time: clock picker | icon no; colour no | From Add/Edit entry, Lend/Borrow money, loan top-up, loan reminder; also History custom-day filters | small (1–2) |
+| 23 | Select range (custom date range filter) | Edit (view setting) | `lib/widgets/range_picker_dialog.dart` — `showRangePickerDialog` | centered dialog | OLD – custom `Dialog` (28dp radius, hard-coded dark surface), month grid, `Cancel` + `OK` | Start day / End day: two-tap day grid with month arrows | icon no; colour no | History date filter → custom range; Insights date filter → custom range | small (2 dates) |
+| 24 | Add expense / Add income / Edit expense / Edit income | Both | `lib/screens/add_screen.dart` — `AddScreen` (uses `FormScaffold`) | full screen | NEW chrome – quiet app bar + pinned filled `Save` pill, filled/borderless fields and tiles | Expense/Income: segmented control; Amount: number field; Category: paged 4×2 grid + drag reorder; Payment Method / Received In: 4 payment tiles; Merchant: text + suggestions; Date: picker; Time: picker; Account: picker sheet; Event: picker sheet; Note: text; Receipt: photo picker | icon no (category tiles show icons); colour no | Home/History/Insights/Ledger floating `+`; Home three-dots `Add expense`; desktop top bar `Add`; widget/launcher quick-add shortcuts; entry details → Edit | large (10+) |
+| 25 | Lend money / Borrow money | Add | `lib/screens/add_loan_screen.dart` — `AddLoanScreen` (uses `FormScaffold`) | full screen | NEW chrome – quiet app bar + pinned `Save` pill (with error caption) | Lent/Borrowed: segmented control; Amount: number field; Person: autocomplete text + recent-person chips; Lent on/Borrowed on: date picker; Account: picker sheet; Remind me: switch; reminder date + time: pickers; Note: text | icon no; colour no | Ledger → Loans → shared `+`; launcher `Add lent` shortcut (preset to lent) | large (7+) |
+| 26 | New group | Add | `lib/screens/new_group_screen.dart` — `NewGroupScreen` (uses `FormScaffold`) | full screen | NEW chrome – quiet app bar + pinned `Save group` pill | Group name: text; Members: text field + Add button in `GroupMembersCard`, remove buttons | icon no; colour no | Ledger → Groups → shared `+` | small (2) |
+| 27 | Split a bill / Edit expense (group) | Both | `lib/screens/split_bill_screen.dart` — `SplitBillScreen` (uses `FormScaffold`) | full screen | NEW chrome – quiet app bar + pinned `Save` pill (with validation caption) | Amount: number field; Note/title: text; Group: dropdown popup; Paid by: dropdown popup; Split between: member chips; Equal/Exact/Percent: segmented control; per-member amount or percent fields | icon no; colour no | Ledger → Groups → `Split a bill` card; Group detail → `+`; Group detail expense menu → Edit | large (7+) |
+| 28 | Add QR card / Edit QR card | Both | `lib/screens/qr_card_editor_screen.dart` — `QrCardEditorScreen` (uses `FormScaffold`) | full screen | NEW chrome – quiet app bar + pinned `Save` pill | Image: gallery picker with preview; Label: text; Holder name: text; Reference: text | icon no; colour no | Ledger three-dots → QR cards → Add button / card menu → Edit | medium (4) |
+| 29 | Edit Home | Edit (layout setting) | `lib/screens/edit_home_screen.dart` — `EditHomeScreen` | full screen | OLD – plain Scaffold with reorderable list, switches, `Reset to default` text button (no save bar; writes live) | Section visibility: one switch per section; section order: drag handles; reset action | icon no; colour no | Home three-dots → `Edit Home`; Settings → Preferences → `Edit Home` | large (9 switches + reorder) |
+| 30 | Customize insights | Edit (layout setting) | `lib/screens/edit_insights_screen.dart` — `EditInsightsScreen` | full screen | OLD – plain Scaffold with reorderable list, switches, `Reset to default` text button (no save bar; writes live) | Card visibility: one switch per card; card order: drag handles; reset action | icon no; colour no | Insights → `Customize insights` card | large (17 switches + reorder) |
+| 31 | Settings (inline controls) | Edit | `lib/screens/settings_screen.dart` → `lib/screens/menu_screen.dart` — `MenuScreen` (with `SettingsRow`, `PillSegments`, `SettingsSwitchRow`) | full screen | OLD – settings cards with inline segmented controls, switches and text field; changes write straight to the store | Theme: Light/Auto/Dark segmented; Calendar: AD/BS segmented; Hide balance on launch: switch; One-handed mode: switch; Fingerprint: switch (conditional); Accent colour: swatch display (opens dialogs 11/12); SMS import: Manual/Auto segmented; Allowed senders: text field + add button + removable chips | icon no; colour yes (accent swatch display only) | Home avatar / tab header avatar → Settings; desktop sidebar avatar | large (8+ controls) |
+| 32 | Auto-category rules (inline enable toggles) | Edit (setting) | `lib/screens/category_rules_screen.dart` — `_CategoryRulesScreenState.build` | full screen | OLD – rule list rows with inline switches and drag reorder; writes live | Rule enabled: one switch per rule; rule order: drag handles | icon no; colour no | Settings → Money → Auto-category rules | medium (one switch per rule) |
+| 33 | Add member (group detail) | Add | `lib/screens/group_detail_screen.dart` — `GroupDetailScreen` with `lib/widgets/group_members_card.dart` `GroupMembersCard` | full screen | OLD – inline name field inside Members card, Add button, no save bar | Member name: text field; Add button; per-member remove buttons | icon no; colour no | Group detail → Members section | small (1) |
+| 34 | Sync / pairing fields | Edit (settings/pairing) | `lib/screens/sync_screen.dart` — `SyncScreen` | full screen | OLD – plain Scaffold cards with outlined `Code`, `Server`, `Code`/`PIN`, `Address`/`PIN` fields and action buttons | Quick code: text; Server: URL text; Code: text; PIN: numeric text; Address: text; Receive PIN: numeric text | icon no; colour no | Settings → Sync → `Open sync`; Home three-dots → Link to PC; `Link to PC` launcher shortcut | medium (6 fields) |
+| 35 | Scan (manual pairing code) | Add | `lib/screens/scan_screen.dart` — `ScanScreen` | full screen | OLD – camera view with manual outlined `Code` field and `Use` button | Code: text field (manual fallback to camera) | icon no; colour no | Sync screen → `Scan`; Use on computer → scan QR | small (1) |
+
+## Already new-style
+
+These five surfaces use the newer bottom-sheet design and are counted in X above:
+
+- **New / Edit category**, **New event**, **Add account** — all share `showFormSheet` / `FormSheet` in `lib/widgets/form/form_sheet.dart`, with `SheetStyle` chrome from `lib/widgets/form/sheet_style.dart`, a filled name field, the shared Icons/Emoji `SegmentedTabs`, `EmojiPicker` or icon grid, and an accent-text CTA.
+- **Edit account** — `showAccountEditSheet` in `lib/widgets/account_switcher_sheet.dart`; it uses the shared `_accountEditor` body (live preview, filled name field, Icons/Emoji segmented control, paged icon grid / emoji grid) inside the same rounded-sheet chrome.
+- **Account & avatar** — `showAccountAvatarSheet` in `lib/widgets/account_avatar_sheet.dart`; the only one of the five with the literal `Cancel` text + filled accent `Save` pill and a live avatar preview.
+
+Full-screen forms 24–28 also use the new form chrome (`FormScaffold` + `PinnedSaveBar`) but are counted as full screens, not sheets.
+
+## Shared widgets
+
+- `lib/widgets/form/form.dart` — barrel export of the form kit.
+- `lib/widgets/form/form_sheet.dart` — `FormSheet`, `showFormSheet`, `FormSheetValue`, `FormIconSet`; includes the icon grid, emoji grid, colour swatch row (Edit category only), filled name field and CTA.
+- `lib/widgets/form/sheet_style.dart` — `SheetStyle` (top radius, scrim, 40×4 handle) shared by sheets.
+- `lib/widgets/form/picker_sheet.dart` — `PickerSheet` / `showPickerSheet`, the selection sheet with a "new" last row (selection only).
+- `lib/widgets/form/form_scaffold.dart` + `lib/widgets/form/pinned_save_bar.dart` — full-screen form shell with scrolling body and pinned `FilledButton` save bar.
+- `lib/widgets/form/form_group_card.dart` (`FormGroupCard`, `FormRow`), `lib/widgets/form/choice_tile.dart` (`ChoiceTile`), `lib/widgets/form/amount_field.dart` (`AmountField`, `AmountDigits`), `lib/widgets/form/merchant_field.dart` (`MerchantField`).
+- `lib/widgets/emoji_picker.dart` (`EmojiPicker`), `lib/widgets/picker_pager.dart` (`PickerPager`), `lib/widgets/segmented_tabs.dart` (`SegmentedTabs`), `lib/widgets/account_icon.dart` (`AccountIcon`), `lib/theme/category_palette.dart` (colour swatch source).
+- `lib/widgets/avatar_name_field.dart`, `lib/widgets/avatar_photo_editor.dart`, `lib/widgets/photo_menu_button.dart`, `lib/widgets/profile_avatar.dart`, `lib/widgets/character_avatar.dart` — avatar-editor pieces.
+- `lib/widgets/group_members_card.dart` (`GroupMembersCard`) — shared member-name field used by New group and Group detail.
+- `lib/widgets/receipt_field.dart` (`ReceiptField`) — photo input inside Add/Edit entry.
+- `lib/widgets/settings_row.dart` (`SettingsCard`, `SettingsRow`, `SettingsSwitchRow`, `PillSegments`) — inline settings controls.
+- `lib/widgets/account_switcher_sheet.dart` — `_accountEditor`, `showAccountAddSheet`, `showAccountEditSheet`, `AccountSwitcherSheet`.
+- `lib/widgets/account_picker_menu.dart`, `lib/widgets/event_actions.dart` — entry points that reuse the account/event sheets.
+- `lib/widgets/popup_menu.dart` (`showPopupChoice`, `showPopupChooser`, `AppPopupPanel`) — shared dropdown/chooser surface.
+- `lib/widgets/range_picker_dialog.dart`, `lib/widgets/bs_date_picker.dart`, `lib/app_dates.dart` — date-range and AD/BS date picking.
+- `lib/widgets/backup_password.dart` — shared encrypted-backup password dialog.
+
+## Confirmation dialogs
+
+Confirmation-only (no user input other than the decision) — not counted in the table:
+
+- `lib/widgets/delete.dart` — `confirmDeleteTxn`: "Delete this entry?" (Keep / Delete).
+- `lib/screens/entry_details_screen.dart` `_deleteReceipt` — "Delete receipt?" (Keep / Delete).
+- `lib/screens/accounts_screen.dart` `_delete` — "Delete <payment method>?" (Cancel / Delete).
+- `lib/screens/history_screen.dart` `_customizeCategory` follow-up — "Delete "<category>"?" (Keep / Delete).
+- `lib/widgets/event_actions.dart` `confirmDeleteEvent` — "Delete event?" (Cancel / Delete).
+- `lib/screens/group_detail_screen.dart` `_expenseMenu` follow-up — "Delete expense?" (Cancel / Delete).
+- `lib/screens/qr_cards_screen.dart` — "Delete QR card?" (Cancel / Delete).
+- `lib/widgets/account_switcher_sheet.dart` `showAccountEditSheet` follow-up — "Delete account?" (Keep / Delete).
+- `lib/screens/menu_screen.dart` `_clearReceipts` — "Clear all receipts?" then "Last chance" (Cancel / Clear, Cancel / Delete photos).
+- `lib/screens/menu_screen.dart` `_erase` — "Erase everything?" then "Last chance" (Keep / Erase, Cancel / Erase everything).
+- `lib/screens/use_on_computer_screen.dart` `_showAllowSheet` — "Allow this computer?" (Allow / Deny); `_confirmRemove` — "Remove <device>?" (Remove / Cancel).
+- `lib/sync/file_sync.dart` `exportJson` fallback — "Copy backup JSON" (Copy & close / Close); `lib/widgets/event_share.dart` — event summary copy dialogs; `lib/widgets/receipt_viewer.dart` — photo viewer. These are display/copy dialogs, included here only for completeness.
+
+## Unsure
+
+- **Standalone PWA (`webapp/`)** — the Flutter search terms do not cover the phone-hosted JS web UI. Code inspection confirms it has its own inputs (`webapp/app.js`: entry amount/note/date, account name, loan person/amount, pairing code + "Trust this device"; `webapp/js/drawer.js`: amount/note and date selects; `webapp/js/pairing.js`: code cells, computer name, trust checkbox; `webapp/js/pages/home.js`, `webapp/js/pages/history.js`: date picker/search fields). These were not classified into the table because the requested audit scope was the Flutter app (`lib/`); they need a separate JS pass if the PWA is in scope.
+- **Selection-only sheets/menus** — `showPickerSheet` (Account/Event pickers inside Add/Edit entry), `AccountSwitcherSheet.pick` and `AccountSwitcherSheet.show`, `showPopupChoice` / `showMenu` filter dropdowns (date, type, category, payment, event, account, sort, group, payer). They change form or view state immediately and have no Save step, so they were not counted as separate forms. `showPickerSheet` can open a counted creation sheet through its last "New …" row.
+- **Search and live-preview fields** — History search (`_searchField`), desktop top-bar search (`lib/main.dart` `_topBar`), Auto-category rules "Test a note", PWA palette search. They filter or preview and are not saved; not counted.
+- **Lock screen PIN pad** (`lib/screens/lock_screen.dart`) — authenticates an existing PIN; it does not add or edit data or settings. PIN *setting* is counted in row 14.
+- **Entry details receipt actions** (`lib/screens/entry_details_screen.dart`) — display screen with Add/Replace/Delete receipt actions backed by the system image picker and Camera/Gallery popup; no in-app editable field or Save step, so not counted as a form. The same popup appears inside `ReceiptField` (row 24).
+- **Android date/time pickers** (row 22) — counted together as one shared surface; they are platform dialogs, not app-owned layouts, and are invoked from several of the counted forms.
+- **Widget picker screen** (`lib/screens/widget_picker_screen.dart`) — picks a launcher widget; no app data/settings input, so not counted.
+- **Unreachable / action-only screens** — `lib/screens/web_access_screen.dart` is unreachable with cloud sync disabled and has no inputs; `lib/screens/database_problem_screen.dart`, Sync backup Restore buttons and file import/export pickers are actions without in-app fields.
+
+## Batch 1 status (2026-11-29)
+
+Migrated in this batch (table rows marked above):
+
+- Rows 1, 9: one shared `FormSheet` for New/Edit category, with Name, Budget on
+  Edit, Icons/Emoji + icon grid, the 12 app colours on both Add and Edit, and
+  Delete on Edit. The legacy `_customizeCategory` AlertDialog was removed; its
+  delete confirmation and budget parsing stay as before.
+- Rows 2, 10: New event and Edit event use the same sheet with Name, Note, Icon
+  and Colour. The legacy `showEditEventDialog` AlertDialog was removed.
+- Row 6: payment methods now open the shared sheet with Name, Type picker row,
+  Colour and "Use default"; titles are "New payment method" / "Edit payment
+  method", CTA Create / Save.
+- Rows 3–5: the unified footer (accent Cancel text + filled accent pill CTA,
+  error-coloured Delete on the left for Edit) is used by Add account, Edit
+  account and Account & avatar. No behaviour changed.
+- Shared primitives live once in `lib/widgets/form/form_sections.dart`
+  (`FormSheetField`, `FormIconGrid`, `FormColourSwatches`, `FormPreviewTile`,
+  `FormSegmented`) and `FormSheetFooter` in `form_sheet.dart`. The earlier
+  eight-key palette-key settings field was removed: colours use the existing
+  `Category.color`, `Project.color` and `Account.color` integer fields.
+
+Not migrated (outside Batch 1 scope): rows 7–8 and 11–23 (other dialogs and
+settings), rows 21–23 (custom sheets/platform pickers), and rows 24–35 (full
+screens). Row 7's merge dialog, row 8's rule dialog and all settings dialogs
+keep their existing presentation. The separate scroll-capture session's files
+were left untouched.

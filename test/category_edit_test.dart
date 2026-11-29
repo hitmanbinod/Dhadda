@@ -2,7 +2,6 @@ import 'package:expense/models.dart';
 import 'package:expense/screens/add_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
-import 'package:expense/theme/category_palette.dart';
 import 'package:expense/widgets/form/form_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,9 +41,9 @@ void main() {
     expect(find.text('Drag to reorder'), findsOneWidget);
   }
 
-  testWidgets('edit sheet prefills, blocks duplicates and saves key + name', (
-    tester,
-  ) async {
+  testWidgets(
+    'edit sheet prefills, blocks duplicates and saves colour + name',
+    (tester) async {
     tester.view.physicalSize = const Size(420, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -78,26 +77,32 @@ void main() {
           .text,
       'Food',
     );
-    for (final key in kCategoryColorKeys) {
-      expect(find.byKey(Key('category-color-$key')), findsOneWidget);
+      for (final value in kColorChoices) {
+        expect(find.byKey(Key('category-color-$value')), findsOneWidget);
     }
 
     // Case-insensitive duplicate of another category keeps Save disabled.
-    await tester.enterText(find.byKey(const Key('form-sheet-name')), 'TRAVEL');
+      await tester.enterText(
+        find.byKey(const Key('form-sheet-name')),
+        'TRAVEL',
+      );
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<TextButton>(find.byKey(const Key('form-sheet-cta')))
+            .widget<FilledButton>(find.byKey(const Key('form-sheet-cta')))
           .onPressed,
       isNull,
     );
 
-    await tester.enterText(find.byKey(const Key('form-sheet-name')), 'Food 2');
-    await tester.tap(find.byKey(const Key('category-color-blue')));
+      await tester.enterText(
+        find.byKey(const Key('form-sheet-name')),
+        'Food 2',
+      );
+      await tester.tap(find.byKey(Key('category-color-${kColorChoices[1]}')));
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<TextButton>(find.byKey(const Key('form-sheet-cta')))
+            .widget<FilledButton>(find.byKey(const Key('form-sheet-cta')))
           .onPressed,
       isNotNull,
     );
@@ -105,11 +110,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(store.categoryOf('food').name, 'Food 2');
-    expect(store.categoryColorKeys['food'], 'blue');
-    expect(store.categoryOf('food').colorValue, CategoryPalette.light[3]);
+      expect(store.categoryOf('food').color, kColorChoices[1]);
     expect(store.transactions.single.categoryId, 'food');
     expect(tester.takeException(), isNull);
-  });
+    },
+  );
 
   testWidgets('renaming a legacy category keeps its original colour', (
     tester,
@@ -126,7 +131,6 @@ void main() {
 
     expect(store.categoryOf('food').name, 'Meals');
     expect(store.categoryOf('food').color, original);
-    expect(store.categoryColorKeys.containsKey('food'), isFalse);
     expect(tester.takeException(), isNull);
   });
 
@@ -163,8 +167,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     final store = await freshStore();
-    final extra =
-        await store.addCategory('Extra', type: 'expense');
+    final extra = await store.addCategory('Extra', type: 'expense');
     await pumpAdd(tester, store);
     await enterEdit(tester);
 

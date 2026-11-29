@@ -90,7 +90,16 @@ keep them neutral and mark selection with accent tint/label only.
   Shared by History, Insights and Ledger.
 - Segmented controls (`segmented_tabs.dart`), avatars (`profile_avatar.dart`,
   `character_avatar.dart`, 16 canvas characters), floating bottom bar (capsule
-  + round Add), form sheets (`lib/widgets/form/` with pinned save bar).
+  + round Add), form sheets (`lib/widgets/form/` with pinned save bar). The
+  Batch 1 `FormSheet` uses a 28dp top-corner sheet with a 40x4dp handle, 92%
+  max height, accent Cancel text and a filled accent pill CTA (14dp vertical /
+  32dp horizontal padding); edit sheets add an error-coloured Delete text
+  action on the left. Its shared fields are 60dp with a 14dp radius,
+  surface-variant fill and a 12sp label above a 16sp value. The icon grid uses
+  6 columns of 48dp cells (12 per page), colour swatches are 36dp circles in
+  48dp targets with a 2dp text-colour ring, and the preview tile is 60dp /
+  16dp radius. All metrics are local to `form_sections.dart` /
+  `form_sheet.dart` — no token file or `AppSpacing` changed in this batch.
 - One UI-style collapsing top bar: fade the trailing header by 50% collapse;
   four tabs share it.
 

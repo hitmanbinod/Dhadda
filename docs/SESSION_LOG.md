@@ -646,3 +646,35 @@
 - Installed dev: no — `adb devices` lists no connected device. When one is attached: `adb install -r build\app\outputs\flutter-apk\app-debug.apk`.
 - Next: owner phone-check the shortened form/sheet copy in both themes and the standalone PWA; decide whether longer confirmation-dialog warnings should also be trimmed.
 
+## 2026-11-29 - Batch 1: one shared form sheet for events, categories, payments
+- Done: Extended `FormSheet` (never a second sheet) with a shared filled field,
+  footer (accent Cancel text + filled accent pill Create/Save, error-coloured
+  Delete on edit), 6-column 48dp icon grid (12/page + dots), the app's 12
+  colours in a 6x2 grid, a live 60dp preview tile and a shared Icons/Emoji
+  segmented control. Edit/New event, New/Edit category and payment methods now
+  use it; the legacy event/category/payment AlertDialogs are gone. Budget,
+  validation, save and delete-confirmation behaviour is unchanged. Add/Edit
+  account and Account & avatar share the new footer. Removed the earlier
+  eight-key palette-key settings field: colours use the existing model fields.
+  Added `test/form_batch1_test.dart` (9 tests) and light/dark screenshots +
+  four goldens in `test/form_visuals_test.dart`. Updated `docs/form-audit.md`,
+  `PROJECT_CONTEXT.md`, `DESIGN_SYSTEM.md`, `CHANGELOG.md` and `PARITY.md`
+  (web pending: token/CSS changes forbidden by scope and the PWA has no
+  equivalent sheets).
+- Brought in from elsewhere: a concurrent session's uncommitted
+  `lib/scroll_capture.dart`, `ScrollCaptureBridge.kt`,
+  `MiuiLongScreenshotBridge.kt`, `lib/main.dart` and `MainActivity.kt` were
+  left untouched and unstaged; `docs/SESSION_LOG.md` also carried that
+  session's earlier release-install hunk, which is not part of this commit.
+  The earlier palette-key work was committed as `4ed9843` and is superseded
+  here because this batch forbids new data fields and requires 12 colours.
+- Gates: `flutter analyze --no-fatal-infos` exit 0 (24 infos, 0 errors/warnings);
+  focused form suites pass (`form_batch1_test.dart` 9/9,
+  `form_visuals_test.dart` 16/16, `add_pass_test.dart`, `category_edit_test.dart`,
+  `accounts_screen_test.dart`, account/avatar suites); full `flutter test`
+  641 pass / 16 pre-existing stale failures (cloud sync, lan-security timeout,
+  old copy/tabs assertions) and no failures in any form suite;
+  `flutter build apk --debug` pass; `flutter build apk --release` pass (84.6MB).
+- Installed dev: yes (`adb -s adb-4750a3bc-ewPaNc._adb-tls-connect._tcp install -r build\app\outputs\flutter-apk\app-debug.apk` → Success). Installed production: yes (`... app-release.apk` → Success). `adb devices` listed only the mDNS TLS endpoint, so the serial `4750a3bc` failed and the endpoint was used.
+- Next: owner phone-checks all six forms in both themes; standalone PWA stays web pending until token/CSS changes are allowed.
+

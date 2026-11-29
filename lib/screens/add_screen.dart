@@ -11,7 +11,6 @@ import '../app_dates.dart';
 import '../format.dart';
 import '../receipts.dart';
 import '../store.dart';
-import '../theme/category_palette.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
@@ -114,9 +113,7 @@ class _AddScreenState extends State<AddScreen> {
     _mode = const ['cash', 'bank', 'card', 'ewallet'].contains(t.mode)
         ? t.mode
         : 'cash';
-    _accountId = t.accountId.isEmpty
-        ? accountIdForMode(t.mode)
-        : t.accountId;
+    _accountId = t.accountId.isEmpty ? accountIdForMode(t.mode) : t.accountId;
     _projectId = t.projectId;
     _date = t.dateTime;
     _time = TimeOfDay.fromDateTime(t.dateTime);
@@ -218,7 +215,11 @@ class _AddScreenState extends State<AddScreen> {
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(c.iconData, size: DesignTokens.formPaymentIconSize, color: iconColor),
+        Icon(
+          c.iconData,
+          size: DesignTokens.formPaymentIconSize,
+          color: iconColor,
+        ),
         const SizedBox(height: Spacing.xs),
         Text(
           c.name,
@@ -264,7 +265,8 @@ class _AddScreenState extends State<AddScreen> {
     );
     return GestureDetector(
       key: ValueKey('drag-${c.id}'),
-      onLongPressStart: (details) => _startDrag(c.id, index, details.globalPosition),
+      onLongPressStart: (details) =>
+          _startDrag(c.id, index, details.globalPosition),
       onLongPressMoveUpdate: (details) => _moveDrag(details.globalPosition),
       onLongPressEnd: (_) => _endDrag(),
       child: editing
@@ -460,9 +462,7 @@ class _AddScreenState extends State<AddScreen> {
     _dragOverlay = null;
     _dragPosition?.dispose();
     _dragPosition = null;
-    final pages = order == null
-        ? 1
-        : (order.length / 8).ceil().clamp(1, 9999);
+    final pages = order == null ? 1 : (order.length / 8).ceil().clamp(1, 9999);
     setState(() {
       _dragOrder = null;
       _dragId = null;
@@ -475,9 +475,11 @@ class _AddScreenState extends State<AddScreen> {
       _categoryPager.jumpToPage(_categoryPage);
     }
     if (order == null || id == null) return;
-    await context
-        .read<ExpenseStore>()
-        .moveCategoryTo(id, slot, type: _categoryType);
+    await context.read<ExpenseStore>().moveCategoryTo(
+      id,
+      slot,
+      type: _categoryType,
+    );
   }
 
   Future<void> _deleteCategory(Category c, ExpenseStore store) async {
@@ -496,8 +498,6 @@ class _AddScreenState extends State<AddScreen> {
   /// Tapping a tile body in edit mode reuses FormSheet to rename, re-icon and
   /// recolour the category without changing its id (past entries keep it).
   Future<void> _editCategory(Category c, ExpenseStore store) async {
-    final currentKey =
-        store.categoryColorKeys[c.id] ?? CategoryPalette.nearestKey(c.color);
     final choice = await _runSheet<FormSheetValue>(
       () => showFormSheet(
         context,
@@ -508,8 +508,10 @@ class _AddScreenState extends State<AddScreen> {
         initialName: c.name,
         initialIconType: kAccountIconTypeIcon,
         initialIconValue: 'code:${c.icon}',
-        initialColorKey: currentKey,
         showColorPicker: true,
+        initialColorValue: kColorChoices.contains(c.color) ? c.color : 0,
+        showBudgetField: true,
+        initialBudget: store.budgetFor(c.id),
         existingNames: _visibleCategories(store)
             .where((other) => other.id != c.id)
             .map((other) => other.name),
@@ -519,21 +521,15 @@ class _AddScreenState extends State<AddScreen> {
     if (choice == null || choice.name.isEmpty || !mounted) return;
     final name = choice.name.trim();
     final icon = choice.iconCodePoint ?? c.icon;
-    // Only a deliberate swatch change recolours the category. Renaming a
+    // The colour field writes only when a swatch was chosen; renaming a
     // legacy category keeps its original colour exactly as before.
-    if (choice.colorKey != null && choice.colorKey != currentKey) {
-      final shadeIndex = CategoryPalette.indexOf(choice.colorKey);
-      if (shadeIndex < 0) return;
       await store.updateCategory(
         c.id,
         name: name,
         icon: icon,
-        color: CategoryPalette.light[shadeIndex].toARGB32(),
+      color: choice.colorValue == 0 ? null : choice.colorValue,
+      budget: choice.budget,
       );
-      await store.setCategoryColorKey(c.id, choice.colorKey!);
-      return;
-    }
-    await store.updateCategory(c.id, name: name, icon: icon);
   }
 
   @override
@@ -580,8 +576,9 @@ class _AddScreenState extends State<AddScreen> {
                 if (!mounted) return;
                 _edgeTimer?.cancel();
                 if (_dragUpRoute != null) {
-                  WidgetsBinding.instance.pointerRouter
-                      .removeGlobalRoute(_dragUpRoute!);
+                  WidgetsBinding.instance.pointerRouter.removeGlobalRoute(
+                    _dragUpRoute!,
+                  );
                   _dragUpRoute = null;
                 }
                 _dragOverlay?.remove();
@@ -612,7 +609,8 @@ class _AddScreenState extends State<AddScreen> {
               controller: _amount,
               symbol: store.currencySymbol,
               valueColor: _isExpense ? colors.expense : colors.income,
-              autofocus: defaultTargetPlatform != TargetPlatform.android &&
+              autofocus:
+                  defaultTargetPlatform != TargetPlatform.android &&
                   defaultTargetPlatform != TargetPlatform.iOS,
               textInputAction: TextInputAction.next,
               onSubmitted: (_) => FocusScope.of(context).nextFocus(),
@@ -834,9 +832,7 @@ class _AddScreenState extends State<AddScreen> {
               child: ActionChip(
                 key: const Key('add-category-suggestion'),
                 avatar: const Icon(Icons.auto_awesome_outlined, size: 16),
-                label: Text(
-                  '${store.categoryOf(_suggestedCategoryId!).name}?',
-                ),
+                label: Text('${store.categoryOf(_suggestedCategoryId!).name}?'),
                 onPressed: () => _selectCategory(_suggestedCategoryId!),
               ),
             ),
@@ -1014,9 +1010,7 @@ class _AddScreenState extends State<AddScreen> {
                     final picked = await showAppDatePicker(
                       context: context,
                       firstDate: DateTime(2020),
-                      lastDate: DateTime.now().add(
-                        const Duration(days: 365),
-                      ),
+                      lastDate: DateTime.now().add(const Duration(days: 365)),
                       initialDate: _date,
                     );
                     if (picked != null && mounted) {
@@ -1153,9 +1147,7 @@ class _AddScreenState extends State<AddScreen> {
             onChanged: _onNoteChanged,
             onSubmitted: (_) => _save(),
             cursorColor: colors.accent,
-            style: AppType.body.copyWith(
-              fontSize: DesignTokens.formNoteSize,
-            ),
+            style: AppType.body.copyWith(fontSize: DesignTokens.formNoteSize),
             decoration: InputDecoration(
               hintText: 'Note',
               hintStyle: AppType.body.copyWith(
@@ -1187,18 +1179,11 @@ class _AddScreenState extends State<AddScreen> {
         selected: _projectId,
         newLabel: 'New event',
         items: [
-          PickerItem<String>(
-            value: '',
-            label: 'No event',
-            icon: menuAllIcon,
-          ),
-          for (final p in [...store.projects]
-            ..sort((a, b) => a.createdAt.compareTo(b.createdAt)))
-            PickerItem<String>(
-              value: p.id,
-              label: p.name,
-              icon: p.iconData,
-            ),
+          PickerItem<String>(value: '', label: 'No event', icon: menuAllIcon),
+          for (final p in [
+            ...store.projects,
+          ]..sort((a, b) => a.createdAt.compareTo(b.createdAt)))
+            PickerItem<String>(value: p.id, label: p.name, icon: p.iconData),
         ],
         onCreateNew: () async {
           final choice = await _runSheet<FormSheetValue>(
@@ -1208,6 +1193,9 @@ class _AddScreenState extends State<AddScreen> {
               namePlaceholder: 'Event name',
               iconSet: FormIconSet.event,
               cta: 'Create',
+              showNoteField: true,
+              showColorPicker: true,
+              initialColorValue: kColorChoices[5],
               existingNames: store.projects.map((p) => p.name),
             ),
           );
@@ -1218,9 +1206,13 @@ class _AddScreenState extends State<AddScreen> {
                 orElse: () => null,
               );
           if (existing != null) return existing.id;
-          final id = await store.addProject(choice.name, '');
+          final id = await store.addProject(choice.name, choice.note);
           final icon = choice.iconCodePoint ?? kIconChoices.first.codePoint;
-          await store.updateProject(id, icon: icon);
+          await store.updateProject(
+            id,
+            icon: icon,
+            color: choice.colorValue ?? kColorChoices[5],
+          );
           return id;
         },
       ),
@@ -1229,10 +1221,7 @@ class _AddScreenState extends State<AddScreen> {
   }
 
   /// Category created through the shared FormSheet, then selected in place.
-  Future<void> _newCategory(
-    BuildContext context,
-    ExpenseStore store,
-  ) async {
+  Future<void> _newCategory(BuildContext context, ExpenseStore store) async {
     final choice = await _runSheet<FormSheetValue>(
       () => showFormSheet(
         context,
@@ -1240,6 +1229,7 @@ class _AddScreenState extends State<AddScreen> {
         namePlaceholder: 'Category name',
         iconSet: FormIconSet.category,
         cta: 'Create',
+        showColorPicker: true,
         existingNames: _visibleCategories(store).map((c) => c.name),
       ),
     );
@@ -1247,7 +1237,9 @@ class _AddScreenState extends State<AddScreen> {
     final trimmed = choice.name.trim();
     final id = await store.addCategory(trimmed, type: _categoryType);
     final icon = choice.iconCodePoint;
-    if (icon != null) await store.updateCategory(id, icon: icon);
+    if (icon != null || choice.colorValue != null) {
+      await store.updateCategory(id, icon: icon, color: choice.colorValue);
+    }
     if (!mounted) return;
     _selectCategory(id);
   }
@@ -1264,21 +1256,24 @@ class _AddScreenState extends State<AddScreen> {
           _isExpense ? 'expense' : 'income',
         );
     final next = rule?.categoryId;
-    if (next != _suggestedCategoryId) setState(() => _suggestedCategoryId = next);
+    if (next != _suggestedCategoryId) {
+      setState(() => _suggestedCategoryId = next);
+    }
   }
 
   Future<void> _save() async {
     final amount = parseAmount(_amount.text);
     if (amount == null) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Enter a valid amount (numbers only)')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter a valid amount (numbers only)')),
+      );
       return;
     }
     if (_categoryId == null) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Pick a category')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Pick a category')));
       return;
     }
     if (widget.txn != null) {
@@ -1291,8 +1286,13 @@ class _AddScreenState extends State<AddScreen> {
           type: _isExpense ? 'expense' : 'income',
           amount: amount,
           categoryId: _categoryId!,
-          date: DateTime(_date.year, _date.month, _date.day,
-              _time.hour, _time.minute),
+      date: DateTime(
+        _date.year,
+        _date.month,
+        _date.day,
+        _time.hour,
+        _time.minute,
+      ),
           note: _note.text.trim(),
           mode: _mode,
           accountId: _accountId,

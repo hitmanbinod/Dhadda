@@ -12,11 +12,16 @@ class PickerPager extends StatefulWidget {
     required this.pages,
     this.initialPage = 0,
     this.semanticLabel = 'Picker pages',
+    this.cellSize = AppSpacing.pickerTile,
   });
 
   final List<Widget> pages;
   final int initialPage;
   final String semanticLabel;
+
+  /// Cell side used to size the viewport. The form icon grid uses 48dp cells;
+  /// every existing caller keeps the original 56dp viewport.
+  final double cellSize;
 
   @override
   State<PickerPager> createState() => _PickerPagerState();
@@ -42,9 +47,8 @@ class _PickerPagerState extends State<PickerPager> {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final height = AppSpacing.pickerTile * 2 +
-        AppSpacing.pickerGap +
-        AppSpacing.pageDotsHeight;
+    final height =
+        widget.cellSize * 2 + AppSpacing.pickerGap + AppSpacing.pageDotsHeight;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -71,7 +75,9 @@ class _PickerPagerState extends State<PickerPager> {
                   margin: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.labelToValue / 2,
                   ),
-                  width: i == _page ? AppSpacing.popupEdge : AppSpacing.labelToValue,
+                  width: i == _page
+                      ? AppSpacing.popupEdge
+                      : AppSpacing.labelToValue,
                   height: AppSpacing.labelToValue,
                   decoration: BoxDecoration(
                     color: i == _page

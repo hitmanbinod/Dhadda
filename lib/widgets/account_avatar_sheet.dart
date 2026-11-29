@@ -14,6 +14,7 @@ import 'app_snack_bar.dart';
 import 'avatar_name_field.dart';
 import 'avatar_photo_editor.dart';
 import 'character_avatar.dart';
+import 'form/form_sheet.dart';
 import 'photo_menu_button.dart';
 import 'emoji_picker.dart';
 import 'profile_avatar.dart';
@@ -27,7 +28,9 @@ Future<void> showAccountAvatarSheet(
 ) async {
   final nameCtrl = TextEditingController(text: store.userName);
   var style = ExpenseStore.normalizeAvatarStyle(store.avatarStyle);
-  var characterIndex = ExpenseStore.avatarCharacterIndex(store.avatarCharacterId);
+  var characterIndex = ExpenseStore.avatarCharacterIndex(
+    store.avatarCharacterId,
+  );
   var emoji = store.avatarEmoji;
   var photoPath = store.avatarPhotoPath;
   var photoOriginal = store.avatarPhotoOriginalPath;
@@ -129,8 +132,9 @@ Future<void> showAccountAvatarSheet(
                             width: AppSpacing.previewTile,
                             height: AppSpacing.labelToValue,
                             decoration: BoxDecoration(
-                              color: colors.textSecondary
-                                  .withValues(alpha: 0.3),
+                              color: colors.textSecondary.withValues(
+                                alpha: 0.3,
+                              ),
                               borderRadius: BorderRadius.circular(
                                 AppSpacing.labelToValue / 2,
                               ),
@@ -159,8 +163,8 @@ Future<void> showAccountAvatarSheet(
                                   border: Border.all(
                                     color: Color(
                                       ExpenseStore.avatarRingColors[ring] ??
-                                          ExpenseStore.avatarRingColors[
-                                              'coral']!,
+                                          ExpenseStore
+                                              .avatarRingColors['coral']!,
                                     ),
                                     width: 2,
                                   ),
@@ -204,8 +208,9 @@ Future<void> showAccountAvatarSheet(
                             'Emoji',
                             'Photo',
                           ],
-                          selectedIndex:
-                              ExpenseStore.avatarStyles.indexOf(style),
+                          selectedIndex: ExpenseStore.avatarStyles.indexOf(
+                            style,
+                          ),
                           onChanged: (i) => setD(() {
                             if (style != 'photo') previousStyle = style;
                             style = ExpenseStore.avatarStyles[i];
@@ -299,23 +304,11 @@ Future<void> showAccountAvatarSheet(
                     AppSpacing.page,
                     16 + media.viewInsets.bottom,
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      TextButton(
-                        onPressed: () => Navigator.of(ctx).pop(false),
-                        child: const Text('Cancel'),
-                      ),
-                      FilledButton(
-                        key: const Key('settings-account-save'),
-                        onPressed: () => Navigator.of(ctx).pop(true),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: colors.accent,
-                          foregroundColor: colors.onAccent,
-                        ),
-                        child: const Text('Save'),
-                      ),
-                    ],
+                  child: FormSheetFooter(
+                    cta: 'Save',
+                    enabled: true,
+                    saveKey: const Key('settings-account-save'),
+                    onSave: () => Navigator.of(ctx).pop(true),
                   ),
                 ),
               ],
@@ -393,8 +386,9 @@ class _CharacterPagerState extends State<_CharacterPager> {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color:
-                    index == widget.selected ? colors.accent : Colors.transparent,
+            color: index == widget.selected
+                ? colors.accent
+                : Colors.transparent,
                 width: 2,
               ),
             ),

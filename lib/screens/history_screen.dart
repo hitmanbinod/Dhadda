@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -1360,15 +1359,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
         txns: group.$2,
         onEdit: () => _customizeProject(context, store, project),
         onShare: () => shareEventText(context, store, project),
-        onDelete: () => _confirmDeleteProject(
-          context,
-          store,
-          project.id,
-          project.name,
-        ),
+        onDelete: () =>
+            _confirmDeleteProject(context, store, project.id, project.name),
       ),
     );
   }
+
   Widget _entryRow(AppColors colors, ExpenseStore store, Txn txn) {
     final c = store.categoryOf(txn.categoryId);
     final title = txn.note.isEmpty ? c.name : txn.note;
@@ -1631,11 +1627,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Widget _eventCard(
-    ExpenseStore store,
-    Project project,
-    List<Txn> txns,
-  ) {
+  Widget _eventCard(ExpenseStore store, Project project, List<Txn> txns) {
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.md),
       child: HistoryEventCard(
@@ -1646,12 +1638,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
         initiallyExpanded: false,
         onEdit: () => _customizeProject(context, store, project),
         onShare: () => shareEventText(context, store, project),
-        onDelete: () => _confirmDeleteProject(
-          context,
-          store,
-          project.id,
-          project.name,
-        ),
+        onDelete: () =>
+            _confirmDeleteProject(context, store, project.id, project.name),
       ),
     );
   }
@@ -1702,152 +1690,65 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
   }
 
-  Future<void> _addProjectDialog(
-    BuildContext context,
-    ExpenseStore store,
-  ) =>
+  Future<void> _addProjectDialog(BuildContext context, ExpenseStore store) =>
       showNewEventSheet(context, store);
 
   Future<void> _customizeProject(
     BuildContext context,
     ExpenseStore store,
     Project p,
-  ) =>
-      showEditEventDialog(context, store, p);
+  ) => showEditEventDialog(context, store, p);
 
   Future<void> _confirmDeleteProject(
     BuildContext context,
     ExpenseStore store,
     String id,
     String name,
-  ) =>
-      confirmDeleteEvent(context, store, id, name);
+  ) => confirmDeleteEvent(context, store, id, name);
 
-  /// Rename, budget, icon and color for a category - plus delete
-  /// (its entries move to Other; Other itself cannot go).
+  /// Rename, budget, icon and colour for a category in the shared sheet, plus
+  /// the existing delete confirmation. Entries move to Other; Other itself
+  /// cannot be deleted.
   Future<void> _customizeCategory(
     BuildContext context,
     ExpenseStore store,
     Category c,
   ) async {
-    final name = TextEditingController(text: c.name);
-    final currentBudget = store.budgetFor(c.id);
-    final budget = TextEditingController(
-      text: currentBudget > 0 ? currentBudget.toStringAsFixed(0) : '',
+    final choice = await showFormSheet(
+      context,
+      title: 'Edit category',
+      namePlaceholder: 'Category name',
+      iconSet: FormIconSet.category,
+      cta: 'Save',
+      initialName: c.name,
+      initialIconType: kAccountIconTypeIcon,
+      initialIconValue: 'code:${c.icon}',
+      showBudgetField: true,
+      initialBudget: store.budgetFor(c.id),
+      showColorPicker: true,
+      initialColorValue: kColorChoices.contains(c.color) ? c.color : 0,
+      existingNames: store.categories
+          .where((other) => other.id != c.id)
+          .map((other) => other.name),
+      onDelete: c.id == 'other'
+          ? null
+          : () => unawaited(_confirmDeleteCategory(context, store, c)),
     );
-    var icon = c.icon;
-    var color = c.color;
-    final action = await showDialog<String>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: Text('Edit ${c.name}'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  controller: name,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    labelText: 'Name',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: budget,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                  ],
-                  decoration: const InputDecoration(
-                    labelText: 'Budget',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Text('Icon'),
-                const SizedBox(height: 4),
-                GridView.count(
-                  crossAxisCount: 6,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  children: [
-                    for (final i in kIconChoices)
-                      GestureDetector(
-                        onTap: () => setD(() => icon = i.codePoint),
-                        child: CircleAvatar(
-                          backgroundColor: i.codePoint == icon
-                              ? Theme.of(ctx).colorScheme.primaryContainer
-                              : Colors.transparent,
-                          child: Icon(
-                            i,
-                            color: i.codePoint == icon
-                                ? Theme.of(ctx).colorScheme.onPrimaryContainer
-                                : null,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                const Text('Colour'),
-                const SizedBox(height: 4),
-                GridView.count(
-                  crossAxisCount: 6,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 8,
-                  children: [
-                    for (final v in kColorChoices)
-                      GestureDetector(
-                        onTap: () => setD(() => color = v),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Color(v),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: color == v
-                                  ? Theme.of(ctx).colorScheme.onSurface
-                                  : Colors.transparent,
-                              width: 3,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            if (c.id != 'other')
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop('delete'),
-                child: Text(
-                  'Delete',
-                  style: TextStyle(color: Theme.of(ctx).colorScheme.error),
-                ),
-              ),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(null),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop('save'),
-              child: const Text('Save'),
-            ),
-          ],
-        ),
-      ),
+    if (choice == null || choice.name.isEmpty || !context.mounted) return;
+    await store.updateCategory(
+      c.id,
+      name: choice.name,
+      icon: choice.iconCodePoint ?? c.icon,
+      color: choice.colorValue == 0 ? null : choice.colorValue,
+      budget: choice.budget,
     );
-    if (action == null || !context.mounted) return;
-    if (action == 'delete') {
+  }
+
+  Future<void> _confirmDeleteCategory(
+    BuildContext context,
+    ExpenseStore store,
+    Category c,
+  ) async {
       final used = store.ledgerTransactions
           .where((t) => t.categoryId == c.id)
           .length;
@@ -1872,19 +1773,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ],
         ),
       );
-      if (yes == true && context.mounted) {
-        await store.deleteCategory(c.id);
-      }
-      return;
-    }
-    final b = double.tryParse(budget.text.trim().replaceAll(',', '')) ?? 0;
-    await store.updateCategory(
-      c.id,
-      name: name.text,
-      icon: icon,
-      color: color,
-      budget: b < 0 ? 0 : b,
-    );
+    if (yes == true && context.mounted) await store.deleteCategory(c.id);
   }
 
   Future<void> _addCategoryDialog(
@@ -1897,12 +1786,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
       namePlaceholder: 'Category name',
       iconSet: FormIconSet.category,
       cta: 'Create',
+      showColorPicker: true,
       existingNames: store.categories.map((c) => c.name),
     );
     if (choice == null || choice.name.isEmpty) return;
     final id = await store.addCategory(choice.name.trim());
     final icon = choice.iconCodePoint;
-    if (icon != null) await store.updateCategory(id, icon: icon);
+    if (icon != null || choice.colorValue != null) {
+      await store.updateCategory(id, icon: icon, color: choice.colorValue);
+    }
   }
 
   Future<void> _exportCsv(

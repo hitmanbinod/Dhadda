@@ -2,6 +2,7 @@ import 'package:expense/models.dart';
 import 'package:expense/screens/accounts_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/widgets/form/form_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -15,7 +16,8 @@ void main() {
     return store;
   }
 
-  Widget shell(ExpenseStore store) => ChangeNotifierProvider<ExpenseStore>.value(
+  Widget shell(ExpenseStore store) =>
+      ChangeNotifierProvider<ExpenseStore>.value(
         value: store,
         child: MaterialApp(
           theme: AppTheme.build(const Color(0xFF009688), Brightness.light),
@@ -23,7 +25,8 @@ void main() {
         ),
       );
 
-  testWidgets('delete unused account with confirm; blocked when it has entries',
+  testWidgets(
+    'delete unused account with confirm; blocked when it has entries',
       (tester) async {
     tester.view.physicalSize = const Size(420, 1600);
     tester.view.devicePixelRatio = 1.0;
@@ -53,11 +56,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Has 1 entry'), findsOneWidget);
     expect(find.byKey(const Key('account-delete-confirm')), findsNothing);
-    expect(
-      find.textContaining('archive it or merge it'),
-      findsOneWidget,
+      expect(find.textContaining('archive it or merge it'), findsOneWidget);
+    },
     );
-  });
 
   testWidgets('archive and unarchive; last active account is guarded', (
     tester,
@@ -100,10 +101,11 @@ void main() {
     await tester.pumpWidget(shell(store));
     await tester.pumpAndSettle();
 
-    // Long-press the first account row to open its edit dialog.
+    // Long-press the first account row to open its edit sheet.
     await tester.longPress(find.byType(ListTile).first);
     await tester.pumpAndSettle();
-    expect(find.text('Colour (optional)'), findsOneWidget);
+    expect(find.byType(FormSheet), findsOneWidget);
+    expect(find.text('Colour'), findsOneWidget);
 
     final swatch = find.byKey(Key('account-color-${kColorChoices.first}'));
     await tester.tap(swatch);

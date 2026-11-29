@@ -21,7 +21,6 @@ import 'data/drift_domain_store.dart';
 import 'data/prefs_domain_store.dart';
 import 'data/test_env.dart';
 import 'sync/sync_v2.dart';
-import 'theme/category_palette.dart';
 import 'widget_bridge.dart';
 
 /// Local-first store. No backend, no account, no cost.
@@ -56,8 +55,7 @@ class ExpenseStore extends ChangeNotifier {
 
   /// Set to 1 once ledger icons exist and legacy category budgets have been
   /// copied into the Personal book. Also one-time and resumable.
-  static const _kLedgerAccountsMigrated =
-      'expense_ledger_accounts_migrated_v1';
+  static const _kLedgerAccountsMigrated = 'expense_ledger_accounts_migrated_v1';
 
   /// Set to 1 once ledgers carry the named `iconType`/`iconValue` fields.
   /// Old code points are translated, never dropped (see [migrateLedgerIcon]).
@@ -68,8 +66,8 @@ class ExpenseStore extends ChangeNotifier {
   /// Cloud change hook. Set by the sync client; called once per mutated
   /// record after a successful domain write (or settings change). Never
   /// called while applying remote rows, so sync never echoes itself.
-  Future<void> Function(String table, String id, Object data,
-      {bool deleted})? cloudChangeHook;
+  Future<void> Function(String table, String id, Object data, {bool deleted})?
+  cloudChangeHook;
 
   /// True while pulled cloud rows are being applied. Suppresses the hook.
   bool cloudApplying = false;
@@ -227,6 +225,7 @@ class ExpenseStore extends ChangeNotifier {
     'sky': 0xFF6FA8DC,
     'white': 0xFFFFFFFF,
   };
+
   /// Most-recently-used account icon keys and emoji, at most ten each.
   List<String> recentAccountIcons = [];
   List<String> recentAccountEmoji = [];
@@ -234,8 +233,9 @@ class ExpenseStore extends ChangeNotifier {
   /// Moves a chosen icon/emoji to the front of its recents list.
   void rememberAccountChoice(String type, String value) {
     if (value.isEmpty) return;
-    final list =
-        type == kAccountIconTypeEmoji ? recentAccountEmoji : recentAccountIcons;
+    final list = type == kAccountIconTypeEmoji
+        ? recentAccountEmoji
+        : recentAccountIcons;
     list.remove(value);
     list.insert(0, value);
     if (list.length > 10) list.removeRange(10, list.length);
@@ -247,10 +247,12 @@ class ExpenseStore extends ChangeNotifier {
   // One-handed layout is off by default; it can be enabled in Settings to
   // move the top tabs and toggles just above the bottom navigation.
   bool oneHanded = false;
+
   /// Guards the one-time default migration: once the user has touched the
   /// toggle, their persisted choice wins on every later load.
   bool _oneHandedChosen = false;
   List<HomeSectionSetting> homeLayout = defaultHomeLayout();
+
   /// Insights card order and visibility, persisted per device like Home's.
   List<InsightCardSetting> insightLayout = defaultInsightLayout();
 
@@ -261,11 +263,6 @@ class ExpenseStore extends ChangeNotifier {
   ];
   String calendarSystem = 'ad'; // ad | bs - display/grouping only
   List<CategoryRule> categoryRules = [];
-
-  /// Category id -> palette key. The key (never a hex value) is the source of
-  /// truth for the colour chosen in Edit category; each brightness resolves
-  /// its own shade through [CategoryPalette].
-  Map<String, String> categoryColorKeys = {};
   String smsMode = 'manual'; // manual | auto
   List<String> smsSenders = [];
 
@@ -416,7 +413,9 @@ class ExpenseStore extends ChangeNotifier {
       final d = await _domain!.loadDomain();
       categories = d.categories;
       accounts = d.accounts.isEmpty ? defaultAccounts() : d.accounts;
-      _ledgers = normalizeLedgers(d.ledgers.isEmpty ? defaultLedgers() : d.ledgers);
+      _ledgers = normalizeLedgers(
+        d.ledgers.isEmpty ? defaultLedgers() : d.ledgers,
+      );
       transactions = d.transactions;
       loans = d.loans;
       projects = d.projects;
@@ -632,7 +631,8 @@ class ExpenseStore extends ChangeNotifier {
         legacy.projects.isEmpty) {
       return; // first run: nothing to back up
     }
-    _pushBackup(Snapshot(
+    _pushBackup(
+      Snapshot(
       version: kSnapshotVersion,
       updatedAt: updatedAt,
       deviceId: deviceId,
@@ -645,7 +645,8 @@ class ExpenseStore extends ChangeNotifier {
       loans: legacy.loans,
       projects: legacy.projects,
       currentLedgerId: kPersonalLedgerId,
-    ).encode());
+      ).encode(),
+    );
   }
 
   /// One-time ledger seed + backfill for both backends. The SQLite schema
@@ -895,16 +896,48 @@ class ExpenseStore extends ChangeNotifier {
       }
     }
 
-    await diff('categories', before.categories, categories, (x) => x.id, (x) => x.toJson());
-    await diff('accounts', before.accounts, accounts, (x) => x.id, (x) => x.toJson());
-    await diff('ledgers', before.ledgers, _ledgers, (x) => x.id, (x) => x.toJson());
-    await diff('entries', before.transactions, transactions, (x) => x.id, (x) => x.toJson());
+    await diff(
+      'categories',
+      before.categories,
+      categories,
+      (x) => x.id,
+      (x) => x.toJson(),
+    );
+    await diff(
+      'accounts',
+      before.accounts,
+      accounts,
+      (x) => x.id,
+      (x) => x.toJson(),
+    );
+    await diff(
+      'ledgers',
+      before.ledgers,
+      _ledgers,
+      (x) => x.id,
+      (x) => x.toJson(),
+    );
+    await diff(
+      'entries',
+      before.transactions,
+      transactions,
+      (x) => x.id,
+      (x) => x.toJson(),
+    );
     await diff('people', before.loans, loans, (x) => x.id, (x) => x.toJson());
-    await diff('events', before.projects, projects, (x) => x.id, (x) => x.toJson());
+    await diff(
+      'events',
+      before.projects,
+      projects,
+      (x) => x.id,
+      (x) => x.toJson(),
+    );
   }
 
-  Map<String, dynamic> _jsonOfT<T>(T value, Map<String, dynamic> Function(T) jsonOf) =>
-      jsonOf(value);
+  Map<String, dynamic> _jsonOfT<T>(
+    T value,
+    Map<String, dynamic> Function(T) jsonOf,
+  ) => jsonOf(value);
 
   Future<bool> _persistDomain(
     DomainData before,
@@ -967,24 +1000,22 @@ class ExpenseStore extends ChangeNotifier {
     materialYou = meta['materialYou'] == true;
     userName = '${meta['userName'] ?? ''}';
     avatarStyle = normalizeAvatarStyle('${meta['avatar_style_v1'] ?? ''}');
-    avatarPreviousStyle =
-        normalizeAvatarStyle('${meta['avatar_previous_style_v1'] ?? 'initial'}');
+    avatarPreviousStyle = normalizeAvatarStyle(
+      '${meta['avatar_previous_style_v1'] ?? 'initial'}',
+    );
     avatarCharacterId = normalizeAvatarCharacter(
       '${meta['avatar_character_v1'] ?? defaultAvatarCharacterIndex}',
     );
     avatarEmoji = '${meta['avatar_emoji_v1'] ?? ''}';
     avatarPhotoPath = '${meta['avatar_photo_v1'] ?? ''}';
     avatarPhotoOriginalPath = '${meta['avatar_photo_original_v1'] ?? ''}';
-    avatarPhotoScale =
-        meta['avatar_photo_scale_v1'] is num
+    avatarPhotoScale = meta['avatar_photo_scale_v1'] is num
             ? (meta['avatar_photo_scale_v1'] as num).toDouble()
             : 1;
-    avatarPhotoOffsetX =
-        meta['avatar_photo_x_v1'] is num
+    avatarPhotoOffsetX = meta['avatar_photo_x_v1'] is num
             ? (meta['avatar_photo_x_v1'] as num).toDouble()
             : 0;
-    avatarPhotoOffsetY =
-        meta['avatar_photo_y_v1'] is num
+    avatarPhotoOffsetY = meta['avatar_photo_y_v1'] is num
             ? (meta['avatar_photo_y_v1'] as num).toDouble()
             : 0;
     final ring = '${meta['avatar_ring_v1'] ?? 'coral'}';
@@ -1011,25 +1042,6 @@ class ExpenseStore extends ChangeNotifier {
           ? meta['category_rules_v1'] as String
           : null,
     );
-    categoryColorKeys = {};
-    if (meta['category_color_keys_v1'] is String) {
-      try {
-        final decoded = jsonDecode(meta['category_color_keys_v1'] as String);
-        if (decoded is Map) {
-          categoryColorKeys = {
-            for (final entry in decoded.entries)
-              if (entry.value is String &&
-                  CategoryPalette.isValid(entry.value as String))
-                '${entry.key}': entry.value as String,
-          };
-        }
-      } catch (_) {
-        // Ignore a corrupt settings blob; legacy colours remain intact.
-      }
-    }
-    CategoryPalette.keys
-      ..clear()
-      ..addAll(categoryColorKeys);
     homeLayout = decodeHomeLayout(
       meta['home_layout_v1'] is String
           ? meta['home_layout_v1'] as String
@@ -1179,7 +1191,6 @@ class ExpenseStore extends ChangeNotifier {
         'one_handed_choice_v1': _oneHandedChosen,
         'calendarSystem': calendarSystem,
         'category_rules_v1': encodeCategoryRules(categoryRules),
-        'category_color_keys_v1': jsonEncode(categoryColorKeys),
         'home_layout_v1': encodeHomeLayout(homeLayout),
         'insight_layout_v1': encodeInsightLayout(insightLayout),
         'insight_report_sections_v1': insightReportSections,
@@ -1341,11 +1352,9 @@ class ExpenseStore extends ChangeNotifier {
     if (avatarStyle == normalized) return;
     avatarStyle = normalized;
     _saveAll();
-    await cloudChangeHook?.call(
-      'settings',
-      'avatarStyle',
-      {'value': avatarStyle},
-    );
+    await cloudChangeHook?.call('settings', 'avatarStyle', {
+      'value': avatarStyle,
+    });
     notifyListeners();
   }
 
@@ -1379,11 +1388,9 @@ class ExpenseStore extends ChangeNotifier {
     ringColor = avatarRingColors.containsKey(ring) ? ring : 'coral';
     _saveAll();
     await cloudChangeHook?.call('settings', 'userName', {'value': userName});
-    await cloudChangeHook?.call(
-      'settings',
-      'avatar',
-      {'value': avatarSettingsValue()},
-    );
+    await cloudChangeHook?.call('settings', 'avatar', {
+      'value': avatarSettingsValue(),
+    });
     notifyListeners();
   }
 
@@ -1527,12 +1534,16 @@ class ExpenseStore extends ChangeNotifier {
 
   Future<void> updateCategoryRule(String id, CategoryRule rule) async {
     _commitRules([
-      for (final r in categoryRules) if (r.id == id) rule else r,
+      for (final r in categoryRules)
+        if (r.id == id) rule else r,
     ]);
   }
 
   Future<void> deleteCategoryRule(String id) async {
-    _commitRules([for (final r in categoryRules) if (r.id != id) r]);
+    _commitRules([
+      for (final r in categoryRules)
+        if (r.id != id) r,
+    ]);
   }
 
   Future<void> reorderCategoryRule(int oldIndex, int newIndex) async {
@@ -1545,9 +1556,7 @@ class ExpenseStore extends ChangeNotifier {
         categoryRules,
         note: note,
         type: type,
-        validCategoryIds: {
-          for (final c in categories) c.id,
-        },
+    validCategoryIds: {for (final c in categories) c.id},
       );
 
   /// Applies a Home section order/visibility list immediately. Balance stays
@@ -1556,7 +1565,9 @@ class ExpenseStore extends ChangeNotifier {
     final next = normalizeHomeLayout(layout);
     homeLayout = next;
     _saveAll();
-    await cloudChangeHook?.call('settings', 'homeLayout', {'value': encodeHomeLayout(next)});
+    await cloudChangeHook?.call('settings', 'homeLayout', {
+      'value': encodeHomeLayout(next),
+    });
     notifyListeners();
   }
 
@@ -1569,8 +1580,7 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> resetInsightLayout() =>
-      setInsightLayout(defaultInsightLayout());
+  Future<void> resetInsightLayout() => setInsightLayout(defaultInsightLayout());
 
   /// Persists the report's chosen section ids.
   Future<void> setInsightReportSections(Iterable<String> ids) async {
@@ -1677,9 +1687,7 @@ class ExpenseStore extends ChangeNotifier {
   /// keeps suggestions correct after a backup restore, a sync merge or a
   /// hand-edited prefs value while preserving newer local usage counts.
   void _reconcileMerchants() {
-    final merged = <String, Merchant>{
-      for (final m in merchants) m.key: m,
-    };
+    final merged = <String, Merchant>{for (final m in merchants) m.key: m};
     for (final t in transactions) {
       final name = normalizedMerchant(t.merchant);
       if (name == null) continue;
@@ -1707,9 +1715,7 @@ class ExpenseStore extends ChangeNotifier {
     merchants = [
       Merchant(
         name: name,
-        lastUsedAt: old == null || now >= old.lastUsedAt
-            ? now
-            : old.lastUsedAt,
+        lastUsedAt: old == null || now >= old.lastUsedAt ? now : old.lastUsedAt,
         useCount: (old?.useCount ?? 0) + 1,
       ),
       ...merchants.where((m) => m.key != key),
@@ -1938,7 +1944,9 @@ class ExpenseStore extends ChangeNotifier {
     for (final a in activeAccounts) {
       if (a.type == wanted) return a.id;
     }
-    return activeAccounts.isEmpty ? defaultAccounts().first.id : activeAccounts.first.id;
+    return activeAccounts.isEmpty
+        ? defaultAccounts().first.id
+        : activeAccounts.first.id;
   }
 
   Future<void> _writeAccounts(
@@ -1981,7 +1989,8 @@ class ExpenseStore extends ChangeNotifier {
 
   Future<void> updateAccount(Account account) async {
     final next = [
-      for (final a in accounts) if (a.id == account.id) account else a,
+      for (final a in accounts)
+        if (a.id == account.id) account else a,
     ];
     await _writeAccounts(next, (d) async {
       final rm = _bumpRev(SyncType.acct, account.id);
@@ -2017,7 +2026,10 @@ class ExpenseStore extends ChangeNotifier {
     final a = accountOf(id);
     if (a.archived == false && activeAccounts.length <= 1) return false;
     if (transactions.any((t) => t.effectiveAccountId == a.id)) return false;
-    final next = [for (final acc in accounts) if (acc.id != a.id) acc];
+    final next = [
+      for (final acc in accounts)
+        if (acc.id != a.id) acc,
+    ];
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     accounts = next;
@@ -2058,10 +2070,7 @@ class ExpenseStore extends ChangeNotifier {
     ];
     accounts = [
       for (final a in accounts)
-        if (a.id == sourceId)
-          a.copyWith(archived: true)
-        else
-          a,
+        if (a.id == sourceId) a.copyWith(archived: true) else a,
     ];
     _touch();
     await _persistDomain(before, prevUpdated, (d) async {
@@ -2125,9 +2134,7 @@ class ExpenseStore extends ChangeNotifier {
 
   /// Every loan in the active books (all books when All accounts is active).
   List<Loan> get ledgerLoans => List<Loan>.unmodifiable(
-        _allAccounts
-            ? loans
-            : loans.where((l) => l.ledgerId == currentLedgerId),
+    _allAccounts ? loans : loans.where((l) => l.ledgerId == currentLedgerId),
       );
 
   /// Most recent entries in the active books (transactions are date-sorted).
@@ -2236,8 +2243,7 @@ class ExpenseStore extends ChangeNotifier {
               ? l.copyWith(
                   name: clean,
                   icon: iconType != null || iconValue != null
-                      ? accountIconCodePoint(
-                          iconValue ?? l.effectiveIconValue)
+                      ? accountIconCodePoint(iconValue ?? l.effectiveIconValue)
                       : icon,
                   iconType: iconType,
                   iconValue: iconValue,
@@ -2433,19 +2439,6 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Records the palette key chosen in Edit category. The key, not a hex
-  /// value, is what survives in settings; [Category.colorValue] resolves it
-  /// for the active brightness.
-  Future<void> setCategoryColorKey(String id, String key) async {
-    if (!categories.any((c) => c.id == id)) return;
-    if (!CategoryPalette.isValid(key)) return;
-    if (categoryColorKeys[id] == key) return;
-    categoryColorKeys[id] = key;
-    CategoryPalette.keys[id] = key;
-    _saveAll();
-    notifyListeners();
-  }
-
   /// Renames / re-icons / re-colors a category (budget optional).
   Future<void> updateCategory(
     String id, {
@@ -2465,8 +2458,9 @@ class ExpenseStore extends ChangeNotifier {
       name: n.isEmpty ? c.name : n,
       icon: icon ?? c.icon,
       color: color ?? c.color,
-      budget:
-          currentLedgerId == kPersonalLedgerId ? budget ?? c.budget : c.budget,
+      budget: currentLedgerId == kPersonalLedgerId
+          ? budget ?? c.budget
+          : c.budget,
       type: c.type,
     );
     _touch();
@@ -2485,10 +2479,6 @@ class ExpenseStore extends ChangeNotifier {
   Future<bool> deleteCategory(String id) async {
     if (id == 'other') return false;
     if (!categories.any((c) => c.id == id)) return false;
-    if (categoryColorKeys.remove(id) != null) {
-      CategoryPalette.keys.remove(id);
-      _saveAll();
-    }
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     categories.removeWhere((c) => c.id == id);
@@ -3065,7 +3055,10 @@ class ExpenseStore extends ChangeNotifier {
   /// local ids before the wholesale group write.
   List<GroupShare> _shareIds(List<GroupShare> shares) => [
     for (final s in shares)
-      if (s.id.isEmpty) GroupShare(id: _uuid.v4(), memberId: s.memberId, amount: s.amount) else s,
+      if (s.id.isEmpty)
+        GroupShare(id: _uuid.v4(), memberId: s.memberId, amount: s.amount)
+      else
+        s,
   ];
 
   Future<void> _writeGroups(List<Group> next) async {
@@ -3080,7 +3073,10 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   /// Creates a group with "You" pre-added and the given extra member names.
-  Future<String> addGroup(String name, {List<String> memberNames = const []}) async {
+  Future<String> addGroup(
+    String name, {
+    List<String> memberNames = const [],
+  }) async {
     final clean = name.trim();
     if (clean.isEmpty) return '';
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -3093,7 +3089,12 @@ class ExpenseStore extends ChangeNotifier {
       if (n.isEmpty || !seen.add(n.toLowerCase())) continue;
       members.add(GroupMember(id: _uuid.v4(), name: n));
     }
-    final group = Group(id: _uuid.v4(), name: clean, createdAt: now, members: members);
+    final group = Group(
+      id: _uuid.v4(),
+      name: clean,
+      createdAt: now,
+      members: members,
+    );
     await _writeGroups([...groups, group]);
     return group.id;
   }
@@ -3113,14 +3114,16 @@ class ExpenseStore extends ChangeNotifier {
     await _writeGroups([
       for (final g in groups)
         if (g.id == groupId)
-          g.copyWith(members: [
+          g.copyWith(
+            members: [
             ...g.members,
             if (!g.members.any(
               (m) => m.name.toLowerCase() == clean.toLowerCase(),
             )) ...[
               GroupMember(id: _uuid.v4(), name: clean),
             ],
-          ])
+            ],
+          )
         else
           g,
     ]);
@@ -3145,7 +3148,10 @@ class ExpenseStore extends ChangeNotifier {
       for (final g in groups)
         if (g.id == groupId)
           g.copyWith(
-            members: [for (final m in g.members) if (m.id != memberId) m],
+            members: [
+              for (final m in g.members)
+                if (m.id != memberId) m,
+            ],
           )
         else
           g,
@@ -3185,9 +3191,12 @@ class ExpenseStore extends ChangeNotifier {
     await _writeGroups([
       for (final g in groups)
         if (g.id == groupId)
-          g.copyWith(expenses: [
-            for (final e in g.expenses) if (e.id == updated.id) updated else e,
-          ])
+          g.copyWith(
+            expenses: [
+              for (final e in g.expenses)
+                if (e.id == updated.id) updated else e,
+            ],
+          )
         else
           g,
     ]);
@@ -3198,7 +3207,10 @@ class ExpenseStore extends ChangeNotifier {
       for (final g in groups)
         if (g.id == groupId)
           g.copyWith(
-            expenses: [for (final e in g.expenses) if (e.id != expenseId) e],
+            expenses: [
+              for (final e in g.expenses)
+                if (e.id != expenseId) e,
+            ],
           )
         else
           g,
@@ -3263,10 +3275,7 @@ class ExpenseStore extends ChangeNotifier {
     return id;
   }
 
-  Future<void> updateQrCard(
-    QrCard card, {
-    Uint8List? imageBytes,
-  }) async {
+  Future<void> updateQrCard(QrCard card, {Uint8List? imageBytes}) async {
     var imagePath = card.imagePath;
     if (imageBytes != null) {
       imagePath = await (await QrCardStore.create()).savePicked(
@@ -3285,7 +3294,10 @@ class ExpenseStore extends ChangeNotifier {
   Future<void> deleteQrCard(String id) async {
     final removed = qrCards.where((c) => c.id == id).toList();
     if (removed.isEmpty) return;
-    final remaining = [for (final c in qrCards) if (c.id != id) c];
+    final remaining = [
+      for (final c in qrCards)
+        if (c.id != id) c,
+    ];
     if (removed.any((c) => c.isPinned) &&
         remaining.isNotEmpty &&
         !remaining.any((c) => c.isPinned)) {
@@ -3401,14 +3413,31 @@ class ExpenseStore extends ChangeNotifier {
         case 'settings':
           final value = data['value'];
           switch (id) {
-            case 'userName': if (value is String) userName = value; break;
-            case 'currency': if (value is String) await setCurrency(value); break;
-            case 'calendarSystem': if (value is String) await setCalendarSystem(value); break;
-            case 'homeLayout': if (value is String) homeLayout = decodeHomeLayout(value); break;
-            case 'avatar': if (value is Map) await applyAvatarSettings(Map<String, dynamic>.from(value)); break;
-            case 'displayName': if (value is String) userName = value; break;
-            case 'avatarStyle': if (value is String) avatarStyle = normalizeAvatarStyle(value); break;
-            case 'fiscalYearStart': break; // additive, not yet consumed
+              case 'userName':
+                if (value is String) userName = value;
+                break;
+              case 'currency':
+                if (value is String) await setCurrency(value);
+                break;
+              case 'calendarSystem':
+                if (value is String) await setCalendarSystem(value);
+                break;
+              case 'homeLayout':
+                if (value is String) homeLayout = decodeHomeLayout(value);
+                break;
+              case 'avatar':
+                if (value is Map) {
+                  await applyAvatarSettings(Map<String, dynamic>.from(value));
+                }
+                break;
+              case 'displayName':
+                if (value is String) userName = value;
+                break;
+              case 'avatarStyle':
+                if (value is String) avatarStyle = normalizeAvatarStyle(value);
+                break;
+              case 'fiscalYearStart':
+                break; // additive, not yet consumed
           }
           break;
       }
@@ -3487,7 +3516,8 @@ class ExpenseStore extends ChangeNotifier {
     if (force) {
       // Explicit restore returns to the books chosen in the backup. Ambient
       // peer sync leaves the local view alone.
-      currentLedgerId = remote.currentLedgerId.isNotEmpty &&
+      currentLedgerId =
+          remote.currentLedgerId.isNotEmpty &&
               _ledgers.any((l) => l.id == remote.currentLedgerId)
           ? remote.currentLedgerId
           : kPersonalLedgerId;
@@ -4063,8 +4093,7 @@ class ExpenseStore extends ChangeNotifier {
       for (final r in acctRecs)
         Account.fromJson(Map<String, dynamic>.from(r.data ?? {'id': r.id})),
     ];
-    if (mergedAccounts.isEmpty ||
-        mergedAccounts.every((a) => a.archived)) {
+    if (mergedAccounts.isEmpty || mergedAccounts.every((a) => a.archived)) {
       mergedAccounts = [
         for (var i = 0; i < mergedAccounts.length; i++)
           i == 0
@@ -4296,7 +4325,9 @@ class ExpenseStore extends ChangeNotifier {
     try {
       await d.applyV2(data: mat.data, meta: mat.meta, tombs: mat.tombs);
       categories = mat.data.categories;
-      accounts = mat.data.accounts.isEmpty ? defaultAccounts() : mat.data.accounts;
+      accounts = mat.data.accounts.isEmpty
+          ? defaultAccounts()
+          : mat.data.accounts;
       _ledgers = normalizeLedgers(
         mat.data.ledgers.isEmpty ? defaultLedgers() : mat.data.ledgers,
       );

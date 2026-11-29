@@ -3,6 +3,26 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Batch 1 shared form sheet
+
+All Batch 1 forms now use one `FormSheet` with the same footer: accent Cancel
+text on the left and a filled accent pill ("Create" for add, "Save" for edit)
+on the right; Delete stays a text action in the error colour on the left for
+edit flows. Fields are filled 60dp / 14dp-radius surface-variant inputs with a
+12sp label above a 16sp value; the sheet keeps its 28dp top corners, 40x4dp
+handle, scrolling, keyboard awareness and 92% max height.
+
+New/Edit event and New/Edit category share Name, Note (events), Budget (edit
+category), a 6-column 48dp icon grid with 12 icons per page, the app's 12
+colours in a 6x2 grid, and a live 60dp preview tile beside the name. Payment
+methods use the same sheet with a Type picker row and "Use default". Add/Edit
+account and Account & avatar share the new footer. Icon and colour values are
+saved in the existing model fields; no new data fields were added, and the
+earlier palette-key settings field was removed. Screenshots for all six forms
+in light and dark are in `build/visual_checks/forms/`; Edit event and Edit
+category also have committed goldens. Standalone PWA is web pending: this task
+forbids token/CSS changes and the PWA has no equivalent sheets.
+
 ## Unreleased — Category edit and cross-page drag
 
 Category edit mode now treats each type as one flat list paged in eights. A

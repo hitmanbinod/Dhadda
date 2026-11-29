@@ -35,6 +35,14 @@ class SegmentedTabs extends StatelessWidget {
   /// Dark mode keeps the original flat track. Off for every other control.
   final bool lightPill;
 
+  /// Adds a solid lighter pill behind the selection in dark mode. Off for
+  /// every other control.
+  final bool darkPill;
+
+  /// Label weights. Defaults keep the shared one-weight control unchanged.
+  final FontWeight selectedWeight;
+  final FontWeight unselectedWeight;
+
   /// Track height. Forms use the shared 56dp sheet switch; every other
   /// control keeps the original 44dp track.
   final double height;
@@ -51,6 +59,9 @@ class SegmentedTabs extends StatelessWidget {
     this.icons,
     this.tintSelected = false,
     this.lightPill = false,
+    this.darkPill = false,
+    this.selectedWeight = FontWeight.w600,
+    this.unselectedWeight = FontWeight.w600,
     this.height = DesignTokens.segmentedHeight,
   }) : assert(labels.length > 1),
        assert(icons == null || icons.length == labels.length);
@@ -108,6 +119,27 @@ class SegmentedTabs extends StatelessWidget {
                           child: Container(
                             decoration: BoxDecoration(
                               color: Colors.white,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: colors.shadow.withValues(alpha: 0.16),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ],
+                              borderRadius: pillRadius,
+                            ),
+                          ),
+                        ),
+                      if (darkPill &&
+                          i == selectedIndex &&
+                          Theme.of(context).brightness == Brightness.dark)
+                        Positioned.fill(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Color.alphaBlend(
+                                colors.accent.withValues(alpha: 0.16),
+                                colors.card,
+                              ),
                               borderRadius: pillRadius,
                             ),
                           ),
@@ -152,7 +184,7 @@ class SegmentedTabs extends StatelessWidget {
         fontSize: labelSize,
         // One weight and no colour animation: the selected label never
         // changes width.
-        fontWeight: FontWeight.w600,
+        fontWeight: selected ? selectedWeight : unselectedWeight,
         color: color,
       ),
     );

@@ -123,6 +123,16 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   lend/borrow, top-ups, repayments, reminders), Groups (split bills equal /
   exact / percent, settle up), Events (project pots). Three dots → QR cards.
   The + button follows the selected segment.
+- **Shared form sheet** (`lib/widgets/form/form_sheet.dart` +
+  `form_sections.dart`): the single bottom sheet used by New/Edit category,
+  New/Edit event, Add account and payment methods. It has accent Cancel text
+  and a filled accent pill ("Create"/"Save"), error-coloured Delete on edit,
+  60dp filled fields (12sp label above 16sp value), a 6-column 48dp icon grid
+  (12 per page with dots), the app's 12 colours in a 6x2 grid and a live 60dp
+  preview tile. Category uses `Category.icon` / `Category.color` / `budget`,
+  events use `Project.icon` / `Project.color`, payment methods use
+  `Account.type` / `Account.color`; no new data fields are stored. Account &
+  avatar and Edit account share the same footer.
 - **Add / edit** (`add_screen.dart`): expense/income, amount, category grid
   (drag reorder), merchant suggestions (the "Add …" row is label-only, with no
   leading `+` icon), note, date/time, receipt photo, Account picker, Payment
