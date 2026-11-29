@@ -3,6 +3,17 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Minimal copy
+
+All UI copy is trimmed to short labels and single-verb buttons. Sheet name
+fields read "Category name", "Event name" and "Account name"; the merchant
+placeholder is "Merchant" and its add row reads "Add “text”". Examples and
+parenthetical hints are gone ("Note", "Label", "Reference", "Budget", "Amount"),
+and long explanatory sentences were shortened to short phrases. "Drag to
+reorder" is the reorder helper; no other helper text was added. Icons, colours,
+spacing and layout are unchanged. The standalone PWA's placeholders, pairing
+copy and save buttons were shortened in the same task.
+
 ## Unreleased — Merchant "Add" row is label-only
 
 The `+` icon before the "Add …" merchant suggestion on the Add expense screen

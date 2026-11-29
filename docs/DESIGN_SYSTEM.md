@@ -89,6 +89,17 @@ keep them neutral and mark selection with accent tint/label only.
 - One UI-style collapsing top bar: fade the trailing header by 50% collapse;
   four tabs share it.
 
+## Copy
+
+User-facing text is minimal and never carries icons, colours or spacing of its
+own. Labels stay one or two words (Payment Method, Received In, Receipt, Note);
+buttons are single verbs (Create, Done, Cancel, Save, Delete). Input fields
+use plain nouns as placeholders — "Category name", "Event name", "Account
+name", "Merchant", "Note" — with no examples, parenthetical hints or
+explanatory sentences. The merchant add row reads "Add “text”". The reorder
+helper reads "Drag to reorder"; no other helper text is added. The standalone
+PWA follows the same wording.
+
 ## Light / dark
 
 `themeMode` is persisted (`system|light|dark`); `AppTheme.build` creates both

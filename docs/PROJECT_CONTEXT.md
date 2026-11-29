@@ -126,7 +126,12 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
 - **Add / edit** (`add_screen.dart`): expense/income, amount, category grid
   (drag reorder), merchant suggestions (the "Add …" row is label-only, with no
   leading `+` icon), note, date/time, receipt photo, Account picker, Payment
-  tiles, event picker, auto-category suggestion.
+  tiles, event picker, auto-category suggestion. Copy is minimal: plain name
+  placeholders, one/two-word labels (Payment Method, Received In, Receipt,
+  Note) and single-verb buttons (Create, Save, Done, Cancel); no examples,
+  parenthetical hints or explanatory sentences. The shared creation sheet uses
+  "Category name", "Event name" or "Account name"; the merchant field uses
+  "Merchant" and an "Add “text”" row.
 - **Settings** (`settings_screen.dart` → `menu_screen.dart`): avatar/name,
   theme/accent/Material You, AD/BS calendar, hide balance, one-handed mode,
   Edit Home, widget picker, currency, payment methods, category rules,

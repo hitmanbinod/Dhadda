@@ -9,7 +9,8 @@ web-v2 plus manifest/service worker), served from Cloudflare Pages
 Web access. Existing LAN sync and the embedded Flutter-web bundle are unchanged.
 
 
-Last synced Android commit: `9d822dc` (2026-11-26)
+Last synced Android commit: `62144f3` (2026-11-29) — minimal-copy pass; no
+token, palette, icon or layout changes.
 
 **Prompt 3 (branch `lan-sync`, in progress):** the cloud path is being replaced
 by a phone-hosted LAN mode. Phases 3–4 landed the matching "Use on computer"
@@ -23,6 +24,14 @@ below still describe the shipped Flutter-web path. See
 
 Both platforms are one Flutter codebase. "Android file" and "Web file" are
 often the same file; that is expected and listed under Intentional differences.
+
+Minimal-copy pass (`62144f3`): sheet name fields, placeholder/label copy and
+button verbs were shortened in the shared Flutter widgets. The standalone PWA
+(`webapp/app.js`, `webapp/js/drawer.js`, `webapp/js/pages/history.js`,
+`webapp/js/pairing.js`, `webapp/lan-sync.js`) was updated in the same task for
+search/note/pairing placeholders and save buttons. No new colours, icons,
+spacing or tokens, so no CSS regeneration was needed; the PWA still serves from
+`webapp/` (HTTP 200 verified).
 
 | Screen / component | Android file(s) | Web file(s) | Status |
 |---|---|---|---|
