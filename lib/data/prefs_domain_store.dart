@@ -20,6 +20,9 @@ class PrefsDomainStore implements DomainStore {
   /// Part 2 bill groups are nested JSON, one key for the whole collection.
   static const kGroups = 'expense_groups_v1';
 
+  /// Part 3 QR cards: metadata only (image bytes stay in app-private files).
+  static const kQrCards = 'expense_qr_cards_v1';
+
   /// Phase 4 sync metadata (web + fallback backends). Native stores the
   /// same information in row columns / the tombstones table.
   static const kRevs = 'expense_sync_revs_v1';
@@ -51,6 +54,7 @@ class PrefsDomainStore implements DomainStore {
     loans: prefs.getString(kLoans),
     projects: prefs.getString(kProjects),
     groups: prefs.getString(kGroups),
+    qrCards: prefs.getString(kQrCards),
   );
 
   @override
@@ -83,6 +87,7 @@ class PrefsDomainStore implements DomainStore {
       jsonEncode([for (final p in data.projects) p.toJson()]),
     );
     await _put(kGroups, encodeGroups(data.groups));
+    await _put(kQrCards, encodeQrCards(data.qrCards));
   }
 
   @override
@@ -109,6 +114,11 @@ class PrefsDomainStore implements DomainStore {
   @override
   Future<void> saveGroups(List<Group> groups) async {
     await _put(kGroups, encodeGroups(groups));
+  }
+
+  @override
+  Future<void> saveQrCards(List<QrCard> cards) async {
+    await _put(kQrCards, encodeQrCards(cards));
   }
 
   @override
@@ -302,9 +312,10 @@ class PrefsDomainStore implements DomainStore {
     required Map<String, RecordMeta> meta,
     required List<TombEntry> tombs,
   }) async {
-    // Groups are phone-local: v2 sync never carries them, so keep the rows
-    // already on this device instead of clearing them with an empty list.
-    final localGroups = (await loadDomain()).groups;
+    // Groups and QR cards are phone-local: v2 sync never carries them, so
+    // keep the rows already on this device instead of clearing them.
+    final local = await loadDomain();
+    final localGroups = local.groups;
     await replaceAll(
      DomainData(
        categories: data.categories,
@@ -314,6 +325,7 @@ class PrefsDomainStore implements DomainStore {
        loans: data.loans,
        projects: data.projects,
        groups: localGroups,
+      qrCards: local.qrCards,
      ),
     );
     await _put(

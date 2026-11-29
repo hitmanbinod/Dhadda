@@ -16,6 +16,7 @@ import 'screens/home_screen.dart';
 import 'screens/insights_screen.dart';
 import 'screens/lent_screen.dart';
 import 'screens/lock_screen.dart';
+import 'screens/qr_cards_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/use_on_computer_screen.dart';
 import 'screens/widget_picker_screen.dart';
@@ -448,6 +449,15 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         .push(MaterialPageRoute(builder: (_) => const WidgetPickerScreen()));
   }
 
+  /// Ledger three-dots → QR cards.
+  void _openQrCards() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => QrCardsScreen(store: context.read<ExpenseStore>()),
+      ),
+    );
+  }
+
   void _openSettings() {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -642,7 +652,11 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         onOpenCategory: _openHistoryCategory,
         onOpenLargest: _openHistoryLargest,
       ),
-      LentScreen(onOpenSettings: _openSettings, addRequest: _loanAdd),
+      LentScreen(
+        onOpenSettings: _openSettings,
+        addRequest: _loanAdd,
+        onOpenQrCards: _openQrCards,
+      ),
     ];
     final wide = MediaQuery.widthOf(context) > 900;
     // Every tab draws its own large title now (Settings is a pushed route),

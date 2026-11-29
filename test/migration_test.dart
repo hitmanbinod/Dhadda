@@ -124,6 +124,8 @@ class _ThrowingBackend implements DomainStore {
   Future<void> saveLedgers(List<Ledger> ledgers) async {}
   @override
   Future<void> saveGroups(List<Group> groups) async {}
+  @override
+  Future<void> saveQrCards(List<QrCard> cards) async {}
 
   final DomainStore inner;
   bool armed = true;
@@ -213,6 +215,8 @@ class _FailingBackend implements DomainStore {
   Future<void> saveLedgers(List<Ledger> ledgers) async {}
   @override
   Future<void> saveGroups(List<Group> groups) async {}
+  @override
+  Future<void> saveQrCards(List<QrCard> cards) async {}
 
   final DomainStore inner;
   final Set<String> failOps;
@@ -329,6 +333,8 @@ class _UnopenableBackend implements DomainStore {
   Future<void> saveLedgers(List<Ledger> ledgers) async {}
   @override
   Future<void> saveGroups(List<Group> groups) async {}
+  @override
+  Future<void> saveQrCards(List<QrCard> cards) async {}
 
   _UnopenableBackend(this.inner);
   final DomainStore inner;

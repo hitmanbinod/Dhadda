@@ -108,6 +108,9 @@ class ExpenseStore extends ChangeNotifier {
   /// Phone-local bill groups. Never part of sync or expense analytics.
   List<Group> groups = [];
 
+  /// Phone-local QR cards. Never part of expense analytics.
+  List<QrCard> qrCards = [];
+
   /// Merchant suggestion data, most recently used first.
   List<Merchant> merchants = const [];
 
@@ -412,6 +415,7 @@ class ExpenseStore extends ChangeNotifier {
       loans = d.loans;
       projects = d.projects;
       groups = d.groups;
+      qrCards = d.qrCards;
       return true;
     } catch (e) {
       await _recordDatabaseProblem(e);
@@ -588,6 +592,7 @@ class ExpenseStore extends ChangeNotifier {
       transactions: List.of(transactions),
       loans: List.of(loans),
       projects: List.of(projects),
+      qrCards: List.of(qrCards),
     );
     try {
       await _domain!.replaceAll(source);
@@ -775,6 +780,7 @@ class ExpenseStore extends ChangeNotifier {
     loans: List.of(loans),
     projects: List.of(projects),
     groups: List.of(groups),
+    qrCards: List.of(qrCards),
   );
 
   void _restoreDomain(DomainData snap, String prevUpdatedAt) {
@@ -787,6 +793,7 @@ class ExpenseStore extends ChangeNotifier {
     loans = snap.loans;
     projects = snap.projects;
     groups = snap.groups;
+    qrCards = snap.qrCards;
     updatedAt = prevUpdatedAt;
     _saveAll(); // re-save the restored stamp so prefs meta matches memory
   }
@@ -810,6 +817,7 @@ class ExpenseStore extends ChangeNotifier {
       loans = fresh.loans;
       projects = fresh.projects;
       groups = fresh.groups;
+      qrCards = fresh.qrCards;
       _sortTxns();
       _revs = await d.loadRecordMeta();
       _tombs = {for (final t in await d.loadTombstones()) t.key: t};
@@ -1586,6 +1594,10 @@ class ExpenseStore extends ChangeNotifier {
     try {
       await (await ReceiptStore.create()).clearAll();
     } catch (_) {}
+    try {
+      await (await QrCardStore.create()).clearAll();
+    } catch (_) {}
+    qrCards = [];
     categories = [];
     transactions = [];
     loans = [];
@@ -3172,6 +3184,84 @@ class ExpenseStore extends ChangeNotifier {
     ]);
   }
 
+  // ---------- phone-local QR cards ----------
+
+  Future<void> _writeQrCards(List<QrCard> next) async {
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    qrCards = next;
+    _touch();
+    await _persistDomain(before, prevUpdated, (d) async {
+      await d.saveQrCards(next);
+    });
+    notifyListeners();
+  }
+
+  /// The picked bytes are copied verbatim into app-private storage; only the
+  /// path is kept in the card record. The first card is pinned automatically.
+  Future<String> addQrCard({
+    required String label,
+    required String holder,
+    required String maskedRef,
+    required Uint8List imageBytes,
+  }) async {
+    final id = _uuid.v4();
+    final path = await (await QrCardStore.create()).savePicked(id, imageBytes);
+    final card = QrCard(
+      id: id,
+      label: label.trim(),
+      holder: holder.trim(),
+      maskedRef: maskedRef.trim(),
+      imagePath: path,
+      isPinned: qrCards.isEmpty,
+      createdAt: DateTime.now().millisecondsSinceEpoch,
+    );
+    await _writeQrCards([...qrCards, card]);
+    return id;
+  }
+
+  Future<void> updateQrCard(
+    QrCard card, {
+    Uint8List? imageBytes,
+  }) async {
+    var imagePath = card.imagePath;
+    if (imageBytes != null) {
+      imagePath = await (await QrCardStore.create()).savePicked(
+        card.id,
+        imageBytes,
+      );
+    }
+    await _writeQrCards([
+      for (final c in qrCards)
+        if (c.id == card.id) card.copyWith(imagePath: imagePath) else c,
+    ]);
+  }
+
+  /// Deleting the pinned card pins the next one, so a non-empty list always
+  /// has exactly one pinned card.
+  Future<void> deleteQrCard(String id) async {
+    final removed = qrCards.where((c) => c.id == id).toList();
+    if (removed.isEmpty) return;
+    final remaining = [for (final c in qrCards) if (c.id != id) c];
+    if (removed.any((c) => c.isPinned) &&
+        remaining.isNotEmpty &&
+        !remaining.any((c) => c.isPinned)) {
+      remaining[0] = remaining[0].copyWith(isPinned: true);
+    }
+    await _writeQrCards(remaining);
+    final files = await QrCardStore.create();
+    for (final c in removed) {
+      await files.remove(c.imagePath);
+    }
+  }
+
+  /// Tapping a card's pin button makes it the pinned card and unpins the rest.
+  Future<void> pinQrCard(String id) async {
+    await _writeQrCards([
+      for (final c in qrCards) c.copyWith(isPinned: c.id == id),
+    ]);
+  }
+
   // ---------- snapshot / sync ----------
 
   Snapshot toSnapshot() => Snapshot(
@@ -3200,6 +3290,7 @@ class ExpenseStore extends ChangeNotifier {
     loans: List<Loan>.from(loans),
     projects: List<Project>.from(projects),
     groups: List<Group>.from(groups),
+    qrCards: List<QrCard>.from(qrCards),
     currentLedgerId: currentLedgerId,
   );
 
@@ -3290,6 +3381,7 @@ class ExpenseStore extends ChangeNotifier {
         loans: loans,
         projects: projects,
         groups: groups,
+        qrCards: qrCards,
       ),
     );
     _touch();
@@ -3347,6 +3439,8 @@ class ExpenseStore extends ChangeNotifier {
     projects = remote.projects;
     // Additive field: old backups carry no groups, so they restore empty.
     groups = remote.groups;
+    // Additive field: old backups carry no QR cards, so they restore empty.
+    qrCards = remote.qrCards;
     if (force) {
       // Explicit restore returns to the books chosen in the backup. Ambient
       // peer sync leaves the local view alone.
@@ -3442,6 +3536,7 @@ class ExpenseStore extends ChangeNotifier {
             loans: List.of(loans),
             projects: List.of(projects),
             groups: List.of(groups),
+            qrCards: List.of(qrCards),
           ),
         );
         for (final e in dropped.entries) {
@@ -4088,6 +4183,7 @@ class ExpenseStore extends ChangeNotifier {
         loans: loans,
         projects: projects,
         groups: groups,
+        qrCards: qrCards,
       ),
       meta: meta,
       tombs: tombs,

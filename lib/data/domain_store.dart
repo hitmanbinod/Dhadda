@@ -22,6 +22,9 @@ class DomainData {
   /// Phone-local bill groups. Optional so existing callers stay unchanged.
   final List<Group> groups;
 
+  /// Phone-local QR cards. Optional so existing callers stay unchanged.
+  final List<QrCard> qrCards;
+
   const DomainData({
     required this.categories,
     this.accounts = const [],
@@ -30,6 +33,7 @@ class DomainData {
     required this.loans,
     required this.projects,
     this.groups = const [],
+    this.qrCards = const [],
   });
 
   factory DomainData.empty() => const DomainData(
@@ -166,6 +170,10 @@ abstract class DomainStore {
   /// Default no-op keeps older test fakes source-compatible. Bill groups are
   /// local-only, so no sync revision is written for them.
   Future<void> saveGroups(List<Group> groups) async {}
+
+  /// Default no-op keeps older test fakes source-compatible. QR cards are
+  /// local-only, so no sync revision is written for them.
+  Future<void> saveQrCards(List<QrCard> cards) async {}
   Future<void> saveTransactions(List<Txn> transactions);
   Future<void> upsertTransaction(Txn txn, {int? rev, String? by});
   Future<void> deleteTransaction(String id);
@@ -228,6 +236,15 @@ List<Group> _decodeGroupsRaw(String? raw) {
   }
 }
 
+List<QrCard> _decodeQrCardsRaw(String? raw) {
+  if (raw == null || raw.isEmpty) return <QrCard>[];
+  try {
+    return decodeQrCards(jsonDecode(raw));
+  } catch (_) {
+    return <QrCard>[];
+  }
+}
+
 /// Decodes the four legacy SharedPreferences JSON values with exactly the
 /// lenient semantics the app has always used (bad items fall back inside
 /// fromJson, corrupt keys decode to empty). Single source for both the legacy
@@ -240,6 +257,7 @@ DomainData decodeLegacyDomain({
   required String? loans,
   required String? projects,
   String? groups,
+  String? qrCards,
 }) => DomainData(
   categories: _decodeList(cats, Category.fromJson),
   accounts: accts == null || accts.isEmpty
@@ -250,4 +268,5 @@ DomainData decodeLegacyDomain({
   loans: _decodeList(loans, Loan.fromJson),
   projects: _decodeList(projects, Project.fromJson),
   groups: _decodeGroupsRaw(groups),
+  qrCards: _decodeQrCardsRaw(qrCards),
 );

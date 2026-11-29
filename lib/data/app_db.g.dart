@@ -6543,6 +6543,450 @@ class GroupSettlementsCompanion extends UpdateCompanion<GroupSettlementRow> {
   }
 }
 
+class $QrCardsTable extends QrCards with TableInfo<$QrCardsTable, QrCardRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QrCardsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _holderMeta = const VerificationMeta('holder');
+  @override
+  late final GeneratedColumn<String> holder = GeneratedColumn<String>(
+    'holder',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _maskedRefMeta = const VerificationMeta(
+    'maskedRef',
+  );
+  @override
+  late final GeneratedColumn<String> maskedRef = GeneratedColumn<String>(
+    'masked_ref',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _imagePathMeta = const VerificationMeta(
+    'imagePath',
+  );
+  @override
+  late final GeneratedColumn<String> imagePath = GeneratedColumn<String>(
+    'image_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _isPinnedMeta = const VerificationMeta(
+    'isPinned',
+  );
+  @override
+  late final GeneratedColumn<int> isPinned = GeneratedColumn<int>(
+    'is_pinned',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    label,
+    holder,
+    maskedRef,
+    imagePath,
+    isPinned,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'qr_cards';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<QrCardRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_labelMeta);
+    }
+    if (data.containsKey('holder')) {
+      context.handle(
+        _holderMeta,
+        holder.isAcceptableOrUnknown(data['holder']!, _holderMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_holderMeta);
+    }
+    if (data.containsKey('masked_ref')) {
+      context.handle(
+        _maskedRefMeta,
+        maskedRef.isAcceptableOrUnknown(data['masked_ref']!, _maskedRefMeta),
+      );
+    }
+    if (data.containsKey('image_path')) {
+      context.handle(
+        _imagePathMeta,
+        imagePath.isAcceptableOrUnknown(data['image_path']!, _imagePathMeta),
+      );
+    }
+    if (data.containsKey('is_pinned')) {
+      context.handle(
+        _isPinnedMeta,
+        isPinned.isAcceptableOrUnknown(data['is_pinned']!, _isPinnedMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  QrCardRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QrCardRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      )!,
+      holder: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}holder'],
+      )!,
+      maskedRef: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}masked_ref'],
+      )!,
+      imagePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}image_path'],
+      )!,
+      isPinned: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}is_pinned'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $QrCardsTable createAlias(String alias) {
+    return $QrCardsTable(attachedDatabase, alias);
+  }
+}
+
+class QrCardRow extends DataClass implements Insertable<QrCardRow> {
+  final String id;
+  final String label;
+  final String holder;
+  final String maskedRef;
+  final String imagePath;
+  final int isPinned;
+  final int createdAt;
+  const QrCardRow({
+    required this.id,
+    required this.label,
+    required this.holder,
+    required this.maskedRef,
+    required this.imagePath,
+    required this.isPinned,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['label'] = Variable<String>(label);
+    map['holder'] = Variable<String>(holder);
+    map['masked_ref'] = Variable<String>(maskedRef);
+    map['image_path'] = Variable<String>(imagePath);
+    map['is_pinned'] = Variable<int>(isPinned);
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  QrCardsCompanion toCompanion(bool nullToAbsent) {
+    return QrCardsCompanion(
+      id: Value(id),
+      label: Value(label),
+      holder: Value(holder),
+      maskedRef: Value(maskedRef),
+      imagePath: Value(imagePath),
+      isPinned: Value(isPinned),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory QrCardRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QrCardRow(
+      id: serializer.fromJson<String>(json['id']),
+      label: serializer.fromJson<String>(json['label']),
+      holder: serializer.fromJson<String>(json['holder']),
+      maskedRef: serializer.fromJson<String>(json['maskedRef']),
+      imagePath: serializer.fromJson<String>(json['imagePath']),
+      isPinned: serializer.fromJson<int>(json['isPinned']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'label': serializer.toJson<String>(label),
+      'holder': serializer.toJson<String>(holder),
+      'maskedRef': serializer.toJson<String>(maskedRef),
+      'imagePath': serializer.toJson<String>(imagePath),
+      'isPinned': serializer.toJson<int>(isPinned),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  QrCardRow copyWith({
+    String? id,
+    String? label,
+    String? holder,
+    String? maskedRef,
+    String? imagePath,
+    int? isPinned,
+    int? createdAt,
+  }) => QrCardRow(
+    id: id ?? this.id,
+    label: label ?? this.label,
+    holder: holder ?? this.holder,
+    maskedRef: maskedRef ?? this.maskedRef,
+    imagePath: imagePath ?? this.imagePath,
+    isPinned: isPinned ?? this.isPinned,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  QrCardRow copyWithCompanion(QrCardsCompanion data) {
+    return QrCardRow(
+      id: data.id.present ? data.id.value : this.id,
+      label: data.label.present ? data.label.value : this.label,
+      holder: data.holder.present ? data.holder.value : this.holder,
+      maskedRef: data.maskedRef.present ? data.maskedRef.value : this.maskedRef,
+      imagePath: data.imagePath.present ? data.imagePath.value : this.imagePath,
+      isPinned: data.isPinned.present ? data.isPinned.value : this.isPinned,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QrCardRow(')
+          ..write('id: $id, ')
+          ..write('label: $label, ')
+          ..write('holder: $holder, ')
+          ..write('maskedRef: $maskedRef, ')
+          ..write('imagePath: $imagePath, ')
+          ..write('isPinned: $isPinned, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, label, holder, maskedRef, imagePath, isPinned, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QrCardRow &&
+          other.id == this.id &&
+          other.label == this.label &&
+          other.holder == this.holder &&
+          other.maskedRef == this.maskedRef &&
+          other.imagePath == this.imagePath &&
+          other.isPinned == this.isPinned &&
+          other.createdAt == this.createdAt);
+}
+
+class QrCardsCompanion extends UpdateCompanion<QrCardRow> {
+  final Value<String> id;
+  final Value<String> label;
+  final Value<String> holder;
+  final Value<String> maskedRef;
+  final Value<String> imagePath;
+  final Value<int> isPinned;
+  final Value<int> createdAt;
+  final Value<int> rowid;
+  const QrCardsCompanion({
+    this.id = const Value.absent(),
+    this.label = const Value.absent(),
+    this.holder = const Value.absent(),
+    this.maskedRef = const Value.absent(),
+    this.imagePath = const Value.absent(),
+    this.isPinned = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  QrCardsCompanion.insert({
+    required String id,
+    required String label,
+    required String holder,
+    this.maskedRef = const Value.absent(),
+    this.imagePath = const Value.absent(),
+    this.isPinned = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       label = Value(label),
+       holder = Value(holder);
+  static Insertable<QrCardRow> custom({
+    Expression<String>? id,
+    Expression<String>? label,
+    Expression<String>? holder,
+    Expression<String>? maskedRef,
+    Expression<String>? imagePath,
+    Expression<int>? isPinned,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (label != null) 'label': label,
+      if (holder != null) 'holder': holder,
+      if (maskedRef != null) 'masked_ref': maskedRef,
+      if (imagePath != null) 'image_path': imagePath,
+      if (isPinned != null) 'is_pinned': isPinned,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  QrCardsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? label,
+    Value<String>? holder,
+    Value<String>? maskedRef,
+    Value<String>? imagePath,
+    Value<int>? isPinned,
+    Value<int>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return QrCardsCompanion(
+      id: id ?? this.id,
+      label: label ?? this.label,
+      holder: holder ?? this.holder,
+      maskedRef: maskedRef ?? this.maskedRef,
+      imagePath: imagePath ?? this.imagePath,
+      isPinned: isPinned ?? this.isPinned,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (holder.present) {
+      map['holder'] = Variable<String>(holder.value);
+    }
+    if (maskedRef.present) {
+      map['masked_ref'] = Variable<String>(maskedRef.value);
+    }
+    if (imagePath.present) {
+      map['image_path'] = Variable<String>(imagePath.value);
+    }
+    if (isPinned.present) {
+      map['is_pinned'] = Variable<int>(isPinned.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QrCardsCompanion(')
+          ..write('id: $id, ')
+          ..write('label: $label, ')
+          ..write('holder: $holder, ')
+          ..write('maskedRef: $maskedRef, ')
+          ..write('imagePath: $imagePath, ')
+          ..write('isPinned: $isPinned, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $TombstonesTable extends Tombstones
     with TableInfo<$TombstonesTable, TombstoneRow> {
   @override
@@ -6872,6 +7316,7 @@ abstract class _$AppDb extends GeneratedDatabase {
   late final $GroupSettlementsTable groupSettlements = $GroupSettlementsTable(
     this,
   );
+  late final $QrCardsTable qrCards = $QrCardsTable(this);
   late final $TombstonesTable tombstones = $TombstonesTable(this);
   late final Index idxTransactionsDate = Index(
     'idx_transactions_date',
@@ -6916,6 +7361,7 @@ abstract class _$AppDb extends GeneratedDatabase {
     groupExpenses,
     groupExpenseShares,
     groupSettlements,
+    qrCards,
     tombstones,
     idxTransactionsDate,
     idxTransactionsCategory,
@@ -11917,6 +12363,243 @@ typedef $$GroupSettlementsTableProcessedTableManager =
       GroupSettlementRow,
       PrefetchHooks Function({bool groupId})
     >;
+typedef $$QrCardsTableCreateCompanionBuilder = QrCardsCompanion Function({
+  required String id,
+  required String label,
+  required String holder,
+  Value<String> maskedRef,
+  Value<String> imagePath,
+  Value<int> isPinned,
+  Value<int> createdAt,
+  Value<int> rowid,
+});
+typedef $$QrCardsTableUpdateCompanionBuilder = QrCardsCompanion Function({
+  Value<String> id,
+  Value<String> label,
+  Value<String> holder,
+  Value<String> maskedRef,
+  Value<String> imagePath,
+  Value<int> isPinned,
+  Value<int> createdAt,
+  Value<int> rowid,
+});
+
+class $$QrCardsTableFilterComposer extends Composer<_$AppDb, $QrCardsTable> {
+  $$QrCardsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get holder => $composableBuilder(
+    column: $table.holder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get maskedRef => $composableBuilder(
+    column: $table.maskedRef,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get imagePath => $composableBuilder(
+    column: $table.imagePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get isPinned => $composableBuilder(
+    column: $table.isPinned,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$QrCardsTableOrderingComposer extends Composer<_$AppDb, $QrCardsTable> {
+  $$QrCardsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get holder => $composableBuilder(
+    column: $table.holder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get maskedRef => $composableBuilder(
+    column: $table.maskedRef,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get imagePath => $composableBuilder(
+    column: $table.imagePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get isPinned => $composableBuilder(
+    column: $table.isPinned,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$QrCardsTableAnnotationComposer
+    extends Composer<_$AppDb, $QrCardsTable> {
+  $$QrCardsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<String> get holder =>
+      $composableBuilder(column: $table.holder, builder: (column) => column);
+
+  GeneratedColumn<String> get maskedRef =>
+      $composableBuilder(column: $table.maskedRef, builder: (column) => column);
+
+  GeneratedColumn<String> get imagePath =>
+      $composableBuilder(column: $table.imagePath, builder: (column) => column);
+
+  GeneratedColumn<int> get isPinned =>
+      $composableBuilder(column: $table.isPinned, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$QrCardsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDb,
+          $QrCardsTable,
+          QrCardRow,
+          $$QrCardsTableFilterComposer,
+          $$QrCardsTableOrderingComposer,
+          $$QrCardsTableAnnotationComposer,
+          $$QrCardsTableCreateCompanionBuilder,
+          $$QrCardsTableUpdateCompanionBuilder,
+          (QrCardRow, BaseReferences<_$AppDb, $QrCardsTable, QrCardRow>),
+          QrCardRow,
+          PrefetchHooks Function()
+        > {
+  $$QrCardsTableTableManager(_$AppDb db, $QrCardsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QrCardsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QrCardsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QrCardsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> label = const Value.absent(),
+                Value<String> holder = const Value.absent(),
+                Value<String> maskedRef = const Value.absent(),
+                Value<String> imagePath = const Value.absent(),
+                Value<int> isPinned = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QrCardsCompanion(
+                id: id,
+                label: label,
+                holder: holder,
+                maskedRef: maskedRef,
+                imagePath: imagePath,
+                isPinned: isPinned,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String label,
+                required String holder,
+                Value<String> maskedRef = const Value.absent(),
+                Value<String> imagePath = const Value.absent(),
+                Value<int> isPinned = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QrCardsCompanion.insert(
+                id: id,
+                label: label,
+                holder: holder,
+                maskedRef: maskedRef,
+                imagePath: imagePath,
+                isPinned: isPinned,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$QrCardsTable, QrCardRow>(table),
+                  BaseReferences<_$AppDb, $QrCardsTable, QrCardRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$QrCardsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDb,
+      $QrCardsTable,
+      QrCardRow,
+      $$QrCardsTableFilterComposer,
+      $$QrCardsTableOrderingComposer,
+      $$QrCardsTableAnnotationComposer,
+      $$QrCardsTableCreateCompanionBuilder,
+      $$QrCardsTableUpdateCompanionBuilder,
+      (QrCardRow, BaseReferences<_$AppDb, $QrCardsTable, QrCardRow>),
+      QrCardRow,
+      PrefetchHooks Function()
+    >;
 typedef $$TombstonesTableCreateCompanionBuilder = TombstonesCompanion Function({
   required String type,
   required String recordId,
@@ -12134,6 +12817,8 @@ class $AppDbManager {
       $$GroupExpenseSharesTableTableManager(_db, _db.groupExpenseShares);
   $$GroupSettlementsTableTableManager get groupSettlements =>
       $$GroupSettlementsTableTableManager(_db, _db.groupSettlements);
+  $$QrCardsTableTableManager get qrCards =>
+      $$QrCardsTableTableManager(_db, _db.qrCards);
   $$TombstonesTableTableManager get tombstones =>
       $$TombstonesTableTableManager(_db, _db.tombstones);
 }

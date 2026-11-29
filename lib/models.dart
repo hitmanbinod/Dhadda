@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import 'groups.dart';
+import 'qr_cards.dart';
 
 export 'groups.dart';
+export 'qr_cards.dart';
 
 /// Currency shown across the app. Single-user MVP: one fixed symbol.
 const kCurrencySymbol = '\u20B9';
@@ -1111,6 +1113,10 @@ class Snapshot {
   /// They travel in backups only, never in sync revisions.
   final List<Group> groups;
 
+  /// Phone-local QR cards. Image bytes stay on the phone; only metadata and
+  /// the file path travel in backups. Old backups decode to an empty list.
+  final List<QrCard> qrCards;
+
   /// Setting carried in backups so a restore returns to the same books.
   /// Empty means the default ledger (older backups).
   final String currentLedgerId;
@@ -1141,6 +1147,7 @@ class Snapshot {
     required this.loans,
     required this.projects,
     this.groups = const [],
+    this.qrCards = const [],
     this.currentLedgerId = '',
   });
 
@@ -1170,6 +1177,7 @@ class Snapshot {
         'loans': loans.map((l) => l.toJson()).toList(),
         'projects': projects.map((p) => p.toJson()).toList(),
         'groups': groups.map((g) => g.toJson()).toList(),
+        'qrCards': qrCards.map((c) => c.toJson()).toList(),
         'currentLedgerId': currentLedgerId,
       };
 
@@ -1233,6 +1241,7 @@ class Snapshot {
       projects: listOf(json['projects'], Project.fromJson),
       // Missing in older exports, so old backups stay importable.
       groups: listOf(json['groups'], Group.fromJson),
+      qrCards: listOf(json['qrCards'], QrCard.fromJson),
       currentLedgerId: '${json['currentLedgerId'] ?? ''}',
     );
   }

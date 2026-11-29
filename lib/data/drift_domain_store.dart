@@ -429,6 +429,41 @@ class DriftDomainStore implements DomainStore {
     }
   }
 
+  // ---------- phone-local QR cards ----------
+
+  Future<List<QrCard>> _readQrCards() async {
+    final rows = await db.select(db.qrCards).get();
+    return [
+      for (final r in rows)
+        QrCard(
+          id: r.id,
+          label: r.label,
+          holder: r.holder,
+          maskedRef: r.maskedRef,
+          imagePath: r.imagePath,
+          isPinned: r.isPinned == 1,
+          createdAt: r.createdAt,
+        ),
+    ];
+  }
+
+  Future<void> _writeQrCards(List<QrCard> cards) async {
+    await db.delete(db.qrCards).go();
+    for (final c in cards) {
+      await db.into(db.qrCards).insert(
+            QrCardsCompanion(
+              id: Value(c.id),
+              label: Value(c.label),
+              holder: Value(c.holder),
+              maskedRef: Value(c.maskedRef),
+              imagePath: Value(c.imagePath),
+              isPinned: Value(c.isPinned ? 1 : 0),
+              createdAt: Value(c.createdAt),
+            ),
+          );
+    }
+  }
+
   // ---------- DomainStore ----------
 
   @override
@@ -446,6 +481,7 @@ class DriftDomainStore implements DomainStore {
     final projects = await db.select(db.projects).get();
     final loans = await _readLoans();
     final groups = await _readGroups();
+    final qrCards = await _readQrCards();
     return DomainData(
       categories: [for (final r in cats) _toCategory(r)],
       accounts: [for (final r in accts) _toAccount(r)],
@@ -454,6 +490,7 @@ class DriftDomainStore implements DomainStore {
       loans: loans,
       projects: [for (final r in projects) _toProject(r)],
       groups: groups,
+      qrCards: qrCards,
     );
   }
 
@@ -504,11 +541,17 @@ class DriftDomainStore implements DomainStore {
       await db.into(db.transactions).insert(_txnCompanion(t, m.rev, m.by));
     }
     await _writeGroups(data.groups);
+    await _writeQrCards(data.qrCards);
   });
 
   @override
   Future<void> saveGroups(List<Group> groups) => _tx(() async {
     await _writeGroups(groups);
+  });
+
+  @override
+  Future<void> saveQrCards(List<QrCard> cards) => _tx(() async {
+    await _writeQrCards(cards);
   });
 
   @override

@@ -104,6 +104,8 @@ class _RacingBackend implements DomainStore {
   Future<void> saveLedgers(List<Ledger> ledgers) async {}
   @override
   Future<void> saveGroups(List<Group> groups) async {}
+  @override
+  Future<void> saveQrCards(List<QrCard> cards) async {}
 
   _RacingBackend(this.inner);
 

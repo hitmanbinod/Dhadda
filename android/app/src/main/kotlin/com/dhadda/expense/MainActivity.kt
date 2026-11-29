@@ -16,6 +16,7 @@ class MainActivity : FlutterFragmentActivity() {
     private val media by lazy { MediaBridge(this) }
     private val widgetPicker by lazy { WidgetPickerBridge(this) }
     private var permResult: MethodChannel.Result? = null
+    private var originalBrightness: Float? = null
 
     companion object {
         const val PERM_CODE = 0x5E56
@@ -151,6 +152,33 @@ class MainActivity : FlutterFragmentActivity() {
             when (call.method) {
                 "takePhoto" -> media.takePhoto(result)
                 "pickImages" -> media.pickImages(result)
+                else -> result.notImplemented()
+            }
+        }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "expense/brightness",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "raise" -> {
+                    val attrs = window.attributes
+                    if (originalBrightness == null) {
+                        originalBrightness = attrs.screenBrightness
+                    }
+                    attrs.screenBrightness = 1.0f
+                    window.attributes = attrs
+                    result.success(true)
+                }
+                "restore" -> {
+                    val saved = originalBrightness
+                    if (saved != null) {
+                        val attrs = window.attributes
+                        attrs.screenBrightness = saved
+                        window.attributes = attrs
+                        originalBrightness = null
+                    }
+                    result.success(true)
+                }
                 else -> result.notImplemented()
             }
         }

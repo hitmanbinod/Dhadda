@@ -324,7 +324,7 @@ void main() {
         raw.execute('PRAGMA user_version = 8');
         raw.close();
 
-        expect(AppDb.dbSchemaVersion, 9);
+        expect(AppDb.dbSchemaVersion, 10);
         final upgraded = AppDb(NativeDatabase(file));
         final data = await DriftDomainStore(upgraded).loadDomain();
         expect(data.transactions.single.note, 'keep me');

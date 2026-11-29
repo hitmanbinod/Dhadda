@@ -233,6 +233,22 @@ class GroupSettlements extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Part 3 QR cards. Phone-local: no sync revisions and no link to expense or
+/// group tables. The image itself is an app-private file; only its path lives
+/// in this row and in backups.
+@DataClassName('QrCardRow')
+class QrCards extends Table {
+  TextColumn get id => text()();
+  TextColumn get label => text()();
+  TextColumn get holder => text()();
+  TextColumn get maskedRef => text().withDefault(const Constant(''))();
+  TextColumn get imagePath => text().withDefault(const Constant(''))();
+  IntColumn get isPinned => integer().withDefault(const Constant(0))();
+  IntColumn get createdAt => integer().withDefault(const Constant(0))();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Phase 4 deletion records. Never garbage-collected in Phase 4: a tombstone
 /// must outlive every peer that might still hold the deleted record.
 @DataClassName('TombstoneRow')
@@ -294,6 +310,7 @@ Future<void> _ensureColumns(
     GroupExpenses,
     GroupExpenseShares,
     GroupSettlements,
+    QrCards,
     Tombstones,
   ],
 )
@@ -306,8 +323,9 @@ class AppDb extends _$AppDb {
   /// `iconValue` pair while keeping the legacy code point intact; v7 adds the
   /// optional `merchant` column on transactions; v8 adds the category
   /// `type` column so expense and income sets stay separate; v9 adds the five
-  /// local bill-group tables (no existing table or column is changed).
-  static const dbSchemaVersion = 9;
+  /// local bill-group tables; v10 adds the phone-local QR cards table (no
+  /// existing table or column is changed).
+  static const dbSchemaVersion = 10;
 
   @override
   int get schemaVersion => dbSchemaVersion;
@@ -473,6 +491,14 @@ class AppDb extends _$AppDb {
           if (!tables.contains(table.actualTableName)) {
             await m.createTable(table);
           }
+        }
+      }
+      if (from < 10) {
+        // QR cards are additive and phone-local. The guarded create makes an
+        // interrupted upgrade resumable; nothing existing is dropped.
+        final tables = await _existingTables(m);
+        if (!tables.contains(qrCards.actualTableName)) {
+          await m.createTable(qrCards);
         }
       }
     },
