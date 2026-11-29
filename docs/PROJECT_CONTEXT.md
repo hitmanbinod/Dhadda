@@ -126,7 +126,15 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
 - **Add / edit** (`add_screen.dart`): expense/income, amount, category grid
   (drag reorder), merchant suggestions (the "Add …" row is label-only, with no
   leading `+` icon), note, date/time, receipt photo, Account picker, Payment
-  tiles, event picker, auto-category suggestion. Copy is minimal: plain name
+  tiles, event picker, auto-category suggestion. Categories are one flat
+  ordered list per type, paged in eights: an edge hold (48dp for ~500ms) pages
+  the pager, opens one empty page at the end of a full last page, and empty
+  pages are removed on exit; tile sizes never change. In edit mode a tile tap
+  opens the "Edit category" `FormSheet` (name, Icons|Emoji grid, 8 palette-key
+  colour swatches, Delete/Save); the badge still deletes and long-press still
+  drags. Palette keys are stored per category in the settings blob, so each
+  brightness resolves its own shade while legacy hex colours are untouched.
+  Copy is minimal: plain name
   placeholders, one/two-word labels (Payment Method, Received In, Receipt,
   Note) and single-verb buttons (Create, Save, Done, Cancel); no examples,
   parenthetical hints or explanatory sentences. The shared creation sheet uses

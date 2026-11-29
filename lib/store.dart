@@ -21,6 +21,7 @@ import 'data/drift_domain_store.dart';
 import 'data/prefs_domain_store.dart';
 import 'data/test_env.dart';
 import 'sync/sync_v2.dart';
+import 'theme/category_palette.dart';
 import 'widget_bridge.dart';
 
 /// Local-first store. No backend, no account, no cost.
@@ -260,6 +261,11 @@ class ExpenseStore extends ChangeNotifier {
   ];
   String calendarSystem = 'ad'; // ad | bs - display/grouping only
   List<CategoryRule> categoryRules = [];
+
+  /// Category id -> palette key. The key (never a hex value) is the source of
+  /// truth for the colour chosen in Edit category; each brightness resolves
+  /// its own shade through [CategoryPalette].
+  Map<String, String> categoryColorKeys = {};
   String smsMode = 'manual'; // manual | auto
   List<String> smsSenders = [];
 
@@ -1005,6 +1011,25 @@ class ExpenseStore extends ChangeNotifier {
           ? meta['category_rules_v1'] as String
           : null,
     );
+    categoryColorKeys = {};
+    if (meta['category_color_keys_v1'] is String) {
+      try {
+        final decoded = jsonDecode(meta['category_color_keys_v1'] as String);
+        if (decoded is Map) {
+          categoryColorKeys = {
+            for (final entry in decoded.entries)
+              if (entry.value is String &&
+                  CategoryPalette.isValid(entry.value as String))
+                '${entry.key}': entry.value as String,
+          };
+        }
+      } catch (_) {
+        // Ignore a corrupt settings blob; legacy colours remain intact.
+      }
+    }
+    CategoryPalette.keys
+      ..clear()
+      ..addAll(categoryColorKeys);
     homeLayout = decodeHomeLayout(
       meta['home_layout_v1'] is String
           ? meta['home_layout_v1'] as String
@@ -1154,6 +1179,7 @@ class ExpenseStore extends ChangeNotifier {
         'one_handed_choice_v1': _oneHandedChosen,
         'calendarSystem': calendarSystem,
         'category_rules_v1': encodeCategoryRules(categoryRules),
+        'category_color_keys_v1': jsonEncode(categoryColorKeys),
         'home_layout_v1': encodeHomeLayout(homeLayout),
         'insight_layout_v1': encodeInsightLayout(insightLayout),
         'insight_report_sections_v1': insightReportSections,
@@ -2407,6 +2433,19 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Records the palette key chosen in Edit category. The key, not a hex
+  /// value, is what survives in settings; [Category.colorValue] resolves it
+  /// for the active brightness.
+  Future<void> setCategoryColorKey(String id, String key) async {
+    if (!categories.any((c) => c.id == id)) return;
+    if (!CategoryPalette.isValid(key)) return;
+    if (categoryColorKeys[id] == key) return;
+    categoryColorKeys[id] = key;
+    CategoryPalette.keys[id] = key;
+    _saveAll();
+    notifyListeners();
+  }
+
   /// Renames / re-icons / re-colors a category (budget optional).
   Future<void> updateCategory(
     String id, {
@@ -2446,6 +2485,10 @@ class ExpenseStore extends ChangeNotifier {
   Future<bool> deleteCategory(String id) async {
     if (id == 'other') return false;
     if (!categories.any((c) => c.id == id)) return false;
+    if (categoryColorKeys.remove(id) != null) {
+      CategoryPalette.keys.remove(id);
+      _saveAll();
+    }
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     categories.removeWhere((c) => c.id == id);

@@ -3,6 +3,20 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Category edit and cross-page drag
+
+Category edit mode now treats each type as one flat list paged in eights. A
+long drag held near either edge for about 500ms pages the pager with a soft
+accent-gradient/chevron hint and live dots; a hold at the end of a full last
+page opens one temporary page, and empty pages disappear on exit. Tiles keep
+their 72dp size and the flat order is persisted on drop. Tapping a tile body in
+edit mode opens a reused "Edit category" `FormSheet` with the name, current
+icon, an Icons|Emoji switch and eight palette-key colour swatches; Delete and
+Save sit in the footer. Save keeps the category id (past entries stay tagged)
+and stores a palette key so light and dark use their own shade. This is a
+test-only build on the current commit for owner review; all existing icons and
+untouched category colours are unchanged. Standalone PWA is web pending.
+
 ## Unreleased — Minimal copy
 
 All UI copy is trimmed to short labels and single-verb buttons. Sheet name

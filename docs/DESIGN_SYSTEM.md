@@ -23,9 +23,14 @@ Roles are `AppColors extends ThemeExtension` in `lib/theme/palette.dart`:
 | warn / lent | `#E9C27A` / `#A9A6F0` | `#8A6411` / `#5B57C9` |
 
 Category palette (8): `#7BDCC0 #E7BC73 #8EA7F2 #BE9CEB #F2A092 #7FCBEA
-#EE9DB9 #A8CF7F`. Preset accents (15, default teal `0xFF009688`) and avatar
-ring swatches are in `lib/store.dart`; Material You can seed the accent on
-Android 12+.
+#EE9DB9 #A8CF7F`. The Edit category colour row offers eight named keys (red,
+pink, purple, blue, teal, green, amber, brown) as 32dp round swatches; the
+selected key has a 2dp accent ring with a 3dp gap. Keys are stored per category
+in settings (`lib/theme/category_palette.dart`), not as hex values: light uses
+the existing `kColorChoices` shades and dark uses the palette tokens (brown is
+derived from its token). Categories without a key keep their original colour.
+Preset accents (15, default teal `0xFF009688`) and avatar ring swatches are in
+`lib/store.dart`; Material You can seed the accent on Android 12+.
 
 **Never invent a colour.** Use a role or an existing token.
 

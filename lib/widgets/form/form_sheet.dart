@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models.dart';
 import '../../theme/app_spacing.dart';
+import '../../theme/category_palette.dart';
 import '../../theme/palette.dart';
 import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
@@ -14,20 +15,23 @@ import 'sheet_style.dart';
 
 /// Which glyph library a creation sheet offers. Accounts use the named 40-icon
 /// set; categories and events use the existing 24 Material glyphs. Colours are
-/// never chosen here — existing store defaults are kept.
+/// only chosen by the Edit category sheet, as a palette key.
 enum FormIconSet { account, category, event }
 
-/// The immutable result of a creation sheet. [iconValue] is a named account
-/// key, a single emoji, or `code:<codePoint>` for a category/event glyph.
+/// The immutable result of a creation/edit sheet. [iconValue] is a named
+/// account key, a single emoji, or `code:<codePoint>` for a category/event
+/// glyph. [colorKey] is only set by the Edit category sheet.
 class FormSheetValue {
   final String name;
   final String iconType;
   final String iconValue;
+  final String? colorKey;
 
   const FormSheetValue({
     required this.name,
     required this.iconType,
     required this.iconValue,
+    this.colorKey,
   });
 
   int? get iconCodePoint {
@@ -44,6 +48,9 @@ class FormSheetValue {
     if (code != null) {
       for (final choice in kIconChoices) {
         if (choice.codePoint == code) return choice;
+      }
+      for (final choice in kAccountIconChoices) {
+        if (choice.value.codePoint == code) return choice.value;
       }
     }
     return accountIconDataForKey(iconValue) ??
@@ -66,6 +73,13 @@ Future<FormSheetValue?> showFormSheet(
   Iterable<String> existingNames = const [],
   List<String> recentIcons = const [],
   List<String> recentEmoji = const [],
+  String? initialIconType,
+  String? initialIconValue,
+  String? initialColorKey,
+  bool showColorPicker = false,
+  String? deleteLabel,
+  VoidCallback? onDelete,
+  Key? deleteKey,
 }) {
   return showModalBottomSheet<FormSheetValue>(
     context: context,
@@ -84,6 +98,13 @@ Future<FormSheetValue?> showFormSheet(
       existingNames: existingNames,
       recentIcons: recentIcons,
       recentEmoji: recentEmoji,
+      initialIconType: initialIconType,
+      initialIconValue: initialIconValue,
+      initialColorKey: initialColorKey,
+      showColorPicker: showColorPicker,
+      deleteLabel: deleteLabel,
+      onDelete: onDelete,
+      deleteKey: deleteKey,
     ),
   );
 }
@@ -101,6 +122,13 @@ class FormSheet extends StatefulWidget {
     this.existingNames = const [],
     this.recentIcons = const [],
     this.recentEmoji = const [],
+    this.initialIconType,
+    this.initialIconValue,
+    this.initialColorKey,
+    this.showColorPicker = false,
+    this.deleteLabel,
+    this.onDelete,
+    this.deleteKey,
   });
 
   final String title;
@@ -116,6 +144,15 @@ class FormSheet extends StatefulWidget {
   final List<String> recentIcons;
   final List<String> recentEmoji;
 
+  /// Edit-sheet inputs: the current icon and palette key are preselected.
+  final String? initialIconType;
+  final String? initialIconValue;
+  final String? initialColorKey;
+  final bool showColorPicker;
+  final String? deleteLabel;
+  final VoidCallback? onDelete;
+  final Key? deleteKey;
+
   @override
   State<FormSheet> createState() => _FormSheetState();
 }
@@ -125,6 +162,7 @@ class _FormSheetState extends State<FormSheet> {
   late String _type;
   late String _iconValue;
   late String _emoji;
+  late String _colorKey;
 
   bool get _isEmoji => _type == kAccountIconTypeEmoji;
 
@@ -140,11 +178,19 @@ class _FormSheetState extends State<FormSheet> {
   void initState() {
     super.initState();
     _name = TextEditingController(text: widget.initialName ?? '');
-    _type = kAccountIconTypeIcon;
+    _type = widget.initialIconType ?? kAccountIconTypeIcon;
     _iconValue = widget.iconSet == FormIconSet.account
-        ? kAccountIconChoices.first.key
+        ? (widget.initialIconValue ?? kAccountIconChoices.first.key)
         : 'code:${kIconChoices.first.codePoint}';
-    _emoji = '';
+    if (widget.initialIconValue != null && _type != kAccountIconTypeEmoji) {
+      _iconValue = widget.initialIconValue!;
+    }
+    _emoji = _type == kAccountIconTypeEmoji
+        ? (widget.initialIconValue ?? '')
+        : '';
+    _colorKey = CategoryPalette.isValid(widget.initialColorKey)
+        ? widget.initialColorKey!
+        : kCategoryColorKeys.first;
   }
 
   @override
@@ -161,6 +207,7 @@ class _FormSheetState extends State<FormSheet> {
         name: name,
         iconType: _type,
         iconValue: _isEmoji ? _emoji : _iconValue,
+        colorKey: widget.showColorPicker ? _colorKey : null,
       ),
     );
   }
@@ -224,24 +271,40 @@ class _FormSheetState extends State<FormSheet> {
                 )
               else
                 _iconPicker(colors),
+              if (widget.showColorPicker) ...[
+                const SizedBox(height: Spacing.md),
+                _colorRow(colors),
+              ],
               const SizedBox(height: Spacing.md),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  key: widget.ctaKey ?? const Key('form-sheet-cta'),
-                  onPressed: enabled ? _submit : null,
-                  style: TextButton.styleFrom(
-                    foregroundColor: colors.accent,
-                    minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    textStyle: AppType.body.copyWith(
-                      fontSize: DesignTokens.formSheetCtaSize,
-                      fontWeight: FontWeight.w600,
+              if (widget.onDelete != null)
+                Row(
+                  children: [
+                    TextButton(
+                      key: widget.deleteKey ?? const Key('form-sheet-delete'),
+                      onPressed: () {
+                        widget.onDelete!();
+                        Navigator.of(context).pop();
+                      },
+                      style: TextButton.styleFrom(
+                        foregroundColor: colors.expense,
+                        minimumSize: const Size(Sizes.minTap, Sizes.minTap),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        textStyle: AppType.body.copyWith(
+                          fontSize: DesignTokens.formSheetCtaSize,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      child: Text(widget.deleteLabel ?? 'Delete'),
                     ),
-                  ),
-                  child: Text(widget.cta),
+                    const Spacer(),
+                    _saveButton(colors, enabled),
+                  ],
+                )
+              else
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: _saveButton(colors, enabled),
                 ),
-              ),
             ],
           ),
         ),
@@ -249,41 +312,123 @@ class _FormSheetState extends State<FormSheet> {
     );
   }
 
-  Widget _preview(AppColors colors) => Container(
-        width: DesignTokens.formSheetPreviewTile,
-        height: DesignTokens.formSheetPreviewTile,
-        decoration: BoxDecoration(
-          color: colors.accent.withValues(
-            alpha: DesignTokens.formSheetFillAlpha,
-          ),
-          borderRadius: BorderRadius.circular(
-            DesignTokens.formSheetPreviewRadius,
+  Widget _saveButton(AppColors colors, bool enabled) => TextButton(
+        key: widget.ctaKey ?? const Key('form-sheet-cta'),
+        onPressed: enabled ? _submit : null,
+        style: TextButton.styleFrom(
+          foregroundColor: colors.accent,
+          minimumSize: const Size(Sizes.minTap, Sizes.minTap),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          textStyle: AppType.body.copyWith(
+            fontSize: DesignTokens.formSheetCtaSize,
+            fontWeight: FontWeight.w600,
           ),
         ),
-        child: Center(
-          child: widget.iconSet == FormIconSet.account
-              ? AccountIcon(
-                  key: const Key('account-icon-preview'),
-                  iconType: _type,
-                  iconValue: _isEmoji ? _emoji : _iconValue,
-                  size: DesignTokens.formPaymentIconSize * 2,
-                  color: colors.textSecondary,
-                )
-              : Icon(
-                  _isEmoji
-                      ? Icons.emoji_emotions_outlined
-                      : _iconFor(_iconValue),
-                  size: DesignTokens.formPaymentIconSize * 2,
-                  color: colors.textSecondary,
-                ),
-        ),
+        child: Text(widget.cta),
       );
+
+  /// Eight round swatches from the existing category colour tokens. The
+  /// selected key gets a 2dp ring with a 3dp gap; the swatch itself stays 32dp.
+  Widget _colorRow(AppColors colors) => Row(
+        children: [
+          SizedBox(
+            width: 40,
+            child: Text(
+              'Color',
+              style: AppType.body.copyWith(
+                fontSize: DesignTokens.formAmountCaptionSize,
+                color: colors.textPrimary,
+              ),
+            ),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (final key in kCategoryColorKeys)
+                    _colorSwatch(colors, key),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+
+  Widget _colorSwatch(AppColors colors, String key) {
+    final selected = key == _colorKey;
+    return InkWell(
+      key: Key('category-color-$key'),
+      onTap: () => setState(() => _colorKey = key),
+      child: Padding(
+        padding: const EdgeInsets.all(3),
+        child: Container(
+          width: selected ? 42 : 32,
+          height: selected ? 42 : 32,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: selected
+                ? Border.all(width: 2, color: colors.accent)
+                : null,
+          ),
+          child: Center(
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: CategoryPalette.shade(key),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _preview(AppColors colors) {
+    final tint = widget.showColorPicker
+        ? CategoryPalette.shade(_colorKey)
+        : colors.accent;
+    final iconColor = widget.showColorPicker ? tint : colors.textSecondary;
+    return Container(
+      width: DesignTokens.formSheetPreviewTile,
+      height: DesignTokens.formSheetPreviewTile,
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: DesignTokens.formSheetFillAlpha),
+        borderRadius: BorderRadius.circular(
+          DesignTokens.formSheetPreviewRadius,
+        ),
+      ),
+      child: Center(
+        child: widget.iconSet == FormIconSet.account
+            ? AccountIcon(
+                key: const Key('account-icon-preview'),
+                iconType: _type,
+                iconValue: _isEmoji ? _emoji : _iconValue,
+                size: DesignTokens.formPaymentIconSize * 2,
+                color: iconColor,
+              )
+            : Icon(
+                _isEmoji
+                    ? Icons.emoji_emotions_outlined
+                    : _iconFor(_iconValue),
+                size: DesignTokens.formPaymentIconSize * 2,
+                color: iconColor,
+              ),
+      ),
+    );
+  }
 
   IconData _iconFor(String value) {
     final code = int.tryParse(value.replaceFirst('code:', ''));
     if (code != null) {
       for (final choice in kIconChoices) {
         if (choice.codePoint == code) return choice;
+      }
+      for (final choice in kAccountIconChoices) {
+        if (choice.value.codePoint == code) return choice.value;
       }
     }
     return accountIconDataForKey(value) ?? Icons.category;
@@ -323,9 +468,17 @@ class _FormSheetState extends State<FormSheet> {
 
   Widget _iconPicker(AppColors colors) {
     final account = widget.iconSet == FormIconSet.account;
-    final ordered = account
-        ? orderedAccountIconKeys(widget.recentIcons)
-        : kIconChoices.map((i) => 'code:${i.codePoint}').toList();
+    final values = kIconChoices.map((i) => 'code:${i.codePoint}').toList();
+    // Income seeds keep their account glyph; make sure editing one still
+    // shows that glyph as the selected tile.
+    final current = widget.initialIconValue;
+    if (current != null &&
+        !account &&
+        current.startsWith('code:') &&
+        !values.contains(current)) {
+      values.insert(0, current);
+    }
+    final ordered = account ? orderedAccountIconKeys(widget.recentIcons) : values;
     final pages = <Widget>[];
     for (var i = 0; i < ordered.length; i += 10) {
       pages.add(

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' hide Category;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -10,6 +11,7 @@ import '../app_dates.dart';
 import '../format.dart';
 import '../receipts.dart';
 import '../store.dart';
+import '../theme/category_palette.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
@@ -81,6 +83,13 @@ class _AddScreenState extends State<AddScreen> {
   OverlayEntry? _dragOverlay;
   ValueNotifier<Offset>? _dragPosition;
 
+  // Edge auto-scroll while dragging: 48dp hover zone, 500ms hold, one page
+  // per hold. A hold at the end of a full last page creates a temporary page.
+  int _dragEdge = 0; // -1 left, 1 right, 0 none
+  Timer? _edgeTimer;
+  int _extraPages = 0;
+  PointerRoute? _dragUpRoute;
+
   @override
   void initState() {
     super.initState();
@@ -121,9 +130,47 @@ class _AddScreenState extends State<AddScreen> {
     _note.dispose();
     _merchant.dispose();
     _categoryPager.dispose();
+    _edgeTimer?.cancel();
+    if (_dragUpRoute != null) {
+      WidgetsBinding.instance.pointerRouter.removeGlobalRoute(_dragUpRoute!);
+      _dragUpRoute = null;
+    }
     _dragOverlay?.remove();
     _dragPosition?.dispose();
     super.dispose();
+  }
+
+  int get _categoryPageCount {
+    final store = context.read<ExpenseStore>();
+    final total = _visibleCategories(store).length;
+    return (total / 8).ceil().clamp(1, 9999) + _extraPages;
+  }
+
+  /// Ends edit mode and discards any temporary trailing page.
+  void _exitCategoryEdit() {
+    _edgeTimer?.cancel();
+    if (_dragUpRoute != null) {
+      WidgetsBinding.instance.pointerRouter.removeGlobalRoute(_dragUpRoute!);
+      _dragUpRoute = null;
+    }
+    _dragOverlay?.remove();
+    _dragOverlay = null;
+    _dragPosition?.dispose();
+    _dragPosition = null;
+    if (!_reordering && _extraPages == 0) return;
+    final pages = _categoryPageCount - _extraPages;
+    setState(() {
+      _reordering = false;
+      _dragOrder = null;
+      _dragId = null;
+      _dragEdge = 0;
+      _extraPages = 0;
+      if (_categoryPage >= pages) _categoryPage = pages - 1;
+    });
+    if (_categoryPager.hasClients &&
+        (_categoryPager.page ?? 0).round() != _categoryPage) {
+      _categoryPager.jumpToPage(_categoryPage);
+    }
   }
 
   /// Opens a modal sheet and keeps the pinned Save bar hidden for its whole
@@ -206,7 +253,9 @@ class _AddScreenState extends State<AddScreen> {
       selected: selected,
       radius: DesignTokens.formPaymentTileRadius,
       padding: const EdgeInsets.all(Spacing.sm),
-      onTap: editing ? null : () => _selectCategory(c.id),
+      onTap: editing
+          ? () => unawaited(_editCategory(c, store))
+          : () => _selectCategory(c.id),
       content: _categoryContent(c, colors, selected),
     );
     final body = SizedBox(
@@ -260,6 +309,7 @@ class _AddScreenState extends State<AddScreen> {
 
   void _startDrag(String id, int slot, Offset position) {
     final cats = _visibleCategories(context.read<ExpenseStore>());
+    _edgeTimer?.cancel();
     _dragPosition?.dispose();
     _dragPosition = ValueNotifier<Offset>(position);
     setState(() {
@@ -267,7 +317,18 @@ class _AddScreenState extends State<AddScreen> {
       _dragId = id;
       _dragSlot = slot;
       _dragOrder = cats.map((c) => c.id).toList();
+      _dragEdge = 0;
+      _extraPages = 0;
     });
+    // A cross-page move rebuilds the tile's GestureDetector, so the drop is
+    // caught through a global pointer route instead of that widget.
+    if (_dragUpRoute != null) {
+      WidgetsBinding.instance.pointerRouter.removeGlobalRoute(_dragUpRoute!);
+    }
+    _dragUpRoute = (event) {
+      if (event is PointerUpEvent) _endDrag();
+    };
+    WidgetsBinding.instance.pointerRouter.addGlobalRoute(_dragUpRoute!);
     _dragOverlay?.remove();
     _dragOverlay = OverlayEntry(
       builder: (context) {
@@ -284,26 +345,23 @@ class _AddScreenState extends State<AddScreen> {
             left: at.dx - _tileWidth / 2,
             top: at.dy - DesignTokens.formPaymentTileHeight / 2,
             child: IgnorePointer(
-              child: Transform.scale(
-                scale: 1.07,
-                child: Container(
-                  width: _tileWidth,
-                  height: DesignTokens.formPaymentTileHeight,
-                  decoration: BoxDecoration(
-                    color: colors.card,
-                    borderRadius: BorderRadius.circular(
-                      DesignTokens.formPaymentTileRadius,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: colors.shadow,
-                        blurRadius: 14,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
+              child: Container(
+                width: _tileWidth,
+                height: DesignTokens.formPaymentTileHeight,
+                decoration: BoxDecoration(
+                  color: colors.card,
+                  borderRadius: BorderRadius.circular(
+                    DesignTokens.formPaymentTileRadius,
                   ),
-                  child: _categoryContent(category, colors, false),
+                  boxShadow: [
+                    BoxShadow(
+                      color: colors.shadow,
+                      blurRadius: 14,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
                 ),
+                child: _categoryContent(category, colors, false),
               ),
             ),
           ),
@@ -319,14 +377,29 @@ class _AddScreenState extends State<AddScreen> {
     final box = _gridKey.currentContext?.findRenderObject() as RenderBox?;
     if (order == null || box == null || _tileWidth <= 0) return;
     final local = box.globalToLocal(global);
+    final width = box.size.width;
+    const edgeZone = 48.0;
+    var edge = 0;
+    if (local.dx <= edgeZone) edge = -1;
+    if (local.dx >= width - edgeZone) edge = 1;
+    if (edge != _dragEdge) {
+      _edgeTimer?.cancel();
+      setState(() => _dragEdge = edge);
+      if (edge != 0) {
+        _edgeTimer = Timer(
+          const Duration(milliseconds: 500),
+          () => _autoPage(edge),
+        );
+      }
+    }
     final gap = Spacing.sm;
     const height = DesignTokens.formPaymentTileHeight;
     final total = order.length;
-    final pageCount = (total - _categoryPage * 8).clamp(0, 8);
-    if (pageCount <= 0) return;
+    final count = (total - _categoryPage * 8).clamp(0, 8);
+    if (count <= 0) return;
     final col = (local.dx / (_tileWidth + gap)).round().clamp(0, 3);
     final row = (local.dy / (height + gap)).round().clamp(0, 1);
-    final inPage = (row * 4 + col).clamp(0, pageCount - 1);
+    final inPage = (row * 4 + col).clamp(0, count - 1);
     final slot = (_categoryPage * 8 + inPage).clamp(0, total - 1);
     if (slot == _dragSlot) return;
     setState(() {
@@ -336,7 +409,50 @@ class _AddScreenState extends State<AddScreen> {
     });
   }
 
+  /// One page per 500ms edge hold. The tile moves in the flat list at the
+  /// same time, so the next drag update keeps using the correct source slot.
+  void _autoPage(int edge) {
+    final order = _dragOrder;
+    if (order == null || _dragId == null || !_categoryPager.hasClients) return;
+    final total = order.length;
+    final pages = _categoryPageCount;
+    final next = edge > 0 ? _categoryPage + 1 : _categoryPage - 1;
+    if (next < 0) return;
+    var target = 0;
+    if (edge > 0 && next >= pages) {
+      // A held right edge on a full last page opens one empty page.
+      if (total - _categoryPage * 8 != 8) return;
+      setState(() => _extraPages = 1);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _categoryPager.hasClients) {
+          _categoryPager.jumpToPage(next);
+        }
+      });
+      target = total - 1;
+    } else {
+      if (next >= pages) return;
+      target = (edge > 0 ? next * 8 : next * 8 + 7).clamp(0, total - 1);
+      _categoryPager.animateToPage(
+        next,
+        duration: Motion.of(context, Motion.base),
+        curve: Motion.ease,
+      );
+    }
+    setState(() {
+      final moving = order.removeAt(_dragSlot);
+      order.insert(target, moving);
+      _dragSlot = target;
+      _categoryPage = next;
+    });
+  }
+
   Future<void> _endDrag() async {
+    if (_dragId == null) return; // pointer-up and long-press-end can both fire
+    if (_dragUpRoute != null) {
+      WidgetsBinding.instance.pointerRouter.removeGlobalRoute(_dragUpRoute!);
+      _dragUpRoute = null;
+    }
+    _edgeTimer?.cancel();
     final order = _dragOrder;
     final id = _dragId;
     final slot = _dragSlot;
@@ -344,10 +460,20 @@ class _AddScreenState extends State<AddScreen> {
     _dragOverlay = null;
     _dragPosition?.dispose();
     _dragPosition = null;
+    final pages = order == null
+        ? 1
+        : (order.length / 8).ceil().clamp(1, 9999);
     setState(() {
       _dragOrder = null;
       _dragId = null;
+      _dragEdge = 0;
+      _extraPages = 0;
+      if (_categoryPage >= pages) _categoryPage = pages - 1;
     });
+    if (_categoryPager.hasClients &&
+        (_categoryPager.page ?? 0).round() != _categoryPage) {
+      _categoryPager.jumpToPage(_categoryPage);
+    }
     if (order == null || id == null) return;
     await context
         .read<ExpenseStore>()
@@ -362,8 +488,52 @@ class _AddScreenState extends State<AddScreen> {
       final left = _visibleCategories(store);
       if (wasSelected) _categoryId = left.isNotEmpty ? left.first.id : null;
       final pages = (left.length / 8).ceil().clamp(1, 9999);
+      _extraPages = 0;
       if (_categoryPage >= pages) _categoryPage = pages - 1;
     });
+  }
+
+  /// Tapping a tile body in edit mode reuses FormSheet to rename, re-icon and
+  /// recolour the category without changing its id (past entries keep it).
+  Future<void> _editCategory(Category c, ExpenseStore store) async {
+    final currentKey =
+        store.categoryColorKeys[c.id] ?? CategoryPalette.nearestKey(c.color);
+    final choice = await _runSheet<FormSheetValue>(
+      () => showFormSheet(
+        context,
+        title: 'Edit category',
+        namePlaceholder: 'Category name',
+        iconSet: FormIconSet.category,
+        cta: 'Save',
+        initialName: c.name,
+        initialIconType: kAccountIconTypeIcon,
+        initialIconValue: 'code:${c.icon}',
+        initialColorKey: currentKey,
+        showColorPicker: true,
+        existingNames: _visibleCategories(store)
+            .where((other) => other.id != c.id)
+            .map((other) => other.name),
+        onDelete: () => unawaited(_deleteCategory(c, store)),
+      ),
+    );
+    if (choice == null || choice.name.isEmpty || !mounted) return;
+    final name = choice.name.trim();
+    final icon = choice.iconCodePoint ?? c.icon;
+    // Only a deliberate swatch change recolours the category. Renaming a
+    // legacy category keeps its original colour exactly as before.
+    if (choice.colorKey != null && choice.colorKey != currentKey) {
+      final shadeIndex = CategoryPalette.indexOf(choice.colorKey);
+      if (shadeIndex < 0) return;
+      await store.updateCategory(
+        c.id,
+        name: name,
+        icon: icon,
+        color: CategoryPalette.light[shadeIndex].toARGB32(),
+      );
+      await store.setCategoryColorKey(c.id, choice.colorKey!);
+      return;
+    }
+    await store.updateCategory(c.id, name: name, icon: icon);
   }
 
   @override
@@ -385,8 +555,8 @@ class _AddScreenState extends State<AddScreen> {
         saveBarKey: const Key('add-save'),
         saveBarVisible: _sheetDepth == 0,
         onBack: () {
-          if (_reordering) {
-            setState(() => _reordering = false);
+          if (_reordering || _extraPages > 0) {
+            _exitCategoryEdit();
             return;
           }
           if (editing && _incomingReceipts.isNotEmpty) {
@@ -408,6 +578,16 @@ class _AddScreenState extends State<AddScreen> {
                   await s.ensureIncomeCategories();
                 }
                 if (!mounted) return;
+                _edgeTimer?.cancel();
+                if (_dragUpRoute != null) {
+                  WidgetsBinding.instance.pointerRouter
+                      .removeGlobalRoute(_dragUpRoute!);
+                  _dragUpRoute = null;
+                }
+                _dragOverlay?.remove();
+                _dragOverlay = null;
+                _dragPosition?.dispose();
+                _dragPosition = null;
                 setState(() {
                   _isExpense = i == 0;
                   _categoryId = null;
@@ -415,9 +595,12 @@ class _AddScreenState extends State<AddScreen> {
                   _reordering = false;
                   _dragOrder = null;
                   _dragId = null;
+                  _dragEdge = 0;
+                  _extraPages = 0;
                   _suggestedCategoryId = null;
                   _categoryChosen = false;
                 });
+                if (_categoryPager.hasClients) _categoryPager.jumpToPage(0);
               },
               selectedColor: Theme.of(context).brightness == Brightness.light
                   ? colors.accent
@@ -479,6 +662,40 @@ class _AddScreenState extends State<AddScreen> {
     });
   }
 
+  /// Soft accent gradient + chevron on the edge the dragged tile is hovering.
+  Widget _edgeHint(AppColors colors) {
+    final left = _dragEdge < 0;
+    return Positioned(
+      key: Key('category-drag-edge-${left ? 'left' : 'right'}'),
+      left: left ? 0 : null,
+      right: left ? null : 0,
+      top: 0,
+      bottom: 0,
+      width: 48,
+      child: IgnorePointer(
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: left ? Alignment.centerLeft : Alignment.centerRight,
+              end: left ? Alignment.centerRight : Alignment.centerLeft,
+              colors: [
+                colors.accent.withValues(alpha: 0.18),
+                colors.accent.withValues(alpha: 0),
+              ],
+            ),
+          ),
+          child: Center(
+            child: Icon(
+              left ? Icons.chevron_left : Icons.chevron_right,
+              size: DesignTokens.homeTitleChevron,
+              color: colors.accent,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   /// Four weight-1 columns, two rows per page, in this type's saved order.
   /// The same tile is used in normal and edit mode; only the badge changes.
   Widget _categorySection(
@@ -493,7 +710,7 @@ class _AddScreenState extends State<AddScreen> {
       for (final id in order)
         if (byId[id] != null) byId[id]!,
     ];
-    final pages = (cats.length / 8).ceil().clamp(1, 9999);
+    final pages = (cats.length / 8).ceil().clamp(1, 9999) + _extraPages;
     if (_categoryPage >= pages) _categoryPage = pages - 1;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -505,7 +722,7 @@ class _AddScreenState extends State<AddScreen> {
             TextButton.icon(
               key: const Key('add-new-category'),
               onPressed: () => _reordering
-                  ? setState(() => _reordering = false)
+                  ? _exitCategoryEdit()
                   : _newCategory(context, store),
               style: TextButton.styleFrom(
                 foregroundColor: colors.accent,
@@ -537,51 +754,56 @@ class _AddScreenState extends State<AddScreen> {
               style: AppType.caption.copyWith(color: colors.textSecondary),
             ),
           ),
-        SizedBox(
-          key: _gridKey,
-          height: DesignTokens.formPaymentTileHeight * 2 + Spacing.sm,
-          child: PageView.builder(
-            controller: _categoryPager,
-            physics: _reordering
-                ? const NeverScrollableScrollPhysics()
-                : const AlwaysScrollableScrollPhysics(),
-            clipBehavior: Clip.none,
-            onPageChanged: (i) => setState(() => _categoryPage = i),
-            itemCount: pages,
-            itemBuilder: (context, page) {
-              final count = (cats.length - page * 8).clamp(0, 8);
-              return LayoutBuilder(
-                builder: (context, box) {
-                  const gap = Spacing.sm;
-                  const height = DesignTokens.formPaymentTileHeight;
-                  final width = (box.maxWidth - gap * 3) / 4;
-                  if (page == _categoryPage) _tileWidth = width;
-                  return Stack(
-                    children: [
-                      for (var j = 0; j < count; j++)
-                        AnimatedPositioned(
-                          key: ValueKey('slot-${cats[page * 8 + j].id}'),
-                          duration: Motion.of(context, Motion.base),
-                          curve: Motion.ease,
-                          left: (j % 4) * (width + gap),
-                          top: (j ~/ 4) * (height + gap),
-                          width: width,
-                          height: height,
-                          child: _categoryTile(
-                            cats[page * 8 + j],
-                            page * 8 + j,
-                            colors,
-                            store,
-                            editing: _reordering,
-                            dragging: _dragId == cats[page * 8 + j].id,
-                          ),
-                        ),
-                    ],
+        Stack(
+          children: [
+            SizedBox(
+              key: _gridKey,
+              height: DesignTokens.formPaymentTileHeight * 2 + Spacing.sm,
+              child: PageView.builder(
+                controller: _categoryPager,
+                physics: _reordering
+                    ? const NeverScrollableScrollPhysics()
+                    : const AlwaysScrollableScrollPhysics(),
+                clipBehavior: Clip.none,
+                onPageChanged: (i) => setState(() => _categoryPage = i),
+                itemCount: pages,
+                itemBuilder: (context, page) {
+                  final count = (cats.length - page * 8).clamp(0, 8);
+                  return LayoutBuilder(
+                    builder: (context, box) {
+                      const gap = Spacing.sm;
+                      const height = DesignTokens.formPaymentTileHeight;
+                      final width = (box.maxWidth - gap * 3) / 4;
+                      if (page == _categoryPage) _tileWidth = width;
+                      return Stack(
+                        children: [
+                          for (var j = 0; j < count; j++)
+                            AnimatedPositioned(
+                              key: ValueKey('slot-${cats[page * 8 + j].id}'),
+                              duration: Motion.of(context, Motion.base),
+                              curve: Motion.ease,
+                              left: (j % 4) * (width + gap),
+                              top: (j ~/ 4) * (height + gap),
+                              width: width,
+                              height: height,
+                              child: _categoryTile(
+                                cats[page * 8 + j],
+                                page * 8 + j,
+                                colors,
+                                store,
+                                editing: _reordering,
+                                dragging: _dragId == cats[page * 8 + j].id,
+                              ),
+                            ),
+                        ],
+                      );
+                    },
                   );
                 },
-              );
-            },
-          ),
+              ),
+            ),
+            if (_dragEdge != 0) _edgeHint(colors),
+          ],
         ),
         if (pages > 1)
           Padding(

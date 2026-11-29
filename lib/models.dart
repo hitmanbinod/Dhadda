@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'groups.dart';
 import 'qr_cards.dart';
+import 'theme/category_palette.dart';
 
 export 'groups.dart';
 export 'qr_cards.dart';
@@ -128,7 +129,9 @@ class Category {
     }
   }
 
-  Color get colorValue => Color(color);
+  /// A stored palette key resolves to this theme's shade; categories without
+  /// one keep their original colour unchanged.
+  Color get colorValue => CategoryPalette.resolve(id, color);
 }
 
 /// Added after v1.0: existing installs receive it via migration in load().

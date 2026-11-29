@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
+import 'category_palette.dart';
 import 'palette.dart';
 import 'tokens.dart';
 import 'typography.dart';
@@ -10,6 +11,7 @@ import 'typography.dart';
 /// the raw seed theme with the app's semantic roles.
 abstract final class AppTheme {
   static ThemeData build(Color seed, Brightness brightness) {
+    CategoryPalette.brightness = brightness;
     final scheme = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
