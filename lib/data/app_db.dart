@@ -174,6 +174,65 @@ class LoanRepayments extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Part 2 local bill groups. Phone-only: no sync revisions and no link to
+/// expense/loan tables, so group money never changes Home/History/Insights.
+@DataClassName('GroupRow')
+class Groups extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  IntColumn get createdAt => integer().withDefault(const Constant(0))();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('GroupMemberRow')
+class GroupMembers extends Table {
+  TextColumn get id => text()();
+  TextColumn get groupId =>
+      text().references(Groups, #id, onDelete: KeyAction.cascade)();
+  TextColumn get name => text()();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('GroupExpenseRow')
+class GroupExpenses extends Table {
+  TextColumn get id => text()();
+  TextColumn get groupId =>
+      text().references(Groups, #id, onDelete: KeyAction.cascade)();
+  TextColumn get title => text()();
+  RealColumn get totalAmount => real()();
+  TextColumn get paidByMemberId => text()();
+  TextColumn get splitMethod => text()();
+  IntColumn get createdAt => integer().withDefault(const Constant(0))();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('GroupShareRow')
+class GroupExpenseShares extends Table {
+  TextColumn get id => text()();
+  TextColumn get expenseId =>
+      text().references(GroupExpenses, #id, onDelete: KeyAction.cascade)();
+  TextColumn get memberId => text()();
+  RealColumn get shareAmount => real()();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('GroupSettlementRow')
+class GroupSettlements extends Table {
+  TextColumn get id => text()();
+  TextColumn get groupId =>
+      text().references(Groups, #id, onDelete: KeyAction.cascade)();
+  TextColumn get fromMemberId => text()();
+  TextColumn get toMemberId => text()();
+  RealColumn get amount => real()();
+  IntColumn get createdAt => integer().withDefault(const Constant(0))();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Phase 4 deletion records. Never garbage-collected in Phase 4: a tombstone
 /// must outlive every peer that might still hold the deleted record.
 @DataClassName('TombstoneRow')
@@ -230,6 +289,11 @@ Future<void> _ensureColumns(
     Loans,
     LoanTopups,
     LoanRepayments,
+    Groups,
+    GroupMembers,
+    GroupExpenses,
+    GroupExpenseShares,
+    GroupSettlements,
     Tombstones,
   ],
 )
@@ -241,8 +305,9 @@ class AppDb extends _$AppDb {
   /// their icon and per-account budgets; v6 adds the named `iconType` /
   /// `iconValue` pair while keeping the legacy code point intact; v7 adds the
   /// optional `merchant` column on transactions; v8 adds the category
-  /// `type` column so expense and income sets stay separate.
-  static const dbSchemaVersion = 8;
+  /// `type` column so expense and income sets stay separate; v9 adds the five
+  /// local bill-group tables (no existing table or column is changed).
+  static const dbSchemaVersion = 9;
 
   @override
   int get schemaVersion => dbSchemaVersion;
@@ -391,6 +456,24 @@ class AppDb extends _$AppDb {
       if (from < 8) {
         // Old categories are expenses; the default keeps existing rows valid.
         await _ensureColumns(m, categories, [categories.type]);
+      }
+      if (from < 9) {
+        // Bill groups are additive and phone-local. Parent tables first;
+        // every create is guarded so an interrupted upgrade resumes without
+        // failing on "table already exists". Nothing existing is dropped.
+        final tables = await _existingTables(m);
+        final newTables = <TableInfo<Table, Object?>>[
+          groups,
+          groupMembers,
+          groupExpenses,
+          groupExpenseShares,
+          groupSettlements,
+        ];
+        for (final table in newTables) {
+          if (!tables.contains(table.actualTableName)) {
+            await m.createTable(table);
+          }
+        }
       }
     },
   );

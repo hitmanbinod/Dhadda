@@ -294,6 +294,141 @@ class DriftDomainStore implements DomainStore {
 
   Future<Map<String, RecordMeta>> _currentMeta() => loadRecordMeta();
 
+  // ---------- phone-local bill groups ----------
+
+  Group _toGroup(
+    GroupRow g,
+    List<GroupMemberRow> members,
+    List<GroupExpenseRow> expenses,
+    List<GroupShareRow> shares,
+    List<GroupSettlementRow> settlements,
+  ) => Group(
+    id: g.id,
+    name: g.name,
+    createdAt: g.createdAt,
+    members: [
+      for (final m in members)
+        if (m.groupId == g.id) GroupMember(id: m.id, name: m.name),
+    ],
+    expenses: [
+      for (final e in expenses)
+        if (e.groupId == g.id)
+          GroupExpense(
+            id: e.id,
+            title: e.title,
+            total: e.totalAmount,
+            paidByMemberId: e.paidByMemberId,
+            splitMethod: e.splitMethod,
+            createdAt: e.createdAt,
+            shares: [
+              for (final s in shares)
+                if (s.expenseId == e.id)
+                  GroupShare(
+                    id: s.id,
+                    memberId: s.memberId,
+                    amount: s.shareAmount,
+                  ),
+            ],
+          ),
+    ],
+    settlements: [
+      for (final s in settlements)
+        if (s.groupId == g.id)
+          GroupSettlement(
+            id: s.id,
+            fromMemberId: s.fromMemberId,
+            toMemberId: s.toMemberId,
+            amount: s.amount,
+            createdAt: s.createdAt,
+          ),
+    ],
+  );
+
+  Future<List<Group>> _readGroups() async {
+    final rows = await db.select(db.groups).get();
+    final members = await db.select(db.groupMembers).get();
+    final expenses = await db.select(db.groupExpenses).get();
+    final shares = await db.select(db.groupExpenseShares).get();
+    final settlements = await db.select(db.groupSettlements).get();
+    return [
+      for (final g in rows)
+        _toGroup(g, members, expenses, shares, settlements),
+    ];
+  }
+
+  /// Child-first delete, parent-first insert; called inside the same
+  /// transaction as the rest of a wholesale write.
+  Future<void> _writeGroups(List<Group> groups) async {
+    await db.delete(db.groupExpenseShares).go();
+    await db.delete(db.groupSettlements).go();
+    await db.delete(db.groupExpenses).go();
+    await db.delete(db.groupMembers).go();
+    await db.delete(db.groups).go();
+    for (final g in groups) {
+      await db
+          .into(db.groups)
+          .insert(
+            GroupsCompanion(
+              id: Value(g.id),
+              name: Value(g.name),
+              createdAt: Value(g.createdAt),
+            ),
+          );
+      for (final m in g.members) {
+        await db
+            .into(db.groupMembers)
+            .insert(
+              GroupMembersCompanion(
+                id: Value(m.id),
+                groupId: Value(g.id),
+                name: Value(m.name),
+              ),
+            );
+      }
+      for (final e in g.expenses) {
+        await db
+            .into(db.groupExpenses)
+            .insert(
+              GroupExpensesCompanion(
+                id: Value(e.id),
+                groupId: Value(g.id),
+                title: Value(e.title),
+                totalAmount: Value(e.total),
+                paidByMemberId: Value(e.paidByMemberId),
+                splitMethod: Value(e.splitMethod),
+                createdAt: Value(e.createdAt),
+              ),
+            );
+        for (final s in e.shares) {
+          await db
+              .into(db.groupExpenseShares)
+              .insert(
+                GroupExpenseSharesCompanion(
+                  id: Value(s.id),
+                  expenseId: Value(e.id),
+                  memberId: Value(s.memberId),
+                  shareAmount: Value(s.amount),
+                ),
+              );
+        }
+      }
+      for (final s in g.settlements) {
+        await db
+            .into(db.groupSettlements)
+            .insert(
+              GroupSettlementsCompanion(
+                id: Value(s.id),
+                groupId: Value(g.id),
+                fromMemberId: Value(s.fromMemberId),
+                toMemberId: Value(s.toMemberId),
+                amount: Value(s.amount),
+                createdAt: Value(s.createdAt),
+              ),
+            );
+      }
+    }
+  }
+
   // ---------- DomainStore ----------
 
   @override
@@ -310,6 +445,7 @@ class DriftDomainStore implements DomainStore {
     final txns = await db.select(db.transactions).get();
     final projects = await db.select(db.projects).get();
     final loans = await _readLoans();
+    final groups = await _readGroups();
     return DomainData(
       categories: [for (final r in cats) _toCategory(r)],
       accounts: [for (final r in accts) _toAccount(r)],
@@ -317,6 +453,7 @@ class DriftDomainStore implements DomainStore {
       transactions: [for (final r in txns) _toTxn(r)],
       loans: loans,
       projects: [for (final r in projects) _toProject(r)],
+      groups: groups,
     );
   }
 
@@ -366,6 +503,12 @@ class DriftDomainStore implements DomainStore {
       final m = at(SyncType.txn, t.id);
       await db.into(db.transactions).insert(_txnCompanion(t, m.rev, m.by));
     }
+    await _writeGroups(data.groups);
+  });
+
+  @override
+  Future<void> saveGroups(List<Group> groups) => _tx(() async {
+    await _writeGroups(groups);
   });
 
   @override

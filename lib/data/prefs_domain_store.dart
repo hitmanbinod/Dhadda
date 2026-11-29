@@ -17,6 +17,9 @@ class PrefsDomainStore implements DomainStore {
   static const kLoans = 'expense_loans_v1';
   static const kProjects = 'expense_projects_v1';
 
+  /// Part 2 bill groups are nested JSON, one key for the whole collection.
+  static const kGroups = 'expense_groups_v1';
+
   /// Phase 4 sync metadata (web + fallback backends). Native stores the
   /// same information in row columns / the tombstones table.
   static const kRevs = 'expense_sync_revs_v1';
@@ -47,6 +50,7 @@ class PrefsDomainStore implements DomainStore {
     txns: prefs.getString(kTxns),
     loans: prefs.getString(kLoans),
     projects: prefs.getString(kProjects),
+    groups: prefs.getString(kGroups),
   );
 
   @override
@@ -78,6 +82,7 @@ class PrefsDomainStore implements DomainStore {
       kProjects,
       jsonEncode([for (final p in data.projects) p.toJson()]),
     );
+    await _put(kGroups, encodeGroups(data.groups));
   }
 
   @override
@@ -99,6 +104,11 @@ class PrefsDomainStore implements DomainStore {
       kLedgers,
       jsonEncode([for (final l in ledgers) l.toJson()]),
     );
+  }
+
+  @override
+  Future<void> saveGroups(List<Group> groups) async {
+    await _put(kGroups, encodeGroups(groups));
   }
 
   @override
@@ -292,7 +302,20 @@ class PrefsDomainStore implements DomainStore {
     required Map<String, RecordMeta> meta,
     required List<TombEntry> tombs,
   }) async {
-    await replaceAll(data);
+    // Groups are phone-local: v2 sync never carries them, so keep the rows
+    // already on this device instead of clearing them with an empty list.
+    final localGroups = (await loadDomain()).groups;
+    await replaceAll(
+     DomainData(
+       categories: data.categories,
+       accounts: data.accounts,
+       ledgers: data.ledgers,
+       transactions: data.transactions,
+       loans: data.loans,
+       projects: data.projects,
+       groups: localGroups,
+     ),
+    );
     await _put(
       kRevs,
       jsonEncode(meta.map((k, v) => MapEntry(k, v.toJson()))),

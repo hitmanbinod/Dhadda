@@ -105,6 +105,9 @@ class ExpenseStore extends ChangeNotifier {
   List<Loan> loans = [];
   List<Project> projects = [];
 
+  /// Phone-local bill groups. Never part of sync or expense analytics.
+  List<Group> groups = [];
+
   /// Merchant suggestion data, most recently used first.
   List<Merchant> merchants = const [];
 
@@ -408,6 +411,7 @@ class ExpenseStore extends ChangeNotifier {
       transactions = d.transactions;
       loans = d.loans;
       projects = d.projects;
+      groups = d.groups;
       return true;
     } catch (e) {
       await _recordDatabaseProblem(e);
@@ -770,6 +774,7 @@ class ExpenseStore extends ChangeNotifier {
     transactions: List.of(transactions),
     loans: List.of(loans),
     projects: List.of(projects),
+    groups: List.of(groups),
   );
 
   void _restoreDomain(DomainData snap, String prevUpdatedAt) {
@@ -781,6 +786,7 @@ class ExpenseStore extends ChangeNotifier {
     transactions = snap.transactions;
     loans = snap.loans;
     projects = snap.projects;
+    groups = snap.groups;
     updatedAt = prevUpdatedAt;
     _saveAll(); // re-save the restored stamp so prefs meta matches memory
   }
@@ -803,6 +809,7 @@ class ExpenseStore extends ChangeNotifier {
       transactions = fresh.transactions;
       loans = fresh.loans;
       projects = fresh.projects;
+      groups = fresh.groups;
       _sortTxns();
       _revs = await d.loadRecordMeta();
       _tombs = {for (final t in await d.loadTombstones()) t.key: t};
@@ -2997,6 +3004,166 @@ class ExpenseStore extends ChangeNotifier {
     return sum;
   }
 
+  // ---------- phone-local bill groups ----------
+
+  Future<void> _writeGroups(List<Group> next) async {
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    groups = next;
+    _touch();
+    await _persistDomain(before, prevUpdated, (d) async {
+      await d.saveGroups(next);
+    });
+    notifyListeners();
+  }
+
+  /// Creates a group with "You" pre-added and the given extra member names.
+  Future<String> addGroup(String name, {List<String> memberNames = const []}) async {
+    final clean = name.trim();
+    if (clean.isEmpty) return '';
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final members = <GroupMember>[
+      const GroupMember(id: kYouMemberId, name: kYouMemberName),
+    ];
+    final seen = <String>{kYouMemberName.toLowerCase()};
+    for (final raw in memberNames) {
+      final n = raw.trim();
+      if (n.isEmpty || !seen.add(n.toLowerCase())) continue;
+      members.add(GroupMember(id: _uuid.v4(), name: n));
+    }
+    final group = Group(id: _uuid.v4(), name: clean, createdAt: now, members: members);
+    await _writeGroups([...groups, group]);
+    return group.id;
+  }
+
+  Future<void> updateGroupName(String id, String name) async {
+    final clean = name.trim();
+    if (clean.isEmpty) return;
+    await _writeGroups([
+      for (final g in groups)
+        if (g.id == id) g.copyWith(name: clean) else g,
+    ]);
+  }
+
+  Future<void> addGroupMember(String groupId, String name) async {
+    final clean = name.trim();
+    if (clean.isEmpty) return;
+    await _writeGroups([
+      for (final g in groups)
+        if (g.id == groupId)
+          g.copyWith(members: [
+            ...g.members,
+            if (!g.members.any(
+              (m) => m.name.toLowerCase() == clean.toLowerCase(),
+            )) ...[
+              GroupMember(id: _uuid.v4(), name: clean),
+            ],
+          ])
+        else
+          g,
+    ]);
+  }
+
+  /// Refuses to remove "You" or a member who already has shares/settlements.
+  Future<bool> removeGroupMember(String groupId, String memberId) async {
+    final group = groups.where((g) => g.id == groupId).firstOrNull;
+    if (group == null || memberId == kYouMemberId) return false;
+    final used = group.expenses.any(
+      (e) =>
+          e.paidByMemberId == memberId ||
+          e.shares.any((s) => s.memberId == memberId),
+    );
+    if (used) return false;
+    if (group.settlements.any(
+      (s) => s.fromMemberId == memberId || s.toMemberId == memberId,
+    )) {
+      return false;
+    }
+    await _writeGroups([
+      for (final g in groups)
+        if (g.id == groupId)
+          g.copyWith(
+            members: [for (final m in g.members) if (m.id != memberId) m],
+          )
+        else
+          g,
+    ]);
+    return true;
+  }
+
+  Future<String> addGroupExpense({
+    required String groupId,
+    required String title,
+    required double total,
+    required String paidByMemberId,
+    required String splitMethod,
+    required List<GroupShare> shares,
+  }) async {
+    final expense = GroupExpense(
+      id: _uuid.v4(),
+      title: title.trim(),
+      total: total,
+      paidByMemberId: paidByMemberId,
+      splitMethod: splitMethod,
+      createdAt: DateTime.now().millisecondsSinceEpoch,
+      shares: shares,
+    );
+    await _writeGroups([
+      for (final g in groups)
+        if (g.id == groupId)
+          g.copyWith(expenses: [...g.expenses, expense])
+        else
+          g,
+    ]);
+    return expense.id;
+  }
+
+  Future<void> updateGroupExpense(String groupId, GroupExpense expense) async {
+    await _writeGroups([
+      for (final g in groups)
+        if (g.id == groupId)
+          g.copyWith(expenses: [
+            for (final e in g.expenses) if (e.id == expense.id) expense else e,
+          ])
+        else
+          g,
+    ]);
+  }
+
+  Future<void> deleteGroupExpense(String groupId, String expenseId) async {
+    await _writeGroups([
+      for (final g in groups)
+        if (g.id == groupId)
+          g.copyWith(
+            expenses: [for (final e in g.expenses) if (e.id != expenseId) e],
+          )
+        else
+          g,
+    ]);
+  }
+
+  Future<void> addGroupSettlement({
+    required String groupId,
+    required String fromMemberId,
+    required String toMemberId,
+    required double amount,
+  }) async {
+    final settlement = GroupSettlement(
+      id: _uuid.v4(),
+      fromMemberId: fromMemberId,
+      toMemberId: toMemberId,
+      amount: amount,
+      createdAt: DateTime.now().millisecondsSinceEpoch,
+    );
+    await _writeGroups([
+      for (final g in groups)
+        if (g.id == groupId)
+          g.copyWith(settlements: [...g.settlements, settlement])
+        else
+          g,
+    ]);
+  }
+
   // ---------- snapshot / sync ----------
 
   Snapshot toSnapshot() => Snapshot(
@@ -3024,6 +3191,7 @@ class ExpenseStore extends ChangeNotifier {
     transactions: List<Txn>.from(transactions),
     loans: List<Loan>.from(loans),
     projects: List<Project>.from(projects),
+    groups: List<Group>.from(groups),
     currentLedgerId: currentLedgerId,
   );
 
@@ -3113,6 +3281,7 @@ class ExpenseStore extends ChangeNotifier {
         transactions: transactions,
         loans: loans,
         projects: projects,
+        groups: groups,
       ),
     );
     _touch();
@@ -3168,6 +3337,8 @@ class ExpenseStore extends ChangeNotifier {
     transactions = remote.transactions;
     loans = remote.loans;
     projects = remote.projects;
+    // Additive field: old backups carry no groups, so they restore empty.
+    groups = remote.groups;
     if (force) {
       // Explicit restore returns to the books chosen in the backup. Ambient
       // peer sync leaves the local view alone.
@@ -3262,6 +3433,7 @@ class ExpenseStore extends ChangeNotifier {
             transactions: List.of(transactions),
             loans: List.of(loans),
             projects: List.of(projects),
+            groups: List.of(groups),
           ),
         );
         for (final e in dropped.entries) {
@@ -3907,6 +4079,7 @@ class ExpenseStore extends ChangeNotifier {
         transactions: transactions,
         loans: loans,
         projects: projects,
+        groups: groups,
       ),
       meta: meta,
       tombs: tombs,

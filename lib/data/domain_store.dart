@@ -19,6 +19,9 @@ class DomainData {
   final List<Loan> loans;
   final List<Project> projects;
 
+  /// Phone-local bill groups. Optional so existing callers stay unchanged.
+  final List<Group> groups;
+
   const DomainData({
     required this.categories,
     this.accounts = const [],
@@ -26,6 +29,7 @@ class DomainData {
     required this.transactions,
     required this.loans,
     required this.projects,
+    this.groups = const [],
   });
 
   factory DomainData.empty() => const DomainData(
@@ -158,6 +162,10 @@ abstract class DomainStore {
   /// Default no-op keeps older test fakes source-compatible; real backends
   /// override it.
   Future<void> saveLedgers(List<Ledger> ledgers) async {}
+
+  /// Default no-op keeps older test fakes source-compatible. Bill groups are
+  /// local-only, so no sync revision is written for them.
+  Future<void> saveGroups(List<Group> groups) async {}
   Future<void> saveTransactions(List<Txn> transactions);
   Future<void> upsertTransaction(Txn txn, {int? rev, String? by});
   Future<void> deleteTransaction(String id);
@@ -211,6 +219,15 @@ List<T> _decodeList<T>(String? raw, T Function(Map<String, dynamic>) fromJson) {
   }
 }
 
+List<Group> _decodeGroupsRaw(String? raw) {
+  if (raw == null || raw.isEmpty) return <Group>[];
+  try {
+    return decodeGroups(jsonDecode(raw));
+  } catch (_) {
+    return <Group>[];
+  }
+}
+
 /// Decodes the four legacy SharedPreferences JSON values with exactly the
 /// lenient semantics the app has always used (bad items fall back inside
 /// fromJson, corrupt keys decode to empty). Single source for both the legacy
@@ -222,6 +239,7 @@ DomainData decodeLegacyDomain({
   required String? txns,
   required String? loans,
   required String? projects,
+  String? groups,
 }) => DomainData(
   categories: _decodeList(cats, Category.fromJson),
   accounts: accts == null || accts.isEmpty
@@ -231,4 +249,5 @@ DomainData decodeLegacyDomain({
   transactions: _decodeList(txns, Txn.fromJson),
   loans: _decodeList(loans, Loan.fromJson),
   projects: _decodeList(projects, Project.fromJson),
+  groups: _decodeGroupsRaw(groups),
 );

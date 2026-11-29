@@ -2,6 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import 'groups.dart';
+
+export 'groups.dart';
+
 /// Currency shown across the app. Single-user MVP: one fixed symbol.
 const kCurrencySymbol = '\u20B9';
 
@@ -1102,6 +1106,11 @@ class Snapshot {
   final List<Txn> transactions;
   final List<Loan> loans;
   final List<Project> projects;
+
+  /// Phone-local bill groups. Additive: old backups decode to an empty list.
+  /// They travel in backups only, never in sync revisions.
+  final List<Group> groups;
+
   /// Setting carried in backups so a restore returns to the same books.
   /// Empty means the default ledger (older backups).
   final String currentLedgerId;
@@ -1131,6 +1140,7 @@ class Snapshot {
     required this.transactions,
     required this.loans,
     required this.projects,
+    this.groups = const [],
     this.currentLedgerId = '',
   });
 
@@ -1159,6 +1169,7 @@ class Snapshot {
         'transactions': transactions.map((t) => t.toJson()).toList(),
         'loans': loans.map((l) => l.toJson()).toList(),
         'projects': projects.map((p) => p.toJson()).toList(),
+        'groups': groups.map((g) => g.toJson()).toList(),
         'currentLedgerId': currentLedgerId,
       };
 
@@ -1220,6 +1231,8 @@ class Snapshot {
       transactions: listOf(json['transactions'], Txn.fromJson),
       loans: listOf(json['loans'], Loan.fromJson),
       projects: listOf(json['projects'], Project.fromJson),
+      // Missing in older exports, so old backups stay importable.
+      groups: listOf(json['groups'], Group.fromJson),
       currentLedgerId: '${json['currentLedgerId'] ?? ''}',
     );
   }

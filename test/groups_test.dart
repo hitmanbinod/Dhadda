@@ -1,0 +1,280 @@
+// Part 2 — phone-local groups: split maths, balances, backup round-trip and
+// the guarded v8 -> v9 schema upgrade. VM-only for the SQLite case.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:expense/data/app_db.dart';
+import 'package:expense/data/domain_store.dart';
+import 'package:expense/data/drift_domain_store.dart';
+import 'package:expense/models.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite3;
+
+const _you = kYouMemberId;
+
+Group _group() => Group(
+  id: 'g1',
+  name: 'Trip',
+  createdAt: 1000,
+  members: const [
+    GroupMember(id: _you, name: kYouMemberName),
+    GroupMember(id: 'm2', name: 'Ana'),
+    GroupMember(id: 'm3', name: 'Bikash'),
+  ],
+);
+
+void main() {
+  group('equal splits', () {
+    test('remainder goes to the payer first and shares sum to the total', () {
+      final shares = splitEqually(10.0, [_you, 'm2', 'm3'], _you);
+      expect(shares[_you], 3.34);
+      expect(shares['m2'], 3.33);
+      expect(shares['m3'], 3.33);
+      expect(shares.values.fold<double>(0.0, (a, b) => a + b), 10.0);
+    });
+
+    test('a non-payer is first in the list but the payer still gets the paisa',
+        () {
+      final shares = splitEqually(100.01, ['m2', 'm3', _you, 'm4'], _you);
+      expect(shares.values.fold<double>(0.0, (a, b) => a + b), 100.01);
+      expect(shares[_you]! > shares['m2']!, isTrue);
+    });
+
+    test('empty member list is safe', () {
+      expect(splitEqually(50, const [], _you), isEmpty);
+    });
+  });
+
+  group('balances', () {
+    test('payer is owed everyone else\'s shares; settlements reduce it', () {
+      final expense = GroupExpense(
+        id: 'e1',
+        title: 'Dinner',
+        total: 30,
+        paidByMemberId: _you,
+        splitMethod: kSplitEqual,
+        createdAt: 1001,
+        shares: const [
+          GroupShare(id: 's1', memberId: _you, amount: 10),
+          GroupShare(id: 's2', memberId: 'm2', amount: 10),
+          GroupShare(id: 's3', memberId: 'm3', amount: 10),
+        ],
+      );
+      var g = _group().copyWith(expenses: [expense]);
+      var balances = groupBalances(g);
+      expect(balances[_you], 20.0);
+      expect(balances['m2'], -10.0);
+
+      g = g.copyWith(
+        settlements: const [
+          GroupSettlement(
+            id: 'set1',
+            fromMemberId: 'm2',
+            toMemberId: _you,
+            amount: 10,
+            createdAt: 1002,
+          ),
+        ],
+      );
+      balances = groupBalances(g);
+      expect(balances['m2'], 0.0);
+      expect(balances[_you], 10.0);
+      expect(groupsOwedToYou([g]), 10.0);
+      expect(groupsYouOwe([g]), 0.0);
+    });
+
+    test('debts simplify to the fewest transfers', () {
+      final transfers = simplifyDebts({
+        _you: 20.0,
+        'm2': -10.0,
+        'm3': -10.0,
+      });
+      expect(transfers.length, 2);
+      expect(
+        transfers.map((t) => '${t.from}->${t.to}:${t.amount}').toSet(),
+        {'m2->$_you:10.0', 'm3->$_you:10.0'},
+      );
+    });
+
+    test('a settled group reports no transfers', () {
+      final g = _group().copyWith(
+        expenses: [
+          GroupExpense(
+            id: 'e1',
+            title: 'Tea',
+            total: 3,
+            paidByMemberId: _you,
+            splitMethod: kSplitEqual,
+            createdAt: 1001,
+            shares: [
+              GroupShare(id: 's1', memberId: _you, amount: 1),
+              GroupShare(id: 's2', memberId: 'm2', amount: 1),
+              GroupShare(id: 's3', memberId: 'm3', amount: 1),
+            ],
+          ),
+        ],
+        settlements: [
+          GroupSettlement(
+            id: 'set1',
+            fromMemberId: 'm2',
+            toMemberId: _you,
+            amount: 1,
+            createdAt: 1002,
+          ),
+          GroupSettlement(
+            id: 'set2',
+            fromMemberId: 'm3',
+            toMemberId: _you,
+            amount: 1,
+            createdAt: 1003,
+          ),
+        ],
+      );
+      expect(groupIsSettled(g), isTrue);
+      expect(simplifyDebts(groupBalances(g)), isEmpty);
+    });
+  });
+
+  group('backup format', () {
+    test('groups survive a snapshot round-trip', () {
+      final snap = Snapshot(
+        version: kSnapshotVersion,
+        updatedAt: DateTime.now().toUtc().toIso8601String(),
+        deviceId: 'd',
+        deviceName: 'phone',
+        categories: const [],
+        transactions: const [],
+        loans: const [],
+        projects: const [],
+        groups: [
+          _group().copyWith(
+            expenses: [
+              GroupExpense(
+                id: 'e1',
+                title: 'Dinner',
+                total: 30,
+                paidByMemberId: _you,
+                splitMethod: kSplitEqual,
+                createdAt: 1001,
+                shares: const [
+                  GroupShare(id: 's1', memberId: _you, amount: 10),
+                  GroupShare(id: 's2', memberId: 'm2', amount: 10),
+                  GroupShare(id: 's3', memberId: 'm3', amount: 10),
+                ],
+              ),
+            ],
+          ),
+        ],
+      );
+      final decoded = Snapshot.decode(snap.encode());
+      expect(decoded.groups.length, 1);
+      expect(decoded.groups.single.members.length, 3);
+      expect(decoded.groups.single.expenses.single.shares.length, 3);
+    });
+
+    test('old backups without groups still decode', () {
+      final old = {
+        'version': 1,
+        'updatedAt': '2026-01-01T00:00:00.000Z',
+        'deviceId': 'd',
+        'deviceName': 'phone',
+        'categories': [],
+        'transactions': [],
+        'loans': [],
+        'projects': [],
+      };
+      final decoded = Snapshot.fromJson(old);
+      expect(decoded.groups, isEmpty);
+      expect(jsonDecode(jsonEncode(decoded.toJson()))['groups'], isEmpty);
+    });
+  });
+
+  group('schema upgrade', () {
+    test('v8 database upgrades to v9, creating group tables and keeping data',
+        () async {
+      final dir = await Directory.systemTemp.createTemp('dhadda-groups-');
+      final file = File('${dir.path}/app.sqlite');
+      try {
+        // Fresh v9 database, then remove the new tables and mark it v8.
+        final fresh = AppDb(NativeDatabase(file));
+        final backend = DriftDomainStore(fresh);
+        await backend.replaceAll(
+          DomainData(
+            categories: [
+              Category(
+                id: 'c1',
+                name: 'Food',
+                icon: 0,
+                color: 0,
+                budget: 0,
+              ),
+            ],
+            transactions: [
+              Txn(
+                id: 't1',
+                type: 'expense',
+                amount: 12.5,
+                categoryId: 'c1',
+                date: 1234,
+                note: 'keep me',
+                mode: 'cash',
+                projectId: '',
+              ),
+            ],
+            loans: const [],
+            projects: const [],
+          ),
+        );
+        await fresh.close();
+
+        final raw = sqlite3.sqlite3.open(file.path);
+        raw.execute('PRAGMA foreign_keys = OFF');
+        for (final table in [
+          'group_expense_shares',
+          'group_settlements',
+          'group_expenses',
+          'group_members',
+          'groups',
+        ]) {
+          raw.execute('DROP TABLE IF EXISTS $table');
+        }
+        raw.execute('PRAGMA user_version = 8');
+        raw.close();
+
+        expect(AppDb.dbSchemaVersion, 9);
+        final upgraded = AppDb(NativeDatabase(file));
+        final data = await DriftDomainStore(upgraded).loadDomain();
+        expect(data.transactions.single.note, 'keep me');
+        expect(data.transactions.single.amount, 12.5);
+        expect(data.categories.single.name, 'Food');
+        expect(data.groups, isEmpty);
+
+        final tables = await upgraded
+            .customSelect("SELECT name FROM sqlite_master WHERE type='table'")
+            .get();
+        final names = tables.map((r) => r.read<String>('name')).toSet();
+        expect(
+          names,
+          containsAll([
+            'groups',
+            'group_members',
+            'group_expenses',
+            'group_expense_shares',
+            'group_settlements',
+          ]),
+        );
+        await upgraded.close();
+      } finally {
+        for (var i = 0; i < 20; i++) {
+          try {
+            if (await dir.exists()) await dir.delete(recursive: true);
+            break;
+          } catch (_) {
+            await Future.delayed(const Duration(milliseconds: 100));
+          }
+        }
+      }
+    });
+  });
+}

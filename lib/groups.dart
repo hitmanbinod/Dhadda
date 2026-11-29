@@ -1,0 +1,365 @@
+// Local group bills ("Part 2"). Groups are phone-local: members are plain
+// names, never accounts or identities, and group money never enters the
+// app's expense totals, charts or sync revisions.
+import 'dart:convert';
+
+const kSplitEqual = 'equal';
+const kSplitExact = 'exact';
+const kSplitPercent = 'percent';
+
+/// The app owner's member id. Pre-added to every group, never removable.
+const kYouMemberId = 'member_you';
+const kYouMemberName = 'You';
+
+/// Tolerance for money comparisons (a paisa is 0.01; this is half of that).
+const kGroupEpsilon = 0.005;
+
+class GroupMember {
+  final String id;
+  final String name;
+
+  const GroupMember({required this.id, required this.name});
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name};
+
+  factory GroupMember.fromJson(Map<String, dynamic> json) => GroupMember(
+    id: '${json['id'] ?? ''}',
+    name: '${json['name'] ?? ''}',
+  );
+
+  GroupMember copyWith({String? name}) =>
+      GroupMember(id: id, name: name ?? this.name);
+}
+
+class GroupShare {
+  final String id;
+  final String memberId;
+  final double amount;
+
+  const GroupShare({
+    required this.id,
+    required this.memberId,
+    required this.amount,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'memberId': memberId,
+    'amount': amount,
+  };
+
+  factory GroupShare.fromJson(Map<String, dynamic> json) => GroupShare(
+    id: '${json['id'] ?? ''}',
+    memberId: '${json['memberId'] ?? ''}',
+    amount: (json['amount'] is num) ? (json['amount'] as num).toDouble() : 0.0,
+  );
+}
+
+class GroupExpense {
+  final String id;
+  final String title;
+  final double total;
+  final String paidByMemberId;
+  final String splitMethod;
+  final int createdAt;
+  final List<GroupShare> shares;
+
+  const GroupExpense({
+    required this.id,
+    required this.title,
+    required this.total,
+    required this.paidByMemberId,
+    required this.splitMethod,
+    required this.createdAt,
+    this.shares = const [],
+  });
+
+  GroupExpense copyWith({
+    String? title,
+    double? total,
+    String? paidByMemberId,
+    String? splitMethod,
+    List<GroupShare>? shares,
+  }) => GroupExpense(
+    id: id,
+    title: title ?? this.title,
+    total: total ?? this.total,
+    paidByMemberId: paidByMemberId ?? this.paidByMemberId,
+    splitMethod: splitMethod ?? this.splitMethod,
+    createdAt: createdAt,
+    shares: shares ?? this.shares,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'total': total,
+    'paidByMemberId': paidByMemberId,
+    'splitMethod': splitMethod,
+    'createdAt': createdAt,
+    'shares': [for (final s in shares) s.toJson()],
+  };
+
+  factory GroupExpense.fromJson(Map<String, dynamic> json) => GroupExpense(
+    id: '${json['id'] ?? ''}',
+    title: '${json['title'] ?? ''}',
+    total: (json['total'] is num) ? (json['total'] as num).toDouble() : 0.0,
+    paidByMemberId: '${json['paidByMemberId'] ?? kYouMemberId}',
+    splitMethod: '${json['splitMethod'] ?? kSplitEqual}',
+    createdAt: (json['createdAt'] is num)
+        ? (json['createdAt'] as num).toInt()
+        : 0,
+    shares: json['shares'] is List
+        ? [
+            for (final v in json['shares'] as List)
+              if (v is Map<String, dynamic>) GroupShare.fromJson(v),
+          ]
+        : const [],
+  );
+}
+
+class GroupSettlement {
+  final String id;
+  final String fromMemberId;
+  final String toMemberId;
+  final double amount;
+  final int createdAt;
+
+  const GroupSettlement({
+    required this.id,
+    required this.fromMemberId,
+    required this.toMemberId,
+    required this.amount,
+    required this.createdAt,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'fromMemberId': fromMemberId,
+    'toMemberId': toMemberId,
+    'amount': amount,
+    'createdAt': createdAt,
+  };
+
+  factory GroupSettlement.fromJson(Map<String, dynamic> json) => GroupSettlement(
+    id: '${json['id'] ?? ''}',
+    fromMemberId: '${json['fromMemberId'] ?? ''}',
+    toMemberId: '${json['toMemberId'] ?? ''}',
+    amount: (json['amount'] is num) ? (json['amount'] as num).toDouble() : 0.0,
+    createdAt: (json['createdAt'] is num)
+        ? (json['createdAt'] as num).toInt()
+        : 0,
+  );
+}
+
+/// A phone-local bill group. JSON is nested so backups carry one group as one
+/// record (members, expenses with shares, and settlements travel with it).
+class Group {
+  final String id;
+  final String name;
+  final int createdAt;
+  final List<GroupMember> members;
+  final List<GroupExpense> expenses;
+  final List<GroupSettlement> settlements;
+
+  const Group({
+    required this.id,
+    required this.name,
+    required this.createdAt,
+    this.members = const [],
+    this.expenses = const [],
+    this.settlements = const [],
+  });
+
+  Group copyWith({
+    String? name,
+    List<GroupMember>? members,
+    List<GroupExpense>? expenses,
+    List<GroupSettlement>? settlements,
+  }) => Group(
+    id: id,
+    name: name ?? this.name,
+    createdAt: createdAt,
+    members: members ?? this.members,
+    expenses: expenses ?? this.expenses,
+    settlements: settlements ?? this.settlements,
+  );
+
+  String memberName(String id) {
+    for (final m in members) {
+      if (m.id == id) return m.name;
+    }
+    return '';
+  }
+
+  double get totalExpenses =>
+      expenses.fold<double>(0.0, (sum, e) => sum + e.total);
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'createdAt': createdAt,
+    'members': [for (final m in members) m.toJson()],
+    'expenses': [for (final e in expenses) e.toJson()],
+    'settlements': [for (final s in settlements) s.toJson()],
+  };
+
+  factory Group.fromJson(Map<String, dynamic> json) => Group(
+    id: '${json['id'] ?? ''}',
+    name: '${json['name'] ?? ''}',
+    createdAt: (json['createdAt'] is num)
+        ? (json['createdAt'] as num).toInt()
+        : 0,
+    members: json['members'] is List
+        ? [
+            for (final v in json['members'] as List)
+              if (v is Map<String, dynamic>) GroupMember.fromJson(v),
+          ]
+        : const [],
+    expenses: json['expenses'] is List
+        ? [
+            for (final v in json['expenses'] as List)
+              if (v is Map<String, dynamic>) GroupExpense.fromJson(v),
+          ]
+        : const [],
+    settlements: json['settlements'] is List
+        ? [
+            for (final v in json['settlements'] as List)
+              if (v is Map<String, dynamic>) GroupSettlement.fromJson(v),
+          ]
+        : const [],
+  );
+}
+
+/// Net balance per member: positive = others owe them, negative = they owe.
+Map<String, double> groupBalances(Group group) {
+  final net = <String, double>{for (final m in group.members) m.id: 0.0};
+  for (final e in group.expenses) {
+    for (final s in e.shares) {
+      net[s.memberId] = (net[s.memberId] ?? 0.0) - s.amount;
+    }
+    net[e.paidByMemberId] =
+        (net[e.paidByMemberId] ?? 0.0) + e.total;
+  }
+  for (final s in group.settlements) {
+    net[s.fromMemberId] = (net[s.fromMemberId] ?? 0.0) + s.amount;
+    net[s.toMemberId] = (net[s.toMemberId] ?? 0.0) - s.amount;
+  }
+  return net;
+}
+
+/// The app owner's balance in one group.
+double groupNetForYou(Group group) =>
+    groupBalances(group)[kYouMemberId] ?? 0.0;
+
+/// Sums the owner's balance across every group (positive = owed to you).
+double groupsOwedToYou(Iterable<Group> groups) {
+  var sum = 0.0;
+  for (final g in groups) {
+    final net = groupNetForYou(g);
+    if (net > 0) sum += net;
+  }
+  return sum;
+}
+
+double groupsYouOwe(Iterable<Group> groups) {
+  var sum = 0.0;
+  for (final g in groups) {
+    final net = groupNetForYou(g);
+    if (net < 0) sum -= net;
+  }
+  return sum;
+}
+
+bool groupIsSettled(Group group) =>
+    groupBalances(group).values.every((v) => v.abs() <= kGroupEpsilon);
+
+/// One transfer record: [from] pays [to] [amount].
+class GroupTransfer {
+  final String from;
+  final String to;
+  final double amount;
+
+  const GroupTransfer({
+    required this.from,
+    required this.to,
+    required this.amount,
+  });
+}
+
+/// Greedy simplification: repeatedly match the largest debtor to the largest
+/// creditor. Deterministic, so the same balances always yield the same list.
+List<GroupTransfer> simplifyDebts(Map<String, double> balances) {
+  final debtors = <String, double>{};
+  final creditors = <String, double>{};
+  for (final entry in balances.entries) {
+    if (entry.value <= kGroupEpsilon) {
+      if (entry.value < -kGroupEpsilon) debtors[entry.key] = -entry.value;
+    } else {
+      creditors[entry.key] = entry.value;
+    }
+  }
+  final out = <GroupTransfer>[];
+  while (debtors.isNotEmpty && creditors.isNotEmpty) {
+    final from = debtors.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
+    final to = creditors.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
+    final amount = debtors[from]! < creditors[to]! ? debtors[from]! : creditors[to]!;
+    out.add(GroupTransfer(from: from, to: to, amount: amount));
+    final dLeft = debtors[from]! - amount;
+    if (dLeft <= kGroupEpsilon) {
+      debtors.remove(from);
+    } else {
+      debtors[from] = dLeft;
+    }
+    final cLeft = creditors[to]! - amount;
+    if (cLeft <= kGroupEpsilon) {
+      creditors.remove(to);
+    } else {
+      creditors[to] = cLeft;
+    }
+  }
+  return out;
+}
+
+/// Equal split in paisa units. The remainder goes to the payer first, so
+/// shares always add back up to [total]; any sub-paisa residue is absorbed by
+/// the payer as well.
+Map<String, double> splitEqually(
+  double total,
+  List<String> memberIds,
+  String payerId,
+) {
+  if (memberIds.isEmpty) return <String, double>{};
+  final n = memberIds.length;
+  final units = (total * 100).round();
+  final base = units ~/ n;
+  var remaining = units - base * n;
+  final shares = <String, double>{for (final id in memberIds) id: base / 100};
+  final order = <String>[
+    if (memberIds.contains(payerId)) payerId,
+    ...memberIds.where((id) => id != payerId),
+  ];
+  for (final id in order) {
+    if (remaining <= 0) break;
+    shares[id] = shares[id]! + 0.01;
+    remaining--;
+  }
+  final assigned = shares.values.fold<double>(0.0, (a, b) => a + b);
+  final residue = total - assigned;
+  if (residue != 0 && shares.containsKey(payerId)) {
+    shares[payerId] = shares[payerId]! + residue;
+  }
+  return shares;
+}
+
+/// Decodes the nested group JSON used by backups and the prefs backend.
+List<Group> decodeGroups(Object? raw) {
+  if (raw is! List) return <Group>[];
+  return raw
+      .whereType<Map<String, dynamic>>()
+      .map(Group.fromJson)
+      .toList();
+}
+
+String encodeGroups(Iterable<Group> groups) =>
+    jsonEncode([for (final g in groups) g.toJson()]);
