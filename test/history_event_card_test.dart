@@ -13,6 +13,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// History event cards: one grid, one three-dot menu, one delete dialog.
 /// Geometry is checked in dp against the card and the header icon itself.
+
+/// The painted vertical three-dots glyph is ~4dp wide inside its 20dp Icon.
+/// What must line up with the amounts is the glyph's visual right edge, not
+/// the 20dp icon box (which sits 8dp further right when the button is flush).
+const double _dotsGlyphWidth = 4;
+double _dotsVisualRight(Rect buttonRect) =>
+    buttonRect.center.dx + _dotsGlyphWidth / 2;
+
 void main() {
   Future<(ExpenseStore, Project, List<Txn>)> seeded() async {
     SharedPreferences.setMockInitialValues({});
@@ -133,16 +141,13 @@ void main() {
     final cardRect = tester.getRect(
       find.byKey(ValueKey('event-card-${project.id}')),
     );
-    final iconRect = tester.getRect(
-      find.descendant(
-        of: find.byKey(ValueKey('event-card-${project.id}')),
-        matching: find.byIcon(Icons.more_vert),
-      ),
+    final buttonRect = tester.getRect(
+      find.byKey(ValueKey('event-menu-${project.id}')),
     );
     final amountRect = tester.getRect(
       find.byKey(ValueKey('event-entry-amount-${txns.first.id}')),
     );
-    expect(amountRect.right, closeTo(iconRect.right, 1));
+    expect(amountRect.right, closeTo(_dotsVisualRight(buttonRect), 1));
     expect(cardRect.right - amountRect.right, closeTo(16, 1));
 
     final headerTitleLeft = tester.getTopLeft(
@@ -456,5 +461,41 @@ void main() {
       expect(kept, hasLength(1));
       expect(kept.single.projectId, isEmpty);
     }
+  });
+
+  testWidgets('three-dot dots land on the amount grid, open and closed', (
+    tester,
+  ) async {
+    final (store, project, txns) = await seeded();
+    await pumpHistory(tester, store);
+
+    final card = find.byKey(ValueKey('event-card-${project.id}'));
+    final button = find.byKey(ValueKey('event-menu-${project.id}'));
+    Rect cardRect() => tester.getRect(card);
+    double dotsRight() => _dotsVisualRight(tester.getRect(button));
+
+    // The 36dp target stays full size and sits flush with the card edge.
+    expect(
+      tester.getRect(button).width,
+      closeTo(36, 1),
+    );
+    expect(tester.getRect(button).right, closeTo(cardRect().right, 1));
+
+    final amountRect = tester.getRect(
+      find.byKey(ValueKey('event-entry-amount-${txns.first.id}')),
+    );
+    expect(cardRect().right - dotsRight(), closeTo(16, 1));
+    expect(dotsRight(), closeTo(amountRect.right, 1));
+    expect(cardRect().right - amountRect.right, closeTo(16, 1));
+
+    // Collapsed: the panel is gone but the header grid does not move.
+    await tester.tap(find.byKey(ValueKey('event-title-${project.id}')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(ValueKey('event-entry-amount-${txns.first.id}')),
+      findsNothing,
+    );
+    expect(cardRect().right - dotsRight(), closeTo(16, 1));
+    expect(dotsRight(), closeTo(amountRect.right, 1));
   });
 }

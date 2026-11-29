@@ -590,3 +590,11 @@
 - Gates: `flutter analyze --no-fatal-infos` exit 0 (26 pre-existing infos, no new warnings); focused event-card suite 15/15 pass; full `flutter test` 615 pass / 11 pre-existing stale UI failures (none in the event-card suite); debug build pass; release build pass (84.5MB). Light/dark expanded, collapsed, menu and delete screenshots regenerated in `build/visual_checks/history_events/`.
 - Installed dev: yes (`adb -s 4750a3bc install -r app-debug.apk` Success). Installed production: yes (`adb -s 4750a3bc install -r app-release.apk` Success).
 - Next: web parity row remains untouched per this task's scope; phone-check the event card in both apps and decide whether to mark `design/PARITY.md` web pending separately.
+
+## 2026-11-29 - History event header: three-dot dots on the amount grid
+- Commit: see git log (`history: align three-dot dots with entry amounts`)
+- Done: Header right padding is now 0dp (left 16dp, top/bottom 12dp unchanged); the 36dp round three-dot button is flush with the card edge, so the painted ~4dp dots centre at 18dp and their visual right edge lands 16dp in, exactly above the entry amounts. Button size, tile, title, inset panel and menu untouched. Added one focused test for the visual dot edge in expanded and collapsed cards and updated the old icon-box assertion to compare against the glyph edge.
+- Brought in from elsewhere: none. Untracked `Dhadda_Ledger_Tab_Prompt.md`, `dhadda-design-pack/` and `files/` left untouched.
+- Gates: `flutter analyze --no-fatal-infos` exit 0 (26 pre-existing infos); focused card suite 16/16 pass; full `flutter test` 616 pass / 11 pre-existing stale UI failures (none in the event-card suite); debug build pass; release build pass (84.5MB). Light/dark expanded, collapsed and menu screenshots regenerated in `build/visual_checks/history_events/`.
+- Installed dev: yes (`adb -s 4750a3bc install -r app-debug.apk` Success). Installed production: yes (`adb -s 4750a3bc install -r app-release.apk` Success).
+- Next: phone-check the dot/amount alignment in both apps; web parity still out of scope for this task.

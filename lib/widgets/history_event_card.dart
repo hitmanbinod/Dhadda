@@ -19,7 +19,9 @@ abstract final class _EventGrid {
   static const double headerPadTop = 12;
   static const double headerPadBottom = 12;
   static const double headerPadLeft = 16;
-  static const double headerPadRight = 8;
+  // Button flush to the card edge: its 36dp target centres the ~4dp dots
+  // 18dp in, so their visual right edge lands on the 16dp amount grid.
+  static const double headerPadRight = 0;
   static const double tile = 36;
   static const double entryTile = 32;
   static const double gap = 12;
