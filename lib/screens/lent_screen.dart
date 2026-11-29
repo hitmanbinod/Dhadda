@@ -228,7 +228,7 @@ class _LentScreenState extends State<LentScreen> {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _moreMenu(colors),
+          _moreMenu(),
           const SizedBox(width: Spacing.xs),
           AccountAvatarButton(
             store: store,
@@ -316,9 +316,10 @@ class _LentScreenState extends State<LentScreen> {
     );
   }
 
-  /// The app's standard anchored popup, hugging its two optional items.
-  Widget _moreMenu(AppColors colors) {
-    final tap = TopBarTokens.trailingLayoutTapTarget;
+  /// The app's standard anchored popup, hugging its one optional item.
+  /// Its button is the shared plain three-dots control used by Home's menu,
+  /// so it has no bordered circle; only the menu items are Ledger-specific.
+  Widget _moreMenu() {
     final items = <PopupItem>[
       // Budget is left out: the app has no Budget screen (only inline
       // category budgets). QR cards is wired in Part 3.
@@ -334,28 +335,9 @@ class _LentScreenState extends State<LentScreen> {
       buttonKey: const Key('ledger-more'),
       tooltip: 'More',
       items: items,
-      tapSize: tap,
-      buttonBuilder: (context, open, toggle) => Container(
-        width: tap,
-        height: tap,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: open ? colors.selectedFill : null,
-          border: Border.all(color: colors.cardBorder),
-        ),
-        child: IconButton(
-          key: const Key('ledger-more'),
-          tooltip: 'More',
-          onPressed: toggle,
-          padding: EdgeInsets.zero,
-          constraints: BoxConstraints(minWidth: tap, minHeight: tap),
-          icon: Icon(
-            Icons.more_vert,
-            size: DesignTokens.menuDots,
-            color: colors.textSecondary,
-          ),
-        ),
-      ),
+      // Keep the trailing bar's 56dp target so it still clears 48dp after
+      // the bar's 0.88 collapse scale, as every other trailing control does.
+      tapSize: TopBarTokens.trailingLayoutTapTarget,
     );
   }
 
