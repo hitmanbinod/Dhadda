@@ -116,6 +116,40 @@ void main() {
     expect(store.groups.single.expenses.single.total, 10);
   });
 
+  testWidgets('percent split blocks until 100 and saves proportional shares', (
+    tester,
+  ) async {
+    final store = await freshStore();
+    final id = await store.addGroup('Trip', memberNames: ['Ana']);
+    await tester.pumpWidget(
+      shell(store, SplitBillScreen(store: store, groupId: id)),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('amount-input')), '200');
+    tester.widget<SegmentedTabs>(find.byType(SegmentedTabs)).onChanged(2);
+    await tester.pumpAndSettle();
+
+    final save = find.widgetWithText(FilledButton, 'Save split');
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+    await tester.enterText(
+      find.byKey(const Key('split-share-$kYouMemberId')),
+      '50',
+    );
+    final anaId = store.groups.single.members.last.id;
+    await tester.enterText(find.byKey(Key('split-share-$anaId')), '50');
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    final shares = store.groups.single.expenses.single.shares;
+    expect(shares.length, 2);
+    expect(
+      shares.fold<double>(0.0, (a, s) => a + s.amount),
+      200,
+    );
+  });
+
   testWidgets('Groups segment shows summary, split card and group rows', (
     tester,
   ) async {

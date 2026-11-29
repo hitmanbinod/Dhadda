@@ -8,7 +8,9 @@ import 'package:expense/data/app_db.dart';
 import 'package:expense/data/domain_store.dart';
 import 'package:expense/data/drift_domain_store.dart';
 import 'package:expense/models.dart';
+import 'package:expense/store.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite3;
 
 const _you = kYouMemberId;
@@ -187,6 +189,86 @@ void main() {
       final decoded = Snapshot.fromJson(old);
       expect(decoded.groups, isEmpty);
       expect(jsonDecode(jsonEncode(decoded.toJson()))['groups'], isEmpty);
+    });
+  });
+
+  group('boundaries and backup', () {
+    Future<ExpenseStore> freshStore() async {
+      SharedPreferences.setMockInitialValues({});
+      final store = ExpenseStore();
+      await store.load();
+      return store;
+    }
+
+    test('group expenses never enter expense totals or transaction lists',
+        () async {
+      final store = await freshStore();
+      await store.addTransaction(
+        type: 'expense',
+        amount: 25,
+        categoryId: store.categories.first.id,
+        date: DateTime.now(),
+        note: 'real expense',
+        mode: 'cash',
+      );
+      final before = store.ledgerTransactions.length;
+      final totalBefore = store.ledgerTransactions.fold<double>(
+        0.0,
+        (sum, t) => sum + t.amount,
+      );
+
+      final id = await store.addGroup('Trip', memberNames: ['Ana']);
+      await store.addGroupExpense(
+        groupId: id,
+        title: 'Shared dinner',
+        total: 999,
+        paidByMemberId: kYouMemberId,
+        splitMethod: kSplitEqual,
+        shares: const [
+          GroupShare(id: 'a', memberId: kYouMemberId, amount: 499.5),
+          GroupShare(id: 'b', memberId: 'unused', amount: 499.5),
+        ],
+      );
+
+      expect(store.ledgerTransactions.length, before);
+      expect(
+        store.ledgerTransactions.fold<double>(0.0, (sum, t) => sum + t.amount),
+        totalBefore,
+      );
+      expect(store.groups.single.totalExpenses, 999);
+    });
+
+    test('backup export/import carries groups and old backups stay readable',
+        () async {
+      final store = await freshStore();
+      final id = await store.addGroup('Trip', memberNames: ['Ana', 'Bikash']);
+      await store.addGroupExpense(
+        groupId: id,
+        title: 'Dinner',
+        total: 30,
+        paidByMemberId: kYouMemberId,
+        splitMethod: kSplitEqual,
+        shares: [
+          for (final memberId in [kYouMemberId, 'm2', 'm3'])
+            GroupShare(id: 's-$memberId', memberId: memberId, amount: 10),
+        ],
+      );
+
+      final json = store.exportJson();
+      expect(jsonDecode(json)['groups'], hasLength(1));
+
+      final restored = await freshStore();
+      final message = await restored.importSnapshotString(json, force: true);
+      expect(message, isNot('Could not read that file.'));
+      expect(restored.groups.length, 1);
+      expect(restored.groups.single.members.length, 3);
+      expect(restored.groups.single.expenses.single.shares.length, 3);
+
+      final legacy = jsonDecode(json) as Map<String, dynamic>;
+      legacy.remove('groups');
+      final old = await freshStore();
+      await old.importSnapshotString(jsonEncode(legacy), force: true);
+      expect(old.groups, isEmpty);
     });
   });
 

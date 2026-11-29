@@ -47,8 +47,9 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
   void initState() {
     super.initState();
     final editing = widget.editing;
+    // Keep the exact stored value: moneyNumber() rounds to whole units.
     _amount = TextEditingController(
-      text: editing == null ? '' : moneyNumber(editing.total),
+      text: editing == null ? '' : editing.total.toString(),
     );
     _title = TextEditingController(text: editing?.title ?? '');
     _groupId = widget.groupId ?? (widget.store.groups.isEmpty ? null : widget.store.groups.first.id);
@@ -97,10 +98,10 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
           : kSplitEqual;
       for (final share in editing.shares) {
         if (editing.splitMethod == kSplitExact) {
-          _input(share.memberId).text = moneyNumber(share.amount);
+          _input(share.memberId).text = share.amount.toString();
         } else if (editing.splitMethod == kSplitPercent && editing.total > 0) {
           _input(share.memberId).text =
-              moneyNumber(share.amount * 100 / editing.total);
+              (share.amount * 100 / editing.total).toString();
         }
       }
     } else {
@@ -145,13 +146,12 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
       if (left.abs() > kGroupEpsilon) return '${money(left)} still unassigned';
     }
     if (_method == kSplitPercent) {
-      final sum = _inputs.entries
-          .where((e) => e.key.startsWith('$_method:'))
-          .fold<double>(
-            0.0,
-            (a, e) =>
-                a + (double.tryParse(e.value.text.replaceAll(',', '')) ?? 0.0),
-          );
+      final sum = _included.fold<double>(
+        0.0,
+        (a, id) =>
+            a +
+            (double.tryParse(_input(id).text.replaceAll(',', '')) ?? 0.0),
+      );
       if ((sum - 100).abs() > kGroupEpsilon) {
         return 'Percentages must add up to 100';
       }
