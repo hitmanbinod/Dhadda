@@ -1,0 +1,178 @@
+// Part 2 UI gates: New group, split bill, Groups segment and settle up.
+import 'package:expense/models.dart';
+import 'package:expense/screens/group_detail_screen.dart';
+import 'package:expense/screens/lent_screen.dart';
+import 'package:expense/screens/new_group_screen.dart';
+import 'package:expense/screens/split_bill_screen.dart';
+import 'package:expense/store.dart';
+import 'package:expense/theme/app_theme.dart';
+import 'package:expense/widgets/segmented_tabs.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  Future<ExpenseStore> freshStore() async {
+    SharedPreferences.setMockInitialValues({});
+    final store = ExpenseStore();
+    await store.load();
+    return store;
+  }
+
+  Widget shell(ExpenseStore store, Widget child) =>
+      ChangeNotifierProvider<ExpenseStore>.value(
+        value: store,
+        child: MaterialApp(
+          theme: AppTheme.build(const Color(0xFF009688), Brightness.light),
+          home: Scaffold(body: child),
+        ),
+      );
+
+  testWidgets('New group pre-adds You and saves typed member names', (
+    tester,
+  ) async {
+    final store = await freshStore();
+    await tester.pumpWidget(shell(store, NewGroupScreen(store: store)));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('new-group-name')), 'Trip');
+    await tester.enterText(find.byKey(const Key('group-member-input')), 'Ana');
+    await tester.tap(find.byKey(const Key('group-member-add')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ana'), findsWidgets);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Save group'));
+    await tester.pumpAndSettle();
+
+    expect(store.groups.length, 1);
+    expect(store.groups.single.name, 'Trip');
+    expect(store.groups.single.members.length, 2);
+    expect(store.groups.single.members.first.name, kYouMemberName);
+    expect(store.groups.single.members.last.name, 'Ana');
+  });
+
+  testWidgets('equal split saves shares that add back to the total', (
+    tester,
+  ) async {
+    final store = await freshStore();
+    final id = await store.addGroup('Trip', memberNames: ['Ana', 'Bikash']);
+    await tester.pumpWidget(
+      shell(store, SplitBillScreen(store: store, groupId: id)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('amount-input')), '10');
+    await tester.enterText(find.byKey(const Key('split-title')), 'Dinner');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Save split'));
+    await tester.pumpAndSettle();
+
+    final expense = store.groups.single.expenses.single;
+    expect(expense.title, 'Dinner');
+    expect(expense.total, 10);
+    expect(expense.shares.length, 3);
+    expect(
+      expense.shares.fold<double>(0.0, (a, s) => a + s.amount),
+      10,
+    );
+    expect(
+      expense.shares
+          .firstWhere((s) => s.memberId == kYouMemberId)
+          .amount,
+      3.34,
+    );
+  });
+
+  testWidgets('exact split stays blocked until fully assigned', (tester) async {
+    final store = await freshStore();
+    final id = await store.addGroup('Trip', memberNames: ['Ana']);
+    await tester.pumpWidget(
+      shell(store, SplitBillScreen(store: store, groupId: id)),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('amount-input')), '10');
+    tester.widget<SegmentedTabs>(find.byType(SegmentedTabs)).onChanged(1);
+    await tester.pumpAndSettle();
+
+    final save = find.widgetWithText(FilledButton, 'Save split');
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+
+    await tester.enterText(
+      find.byKey(const Key('split-share-$kYouMemberId')),
+      '4',
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+
+    final anaId = store.groups.single.members.last.id;
+    await tester.enterText(find.byKey(Key('split-share-$anaId')), '6');
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(store.groups.single.expenses.single.total, 10);
+  });
+
+  testWidgets('Groups segment shows summary, split card and group rows', (
+    tester,
+  ) async {
+    final store = await freshStore();
+    final id = await store.addGroup('Trip', memberNames: ['Ana']);
+    await store.addGroupExpense(
+      groupId: id,
+      title: 'Dinner',
+      total: 300,
+      paidByMemberId: kYouMemberId,
+      splitMethod: kSplitEqual,
+      shares: const [
+        GroupShare(id: 'a', memberId: kYouMemberId, amount: 150),
+        GroupShare(id: 'b', memberId: 'unused', amount: 150),
+      ],
+    );
+    await tester.pumpWidget(shell(store, LentScreen(addRequest: null)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Groups'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Owed to you'), findsOneWidget);
+    expect(find.text('You owe'), findsOneWidget);
+    expect(find.byKey(const Key('groups-split-bill')), findsOneWidget);
+    expect(find.text('Active'), findsOneWidget);
+    expect(find.text('Trip'), findsOneWidget);
+  });
+
+  testWidgets('Settle up records a settlement from the detail page', (
+    tester,
+  ) async {
+    final store = await freshStore();
+    final id = await store.addGroup('Trip', memberNames: ['Ana']);
+    await store.addGroupExpense(
+      groupId: id,
+      title: 'Dinner',
+      total: 20,
+      paidByMemberId: kYouMemberId,
+      splitMethod: kSplitEqual,
+      shares: const [
+        GroupShare(id: 'a', memberId: kYouMemberId, amount: 10),
+        GroupShare(id: 'b', memberId: 'unused', amount: 10),
+      ],
+    );
+    await tester.pumpWidget(
+      shell(store, GroupDetailScreen(store: store, groupId: id)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('group-settle-up')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    expect(store.groups.single.settlements.length, 1);
+    expect(
+      groupNetForYou(store.groups.single).abs() <= kGroupEpsilon,
+      isTrue,
+    );
+  });
+}

@@ -8,6 +8,9 @@ import 'package:provider/provider.dart';
 import '../app_dates.dart';
 import '../format.dart';
 import 'add_loan_screen.dart';
+import 'group_detail_screen.dart';
+import 'new_group_screen.dart';
+import 'split_bill_screen.dart';
 import '../store.dart';
 import '../sync/reminders.dart';
 import '../theme/haptics.dart';
@@ -83,6 +86,7 @@ class LentScreen extends StatefulWidget {
 class _LentScreenState extends State<LentScreen> {
   String _section = 'loans'; // loans | groups | events
   String _filter = 'pending'; // pending | settled | all
+  String _groupFilter = 'active'; // active | settled | all
   String? _typeFilter; // null | lent | borrowed (from the summary rows)
   final Set<String> _expanded = {};
 
@@ -158,7 +162,11 @@ class _LentScreenState extends State<LentScreen> {
         case 'events':
           await showNewEventSheet(context, store);
         case 'groups':
-          // Part 2 supplies the New group flow; the + button is hidden.
+          await Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) => NewGroupScreen(store: store),
+            ),
+          );
           break;
       }
     } finally {
@@ -193,14 +201,26 @@ class _LentScreenState extends State<LentScreen> {
       ..sort((a, b) => b.dateLent.compareTo(a.dateLent));
     final projects = [...store.projects]
       ..sort((a, b) => b.created.compareTo(a.created));
+    final groups = [...store.groups]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final visibleGroups = groups.where((g) {
+      if (_groupFilter == 'settled') return groupIsSettled(g);
+      if (_groupFilter == 'active') return !groupIsSettled(g);
+      return true;
+    }).toList();
     final hasList = switch (_section) {
       'loans' => loans.isNotEmpty,
       'events' => projects.isNotEmpty,
+      'groups' => groups.isNotEmpty,
       _ => false,
     };
 
     final control = _sectionControl(colors, hPad);
-    final chips = _section == 'loans' ? _filterChips(hPad) : null;
+    final chips = switch (_section) {
+      'loans' => _filterChips(hPad),
+      'groups' => _groupChips(hPad),
+      _ => null,
+    };
 
     return AppScreen(
       controller: _scrollCtrl,
@@ -225,6 +245,20 @@ class _LentScreenState extends State<LentScreen> {
               child: _summaryCard(store, colors),
             ),
           ),
+        if (_section == 'groups') ...[
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(hPad, Spacing.sm, hPad, 0),
+              child: _groupSummary(store, colors),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(hPad, Spacing.md, hPad, 0),
+              child: _splitBillCard(store, colors),
+            ),
+          ),
+        ],
         if (!store.oneHanded) SliverToBoxAdapter(child: control),
         if (!store.oneHanded && chips != null)
           SliverToBoxAdapter(child: chips),
@@ -247,12 +281,21 @@ class _LentScreenState extends State<LentScreen> {
             )
           else
             _eventList(store, projects, hPad)
-        else
-          _emptySliver(
-            hPad,
-            icon: Icons.people_outline,
-            message: 'No groups yet.',
-          ),
+        else if (_section == 'groups')
+          if (groups.isEmpty)
+            _emptySliver(
+              hPad,
+              icon: Icons.people_outline,
+              message: 'No groups yet.',
+            )
+          else if (visibleGroups.isEmpty)
+            _emptySliver(
+              hPad,
+              icon: Icons.people_outline,
+              message: 'No groups here yet.',
+            )
+          else
+            _groupList(store, visibleGroups, hPad),
       ],
       // SliverFillRemaining already ends at the viewport bottom.
       bottomPadding: hasList,
@@ -369,6 +412,269 @@ class _LentScreenState extends State<LentScreen> {
                 },
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _groupChips(double hPad) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(hPad, Spacing.md, hPad, 0),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final label in const ['Active', 'Settled', 'All']) ...[
+              if (label != 'Active') const SizedBox(width: AppChip.gap),
+              AppChip(
+                key: Key('group-filter-${label.toLowerCase()}'),
+                label: label,
+                selected: _groupFilter == label.toLowerCase(),
+                onTap: () {
+                  Haptics.selection();
+                  setState(() => _groupFilter = label.toLowerCase());
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _groupSummary(ExpenseStore store, AppColors colors) {
+    final hidden = store.hideBalance;
+    return AppCard.group(
+      children: [
+        _groupSummaryRow(
+          colors,
+          icon: Icons.arrow_upward,
+          tone: colors.income,
+          label: 'Owed to you',
+          text: hidden ? hiddenMoney() : money(groupsOwedToYou(store.groups)),
+        ),
+        _groupSummaryRow(
+          colors,
+          icon: Icons.arrow_downward,
+          tone: colors.expense,
+          label: 'You owe',
+          text: hidden ? hiddenMoney() : money(groupsYouOwe(store.groups)),
+        ),
+      ],
+    );
+  }
+
+  Widget _groupSummaryRow(
+    AppColors colors, {
+    required IconData icon,
+    required Color tone,
+    required String label,
+    required String text,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.all(DesignTokens.lentSummaryPadding),
+      child: Row(
+        children: [
+          Container(
+            width: DesignTokens.lentSummaryTile,
+            height: DesignTokens.lentSummaryTile,
+            decoration: BoxDecoration(
+              color: tone.withValues(alpha: DesignTokens.lentTileFillAlpha),
+              borderRadius: BorderRadius.circular(
+                DesignTokens.lentSummaryTileRadius,
+              ),
+            ),
+            child: Icon(icon, size: DesignTokens.lentSummaryIcon, color: tone),
+          ),
+          const SizedBox(width: Spacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: AppType.caption.copyWith(
+                    fontSize: DesignTokens.lentSummaryCaptionSize,
+                    color: colors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    text,
+                    maxLines: 1,
+                    style: AppType.statValue.copyWith(
+                      fontSize: DesignTokens.lentSummaryAmountSize,
+                      fontWeight: FontWeight.w600,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _splitBillCard(ExpenseStore store, AppColors colors) {
+    return AppCard(
+      key: const Key('groups-split-bill'),
+      onTap: () async {
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => SplitBillScreen(store: store),
+          ),
+        );
+      },
+      child: Row(
+        children: [
+          Container(
+            width: DesignTokens.lentSummaryTile,
+            height: DesignTokens.lentSummaryTile,
+            decoration: BoxDecoration(
+              color: colors.accent.withValues(
+                alpha: DesignTokens.lentTileFillAlpha,
+              ),
+              borderRadius: BorderRadius.circular(
+                DesignTokens.lentSummaryTileRadius,
+              ),
+            ),
+            child: Icon(
+              Icons.receipt_long_outlined,
+              size: DesignTokens.lentSummaryIcon,
+              color: colors.accent,
+            ),
+          ),
+          const SizedBox(width: Spacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Split a bill',
+                  style: AppType.title.copyWith(color: colors.textPrimary),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Divide an expense among members',
+                  style: AppType.caption.copyWith(color: colors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+          Icon(
+            Icons.chevron_right,
+            size: DesignTokens.lentSummaryIcon,
+            color: colors.textSecondary,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _groupList(ExpenseStore store, List<Group> groups, double hPad) {
+    final colors = AppColors.of(context);
+    return SliverPadding(
+      padding: EdgeInsets.symmetric(horizontal: hPad),
+      sliver: SliverToBoxAdapter(
+        child: AppCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < groups.length; i++) ...[
+                if (i > 0) Divider(height: 1, color: colors.hairline),
+                _groupRow(store, groups[i]),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _groupRow(ExpenseStore store, Group group) {
+    final colors = AppColors.of(context);
+    final net = groupNetForYou(group);
+    final hidden = store.hideBalance;
+    final settled = net.abs() <= kGroupEpsilon;
+    final text = settled
+        ? 'Settled'
+        : hidden
+        ? hiddenMoney()
+        : '${net > 0 ? '+' : '\u2212'}${money(net.abs())}';
+    final tone = settled
+        ? colors.textSecondary
+        : net > 0
+        ? colors.income
+        : colors.expense;
+    return InkWell(
+      key: Key('group-${group.id}'),
+      onTap: () async {
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => GroupDetailScreen(store: store, groupId: group.id),
+          ),
+        );
+      },
+      child: Padding(
+        padding: const EdgeInsets.all(Spacing.lg),
+        child: Row(
+          children: [
+            Container(
+              width: DesignTokens.lentSummaryTile,
+              height: DesignTokens.lentSummaryTile,
+              decoration: BoxDecoration(
+                color: colors.accent.withValues(
+                  alpha: DesignTokens.lentTileFillAlpha,
+                ),
+                borderRadius: BorderRadius.circular(
+                  DesignTokens.lentSummaryTileRadius,
+                ),
+              ),
+              child: Icon(
+                Icons.people_outline,
+                size: DesignTokens.lentSummaryIcon,
+                color: colors.accent,
+              ),
+            ),
+            const SizedBox(width: Spacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    group.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.title.copyWith(color: colors.textPrimary),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${group.members.length} members · ${hidden ? hiddenMoney() : money(group.totalExpenses)} total',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.caption.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: Spacing.sm),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                text,
+                maxLines: 1,
+                style: AppType.amount.copyWith(color: tone),
+              ),
+            ),
           ],
         ),
       ),

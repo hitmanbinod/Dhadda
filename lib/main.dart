@@ -749,7 +749,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
                       _openAdd();
                     }
                   },
-                  showAdd: !(_index == 3 && _loanAdd.section == 'groups'),
+                  showAdd: true,
                 ),
               ),
           ],

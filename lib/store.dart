@@ -3006,6 +3006,13 @@ class ExpenseStore extends ChangeNotifier {
 
   // ---------- phone-local bill groups ----------
 
+  /// New shares arrive from the split form without an id; give them stable
+  /// local ids before the wholesale group write.
+  List<GroupShare> _shareIds(List<GroupShare> shares) => [
+    for (final s in shares)
+      if (s.id.isEmpty) GroupShare(id: _uuid.v4(), memberId: s.memberId, amount: s.amount) else s,
+  ];
+
   Future<void> _writeGroups(List<Group> next) async {
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
@@ -3106,7 +3113,7 @@ class ExpenseStore extends ChangeNotifier {
       paidByMemberId: paidByMemberId,
       splitMethod: splitMethod,
       createdAt: DateTime.now().millisecondsSinceEpoch,
-      shares: shares,
+      shares: _shareIds(shares),
     );
     await _writeGroups([
       for (final g in groups)
@@ -3119,11 +3126,12 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   Future<void> updateGroupExpense(String groupId, GroupExpense expense) async {
+    final updated = expense.copyWith(shares: _shareIds(expense.shares));
     await _writeGroups([
       for (final g in groups)
         if (g.id == groupId)
           g.copyWith(expenses: [
-            for (final e in g.expenses) if (e.id == expense.id) expense else e,
+            for (final e in g.expenses) if (e.id == updated.id) updated else e,
           ])
         else
           g,
