@@ -287,4 +287,174 @@ void main() {
     }
     expect(text, contains(' · '));
   });
+
+  testWidgets('three-dot has an Event options label and no pencil button', (
+    tester,
+  ) async {
+    final (store, project, _) = await seeded();
+    await pumpHistory(tester, store);
+    final card = find.byKey(ValueKey('event-card-${project.id}'));
+
+    final handle = tester.ensureSemantics();
+    expect(find.bySemanticsLabel('Event options'), findsWidgets);
+    handle.dispose();
+    expect(
+      find.descendant(of: card, matching: find.byIcon(Icons.edit_outlined)),
+      findsNothing,
+    );
+  });
+
+  testWidgets('menu rows use the shared row and the error colour on Delete', (
+    tester,
+  ) async {
+    final (store, project, txns) = await seeded();
+    await pumpHistory(tester, store);
+
+    await tester.tap(find.byTooltip('Event options'));
+    await tester.pumpAndSettle();
+
+    final rows = tester.widgetList<PopupMenuRow>(find.byType(PopupMenuRow));
+    expect(rows.map((r) => r.label), ['Edit', 'Share', 'Delete']);
+    expect(rows.map((r) => r.icon), [
+      Icons.edit_outlined,
+      Icons.share,
+      Icons.delete_outline,
+    ]);
+    expect(rows.every((r) => !r.selected), isTrue);
+    expect(
+      tester.getRect(find.byType(PopupMenuRow).first).height,
+      closeTo(PopupMenuRow.height, 1),
+    );
+    expect(
+      tester.getRect(find.byType(AppPopupPanel)).width,
+      greaterThanOrEqualTo(AppPopupPanel.minWidth),
+    );
+
+    final expectedError = AppColors.resolve(
+      seed: const Color(0xFF009688),
+      brightness: Brightness.light,
+    ).expense;
+    expect(rows.last.color, expectedError);
+    expect(
+      tester.widget<Icon>(
+        find.descendant(
+          of: find.byType(AppPopupPanel),
+          matching: find.byIcon(Icons.delete_outline),
+        ),
+      ).color,
+      expectedError,
+    );
+
+    // The menu button never expands/collapses the card either.
+    expect(
+      find.byKey(ValueKey('event-entry-title-${txns.first.id}')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('header title clearly outranks the entry title', (tester) async {
+    final (store, project, txns) = await seeded();
+    await pumpHistory(tester, store);
+
+    final header = tester.widget<Text>(
+      find.byKey(ValueKey('event-title-${project.id}')),
+    );
+    final entry = tester.widget<Text>(
+      find.byKey(ValueKey('event-entry-title-${txns.first.id}')),
+    );
+    expect(header.style?.fontSize, greaterThan(entry.style!.fontSize!));
+    expect(header.style?.fontSize, 17);
+    expect(entry.style?.fontSize, 14);
+    expect(header.style?.fontWeight, FontWeight.w700);
+    expect(entry.style?.fontWeight, FontWeight.w500);
+    expect(header.style?.letterSpacing, closeTo(-0.17, 0.01));
+    expect((header.style!.color!.a * 255).round(), 255);
+  });
+
+  testWidgets('entries sit in a borderless inset panel on the surface tone', (
+    tester,
+  ) async {
+    final (store, project, txns) = await seeded();
+    await pumpHistory(tester, store);
+
+    final panel = find.byWidgetPredicate(
+      (w) => w is DecoratedBox && w.decoration is BoxDecoration,
+    );
+    final surfaces = tester.widgetList<DecoratedBox>(panel).where(
+      (w) => (w.decoration as BoxDecoration).color == AppColors.light.surface2,
+    );
+    expect(surfaces.length, 1);
+    final decoration = surfaces.first.decoration as BoxDecoration;
+    expect(decoration.border, isNull);
+    expect(decoration.borderRadius, BorderRadius.circular(12));
+    // Only the card's own outline is allowed; nothing inside it draws a line.
+    final bordered = tester.widgetList<DecoratedBox>(
+      find.descendant(
+        of: find.byKey(ValueKey('event-card-${project.id}')),
+        matching: find.byType(DecoratedBox),
+      ),
+    ).where(
+      (w) => (w.decoration as BoxDecoration).border != null,
+    ).toList();
+    expect(bordered, hasLength(1));
+    expect(
+      (bordered.single.decoration as BoxDecoration).borderRadius,
+      BorderRadius.circular(16),
+    );
+
+    final cardRect = tester.getRect(
+      find.byKey(ValueKey('event-card-${project.id}')),
+    );
+    final panelRect = tester.getRect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            (w.decoration as BoxDecoration?)?.color ==
+                AppColors.light.surface2,
+      ),
+    );
+    expect(panelRect.left - cardRect.left, closeTo(8, 1));
+    expect(cardRect.right - panelRect.right, closeTo(8, 1));
+    expect(cardRect.bottom - panelRect.bottom, closeTo(8, 1));
+
+    final row = find.ancestor(
+      of: find.byKey(ValueKey('event-entry-title-${txns.first.id}')),
+      matching: find.byWidgetPredicate(
+        (w) => w is SizedBox && w.height == 56,
+      ),
+    );
+    expect(row, findsWidgets);
+  });
+
+  testWidgets('long-press opens the same menu', (tester) async {
+    final (store, project, _) = await seeded();
+    await pumpHistory(tester, store);
+
+    await tester.longPress(find.byKey(ValueKey('event-title-${project.id}')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppPopupPanel), findsOneWidget);
+    expect(find.text('Edit'), findsOneWidget);
+    expect(find.text('Share'), findsOneWidget);
+    expect(find.text('Delete'), findsOneWidget);
+  });
+
+  testWidgets('confirming Delete keeps the entries, untagged', (tester) async {
+    final (store, project, txns) = await seeded();
+    await pumpHistory(tester, store);
+
+    await tester.tap(find.byTooltip('Event options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete event?'), findsOneWidget);
+    await tester.tap(find.text('Delete').last);
+    await tester.pumpAndSettle();
+
+    expect(store.projects.any((p) => p.id == project.id), isFalse);
+    for (final t in txns) {
+      final kept = store.transactions.where((x) => x.id == t.id).toList();
+      expect(kept, hasLength(1));
+      expect(kept.single.projectId, isEmpty);
+    }
+  });
 }

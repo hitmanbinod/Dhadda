@@ -19,20 +19,27 @@ abstract final class _EventGrid {
   static const double headerPadTop = 12;
   static const double headerPadBottom = 12;
   static const double headerPadLeft = 16;
+  static const double headerPadRight = 8;
   static const double tile = 36;
   static const double entryTile = 32;
   static const double gap = 12;
-  static const double entryHeight = 60;
-  static const double entryPadX = 16;
+  static const double entryHeight = 56;
+  // The panel is inset 8dp on each side; its 8dp inner padding then lines
+  // entry content up with the header's 16dp left/right grid.
+  static const double panelInset = 8;
+  static const double panelRadius = 12;
+  static const double panelPadY = 4;
+  static const double entryPadX = 8;
   static const double amountGap = 12;
-  static const double bottomPad = 8;
-  static const double headerTitleSize = 15;
+  static const double headerTitleSize = 17;
+  static const double headerTitleTracking = -0.17; // -0.01em at 17sp
   static const double entryTitleSize = 14;
   static const double headerSubtitleSize = 13;
   static const double entrySubtitleSize = 12;
   static const double menuTap = 36;
   static const double menuIcon = 20;
-  static const double menuRight = 8;
+  static const double calendarIcon = 20;
+  static const double tintAlpha = 0.15;
 }
 
 /// The History event card: one 16dp card with a header (calendar tile, name,
@@ -106,12 +113,28 @@ class _HistoryEventCardState extends State<HistoryEventCard> {
               curve: Motion.ease,
               alignment: Alignment.topCenter,
               child: _expanded
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final t in widget.txns) _entry(colors, t),
-                        const SizedBox(height: _EventGrid.bottomPad),
-                      ],
+                  ? Container(
+                      margin: const EdgeInsets.fromLTRB(
+                        _EventGrid.panelInset,
+                        0,
+                        _EventGrid.panelInset,
+                        _EventGrid.panelInset,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: _EventGrid.panelPadY,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.surface2,
+                        borderRadius: BorderRadius.circular(
+                          _EventGrid.panelRadius,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final t in widget.txns) _entry(colors, t),
+                        ],
+                      ),
                     )
                   : const SizedBox(width: double.infinity),
             ),
@@ -122,7 +145,9 @@ class _HistoryEventCardState extends State<HistoryEventCard> {
   }
 
   Widget _header(AppColors colors, Project p, double spent) {
-    final tint = p.colorValue;
+    // The calendar tile keeps the app's teal accent, not the event's own
+    // colour: the event tint belongs to the entry tiles below.
+    final tint = colors.accent;
     return Row(
       children: [
         Expanded(
@@ -146,13 +171,13 @@ class _HistoryEventCardState extends State<HistoryEventCard> {
                         height: _EventGrid.tile,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: tint.withValues(alpha: 0.15),
+                          color: tint.withValues(alpha: _EventGrid.tintAlpha),
                           borderRadius: Radii.iconRadius,
                         ),
                         child: Icon(
-                          p.iconData,
+                          Icons.calendar_month_outlined,
                           color: tint,
-                          size: 18,
+                          size: _EventGrid.calendarIcon,
                         ),
                       ),
                     ),
@@ -170,8 +195,10 @@ class _HistoryEventCardState extends State<HistoryEventCard> {
                           overflow: TextOverflow.ellipsis,
                           style: AppType.body.copyWith(
                             fontSize: _EventGrid.headerTitleSize,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: _EventGrid.headerTitleTracking,
                             color: colors.textPrimary,
+                            shadows: const <Shadow>[],
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -194,7 +221,7 @@ class _HistoryEventCardState extends State<HistoryEventCard> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.only(right: _EventGrid.menuRight),
+          padding: const EdgeInsets.only(right: _EventGrid.headerPadRight),
           child: AppPopupMenu(
             controller: _menu,
             buttonKey: ValueKey('event-menu-${p.id}'),
@@ -202,27 +229,33 @@ class _HistoryEventCardState extends State<HistoryEventCard> {
             icon: Icons.more_vert,
             iconSize: _EventGrid.menuIcon,
             tapSize: _EventGrid.menuTap,
-            buttonBuilder: (context, open, toggle) => IconButton(
-              key: ValueKey('event-menu-${p.id}'),
-              tooltip: 'Event options',
-              onPressed: toggle,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints.tightFor(
-                width: _EventGrid.menuTap,
-                height: _EventGrid.menuTap,
-              ),
-              style: IconButton.styleFrom(
-                minimumSize: const Size(
-                  _EventGrid.menuTap,
-                  _EventGrid.menuTap,
+            buttonBuilder: (context, open, toggle) => Semantics(
+              container: true,
+              label: 'Event options',
+              button: true,
+              child: IconButton(
+                key: ValueKey('event-menu-${p.id}'),
+                tooltip: 'Event options',
+                onPressed: toggle,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: _EventGrid.menuTap,
+                  height: _EventGrid.menuTap,
                 ),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              iconSize: _EventGrid.menuIcon,
-              icon: Icon(
-                Icons.more_vert,
-                size: _EventGrid.menuIcon,
-                color: colors.textSecondary,
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(
+                    _EventGrid.menuTap,
+                    _EventGrid.menuTap,
+                  ),
+                  shape: const CircleBorder(),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                iconSize: _EventGrid.menuIcon,
+                icon: Icon(
+                  Icons.more_vert,
+                  size: _EventGrid.menuIcon,
+                  color: colors.textSecondary,
+                ),
               ),
             ),
             items: [
@@ -309,6 +342,7 @@ class _HistoryEventCardState extends State<HistoryEventCard> {
                 t.amount,
                 key: ValueKey('event-entry-amount-${t.id}'),
                 type: t.type,
+                textAlign: TextAlign.right,
                 style: AppType.amount.copyWith(
                   fontSize: _EventGrid.entryTitleSize,
                   fontWeight: FontWeight.w600,
