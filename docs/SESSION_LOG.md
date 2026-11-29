@@ -619,6 +619,6 @@
 - Done: Phase 1 scan saved to `docs/SCAN_REPORT.md`; safety tag `backup-before-cleanup` at `1dfc6c4` and backup copy at `C:\Users\obino\Desktop\Dhadda_backup_20261129`; branch `cleanup/organize`. Professional `.gitignore`; ignored caches deleted; stale root docs, AI handoffs, shelved cloud/web-v2 experiments and design previews moved to `archive/` or `design/reference/` with path fixes; `package-lock.json` stub removed; `archive/`, `webapp/` and `design/reference/` READMEs added. Wrote the full documentation set listed in `docs/CHANGELOG.md`. Stash, second worktree and golden images untouched.
 - Brought in from elsewhere: none.
 - Gates: `flutter analyze --no-fatal-infos` 21 infos / 0 errors (baseline 28; reduction from excluding archived Dart snippets); `flutter build apk --debug` pass after every batch; PWA static server HTTP 200 for `index.html` and `css/tokens.css`. No install in this task.
-- Installed dev: no (cleanup task; debug APK not installed). Installed production: no.
+- Installed dev: yes (`adb -s 4750a3bc install -r build\app\outputs\flutter-apk\app-debug.apk` Success; versionName 1.5.1 / versionCode 8). Installed production: no (no widget change; release not requested).
 - Next: Phase 5 git consolidation and GitHub decisions; owner must check both installed apps and decide on the unmerged `lan-sync` / `topbar-oneui` branches.
 
