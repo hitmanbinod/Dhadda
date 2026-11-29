@@ -172,7 +172,7 @@ screens; `webapp/` PWA shell, manifest, service worker, `_headers`;
 
 1. Create a free Cloudflare account (https://dash.cloudflare.com/sign-up).
 2. `npx wrangler login`
-3. Choose unique names (record them in `PROJECT_GUIDE.md` at Phase 8):
+3. Choose unique names (record them in `archive/legacy-docs/PROJECT_GUIDE.md` at Phase 8):
    - Pages project: `dhadda-web` → URL `https://dhadda-web.pages.dev`
    - Worker: `dhadda-sync` → URL `https://dhadda-sync.<your-subdomain>.workers.dev`
    - D1 database: `dhadda-vault`

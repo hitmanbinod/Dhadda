@@ -13,7 +13,7 @@ preserved by additive, guarded migrations; AD mode is unchanged.
 Note on Android version codes: split APKs add `1000 x ABI` to the
 pubspec build number (arm64 = +2000), so `+4` installs as **2004** on
 arm64, **1004** on armeabi-v7a and **3004** on x86_64. This is expected
-and documented in `PROJECT_STATUS.md`.
+and documented in `docs/PROJECT_CONTEXT.md`.
 
 ## 1.4.0 (versionCode 3)
 

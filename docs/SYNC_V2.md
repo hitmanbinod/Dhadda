@@ -9,7 +9,7 @@ Baseline record stays in `docs/BASELINE.md`.
 V1 compared device wall clocks (`updatedAt`) and replaced all four
 collections with the "newer" snapshot (`store.dart` legacy path). Two devices
 editing offline lost each other's records; equal timestamps diverged
-silently. See `PROJECT_CONTEXT.md` §"Sync Conflict Analysis".
+silently. See `docs/PROJECT_CONTEXT.md` §"Sync Conflict Analysis".
 
 ## 2. Snapshot v2 format
 

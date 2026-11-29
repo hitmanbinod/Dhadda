@@ -102,7 +102,7 @@ When you change UI, layout, theme, navigation, or web packaging:
 
 1. Update this file in the **same commit**: add a row to §3, adjust §2/§4, and
    move or close any item in §5 that your change resolves.
-2. Update `PROJECT_STATUS.md` (live handoff) and the detailed
+2. Update `docs/PROJECT_CONTEXT.md` (live handoff) and the detailed
    `docs/REPORT_APP_DESIGN.md` / `docs/REPORT_ONE_HANDED_MODE.md` when the
    change is substantial enough to alter their descriptions.
 3. If you touch `assets/webapp/`, rerun `dart tool/build_embedded_web.dart`

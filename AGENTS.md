@@ -10,7 +10,7 @@ OpenCode loads this file automatically at the start of every session. Follow it 
 
 ## 2. Start of every session
 
-- Run `git status --short` and `git log --oneline -5`. Read the last 5 entries of `docs/SESSION_LOG.md` and `PROJECT_CONTEXT.md` if they exist.
+- Run `git status --short` and `git log --oneline -5`. Read the last 5 entries of `docs/SESSION_LOG.md` and `docs/PROJECT_CONTEXT.md` if they exist.
 - If the task says a file must already exist and it does not, SEARCH before stopping:
   1. `git ls-files | Select-String "<name>"`, then `Get-ChildItem -Recurse -Filter "<name>"` inside `android\app\src`, `lib`, `docs`, `tool`
   2. `git worktree list`, and look in every other path it lists
@@ -28,7 +28,7 @@ OpenCode loads this file automatically at the start of every session. Follow it 
 ## 4. End of every task (all steps, in this order)
 
 1. Checks pass. Widget tasks: `dart run tool/check_widgets.dart widget_<name>`, then `flutter build apk --debug`.
-2. Append an entry to `docs/SESSION_LOG.md` (format in section 9). If you added or renamed something other sessions need (classes, resources, files), add 1 to 3 lines under `## Widgets` in `PROJECT_CONTEXT.md`.
+2. Append an entry to `docs/SESSION_LOG.md` (format in section 9). If you added or renamed something other sessions need (classes, resources, files), add 1 to 3 lines under `## Widgets` in `docs/PROJECT_CONTEXT.md`.
 3. Commit with explicit paths: `git add <paths>` then `git commit -m "<area>: <what>"`. One commit per task. Stage only files your task changed.
 4. Install on the phone. Run `adb devices` first.
    - Dev app (debug build): `flutter build apk --debug`, then `adb install -r build\app\outputs\flutter-apk\app-debug.apk`. Do this every task.

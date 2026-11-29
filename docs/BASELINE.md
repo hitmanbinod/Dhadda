@@ -1,6 +1,6 @@
 # Dhadda — Phase 0 Baseline (GitHub + F-Droid track)
 
-> Captured 2026-09-06. Detail reference: `../PROJECT_CONTEXT.md` (not duplicated here).
+> Captured 2026-09-06. Detail reference: `../archive/legacy-docs/PROJECT_CONTEXT_2026-09.md` (historical, not duplicated here).
 > Baseline commit: the commit tagged `pre-security-storage-migration`
 > (`git rev-list -n 1 pre-security-storage-migration`).
 > Distribution target: **GitHub + F-Droid only. No Google Play plan.**

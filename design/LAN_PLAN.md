@@ -103,11 +103,11 @@ so the Dart server itself is healthy.
    WASM), no gzip in `phone_host_io.dart:173-179`. Slow first load and a
    98 MB APK. The bundle is rebuilt by hand via
    `tool/build_embedded_web.dart`; it has drifted before (1.3.0+1 vs app
-   1.3.1+2, `PROJECT_CONTEXT.md:480`) and is currently 1.5.0+4.
+   1.3.1+2, `archive/legacy-docs/PROJECT_CONTEXT_2026-09.md:480`) and is currently 1.5.0+4.
 3. **No foreground service.** `_startServe` (`sync_screen.dart:398-420`) only
    enables `WakelockPlus`, i.e. `FLAG_KEEP_SCREEN_ON`. Android suspends the
    process when the screen turns off or the app backgrounds → the server
-   drops. `PROJECT_CONTEXT.md:487-490` also records a 2026-09-06 incident
+   drops. `archive/legacy-docs/PROJECT_CONTEXT_2026-09.md:487-490` also records a 2026-09-06 incident
    where the request never reached the app (counter stayed 0), attributed to
    the network, not the code.
 4. **Settings now advertises a dead path.** `menu_screen.dart:405-413` →
@@ -115,7 +115,7 @@ so the Dart server itself is healthy.
    `https://dhadda-sync.YOUR-SUBDOMAIN.workers.dev` (`cloud_sync.dart:20`) —
    a literal placeholder, never deployed. That is the "Web access (cloud)"
    row Prompt 3 §10 asks to remove.
-5. **Whole-snapshot last-writer-wins.** `PROJECT_CONTEXT.md:716-744` proves
+5. **Whole-snapshot last-writer-wins.** `archive/legacy-docs/PROJECT_CONTEXT_2026-09.md:716-744` proves
    equal-timestamp ties and clock skew silently diverge, and an older
    snapshot can erase one side's exclusive transactions. Prompt 3's row
    protocol replaces this.
@@ -133,7 +133,7 @@ so the Dart server itself is healthy.
 | File export/import | `lib/sync/file_sync.dart`, `backup_crypto.dart`, `store.importFilePayload` | **Works**; stays unchanged. |
 | UUIDs | `uuid` package, `store.deviceId` | **Reuse** for `device_id`. |
 | `(rev, by)` LWW | `store._revs`, `RecordMeta`, `sync_v2.dart` | **Reuse** the tie-break idea; Prompt 2's `CloudSync.resolveWinner` is `(ua, device_id)`. |
-| mDNS | `lib/sync/mdns.dart` → `expense/mdns` MethodChannel → `MdnsHelper.kt` | **Optional** (Phase 8); Windows `.local` is known unreliable (`PROJECT_CONTEXT.md:485`). |
+| mDNS | `lib/sync/mdns.dart` → `expense/mdns` MethodChannel → `MdnsHelper.kt` | **Optional** (Phase 8); Windows `.local` is known unreliable (`archive/legacy-docs/PROJECT_CONTEXT_2026-09.md:485`). |
 
 **Answer to "do phone-to-phone and file still work":** yes, by code and tests.
 They are not verified on a real device in this phase.

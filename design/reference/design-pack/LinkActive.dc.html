@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone – Use on computer (active)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.p{position:relative;width:390px;height:844px;box-sizing:border-box;overflow:hidden;background:#0A0E0D;color:#F5F7F6;font-family:Inter,-apple-system,sans-serif;padding:72px 20px 0;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+.p *{box-sizing:border-box;margin:0;padding:0}
+:where(.p button){font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.p svg{display:block;flex:none}
+.top{display:flex;align-items:center;gap:8px;height:40px;margin-left:-8px}
+.ib{width:40px;height:40px;border-radius:20px;display:grid;place-items:center;color:#8A9390}
+.top b{font-size:17px;font-weight:600;letter-spacing:-.2px;color:#F5F7F6}
+.ready{margin-top:14px;align-self:flex-start;height:30px;padding:0 12px;border-radius:15px;background:rgba(111,214,160,.12);color:#6FD6A0;font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px}
+.ready i{width:7px;height:7px;border-radius:4px;background:#6FD6A0}
+.card{margin-top:12px;background:#101514;border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:18px 20px}
+.lb{font-size:13px;color:#8A9390;display:flex;justify-content:space-between;align-items:center}
+.lnk{color:var(--accent);font-size:13px;font-weight:500;display:flex;align-items:center;gap:6px}
+.addr{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+.addr b{font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.acts{display:flex;gap:2px;margin-right:-10px}
+.ib2{width:40px;height:40px;border-radius:20px;display:grid;place-items:center;color:#A3ABA8}
+.qr{margin:14px auto 0;width:148px;height:148px;border-radius:20px;background:#fff;padding:12px}
+.code{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.code b{font-size:36px;line-height:44px;font-weight:700;letter-spacing:2px;font-variant-numeric:tabular-nums}
+.ring{position:relative;width:46px;height:46px;display:grid;place-items:center;font-size:11px;font-weight:600;color:#A3ABA8;font-variant-numeric:tabular-nums}
+.ring svg{position:absolute;left:0;top:0}
+.scan{margin-top:12px;width:100%;height:56px;padding:0 20px;border-radius:20px;background:#101514;border:1px solid rgba(255,255,255,.07)!important;display:flex;align-items:center;gap:12px;font-size:15px;font-weight:500;text-align:left}
+.scan span{flex:1}
+.cc{margin-top:22px}
+.cc b{font-size:15px;font-weight:600;color:#F5F7F6}
+.wait{margin-top:8px;display:flex;align-items:center;gap:10px;font-size:13px;color:#8A9390}
+.wait i{width:8px;height:8px;border-radius:4px;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+.dev{margin-top:10px;display:flex;align-items:center;gap:12px;padding:10px 6px 10px 12px;background:#101514;border:1px solid rgba(255,255,255,.07);border-radius:18px}
+.dt{width:40px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);display:grid;place-items:center}
+.dn{flex:1}.dn b{display:block;font-size:15px;font-weight:600}.dn small{font-size:12px;color:#8A9390}
+.rmv{width:44px;height:44px;border-radius:22px;color:#FF8A75;display:grid;place-items:center}
+.fade{position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(to bottom,rgba(10,14,13,0),#0A0E0D 70%)}
+.stop{position:absolute;left:20px;right:20px;bottom:28px;height:54px;border-radius:27px;border:1px solid rgba(255,138,117,.4)!important;color:#FF8A75!important;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px}
+</style>
+</helmet>
+<div class="p" style="--accent: {{accent}}">
+  <div class="top"><button class="ib" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F5F7F6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button><b>Use on computer</b></div>
+  <div class="ready"><i></i>Ready · Wi-Fi</div>
+
+  <div class="card">
+    <div class="lb"><span>Open this on your computer</span></div>
+    <div class="addr"><b>192.168.1.64:8765</b><div class="acts"><button class="ib2" aria-label="Copy address"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="3"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button><button class="ib2" aria-label="Share address"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button></div></div>
+    <div class="qr"><svg width="124" height="124" viewBox="0 0 21 21" shape-rendering="crispEdges" role="img" aria-label="QR code for the address"><path fill="#0A0E0D" d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0z"/><path fill="#fff" d="M1 1h5v5H1zM15 1h5v5h-5zM1 15h5v5H1z"/><path fill="#0A0E0D" d="M2 2h3v3H2zM16 2h3v3h-3zM2 16h3v3H2zM8 0h2v2H8zM11 1h1v3h-1zM9 3h2v2H9zM8 6h1v2H8zM10 7h3v1h-3zM0 8h2v1H0zM3 8h3v2H3zM7 9h2v2H7zM11 9h2v2h-2zM14 8h2v2h-2zM17 9h4v1h-4zM1 11h2v2H1zM5 12h2v1H5zM9 13h3v2H9zM13 12h2v2h-2zM16 11h2v3h-2zM19 13h2v2h-2zM8 16h2v2H8zM11 17h3v1h-3zM15 15h2v3h-2zM18 17h3v2h-3zM9 19h2v2H9zM13 19h2v2h-2zM17 20h4v1h-4z"/></svg></div>
+  </div>
+
+  <div class="card">
+    <div class="lb"><span>Pairing code</span><span>Expires in 1:48</span></div>
+    <div class="code"><b>827 272</b><button class="ring" aria-label="Get a new code. Current code expires in 1 minute 48 seconds"><svg width="46" height="46" viewBox="0 0 46 46" fill="none" aria-hidden="true"><circle cx="23" cy="23" r="20" stroke="rgba(255,255,255,.08)" stroke-width="3"/><circle cx="23" cy="23" r="20" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-dasharray="125.7" stroke-dashoffset="31" transform="rotate(-90 23 23)"/><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:relative"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/></svg></button></div>
+  </div>
+
+  <button class="scan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16"/></svg><span>Scan the computer’s QR</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A9390" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+
+  <div class="cc"><div class="lb"><b>Connected devices</b><span>1</span></div><div class="dev"><span class="dt"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 20h20"/></svg></span><div class="dn"><b>Binod’s PC</b><small>Chrome · Trusted for 30 days</small></div><button class="rmv" aria-label="Remove Binod’s PC"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg></button></div></div>
+
+  <div class="fade"></div>
+  <button class="stop"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/></svg>Stop</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#F6A5B7"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#F6A5B7' };
+}
+}
+</script>
+</body>
+</html>

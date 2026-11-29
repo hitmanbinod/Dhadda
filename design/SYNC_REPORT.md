@@ -99,7 +99,7 @@ No new dependencies, no DB migration.
   local origin ACAO echoed, `https://evil.example` → 503, no-origin → 200.
 - **Deploy order:** `./scripts/deploy-sync` (Worker first) →
   `WORKER_URL=… ./scripts/deploy-web` (Pages, then redeploy Worker with
-  `ALLOWED_ORIGIN=<pages-url>`). Documented in `PROJECT_GUIDE.md` §1b.
+  `ALLOWED_ORIGIN=<pages-url>`). Documented in `archive/legacy-docs/PROJECT_GUIDE.md` §1b.
 - **Backup exclusion:** `android:dataExtractionRules` and
   `android:fullBackupContent` now point at XML files excluding all seven
   `expense_cloud_*` preferences. `android:allowBackup="false"` remains, so

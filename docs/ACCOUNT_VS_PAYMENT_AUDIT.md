@@ -13,7 +13,7 @@ methods. The app has **no Personal/Business account concept yet**.
 
 | Concept | UI word | Code today | Status |
 |---|---|---|---|
-| Whose books an entry belongs to (Personal / Business / custom) | "Account" | intended code class `Ledger`, entry field `ledgerId` | **Not implemented.** No `Ledger` class, no `ledgerId`/`ledger_id`, no Personal/Business seed, no separate column. Only the canonical doc sections (`PROJECT_CONTEXT.md`, `PROJECT_GUIDE.md`) and early UI affordances exist. |
+| Whose books an entry belongs to (Personal / Business / custom) | "Account" | intended code class `Ledger`, entry field `ledgerId` | **Not implemented.** No `Ledger` class, no `ledgerId`/`ledger_id`, no Personal/Business seed, no separate column. Only the canonical doc sections (`docs/PROJECT_CONTEXT.md`, `archive/legacy-docs/PROJECT_GUIDE.md`) and early UI affordances exist. |
 | How an entry was paid or received | "Payment" | **legacy `Account` class**, `Txn.mode` | **Implemented**, but misnamed: `Account` *is* the payment-method record. Do not rename yet. |
 
 The new concept's UI is partial: `lib/widgets/account_switcher_sheet.dart`
@@ -77,8 +77,8 @@ not mode/account. `res/values/strings.xml` has no Account/Payment strings.
 ### 1e. Tests, docs and design references
 
 - Tests: `test/accounts_test.dart`, `accounts_screen_test.dart`, `insights_pay_test.dart`, `insights_cards_test.dart`, `round3_compat_test.dart`, `migration_test.dart`, `migration_stress_test.dart`, `change_capture_test.dart`, `add_extras_test.dart`, `sms_parse_test.dart`, `fixtures_test.dart`, `settings_restyle_test.dart`, `home_customize_test.dart`, plus widget tests constructing `Txn(mode: …)` (`home_redesign_test.dart`, `history_redesign_test.dart`, `insights_redesign_test.dart`, `bs_ui_test.dart`, `event_visuals_test.dart`, `sync_v2_store_test.dart`, `pull_no_echo_test.dart`, …).
-- Docs/design: `docs/ROUND3_PLAN.md:29-37,44-48,56,58,61,82`; `PROJECT_STATUS.md:44-49,71,74,83-88,115-116`; `design/PARITY.md:130-131`; `design/UI_TABS_GUIDE.md:99,196,203,224,296,305-309`; `design/FEATURE_MATRIX.md:74,106,117`; `design/SYNC_PLAN.md:63,78-89`; `design/SYNC_PROTOCOL.md:18,41`; `docs/PERSISTENCE.md:13-16,56-112`; `docs/BACKUP_POLICY.md:8-9`.
-- Mockups: `design/reference/dhadda-mock.html:798` (MODES Cash/Bank/Card/eWallet), `:856-864` (`ACCMAP_OLD`), `:908,911,1153,1170,1303`; `docs/dhadda_oneui_preview.html:149-152`, `docs/settings_device_mock.html:182`, `docs/settings_refined_preview.html:219`.
+- Docs/design: `docs/ROUND3_PLAN.md:29-37,44-48,56,58,61,82`; `archive/legacy-docs/PROJECT_STATUS.md:44-49,71,74,83-88,115-116`; `design/PARITY.md:130-131`; `design/UI_TABS_GUIDE.md:99,196,203,224,296,305-309`; `design/FEATURE_MATRIX.md:74,106,117`; `design/SYNC_PLAN.md:63,78-89`; `design/SYNC_PROTOCOL.md:18,41`; `docs/PERSISTENCE.md:13-16,56-112`; `docs/BACKUP_POLICY.md:8-9`.
+- Mockups: `design/reference/dhadda-mock.html:798` (MODES Cash/Bank/Card/eWallet), `:856-864` (`ACCMAP_OLD`), `:908,911,1153,1170,1303`; `design/reference/html-previews/dhadda_oneui_preview.html:149-152`, `design/reference/html-previews/settings_device_mock.html:182`, `design/reference/html-previews/settings_refined_preview.html:219`.
 - New-concept-only mockups (untracked `dhadda-design-pack/`): `design/Main.dc.html:116,127,175-179`, `design/dhadda-web-home-v2.html:151,233,242,283`, `design/Edit.dc.html:95`, `docs/OPENCODE_PROMPTS.md:78-79,97-98,112-113`.
 
 ---
@@ -146,7 +146,7 @@ Flutter:
 Web:
 - `webapp/app.js:350` — `'Accounts'` + `'Manage'`; `:357` — `'Account'`; `:404` — `'Account &amp; avatar'`; `:405-406` — `'Name'`, `'Save'`. Same in `web-v2/app.js:341,344,391`.
 - `assets/webapp/main.dart.js` (embedded compiled bundle) — `'Accounts'` (`:65140`), `'Accounts label how you pay. They hold no balance.'` (`:65143`), `'Account'` (`:65413`), `'Name the ways you pay'`/`'Accounts'` (`:68099`), `'How you pay'` (`:156441`), `'Account & avatar'` (`:157170`), seeded Cash/Bank/Card/E-wallet (`:153879-153882`).
-- Design mocks (reference only): `design/reference/dhadda-mock.html:798` `'Cash','Bank','Card','eWallet'`; `:1153` `'Any mode'`, `'Mode'`; `docs/dhadda_oneui_preview.html:149-152` `'Cash','Bank transfer','E-wallet'`.
+- Design mocks (reference only): `design/reference/dhadda-mock.html:798` `'Cash','Bank','Card','eWallet'`; `:1153` `'Any mode'`, `'Mode'`; `design/reference/html-previews/dhadda_oneui_preview.html:149-152` `'Cash','Bank transfer','E-wallet'`.
 
 ---
 

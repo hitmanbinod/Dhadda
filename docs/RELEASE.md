@@ -66,7 +66,7 @@ Nothing has been pushed: these steps begin with the push.
 
 ```text
 flutter --version                  # must be 3.47.2 (.fvmrc is the pin)
-git status --short                 # expect only untracked PROJECT_GUIDE.md
+git status --short                 # expect a clean tree (or only your own new files)
 flutter pub get --enforce-lockfile # the exact CI command
 flutter analyze --no-fatal-infos   # expect: No issues found!
 flutter test                       # expect: All tests passed!
