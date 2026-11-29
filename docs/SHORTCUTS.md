@@ -1,6 +1,6 @@
 # Android app shortcuts
 
-Dhadda publishes three **static** launcher shortcuts from
+Dhadda publishes four **static** launcher shortcuts from
 `android/app/src/main/AndroidManifest.xml`
 (`<meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />`).
 The resource is `res/xml/shortcuts.xml`; the debug app (`com.dhadda.expense.dev`)
@@ -19,6 +19,7 @@ data-flow logic is duplicated for the shortcuts — they reuse the existing
 | 1 | Add expense | Add an expense | `ic_shortcut_add` — Material `add`, the in-app plus glyph |
 | 2 | Link to PC | Pair a computer and show the QR | `ic_shortcut_link` — Material `laptop_mac_outlined`, the Settings icon |
 | 3 | Widgets | Choose a Dhadda widget | `ic_shortcut_widgets` — Material `widgets_outlined`, the Settings icon |
+| 4 | Show QR | Show your pinned QR card | `ic_shortcut_qr` — Material `qr_code_2`, the in-app QR glyph |
 
 The Lent shortcut was removed. Its former quick action (`lent_add`) is still
 handled by the Dart router for any pinned shortcut from an older version, but
@@ -32,6 +33,7 @@ unaffected and still opens the Lent tab.
 | Add expense | `com.dhadda.expense.shortcut.ADD_EXPENSE` | `add_expense` | `expense` | `AddScreen(initialIsExpense: true)` |
 | Link to PC | `com.dhadda.expense.shortcut.LINK_TO_PC` | `link_to_pc` | `link_to_pc` | `UseOnComputerScreen(autoStart: true)` |
 | Widgets | `com.dhadda.expense.shortcut.WIDGETS` | `widgets` | `widgets` | `WidgetPickerScreen` (in-app widget list + pin) |
+| Show QR | `com.dhadda.expense.shortcut.SHOW_QR` | `show_qr` | `show_qr` | `QrCardViewerScreen` for the pinned card, or `QrCardsScreen` when empty |
 
 Actions and extras are defined in
 `android/app/src/main/kotlin/com/dhadda/expense/AppShortcuts.kt`; the Dart
@@ -65,6 +67,9 @@ opening an unrelated screen.
   manual route: long-press home → Widgets → Dhadda. The list and pin calls come
   from `WidgetPickerBridge.kt` over `expense/widget_picker` and degrade to empty
   / false off Android.
+- **Show QR:** opens the pinned QR card full screen; with no cards yet it
+  opens the QR cards screen's empty state. It waits for the first store load
+  and, like every shortcut, for the PIN gate to unlock.
 - Widget actions `expense`, `income`, `lent` and `insights` keep their existing
   behaviour; `lent` still means "open the Lent tab" for widgets.
 
@@ -107,5 +112,6 @@ Manual (both installed apps, launcher must support long-press shortcuts):
    widget names appear, that tapping one shows the launcher's placement
    confirmation (or the manual hint on unsupported launchers), and that no
    widget is added before confirmation.
-6. Confirm the picker shows exactly three shortcuts for both the blue dev app
-   and the production app, in the order above.
+6. Confirm the picker shows exactly four shortcuts for both the blue dev app
+   and the production app, in the order above. Show QR must open the pinned
+   card, or the cards screen when none is saved.

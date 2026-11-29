@@ -46,4 +46,19 @@
             <extra android:name="dhadda_quick_action" android:value="widgets" />
         </intent>
     </shortcut>
+
+    <shortcut
+        android:shortcutId="show_qr"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_qr"
+        android:shortcutShortLabel="@string/shortcut_show_qr_short"
+        android:shortcutLongLabel="@string/shortcut_show_qr_long">
+        <intent
+            android:action="com.dhadda.expense.shortcut.SHOW_QR"
+            android:targetPackage="com.dhadda.expense"
+            android:targetClass="com.dhadda.expense.MainActivity">
+            <extra android:name="dhadda_shortcut_id" android:value="show_qr" />
+            <extra android:name="dhadda_quick_action" android:value="show_qr" />
+        </intent>
+    </shortcut>
 </shortcuts>

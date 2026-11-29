@@ -11,8 +11,9 @@ void main() {
     expect(appShortcutRoute('lent_add'), AppShortcutRoute.addLent);
   });
 
-  test('the Widgets shortcut maps to the widget picker', () {
+  test('the Widgets and Show QR shortcuts map to their screens', () {
     expect(appShortcutRoute('widgets'), AppShortcutRoute.widgets);
+    expect(appShortcutRoute('show_qr'), AppShortcutRoute.showQr);
   });
 
   test('existing widget actions keep working', () {

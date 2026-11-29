@@ -568,3 +568,10 @@
 - Gates: `flutter analyze --no-fatal-infos` clean; focused suites pass (9/9 card tests including the new one); debug build pass; release build pass (84.3MB).
 - Installed dev: no (phone not connected when built; dev APK installed and verified on emulator instead). Installed production: yes (`adb -s adb-4750a3bc-ewPaNc._adb-tls-connect._tcp install -r app-release.apk` Success; also installed and verified on emulator: `build/visual_checks/prod_no_ghost.png`).
 - Next: Phone-check the open-chip label in light mode.
+
+## 2026-11-29 - Ledger tab Part 3: QR cards and Show QR shortcut
+- Commit: see git log (`qr cards: local data, v10 schema, cards screen and viewer`; `shortcuts: add Show QR for both apps`)
+- Done: Added phone-local QR cards (v10 SQLite table plus prefs backend, `QrCard` model, backup export/import with old backups still readable). The cards screen shows a pinned card on a light plate, an "Other cards" list with pin buttons, a bottom Add button and long-press Edit/Delete; add/edit picks a gallery image into app-private storage, and the full-screen viewer raises brightness via a small native channel. Wired the Ledger three-dots "QR cards" item. Added a fourth static launcher shortcut "Show QR" (production + dev XML, Kotlin and Dart mapping) that opens the pinned card after the lock gate, or the empty cards screen.
+- Brought in from elsewhere: none. Untracked `Dhadda_Ledger_Tab_Prompt.md`, `dhadda-design-pack/` and `files/` left untouched.
+- Gates: `flutter analyze --no-fatal-infos` exit 0 (26 pre-existing infos); focused suites pass (QR, shortcut, navigation and QA tests); debug build pass. No install (task says do not install unless the project guide requires it).
+- Next: Part 4 cleanup/docs; phone-check both QR screens and the new shortcut in the dev and production apps.

@@ -15,7 +15,9 @@ import 'screens/history_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/insights_screen.dart';
 import 'screens/lent_screen.dart';
+import 'qr_cards.dart';
 import 'screens/lock_screen.dart';
+import 'screens/qr_card_viewer_screen.dart';
 import 'screens/qr_cards_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/use_on_computer_screen.dart';
@@ -206,6 +208,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       case AppShortcutRoute.widgets:
         _openWidgetPicker();
         break;
+      case AppShortcutRoute.showQr:
+        _openPinnedQr();
+        break;
       case AppShortcutRoute.home:
         break;
     }
@@ -365,6 +370,11 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       _locked = v.isEnabled;
       _lockChecked = true;
     });
+    // A cold-start shortcut was held while the PIN state was unknown. Now
+    // that it is known, re-run it: it stays held when the vault is enabled.
+    if (_quickAction != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _applyQuickAction());
+    }
     // Biometric fast-path: fingerprint/face instead of typing the PIN.
     if (v.isEnabled && v.biometric && !kIsWeb) {
       await _tryBiometric();
@@ -454,6 +464,45 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => QrCardsScreen(store: context.read<ExpenseStore>()),
+      ),
+    );
+  }
+
+  /// "Show QR" shortcut: the pinned card full screen, or the cards screen's
+  /// empty state when none exists yet. Wait for the first store load on a
+  /// cold start, and never run before the PIN gate has been checked.
+  Future<void> _openPinnedQr() async {
+    final store = context.read<ExpenseStore>();
+    if (!store.loaded && store.databaseProblem.isEmpty) {
+      final ready = Completer<void>();
+      void onChanged() {
+        if (store.loaded && !ready.isCompleted) ready.complete();
+      }
+
+      store.addListener(onChanged);
+      try {
+        await ready.future.timeout(const Duration(seconds: 10));
+      } catch (_) {
+      } finally {
+        store.removeListener(onChanged);
+      }
+    }
+    if (!mounted) return;
+    final cards = [...store.qrCards]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    QrCard? pinned;
+    for (final card in cards) {
+      if (card.isPinned) {
+        pinned = card;
+        break;
+      }
+    }
+    final chosen = pinned ?? (cards.isEmpty ? null : cards.first);
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => chosen == null
+            ? QrCardsScreen(store: store)
+            : QrCardViewerScreen(card: chosen),
       ),
     );
   }
