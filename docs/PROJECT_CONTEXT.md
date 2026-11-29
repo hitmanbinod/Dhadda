@@ -110,7 +110,10 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   PC, Widgets).
 - **History** (`history_screen.dart`): search, pill filters (date window or
   custom range, type, category, payment, event, account, sort), collapsing
-  header, day groups, CSV export, category drill-down, entry details.
+  header, day groups, CSV export, category drill-down, entry details. Event
+  cards show their entries in a borderless 12dp theme-derived inset panel
+  (dark: visible surface step; light: a whisper off white) with 17/600 event
+  title, 14/400 entry title and 14/500 amount, all opaque.
   UNVERIFIED/known issue: the old Categories/Events views in this file are
   unreachable.
 - **Insights** (`insights_screen.dart`, `insight_data.dart`): pinned pill

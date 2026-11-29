@@ -3,8 +3,9 @@ import 'package:expense/screens/history_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/palette.dart';
-import 'package:expense/widgets/event_share.dart';
+import 'package:expense/widgets/amount_text.dart';
 import 'package:expense/widgets/app_filter_chip.dart';
+import 'package:expense/widgets/event_share.dart';
 import 'package:expense/widgets/popup_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,13 +63,55 @@ void main() {
         ),
       );
 
-  Future<void> pumpHistory(WidgetTester tester, ExpenseStore store) async {
+  Future<void> pumpHistory(
+    WidgetTester tester,
+    ExpenseStore store, {
+    Brightness brightness = Brightness.light,
+  }) async {
     tester.view.physicalSize = const Size(420, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(shell(store));
+    await tester.pumpWidget(shell(store, brightness: brightness));
     await tester.pumpAndSettle();
+  }
+
+  /// The one inset panel: 12dp radius, no border, no shadow, no divider.
+  BoxDecoration entriesPanel(WidgetTester tester, String projectId) {
+    final card = find.byKey(ValueKey('event-card-$projectId'));
+    final panels = tester.widgetList<DecoratedBox>(
+      find.descendant(of: card, matching: find.byType(DecoratedBox)),
+    ).where(
+      (w) =>
+          (w.decoration as BoxDecoration?)?.borderRadius ==
+          BorderRadius.circular(12),
+    ).toList();
+    expect(panels, hasLength(1));
+    final decoration = panels.single.decoration as BoxDecoration;
+    expect(decoration.border, isNull);
+    expect(decoration.boxShadow ?? const <BoxShadow>[], isEmpty);
+    expect(
+      find.descendant(of: card, matching: find.byType(Divider)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: card, matching: find.byType(VerticalDivider)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: card, matching: find.byType(Opacity)),
+      findsNothing,
+    );
+    // Only the card's own outline is allowed to draw a line.
+    final bordered = tester.widgetList<DecoratedBox>(
+      find.descendant(of: card, matching: find.byType(DecoratedBox)),
+    ).where((w) => (w.decoration as BoxDecoration).border != null).toList();
+    expect(bordered, hasLength(1));
+    expect(
+      (bordered.single.decoration as BoxDecoration).borderRadius,
+      BorderRadius.circular(16),
+    );
+    return decoration;
   }
 
   testWidgets('header has a three-dot button, no chevron', (tester) async {
@@ -358,65 +401,68 @@ void main() {
     );
   });
 
-  testWidgets('header title clearly outranks the entry title', (tester) async {
-    final (store, project, txns) = await seeded();
-    await pumpHistory(tester, store);
+  for (final brightness in [Brightness.light, Brightness.dark]) {
+    testWidgets('text weights 600 / 400 / 500, opaque, ${brightness.name}', (
+      tester,
+    ) async {
+      final (store, project, txns) = await seeded();
+      await pumpHistory(tester, store, brightness: brightness);
 
-    final header = tester.widget<Text>(
-      find.byKey(ValueKey('event-title-${project.id}')),
-    );
-    final entry = tester.widget<Text>(
-      find.byKey(ValueKey('event-entry-title-${txns.first.id}')),
-    );
-    expect(header.style?.fontSize, greaterThan(entry.style!.fontSize!));
-    expect(header.style?.fontSize, 17);
-    expect(entry.style?.fontSize, 14);
-    expect(header.style?.fontWeight, FontWeight.w700);
-    expect(entry.style?.fontWeight, FontWeight.w500);
-    expect(header.style?.letterSpacing, closeTo(-0.17, 0.01));
-    expect((header.style!.color!.a * 255).round(), 255);
-  });
+      final header = tester.widget<Text>(
+        find.byKey(ValueKey('event-title-${project.id}')),
+      );
+      final entry = tester.widget<Text>(
+        find.byKey(ValueKey('event-entry-title-${txns.first.id}')),
+      );
+      final amountKey = ValueKey('event-entry-amount-${txns.first.id}');
+      final amount = tester.widget<AmountText>(find.byKey(amountKey));
+      final amountText = tester.widget<Text>(
+        find.descendant(of: find.byKey(amountKey), matching: find.byType(Text)),
+      );
 
-  testWidgets('entries sit in a borderless inset panel on the surface tone', (
+      expect(header.style?.fontSize, greaterThan(entry.style!.fontSize!));
+      expect(header.style?.fontSize, 17);
+      expect(header.style?.fontWeight, FontWeight.w600);
+      expect(entry.style?.fontSize, 14);
+      expect(entry.style?.fontWeight, FontWeight.w400);
+      expect(amount.style?.fontSize, 14);
+      expect(amount.style?.fontWeight, FontWeight.w500);
+      expect(header.style?.letterSpacing, closeTo(-0.17, 0.01));
+
+      for (final style in [header.style, entry.style, amountText.style]) {
+        expect(style?.color, isNotNull);
+        expect((style!.color!.a * 255).round(), 255);
+        expect(style.shadows ?? const <Shadow>[], isEmpty);
+      }
+    });
+  }
+
+  testWidgets('light entries panel is a whisper darker, not a grey block', (
     tester,
   ) async {
     final (store, project, txns) = await seeded();
     await pumpHistory(tester, store);
 
-    final panel = find.byWidgetPredicate(
-      (w) => w is DecoratedBox && w.decoration is BoxDecoration,
-    );
-    final surfaces = tester.widgetList<DecoratedBox>(panel).where(
-      (w) => (w.decoration as BoxDecoration).color == AppColors.light.surface2,
-    );
-    expect(surfaces.length, 1);
-    final decoration = surfaces.first.decoration as BoxDecoration;
-    expect(decoration.border, isNull);
+    final decoration = entriesPanel(tester, project.id);
     expect(decoration.borderRadius, BorderRadius.circular(12));
-    // Only the card's own outline is allowed; nothing inside it draws a line.
-    final bordered = tester.widgetList<DecoratedBox>(
-      find.descendant(
-        of: find.byKey(ValueKey('event-card-${project.id}')),
-        matching: find.byType(DecoratedBox),
-      ),
-    ).where(
-      (w) => (w.decoration as BoxDecoration).border != null,
-    ).toList();
-    expect(bordered, hasLength(1));
-    expect(
-      (bordered.single.decoration as BoxDecoration).borderRadius,
-      BorderRadius.circular(16),
-    );
+    final step =
+        AppColors.light.card.computeLuminance() -
+        decoration.color!.computeLuminance();
+    expect(step, greaterThan(0));
+    expect(step, lessThan(0.03));
 
     final cardRect = tester.getRect(
       find.byKey(ValueKey('event-card-${project.id}')),
     );
     final panelRect = tester.getRect(
-      find.byWidgetPredicate(
-        (w) =>
-            w is DecoratedBox &&
-            (w.decoration as BoxDecoration?)?.color ==
-                AppColors.light.surface2,
+      find.descendant(
+        of: find.byKey(ValueKey('event-card-${project.id}')),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is DecoratedBox &&
+              (w.decoration as BoxDecoration?)?.borderRadius ==
+                  BorderRadius.circular(12),
+        ),
       ),
     );
     expect(panelRect.left - cardRect.left, closeTo(8, 1));
@@ -430,6 +476,20 @@ void main() {
       ),
     );
     expect(row, findsWidgets);
+  });
+
+  testWidgets('dark entries panel lifts a visible luminance step', (
+    tester,
+  ) async {
+    final (store, project, _) = await seeded();
+    await pumpHistory(tester, store, brightness: Brightness.dark);
+
+    final decoration = entriesPanel(tester, project.id);
+    expect(decoration.borderRadius, BorderRadius.circular(12));
+    final step =
+        decoration.color!.computeLuminance() -
+        AppColors.dark.card.computeLuminance();
+    expect(step, greaterThanOrEqualTo(0.03));
   });
 
   testWidgets('long-press opens the same menu', (tester) async {

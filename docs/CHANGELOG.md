@@ -3,6 +3,15 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — History event card tone and text weights
+
+The entries panel now lifts clearly above the card in dark mode (a theme
+surface-container step blended toward `surfaceVariant`) and stays a whisper
+darker than the white card in light mode; still no border, divider or shadow,
+with the same 12dp radius and 8dp margins. Event title is 17sp/600, entry
+title 14sp/400 and amount 14sp/500, all fully opaque. Added luminance, weight
+and no-divider/no-border tests; layout, menu, tokens and CSS are unchanged.
+
 ## Unreleased — repository cleanup (no app behaviour change)
 
 Archived old experiments and stale docs, reorganised design references, updated

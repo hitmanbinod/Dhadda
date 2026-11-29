@@ -68,6 +68,12 @@ keep them neutral and mark selection with accent tint/label only.
 ## Component standards
 
 - `AppCard`: 20dp radius, 1dp border, no elevation.
+- History event card (`lib/widgets/history_event_card.dart`): 16dp card with a
+  borderless 12dp inset entries panel (8dp margins, no divider or shadow). The
+  panel fill comes from the active `ColorScheme`: dark lifts one step up the
+  surface-container ramp toward `surfaceVariant` for a visible luminance step
+  over the card; light adds only 6% `surfaceVariant` to the white card. Event
+  title is 17/600, entry title 14/400, entry amount 14/500 — all opaque.
 - Popup cards (`popup_menu.dart`): content-hugging width, 20dp radius, 48dp
   rows, 16dp horizontal padding, 20dp icon, 12dp gap. **No tick, pill or
   pencil on the selected row** — accent label + flat accent tint marks it.

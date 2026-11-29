@@ -622,3 +622,11 @@
 - Installed dev: yes (`adb -s 4750a3bc install -r build\app\outputs\flutter-apk\app-debug.apk` Success; versionName 1.5.1 / versionCode 8). Installed production: no (no widget change; release not requested).
 - Next: Phase 5 git consolidation and GitHub decisions; owner must check both installed apps and decide on the unmerged `lan-sync` / `topbar-oneui` branches.
 
+## 2026-11-29 - History event card: panel tone and text weights
+- Commit: see git log (`history: separate event entries panel and quiet text weights`)
+- Done: Scope was colours and weights only. The 12dp entries panel now fills from the active `ColorScheme` instead of `surface2`: dark blends `surfaceContainerHighest` toward `surfaceVariant` (a >=0.03 relative-luminance step above the card); light blends 6% `surfaceVariant` into the white card (subtle, no grey block). No border, divider or shadow was added; radius, 8dp margins, layout, sizes, alignment and the three-dot menu are unchanged. Event title 17sp/600, entry title 14sp/400, amount 14sp/500; text stays opaque with no `Opacity` widgets. No token, CSS, `AppSpacing` or webapp edits.
+- Brought in from elsewhere: none.
+- Gates: focused `history_event_card_test.dart` 18/18 pass (new light/dark luminance, weight, opacity and no-divider/no-border assertions); screenshot suite regenerated expanded/collapsed light/dark PNGs in `build/visual_checks/history_events/` and visually checked (dark panel clearly separate, light quiet); `flutter analyze --no-fatal-infos` 21 infos / 0 errors (baseline, with `surfaceVariant` deprecation ignored where intentionally used); `flutter build apk --debug` pass. Full `flutter test`: 614 pass / 13 unrelated pre-existing failures (cloud-sync missing vector, lan-security timeout, stale UI assertions); no event-card failures.
+- Installed dev: not yet — run `adb install -r build\app\outputs\flutter-apk\app-debug.apk` after checking `adb devices`.
+- Next: owner phone-check both themes; `design/PARITY.md` row marked web pending with the colour/weight-only reason.
+

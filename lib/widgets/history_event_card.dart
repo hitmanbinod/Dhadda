@@ -44,6 +44,29 @@ abstract final class _EventGrid {
   static const double tintAlpha = 0.15;
 }
 
+/// Fill for the inset entries panel. Both halves come from the active theme's
+/// existing surface roles: dark lifts one step up the surface-container ramp
+/// (nudged toward surfaceVariant so the step reads on a phone screen against
+/// the app's dark card tone); light is only a whisper of surfaceVariant over
+/// the white card, never a grey block.
+Color _entriesPanelColor(BuildContext context, AppColors colors) {
+  final scheme = Theme.of(context).colorScheme;
+  return switch (scheme.brightness) {
+    Brightness.dark => Color.lerp(
+          scheme.surfaceContainerHighest,
+          // ignore: deprecated_member_use — the requested low-blend surface role.
+          scheme.surfaceVariant,
+          0.4,
+        )!,
+    Brightness.light => Color.lerp(
+          colors.card,
+          // ignore: deprecated_member_use — the requested low-blend surface role.
+          scheme.surfaceVariant,
+          0.06,
+        )!,
+  };
+}
+
 /// The History event card: one 16dp card with a header (calendar tile, name,
 /// count/spent, three-dot menu) and its entries on a single 36dp grid.
 ///
@@ -126,7 +149,7 @@ class _HistoryEventCardState extends State<HistoryEventCard> {
                         vertical: _EventGrid.panelPadY,
                       ),
                       decoration: BoxDecoration(
-                        color: colors.surface2,
+                        color: _entriesPanelColor(context, colors),
                         borderRadius: BorderRadius.circular(
                           _EventGrid.panelRadius,
                         ),
@@ -195,9 +218,9 @@ class _HistoryEventCardState extends State<HistoryEventCard> {
                           key: ValueKey('event-title-${p.id}'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppType.body.copyWith(
+                          style: AppType.title.copyWith(
                             fontSize: _EventGrid.headerTitleSize,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             letterSpacing: _EventGrid.headerTitleTracking,
                             color: colors.textPrimary,
                             shadows: const <Shadow>[],
@@ -322,7 +345,7 @@ class _HistoryEventCardState extends State<HistoryEventCard> {
                       overflow: TextOverflow.ellipsis,
                       style: AppType.body.copyWith(
                         fontSize: _EventGrid.entryTitleSize,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w400,
                         color: colors.textPrimary,
                       ),
                     ),
@@ -347,7 +370,7 @@ class _HistoryEventCardState extends State<HistoryEventCard> {
                 textAlign: TextAlign.right,
                 style: AppType.amount.copyWith(
                   fontSize: _EventGrid.entryTitleSize,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
