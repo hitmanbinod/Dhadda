@@ -26,7 +26,7 @@ import '../widgets/delete.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/money_text.dart';
 import '../widgets/entry_actions.dart';
-import '../widgets/event_branch_group.dart';
+import '../widgets/event_thread_card.dart';
 import '../widgets/home_more_menu.dart';
 import '../widgets/page.dart' show kPageMaxWidth;
 import '../widgets/profile_avatar.dart';
@@ -112,6 +112,15 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _calendarId;
   double _monthDirection = 1;
   int _monthTick = 0;
+
+  /// Events start collapsed on Home; each card reports its header taps here.
+  final Set<String> _expandedEvents = <String>{};
+
+  void _toggleEvent(String id) => setState(
+        () => _expandedEvents.contains(id)
+            ? _expandedEvents.remove(id)
+            : _expandedEvents.add(id),
+      );
 
   /// Single source of truth for the shared collapsing top bar.
   final ScrollController _scrollCtrl = ScrollController();
@@ -387,26 +396,20 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     const SectionHeader('Events'),
                     const SizedBox(height: AppSpacing.headingToCard),
-                    AppCard(
-                      radius: Radii.cardLargeRadius,
-                      padding: const EdgeInsets.fromLTRB(
-                        Spacing.md,
-                        Spacing.xs,
-                        Spacing.md,
-                        Spacing.sm,
-                      ),
-                      child: Column(
-                        children: [
-                          for (final e in monthEvents.entries)
-                            EventBranchGroup(
-                              key: ValueKey('home-${e.key.id}'),
-                              store: store,
-                              project: e.key,
-                              txns: e.value,
-                              initiallyExpanded: false,
-                            ),
+                    Column(
+                      children: [
+                        for (final e in monthEvents.entries) ...[
+                          EventThreadCard(
+                            key: ValueKey('home-${e.key.id}'),
+                            store: store,
+                            project: e.key,
+                            txns: e.value,
+                            expanded: _expandedEvents.contains(e.key.id),
+                            onToggle: () => _toggleEvent(e.key.id),
+                          ),
+                          const SizedBox(height: Spacing.sm),
                         ],
-                      ),
+                      ],
                     ),
                   ],
                 ),

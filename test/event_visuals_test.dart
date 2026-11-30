@@ -62,12 +62,13 @@ void main() {
 
     final store = makeStore();
     await store.load();
+    final now = DateTime.now();
     final trekId = await store.addProject('Trek', 'Annapurna weekend with friends');
     await store.addTransaction(
         type: 'expense',
         amount: 250,
         categoryId: 'food',
-        date: DateTime(2026, 10, 10, 9),
+        date: DateTime(now.year, now.month, 10, 9),
         note: 'Momo',
         mode: 'cash',
         projectId: trekId);
@@ -75,7 +76,7 @@ void main() {
         type: 'expense',
         amount: 700,
         categoryId: 'travel',
-        date: DateTime(2026, 10, 11, 14),
+        date: DateTime(now.year, now.month, 11, 14),
         note: 'Jeep to Besisahar',
         mode: 'bank',
         projectId: trekId);
@@ -83,7 +84,7 @@ void main() {
         type: 'income',
         amount: 450,
         categoryId: 'other',
-        date: DateTime(2026, 10, 12, 19),
+        date: DateTime(now.year, now.month, 12, 19),
         note: 'Split from Sita',
         mode: 'ewallet',
         projectId: trekId);
@@ -102,11 +103,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Events'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Trek'));
-    await tester.pumpAndSettle();
-
+    // The entries view is the default; its event card is already expanded.
     // The branch shows every tagged entry, newest first, plus its menu.
     expect(find.text('Split from Sita'), findsOneWidget);
     expect(find.text('Jeep to Besisahar'), findsOneWidget);

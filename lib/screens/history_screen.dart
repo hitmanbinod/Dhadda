@@ -30,7 +30,7 @@ import '../widgets/entry_actions.dart';
 import '../widgets/event_actions.dart';
 import '../widgets/event_share.dart';
 import '../widgets/form/form_sheet.dart';
-import '../widgets/history_event_card.dart';
+import '../widgets/event_thread_card.dart';
 import '../widgets/history_filter_bar.dart';
 import '../widgets/menu_icons.dart';
 import '../widgets/page.dart' show kPageMaxWidth;
@@ -176,6 +176,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
   String? _customLabel;
   Timer? _debounce;
   bool _hasSearchText = false;
+
+  /// Expansion is owned by the screen: day groups start expanded, the
+  /// Events tab starts collapsed (as they did with the old cards).
+  final Set<String> _collapsedDayEvents = <String>{};
+  final Set<String> _expandedTabEvents = <String>{};
+
+  void _toggleDayEvent(String id) => setState(
+        () => _collapsedDayEvents.contains(id)
+            ? _collapsedDayEvents.remove(id)
+            : _collapsedDayEvents.add(id),
+      );
+
+  void _toggleTabEvent(String id) => setState(
+        () => _expandedTabEvents.contains(id)
+            ? _expandedTabEvents.remove(id)
+            : _expandedTabEvents.add(id),
+      );
 
   /// Anchors for the shared pill menu. Keys stay stable across rebuilds so an
   /// open menu can measure (and highlight) exactly the pill that spawned it.
@@ -1352,13 +1369,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final project = group.$1;
     return Padding(
       padding: const EdgeInsets.only(top: Spacing.sm),
-      child: HistoryEventCard(
+      child: EventThreadCard(
         key: ValueKey('evt-${project.id}'),
         store: store,
         project: project,
         txns: group.$2,
+        expanded: !_collapsedDayEvents.contains(project.id),
+        onToggle: () => _toggleDayEvent(project.id),
+        showMenu: true,
         onEdit: () => _customizeProject(context, store, project),
-        onShare: () => shareEventText(context, store, project),
+        onShare: () => shareEventReport(context, store, project),
         onDelete: () =>
             _confirmDeleteProject(context, store, project.id, project.name),
       ),
@@ -1630,14 +1650,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget _eventCard(ExpenseStore store, Project project, List<Txn> txns) {
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.md),
-      child: HistoryEventCard(
+      child: EventThreadCard(
         key: ValueKey('events-${project.id}'),
         store: store,
         project: project,
         txns: txns,
-        initiallyExpanded: false,
+        expanded: _expandedTabEvents.contains(project.id),
+        onToggle: () => _toggleTabEvent(project.id),
+        showMenu: true,
         onEdit: () => _customizeProject(context, store, project),
-        onShare: () => shareEventText(context, store, project),
+        onShare: () => shareEventReport(context, store, project),
         onDelete: () =>
             _confirmDeleteProject(context, store, project.id, project.name),
       ),

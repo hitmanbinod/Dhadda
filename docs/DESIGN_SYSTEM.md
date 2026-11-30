@@ -73,12 +73,19 @@ keep them neutral and mark selection with accent tint/label only.
 ## Component standards
 
 - `AppCard`: 20dp radius, 1dp border, no elevation.
-- History event card (`lib/widgets/history_event_card.dart`): 16dp card with a
-  borderless 12dp inset entries panel (8dp margins, no divider or shadow). The
-  panel fill comes from the active `ColorScheme`: dark lifts one step up the
-  surface-container ramp toward `surfaceVariant` for a visible luminance step
-  over the card; light adds only 6% `surfaceVariant` to the white card. Event
-  title is 17/600, entry title 14/400, entry amount 14/500 — all opaque.
+- Event thread card (`lib/widgets/event_thread_card.dart`): one shared card for
+  History and Home Events. The container is a plain `AppCard` (20dp radius,
+  1dp card-border). Inside: a 64dp header with a 36dp/10dp-radius event tile,
+  a 12dp gap and 17/600 title + 13sp secondary subtitle; 60dp entry rows with
+  the category tile in the same 36dp column, 14/500 title, 12sp
+  "Nov 14 · Category · Payment" subtitle and a right-aligned 14/600 amount.
+  Header and entry titles share the same 64dp left edge; the amount's right
+  edge is 16dp in, aligned with History's three dots. A 2dp rounded thread
+  line is tinted from the event colour (18/25% tile, 25/35% line, solid via
+  `Color.alphaBlend`) and exists only in the gaps between tiles — never below
+  the last tile or when collapsed. No inset panel, header band, divider,
+  chevron, `Opacity` or extra container border. Home passes `showMenu: false`;
+  History keeps the 36dp three-dot target flush to the card edge.
 - Merchant field (`lib/widgets/form/merchant_field.dart`): the "Add …" row is
   label-only — no leading `+` icon or extra icon gap. It keeps the 44dp
   suggestion row height, 15sp accent label and the 16dp card content edge.

@@ -104,16 +104,23 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
 
 - **Home** (`lib/screens/home_screen.dart`): AD/BS month pager, Balance with
   hide eye, Stats, By-category breakdown with budget bars, Events, Recent,
-  Today ring, Daily rhythm, Forecast. Sections are reordered/hidden in
-  Edit Home (`lib/home_layout.dart`). Header avatar → Settings; bank glyph →
-  Account switcher; three dots → Home menu (Edit Home, Scan messages, Link to
-  PC, Widgets).
+  Today ring, Daily rhythm, Forecast. Events uses the same `EventThreadCard`
+  as History, with no three-dot menu and no long-press menu; cards start
+  collapsed and the screen owns their expansion state. Sections are
+  reordered/hidden in Edit Home (`lib/home_layout.dart`). Header avatar →
+  Settings; bank glyph → Account switcher; three dots → Home menu (Edit Home,
+  Scan messages, Link to PC, Widgets).
 - **History** (`history_screen.dart`): search, pill filters (date window or
   custom range, type, category, payment, event, account, sort), collapsing
-  header, day groups, CSV export, category drill-down, entry details. Event
-  cards show their entries in a borderless 12dp theme-derived inset panel
-  (dark: visible surface step; light: a whisper off white) with 17/600 event
-  title, 14/400 entry title and 14/500 amount, all opaque.
+  header, day groups, CSV export, category drill-down, entry details. Events
+  use `lib/widgets/event_thread_card.dart` on both screens: a 64dp header
+  (36dp tile in the event's own saved icon/colour, calendar + accent fallback)
+  and 60dp entry rows joined by a 2dp solid thread line in the gaps only.
+  Day groups start expanded, the Events tab collapsed; History alone has a
+  three-dot Edit/Share/Delete menu (and long-press to open it). Share renders
+  the event's canvas report PNG through the platform share sheet, restored
+  from the pre-event-card implementation (`2afcd8f`). No inset panel, header
+  band, divider or chevron remains.
   UNVERIFIED/known issue: the old Categories/Events views in this file are
   unreachable.
 - **Insights** (`insights_screen.dart`, `insight_data.dart`): pinned pill

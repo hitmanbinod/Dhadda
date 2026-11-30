@@ -3,6 +3,17 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Event thread card on History and Home
+
+History event cards and the Home Events card are now one shared widget: the
+event is a post with its entries as replies, joined by a thin solid line in the
+gaps between tiles. The header shows the event's own saved icon and colour
+(calendar + accent fallback); the old inset panel, header band, divider lines,
+rails and chevron are gone. History keeps its Edit/Share/Delete three-dot menu
+and long-press; Home has no menu at all. Share again sends the event's canvas
+report PNG through the platform share sheet, as it did before the event-card
+rebuild. The standalone PWA stays web pending; no tokens were changed.
+
 ## Unreleased — Edit category sheet fixes
 
 The Edit category sheet now applies an emoji choice: the Icons|Emoji tabs open
