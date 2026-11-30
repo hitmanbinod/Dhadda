@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
@@ -40,7 +41,7 @@ class AppListRow extends StatelessWidget {
       children: [
         CategoryTile(
           category: category,
-          size: DesignTokens.listIconTile,
+          size: AppIconTileSize.medium,
         ),
         SizedBox(width: DesignTokens.listGap),
         Expanded(

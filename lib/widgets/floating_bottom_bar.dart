@@ -3,6 +3,7 @@ import '../theme/app_icons.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../theme/haptics.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
@@ -211,7 +212,7 @@ class FloatingBottomBar extends StatelessWidget {
               height: DesignTokens.addSize,
               child: Icon(
                 AppIcons.add,
-                size: DesignTokens.addIcon,
+                size: AppIconObservedSize.fabGlyph,
                 color: colors.onAccent,
               ),
             ),

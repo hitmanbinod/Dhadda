@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../theme/icon_tokens.dart';
-import '../theme/tokens.dart';
 import 'app_icon.dart';
 import 'category_icon.dart';
 
@@ -16,8 +15,8 @@ class CategoryTile extends StatelessWidget {
   const CategoryTile({
     super.key,
     required this.category,
-    this.size = Sizes.iconTile,
-    this.iconSize = Sizes.iconGlyph,
+    this.size = AppIconTileSize.medium,
+    this.iconSize = AppIconSize.row,
   });
 
   @override

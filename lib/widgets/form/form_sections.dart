@@ -18,8 +18,6 @@ import '../segmented_tabs.dart';
 
 const double formFieldHeight = 60;
 const double formFieldRadius = 14;
-const double formPreviewSize = 60;
-const double formPreviewRadius = 16;
 const double formIconCell = 48;
 const double formIconTileRadius = 14;
 const double formSwatchSize = 36;
@@ -298,7 +296,7 @@ class FormPreviewTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppIconTile(
       key: const Key('form-preview-tile'),
-      style: AppIconObservedTiles.formPreview,
+      style: AppIconTiles.formPreview,
       tint: tint,
       alwaysFilled: true,
       child: accountKeyValue == null

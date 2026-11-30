@@ -210,7 +210,7 @@ void main() {
       find.byKey(ValueKey('event-entry-title-${txns.first.id}')),
     ).dx;
     expect(entryTitleLeft, closeTo(headerTitleLeft, 1));
-    expect(headerTitleLeft - cardRect.left, closeTo(64, 1));
+    expect(headerTitleLeft - cardRect.left, closeTo(69, 1));
   });
 
   testWidgets('event card has no dividers or connector lines', (

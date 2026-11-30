@@ -22,7 +22,7 @@ import 'popup_menu.dart';
 /// Metrics are local to this component: no shared token or [AppSpacing]
 /// value is changed by this card.
 abstract final class _ThreadGrid {
-  static const double tile = 36;
+  static const double tile = AppIconTileSize.medium;
   static const double headerHeight = 64;
   static const double gap = 12;
   static const double entryHeight = 60;

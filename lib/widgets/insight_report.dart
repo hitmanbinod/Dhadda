@@ -7,6 +7,7 @@ import '../format.dart';
 import '../insight_data.dart';
 import '../insight_layout.dart';
 import '../theme/app_icons.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 
@@ -366,7 +367,7 @@ class _ReportSummary extends StatelessWidget {
               children: [
                 const Icon(
                   AppIcons.sparkle,
-                  size: 17,
+                  size: AppIconSize.chip,
                   color: DesignTokens.lightTextTwo,
                 ),
                 const SizedBox(width: 10),

@@ -1603,7 +1603,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 CategoryTile(
                   category: category,
                   size: DesignTokens.homeSectionsCategoryTile,
-                  iconSize: 17,
+                  iconSize: AppIconSize.chip,
                 ),
                 const SizedBox(width: Spacing.md),
                 Expanded(

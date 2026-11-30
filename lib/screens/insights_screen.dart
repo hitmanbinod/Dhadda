@@ -11,6 +11,7 @@ import '../screens/edit_insights_screen.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
@@ -1621,7 +1622,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   child: Center(
                     child: Icon(
                       AppIcons.share,
-                      size: 18,
+                      size: AppIconSize.row,
                       color: open ? colors.accent : colors.textPrimary,
                     ),
                   ),

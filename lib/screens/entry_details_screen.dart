@@ -7,6 +7,7 @@ import '../format.dart';
 import '../receipts.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
@@ -351,7 +352,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
         ),
         icon: Icon(
           icon,
-          size: DesignTokens.detailsAppBarIcon,
+          size: AppIconSize.nav,
           color: colors.textPrimary,
         ),
       ),

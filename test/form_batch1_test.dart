@@ -333,8 +333,8 @@ void main() {
         matching: find.byType(Container),
       );
       final preview = tester.widget<Container>(previewTile.first);
-      expect(preview.constraints!.maxWidth, 60);
-      expect(preview.constraints!.maxHeight, 60);
+      expect(preview.constraints!.maxWidth, 64);
+      expect(preview.constraints!.maxHeight, 64);
       expect(
         (preview.decoration! as BoxDecoration).borderRadius,
         BorderRadius.circular(16),

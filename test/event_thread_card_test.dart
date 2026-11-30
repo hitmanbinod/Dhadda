@@ -195,7 +195,7 @@ void main() {
     await pumpCard(tester, store, project, store.projectTxns(project.id).toList());
 
     final p = painter(tester, project.id);
-    expect(EventThreadLinePainter.x, 34);
+    expect(EventThreadLinePainter.x, 36);
     expect(p.segments, hasLength(3));
     expect(p.segments.first.top, closeTo(EventThreadLine.headerTileBottom + 4, 0.01));
     expect(p.segments.first.bottom, closeTo(EventThreadLine.tileTop(0) - 4, 0.01));
@@ -441,7 +441,7 @@ void main() {
         find.byKey(ValueKey('event-entry-title-${txns.first.id}')),
       ).dx;
       expect(entryLeft, closeTo(headerLeft, 1));
-      expect(headerLeft - cardRect.left, closeTo(64, 1));
+      expect(headerLeft - cardRect.left, closeTo(69, 1));
 
       final amount = tester.getRect(
         find.byKey(ValueKey('event-entry-amount-${txns.first.id}')),
@@ -449,7 +449,7 @@ void main() {
       expect(cardRect.right - amount.right, closeTo(16, 1));
 
       final tile = tester.getRect(find.byWidget(headerTile(tester, project.id)));
-      expect(tile.center.dx - cardRect.left, closeTo(34, 1));
+      expect(tile.center.dx - cardRect.left, closeTo(36, 1));
     });
   }
 }

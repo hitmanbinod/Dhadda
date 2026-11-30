@@ -14,6 +14,7 @@ import '../store.dart';
 import '../sync/file_sync.dart';
 import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
@@ -520,7 +521,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
             child: Icon(
               AppIcons.search,
-              size: DesignTokens.historySearchLeadingIcon,
+              size: AppIconSize.chip,
               color: colors.textSecondary,
             ),
           ),
@@ -567,7 +568,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   ),
                   icon: Icon(
                     AppIcons.close,
-                    size: DesignTokens.historySearchLeadingIcon,
+                    size: AppIconSize.chip,
                     color: colors.textSecondary,
                   ),
                 ),
@@ -1552,7 +1553,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 CategoryTile(
                   category: category,
                   size: DesignTokens.eventGroupRowTile,
-                  iconSize: 18,
+                  iconSize: AppIconSize.row,
                 ),
                 const SizedBox(width: Spacing.md),
                 Expanded(

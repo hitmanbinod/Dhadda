@@ -15,6 +15,7 @@ import 'split_bill_screen.dart';
 import '../store.dart';
 import '../sync/reminders.dart';
 import '../theme/haptics.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
@@ -1124,7 +1125,7 @@ class _LentScreenState extends State<LentScreen> {
                         dense: true,
                         leading: Icon(
                           AppIcons.reminder,
-                          size: 18,
+                          size: AppIconSize.row,
                           color: colors.textSecondary,
                         ),
                         title: Text(
