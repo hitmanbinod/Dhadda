@@ -3,6 +3,19 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Category edit drag refined
+
+Category edit mode now uses one long-press-then-drag gesture layer above the
+pager, so a plain horizontal swipe still changes pages. The edge gradient and
+chevron are gone: the target page dot grows and a light haptic marks pick-up,
+slot changes and page switches. A 56dp edge hold for 400ms pages once and
+re-arms after 600ms. The dragged copy is a normal tile in a root overlay at
+1.06 scale with an 8dp shadow, kept on screen; tile labels are non-selectable
+so long-press shows no underline. Cells are hit-tested by nearest centre on the
+page currently shown, slots animate in ~200ms, and the drop animates into the
+slot before a single storage write. Icons and colours are unchanged. This is a
+test-only refinement; the standalone PWA stays web pending.
+
 ## Unreleased — Android scrolling screenshots
 
 System long screenshots now work on Dhadda's scrollable screens. AOSP devices

@@ -11,6 +11,7 @@ import '../app_dates.dart';
 import '../format.dart';
 import '../receipts.dart';
 import '../store.dart';
+import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
@@ -45,7 +46,7 @@ class AddScreen extends StatefulWidget {
   State<AddScreen> createState() => _AddScreenState();
 }
 
-class _AddScreenState extends State<AddScreen> {
+class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
   bool _isExpense = true;
   final _amount = TextEditingController();
   final _note = TextEditingController();
@@ -73,7 +74,9 @@ class _AddScreenState extends State<AddScreen> {
   int _sheetDepth = 0;
   bool _merchantSelected = false;
 
-  // One long-press drag reorders the current type's tiles in place.
+  // One drag layer above the pager. The flat order and the finger position in
+  // root coordinates are the only drag state; per-frame position lives in the
+  // notifier and is read only by the overlay's offset/transform.
   List<String>? _dragOrder;
   String? _dragId;
   int _dragSlot = 0;
@@ -81,11 +84,17 @@ class _AddScreenState extends State<AddScreen> {
   final GlobalKey _gridKey = GlobalKey();
   OverlayEntry? _dragOverlay;
   ValueNotifier<Offset>? _dragPosition;
+  List<Rect>? _cellRects; // current page cells, in root coordinates
+  int _cellPage = -1;
+  double _cellWidth = -1;
+  AnimationController? _dropController;
+  bool _dropping = false;
 
-  // Edge auto-scroll while dragging: 48dp hover zone, 500ms hold, one page
-  // per hold. A hold at the end of a full last page creates a temporary page.
+  // Edge paging: 56dp zone, 400ms hold, one page per hold, 600ms re-arm.
   int _dragEdge = 0; // -1 left, 1 right, 0 none
   Timer? _edgeTimer;
+  Timer? _edgeRearmTimer;
+  bool _edgeCanPage = true;
   int _extraPages = 0;
   PointerRoute? _dragUpRoute;
 
@@ -128,6 +137,8 @@ class _AddScreenState extends State<AddScreen> {
     _merchant.dispose();
     _categoryPager.dispose();
     _edgeTimer?.cancel();
+    _edgeRearmTimer?.cancel();
+    _dropController?.dispose();
     if (_dragUpRoute != null) {
       WidgetsBinding.instance.pointerRouter.removeGlobalRoute(_dragUpRoute!);
       _dragUpRoute = null;
@@ -145,7 +156,9 @@ class _AddScreenState extends State<AddScreen> {
 
   /// Ends edit mode and discards any temporary trailing page.
   void _exitCategoryEdit() {
+    if (_dropping) return; // let the drop commit finish first
     _edgeTimer?.cancel();
+    _edgeRearmTimer?.cancel();
     if (_dragUpRoute != null) {
       WidgetsBinding.instance.pointerRouter.removeGlobalRoute(_dragUpRoute!);
       _dragUpRoute = null;
@@ -162,6 +175,8 @@ class _AddScreenState extends State<AddScreen> {
       _dragId = null;
       _dragEdge = 0;
       _extraPages = 0;
+      _cellRects = null;
+      _cellPage = -1;
       if (_categoryPage >= pages) _categoryPage = pages - 1;
     });
     if (_categoryPager.hasClients &&
@@ -211,7 +226,10 @@ class _AddScreenState extends State<AddScreen> {
         : c.id == 'other'
         ? colors.textSecondary
         : c.colorValue;
-    return Column(
+    // Long-press must never turn the label into selectable text (the yellow
+    // underline/handle), on the tile or on the dragged copy.
+    return SelectionContainer.disabled(
+      child: Column(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -232,6 +250,7 @@ class _AddScreenState extends State<AddScreen> {
           ),
         ),
       ],
+      ),
     );
   }
 
@@ -240,7 +259,6 @@ class _AddScreenState extends State<AddScreen> {
   /// same gesture (see [_startDrag]).
   Widget _categoryTile(
     Category c,
-    int index,
     AppColors colors,
     ExpenseStore store, {
     required bool editing,
@@ -263,67 +281,100 @@ class _AddScreenState extends State<AddScreen> {
       height: DesignTokens.formPaymentTileHeight,
       child: Opacity(opacity: dragging ? 0.35 : 1, child: tile),
     );
-    return GestureDetector(
-      key: ValueKey('drag-${c.id}'),
-      onLongPressStart: (details) =>
-          _startDrag(c.id, index, details.globalPosition),
-      onLongPressMoveUpdate: (details) => _moveDrag(details.globalPosition),
-      onLongPressEnd: (_) => _endDrag(),
-      child: editing
-          ? Stack(
-              // Fill the slot in both modes; loose fit shrinks the tile to
-              // its intrinsic width as soon as the badge enters the Stack.
-              fit: StackFit.expand,
-              children: [
-                body,
-                Positioned(
-                  top: DesignTokens.formCategoryBadgeInset,
-                  right: DesignTokens.formCategoryBadgeInset,
-                  child: SizedBox(
-                    width: DesignTokens.formCategoryBadgeSize,
-                    height: DesignTokens.formCategoryBadgeSize,
-                    child: InkWell(
-                      key: Key('category-remove-${c.id}'),
-                      onTap: () => _deleteCategory(c, store),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE5484D),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: colors.background,
-                            width: 1.5,
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.close,
-                          size: 12,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
+    if (!editing) return body;
+    return Stack(
+      // Fill the slot in both modes; loose fit shrinks the tile to its
+      // intrinsic width as soon as the badge enters the Stack.
+      fit: StackFit.expand,
+      children: [
+        body,
+        Positioned(
+          top: DesignTokens.formCategoryBadgeInset,
+          right: DesignTokens.formCategoryBadgeInset,
+          child: SizedBox(
+            width: DesignTokens.formCategoryBadgeSize,
+            height: DesignTokens.formCategoryBadgeSize,
+            child: InkWell(
+              key: Key('category-remove-${c.id}'),
+              onTap: () => _deleteCategory(c, store),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE5484D),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: colors.background, width: 1.5),
                 ),
-              ],
-            )
-          : body,
+                child: const Icon(Icons.close, size: 12, color: Colors.white),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
-  void _startDrag(String id, int slot, Offset position) {
-    final cats = _visibleCategories(context.read<ExpenseStore>());
+  /// Keeps the scaled dragged tile inside the screen.
+  Offset _clampToScreen(Offset p) {
+    final size = MediaQuery.sizeOf(context);
+    final halfW = _tileWidth * 0.53;
+    final halfH = DesignTokens.formPaymentTileHeight * 0.53;
+    return Offset(
+      p.dx.clamp(halfW, size.width - halfW),
+      p.dy.clamp(halfH, size.height - halfH),
+    );
+  }
+
+  /// Nearest cell of the page currently shown, never the original page.
+  int _slotAt(Offset global) {
+    final rects = _cellRects;
+    if (rects == null || rects.isEmpty) return -1;
+    final total = _dragOrder?.length ?? rects.length;
+    if (total <= 0) return -1;
+    var best = 0;
+    var bestDistance = double.infinity;
+    for (var i = 0; i < rects.length; i++) {
+      final c = rects[i].center;
+      final dx = c.dx - global.dx;
+      final dy = c.dy - global.dy;
+      final d = dx * dx + dy * dy;
+      if (d < bestDistance) {
+        bestDistance = d;
+        best = i;
+      }
+    }
+    return (_categoryPage * 8 + best).clamp(0, total - 1);
+  }
+
+  Offset? _slotCenter(int slot) {
+    final rects = _cellRects;
+    if (rects == null || rects.isEmpty) return null;
+    final i = slot - _categoryPage * 8;
+    if (i < 0 || i >= rects.length) return null;
+    return rects[i].center;
+  }
+
+  void _startDrag(Offset position) {
+    if (_dragId != null || _dropping) return;
+    final order = _visibleCategories(context.read<ExpenseStore>())
+        .map((c) => c.id)
+        .toList();
+    final slot = _slotAt(position);
+    if (slot < 0 || slot >= order.length) return;
+    Haptics.selection();
     _edgeTimer?.cancel();
+    _edgeRearmTimer?.cancel();
     _dragPosition?.dispose();
-    _dragPosition = ValueNotifier<Offset>(position);
+    _dragPosition = ValueNotifier<Offset>(_clampToScreen(position));
     setState(() {
       _reordering = true;
-      _dragId = id;
+      _dragId = order[slot];
       _dragSlot = slot;
-      _dragOrder = cats.map((c) => c.id).toList();
+      _dragOrder = List<String>.from(order);
       _dragEdge = 0;
+      _edgeCanPage = true;
       _extraPages = 0;
     });
-    // A cross-page move rebuilds the tile's GestureDetector, so the drop is
-    // caught through a global pointer route instead of that widget.
+    // The tile can move pages mid-drag; a global pointer route catches the
+    // drop regardless of which widget is under the finger.
     if (_dragUpRoute != null) {
       WidgetsBinding.instance.pointerRouter.removeGlobalRoute(_dragUpRoute!);
     }
@@ -332,6 +383,7 @@ class _AddScreenState extends State<AddScreen> {
     };
     WidgetsBinding.instance.pointerRouter.addGlobalRoute(_dragUpRoute!);
     _dragOverlay?.remove();
+    final id = _dragId!;
     _dragOverlay = OverlayEntry(
       builder: (context) {
         final colors = AppColors.of(context);
@@ -343,30 +395,44 @@ class _AddScreenState extends State<AddScreen> {
         if (category == null) return const SizedBox.shrink();
         return ValueListenableBuilder<Offset>(
           valueListenable: _dragPosition!,
-          builder: (context, at, _) => Positioned(
-            left: at.dx - _tileWidth / 2,
-            top: at.dy - DesignTokens.formPaymentTileHeight / 2,
-            child: IgnorePointer(
-              child: Container(
-                width: _tileWidth,
-                height: DesignTokens.formPaymentTileHeight,
-                decoration: BoxDecoration(
-                  color: colors.card,
-                  borderRadius: BorderRadius.circular(
-                    DesignTokens.formPaymentTileRadius,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: colors.shadow,
-                      blurRadius: 14,
-                      offset: const Offset(0, 5),
+          builder: (context, at, _) {
+            final screen = MediaQuery.sizeOf(context);
+            final w = _tileWidth;
+            const h = DesignTokens.formPaymentTileHeight;
+            final left = at.dx.clamp(w * 0.53, screen.width - w * 0.53);
+            final top = at.dy.clamp(h * 0.53, screen.height - h * 0.53);
+            return Positioned(
+              left: left - w / 2,
+              top: top - h / 2,
+              child: IgnorePointer(
+                child: Transform.scale(
+                  scale: 1.06,
+                  child: Container(
+                    width: w,
+                    height: h,
+                    decoration: BoxDecoration(
+                      color: colors.card,
+                      borderRadius: BorderRadius.circular(
+                        DesignTokens.formPaymentTileRadius,
+                      ),
+                      border: Border.all(
+                        width: DesignTokens.formChoiceBorder,
+                        color: colors.cardBorder,
+                      ),
+                      boxShadow: [
+                        BoxShadow(color: colors.shadow, blurRadius: 8),
+                      ],
                     ),
-                  ],
+                    child: _categoryContent(
+                      category,
+                      colors,
+                      _categoryId == category.id,
+                    ),
+                  ),
                 ),
-                child: _categoryContent(category, colors, false),
               ),
-            ),
-          ),
+            );
+          },
         );
       },
     );
@@ -374,69 +440,70 @@ class _AddScreenState extends State<AddScreen> {
   }
 
   void _moveDrag(Offset global) {
-    _dragPosition?.value = global;
+    _dragPosition?.value = _clampToScreen(global);
     final order = _dragOrder;
+    if (order == null || _dragId == null) return;
     final box = _gridKey.currentContext?.findRenderObject() as RenderBox?;
-    if (order == null || box == null || _tileWidth <= 0) return;
+    if (box == null) return;
     final local = box.globalToLocal(global);
-    final width = box.size.width;
-    const edgeZone = 48.0;
+    const zone = 56.0;
     var edge = 0;
-    if (local.dx <= edgeZone) edge = -1;
-    if (local.dx >= width - edgeZone) edge = 1;
+    if (local.dx <= zone) edge = -1;
+    if (local.dx >= box.size.width - zone) edge = 1;
     if (edge != _dragEdge) {
       _edgeTimer?.cancel();
-      setState(() => _dragEdge = edge);
+      _edgeRearmTimer?.cancel();
+      _dragEdge = edge;
+      _edgeCanPage = true;
       if (edge != 0) {
         _edgeTimer = Timer(
-          const Duration(milliseconds: 500),
+          const Duration(milliseconds: 400),
           () => _autoPage(edge),
         );
       }
     }
-    final gap = Spacing.sm;
-    const height = DesignTokens.formPaymentTileHeight;
-    final total = order.length;
-    final count = (total - _categoryPage * 8).clamp(0, 8);
-    if (count <= 0) return;
-    final col = (local.dx / (_tileWidth + gap)).round().clamp(0, 3);
-    final row = (local.dy / (height + gap)).round().clamp(0, 1);
-    final inPage = (row * 4 + col).clamp(0, count - 1);
-    final slot = (_categoryPage * 8 + inPage).clamp(0, total - 1);
-    if (slot == _dragSlot) return;
+    final slot = _slotAt(global);
+    if (slot < 0 || slot == _dragSlot) return;
     setState(() {
       final moving = order.removeAt(_dragSlot);
       order.insert(slot, moving);
       _dragSlot = slot;
     });
+    Haptics.selection();
   }
 
-  /// One page per 500ms edge hold. The tile moves in the flat list at the
-  /// same time, so the next drag update keeps using the correct source slot.
+  /// One animated page scroll per 400ms hold, re-armed every 600ms while the
+  /// finger stays at the edge. The tile moves in the flat list at the same
+  /// time, so hit-testing always uses the page currently shown.
   void _autoPage(int edge) {
     final order = _dragOrder;
-    if (order == null || _dragId == null || !_categoryPager.hasClients) return;
+    if (order == null || _dragId == null || !_edgeCanPage) return;
+    if (!_categoryPager.hasClients) return;
     final total = order.length;
     final pages = _categoryPageCount;
-    final next = edge > 0 ? _categoryPage + 1 : _categoryPage - 1;
+    final next = _categoryPage + (edge > 0 ? 1 : -1);
     if (next < 0) return;
+    final duration = Motion.of(context, Motion.base);
     var target = 0;
     if (edge > 0 && next >= pages) {
-      // A held right edge on a full last page opens one empty page.
       if (total - _categoryPage * 8 != 8) return;
       setState(() => _extraPages = 1);
+      target = total - 1;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _categoryPager.hasClients) {
-          _categoryPager.jumpToPage(next);
+          _categoryPager.animateToPage(
+            next,
+            duration: duration,
+            curve: Motion.ease,
+          );
         }
       });
-      target = total - 1;
     } else {
       if (next >= pages) return;
       target = (edge > 0 ? next * 8 : next * 8 + 7).clamp(0, total - 1);
       _categoryPager.animateToPage(
         next,
-        duration: Motion.of(context, Motion.base),
+        duration: duration,
         curve: Motion.ease,
       );
     }
@@ -446,28 +513,72 @@ class _AddScreenState extends State<AddScreen> {
       _dragSlot = target;
       _categoryPage = next;
     });
+    Haptics.selection();
+    _edgeCanPage = false;
+    _edgeRearmTimer?.cancel();
+    _edgeRearmTimer = Timer(const Duration(milliseconds: 600), () {
+      _edgeCanPage = true;
+      if (_dragEdge == edge && _dragId != null) _autoPage(edge);
+    });
   }
 
-  Future<void> _endDrag() async {
-    if (_dragId == null) return; // pointer-up and long-press-end can both fire
+  /// Animates the copy into its slot, then writes the order exactly once.
+  void _endDrag() {
+    if (_dragId == null || _dropping) return;
     if (_dragUpRoute != null) {
       WidgetsBinding.instance.pointerRouter.removeGlobalRoute(_dragUpRoute!);
       _dragUpRoute = null;
     }
     _edgeTimer?.cancel();
+    _edgeRearmTimer?.cancel();
     final order = _dragOrder;
     final id = _dragId;
     final slot = _dragSlot;
+    final from = _dragPosition?.value ?? Offset.zero;
+    final target = _slotCenter(slot) ?? from;
+    _dropping = true;
+    _dropController?.dispose();
+    _dropController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 200),
+    );
+    final anim = Tween<Offset>(begin: from, end: target).animate(
+      CurvedAnimation(parent: _dropController!, curve: Curves.easeOutBack),
+    );
+    anim.addListener(() {
+      if (_dragPosition != null) {
+        _dragPosition!.value = _clampToScreen(anim.value);
+      }
+    });
+    _dropController!.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        _dropController?.dispose();
+        _dropController = null;
+        _commitDrop(order, id, slot);
+      }
+    });
+    _dropController!.forward();
+  }
+
+  Future<void> _commitDrop(
+    List<String>? order,
+    String? id,
+    int slot,
+  ) async {
     _dragOverlay?.remove();
     _dragOverlay = null;
     _dragPosition?.dispose();
     _dragPosition = null;
+    _dropping = false;
+    _dragEdge = 0;
     final pages = order == null ? 1 : (order.length / 8).ceil().clamp(1, 9999);
     setState(() {
-      _dragOrder = null;
       _dragId = null;
+      _dragOrder = null;
       _dragEdge = 0;
       _extraPages = 0;
+      _cellRects = null;
+      _cellPage = -1;
       if (_categoryPage >= pages) _categoryPage = pages - 1;
     });
     if (_categoryPager.hasClients &&
@@ -575,6 +686,11 @@ class _AddScreenState extends State<AddScreen> {
                 }
                 if (!mounted) return;
                 _edgeTimer?.cancel();
+                _edgeRearmTimer?.cancel();
+                _dropController?.stop();
+                _dropController?.dispose();
+                _dropController = null;
+                _dropping = false;
                 if (_dragUpRoute != null) {
                   WidgetsBinding.instance.pointerRouter.removeGlobalRoute(
                     _dragUpRoute!,
@@ -594,6 +710,8 @@ class _AddScreenState extends State<AddScreen> {
                   _dragId = null;
                   _dragEdge = 0;
                   _extraPages = 0;
+                  _cellRects = null;
+                  _cellPage = -1;
                   _suggestedCategoryId = null;
                   _categoryChosen = false;
                 });
@@ -660,40 +778,6 @@ class _AddScreenState extends State<AddScreen> {
     });
   }
 
-  /// Soft accent gradient + chevron on the edge the dragged tile is hovering.
-  Widget _edgeHint(AppColors colors) {
-    final left = _dragEdge < 0;
-    return Positioned(
-      key: Key('category-drag-edge-${left ? 'left' : 'right'}'),
-      left: left ? 0 : null,
-      right: left ? null : 0,
-      top: 0,
-      bottom: 0,
-      width: 48,
-      child: IgnorePointer(
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: left ? Alignment.centerLeft : Alignment.centerRight,
-              end: left ? Alignment.centerRight : Alignment.centerLeft,
-              colors: [
-                colors.accent.withValues(alpha: 0.18),
-                colors.accent.withValues(alpha: 0),
-              ],
-            ),
-          ),
-          child: Center(
-            child: Icon(
-              left ? Icons.chevron_left : Icons.chevron_right,
-              size: DesignTokens.homeTitleChevron,
-              color: colors.accent,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   /// Four weight-1 columns, two rows per page, in this type's saved order.
   /// The same tile is used in normal and edit mode; only the badge changes.
   Widget _categorySection(
@@ -752,56 +836,84 @@ class _AddScreenState extends State<AddScreen> {
               style: AppType.caption.copyWith(color: colors.textSecondary),
             ),
           ),
-        Stack(
-          children: [
-            SizedBox(
-              key: _gridKey,
-              height: DesignTokens.formPaymentTileHeight * 2 + Spacing.sm,
-              child: PageView.builder(
-                controller: _categoryPager,
-                physics: _reordering
-                    ? const NeverScrollableScrollPhysics()
-                    : const AlwaysScrollableScrollPhysics(),
-                clipBehavior: Clip.none,
-                onPageChanged: (i) => setState(() => _categoryPage = i),
-                itemCount: pages,
-                itemBuilder: (context, page) {
-                  final count = (cats.length - page * 8).clamp(0, 8);
-                  return LayoutBuilder(
-                    builder: (context, box) {
-                      const gap = Spacing.sm;
-                      const height = DesignTokens.formPaymentTileHeight;
-                      final width = (box.maxWidth - gap * 3) / 4;
-                      if (page == _categoryPage) _tileWidth = width;
-                      return Stack(
-                        children: [
-                          for (var j = 0; j < count; j++)
-                            AnimatedPositioned(
-                              key: ValueKey('slot-${cats[page * 8 + j].id}'),
-                              duration: Motion.of(context, Motion.base),
-                              curve: Motion.ease,
-                              left: (j % 4) * (width + gap),
-                              top: (j ~/ 4) * (height + gap),
-                              width: width,
-                              height: height,
-                              child: _categoryTile(
-                                cats[page * 8 + j],
-                                page * 8 + j,
-                                colors,
-                                store,
-                                editing: _reordering,
-                                dragging: _dragId == cats[page * 8 + j].id,
+        // One long-press-then-drag layer above the pager. A plain horizontal
+        // swipe leaves this recogniser alone and still reaches the pager.
+        GestureDetector(
+          onLongPressStart: (d) => _startDrag(d.globalPosition),
+          onLongPressMoveUpdate: (d) => _moveDrag(d.globalPosition),
+          onLongPressEnd: (_) => _endDrag(),
+          child: Stack(
+            children: [
+              SizedBox(
+                key: _gridKey,
+                height: DesignTokens.formPaymentTileHeight * 2 + Spacing.sm,
+                child: PageView.builder(
+                  controller: _categoryPager,
+                  physics: _dragId != null
+                      ? const NeverScrollableScrollPhysics()
+                      : const AlwaysScrollableScrollPhysics(),
+                  clipBehavior: Clip.none,
+                  onPageChanged: (i) => setState(() => _categoryPage = i),
+                  itemCount: pages,
+                  itemBuilder: (context, page) {
+                    final count = (cats.length - page * 8).clamp(0, 8);
+                    return LayoutBuilder(
+                      builder: (context, box) {
+                        const gap = Spacing.sm;
+                        const height = DesignTokens.formPaymentTileHeight;
+                        final width = (box.maxWidth - gap * 3) / 4;
+                        if (page == _categoryPage) {
+                          _tileWidth = width;
+                          if (_cellPage != page || _cellWidth != width) {
+                            _cellPage = page;
+                            _cellWidth = width;
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (!mounted) return;
+                              final viewport =
+                                  _gridKey.currentContext?.findRenderObject()
+                                      as RenderBox?;
+                              if (viewport == null || !viewport.hasSize) return;
+                              final origin = viewport.localToGlobal(Offset.zero);
+                              _cellRects = [
+                                for (var j = 0; j < count; j++)
+                                  Rect.fromLTWH(
+                                    origin.dx + (j % 4) * (width + gap),
+                                    origin.dy + (j ~/ 4) * (height + gap),
+                                    width,
+                                    height,
+                                  ),
+                              ];
+                            });
+                          }
+                        }
+                        return Stack(
+                          children: [
+                            for (var j = 0; j < count; j++)
+                              AnimatedPositioned(
+                                key: ValueKey('slot-${cats[page * 8 + j].id}'),
+                                duration: const Duration(milliseconds: 200),
+                                curve: Curves.easeOutBack,
+                                left: (j % 4) * (width + gap),
+                                top: (j ~/ 4) * (height + gap),
+                                width: width,
+                                height: height,
+                                child: _categoryTile(
+                                  cats[page * 8 + j],
+                                  colors,
+                                  store,
+                                  editing: _reordering,
+                                  dragging: _dragId == cats[page * 8 + j].id,
+                                ),
                               ),
-                            ),
-                        ],
-                      );
-                    },
-                  );
-                },
+                          ],
+                        );
+                      },
+                    );
+                  },
+                ),
               ),
-            ),
-            if (_dragEdge != 0) _edgeHint(colors),
-          ],
+            ],
+          ),
         ),
         if (pages > 1)
           Padding(
@@ -810,9 +922,12 @@ class _AddScreenState extends State<AddScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 for (var i = 0; i < pages; i++)
-                  Container(
-                    width: 6,
-                    height: 6,
+                  AnimatedContainer(
+                    key: Key('category-dot-$i'),
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    width: i == _categoryPage ? 18 : 6,
+                    height: i == _categoryPage ? 8 : 6,
                     margin: const EdgeInsets.symmetric(horizontal: 3),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,

@@ -33,7 +33,7 @@ void main() {
 
   Future<void> enterEdit(WidgetTester tester) async {
     final gesture = await tester.startGesture(
-      tester.getCenter(find.byKey(const Key('drag-food'))),
+      tester.getCenter(find.byKey(const ValueKey('category-food'))),
     );
     await tester.pump(const Duration(milliseconds: 600));
     await gesture.up();
@@ -173,13 +173,14 @@ void main() {
 
     final pager = tester.getRect(find.byType(PageView).first);
     final gesture = await tester.startGesture(
-      tester.getCenter(find.byKey(const Key('drag-food'))),
+      tester.getCenter(find.byKey(const ValueKey('category-food'))),
     );
     await tester.pump(const Duration(milliseconds: 600));
     await gesture.moveTo(Offset(pager.right - 12, pager.center.dy));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byKey(const Key('category-drag-edge-right')), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 500));
+    // No edge glow or chevron — the dots are the only page cue.
+    expect(find.byKey(const Key('category-drag-edge-right')), findsNothing);
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(
       tester.widget<PageView>(find.byType(PageView).first).controller!.page,
@@ -191,6 +192,127 @@ void main() {
     final order = store.categoriesOf('expense').map((c) => c.id).toList();
     expect(order.indexOf('food'), greaterThanOrEqualTo(8));
     expect(order, contains(extra));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('plain swipe in edit mode pages the grid', (tester) async {
+    tester.view.physicalSize = const Size(420, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    final store = await freshStore();
+    await store.addCategory('Extra', type: 'expense');
+    await pumpAdd(tester, store);
+    await enterEdit(tester);
+
+    final pager = find.byType(PageView).first;
+    await tester.fling(pager, const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<PageView>(pager).controller!.page,
+      1,
+    );
+    expect(find.byKey(const Key('category-dot-1')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tile label has no text decoration and no edge glow', (
+    tester,
+  ) async {
+    final store = await freshStore();
+    await pumpAdd(tester, store);
+    await enterEdit(tester);
+    final label = find.text('Food');
+    expect(label, findsOneWidget);
+    expect(tester.widget<Text>(label).style?.decoration, isNull);
+    expect(find.byKey(const Key('category-drag-edge-left')), findsNothing);
+    expect(find.byKey(const Key('category-drag-edge-right')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('drag within a page persists and survives restart', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    final store = await freshStore();
+    await pumpAdd(tester, store);
+    await enterEdit(tester);
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('category-food'))),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await gesture.moveTo(
+      tester.getCenter(find.byKey(const ValueKey('category-travel'))),
+    );
+    await tester.pumpAndSettle();
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(store.categoriesOf('expense')[0].id, 'travel');
+    final reloaded = ExpenseStore();
+    await reloaded.load();
+    expect(reloaded.categoriesOf('expense')[0].id, 'travel');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('drag can cross pages and come back', (tester) async {
+    tester.view.physicalSize = const Size(420, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    final store = await freshStore();
+    await store.addCategory('Extra', type: 'expense');
+    await pumpAdd(tester, store);
+    await enterEdit(tester);
+
+    final pager = tester.getRect(find.byType(PageView).first);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('category-food'))),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await gesture.moveTo(Offset(pager.right - 12, pager.center.dy));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<PageView>(find.byType(PageView).first).controller!.page,
+      1,
+    );
+    await gesture.moveTo(Offset(pager.left + 12, pager.center.dy));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<PageView>(find.byType(PageView).first).controller!.page,
+      0,
+    );
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(store.categoriesOf('expense').length, 9);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('sheet icon grid swipes and its dots follow', (tester) async {
+    final store = await freshStore();
+    await pumpAdd(tester, store);
+    await tester.tap(find.byKey(const Key('add-new-category')));
+    await tester.pumpAndSettle();
+
+    final grid = find.descendant(
+      of: find.byType(FormSheet),
+      matching: find.byType(PageView),
+    );
+    expect(grid, findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(FormSheet),
+        matching: find.byType(AnimatedContainer),
+      ),
+      findsWidgets,
+    );
+    await tester.fling(grid, const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(tester.widget<PageView>(grid).controller!.page, 1);
     expect(tester.takeException(), isNull);
   });
 
@@ -207,11 +329,11 @@ void main() {
 
     final pager = tester.getRect(find.byType(PageView).first);
     final gesture = await tester.startGesture(
-      tester.getCenter(find.byKey(const Key('drag-food'))),
+      tester.getCenter(find.byKey(const ValueKey('category-food'))),
     );
     await tester.pump(const Duration(milliseconds: 600));
     await gesture.moveTo(Offset(pager.right - 12, pager.center.dy));
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
     expect(
       tester.widget<PageView>(find.byType(PageView).first).controller!.page,

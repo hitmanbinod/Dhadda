@@ -366,8 +366,12 @@ void main() {
     final store = await freshStore();
     await pumpAdd(tester, store);
 
-    final first = tester.getCenter(find.byKey(const Key('drag-food')));
-    final second = tester.getCenter(find.byKey(const Key('drag-travel')));
+    final first = tester.getCenter(
+      find.byKey(const ValueKey('category-food')),
+    );
+    final second = tester.getCenter(
+      find.byKey(const ValueKey('category-travel')),
+    );
     final gesture = await tester.startGesture(first);
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
@@ -495,7 +499,7 @@ void main() {
 
     final tile = find.byKey(const Key('category-food'));
     final normalSize = tester.getSize(tile);
-    await tester.longPress(find.byKey(const Key('drag-food')));
+    await tester.longPress(find.byKey(const ValueKey('category-food')));
     await tester.pumpAndSettle();
 
     expect(find.text('Drag to reorder'), findsOneWidget);

@@ -100,6 +100,12 @@ keep them neutral and mark selection with accent tint/label only.
   48dp targets with a 2dp text-colour ring, and the preview tile is 60dp /
   16dp radius. All metrics are local to `form_sections.dart` /
   `form_sheet.dart` — no token file or `AppSpacing` changed in this batch.
+- Category edit drag: one long-press-then-drag layer above the pager, so plain
+  swipes still page. The dragged copy is a normal 72dp tile in a root overlay
+  at 1.06 scale with a constant 8dp shadow, clamped to the screen; tile labels
+  are non-selectable (no text-decoration/handle). No edge glow, gradient or
+  chevron: the target page dot grows to 18x8 and a light haptic marks pick-up,
+  slot changes and page switches. Tile slots animate in ~200ms (`easeOutBack`).
 - One UI-style collapsing top bar: fade the trailing header by 50% collapse;
   four tabs share it.
 
