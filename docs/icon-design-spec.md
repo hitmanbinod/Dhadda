@@ -1,0 +1,281 @@
+# Icon design spec — the Account / Avatar reference (code-verified)
+
+**Phase 0 of the icon-consistency task. Read-only: no code was changed.**
+Verified against `feat/icon-consistency` at `f4ac90c` on 2026-11-30. Every
+number below is read from the current source, not from a mock or a proposal.
+Where the task brief disagrees with the code, the disagreement is recorded in
+§11 rather than silently resolved.
+
+Sources: `lib/widgets/account_icon.dart`, `lib/models.dart`,
+`lib/widgets/form/form_sections.dart`, `lib/widgets/form/form_sheet.dart`,
+`lib/widgets/account_switcher_sheet.dart`, `lib/widgets/account_picker_menu.dart`,
+`lib/widgets/emoji_picker.dart`, `lib/widgets/category_icon.dart`,
+`lib/widgets/category_tile.dart`, `lib/widgets/profile_avatar.dart`,
+`lib/widgets/character_avatar.dart`, `lib/theme/tokens.dart`,
+`lib/theme/tokens.g.dart`, `lib/theme/palette.dart`, `lib/theme/app_spacing.dart`.
+
+---
+
+## 1. Glyph language — `AccountIcon` (`lib/widgets/account_icon.dart`)
+
+- **Style:** bare Material glyph, **no tile, fill or border** around the control.
+- **Weight:** `IconThemeData(weight: 700)` only when `iconValue == kAccountIconAll`
+  (`'all'`); every other glyph uses `weight: 400`. The weight drives the Material
+  variable font. No `strokeWidth` is set on the glyph.
+- **Sizes:** default `size = Sizes.accountIcon = 26dp`.
+  - Header / account switcher: 26dp (`account_icon.dart:21`, `account_picker_menu.dart:53,59`).
+  - Menu rows: 20dp via `DesignTokens.menuIcon = 20` (`account_picker_menu.dart:98,106`).
+  - Picker rows: 20dp via `DesignTokens.accountSheetIcon = 20` (`picker_sheet.dart:152,210`).
+  - Account editor icon picker: 26dp (`account_switcher_sheet.dart:459`).
+  - Form icon grid: 26dp (`form_sections.dart:194`).
+  - Live preview: `26 * 1.6 = 41.6dp` (`form_sections.dart:318,325`).
+- **Colour:** `color ?? AppColors.of(context).textSecondary`
+  (dark `#8E9E99`, light `#5C6B67`). Glyphs are neutral by design; the accent
+  is reserved for labels and selection chrome. Selection in a menu is an
+  accented label, not an accented glyph.
+- **Rendering:** `SizedBox.square(dimension: size)` → `Center` → `Icon` wrapped
+  in `Semantics(label: semanticLabel ?? 'Account icon')`.
+- **Unknown key:** `accountIconDataForKey(key)` returns `null` and the widget
+  falls back to `Icons.account_balance_wallet_outlined` (same edge length).
+- **Special keys:** `kAccountIconPersonal`, `kAccountIconBusiness` and
+  `kAccountIconAll` are resolved before the page lookup. Keys beginning `code:`
+  are legacy: the code point is matched against `kIconChoices`; an unmatched
+  code point also renders the wallet fallback while the stored value is kept.
+
+### `kAccountIconPages` (`lib/models.dart:363-412`)
+
+40 stable string keys, 4 pages × 10, in this exact order:
+
+| Page | Keys → glyphs |
+|---|---|
+| 1 | `wallet`→`account_balance_wallet_outlined`, `card`→`credit_card`, `toll`→`toll_outlined`, `receipt`→`receipt_long_outlined`, `rupee`→`currency_rupee`, `bar_chart`→`bar_chart`, `trending_up`→`trending_up`, `payments`→`payments_outlined`, `percent`→`percent`, `calculate`→`calculate_outlined` |
+| 2 | `cart`→`shopping_cart_outlined`, `coffee`→`coffee_outlined`, `restaurant`→`restaurant_outlined`, `car`→`directions_car_outlined`, `flight`→`flight_outlined`, `school`→`school_outlined`, `gift`→`card_giftcard_outlined`, `ticket`→`confirmation_number_outlined`, `bolt`→`bolt_outlined`, `monitor_heart`→`monitor_heart_outlined` |
+| 3 | `phone`→`phone_android_outlined`, `wifi`→`wifi`, `shield`→`shield_outlined`, `book`→`menu_book_outlined`, `bus`→`directions_bus_outlined`, `build`→`build_outlined`, `key`→`key_outlined`, `music`→`music_note_outlined`, `fitness`→`fitness_center_outlined`, `beach`→`beach_access_outlined` |
+| 4 | `all`→`account_balance` (weight 700), `personal`→`person_outline_rounded`, `business`→`work_outline_rounded`, `home`→`home_outlined`, `favorite`→`favorite_border`, `star`→`star_border`, `track_changes`→`track_changes`, `schedule`→`schedule`, `eco`→`eco_outlined`, `auto_awesome`→`auto_awesome_outlined` |
+
+`kAccountIconChoices` is the flat, unmodifiable lookup built from those four
+pages. Selections are stored as the **string key**; recents are reordered by
+`orderedAccountIconKeys(recent)` (recent keys first, de-duplicated).
+
+## 2. Form-sheet icon grid — `FormIconGrid` (`lib/widgets/form/form_sections.dart`)
+
+- 6 columns; `crossAxisSpacing = mainAxisSpacing = Spacing.md = 12dp`.
+- `formIconsPerPage = 12`; cell `formIconCell = 48dp`; radius
+  `formIconTileRadius = 14dp`; pager cell size 48dp.
+- **Selected state:** string equality `choice.key == selectedKey`.
+  Selected fill = `Color.alphaBlend(tint.withValues(alpha: 0.22),
+  Theme.of(context).colorScheme.surfaceContainerHighest)`; unselected fill =
+  `Colors.transparent`. Selected glyph colour = `tint`, unselected =
+  `colors.textSecondary`.
+- **Weight:** `IconThemeData(weight: choice.key == kAccountIconAll ? 700 : 400)`;
+  glyph size = `Sizes.accountIcon = 26dp`.
+- **Keys:** `Key('$keyPrefix-${keyForWidget?.call(key) ?? key}')`; `keyPrefix` is
+  `account-icon` for accounts, `form-icon` for categories/events. For
+  categories/events the key is `'code:<codePoint>'` and the widget key strips
+  the `code:` prefix.
+- The caller supplies `tint` = chosen stored colour, or `AppColors.accent` when
+  no colour is chosen (`form_sheet.dart:541-543,508-510`).
+
+## 3. Live preview tiles — two different implementations exist
+
+| | Category / event / payment sheets (`FormPreviewTile`) | Account editor (`account_switcher_sheet._previewTile`) |
+|---|---|---|
+| Size | `formPreviewSize = 60dp` | `AppSpacing.previewTile = 64dp` |
+| Radius | `formPreviewRadius = 16dp` | `DesignTokens.accountSheetTileRadius = 12dp` |
+| Fill | `Color.alphaBlend(tint@0.16, scheme.surfaceContainerHighest)` | `colors.accent.withValues(alpha: DesignTokens.accountSheetTileFillAlpha = 0.12)` (raw alpha, no blend) |
+| Glyph | `Icon(...)`, or `AccountIcon(...)` when an account/emoji; size `26 * 1.6 = 41.6dp`; colour `tint` | `AccountIcon(...)`, default 26dp; colour `colors.textSecondary` (neutral) |
+
+Both are centred with no border. For emoji the glyph path goes through
+`AccountIcon`, so the emoji font size is `size * 0.92` (38.27dp in the 60dp tile).
+
+## 4. Colour swatches — `FormColourSwatches` (`form_sections.dart:204-281`)
+
+- 6 columns; `crossAxisSpacing = mainAxisSpacing = Spacing.sm = 8dp`.
+- `formSwatchSize = 36dp` circle inside a `formSwatchTarget = 48dp` `InkWell`.
+- Selected: `Border.all(width: 2, color: colors.textPrimary)`; unselected: no border.
+- Values are the 12 `kColorChoices` hexes in `lib/models.dart:46-59`
+  (`#EF6C00 #1565C0 #6A1B9A #C2185B #2E7D32 #009688 #C62828 #FFA000
+  #795548 #3949AB #827717 #607D8B`); `selected == 0` means "use app default"
+  and leaves every swatch unselected.
+
+## 5. Emoji handling
+
+- `kEmojiPages` (`emoji_picker.dart:9-14`) is unchanged and has exactly 4 pages × 10:
+  `🚀 💎 🌟 🎯 💰 🏆 💼 🏦 💳 🏠` / `🦊 🐼 🐧 🦉 🐢 🐨 🐰 🐻 🦁 🐬` /
+  `🛒 ✈️ 🚗 ☕ 🎁 🎓 🏥 🎬 📚 🛍️` / `🌴 🎨 🎮 🧾 🪙 📈 🏢 🌈 🍀 ⚡`.
+  `orderedEmoji(recent)` puts recent emoji first, de-duplicated; `_paged`
+  re-slices into pages of 10.
+- `EmojiPicker`: 5 columns, `AppSpacing.pickerTile = 56dp` cells, gap
+  `AppSpacing.pickerGap = 12dp`, radius `Radii.icon = 10dp`. Selected cell gets
+  `Border.all(color: AppColors.accent, width: Sizes.accountIconStroke = 1.75dp)`.
+  Emoji are `Text(emoji, maxLines: 1, textAlign: center,
+  TextStyle(fontSize: 26, height: 1))`; **not tinted** by the theme.
+- `AccountIcon` emoji: `singleAccountEmoji(iconValue)` keeps exactly one
+  user-perceived character (`trimmed.characters.first`); `Text(fontSize:
+  size * 0.92, height: 1)`, no colour override.
+- `CategoryIcon` (`category_icon.dart`): emoji from `CategoryEmoji.of(category.id)`
+  rendered as `Text(fontSize: size, height: 1, decoration: TextDecoration.none)`;
+  the caller's colour is **not** applied to emoji. Without emoji it renders
+  `Icon(category.iconData, size: size, color: color)` at the saved code point.
+- `ProfileAvatar` emoji: `Text(fontSize: size * 0.5, height: 1)`.
+
+## 6. Avatars
+
+- `ProfileAvatar`: default `size = 44dp`; container is a circle filled with
+  `ringColor @ 18%` (`withValues(alpha: 0.18)`) and a 2dp ring from
+  `ExpenseStore.avatarRingColors` (default coral `#F4A091`). Four styles:
+  `initial` (fontSize `size * 0.4`, weight 700, `colors.textPrimary`, default
+  `D`), `emoji` (`size * 0.5`), `photo` (`ClipOval` + `BoxFit.cover`) and
+  `character` (delegates to `CharacterAvatar`, no wrapper transform).
+  `showRing: false` is used in the sheet preview to avoid a double ring.
+- Header avatars: `DesignTokens.homeAvatar = 40dp` inside a 48dp tap
+  (`Sizes.minTap`); the collapsing top bar uses a 56dp unscaled tap that is
+  ~49dp after its 0.88 trailing scale.
+- `CharacterAvatar`: 16 fixed code-drawn characters, 2 pages of 8
+  (`kCharactersPerPage = 8`); 64×64 drawing space uniformly scaled by
+  `size / 64`, clipped to a circle, with one `translate(0, 2)` for optical
+  centring; fills/strokes use fixed hexes from `character_avatar.dart:13-29`
+  and are identical in light and dark.
+
+## 7. Tile and container inventory (all current values)
+
+| Container | Size | Radius / shape | Fill | Glyph | Colour |
+|---|---|---|---|---|---|
+| Form icon grid cell | 48dp | 14dp | selected `alphaBlend(tint@22%, surfaceContainerHighest)`, else transparent | 26dp | tint selected / TS |
+| Form preview tile | 60dp | 16dp | `alphaBlend(tint@16%, surfaceContainerHighest)` | 41.6dp | tint |
+| Account editor preview | 64dp | 12dp | accent@12% (raw alpha) | 26dp | TS |
+| Account editor icon cell | 56dp | 10dp | selected 1.75dp accent border, else none | 26dp | TS |
+| Emoji cell | 56dp | 10dp | selected 1.75dp accent border, else none | 26sp text | native |
+| Account-sheet row tile | 40dp | 12dp | accent@12% (raw alpha) | 20dp | TS; check 20dp accent |
+| Picker-sheet tile (`picker_sheet.dart`) | 40dp | 12dp | accent@12% (raw alpha) | 20dp | TS |
+| Settings badge (`menu_screen.dart`) | 36dp | 10dp | tint@14% | 19dp | accent tint |
+| Summary tile (`lent_screen.dart`) | 40dp | 12dp | tone@12% | 20dp | income / expense |
+| Category tile (`CategoryTile`) | 36dp default (Home rows 32dp) | `Radii.icon = 10dp` | saved colour@14% (`withValues`) | 19dp default (Home 17dp) | saved category colour |
+| Event header tile | 36dp | 10dp | saved colour or accent @18/25% | 20dp | lerped white (dark) / black (light) |
+| Event row tile | 32dp | 10dp | same tint family | 18dp | same |
+| Empty-state circle | 44dp | circle | accent@8% (raw alpha) | 20dp | TS |
+| Share trigger circle | 34dp | circle | `surface2` → `selectedFill` | 18dp | TP → accent |
+| Add FAB | 64dp | circle | accent + shadow blur 18 / y6 | 28dp | `onAccent` |
+| Payment method tile (Add) | 72dp | 16dp, 1.5dp border | selected accent border / neutral border | 24dp | accent selected else TP |
+| Phone nav icons | 24×24 SVG, drawn at 22dp | 1.8dp stroke, round cap/join | none | `ColorFilter.srcIn`: TS → accent | — |
+| Wide `NavigationRail` icons | 22dp (`Sizes.navIcon`) | none | none | outlined idle / filled selected | TS / accent |
+
+Event thread line: 2dp rounded, drawn **only in gaps**, `Color.alphaBlend(tint
+@35% dark / 25% light, card)`.
+
+## 8. Colour roles and blend mechanics
+
+- Roles are `AppColors extends ThemeExtension` in `lib/theme/palette.dart`,
+  read with `AppColors.of(context)`. Dark Ink / light Paper:
+  `background #0B100F / #F5F3EE`, `card #121A18 / #FFFFFF`,
+  `surface2 #18221F / #EFEDE7`, `textPrimary #ECF3F0 / #14201D`,
+  `textSecondary #8E9E99 / #5C6B67`, `onAccent #04201A / #FFFFFF`,
+  `expense #F2A092 / #B84B3C`, `income #8FD3A9 / #23784A`,
+  `warn #E9C27A / #8A6411`, `lent #A9A6F0 / #5B57C9`,
+  `track #1AFFFFFF / #14000000`, `field #12FFFFFF / #0D000000`,
+  `selectedFill #24FFFFFF / #1414201D`, `hairline/cardBorder #0FFFFFFF /
+  #1414201D`, `shadow #59000000` in both.
+- **Accent is seed-derived**: `AppColors.resolve` uses
+  `ColorScheme.fromSeed(seedColor: seed, brightness: brightness)` and replaces
+  `accent` / `onAccent` with `scheme.primary` / `scheme.onPrimary`. The static
+  `#7BDCC0 / #0E8C76` are fallbacks, not guaranteed runtime values.
+- Two different tint mechanics coexist: **alpha blend over
+  `scheme.surfaceContainerHighest`** (form grid 22%, form preview 16%) and
+  **raw alpha on the role colour** (account preview 12%, settings 14%,
+  category tile 14%, empty state 8%). They produce different colours in light
+  and dark mode.
+- Stored category/event colours are `Color(savedInt)` and are never remapped;
+  `CategoryTile` uses `color.withValues(alpha: 0.14)` in both themes.
+
+## 9. Payment / menu glyph helpers (current, not yet unified)
+
+- `paymentIconForType()` (`payment_icon.dart`): cash→`money_outlined`,
+  bank→`account_balance_outlined`, card→`credit_card_outlined`,
+  wallet→`account_balance_wallet_outlined`, other→`account_circle_outlined`,
+  default→`money_outlined`.
+- `menuPaymentIcon()` (`menu_icons.dart`): same mapping plus
+  `ewallet` treated as `wallet`. Both fall back to `money_outlined` for unknown
+  types. `menuBankAllIcon = Icons.account_balance` (bold, account concept only).
+- `menuAllIcon = grid_view_outlined`, `menuReceiptIcon = receipt_long_outlined`,
+  `menuExpenseIcon = trending_down`, `menuIncomeIcon = trending_up`,
+  `menuAddIcon = add` (unused in `lib/`).
+
+## 10. Concepts that do **not** exist in the code today
+
+`AppIcons`, `AppIcon`, `AppIconTile`, `kCategoryIconPages`,
+`upgradeLegacyIcon()` and any icon token class with micro/chip/row/nav/hero
+sizes are **not present** at this commit. They are proposals for later phases,
+not part of this spec.
+
+## 11. Contradictions inside the reference (code vs code / code vs docs)
+
+1. **Stroke width documented but unused.** `Sizes.accountIconStroke = 1.75`
+   and `accountIconStrokeWidth()` (1.75, bank 2.5) exist and `DESIGN_SYSTEM.md`
+   says "outlined strokes are 1.75dp (All Accounts bank 2.5dp)", but
+   `AccountIcon` never sets a stroke width: it uses font weight 700/400.
+   `accountIconStrokeWidth()` has no caller. The only live 1.75dp stroke is the
+   selection border on `EmojiPicker` and the account editor icon cells.
+2. **"Outlined glyph family" is not all outlined.** `kAccountIconPages`
+   contains filled defaults: `card`→`credit_card`, `rupee`→`currency_rupee`,
+   `bar_chart`→`bar_chart`, `trending_up`→`trending_up`, `percent`→`percent`,
+   `wifi`→`wifi`, `track_changes`→`track_changes`, `schedule`→`schedule`.
+3. **Neutral glyph rule is broken in the form components.** `account_icon.dart`
+   and `DESIGN_SYSTEM.md` say account icons never use the accent, yet
+   `FormIconGrid` paints the selected glyph in `tint` (the accent when no colour
+   was chosen) and `FormPreviewTile` paints its glyph in `tint` too. The
+   account editor's own preview/picker keep glyphs neutral.
+4. **Two different icon grids.** `FormIconGrid` (48dp/14dp/22% fill/tint glyph,
+   6×12 per page) vs `account_switcher_sheet._iconPicker`
+   (56dp/10dp/1.75dp accent border/neutral glyph, 5×10 per page).
+5. **Two different live preview tiles.** 60dp/16dp/16% blend/tinted 41.6dp
+   glyph vs 64dp/12dp/12% raw alpha/neutral 26dp glyph. `AppSpacing.previewTile
+   = 64` claims to be "the live preview tile" but `formPreviewSize = 60`.
+6. **Two different account-sheet row tiles.** `picker_sheet.dart` uses 40dp/12dp
+   accent@12% raw; `account_picker_menu.dart` uses bare 20dp `AccountIcon` rows.
+7. **Container-shape spread.** 32/36/40/44/48/56/60/64/72dp tiles with radii
+   10/12/14/16/circle; no single token covers them. `DESIGN_SYSTEM.md` lists
+   "icon tile 36" while the form grid uses 48.
+8. **Payment helper comments disagree with their code.** `payment_icon.dart`
+   says the bank glyph "belongs to ledger accounts — never to an unspecified
+   payment method", but its own `'bank'` case uses `account_balance_outlined`;
+   `menu_icons.dart` says the e-wallet icon is "the app's account 'all' glyph",
+   but the code uses `account_balance_wallet_outlined`.
+9. **Selection border widths differ.** 1.75dp accent (emoji picker, account
+   editor cells) vs 2dp `textPrimary` rings (colour swatches, avatars) vs no
+   border with 22% fill (form grid).
+10. **Two default sizes for the same concept.** Account glyph is 26dp in the
+    header and picker but 20dp in menu/picker rows; expense-detail app-bar icons
+    are 24dp while other app bars use 22dp (`DESIGN_SYSTEM.md` "nav icon 22").
+
+## 12. Cross-check for Phase 1 (rule 7 — brief vs this spec)
+
+The supplied `lib/theme/app_icons.dart` text was **not** applied. It disagrees
+with the verified reference in these places; these need an owner decision, not
+a silent choice:
+
+- It describes "outlined glyphs … `_rounded` for plain shapes", but the
+  reference glyphs are variable-weight Material icons (400/700) and several
+  approved account glyphs are filled (§11.2). `back = arrow_back_rounded`,
+  `more_vert_rounded`, `close_rounded`, `add_rounded`, `check_rounded` etc.
+  replace the currently used filled `arrow_back`, `more_vert`, `close`, `add`,
+  `check`. Expense details currently uses 24dp for back/edit, other app bars 22dp.
+- Its `paymentIcon()` changes cash from `money_outlined` to `payments_outlined`,
+  drops the existing `'other' → account_circle_outlined` alias from **both**
+  old helpers, adds `credit`/`debit`, and uses `category_outlined` as the
+  default. The brief says to "keep the alias handling from both"; the supplied
+  code does not.
+- `kCategoryIconPages` offers `local_cafe_outlined` for the coffee concept, but
+  the supplied `_legacyUpgrade` maps legacy `Icons.coffee` to `coffee_outlined`.
+  If Phase 2 compares selection by `upgradeLegacyIcon(stored).codePoint`, old
+  coffee categories will not match the new page tile (two different code
+  points). All 23 other legacy entries map to glyphs present in the new pages.
+- The proposed token sizes (glyphs 14/16/20/22/26; tiles 32/40/64) do not cover
+  live reference values: glyphs 17/18/19/24/28/41.6 and tiles 36/44/48/56/
+  60/72. The brief also says "tile sizes and radii taken from the spec", while
+  this spec records several conflicting tile styles (§11.4-7).
+- The brief calls the `account_balance_outlined` bank glyph a *payment* glyph
+  and the bold `account_balance` glyph "All Accounts". That matches code; the
+  comment in `payment_icon.dart` does not (§11.8).
+- `upgradeLegacyIcon()` only maps the 24 filled `kIconChoices` code points;
+  `CategoryIcon` currently renders the saved glyph verbatim with no upgrade,
+  and the form grid selects by the literal `'code:<codePoint>'` string.
