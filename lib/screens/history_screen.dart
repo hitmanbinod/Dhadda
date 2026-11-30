@@ -1813,9 +1813,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
     if (choice == null || choice.name.isEmpty) return;
     final id = await store.addCategory(choice.name.trim());
+    final isEmoji = choice.iconType == kAccountIconTypeEmoji &&
+        choice.iconValue.isNotEmpty;
+    if (isEmoji) {
+      await store.setCategoryEmoji(id, choice.iconValue);
+    }
     final icon = choice.iconCodePoint;
-    if (icon != null || choice.colorValue != null) {
+    if (!isEmoji && (icon != null || choice.colorValue != null)) {
       await store.updateCategory(id, icon: icon, color: choice.colorValue);
+    } else if (choice.colorValue != null) {
+      await store.updateCategory(id, color: choice.colorValue);
     }
   }
 

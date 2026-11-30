@@ -1366,9 +1366,17 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
     if (choice == null || choice.name.isEmpty || !mounted) return;
     final trimmed = choice.name.trim();
     final id = await store.addCategory(trimmed, type: _categoryType);
+    final isEmoji = choice.iconType == kAccountIconTypeEmoji &&
+        choice.iconValue.isNotEmpty;
+    if (isEmoji) {
+      // Keep the deterministic code point as a fallback, but show the emoji.
+      await store.setCategoryEmoji(id, choice.iconValue);
+    }
     final icon = choice.iconCodePoint;
-    if (icon != null || choice.colorValue != null) {
+    if (!isEmoji && (icon != null || choice.colorValue != null)) {
       await store.updateCategory(id, icon: icon, color: choice.colorValue);
+    } else if (choice.colorValue != null) {
+      await store.updateCategory(id, color: choice.colorValue);
     }
     if (!mounted) return;
     _selectCategory(id);

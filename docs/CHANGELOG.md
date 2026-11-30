@@ -3,6 +3,14 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — New category keeps its emoji
+
+Creating a category from the Add screen or History with an emoji chosen in the
+sheet now stores that emoji, so the new tile shows it instead of the randomly
+assigned icon. A deterministic icon code point is still kept as a fallback for
+screens that need an icon widget. No colours, icons in the palette or layout
+changed.
+
 ## Unreleased — Event thread card on History and Home
 
 History event cards and the Home Events card are now one shared widget: the

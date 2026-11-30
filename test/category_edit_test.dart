@@ -160,6 +160,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('new category keeps the emoji chosen in the sheet', (
+    tester,
+  ) async {
+    final store = await freshStore();
+    await pumpAdd(tester, store);
+    await tester.tap(find.byKey(const Key('add-new-category')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('form-sheet-name')),
+      'Rocket',
+    );
+    await tester.tap(find.text('Emoji'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('account-emoji-🚀')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('form-sheet-cta')));
+    await tester.pumpAndSettle();
+
+    final created = store.categories.firstWhere((c) => c.name == 'Rocket');
+    expect(store.categoryEmoji[created.id], '🚀');
+    expect(CategoryEmoji.of(created.id), '🚀');
+    // The new tile is on the last page; page there to see its emoji.
+    await tester.fling(
+      find.byType(PageView).first,
+      const Offset(-300, 0),
+      1000,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('🚀'), findsOneWidget);
+    final reloaded = ExpenseStore();
+    await reloaded.load();
+    expect(reloaded.categoryEmoji[created.id], '🚀');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('renaming a legacy category keeps its original colour', (
     tester,
   ) async {
