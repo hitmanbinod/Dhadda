@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/tokens.dart';
+import 'app_icon.dart';
 import 'category_icon.dart';
 
 /// A category's 36x36 tinted icon tile. The tint is the category's own
@@ -21,14 +23,10 @@ class CategoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = category.colorValue;
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: Radii.iconRadius,
-      ),
+    return AppIconTile(
+      style: AppIconTiles.content(size),
+      tint: color,
+      alwaysFilled: true,
       child: CategoryIcon(category: category, size: iconSize, color: color),
     );
   }

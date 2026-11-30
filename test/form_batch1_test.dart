@@ -1,5 +1,6 @@
 import 'package:expense/models.dart';
 import 'package:expense/store.dart';
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/widgets/form/form.dart';
 import 'package:expense/widgets/event_actions.dart';
@@ -162,7 +163,11 @@ void main() {
       expect(find.byType(BottomSheet), findsOneWidget);
       expectFooter(tester, 'Create');
       expect(
-        find.byKey(Key('form-icon-${kIconChoices.first.codePoint}')),
+        find.byKey(
+          Key(
+            'form-icon-${upgradeLegacyIcon(kIconChoices.first).codePoint}',
+          ),
+        ),
         findsOneWidget,
       );
       for (final value in kColorChoices) {
@@ -277,9 +282,10 @@ void main() {
       final other = kIconChoices.firstWhere(
         (i) => i.codePoint != before.codePoint,
       );
-      await tester.tap(find.byKey(Key('form-icon-${other.codePoint}')));
+      final upgraded = upgradeLegacyIcon(other);
+      await tester.tap(find.byKey(Key('form-icon-${upgraded.codePoint}')));
       await tester.pumpAndSettle();
-      expect(previewIcon(), other);
+      expect(previewIcon(), upgraded);
     });
 
     testWidgets('shared sections use the Batch 1 geometry', (tester) async {

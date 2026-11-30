@@ -10,7 +10,9 @@ import '../calendar/period.dart';
 import '../format.dart';
 import '../home_layout.dart';
 import '../store.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -19,6 +21,7 @@ import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/account_picker_menu.dart';
 import '../widgets/app_card.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/app_list_row.dart';
 import '../widgets/app_screen.dart';
 import '../widgets/category_tile.dart';
@@ -201,7 +204,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _Slice(
           id: e.key,
           name: store.categoryOf(e.key).name,
-          icon: store.categoryOf(e.key).iconData,
+          icon: renderIcon(store.categoryOf(e.key).iconData),
           color: store.categoryOf(e.key).colorValue,
           value: e.value,
         ),
@@ -981,15 +984,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _sliceTile(_Slice slice, {double size = Sizes.iconTile}) {
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: slice.color.withValues(alpha: 0.14),
-        borderRadius: Radii.iconRadius,
-      ),
-      child: Icon(slice.icon, size: size - 16, color: slice.color),
+    return AppIconTile(
+      style: AppIconTiles.content(size),
+      tint: slice.color,
+      alwaysFilled: true,
+      child: AppIcon(slice.icon, size: size - 16, color: slice.color),
     );
   }
 

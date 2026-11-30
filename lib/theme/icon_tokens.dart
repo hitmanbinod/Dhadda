@@ -123,6 +123,11 @@ abstract final class AppIconTiles {
     radius: 12,
     fillAlpha: 0.12,
   );
+
+  /// Category, event and payment content tiles share one 14% tint rule while
+  /// keeping the radius each context already uses.
+  static AppIconTileStyle content(double size, {double radius = 10}) =>
+      AppIconTileStyle(size: size, radius: radius, fillAlpha: 0.14);
 }
 
 /// Observed tile styles: exact copies of today's containers, kept so that
@@ -165,10 +170,11 @@ abstract final class AppIconObservedTiles {
     fill: AppIconTileFill.alphaBlend,
   );
 
-  /// 72dp / radius 16 / 1.5dp selection border, no fill.
+  /// 72dp / radius 16 / 14% tint + 1.5dp selection border.
   static const AppIconTileStyle paymentSelector = AppIconTileStyle(
     size: AppIconObservedTile.paymentSelector,
     radius: 16,
+    fillAlpha: 0.14,
     borderWidth: 1.5,
   );
 }

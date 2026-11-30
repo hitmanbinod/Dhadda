@@ -1,5 +1,6 @@
 import 'package:expense/models.dart';
 import 'package:expense/store.dart';
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/palette.dart';
 import 'package:expense/theme/tokens.dart';
@@ -267,9 +268,11 @@ void main() {
         find.descendant(of: find.byWidget(tile), matching: find.byType(Icon)),
       );
 
-      expect(glyph.icon, icon);
-      expect(decoration.color,
-          Color.alphaBlend(const Color(0xFFE91E63).withValues(alpha: dark ? 0.25 : 0.18), colors.card));
+      expect(glyph.icon, upgradeLegacyIcon(icon));
+      expect(
+        decoration.color,
+        const Color(0xFFE91E63).withValues(alpha: 0.14),
+      );
       expect(
         glyph.color,
         dark
@@ -280,8 +283,8 @@ void main() {
           Color.alphaBlend(const Color(0xFFE91E63).withValues(alpha: dark ? 0.35 : 0.25), colors.card));
       expect(
         (decoration.color!.a * 255).round(),
-        255,
-        reason: 'the tile is a solid colour, not an Opacity layer',
+        36,
+        reason: 'the tile uses the shared 14% tint',
       );
     }
   });

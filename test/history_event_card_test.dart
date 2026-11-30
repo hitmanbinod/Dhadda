@@ -468,11 +468,11 @@ void main() {
     );
     expect(
       (tile.decoration as BoxDecoration).color,
-      Color.alphaBlend(colors.accent.withValues(alpha: 0.18), colors.card),
+      colors.accent.withValues(alpha: 0.14),
     );
     expect(threadPainter(tester, project.id).color,
         Color.alphaBlend(colors.accent.withValues(alpha: 0.25), colors.card));
-    expect(((tile.decoration as BoxDecoration).color!.a * 255).round(), 255);
+    expect(((tile.decoration as BoxDecoration).color!.a * 255).round(), 36);
   });
 
   testWidgets('dark tile and thread are solid tints of the card', (
@@ -496,7 +496,7 @@ void main() {
     );
     expect(
       (tile.decoration as BoxDecoration).color,
-      Color.alphaBlend(colors.accent.withValues(alpha: 0.25), colors.card),
+      colors.accent.withValues(alpha: 0.14),
     );
     expect(threadPainter(tester, project.id).color,
         Color.alphaBlend(colors.accent.withValues(alpha: 0.35), colors.card));

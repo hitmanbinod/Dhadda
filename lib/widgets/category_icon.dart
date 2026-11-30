@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import '../theme/app_icons.dart';
 import '../theme/category_emoji.dart';
+import 'app_icon.dart';
 
 /// Category glyph used by the tiles: the chosen emoji when one was picked in
 /// Edit category, otherwise the normal Material icon.
@@ -38,6 +40,10 @@ class CategoryIcon extends StatelessWidget {
         ),
       );
     }
-    return Icon(category.iconData, size: size, color: color);
+    return AppIcon(
+      renderIcon(category.iconData),
+      size: size,
+      color: color,
+    );
   }
 }

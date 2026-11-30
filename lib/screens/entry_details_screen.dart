@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../format.dart';
 import '../receipts.dart';
 import '../store.dart';
+import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
@@ -13,7 +14,6 @@ import '../theme/typography.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/delete.dart';
 import '../widgets/form/form.dart';
-import '../widgets/payment_icon.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/receipt_viewer.dart';
 import 'add_screen.dart';
@@ -436,7 +436,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
     return FormGroupCard(
       children: [
         FormRow(
-          icon: category.iconData,
+          icon: renderIcon(category.iconData),
           child: _valueRow('Category', category.name, colors),
         ),
         if (!_income && (_txn.merchant ?? '').isNotEmpty)
@@ -445,9 +445,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
             child: _valueRow('Merchant', _txn.merchant!, colors),
           ),
         FormRow(
-          icon: paymentIconForType(
-            store.accountOf(_txn.effectiveAccountId).type,
-          ),
+          icon: renderPaymentIcon(store.accountOf(_txn.effectiveAccountId).type),
           child: _valueRow(
             _income ? 'Received In' : 'Payment Method',
             store.accountName(_txn.effectiveAccountId),

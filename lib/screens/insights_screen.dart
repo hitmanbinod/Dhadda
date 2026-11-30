@@ -9,6 +9,7 @@ import '../insight_data.dart';
 import '../insight_layout.dart';
 import '../screens/edit_insights_screen.dart';
 import '../store.dart';
+import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -337,7 +338,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   HistoryMenuItem(
                     value: c.id,
                     label: c.name,
-                    icon: c.iconData,
+                    icon: renderIcon(c.iconData),
                     iconColor: c.colorValue,
                   ),
               ],
@@ -360,7 +361,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   HistoryMenuItem(
                     value: m.$1,
                     label: m.$2,
-                    icon: menuPaymentIcon(m.$1),
+                    icon: renderPaymentIcon(m.$1, menu: true),
                   ),
               ],
               selected: _filters.payment,

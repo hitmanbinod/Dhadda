@@ -6,6 +6,7 @@ import '../app_dates.dart';
 import '../format.dart';
 import '../insight_data.dart';
 import '../insight_layout.dart';
+import '../theme/app_icons.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 
@@ -641,11 +642,11 @@ class _ReportCard extends StatelessWidget {
                   child: Row(
                     children: [
                       Icon(
-                        d.categories
+                        renderIcon(d.categories
                                 .where((c) => c.id == m.id)
                                 .firstOrNull
                                 ?.iconData ??
-                            Icons.category,
+                            Icons.category),
                         size: 20,
                         color: Color(m.color),
                       ),
@@ -839,11 +840,11 @@ class _ReportCard extends StatelessWidget {
                         ),
                         child: Center(
                           child: Icon(
-                            d.categories
+                            renderIcon(d.categories
                                     .where((c) => c.id == t.categoryId)
                                     .firstOrNull
                                     ?.iconData ??
-                                Icons.category,
+                                Icons.category),
                             size: 20,
                             color: DesignTokens.lightTextTwo,
                           ),

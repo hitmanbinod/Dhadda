@@ -226,3 +226,13 @@ IconData upgradeLegacyIcon(IconData icon) {
   if (icon.fontFamily != 'MaterialIcons') return icon;
   return _legacyUpgrade[icon.codePoint] ?? icon;
 }
+
+/// Render-time helper for every category / event / payment glyph. The stored
+/// code point, key or emoji string is never rewritten; only the IconData that
+/// reaches the canvas is upgraded. Unknown glyphs come back unchanged.
+IconData renderIcon(IconData glyph) => upgradeLegacyIcon(glyph);
+
+/// Same rule for payment methods. [menu] keeps the two call-site contexts
+/// distinct until the owner picks one glyph for `ewallet`.
+IconData renderPaymentIcon(String? type, {bool menu = false}) =>
+    upgradeLegacyIcon(paymentIcon(type, menu: menu));

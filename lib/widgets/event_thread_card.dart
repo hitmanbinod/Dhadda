@@ -3,11 +3,14 @@ import 'package:flutter/material.dart';
 import '../app_dates.dart';
 import '../format.dart';
 import '../store.dart';
+import '../theme/app_icons.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import 'amount_text.dart';
 import 'app_card.dart';
+import 'app_icon.dart';
 import 'category_tile.dart';
 import 'entry_actions.dart';
 import 'popup_menu.dart';
@@ -176,12 +179,7 @@ class _EventThreadCardState extends State<EventThreadCard> {
         ? colors.accent
         : p.colorValue;
 
-    // Solid blends: the tile and the thread are tinted surfaces, not layers
-    // of translucent widgets over the card.
-    final tileFill = Color.alphaBlend(
-      tint.withValues(alpha: dark ? 0.25 : 0.18),
-      colors.card,
-    );
+    // Solid blends: the thread is a tinted surface, not a translucent layer.
     final iconColor = dark
         ? Color.lerp(tint, Colors.white, 0.30)!
         : Color.lerp(tint, Colors.black, 0.15)!;
@@ -223,9 +221,10 @@ class _EventThreadCardState extends State<EventThreadCard> {
                   colors,
                   p,
                   spent,
-                  icon: hasIcon ? p.iconData : Icons.calendar_month_outlined,
+                  icon: hasIcon
+                      ? renderIcon(p.iconData)
+                      : Icons.calendar_month_outlined,
                   tint: tint,
-                  tileFill: tileFill,
                   iconColor: iconColor,
                 ),
                 AnimatedSize(
@@ -258,7 +257,6 @@ class _EventThreadCardState extends State<EventThreadCard> {
     double spent, {
     required IconData icon,
     required Color tint,
-    required Color tileFill,
     required Color iconColor,
   }) {
     return SizedBox(
@@ -272,15 +270,11 @@ class _EventThreadCardState extends State<EventThreadCard> {
                 padding: const EdgeInsets.only(left: _ThreadGrid.entryPadX),
                 child: Row(
                   children: [
-                    Container(
-                      width: _ThreadGrid.tile,
-                      height: _ThreadGrid.tile,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: tileFill,
-                        borderRadius: Radii.iconRadius,
-                      ),
-                      child: Icon(icon, color: iconColor, size: 20),
+                    AppIconTile(
+                      style: AppIconTiles.content(_ThreadGrid.tile),
+                      tint: tint,
+                      alwaysFilled: true,
+                      child: AppIcon(icon, color: iconColor, size: 20),
                     ),
                     const SizedBox(width: _ThreadGrid.gap),
                     Expanded(

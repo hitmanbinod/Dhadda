@@ -132,6 +132,7 @@ class FormIconGrid extends StatelessWidget {
     this.semanticLabel = 'Icon pages',
     this.keyPrefix = 'form-grid',
     this.keyForWidget,
+    this.selectedIcon,
   });
 
   final List<FormIconChoice> choices;
@@ -141,6 +142,10 @@ class FormIconGrid extends StatelessWidget {
   final String semanticLabel;
   final String keyPrefix;
   final String Function(String key)? keyForWidget;
+
+  /// When given, selection is compared by glyph code point instead of by the
+  /// raw stored key, so legacy filled icons highlight their outlined tile.
+  final IconData? selectedIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -168,7 +173,9 @@ class FormIconGrid extends StatelessWidget {
 
   Widget _tile(BuildContext context, FormIconChoice choice) {
     final colors = AppColors.of(context);
-    final selected = choice.key == selectedKey;
+    final selected = selectedIcon != null
+        ? choice.icon.codePoint == selectedIcon!.codePoint
+        : choice.key == selectedKey;
     final iconColor = selected ? tint : colors.textSecondary;
     return InkWell(
       key: Key('$keyPrefix-${keyForWidget?.call(choice.key) ?? choice.key}'),

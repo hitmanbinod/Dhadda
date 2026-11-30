@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../models.dart';
+import '../../theme/app_icons.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/palette.dart';
 import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
 import '../emoji_picker.dart';
-import '../menu_icons.dart';
 import '../popup_menu.dart';
 import 'form_sections.dart';
 import 'sheet_style.dart';
@@ -466,7 +466,7 @@ class _FormSheetState extends State<FormSheet> {
               items: [
                 for (final t in widget.typeOptions)
                   PopupItem(
-                    icon: menuPaymentIcon(t),
+                    icon: renderPaymentIcon(t, menu: true),
                     label: t,
                     selected: t == _paymentType,
                     onTap: () => Navigator.of(context).pop(t),
@@ -484,7 +484,11 @@ class _FormSheetState extends State<FormSheet> {
           ),
             child: Row(
               children: [
-                Icon(menuPaymentIcon(_paymentType), size: 20, color: tint),
+                Icon(
+                  renderPaymentIcon(_paymentType, menu: true),
+                  size: 20,
+                  color: tint,
+                ),
                 const SizedBox(width: Spacing.md),
                 Expanded(
                   child: Text(
@@ -516,7 +520,7 @@ class _FormSheetState extends State<FormSheet> {
         : 'code:${int.tryParse(_iconValue.replaceFirst('code:', '')) ?? kIconChoices.first.codePoint}';
     return FormPreviewTile(
       icon: widget.iconSet == FormIconSet.none
-          ? menuPaymentIcon(_paymentType)
+          ? renderPaymentIcon(_paymentType, menu: true)
           : _iconFor(value),
       tint: tint,
       accountKeyValue: account || _isEmoji ? value : null,
@@ -528,13 +532,18 @@ class _FormSheetState extends State<FormSheet> {
     final code = int.tryParse(value.replaceFirst('code:', ''));
     if (code != null) {
       for (final choice in kIconChoices) {
-        if (choice.codePoint == code) return choice;
+        if (choice.codePoint == code) return renderIcon(choice);
       }
       for (final choice in kAccountIconChoices) {
-        if (choice.value.codePoint == code) return choice.value;
+        if (choice.value.codePoint == code) return renderIcon(choice.value);
+      }
+      for (final page in kCategoryIconPages) {
+        for (final icon in page) {
+          if (icon.codePoint == code) return icon;
+        }
       }
     }
-    return accountIconDataForKey(value) ?? Icons.category;
+    return renderIcon(accountIconDataForKey(value) ?? Icons.category);
   }
 
   Widget _iconGrid(AppColors colors) {
@@ -542,13 +551,20 @@ class _FormSheetState extends State<FormSheet> {
         ? Color(_colorValue)
         : colors.accent;
     final account = widget.iconSet == FormIconSet.account;
-    final values = kIconChoices.map((i) => 'code:${i.codePoint}').toList();
+    // Categories and events now pick from the same four-page outlined set as
+    // accounts. Keys stay `code:<codePoint>`; selections are still stored as
+    // a code point by the callers.
+    final values = account
+        ? <String>[]
+        : kCategoryIconPages
+            .expand((page) => page)
+            .map((icon) => 'code:${icon.codePoint}')
+            .toList();
     final current = widget.initialIconValue;
-    if (current != null &&
-        !account &&
-        current.startsWith('code:') &&
-        !values.contains(current)) {
-      values.insert(0, current);
+    if (!account && current != null && current.startsWith('code:')) {
+      final upgraded = renderIcon(_iconFor(current));
+      final upgradedKey = 'code:${upgraded.codePoint}';
+      if (!values.contains(upgradedKey)) values.insert(0, upgradedKey);
     }
     final ordered = account
         ? orderedAccountIconKeys(widget.recentIcons)
@@ -565,6 +581,10 @@ class _FormSheetState extends State<FormSheet> {
         ),
       ],
       selectedKey: _isEmoji ? '' : _iconValue,
+      // Old filled code points must still highlight their new outlined tile.
+      selectedIcon: account || _isEmoji
+          ? null
+          : renderIcon(_iconFor(_iconValue)),
       tint: tint,
       onSelected: (key) => setState(() => _iconValue = key),
       semanticLabel: 'Icon pages',

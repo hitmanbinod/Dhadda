@@ -12,6 +12,7 @@ import '../receipts.dart';
 import '../format.dart';
 import '../store.dart';
 import '../sync/file_sync.dart';
+import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -636,7 +637,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       HistoryMenuItem(
         value: c.id,
         label: c.name,
-        icon: c.iconData,
+        icon: renderIcon(c.iconData),
         iconColor: c.colorValue,
       ),
   ];
@@ -651,7 +652,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       HistoryMenuItem(
         value: m.value,
         label: m.label,
-        icon: menuPaymentIcon(m.value),
+        icon: renderPaymentIcon(m.value, menu: true),
       ),
   ];
 
@@ -661,7 +662,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       HistoryMenuItem(
         value: p.id,
         label: p.name,
-        icon: p.iconData,
+        icon: renderIcon(p.iconData),
         iconColor: p.colorValue,
       ),
   ];

@@ -3,11 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../models.dart';
 import '../store.dart';
+import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/form/form.dart';
-import '../widgets/menu_icons.dart';
 import '../widgets/page.dart';
 import '../widgets/popup_menu.dart';
 
@@ -339,7 +339,7 @@ class AccountsScreen extends StatelessWidget {
                 items: [
                   for (final a in targets)
                     PopupItem(
-                      icon: menuPaymentIcon(a.type),
+                      icon: renderPaymentIcon(a.type, menu: true),
                       label: a.name,
                       selected: a.id == target,
                       onTap: () => Navigator.of(ctx).pop(a.id),
@@ -358,8 +358,9 @@ class AccountsScreen extends StatelessWidget {
               child: Row(
                 children: [
                   Icon(
-                    menuPaymentIcon(
+                    renderPaymentIcon(
                       targets.firstWhere((a) => a.id == target).type,
+                      menu: true,
                     ),
                     size: 20,
                   ),

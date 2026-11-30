@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../category_rules.dart';
 import '../store.dart';
+import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
@@ -257,7 +258,7 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                     items: [
                       for (final c in store.categories)
                         PopupItem(
-                          icon: c.iconData,
+                          icon: renderIcon(c.iconData),
                           label: c.name,
                           selected: c.id == categoryId,
                           onTap: () => Navigator.of(ctx).pop(c.id),
