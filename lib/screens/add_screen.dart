@@ -249,18 +249,32 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
         ),
         const SizedBox(height: 2),
         Flexible(
-          child: Text(
-            c.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppType.caption.copyWith(
-              fontSize: DesignTokens.formAmountCaptionSize,
-              fontWeight: FontWeight.w600,
-              color: selected ? colors.accent : colors.textPrimary,
-              // Explicit: the overlay's inherited style must never underline.
-              decoration: TextDecoration.none,
-            ),
-          ),
+          child: MediaQuery.textScaleFactorOf(context) > 1.1
+              ? FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    c.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.caption.copyWith(
+                      fontSize: DesignTokens.formAmountCaptionSize,
+                      fontWeight: FontWeight.w600,
+                      color: selected ? colors.accent : colors.textPrimary,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                )
+              : Text(
+                  c.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.caption.copyWith(
+                    fontSize: DesignTokens.formAmountCaptionSize,
+                    fontWeight: FontWeight.w600,
+                    color: selected ? colors.accent : colors.textPrimary,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
         ),
       ],
       ),
@@ -1030,15 +1044,28 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
             ),
             const SizedBox(height: 2),
             Flexible(
-              child: Text(
-                a.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppType.caption.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: foreground,
-                ),
-              ),
+              child: MediaQuery.textScaleFactorOf(context) > 1.1
+                  ? FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        a.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.caption.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: foreground,
+                        ),
+                      ),
+                    )
+                  : Text(
+                      a.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.caption.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: foreground,
+                      ),
+                    ),
             ),
           ],
         ),

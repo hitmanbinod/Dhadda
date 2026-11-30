@@ -113,6 +113,19 @@ void main() {
       );
     });
 
+    testWidgets('Add selector 360dp / 1.0x: ${brightness.name}', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      addTearDown(tester.view.resetPhysicalSize);
+      final store = await seeded();
+      await capture(
+        tester,
+        'add_360_1.0x',
+        brightness,
+        store,
+        SizedBox(width: 360, child: AddScreen(onSaved: () {})),
+      );
+    });
+
     testWidgets('Event header tile: ${brightness.name}', (tester) async {
       tester.view.physicalSize = const Size(420, 700);
       addTearDown(tester.view.resetPhysicalSize);
