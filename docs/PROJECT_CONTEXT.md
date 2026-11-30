@@ -256,11 +256,13 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   `archive/legacy-relay/`), so `flutter test` no longer runs them. No live code
   imports them (`archive/**` is excluded from analysis). The remaining failures
   pre-date the cleanup or come from later UI commits.
-- `dart tool/build_embedded_web.dart --check` fails before it can compare bundle
-  files: `lib/version.dart` says `kAppVersion = '1.5.0'` while `pubspec.yaml` is
-  `1.5.1+8`, and `assets/webapp/version.json` is `1.5.0+4`. The embedded
-  Flutter-web bundle is stale; no rebuild was run. (The live phone-hosted UI is
-  `webapp/`, which is served directly and is a different artifact.)
+- `lib/version.dart` now matches `pubspec.yaml` (`1.5.1`, stamp
+  `2026-11-30 (1.5.1+8)`). `dart tool/build_embedded_web.dart --check` still
+  fails because the stale embedded bundle `assets/webapp/version.json` says
+  `1.5.0+4`. That bundle is **not** a declared Flutter asset and is not loaded
+  by the app: `phone_host_io.dart` and `lan_server.dart` serve `webapp/` directly.
+  It is referenced only by CI (`build.yml` embedded-web/apk jobs) and F-Droid
+  scanner metadata. The live phone-hosted UI is `webapp/`, a different artifact.
 - Release signing needs `android/key.properties` (never commit it).
 
 ## 10. Short changelog

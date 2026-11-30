@@ -3,6 +3,11 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Version stamp aligned
+
+The Settings > About build stamp now matches `pubspec.yaml`: version `1.5.1`,
+stamp `2026-11-30 (1.5.1+8)`. No UI or behaviour changed.
+
 ## Unreleased — Retire two archived-feature tests
 
 The cloud-sync conformance test and the live LAN security test depended on data
