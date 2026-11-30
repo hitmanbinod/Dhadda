@@ -257,12 +257,13 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   imports them (`archive/**` is excluded from analysis). The remaining failures
   pre-date the cleanup or come from later UI commits.
 - `lib/version.dart` now matches `pubspec.yaml` (`1.5.1`, stamp
-  `2026-11-30 (1.5.1+8)`). `dart tool/build_embedded_web.dart --check` still
-  fails because the stale embedded bundle `assets/webapp/version.json` says
-  `1.5.0+4`. That bundle is **not** a declared Flutter asset and is not loaded
-  by the app: `phone_host_io.dart` and `lan_server.dart` serve `webapp/` directly.
-  It is referenced only by CI (`build.yml` embedded-web/apk jobs) and F-Droid
-  scanner metadata. The live phone-hosted UI is `webapp/`, a different artifact.
+  `2026-11-30 (1.5.1+8)`). The stale embedded Flutter-web bundle has been moved
+  to `archive/embedded-web-bundle/` (45 files, was `assets/webapp/`). It was
+  **not** a declared Flutter asset and was not loaded by the app:
+  `phone_host_io.dart` and `lan_server.dart` serve `webapp/` directly. The live
+  phone-hosted UI is `webapp/`, a different artifact. CI (`build.yml`
+  embedded-web/apk jobs), `tool/build_embedded_web.dart` and F-Droid scanner
+  metadata still reference the old path and need a follow-up decision.
 - Release signing needs `android/key.properties` (never commit it).
 
 ## 10. Short changelog

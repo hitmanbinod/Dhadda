@@ -3,6 +3,14 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Stale embedded web bundle archived
+
+The old compiled Flutter-web bundle (`assets/webapp/`, 45 files, version
+`1.5.0+4`) moved to `archive/embedded-web-bundle/`. It was never bundled in the
+APK nor served by the phone host — the live UI is the plain-JS `webapp/` bundle.
+No app behaviour changed; CI/tool references to the old path are a separate
+follow-up.
+
 ## Unreleased — Version stamp aligned
 
 The Settings > About build stamp now matches `pubspec.yaml`: version `1.5.1`,
