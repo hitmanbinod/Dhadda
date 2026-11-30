@@ -246,16 +246,24 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   references and several "web pending" rows.
 - Three token CSS files exist with different values; the PWA uses the
   hand-written `webapp/css/tokens.css`.
-- Full `flutter test` on the checkout before this task (HEAD `b364c33`):
-  **658 passed, 19 failed**. Pre-cleanup tag `backup-before-cleanup`: 624 passed,
-  11 failed; post-cleanup commit `a79fbb7`: 612 passed, 13 failed. Two failures
-  came from the cleanup's file moves: `cloud_sync_test.dart` read
-  `sync/test-vectors.json` and `lan_security_test.dart` started
-  `server/serve-expense.cjs`, both now under `archive/`. Those two tests have
-  now been moved beside that archived code (`archive/legacy-sync/` and
-  `archive/legacy-relay/`), so `flutter test` no longer runs them. No live code
-  imports them (`archive/**` is excluded from analysis). The remaining failures
-  pre-date the cleanup or come from later UI commits.
+- Full `flutter test` after moving the two archived-feature tests: **649
+  passed, 13 failed** (pre-cleanup tag `backup-before-cleanup`: 624/11; HEAD
+  `b364c33`: 658/19). The moved tests were `cloud_sync_test.dart` (read
+  `sync/test-vectors.json`) and `lan_security_test.dart` (started
+  `server/serve-expense.cjs`); both now sit next to that archived code under
+  `archive/`, and no live code imports them (`archive/**` is excluded from
+  analysis).
+- Triage of the 13 remaining failures (9 files): **12 stale tests, 1 likely
+  real app bug**. Stale: `account_picker_menu_test.dart` (w600 vs the current
+  w400 menu labels), `category_drilldown_test.dart` and `history_redesign_test.dart`
+  (tap the removed Entries/Categories/Events tabs; old pill interaction and
+  removed "Jump to date"), `category_rules_test.dart`, `use_on_computer_test.dart`
+  and `widgets_smoke_test.dart` (shortened copy), `history_collapse_test.dart`
+  (old List-view/tab geometry), `one_handed_test.dart` (expects `SegmentedTabs`
+  in History, now filter pills). The one app-side defect is
+  `bs_layout_test.dart`: a real `RenderFlex` overflow of ~100px on the right in
+  History at 360dp (the day-header row has no flexible constraints). No goldens
+  were updated and no tests were deleted in this task.
 - `lib/version.dart` now matches `pubspec.yaml` (`1.5.1`, stamp
   `2026-11-30 (1.5.1+8)`). The stale embedded Flutter-web bundle has been moved
   to `archive/embedded-web-bundle/` (45 files, was `assets/webapp/`). It was

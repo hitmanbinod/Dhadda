@@ -3,6 +3,12 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Test triage (no app change)
+
+Triaged the 13 remaining `flutter test` failures: 12 are stale UI assertions
+and one (`bs_layout_test.dart`) points at a real narrow-width History overflow.
+No tests, goldens or app behaviour were changed by the triage itself.
+
 ## Unreleased — Stale embedded web bundle archived
 
 The old compiled Flutter-web bundle (`assets/webapp/`, 45 files, version
