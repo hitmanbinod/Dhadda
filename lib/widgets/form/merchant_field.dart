@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_icons.dart';
 
 import '../../merchants.dart';
 import '../../store.dart';
@@ -30,7 +31,7 @@ class MerchantField extends StatefulWidget {
     super.key,
     required this.store,
     required this.onChanged,
-    this.icon = Icons.storefront_outlined,
+    this.icon = AppIcons.merchant,
     this.iconColor,
     this.initial,
     this.onConfirm,
@@ -170,7 +171,7 @@ class _MerchantFieldState extends State<MerchantField> {
                               minHeight: DesignTokens.formReceiptTap / 2,
                             ),
                             icon: Icon(
-                              Icons.close,
+                              AppIcons.close,
                               size: DesignTokens.formRowIcon - 2,
                               color: colors.textSecondary,
                             ),

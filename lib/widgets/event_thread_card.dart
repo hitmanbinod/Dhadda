@@ -223,7 +223,7 @@ class _EventThreadCardState extends State<EventThreadCard> {
                   spent,
                   icon: hasIcon
                       ? renderIcon(p.iconData)
-                      : Icons.calendar_month_outlined,
+                      : AppIcons.calendar,
                   tint: tint,
                   iconColor: iconColor,
                 ),
@@ -318,7 +318,7 @@ class _EventThreadCardState extends State<EventThreadCard> {
               controller: _menu,
               buttonKey: ValueKey('event-menu-${p.id}'),
               tooltip: 'Event options',
-              icon: Icons.more_vert,
+              icon: AppIcons.moreVertical,
               iconSize: _ThreadGrid.menuIcon,
               tapSize: _ThreadGrid.menuTap,
               buttonBuilder: (context, open, toggle) => Semantics(
@@ -344,7 +344,7 @@ class _EventThreadCardState extends State<EventThreadCard> {
                   ),
                   iconSize: _ThreadGrid.menuIcon,
                   icon: Icon(
-                    Icons.more_vert,
+                    AppIcons.moreVertical,
                     size: _ThreadGrid.menuIcon,
                     color: colors.textSecondary,
                   ),
@@ -352,17 +352,17 @@ class _EventThreadCardState extends State<EventThreadCard> {
               ),
               items: [
                 PopupItem(
-                  icon: Icons.edit_outlined,
+                  icon: AppIcons.edit,
                   label: 'Edit',
                   onTap: widget.onEdit!,
                 ),
                 PopupItem(
-                  icon: Icons.share,
+                  icon: AppIcons.share,
                   label: 'Share',
                   onTap: widget.onShare!,
                 ),
                 PopupItem(
-                  icon: Icons.delete_outline,
+                  icon: AppIcons.delete,
                   label: 'Delete',
                   color: colors.expense,
                   onTap: widget.onDelete!,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_icons.dart';
 
 import '../../theme/palette.dart';
 import '../../theme/tokens.dart';
@@ -84,7 +85,7 @@ class _FormScaffoldState extends State<FormScaffold> {
                     minHeight: DesignTokens.formBackTap,
                   ),
                   icon: Icon(
-                    Icons.arrow_back,
+                    AppIcons.back,
                     size: DesignTokens.navIcon,
                     color: colors.textPrimary,
                   ),

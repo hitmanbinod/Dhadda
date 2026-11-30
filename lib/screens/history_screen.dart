@@ -519,7 +519,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           prefixIcon: Padding(
             padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
             child: Icon(
-              Icons.search,
+              AppIcons.search,
               size: DesignTokens.historySearchLeadingIcon,
               color: colors.textSecondary,
             ),
@@ -551,7 +551,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   minHeight: Spacing.tapCompact,
                 ),
                 icon: Icon(
-                  Icons.swap_vert,
+                  AppIcons.sort,
                   size: DesignTokens.historySearchTrailingIcon,
                   color: colors.textSecondary,
                 ),
@@ -566,7 +566,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     minHeight: Spacing.tapCompact,
                   ),
                   icon: Icon(
-                    Icons.close,
+                    AppIcons.close,
                     size: DesignTokens.historySearchLeadingIcon,
                     color: colors.textSecondary,
                   ),
@@ -652,7 +652,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       HistoryMenuItem(
         value: m.value,
         label: m.label,
-        icon: renderPaymentIcon(m.value, menu: true),
+        icon: renderPaymentIcon(m.value),
       ),
   ];
 
@@ -988,8 +988,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
       active: active,
       leadingCalendar: leadingCalendar,
       trailingIcon: _openMenuKey == anchorKey
-          ? Icons.keyboard_arrow_up
-          : Icons.keyboard_arrow_down,
+          ? AppIcons.chevronUp
+          : AppIcons.chevronDown,
       onTap: () => _openMenu(
         anchorKey,
         items: items,
@@ -1281,7 +1281,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       );
     }
     return EmptyState(
-      icon: Icons.search_off,
+      icon: AppIcons.searchOff,
       message: 'Nothing found.',
       actionLabel: 'Clear filters',
       onAction: _clearAll,
@@ -1399,7 +1399,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ? Padding(
               padding: const EdgeInsets.only(left: Spacing.xs),
               child: Icon(
-                Icons.attach_file,
+                AppIcons.attachment,
                 size: 14,
                 color: colors.textSecondary,
               ),
@@ -1420,7 +1420,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             },
             backgroundColor: colors.expense,
             foregroundColor: colors.onAccent,
-            icon: Icons.delete_outline,
+            icon: AppIcons.delete,
             label: 'Delete',
           ),
         ],
@@ -1463,7 +1463,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              icon: const Icon(Icons.add, size: 18),
+              icon: const Icon(AppIcons.add, size: 18),
               label: const Text('New'),
             ),
           ),
@@ -1472,7 +1472,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         Expanded(
           child: store.categories.isEmpty
               ? EmptyState(
-                  icon: Icons.category_outlined,
+                  icon: AppIcons.category,
                   message: 'No categories yet.',
                   actionLabel: 'Add category',
                   onAction: () => _addCategoryDialog(context, store),
@@ -1586,7 +1586,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(Spacing.md),
                     child: Icon(
-                      Icons.drag_handle,
+                      AppIcons.dragHandle,
                       size: 20,
                       color: colors.textSecondary,
                     ),
@@ -1619,7 +1619,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              icon: const Icon(Icons.add, size: 18),
+              icon: const Icon(AppIcons.add, size: 18),
               label: const Text('New'),
             ),
           ),
@@ -1628,7 +1628,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         Expanded(
           child: store.projects.isEmpty
               ? EmptyState(
-                  icon: Icons.event_outlined,
+                  icon: AppIcons.event,
                   message: 'No events yet.',
                   actionLabel: 'New event',
                   onAction: () => _addProjectDialog(context, store),

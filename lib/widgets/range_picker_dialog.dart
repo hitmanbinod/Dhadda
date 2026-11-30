@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 import 'package:intl/intl.dart';
 
 import '../theme/palette.dart';
@@ -188,14 +189,14 @@ class _RangePickerDialogState extends State<_RangePickerDialog> {
                   ),
                   const SizedBox(width: 4),
                   const Icon(
-                    Icons.keyboard_arrow_down,
+                    AppIcons.chevronDown,
                     size: 14,
                     color: _muted,
                   ),
                   const Spacer(),
-                  _monthArrow(Icons.chevron_left, () => _changeMonth(-1)),
+                  _monthArrow(AppIcons.chevronLeft, () => _changeMonth(-1)),
                   const SizedBox(width: 18),
-                  _monthArrow(Icons.chevron_right, () => _changeMonth(1)),
+                  _monthArrow(AppIcons.chevronRight, () => _changeMonth(1)),
                 ],
               ),
             ),

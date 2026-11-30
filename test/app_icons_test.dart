@@ -1,71 +1,29 @@
 import 'package:expense/models.dart';
 import 'package:expense/theme/app_icons.dart';
-import 'package:expense/widgets/menu_icons.dart';
-import 'package:expense/widgets/payment_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('paymentIcon is the exact union of the old helpers', () {
-    const storedTypes = [
-      'cash',
-      'bank',
-      'card',
-      'ewallet',
-      'wallet',
-      'other',
-      'junk',
-      '',
-    ];
-
-    test('each context reproduces its old helper exactly', () {
-      for (final type in storedTypes) {
-        expect(
-          paymentIcon(type),
-          paymentIconForType(type),
-          reason: 'form context disagrees on "$type"',
-        );
-        expect(
-          paymentIcon(type, menu: true),
-          menuPaymentIcon(type),
-          reason: 'menu context disagrees on "$type"',
-        );
-      }
+  group('paymentIcon maps every stored type', () {
+    test('cash uses payments_outlined', () {
+      expect(paymentIcon('cash'), Icons.payments_outlined);
     });
 
-    test('ewallet: the old helpers disagree, so contexts stay distinct', () {
-      expect(paymentIconForType('ewallet'), Icons.money_outlined);
-      expect(
-        menuPaymentIcon('ewallet'),
-        Icons.account_balance_wallet_outlined,
-      );
-      expect(paymentIcon('ewallet'), Icons.money_outlined);
-      expect(
-        paymentIcon('ewallet', menu: true),
-        Icons.account_balance_wallet_outlined,
-      );
-    });
-
-    test('null matches the unknown-type fallback in both contexts', () {
-      expect(paymentIcon(null), paymentIconForType(''));
-      expect(paymentIcon(null, menu: true), menuPaymentIcon(''));
-    });
-
-    test('the old glyphs are preserved', () {
-      expect(paymentIcon('cash'), Icons.money_outlined);
+    test('bank, card and other keep their glyphs', () {
       expect(paymentIcon('bank'), Icons.account_balance_outlined);
       expect(paymentIcon('card'), Icons.credit_card_outlined);
-      expect(paymentIcon('wallet'), Icons.account_balance_wallet_outlined);
-      expect(
-        paymentIcon('wallet', menu: true),
-        Icons.account_balance_wallet_outlined,
-      );
-      expect(paymentIcon('ewallet'), Icons.money_outlined);
-      expect(
-        paymentIcon('ewallet', menu: true),
-        Icons.account_balance_wallet_outlined,
-      );
       expect(paymentIcon('other'), Icons.account_circle_outlined);
+    });
+
+    test('wallet and ewallet share the AccountIcon wallet glyph', () {
+      expect(paymentIcon('wallet'), Icons.account_balance_wallet_outlined);
+      expect(paymentIcon('ewallet'), Icons.account_balance_wallet_outlined);
+    });
+
+    test('unknown and null fall back to payments_outlined', () {
+      expect(paymentIcon('junk'), Icons.payments_outlined);
+      expect(paymentIcon(''), Icons.payments_outlined);
+      expect(paymentIcon(null), Icons.payments_outlined);
     });
   });
 

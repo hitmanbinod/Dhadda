@@ -466,7 +466,7 @@ class _FormSheetState extends State<FormSheet> {
               items: [
                 for (final t in widget.typeOptions)
                   PopupItem(
-                    icon: renderPaymentIcon(t, menu: true),
+                    icon: renderPaymentIcon(t),
                     label: t,
                     selected: t == _paymentType,
                     onTap: () => Navigator.of(context).pop(t),
@@ -485,7 +485,7 @@ class _FormSheetState extends State<FormSheet> {
             child: Row(
               children: [
                 Icon(
-                  renderPaymentIcon(_paymentType, menu: true),
+                  renderPaymentIcon(_paymentType),
                   size: 20,
                   color: tint,
                 ),
@@ -499,7 +499,7 @@ class _FormSheetState extends State<FormSheet> {
               ),
             ),
           ),
-                Icon(Icons.keyboard_arrow_down, size: 18, color: tint),
+                Icon(AppIcons.chevronDown, size: 18, color: tint),
               ],
             ),
         ),
@@ -520,7 +520,7 @@ class _FormSheetState extends State<FormSheet> {
         : 'code:${int.tryParse(_iconValue.replaceFirst('code:', '')) ?? kIconChoices.first.codePoint}';
     return FormPreviewTile(
       icon: widget.iconSet == FormIconSet.none
-          ? renderPaymentIcon(_paymentType, menu: true)
+          ? renderPaymentIcon(_paymentType)
           : _iconFor(value),
       tint: tint,
       accountKeyValue: account || _isEmoji ? value : null,
@@ -543,7 +543,7 @@ class _FormSheetState extends State<FormSheet> {
         }
       }
     }
-    return renderIcon(accountIconDataForKey(value) ?? Icons.category);
+    return renderIcon(accountIconDataForKey(value) ?? AppIcons.category);
   }
 
   Widget _iconGrid(AppColors colors) {

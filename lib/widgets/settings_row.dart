@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
@@ -266,7 +267,7 @@ class SettingsChevron extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return Icon(
-      Icons.chevron_right,
+      AppIcons.chevronRight,
       size: 20,
       color: destructive ? colors.expense : colors.textSecondary,
     );

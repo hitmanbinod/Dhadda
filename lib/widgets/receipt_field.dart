@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../receipts.dart';
@@ -132,12 +133,12 @@ class _ReceiptFieldState extends State<ReceiptField> {
       context,
       items: [
         PopupItem(
-          icon: Icons.photo_camera_outlined,
+          icon: AppIcons.camera,
           label: 'Camera',
           onTap: () => run(true),
         ),
         PopupItem(
-          icon: Icons.image_outlined,
+          icon: AppIcons.image,
           label: 'Gallery',
           onTap: () => run(false),
         ),
@@ -154,7 +155,7 @@ class _ReceiptFieldState extends State<ReceiptField> {
         items: [
           for (var i = 0; i < _paths.length; i++)
             PopupItem(
-              icon: Icons.image_outlined,
+              icon: AppIcons.image,
               label: 'Receipt ${i + 1}',
               onTap: () => Navigator.of(context).pop(i),
             ),
@@ -245,11 +246,11 @@ class _ReceiptFieldState extends State<ReceiptField> {
   Widget _options(AppColors colors) => AppPopupMenu(
         buttonKey: const Key('receipt-options'),
         tooltip: 'Receipt options',
-        icon: Icons.more_horiz,
+        icon: AppIcons.moreHorizontal,
         alignLeft: false,
         items: [
           PopupItem(
-            icon: Icons.add_a_photo_outlined,
+            icon: AppIcons.addPhoto,
             label: 'Add receipt',
             onTap: () => _chooseSource(run: (camera) => _add(camera: camera)),
           ),
@@ -259,7 +260,7 @@ class _ReceiptFieldState extends State<ReceiptField> {
             onTap: _askAndReplace,
           ),
           PopupItem(
-            icon: Icons.delete_outline,
+            icon: AppIcons.delete,
             label: 'Delete receipt',
             color: colors.expense,
             dividerBefore: true,
@@ -279,13 +280,13 @@ class _ReceiptFieldState extends State<ReceiptField> {
   Widget _empty(AppColors colors) {
     return Row(
       children: [
-        Expanded(child: _sourceTile(colors, 'Gallery', Icons.image_outlined, false)),
+        Expanded(child: _sourceTile(colors, 'Gallery', AppIcons.image, false)),
         const SizedBox(width: Spacing.sm),
         Expanded(
           child: _sourceTile(
             colors,
             'Camera',
-            Icons.photo_camera_outlined,
+            AppIcons.camera,
             true,
           ),
         ),
@@ -386,7 +387,7 @@ class _ReceiptFieldState extends State<ReceiptField> {
                             ),
                           )
                         : Icon(
-                            Icons.image_outlined,
+                            AppIcons.image,
                             size: DesignTokens.formReceiptIconSize,
                             color: colors.textSecondary,
                           ),
@@ -410,7 +411,7 @@ class _ReceiptFieldState extends State<ReceiptField> {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.close,
+                  AppIcons.close,
                   size: DesignTokens.formReceiptRemoveSize - Spacing.sm,
                   color: colors.expense,
                 ),

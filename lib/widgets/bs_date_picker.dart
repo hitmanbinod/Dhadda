@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 
 import '../calendar/bs_calendar.dart' as bs;
 import '../calendar/bs_data.dart' as data;
@@ -53,7 +54,7 @@ Future<DateTime?> showBsDatePicker({
                             ? null
                             : () => setState(() => current = bs.BsDate(
                                 current.year - 1, current.month, 1)),
-                        icon: const Icon(Icons.chevron_left),
+                        icon: const Icon(AppIcons.chevronLeft),
                       ),
                       Expanded(
                         child: Text(
@@ -68,7 +69,7 @@ Future<DateTime?> showBsDatePicker({
                             ? null
                             : () => setState(() => current = bs.BsDate(
                                 current.year + 1, current.month, 1)),
-                        icon: const Icon(Icons.chevron_right),
+                        icon: const Icon(AppIcons.chevronRight),
                       ),
                     ],
                   ),

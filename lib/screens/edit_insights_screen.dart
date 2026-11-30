@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../insight_layout.dart';
@@ -37,7 +38,7 @@ class EditInsightsScreen extends StatelessWidget {
                     key: const Key('edit-insights-back'),
                     tooltip: 'Back',
                     onPressed: () => Navigator.of(context).maybePop(),
-                    icon: Icon(Icons.arrow_back, color: colors.textPrimary),
+                    icon: Icon(AppIcons.back, color: colors.textPrimary),
                   ),
                   const SizedBox(width: Spacing.xs),
                   Expanded(
@@ -127,7 +128,7 @@ class EditInsightsScreen extends StatelessWidget {
                                     width: Sizes.minTap,
                                     height: Sizes.minTap,
                                     child: Icon(
-                                      Icons.drag_handle,
+                                      AppIcons.dragHandle,
                                       size: 22,
                                       color: colors.textSecondary,
                                     ),
@@ -202,7 +203,7 @@ class EditInsightsScreen extends StatelessWidget {
                       const SnackBar(content: Text('Insights reset to default.')),
                     );
                   },
-                  icon: const Icon(Icons.restart_alt, size: 20),
+                  icon: const Icon(AppIcons.restart, size: 20),
                   label: const Text('Reset to default'),
                 ),
               ),

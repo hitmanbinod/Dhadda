@@ -212,7 +212,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _Slice(
           id: '__others__',
           name: 'Others',
-          icon: Icons.more_horiz,
+          icon: AppIcons.moreHorizontal,
           color: colors.textSecondary,
           value: others,
         ),
@@ -541,7 +541,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Flexible(child: _animatedMonthTitle(colors)),
                   const SizedBox(width: Spacing.xs),
                   Icon(
-                    Icons.keyboard_arrow_down,
+                    AppIcons.chevronDown,
                     size: DesignTokens.homeTitleChevron,
                     color: colors.textSecondary,
                   ),
@@ -842,8 +842,8 @@ class _HomeScreenState extends State<HomeScreen> {
               height: DesignTokens.homeSectionsEyeTap,
               child: Icon(
                 hidden
-                    ? Icons.visibility_outlined
-                    : Icons.visibility_off_outlined,
+                    ? AppIcons.visible
+                    : AppIcons.hidden,
                 size: DesignTokens.homeSectionsEyeIcon,
                 color: colors.textSecondary,
               ),
@@ -945,7 +945,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (slices.isEmpty) {
       return AppCard(
         child: EmptyState(
-          icon: Icons.pie_chart_outline,
+          icon: AppIcons.pieChart,
           message: 'No expenses this month yet.',
           padding: const EdgeInsets.symmetric(vertical: Spacing.lg),
         ),
@@ -1691,7 +1691,7 @@ class _HomeScreenState extends State<HomeScreen> {
             },
             backgroundColor: colors.expense,
             foregroundColor: colors.onAccent,
-            icon: Icons.delete_outline,
+            icon: AppIcons.delete,
             label: 'Delete',
           ),
         ],

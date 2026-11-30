@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 
 import '../models.dart';
 import '../theme/app_spacing.dart';
@@ -99,7 +100,7 @@ class SpendComparisonLine extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            higher ? Icons.arrow_upward : Icons.arrow_downward,
+            higher ? AppIcons.arrowUp : AppIcons.arrowDown,
             size: 14,
             color: comparison.direction == 0 ? colors.textSecondary : tint,
           ),

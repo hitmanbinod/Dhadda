@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 
 import '../theme/app_spacing.dart';
 import '../theme/haptics.dart';
@@ -304,7 +305,7 @@ class AppPopupMenu extends StatefulWidget {
     required this.items,
     this.buttonKey,
     this.tooltip = 'More',
-    this.icon = Icons.more_vert,
+    this.icon = AppIcons.moreVertical,
     this.iconSize = DesignTokens.menuDots,
     this.buttonBuilder,
     this.tapSize,

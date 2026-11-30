@@ -361,7 +361,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   HistoryMenuItem(
                     value: m.$1,
                     label: m.$2,
-                    icon: renderPaymentIcon(m.$1, menu: true),
+                    icon: renderPaymentIcon(m.$1),
                   ),
               ],
               selected: _filters.payment,
@@ -449,8 +449,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
       active: active,
       leadingCalendar: leadingCalendar,
       trailingIcon: _openMenuKey == anchorKey
-          ? Icons.keyboard_arrow_up
-          : Icons.keyboard_arrow_down,
+          ? AppIcons.chevronUp
+          : AppIcons.chevronDown,
       onTap: () => _openMenu(
         anchorKey,
         items: items,
@@ -746,7 +746,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(
-                    Icons.auto_awesome,
+                    AppIcons.sparkle,
                     size: 14,
                     color: colors.textSecondary,
                   ),
@@ -805,7 +805,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
         key: _compareKey,
         label: 'Compare',
         active: active,
-        leadingIcon: Icons.compare_arrows,
+        leadingIcon: AppIcons.compare,
         onTap: () async {
           final box =
               _compareKey.currentContext?.findRenderObject() as RenderBox?;
@@ -1038,7 +1038,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   if (canOpen) ...[
                     const SizedBox(width: _Metrics.inside),
                     Icon(
-                      Icons.chevron_right,
+                      AppIcons.chevronRight,
                       size: 16,
                       color: colors.textSecondary,
                     ),
@@ -1255,7 +1255,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 ),
                 const SizedBox(width: _Metrics.inside),
                 Icon(
-                  Icons.chevron_right,
+                  AppIcons.chevronRight,
                   size: 18,
                   color: colors.textSecondary,
                 ),
@@ -1576,7 +1576,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
       },
       child: Row(
         children: [
-          Icon(Icons.tune, size: 20, color: colors.textSecondary),
+          Icon(AppIcons.filter, size: 20, color: colors.textSecondary),
           const SizedBox(width: Spacing.md),
           Expanded(
             child: Text(
@@ -1584,7 +1584,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               style: AppType.body.copyWith(fontSize: 15),
             ),
           ),
-          Icon(Icons.chevron_right, size: 18, color: colors.textSecondary),
+          Icon(AppIcons.chevronRight, size: 18, color: colors.textSecondary),
         ],
       ),
     );
@@ -1600,7 +1600,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
   ) {
     return AppPopupMenu(
       tooltip: 'Share report',
-      icon: Icons.ios_share,
+      icon: AppIcons.share,
       buttonBuilder: (context, open, toggle) {
         return Tooltip(
           message: 'Share report',
@@ -1620,7 +1620,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   ),
                   child: Center(
                     child: Icon(
-                      Icons.ios_share,
+                      AppIcons.share,
                       size: 18,
                       color: open ? colors.accent : colors.textPrimary,
                     ),
@@ -1633,7 +1633,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
       },
       items: [
         PopupItem(
-          icon: Icons.image_outlined,
+          icon: AppIcons.image,
           label: 'Share as image',
           onTap: () => _export(context, store, data, pdf: false),
         ),

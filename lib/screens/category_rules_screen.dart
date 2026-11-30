@@ -56,7 +56,7 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                     key: const Key('rules-back'),
                     tooltip: 'Back',
                     onPressed: () => Navigator.of(context).maybePop(),
-                    icon: Icon(Icons.arrow_back, color: colors.textPrimary),
+                    icon: Icon(AppIcons.back, color: colors.textPrimary),
                   ),
                   const SizedBox(width: Spacing.xs),
                   Expanded(
@@ -116,7 +116,7 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                               width: Sizes.minTap,
                               height: Sizes.minTap,
                               child: Icon(
-                                Icons.drag_handle,
+                                AppIcons.dragHandle,
                                 color: colors.textSecondary,
                               ),
                             ),
@@ -154,7 +154,7 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                               IconButton(
                                 tooltip: 'Delete rule',
                                 icon: Icon(
-                                  Icons.delete_outline,
+                                  AppIcons.delete,
                                   color: colors.expense,
                                 ),
                                 onPressed: () =>
@@ -171,7 +171,7 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                     child: FilledButton.icon(
                       key: const Key('rules-add'),
                       onPressed: () => _editRule(context, store, null),
-                      icon: const Icon(Icons.add),
+                      icon: const Icon(AppIcons.add),
                       label: const Text('Add rule'),
                     ),
                   ),
@@ -282,7 +282,7 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                       ),
                       const SizedBox(width: 12),
                       Expanded(child: Text(store.categoryOf(categoryId).name)),
-                      const Icon(Icons.keyboard_arrow_down, size: 18),
+                      const Icon(AppIcons.chevronDown, size: 18),
                     ],
                   ),
                 ),
@@ -332,7 +332,7 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                               : 'Income',
                         ),
                       ),
-                      const Icon(Icons.keyboard_arrow_down, size: 18),
+                      const Icon(AppIcons.chevronDown, size: 18),
                     ],
                   ),
                 ),

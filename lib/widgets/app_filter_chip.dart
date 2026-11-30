@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 
 import '../theme/palette.dart';
 import '../theme/tokens.g.dart';
@@ -82,7 +83,7 @@ class AppFilterChip extends StatelessWidget {
     final shape = BorderRadius.circular(radius);
 
     final leading = leadingIcon ??
-        (leadingCalendar ? Icons.calendar_month_outlined : null);
+        (leadingCalendar ? AppIcons.calendar : null);
     final labelRow = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -145,7 +146,7 @@ class AppFilterChip extends StatelessWidget {
                   onTap: onClose,
                   child: Center(
                     child: Icon(
-                      Icons.close,
+                      AppIcons.close,
                       size: iconSize,
                       color: labelColor,
                       semanticLabel: closeTooltip,

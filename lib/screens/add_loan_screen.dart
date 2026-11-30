@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 import 'package:flutter/services.dart';
 
 import '../app_dates.dart';
@@ -260,7 +261,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
               child: Center(
                 child: initials.isEmpty
                     ? Icon(
-                        Icons.person_rounded,
+                        AppIcons.person,
                         size: DesignTokens.lentSummaryIcon,
                         color: colors.accent,
                       )
@@ -406,7 +407,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
     return FormGroupCard(
       children: [
         FormRow(
-          icon: Icons.calendar_today_outlined,
+          icon: AppIcons.calendar,
           child: InkWell(
             onTap: _pickDate,
             child: SizedBox(
@@ -469,7 +470,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                 ),
                 const SizedBox(width: Spacing.xs),
                 Icon(
-                  Icons.keyboard_arrow_down,
+                  AppIcons.chevronDown,
                   size: DesignTokens.formRowIcon,
                   color: colors.textSecondary,
                 ),
@@ -516,7 +517,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
         if (_remind && !_exactAlarmsOk)
           _alarmGuidance(colors),
         FormRow(
-          icon: Icons.notes_outlined,
+          icon: AppIcons.note,
           child: TextField(
             controller: _note,
             minLines: 1,
@@ -557,7 +558,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
           Expanded(
             child: _half(
               colors,
-              Icons.calendar_today_outlined,
+              AppIcons.calendar,
               dayStr(_remindDate),
               _pickRemindDate,
             ),

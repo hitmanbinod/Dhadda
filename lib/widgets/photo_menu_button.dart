@@ -2,6 +2,7 @@
 // (Take photo / Gallery / Remove photo). It uses the same anchored card and
 // shared row as the Home overflow menu; only the round trigger is bespoke.
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 
 import '../theme/palette.dart';
 import 'popup_menu.dart';
@@ -37,7 +38,7 @@ class PhotoMenuButton extends StatelessWidget {
                 border: Border.all(color: colors.cardBorder),
               ),
               child: Icon(
-                Icons.more_vert_rounded,
+                AppIcons.moreVertical,
                 size: 20,
                 color: colors.textSecondary,
               ),
@@ -47,18 +48,18 @@ class PhotoMenuButton extends StatelessWidget {
       ),
       items: [
         PopupItem(
-          icon: Icons.photo_camera_outlined,
+          icon: AppIcons.camera,
           label: 'Take photo',
           onTap: () => onSelected(PhotoAction.camera),
         ),
         PopupItem(
-          icon: Icons.photo_library_outlined,
+          icon: AppIcons.gallery,
           label: 'Gallery',
           onTap: () => onSelected(PhotoAction.gallery),
         ),
         if (hasPhoto)
           PopupItem(
-            icon: Icons.delete_outline_rounded,
+            icon: AppIcons.delete,
             label: 'Remove photo',
             color: colors.expense,
             dividerBefore: true,

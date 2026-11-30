@@ -105,12 +105,12 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
       context,
       items: [
         PopupItem(
-          icon: Icons.photo_camera_outlined,
+          icon: AppIcons.camera,
           label: 'Camera',
           onTap: () => run(true),
         ),
         PopupItem(
-          icon: Icons.image_outlined,
+          icon: AppIcons.image,
           label: 'Gallery',
           onTap: () => run(false),
         ),
@@ -254,7 +254,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
                 children: [
                   _barIcon(
                     key: const Key('entry-details-back'),
-                    icon: Icons.arrow_back,
+                    icon: AppIcons.back,
                     tooltip: 'Back',
                     colors: colors,
                     onTap: () => Navigator.of(context).pop(),
@@ -272,7 +272,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
                   ),
                   _barIcon(
                     key: const Key('entry-details-edit'),
-                    icon: Icons.edit_outlined,
+                    icon: AppIcons.edit,
                     tooltip: 'Edit',
                     colors: colors,
                     onTap: _openEditor,
@@ -281,18 +281,18 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
                     buttonKey: const Key('entry-details-more'),
                     items: [
                       PopupItem(
-                        icon: Icons.share,
+                        icon: AppIcons.share,
                         label: 'Share',
                         onTap: _soon,
                       ),
                       PopupItem(
-                        icon: Icons.call_split,
+                        icon: AppIcons.split,
                         label: 'Split expense',
                         tag: 'Soon',
                         onTap: _soon,
                       ),
                       PopupItem(
-                        icon: Icons.delete_outline,
+                        icon: AppIcons.delete,
                         label: 'Delete expense',
                         color: colors.expense,
                         dividerBefore: true,
@@ -441,7 +441,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
         ),
         if (!_income && (_txn.merchant ?? '').isNotEmpty)
           FormRow(
-            icon: Icons.storefront_outlined,
+            icon: AppIcons.merchant,
             child: _valueRow('Merchant', _txn.merchant!, colors),
           ),
         FormRow(
@@ -457,7 +457,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
           child: _valueRow('Account', _ledgerName(store), colors),
         ),
         FormRow(
-          icon: Icons.event_outlined,
+          icon: AppIcons.event,
           child: _valueRow(
             'Event',
             store.projectOf(_txn.projectId).name,
@@ -465,7 +465,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
           ),
         ),
         FormRow(
-          icon: Icons.notes_outlined,
+          icon: AppIcons.note,
           child: _valueRow(
             'Note',
             note.isEmpty ? 'No note' : note,
@@ -516,7 +516,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
   Widget _receiptSection(AppColors colors) {
     final items = <PopupItem>[
       PopupItem(
-        icon: Icons.add_a_photo_outlined,
+        icon: AppIcons.addPhoto,
         label: 'Add receipt',
         onTap: () => _chooseSource(run: _addReceipt),
       ),
@@ -529,7 +529,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
           onTap: _askAndReplace,
         ),
         PopupItem(
-          icon: Icons.delete_outline,
+          icon: AppIcons.delete,
           label: 'Delete receipt',
           color: colors.expense,
           dividerBefore: true,
@@ -545,7 +545,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
             AppPopupMenu(
               buttonKey: const Key('entry-receipt-options'),
               tooltip: 'Receipt options',
-              icon: Icons.more_horiz,
+              icon: AppIcons.moreHorizontal,
               iconSize: DesignTokens.detailsReceiptMoreIcon,
               alignLeft: true,
               items: items,
@@ -603,7 +603,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
           child: _sourceTile(
             colors,
             'Gallery',
-            Icons.image_outlined,
+            AppIcons.image,
             false,
             const Key('details-receipt-gallery'),
           ),
@@ -613,7 +613,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
           child: _sourceTile(
             colors,
             'Camera',
-            Icons.photo_camera_outlined,
+            AppIcons.camera,
             true,
             const Key('details-receipt-camera'),
           ),
@@ -729,7 +729,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.close,
+                  AppIcons.close,
                   size: DesignTokens.formReceiptRemoveSize - Spacing.sm,
                   color: colors.expense,
                 ),
@@ -750,7 +750,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
         items: [
           for (var i = 0; i < _receipts.length; i++)
             PopupItem(
-              icon: Icons.image_outlined,
+              icon: AppIcons.image,
               label: 'Receipt ${i + 1}',
               onTap: () => Navigator.of(context).pop(i),
             ),

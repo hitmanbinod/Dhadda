@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 import 'package:flutter/services.dart';
 
 import '../app_dates.dart';
@@ -58,13 +59,13 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
       items: [
         PopupItem(
           itemKey: const Key('group-expense-edit'),
-          icon: Icons.edit_outlined,
+          icon: AppIcons.edit,
           label: 'Edit',
           onTap: () => Navigator.of(context).pop('edit'),
         ),
         PopupItem(
           itemKey: const Key('group-expense-delete'),
-          icon: Icons.delete_outline,
+          icon: AppIcons.delete,
           label: 'Delete',
           color: colors.expense,
           onTap: () => Navigator.of(context).pop('delete'),
@@ -116,7 +117,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
         items: [
           for (final m in members)
             PopupItem(
-              icon: Icons.person_outline,
+              icon: AppIcons.person,
               label: m.name,
               selected: m.id == current,
               onTap: () => Navigator.of(context).pop(m.id),
@@ -224,7 +225,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
         heroTag: 'group-detail-add',
         tooltip: 'Add expense',
         onPressed: () => _openSplit(),
-        child: const Icon(Icons.add),
+        child: const Icon(AppIcons.add),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -239,7 +240,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
                     tooltip: 'Back',
                     onPressed: () => Navigator.of(context).pop(),
                     icon: Icon(
-                      Icons.arrow_back,
+                      AppIcons.back,
                       size: DesignTokens.navIcon,
                       color: colors.textPrimary,
                     ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 import 'package:flutter/services.dart';
 
 import '../format.dart';
@@ -201,7 +202,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
       for (final g in widget.store.groups)
         PopupItem(
           itemKey: Key('split-group-${g.id}'),
-          icon: Icons.groups_outlined,
+          icon: AppIcons.group,
           label: g.name,
           selected: g.id == _groupId,
           onTap: () => Navigator.of(context).pop(g.id),
@@ -224,7 +225,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
       for (final m in group.members)
         PopupItem(
           itemKey: Key('split-payer-${m.id}'),
-          icon: Icons.person_outline,
+          icon: AppIcons.person,
           label: m.name,
           selected: m.id == _payerId,
           onTap: () => Navigator.of(context).pop(m.id),
@@ -279,7 +280,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
             FormGroupCard(
               children: [
                 FormRow(
-                  icon: Icons.edit_outlined,
+                  icon: AppIcons.edit,
                   child: TextField(
                     key: const Key('split-title'),
                     controller: _title,
@@ -298,7 +299,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
                   ),
                 ),
                 FormRow(
-                  icon: Icons.groups_outlined,
+                  icon: AppIcons.group,
                   onTap: _pickGroup,
                   child: Text(
                     caption,
@@ -308,7 +309,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
                   ),
                 ),
                 FormRow(
-                  icon: Icons.person_outline,
+                  icon: AppIcons.person,
                   onTap: _pickPayer,
                   child: Text(
                     payer,

@@ -316,7 +316,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
                   shape: BoxShape.circle,
                   border: Border.all(color: colors.background, width: 1.5),
                 ),
-                child: const Icon(Icons.close, size: 12, color: Colors.white),
+                child: const Icon(AppIcons.close, size: 12, color: Colors.white),
               ),
             ),
           ),
@@ -844,7 +844,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
                 ),
               ),
               icon: Icon(
-                _reordering ? Icons.check : Icons.add,
+                _reordering ? AppIcons.check : AppIcons.add,
                 size: DesignTokens.formNewIconSize,
               ),
               label: Text(_reordering ? 'Done' : 'New'),
@@ -970,7 +970,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
               alignment: Alignment.centerLeft,
               child: ActionChip(
                 key: const Key('add-category-suggestion'),
-                avatar: const Icon(Icons.auto_awesome_outlined, size: 16),
+                avatar: const Icon(AppIcons.sparkle, size: 16),
                 label: Text('${store.categoryOf(_suggestedCategoryId!).name}?'),
                 onPressed: () => _selectCategory(_suggestedCategoryId!),
               ),
@@ -1151,7 +1151,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
               Expanded(
                 child: _detailHalf(
                   colors,
-                  icon: Icons.calendar_today_outlined,
+                  icon: AppIcons.calendar,
                   label: dayStr(_date),
                   onTap: () async {
                     final picked = await showAppDatePicker(
@@ -1193,7 +1193,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
         if (_isExpense)
           MerchantField(
             store: store,
-            icon: Icons.storefront_outlined,
+            icon: AppIcons.merchant,
             iconColor: _merchantSelected ? colors.accent : null,
             initial: _merchant.text.isEmpty ? null : _merchant.text,
             onChanged: (value) => _merchant.text = value,
@@ -1233,7 +1233,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
                 ),
                 const SizedBox(width: Spacing.xs),
                 Icon(
-                  Icons.keyboard_arrow_down,
+                  AppIcons.chevronDown,
                   size: DesignTokens.formRowIcon,
                   color: colors.textSecondary,
                 ),
@@ -1242,7 +1242,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
           ),
         ),
         FormRow(
-          icon: Icons.event_outlined,
+          icon: AppIcons.event,
           child: InkWell(
             onTap: () => _pickEvent(context, store),
             child: Row(
@@ -1276,7 +1276,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
                 ),
                 const SizedBox(width: Spacing.xs),
                 Icon(
-                  Icons.keyboard_arrow_down,
+                  AppIcons.chevronDown,
                   size: DesignTokens.formRowIcon,
                   color: colors.textSecondary,
                 ),
@@ -1285,7 +1285,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
           ),
         ),
         FormRow(
-          icon: Icons.notes_outlined,
+          icon: AppIcons.note,
           child: TextField(
             controller: _note,
             minLines: 1,

@@ -1,6 +1,7 @@
 import 'package:expense/models.dart';
 import 'package:expense/screens/history_screen.dart';
 import 'package:expense/store.dart';
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/palette.dart';
 import 'package:expense/widgets/amount_text.dart';
@@ -372,9 +373,9 @@ void main() {
     final rows = tester.widgetList<PopupMenuRow>(find.byType(PopupMenuRow));
     expect(rows.map((r) => r.label), ['Edit', 'Share', 'Delete']);
     expect(rows.map((r) => r.icon), [
-      Icons.edit_outlined,
-      Icons.share,
-      Icons.delete_outline,
+      AppIcons.edit,
+      AppIcons.share,
+      AppIcons.delete,
     ]);
     expect(rows.every((r) => !r.selected), isTrue);
     expect(

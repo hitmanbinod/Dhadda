@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 import 'package:path/path.dart' as p;
 
 import '../receipts.dart';
@@ -97,7 +98,7 @@ class _ReceiptViewerDialogState extends State<_ReceiptViewerDialog> {
                 IconButton(
                   tooltip: 'Close',
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: Icon(Icons.close, color: colors.textSecondary),
+                  icon: Icon(AppIcons.close, color: colors.textSecondary),
                 ),
               ],
             ),

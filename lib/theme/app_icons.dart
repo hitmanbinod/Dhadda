@@ -105,34 +105,18 @@ class AppIcons {
   static const String navLent = 'assets/icons/nav_lent.svg';
 }
 
-/// Payment methods: one resolver with an explicit context switch. The two old
-/// helpers disagree on `ewallet`, so until the owner picks one glyph this
-/// returns exactly what the caller's old helper returned — no visible change.
-/// Bank stays account_balance_outlined; the "All accounts" glyph is the
-/// existing bold account_balance and is unchanged.
-IconData paymentIcon(String? type, {bool menu = false}) {
-  final value = type ?? '';
-  if (menu) {
-    // menuPaymentIcon(): handles both `ewallet` and `wallet`.
-    return switch (value) {
-      'cash' => Icons.money_outlined,
+/// One payment glyph per type, on every screen. `ewallet` and `wallet` share
+/// the AccountIcon wallet glyph; cash uses payments_outlined; the bank glyph
+/// stays account_balance_outlined. The bold account_balance is reserved for
+/// the Home "All accounts" selection and is unchanged.
+IconData paymentIcon(String? type) => switch (type) {
+      'cash' => Icons.payments_outlined,
       'bank' => Icons.account_balance_outlined,
       'card' => Icons.credit_card_outlined,
       'ewallet' || 'wallet' => Icons.account_balance_wallet_outlined,
       'other' => Icons.account_circle_outlined,
-      _ => Icons.money_outlined,
+      _ => Icons.payments_outlined,
     };
-  }
-  // paymentIconForType(): handles `wallet` only; `ewallet` is unknown.
-  return switch (value) {
-    'cash' => Icons.money_outlined,
-    'bank' => Icons.account_balance_outlined,
-    'card' => Icons.credit_card_outlined,
-    'wallet' => Icons.account_balance_wallet_outlined,
-    'other' => Icons.account_circle_outlined,
-    _ => Icons.money_outlined,
-  };
-}
 
 /// Category / event picker: 4 pages x 10, same structure as kAccountIconPages.
 /// Page 1 essentials, 2 transport and travel, 3 health and lifestyle,
@@ -232,7 +216,6 @@ IconData upgradeLegacyIcon(IconData icon) {
 /// reaches the canvas is upgraded. Unknown glyphs come back unchanged.
 IconData renderIcon(IconData glyph) => upgradeLegacyIcon(glyph);
 
-/// Same rule for payment methods. [menu] keeps the two call-site contexts
-/// distinct until the owner picks one glyph for `ewallet`.
-IconData renderPaymentIcon(String? type, {bool menu = false}) =>
-    upgradeLegacyIcon(paymentIcon(type, menu: menu));
+/// Same render-time rule for payment methods.
+IconData renderPaymentIcon(String? type) =>
+    upgradeLegacyIcon(paymentIcon(type));

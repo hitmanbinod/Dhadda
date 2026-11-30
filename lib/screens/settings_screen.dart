@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 
 import '../sync/lan_host.dart';
 import '../sync/link_sync.dart';
@@ -41,7 +42,7 @@ class SettingsScreen extends StatelessWidget {
                     key: const Key('settings-back'),
                     tooltip: 'Back',
                     onPressed: () => Navigator.of(context).maybePop(),
-                    icon: Icon(Icons.arrow_back, color: colors.textPrimary),
+                    icon: Icon(AppIcons.back, color: colors.textPrimary),
                   ),
                   const SizedBox(width: Spacing.xs),
                   Expanded(

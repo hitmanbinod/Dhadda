@@ -365,7 +365,7 @@ class _ReportSummary extends StatelessWidget {
             Row(
               children: [
                 const Icon(
-                  Icons.auto_awesome,
+                  AppIcons.sparkle,
                   size: 17,
                   color: DesignTokens.lightTextTwo,
                 ),
@@ -646,7 +646,7 @@ class _ReportCard extends StatelessWidget {
                                 .where((c) => c.id == m.id)
                                 .firstOrNull
                                 ?.iconData ??
-                            Icons.category),
+                            AppIcons.category),
                         size: 20,
                         color: Color(m.color),
                       ),
@@ -844,7 +844,7 @@ class _ReportCard extends StatelessWidget {
                                     .where((c) => c.id == t.categoryId)
                                     .firstOrNull
                                     ?.iconData ??
-                                Icons.category),
+                                AppIcons.category),
                             size: 20,
                             color: DesignTokens.lightTextTwo,
                           ),

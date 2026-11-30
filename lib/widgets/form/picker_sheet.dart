@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_icons.dart';
 
 import '../../theme/app_spacing.dart';
 import '../../theme/palette.dart';
@@ -169,7 +170,7 @@ class PickerSheet<T> extends StatelessWidget {
               ),
               if (isSelected)
                 Icon(
-                  Icons.check,
+                  AppIcons.check,
                   size: DesignTokens.accountSheetCheck,
                   color: colors.accent,
                 ),
@@ -206,7 +207,7 @@ class PickerSheet<T> extends StatelessWidget {
                     ),
                   ),
                   child: Icon(
-                    Icons.add,
+                    AppIcons.add,
                     size: DesignTokens.accountSheetIcon,
                     color: colors.accent,
                   ),

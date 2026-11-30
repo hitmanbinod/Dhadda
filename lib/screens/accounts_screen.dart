@@ -48,7 +48,7 @@ class AccountsScreen extends StatelessWidget {
                   IconButton(
                     tooltip: 'Back',
                     onPressed: () => Navigator.of(context).maybePop(),
-                    icon: Icon(Icons.arrow_back, color: colors.textPrimary),
+                    icon: Icon(AppIcons.back, color: colors.textPrimary),
                   ),
                   const SizedBox(width: Spacing.xs),
                   Expanded(
@@ -110,7 +110,7 @@ class AccountsScreen extends StatelessWidget {
                                 width: Sizes.minTap,
                                 height: Sizes.minTap,
                                 child: Icon(
-                                  Icons.drag_handle,
+                                  AppIcons.dragHandle,
                                   color: colors.textSecondary,
                                 ),
                               ),
@@ -141,12 +141,12 @@ class AccountsScreen extends StatelessWidget {
                                 IconButton(
                                   key: Key('account-delete-${a.id}'),
                                   tooltip: 'Delete',
-                                  icon: const Icon(Icons.delete_outline),
+                                  icon: const Icon(AppIcons.delete),
                                   onPressed: () => _delete(context, store, a),
                                 ),
                                 IconButton(
                                   tooltip: 'Archive',
-                                  icon: const Icon(Icons.archive_outlined),
+                                  icon: const Icon(AppIcons.archive),
                                   onPressed: lastActive
                                       ? () => _say(
                                           context,
@@ -156,7 +156,7 @@ class AccountsScreen extends StatelessWidget {
                                 ),
                                 IconButton(
                                   tooltip: 'Merge into another',
-                                  icon: const Icon(Icons.merge_type),
+                                  icon: const Icon(AppIcons.merge),
                                   onPressed: () => _merge(context, store, a),
                                 ),
                               ],
@@ -168,7 +168,7 @@ class AccountsScreen extends StatelessWidget {
                   const SizedBox(height: Spacing.md),
                   FilledButton.icon(
                     onPressed: () => _edit(context, store, null),
-                    icon: const Icon(Icons.add),
+                    icon: const Icon(AppIcons.add),
                     label: const Text('Add'),
                   ),
                   const SizedBox(height: Spacing.lg),
@@ -194,7 +194,7 @@ class AccountsScreen extends StatelessWidget {
                         label: '${a.name}, archived',
                         child: ListTile(
                           key: ValueKey('archived-${a.id}'),
-                          leading: Icon(Icons.archive_outlined,
+                          leading: Icon(AppIcons.archive,
                               color: colors.textSecondary),
                           title: Text(a.name),
                           subtitle: Text(
@@ -339,7 +339,7 @@ class AccountsScreen extends StatelessWidget {
                 items: [
                   for (final a in targets)
                     PopupItem(
-                      icon: renderPaymentIcon(a.type, menu: true),
+                      icon: renderPaymentIcon(a.type),
                       label: a.name,
                       selected: a.id == target,
                       onTap: () => Navigator.of(ctx).pop(a.id),
@@ -360,7 +360,6 @@ class AccountsScreen extends StatelessWidget {
                   Icon(
                     renderPaymentIcon(
                       targets.firstWhere((a) => a.id == target).type,
-                      menu: true,
                     ),
                     size: 20,
                   ),
@@ -368,7 +367,7 @@ class AccountsScreen extends StatelessWidget {
                   Expanded(
                     child: Text(targets.firstWhere((a) => a.id == target).name),
                   ),
-                  const Icon(Icons.keyboard_arrow_down, size: 18),
+                  const Icon(AppIcons.chevronDown, size: 18),
                 ],
               ),
             ),

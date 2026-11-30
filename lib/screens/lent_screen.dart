@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
@@ -266,7 +267,7 @@ class _LentScreenState extends State<LentScreen> {
           if (loans.isEmpty)
             _emptySliver(
               hPad,
-              icon: Icons.handshake_outlined,
+              icon: AppIcons.loan,
               iconWidget: _handshakeIcon(colors),
               message: 'No loans here yet.',
             )
@@ -276,7 +277,7 @@ class _LentScreenState extends State<LentScreen> {
           if (projects.isEmpty)
             _emptySliver(
               hPad,
-              icon: Icons.event_outlined,
+              icon: AppIcons.event,
               message: 'No events yet.',
             )
           else
@@ -326,7 +327,7 @@ class _LentScreenState extends State<LentScreen> {
       if (widget.onOpenQrCards != null)
         PopupItem(
           itemKey: const Key('ledger-qr-cards'),
-          icon: Icons.qr_code_outlined,
+          icon: AppIcons.qr,
           label: 'QR cards',
           onTap: widget.onOpenQrCards!,
         ),
@@ -357,9 +358,9 @@ class _LentScreenState extends State<LentScreen> {
       child: SegmentedTabs(
         labels: const ['Loans', 'Groups', 'Events'],
         icons: const [
-          Icons.handshake_outlined,
+          AppIcons.loan,
           Icons.people_outline,
-          Icons.event_outlined,
+          AppIcons.event,
         ],
         selectedIndex: index,
         unselectedColor: colors.textSecondary,
@@ -431,14 +432,14 @@ class _LentScreenState extends State<LentScreen> {
       children: [
         _groupSummaryRow(
           colors,
-          icon: Icons.arrow_upward,
+          icon: AppIcons.arrowUp,
           tone: colors.income,
           label: 'Owed to you',
           text: hidden ? hiddenMoney() : money(groupsOwedToYou(store.groups)),
         ),
         _groupSummaryRow(
           colors,
-          icon: Icons.arrow_downward,
+          icon: AppIcons.arrowDown,
           tone: colors.expense,
           label: 'You owe',
           text: hidden ? hiddenMoney() : money(groupsYouOwe(store.groups)),
@@ -550,7 +551,7 @@ class _LentScreenState extends State<LentScreen> {
             ),
           ),
           Icon(
-            Icons.chevron_right,
+            AppIcons.chevronRight,
             size: DesignTokens.lentSummaryIcon,
             color: colors.textSecondary,
           ),
@@ -704,7 +705,7 @@ class _LentScreenState extends State<LentScreen> {
       children: [
         _summaryRow(
           colors,
-          icon: Icons.arrow_upward,
+          icon: AppIcons.arrowUp,
           tone: colors.income,
           label: 'To receive',
           text: hidden ? hiddenMoney() : money(store.pendingLoansTotal),
@@ -712,7 +713,7 @@ class _LentScreenState extends State<LentScreen> {
         ),
         _summaryRow(
           colors,
-          icon: Icons.arrow_downward,
+          icon: AppIcons.arrowDown,
           tone: colors.expense,
           label: 'To return',
           text: hidden ? hiddenMoney() : money(store.pendingBorrowedTotal),
@@ -882,7 +883,7 @@ class _LentScreenState extends State<LentScreen> {
                 ),
               ),
               child: Icon(
-                Icons.calendar_today_outlined,
+                AppIcons.calendar,
                 size: DesignTokens.lentSummaryIcon,
                 color: colors.accent,
               ),
@@ -936,13 +937,13 @@ class _LentScreenState extends State<LentScreen> {
       items: [
         PopupItem(
           itemKey: const Key('ledger-event-edit'),
-          icon: Icons.edit_outlined,
+          icon: AppIcons.edit,
           label: 'Edit',
           onTap: () => Navigator.of(context).pop('edit'),
         ),
         PopupItem(
           itemKey: const Key('ledger-event-delete'),
-          icon: Icons.delete_outline,
+          icon: AppIcons.delete,
           label: 'Delete',
           color: colors.expense,
           onTap: () => Navigator.of(context).pop('delete'),
@@ -1090,8 +1091,8 @@ class _LentScreenState extends State<LentScreen> {
                       _loanLine(
                         colors,
                         icon: l.isBorrowed
-                            ? Icons.arrow_downward
-                            : Icons.arrow_upward,
+                            ? AppIcons.arrowDown
+                            : AppIcons.arrowUp,
                         label:
                             '${l.isBorrowed ? 'Borrowed' : 'Lent'} '
                             '${money(l.lent)}',
@@ -1122,7 +1123,7 @@ class _LentScreenState extends State<LentScreen> {
                       ListTile(
                         dense: true,
                         leading: Icon(
-                          Icons.notifications_outlined,
+                          AppIcons.reminder,
                           size: 18,
                           color: colors.textSecondary,
                         ),
@@ -1141,7 +1142,7 @@ class _LentScreenState extends State<LentScreen> {
                         children: [
                           TextButton.icon(
                             onPressed: () => _topupDialog(context, store, l),
-                            icon: const Icon(Icons.add),
+                            icon: const Icon(AppIcons.add),
                             label: Text(
                               l.isBorrowed ? 'Borrow more' : 'Lend more',
                             ),
@@ -1158,7 +1159,7 @@ class _LentScreenState extends State<LentScreen> {
                           TextButton.icon(
                             onPressed: () => store.deleteLoan(l.id),
                             icon: Icon(
-                              Icons.delete_outline,
+                              AppIcons.delete,
                               color: colors.expense,
                             ),
                             label: Text(
@@ -1268,7 +1269,7 @@ class _LentScreenState extends State<LentScreen> {
                   );
                   if (p != null) setD(() => date = p);
                 },
-                icon: const Icon(Icons.calendar_today),
+                icon: const Icon(AppIcons.calendar),
                 label: Text(dayStr(date)),
               ),
             ],
