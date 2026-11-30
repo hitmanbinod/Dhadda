@@ -872,3 +872,19 @@
 - Next: report final counts, propose ff-only merge of
   `fix/post-cleanup-tests` into `master`; do NOT push until the owner approves.
 
+## 2026-11-30 — Icon and emoji audit (docs only)
+- Commit: `1dee312` (add `docs/icon-audit.md`). No source, UI, token or web
+  asset was changed; the audit was read-only until the owner asked for the
+  markdown file.
+- Done: inventoried every Material icon, custom SVG, raster image, emoji
+  literal and code-drawn glyph across `lib/`, `assets/icons/`, `webapp/` and
+  Android widget layouts. Grouped by area (tabs, headers, Home, History,
+  Insights, Lent, Add, Details, Settings, Other), with exact file:line,
+  meaning, style, light/dark colour, size, and newer-designed vs older-generic
+  judgement. Added summary lists of libraries/styles, colours, inconsistencies
+  and defined-but-unused icons.
+- Gates: docs-only — no `flutter analyze`, build, widget check or install.
+  `git status --short` was clean before the audit and clean after the commit.
+- Next: share the audit in pieces; no fixes were proposed and no code was
+  touched.
+
