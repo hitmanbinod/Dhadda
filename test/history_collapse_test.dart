@@ -23,12 +23,15 @@ void main() {
     // This audit is about the top search block; one-handed placement is
     // covered separately in one_handed_test.dart.
     await store.setOneHanded(false);
+    // The default History date pillar is "This month", so entries must be
+    // dated in the current month to build a scrollable list.
+    final now = DateTime.now();
     for (var i = 0; i < 30; i++) {
       await store.addTransaction(
         type: 'expense',
         amount: 10.0 + i,
         categoryId: 'food',
-        date: DateTime(2026, 9, 1).add(Duration(days: i)),
+        date: DateTime(now.year, now.month, i + 1),
         note: 'Entry $i',
       );
     }

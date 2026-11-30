@@ -835,3 +835,20 @@
 - Next: Task 2 (update 12 stale tests) and Task 3 (CI workflow), then full
   `flutter test`. Do not push until approved.
 
+## 2026-11-30 — Task 2: stale tests vs current UI (branch fix/post-cleanup-tests)
+- Commit: this commit (Task 2).
+- Done: owner approved repurposing the 4 tests that asserted removed UI and
+  deleting `test/category_drilldown_test.dart` (its screen is only reachable
+  from dead History code). Updated 11 tests to current UI: w400 menu labels;
+  "Local only" rules copy; shortened Use-on-computer and recovery copy;
+  current-month entries so History's collapse geometry has a list; filter-pill
+  menu interactions; Category-pill narrowing plus the event card's
+  Edit/Share/Delete menu; History shows no `SegmentedTabs` in either
+  one-handed mode and its pills never overlap the floating bar (real rect
+  check). No app code or goldens changed and no dead code was removed.
+  `docs/DEAD_CODE.md` records the unreachable items with evidence.
+- Gates: `flutter test` 661 passed / 0 failed;
+  `flutter analyze --no-fatal-infos` exit 0 (21 pre-existing infos, no
+  errors/warnings); `flutter build apk --debug` pass. No install requested.
+- Next: Task 3 (CI). Do not push until approved.
+

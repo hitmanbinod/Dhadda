@@ -1,6 +1,8 @@
 import 'package:expense/screens/history_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/widgets/app_filter_chip.dart';
+import 'package:expense/widgets/history_filter_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -48,12 +50,18 @@ void main() {
     ExpenseStore store, {
     Brightness brightness = Brightness.light,
     VoidCallback? onOpenSync,
+    VoidCallback? onOpenSettings,
   }) {
     return ChangeNotifierProvider<ExpenseStore>.value(
       value: store,
       child: MaterialApp(
         theme: AppTheme.build(const Color(0xFF009688), brightness),
-        home: Scaffold(body: HistoryScreen(onOpenSync: onOpenSync)),
+        home: Scaffold(
+          body: HistoryScreen(
+            onOpenSync: onOpenSync,
+            onOpenSettings: onOpenSettings,
+          ),
+        ),
       ),
     );
   }
@@ -69,9 +77,10 @@ void main() {
     expect(tester.takeException(), isNull);
 
     expect(find.text('History'), findsOneWidget);
-    expect(find.text('Entries'), findsOneWidget);
-    expect(find.text('Categories'), findsOneWidget);
-    expect(find.text('Events'), findsOneWidget);
+    // The old Entries/Categories/Events tabs are gone: one list narrowed by
+    // filter pills.
+    expect(find.text('Category'), findsOneWidget);
+    expect(find.text('Payment'), findsOneWidget);
 
     // Newest-first day groups: today, then yesterday, then the older day.
     expect(find.text('TODAY'), findsOneWidget);
@@ -90,15 +99,26 @@ void main() {
     await tester.pumpWidget(shell(store));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Income'));
-    await tester.pumpAndSettle();
+    // Filters are pills now: tap the pill, then pick a row from its popup.
+    Future<void> pick(String pillLabel, String itemLabel) async {
+      await tester.tap(find.byWidgetPredicate(
+        (w) => w is AppFilterChip && w.label == pillLabel,
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(
+        of: find.byType(HistoryMenuCard),
+        matching: find.text(itemLabel),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    await pick('All', 'Income');
     expect(find.text('Salary'), findsOneWidget);
     expect(find.text('Momo'), findsNothing);
     expect(find.text('Bus'), findsNothing);
-    expect(find.text('Today'), findsNothing);
+    expect(find.text('TODAY'), findsNothing);
 
-    await tester.tap(find.text('All'));
-    await tester.pumpAndSettle();
+    await pick('Income', 'All');
     expect(find.text('Momo'), findsOneWidget);
 
     // Category moves into a menu, but still narrows the list. The pill row
@@ -108,15 +128,11 @@ void main() {
       const Offset(-160, 0),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Category'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Food'));
-    await tester.pumpAndSettle();
+    await pick('Category', 'Food');
     expect(find.text('Momo'), findsOneWidget);
     expect(find.text('Bus'), findsNothing);
 
-    await tester.tap(find.text('Clear'));
-    await tester.pumpAndSettle();
+    await pick('Food', 'All categories');
     expect(find.text('Momo'), findsOneWidget);
     expect(find.text('Bus'), findsOneWidget);
   });
@@ -166,7 +182,7 @@ void main() {
     expect(store.transactions.any((t) => t.id == momo.id), isTrue);
   });
 
-  testWidgets('categories and events keep their management views', (
+  testWidgets('category pill narrows the list and event cards keep their menu', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(420, 900);
@@ -186,20 +202,46 @@ void main() {
     await tester.pumpWidget(shell(store));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Categories'));
-    await tester.pumpAndSettle();
-    expect(find.text('Categories & budgets'), findsOneWidget);
-    expect(find.text('Food'), findsOneWidget);
-    expect(find.text('Travel'), findsOneWidget);
+    expect(find.text('Momo'), findsOneWidget);
+    expect(find.text('Bus'), findsOneWidget);
+    expect(find.text('Salary'), findsOneWidget);
+    expect(find.text('Jeep'), findsOneWidget);
 
-    await tester.tap(find.text('Events'));
+    // The Categories tab is gone: the pill narrows the same day list.
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(-160, 0),
+    );
     await tester.pumpAndSettle();
-    expect(find.text('Events'), findsOneWidget);
+    await tester.tap(find.byWidgetPredicate(
+      (w) => w is AppFilterChip && w.label == 'Category',
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(
+      of: find.byType(HistoryMenuCard),
+      matching: find.text('Travel'),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Bus'), findsOneWidget);
+    expect(find.text('Jeep'), findsOneWidget);
+    expect(find.text('Momo'), findsNothing);
+    expect(find.text('Salary'), findsNothing);
+
+    await tester.tap(find.byWidgetPredicate(
+      (w) => w is AppFilterChip && w.label == 'Travel',
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(
+      of: find.byType(HistoryMenuCard),
+      matching: find.text('All categories'),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Momo'), findsOneWidget);
+
+    // Events live in day groups now, with the same Edit/Share/Delete menu.
     expect(find.text('Trek'), findsOneWidget);
     expect(find.byTooltip('Event options'), findsOneWidget);
-    expect(find.text('Share'), findsNothing);
     expect(find.text('Edit'), findsNothing);
-    expect(find.text('Delete event'), findsNothing);
     await tester.tap(find.byTooltip('Event options'));
     await tester.pumpAndSettle();
     expect(find.text('Edit'), findsOneWidget);
@@ -215,11 +257,12 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     final store = await readyStore();
 
-    await tester.pumpWidget(shell(store));
+    await tester.pumpWidget(shell(store, onOpenSettings: () {}));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Sync'), findsNothing);
-    // The calendar action now lives inside the search field, not the bar.
-    expect(find.byTooltip('Jump to date'), findsOneWidget);
+    // The old bar action is gone; the date pill owns date selection.
+    expect(find.byTooltip('Jump to date'), findsNothing);
+    expect(find.text('This month'), findsOneWidget);
     expect(find.byTooltip('Export CSV'), findsOneWidget);
     expect(find.byTooltip('Settings'), findsOneWidget);
   });

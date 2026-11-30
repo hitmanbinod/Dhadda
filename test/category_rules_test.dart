@@ -171,7 +171,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Rules are saved on this phone only.'), findsOneWidget);
+      expect(find.text('Local only'), findsOneWidget);
       expect(find.byKey(const Key('rules-test')), findsOneWidget);
       await tester.enterText(find.byKey(const Key('rules-test')), 'momo');
       await tester.pumpAndSettle();

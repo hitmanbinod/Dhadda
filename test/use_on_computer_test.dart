@@ -33,18 +33,16 @@ void main() {
     );
 
     expect(find.text('Use on computer'), findsOneWidget);
-    expect(
-      find.text('See and manage your expenses on a bigger screen. '
-          'Your data stays on this phone.'),
-      findsOneWidget,
-    );
+    expect(find.text('Dhadda on your computer'), findsOneWidget);
+    expect(find.text('On your computer'), findsOneWidget);
     expect(find.byType(FilledButton), findsOneWidget);
     expect(
-      find.textContaining('same Wi-Fi').evaluate().isNotEmpty ||
-          find.text('Connect to Wi-Fi first').evaluate().isNotEmpty,
+      find.text('Same Wi-Fi').evaluate().isNotEmpty ||
+          find.text('Connect to Wi-Fi').evaluate().isNotEmpty,
       isTrue,
     );
-    expect(find.text('On your computer, open'), findsNothing);
+    // Active-state instructions stay off the idle screen.
+    expect(find.text('Open this on your computer'), findsNothing);
     expect(find.text('More ways to sync'), findsOneWidget);
   });
 

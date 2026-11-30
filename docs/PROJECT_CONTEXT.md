@@ -246,25 +246,22 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   references and several "web pending" rows.
 - Three token CSS files exist with different values; the PWA uses the
   hand-written `webapp/css/tokens.css`.
-- Full `flutter test` after moving the two archived-feature tests: **649
-  passed, 13 failed** (pre-cleanup tag `backup-before-cleanup`: 624/11; HEAD
-  `b364c33`: 658/19). The moved tests were `cloud_sync_test.dart` (read
-  `sync/test-vectors.json`) and `lan_security_test.dart` (started
+- Full `flutter test` after the cleanup: **661 passed, 0 failed** (triage
+  point: 649/13; pre-cleanup tag `backup-before-cleanup`: 624/11; HEAD
+  `b364c33`: 658/19). The two archived-feature tests were `cloud_sync_test.dart`
+  (read `sync/test-vectors.json`) and `lan_security_test.dart` (started
   `server/serve-expense.cjs`); both now sit next to that archived code under
   `archive/`, and no live code imports them (`archive/**` is excluded from
   analysis).
-- Triage of the 13 remaining failures (9 files): **12 stale tests, 1 likely
-  real app bug**. Stale: `account_picker_menu_test.dart` (w600 vs the current
-  w400 menu labels), `category_drilldown_test.dart` and `history_redesign_test.dart`
-  (tap the removed Entries/Categories/Events tabs; old pill interaction and
-  removed "Jump to date"), `category_rules_test.dart`, `use_on_computer_test.dart`
-  and `widgets_smoke_test.dart` (shortened copy), `history_collapse_test.dart`
-  (old List-view/tab geometry), `one_handed_test.dart` (expects `SegmentedTabs`
-  in History, now filter pills). The one app-side defect was
-  `bs_layout_test.dart`: a real `RenderFlex` overflow of ~100px on the right in
-  History at 360dp, fixed by wrapping the day label in `Flexible` so its
-  single-line ellipsis applies under tight constraints (no spacing/colour/type
-  change). No goldens were updated and no tests were deleted.
+- All 13 triaged failures are resolved: one app defect (`bs_layout_test.dart`,
+  a ~100px `RenderFlex` overflow in History at 360dp) was fixed by wrapping the
+  day label in `Flexible`; 11 stale tests were updated to current UI (w400
+  menu labels, shortened copy, current-month data for the collapse geometry,
+  pill-menu interactions, event card menu, real rect non-overlap in one-handed
+  mode); `test/category_drilldown_test.dart` was deleted with owner approval
+  because `CategoryEntriesScreen` is only reachable from dead History code.
+  No goldens were updated; the unreachable code is inventoried in
+  `docs/DEAD_CODE.md`.
 - `lib/version.dart` now matches `pubspec.yaml` (`1.5.1`, stamp
   `2026-11-30 (1.5.1+8)`). The stale embedded Flutter-web bundle has been moved
   to `archive/embedded-web-bundle/` (45 files, was `assets/webapp/`). It was

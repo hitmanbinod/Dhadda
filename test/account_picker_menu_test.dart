@@ -94,10 +94,11 @@ void main() {
         matching: find.text('Personal'),
       ),
     );
-    expect(allLabel.style?.fontWeight, FontWeight.w600);
-    // Every row keeps the bold width so a selection change cannot resize the
-    // card; only the colour distinguishes the selected account.
-    expect(personalLabel.style?.fontWeight, FontWeight.w600);
+    expect(allLabel.style?.fontWeight, FontWeight.w400);
+    // Every row shares one weight so a selection change cannot resize the
+    // card; w400 avoids the fake-bold halo, and only the colour marks the
+    // selected account.
+    expect(personalLabel.style?.fontWeight, FontWeight.w400);
     expect(allLabel.style?.color, isNot(personalLabel.style?.color));
     expect(tester.takeException(), isNull);
   });

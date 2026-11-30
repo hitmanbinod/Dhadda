@@ -3,6 +3,17 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Stale tests aligned with current UI
+
+Eleven tests now assert the current UI: w400 menu labels, shortened rules /
+LAN / recovery copy, current-month entries for the collapse geometry, filter
+pill menu interactions, the event card's Edit/Share/Delete menu, and real rect
+non-overlap in one-handed mode. `test/category_drilldown_test.dart` was removed
+with owner approval (its screen is reachable only from dead History code); the
+dead code itself was not touched and is listed in `docs/DEAD_CODE.md`. No
+goldens were updated and no app behaviour changed. Full `flutter test`:
+661 passed, 0 failed.
+
 ## Unreleased — History day-header overflow fixed
 
 At 360dp with 1.3x text the History day header's label could push the net amount

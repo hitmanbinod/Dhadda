@@ -52,7 +52,7 @@ void main() {
     expect(store.oneHanded, isFalse);
   });
 
-  testWidgets('History tabs move to the bottom in one-handed mode', (
+  testWidgets('History shows filter pills, not tabs, in both one-handed modes', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(420, 1200);
@@ -62,12 +62,13 @@ void main() {
       final store = await ready(oneHanded: oneHanded);
       await tester.pumpWidget(shell(store, const HistoryScreen()));
       await tester.pumpAndSettle();
-      final tabsY = tester.getTopLeft(find.byType(SegmentedTabs)).dy;
-      if (oneHanded) {
-        expect(tabsY, greaterThan(500));
-      } else {
-        expect(tabsY, lessThan(200));
-      }
+      // The old History tabs are gone: neither mode has a segmented control.
+      expect(find.byType(SegmentedTabs), findsNothing);
+      final pill = find.byWidgetPredicate(
+        (w) => w is AppFilterChip && w.label == 'This month',
+      );
+      expect(pill, findsOneWidget);
+      expect(tester.getTopLeft(pill).dy, lessThan(400));
     }
   });
 
@@ -93,45 +94,52 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('pinned tabs sit just above the bottom navigation', (tester) async {
+  testWidgets('History filter pills never overlap the floating bar', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(420, 1200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
-    final store = await ready(oneHanded: true);
-    await tester.pumpWidget(
-      ChangeNotifierProvider<ExpenseStore>.value(
-        value: store,
-        child: MaterialApp(
-          theme: AppTheme.build(const Color(0xFF009688), Brightness.light),
-          home: Scaffold(
-            body: Stack(
-              children: [
-                const HistoryScreen(),
-                Positioned(
-                  left: 16,
-                  right: 16,
-                  bottom: 18,
-                  child: SizedBox(
-                    height: 64,
-                    child: FloatingBottomBar(
-                      selectedIndex: 1,
-                      onDestinationSelected: (_) {},
-                      onAdd: () {},
+    for (final oneHanded in [false, true]) {
+      final store = await ready(oneHanded: oneHanded);
+      await tester.pumpWidget(
+        ChangeNotifierProvider<ExpenseStore>.value(
+          value: store,
+          child: MaterialApp(
+            theme: AppTheme.build(const Color(0xFF009688), Brightness.light),
+            home: Scaffold(
+              body: Stack(
+                children: [
+                  const HistoryScreen(),
+                  Positioned(
+                    left: 16,
+                    right: 16,
+                    bottom: 18,
+                    child: SizedBox(
+                      height: 64,
+                      child: FloatingBottomBar(
+                        selectedIndex: 1,
+                        onDestinationSelected: (_) {},
+                        onAdd: () {},
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final tabsBottom = tester.getBottomLeft(find.byType(SegmentedTabs)).dy;
-    final navTop = tester.getTopLeft(find.byType(FloatingBottomBar)).dy;
-    // Pinned controls clear the floating bar (12dp wrapper gap plus the
-    // segmented control's own 12dp pad), so the visible gap is at most 24dp.
-    expect(navTop - tabsBottom, lessThanOrEqualTo(24));
+      );
+      await tester.pumpAndSettle();
+      final pillRect = tester.getRect(find.byType(SingleChildScrollView).first);
+      final barRect = tester.getRect(find.byType(FloatingBottomBar));
+      expect(
+        pillRect.overlaps(barRect),
+        isFalse,
+        reason: 'oneHanded=$oneHanded pills=$pillRect bar=$barRect',
+      );
+      expect(pillRect.bottom, lessThan(barRect.top));
+    }
   });
 
   testWidgets('Lent toggles move to the bottom', (tester) async {

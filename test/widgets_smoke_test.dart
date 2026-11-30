@@ -124,7 +124,7 @@ void main() {
 
     // The user must be able to tell what happened and that nothing was lost.
     expect(find.text('Your data could not be opened'), findsOneWidget);
-    expect(find.textContaining('Nothing has been deleted'), findsOneWidget);
+    expect(find.textContaining('Nothing deleted'), findsOneWidget);
 
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
