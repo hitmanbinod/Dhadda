@@ -21,6 +21,7 @@ import 'data/drift_domain_store.dart';
 import 'data/prefs_domain_store.dart';
 import 'data/test_env.dart';
 import 'sync/sync_v2.dart';
+import 'theme/category_emoji.dart';
 import 'widget_bridge.dart';
 
 /// Local-first store. No backend, no account, no cost.
@@ -229,6 +230,10 @@ class ExpenseStore extends ChangeNotifier {
   /// Most-recently-used account icon keys and emoji, at most ten each.
   List<String> recentAccountIcons = [];
   List<String> recentAccountEmoji = [];
+
+  /// Category id -> chosen emoji. Categories only store an icon code point,
+  /// so the emoji lives in settings like the account icon recents.
+  Map<String, String> categoryEmoji = {};
 
   /// Moves a chosen icon/emoji to the front of its recents list.
   void rememberAccountChoice(String type, String value) {
@@ -1042,6 +1047,24 @@ class ExpenseStore extends ChangeNotifier {
           ? meta['category_rules_v1'] as String
           : null,
     );
+    categoryEmoji = {};
+    if (meta['category_emoji_v1'] is String) {
+      try {
+        final decoded = jsonDecode(meta['category_emoji_v1'] as String);
+        if (decoded is Map) {
+          categoryEmoji = {
+            for (final entry in decoded.entries)
+              if (entry.value is String && (entry.value as String).isNotEmpty)
+                '${entry.key}': entry.value as String,
+          };
+        }
+      } catch (_) {
+        // Ignore a corrupt settings blob; icons stay unchanged.
+      }
+    }
+    CategoryEmoji.values
+      ..clear()
+      ..addAll(categoryEmoji);
     homeLayout = decodeHomeLayout(
       meta['home_layout_v1'] is String
           ? meta['home_layout_v1'] as String
@@ -1191,6 +1214,7 @@ class ExpenseStore extends ChangeNotifier {
         'one_handed_choice_v1': _oneHandedChosen,
         'calendarSystem': calendarSystem,
         'category_rules_v1': encodeCategoryRules(categoryRules),
+        'category_emoji_v1': jsonEncode(categoryEmoji),
         'home_layout_v1': encodeHomeLayout(homeLayout),
         'insight_layout_v1': encodeInsightLayout(insightLayout),
         'insight_report_sections_v1': insightReportSections,
@@ -2439,6 +2463,24 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Stores the emoji chosen in Edit category. The icon code point stays as
+  /// the fallback for screens that need an [IconData].
+  Future<void> setCategoryEmoji(String id, String emoji) async {
+    if (!categories.any((c) => c.id == id) || emoji.trim().isEmpty) return;
+    if (categoryEmoji[id] == emoji) return;
+    categoryEmoji[id] = emoji;
+    CategoryEmoji.values[id] = emoji;
+    _saveAll();
+    notifyListeners();
+  }
+
+  Future<void> clearCategoryEmoji(String id) async {
+    if (categoryEmoji.remove(id) == null) return;
+    CategoryEmoji.values.remove(id);
+    _saveAll();
+    notifyListeners();
+  }
+
   /// Renames / re-icons / re-colors a category (budget optional).
   Future<void> updateCategory(
     String id, {
@@ -2479,6 +2521,10 @@ class ExpenseStore extends ChangeNotifier {
   Future<bool> deleteCategory(String id) async {
     if (id == 'other') return false;
     if (!categories.any((c) => c.id == id)) return false;
+    if (categoryEmoji.remove(id) != null) {
+      CategoryEmoji.values.remove(id);
+      _saveAll();
+    }
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     categories.removeWhere((c) => c.id == id);

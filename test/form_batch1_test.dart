@@ -81,16 +81,20 @@ void main() {
     );
   }
 
-  void expectFooter(WidgetTester tester, String cta) {
-    expect(find.text('Cancel'), findsOneWidget);
-    expect(find.byKey(const Key('form-sheet-cancel')), findsOneWidget);
-    expect(
-      tester
-          .widget<TextButton>(find.byKey(const Key('form-sheet-cancel')))
-          .style
-          ?.foregroundColor,
-      isNotNull,
-    );
+  void expectFooter(WidgetTester tester, String cta, {bool hasCancel = true}) {
+    if (hasCancel) {
+      expect(find.text('Cancel'), findsOneWidget);
+      expect(find.byKey(const Key('form-sheet-cancel')), findsOneWidget);
+      expect(
+        tester
+            .widget<TextButton>(find.byKey(const Key('form-sheet-cancel')))
+            .style
+            ?.foregroundColor,
+        isNotNull,
+      );
+    } else {
+      expect(find.text('Cancel'), findsNothing);
+    }
     final ctaButton = tester.widget<FilledButton>(
       find.byKey(const Key('form-sheet-cta')),
     );
@@ -180,7 +184,7 @@ void main() {
           deleteLabel: 'Delete',
         );
         expect(find.byType(BottomSheet), findsOneWidget);
-        expectFooter(tester, 'Save');
+        expectFooter(tester, 'Save', hasCancel: false);
         expect(find.byKey(const Key('form-sheet-budget')), findsOneWidget);
         expect(find.text('Icons'), findsOneWidget);
         for (final value in kColorChoices) {

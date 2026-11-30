@@ -13,9 +13,11 @@ import '../receipts.dart';
 import '../store.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
+import '../theme/category_emoji.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import '../widgets/category_icon.dart';
 import '../widgets/form/form.dart';
 import '../widgets/form/merchant_field.dart';
 import '../widgets/menu_icons.dart';
@@ -233,8 +235,8 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(
-          c.iconData,
+        CategoryIcon(
+          category: c,
           size: DesignTokens.formPaymentIconSize,
           color: iconColor,
         ),
@@ -247,6 +249,8 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
             fontSize: DesignTokens.formAmountCaptionSize,
             fontWeight: FontWeight.w600,
             color: selected ? colors.accent : colors.textPrimary,
+            // Explicit: the overlay's inherited style must never underline.
+            decoration: TextDecoration.none,
           ),
         ),
       ],
@@ -609,6 +613,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
   /// Tapping a tile body in edit mode reuses FormSheet to rename, re-icon and
   /// recolour the category without changing its id (past entries keep it).
   Future<void> _editCategory(Category c, ExpenseStore store) async {
+    final emoji = CategoryEmoji.of(c.id);
     final choice = await _runSheet<FormSheetValue>(
       () => showFormSheet(
         context,
@@ -617,8 +622,10 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
         iconSet: FormIconSet.category,
         cta: 'Save',
         initialName: c.name,
-        initialIconType: kAccountIconTypeIcon,
-        initialIconValue: 'code:${c.icon}',
+        initialIconType: emoji == null
+            ? kAccountIconTypeIcon
+            : kAccountIconTypeEmoji,
+        initialIconValue: emoji ?? 'code:${c.icon}',
         showColorPicker: true,
         initialColorValue: kColorChoices.contains(c.color) ? c.color : 0,
         showBudgetField: true,
@@ -631,16 +638,24 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
     );
     if (choice == null || choice.name.isEmpty || !mounted) return;
     final name = choice.name.trim();
-    final icon = choice.iconCodePoint ?? c.icon;
+    final isEmoji = choice.iconType == kAccountIconTypeEmoji &&
+        choice.iconValue.isNotEmpty;
+    // Emoji live in settings; keep the icon code point as a fallback for
+    // screens that need an IconData.
+    if (isEmoji) {
+      await store.setCategoryEmoji(c.id, choice.iconValue);
+    } else {
+      await store.clearCategoryEmoji(c.id);
+    }
     // The colour field writes only when a swatch was chosen; renaming a
     // legacy category keeps its original colour exactly as before.
-      await store.updateCategory(
-        c.id,
-        name: name,
-        icon: icon,
+    await store.updateCategory(
+      c.id,
+      name: name,
+      icon: isEmoji ? c.icon : choice.iconCodePoint ?? c.icon,
       color: choice.colorValue == 0 ? null : choice.colorValue,
       budget: choice.budget,
-      );
+    );
   }
 
   @override

@@ -43,6 +43,9 @@ class SegmentedTabs extends StatelessWidget {
   final FontWeight selectedWeight;
   final FontWeight unselectedWeight;
 
+  /// Centre the labels inside their segments instead of the shared left inset.
+  final bool centerLabels;
+
   /// Track height. Forms use the shared 56dp sheet switch; every other
   /// control keeps the original 44dp track.
   final double height;
@@ -62,6 +65,7 @@ class SegmentedTabs extends StatelessWidget {
     this.darkPill = false,
     this.selectedWeight = FontWeight.w600,
     this.unselectedWeight = FontWeight.w600,
+    this.centerLabels = false,
     this.height = DesignTokens.segmentedHeight,
   }) : assert(labels.length > 1),
        assert(icons == null || icons.length == labels.length);
@@ -151,15 +155,21 @@ class SegmentedTabs extends StatelessWidget {
                           Haptics.selection();
                           onChanged(i);
                         },
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: labelInset),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: ExcludeSemantics(
-                              child: _label(i, labelSize, colors),
-                            ),
-                          ),
-                        ),
+                        child: centerLabels
+                            ? Center(
+                                child: ExcludeSemantics(
+                                  child: _label(i, labelSize, colors),
+                                ),
+                              )
+                            : Padding(
+                                padding: const EdgeInsets.only(left: labelInset),
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: ExcludeSemantics(
+                                    child: _label(i, labelSize, colors),
+                                  ),
+                                ),
+                              ),
                       ),
                     ],
                   ),

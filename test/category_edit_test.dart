@@ -2,6 +2,8 @@ import 'package:expense/models.dart';
 import 'package:expense/screens/add_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/category_emoji.dart';
+import 'package:expense/widgets/emoji_picker.dart';
 import 'package:expense/widgets/form/form_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -116,6 +118,48 @@ void main() {
     },
   );
 
+  testWidgets('edit sheet saves emoji, centres tabs and drops Cancel', (
+    tester,
+  ) async {
+    final store = await freshStore();
+    await pumpAdd(tester, store);
+    await enterEdit(tester);
+    await tester.tap(find.byKey(const ValueKey('category-health')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cancel'), findsNothing);
+    expect(find.byKey(const Key('form-sheet-delete')), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.text('Icons'),
+        matching: find.byType(Center),
+      ),
+      findsWidgets,
+    );
+    expect(
+      find.ancestor(
+        of: find.text('Emoji'),
+        matching: find.byType(Center),
+      ),
+      findsWidgets,
+    );
+
+    await tester.tap(find.text('Emoji'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EmojiPicker), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('account-emoji-🚀')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('form-sheet-cta')));
+    await tester.pumpAndSettle();
+
+    expect(store.categoryEmoji['health'], '🚀');
+    expect(CategoryEmoji.of('health'), '🚀');
+    final reloaded = ExpenseStore();
+    await reloaded.load();
+    expect(reloaded.categoryEmoji['health'], '🚀');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('renaming a legacy category keeps its original colour', (
     tester,
   ) async {
@@ -223,7 +267,10 @@ void main() {
     await enterEdit(tester);
     final label = find.text('Food');
     expect(label, findsOneWidget);
-    expect(tester.widget<Text>(label).style?.decoration, isNull);
+    expect(
+      tester.widget<Text>(label).style?.decoration,
+      TextDecoration.none,
+    );
     expect(find.byKey(const Key('category-drag-edge-left')), findsNothing);
     expect(find.byKey(const Key('category-drag-edge-right')), findsNothing);
     expect(tester.takeException(), isNull);
@@ -243,6 +290,10 @@ void main() {
       tester.getCenter(find.byKey(const ValueKey('category-food'))),
     );
     await tester.pump(const Duration(milliseconds: 600));
+    // Both the dimmed source and the overlay copy stay undecorated.
+    for (final label in find.text('Health').evaluate()) {
+      expect((label.widget as Text).style?.decoration, TextDecoration.none);
+    }
     await gesture.moveTo(
       tester.getCenter(find.byKey(const ValueKey('category-travel'))),
     );

@@ -6,6 +6,7 @@ import '../store.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
+import '../widgets/category_icon.dart';
 import '../widgets/menu_icons.dart';
 import '../widgets/page.dart';
 import '../widgets/popup_menu.dart';
@@ -274,7 +275,10 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                   ),
                   child: Row(
                     children: [
-                      Icon(store.categoryOf(categoryId).iconData, size: 20),
+                      CategoryIcon(
+                        category: store.categoryOf(categoryId),
+                        size: 20,
+                      ),
                       const SizedBox(width: 12),
                       Expanded(child: Text(store.categoryOf(categoryId).name)),
                       const Icon(Icons.keyboard_arrow_down, size: 18),

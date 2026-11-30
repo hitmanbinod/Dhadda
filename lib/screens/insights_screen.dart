@@ -18,6 +18,7 @@ import '../theme/typography.dart';
 import '../widgets/app_filter_chip.dart';
 import '../widgets/app_screen.dart';
 import '../widgets/collapsing_top_bar.dart';
+import '../widgets/category_icon.dart';
 import '../widgets/entry_actions.dart';
 import '../widgets/history_filter_bar.dart';
 import '../widgets/insight_export.dart';
@@ -606,8 +607,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
               for (final m in data.movers.take(3))
                 Row(
                   children: [
-                    Icon(
-                      store.categoryOf(m.id).iconData,
+                    CategoryIcon(
+                      category: store.categoryOf(m.id),
                       size: 20,
                       color: Color(m.color),
                     ),
@@ -1333,8 +1334,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     borderRadius: BorderRadius.circular(11),
                   ),
                   child: Center(
-                    child: Icon(
-                      category.iconData,
+                    child: CategoryIcon(
+                      category: category,
                       size: 18,
                       color: colors.textSecondary,
                     ),

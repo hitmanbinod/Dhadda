@@ -103,9 +103,12 @@ keep them neutral and mark selection with accent tint/label only.
 - Category edit drag: one long-press-then-drag layer above the pager, so plain
   swipes still page. The dragged copy is a normal 72dp tile in a root overlay
   at 1.06 scale with a constant 8dp shadow, clamped to the screen; tile labels
-  are non-selectable (no text-decoration/handle). No edge glow, gradient or
-  chevron: the target page dot grows to 18x8 and a light haptic marks pick-up,
-  slot changes and page switches. Tile slots animate in ~200ms (`easeOutBack`).
+  are non-selectable and use an explicit `TextDecoration.none`, so no double
+  underline appears. No edge glow, gradient or chevron: the target page dot
+  grows to 18x8 and a light haptic marks pick-up, slot changes and page
+  switches. Tile slots animate in ~200ms (`easeOutBack`). Edit sheets centre
+  the Icons/Emoji labels in their segments and use a one-row Delete/Save footer
+  with no Cancel; chosen emoji render on category tiles.
 - One UI-style collapsing top bar: fade the trailing header by 50% collapse;
   four tabs share it.
 

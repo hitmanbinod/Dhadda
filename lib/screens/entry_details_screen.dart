@@ -10,6 +10,7 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import '../widgets/category_icon.dart';
 import '../widgets/delete.dart';
 import '../widgets/form/form.dart';
 import '../widgets/payment_icon.dart';
@@ -377,8 +378,8 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
               DesignTokens.detailsHeroTileRadius,
             ),
           ),
-          child: Icon(
-            category.iconData,
+          child: CategoryIcon(
+            category: category,
             size: DesignTokens.detailsHeroIcon,
             color: tint,
           ),

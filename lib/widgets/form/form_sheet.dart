@@ -519,7 +519,7 @@ class _FormSheetState extends State<FormSheet> {
           ? menuPaymentIcon(_paymentType)
           : _iconFor(value),
       tint: tint,
-      accountKeyValue: account ? value : null,
+      accountKeyValue: account || _isEmoji ? value : null,
                 iconType: _type,
     );
   }
@@ -574,9 +574,9 @@ class _FormSheetState extends State<FormSheet> {
   }
 }
 
-/// The footer shared by every form sheet: accent Cancel text on the left,
-/// a filled accent pill CTA on the right, and an optional destructive text
-/// action stacked above Cancel. Disabled CTA keeps the neutral field fill.
+/// The footer shared by every form sheet: Cancel text on the left, or a
+/// destructive Delete text action in edit sheets, and a filled accent pill
+/// CTA on the right. Disabled CTA keeps the neutral field fill.
 class FormSheetFooter extends StatelessWidget {
   const FormSheetFooter({
     super.key,
@@ -599,28 +599,27 @@ class FormSheetFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final deleteAction = delete;
+    // Edit sheets keep only Delete (left) and Save (right) on one row;
+    // creation sheets keep Cancel (left) and Save (right).
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (deleteAction != null) deleteAction,
-              TextButton(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: deleteAction ??
+                TextButton(
                 key: cancelKey ?? const Key('form-sheet-cancel'),
                 onPressed: () => Navigator.of(context).pop(),
                 style: TextButton.styleFrom(
                   foregroundColor: colors.accent,
                   minimumSize: const Size(Sizes.minTap, Sizes.minTap),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
+                ),
                 child: const Text('Cancel'),
-            ),
-            ],
-            ),
+              ),
           ),
+        ),
         FilledButton(
           key: saveKey,
           onPressed: enabled ? onSave : null,

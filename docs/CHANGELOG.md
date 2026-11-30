@@ -3,6 +3,17 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Edit category sheet fixes
+
+The Edit category sheet now applies an emoji choice: the Icons|Emoji tabs open
+on the category's current choice, the selected emoji appears in the preview and
+on its tiles, and the choice survives a restart (stored as a key in settings,
+with the icon code point kept as a fallback). Its footer has only Delete on the
+left and Save on the right — Cancel is gone from edit sheets. The Icons/Emoji
+labels are centred inside their segments. Category labels explicitly use no
+text decoration, so the dragged copy no longer shows the double underline.
+Existing icons and colours are unchanged; standalone PWA stays web pending.
+
 ## Unreleased — Category edit drag refined
 
 Category edit mode now uses one long-press-then-drag gesture layer above the

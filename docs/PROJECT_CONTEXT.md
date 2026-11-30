@@ -140,16 +140,16 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   ordered list per type, paged in eights. One long-press-then-drag gesture layer
   sits above the pager, so a plain swipe still pages the grid; in edit mode the
   ✕ badge deletes and a tile tap opens the "Edit category" `FormSheet` (name,
-  Icons|Emoji grid, 8 palette-key colour swatches, Delete/Save). During a drag
-  user scrolling is disabled, the dragged copy lives in a root overlay at
-  1.06 scale with an 8dp shadow and stays inside the screen, and cells are hit
-  tested by nearest centre on the page currently shown. A 56dp edge hold for
-  400ms pages once and re-arms after 600ms; the growing page dot and a light
-  haptic are the only cues — there is no edge glow. A hold at the end of a full
-  last page opens one temporary page; empty pages go on exit. Drop animates the
-  copy into its slot, then writes the order once. Palette keys are stored per
-  category in the settings blob, so each brightness resolves its own shade
-  while legacy hex colours are untouched.
+  centred Icons|Emoji tabs, icon/emoji grid, colour swatches, Delete on the left
+  and Save on the right; no Cancel). An emoji choice is stored per category in
+  the settings blob and rendered on its tiles; the icon code point stays as a
+  fallback. During a drag user scrolling is disabled, the dragged copy lives in
+  a root overlay at 1.06 scale with an 8dp shadow and stays inside the screen,
+  and cells are hit tested by nearest centre on the page currently shown. A
+  56dp edge hold for 400ms pages once and re-arms after 600ms; the growing page
+  dot and a light haptic are the only cues — there is no edge glow. A hold at
+  the end of a full last page opens one temporary page; empty pages go on exit.
+  Drop animates the copy into its slot, then writes the order once.
   Copy is minimal: plain name
   placeholders, one/two-word labels (Payment Method, Received In, Receipt,
   Note) and single-verb buttons (Create, Save, Done, Cancel); no examples,

@@ -6,6 +6,7 @@ import '../format.dart';
 import '../store.dart';
 import '../theme/palette.dart';
 import '../theme/typography.dart';
+import '../widgets/category_icon.dart';
 import '../widgets/delete.dart';
 import '../widgets/entry_actions.dart';
 
@@ -30,7 +31,11 @@ class CategoryEntriesScreen extends StatelessWidget {
       appBar: AppBar(
         title: Row(
           children: [
-            Icon(category.iconData, color: category.colorValue, size: 22),
+            CategoryIcon(
+              category: category,
+              color: category.colorValue,
+              size: 22,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(category.name, overflow: TextOverflow.ellipsis),

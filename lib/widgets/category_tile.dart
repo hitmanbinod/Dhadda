@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../theme/tokens.dart';
+import 'category_icon.dart';
 
 /// A category's 36x36 tinted icon tile. The tint is the category's own
 /// colour at 14%, so stored colours always survive theme changes.
@@ -28,7 +29,7 @@ class CategoryTile extends StatelessWidget {
         color: color.withValues(alpha: 0.14),
         borderRadius: Radii.iconRadius,
       ),
-      child: Icon(category.iconData, size: iconSize, color: color),
+      child: CategoryIcon(category: category, size: iconSize, color: color),
     );
   }
 }
