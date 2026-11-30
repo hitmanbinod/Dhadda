@@ -246,13 +246,16 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   references and several "web pending" rows.
 - Three token CSS files exist with different values; the PWA uses the
   hand-written `webapp/css/tokens.css`.
-- Full `flutter test` on the current checkout (HEAD `b364c33`): **658 passed,
-  19 failed**. Pre-cleanup tag `backup-before-cleanup`: 624 passed, 11 failed;
-  post-cleanup commit `a79fbb7`: 612 passed, 13 failed. Two failures were caused
-  by the cleanup's file moves: `test/cloud_sync_test.dart` still reads
-  `sync/test-vectors.json` and `test/lan_security_test.dart` still starts
-  `server/serve-expense.cjs`; both files now live under `archive/`. The remaining
-  failures pre-date the cleanup or come from later UI commits.
+- Full `flutter test` on the checkout before this task (HEAD `b364c33`):
+  **658 passed, 19 failed**. Pre-cleanup tag `backup-before-cleanup`: 624 passed,
+  11 failed; post-cleanup commit `a79fbb7`: 612 passed, 13 failed. Two failures
+  came from the cleanup's file moves: `cloud_sync_test.dart` read
+  `sync/test-vectors.json` and `lan_security_test.dart` started
+  `server/serve-expense.cjs`, both now under `archive/`. Those two tests have
+  now been moved beside that archived code (`archive/legacy-sync/` and
+  `archive/legacy-relay/`), so `flutter test` no longer runs them. No live code
+  imports them (`archive/**` is excluded from analysis). The remaining failures
+  pre-date the cleanup or come from later UI commits.
 - `dart tool/build_embedded_web.dart --check` fails before it can compare bundle
   files: `lib/version.dart` says `kAppVersion = '1.5.0'` while `pubspec.yaml` is
   `1.5.1+8`, and `assets/webapp/version.json` is `1.5.0+4`. The embedded

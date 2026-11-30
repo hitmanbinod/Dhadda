@@ -3,6 +3,14 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Retire two archived-feature tests
+
+The cloud-sync conformance test and the live LAN security test depended on data
+and a Node relay that were moved into `archive/` by the cleanup. Both test files
+now live next to that archived code (`archive/legacy-sync/` and
+`archive/legacy-relay/`), so `flutter test` no longer runs them. No app code or
+behaviour changed.
+
 ## Unreleased — New category keeps its emoji
 
 Creating a category from the Add screen or History with an emoji chosen in the
