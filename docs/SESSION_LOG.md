@@ -806,3 +806,16 @@
   stale tests and fixing the History day-header overflow; do not push until
   approved.
 
+## 2026-11-30 — Install debug + release builds
+
+- Commit: none (install only, from the current branch tip `a4d39b5`).
+- Done: Built `flutter build apk --release` (84.6MB, signed with the local key
+  material) and installed both APKs on `adb-4750a3bc-ewPaNc._adb-tls-connect._tcp`
+  with `adb -s <serial> install -r ...app-debug.apk` and `...app-release.apk`
+  → both Success. `dumpsys package` reports `versionName=1.5.1`, `versionCode=8`
+  for both `com.dhadda.expense` and `com.dhadda.expense.dev`. No uninstall or
+  data clear.
+- Gates: release build pass (only the pre-existing flutter_timezone KGP
+  warning and the expected icon tree-shake notice). No source changes.
+- Next: owner phone-checks both installed builds; no push until approved.
+
