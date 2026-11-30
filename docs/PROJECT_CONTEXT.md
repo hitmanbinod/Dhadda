@@ -121,8 +121,9 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   the event's canvas report PNG through the platform share sheet, restored
   from the pre-event-card implementation (`2afcd8f`). No inset panel, header
   band, divider or chevron remains.
-  UNVERIFIED/known issue: the old Categories/Events views in this file are
-  unreachable.
+  Known issue (verified in code): the old Categories/Events views in this file
+  are unreachable — `_view` is only ever `'entries'`, so `_categoriesBody` and
+  `_projectsBody` are dead code.
 - **Insights** (`insights_screen.dart`, `insight_data.dart`): pinned pill
   filters, 18 selectable cards, Customize screen, masked PNG/A4 PDF share
   report.
@@ -245,8 +246,18 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   references and several "web pending" rows.
 - Three token CSS files exist with different values; the PWA uses the
   hand-written `webapp/css/tokens.css`.
-- `test/` has a number of stale UI assertions reported in `docs/SESSION_LOG.md`.
-  UNVERIFIED: current full `flutter test` pass/fail count after the cleanup.
+- Full `flutter test` on the current checkout (HEAD `b364c33`): **658 passed,
+  19 failed**. Pre-cleanup tag `backup-before-cleanup`: 624 passed, 11 failed;
+  post-cleanup commit `a79fbb7`: 612 passed, 13 failed. Two failures were caused
+  by the cleanup's file moves: `test/cloud_sync_test.dart` still reads
+  `sync/test-vectors.json` and `test/lan_security_test.dart` still starts
+  `server/serve-expense.cjs`; both files now live under `archive/`. The remaining
+  failures pre-date the cleanup or come from later UI commits.
+- `dart tool/build_embedded_web.dart --check` fails before it can compare bundle
+  files: `lib/version.dart` says `kAppVersion = '1.5.0'` while `pubspec.yaml` is
+  `1.5.1+8`, and `assets/webapp/version.json` is `1.5.0+4`. The embedded
+  Flutter-web bundle is stale; no rebuild was run. (The live phone-hosted UI is
+  `webapp/`, which is served directly and is a different artifact.)
 - Release signing needs `android/key.properties` (never commit it).
 
 ## 10. Short changelog

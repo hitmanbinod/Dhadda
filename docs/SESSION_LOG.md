@@ -638,6 +638,13 @@
 - Installed dev: no — `adb devices` lists no connected device. When one is attached: `adb install -r build\app\outputs\flutter-apk\app-debug.apk`.
 - Next: owner phone-check the Add expense merchant suggestion row; decide whether to mirror the label-only row in the standalone PWA.
 
+## 2026-11-29 - Release install (merchant Add row)
+- Commit: `d2d9661` (no new commit; install only)
+- Done: Built a fresh release APK from the current checkout with `flutter build apk --release` (84.5MB) — the previous release APK was stale — and installed it on device `4750a3bc`: `adb -s 4750a3bc install -r build\app\outputs\flutter-apk\app-release.apk` → Success. `adb devices` listed two entries (physical serial plus the mDNS TLS endpoint), so the physical serial was used explicitly. No source changes.
+- Gates: release build pass (only the pre-existing flutter_timezone KGP Gradle warning). The APK was built from the working tree, which also contains other sessions' uncommitted `lib/`, `test/` and `webapp/` edits; those are not part of commit `d2d9661`.
+- Installed production: yes (red icon). Installed dev for this task: no.
+- Next: owner phone-check the label-only "Add …" merchant row in the production app.
+
 ## 2026-11-29 - Minimal app copy
 - Commits: 62144f3 (code + tests), 153931d (docs)
 - Done: Trimmed user-facing copy across the Flutter app and standalone PWA. Sheet name fields are "Category name"/"Event name"/"Account name" with no examples; merchant placeholder is "Merchant" and its add row is "Add “text”"; note/QR/label/budget/amount/address placeholders lost "(optional)", "(e.g. …)" and other parenthetical hints; explanatory captions became short phrases; primary buttons are single verbs (Create, Save, Scan, Receive, Delete). The reorder helper is "Drag to reorder" (category edit mode; Edit Home/Insights shortened to the same words) and no new helper text was added. Web placeholders, pairing copy and save buttons were mirrored in `webapp/`. Updated five stale test assertions to the new copy. No icons, colours, spacing or layout changed.
@@ -645,6 +652,38 @@
 - Gates: `flutter pub get` ok; `flutter analyze --no-fatal-infos` exit 0 (21 pre-existing infos, no errors/warnings); `flutter build apk --debug` pass (pre-existing flutter_timezone KGP warning only); focused tests pass (`sync_screen_paste_test.dart` 2/2; `add_pass_test.dart`, `add_refinement_test.dart`, `app_journey_test.dart`, `groups_ui_test.dart` 33/33); `node --check` on all five edited JS files pass; PWA serves from `webapp/` on :8099 (HTTP 200). No widget task.
 - Installed dev: no — `adb devices` lists no connected device. When one is attached: `adb install -r build\app\outputs\flutter-apk\app-debug.apk`.
 - Next: owner phone-check the shortened form/sheet copy in both themes and the standalone PWA; decide whether longer confirmation-dialog warnings should also be trimmed.
+
+## 2026-11-29 - Category edit mode: cross-page drag and Edit category sheet (TEST)
+- Commit: `4ed9843` — single isolated commit on current branch (`test: category edit and cross-page drag`). Revert with `git revert 4ed9843`; owner to keep or revert after phone test.
+- Done: Categories are one flat ordered list per type, paged in eights. Long-press drag now pages on a 48dp edge hold of ~500ms with a soft accent gradient/chevron and live dots; a hold at the right edge of a full last page opens one temporary page and the drop appends the tile there; empty pages are cleared on exit. A global pointer-up route keeps drops reliable when the tile crosses pages; tile sizes stay 72dp. Tapping a tile body in edit mode opens the reused "Edit category" `FormSheet` with prefilled name, selected current icon (including income account glyphs), Icons|Emoji switch, 8 named 32dp palette-key swatches with a 2dp ring/3dp gap, live tinted preview, case-insensitive duplicate guard and Delete/Save footer. Save keeps the category id (past entries stay tagged); palette keys are stored in the settings blob so light and dark resolve their own shade while legacy hex colours are unchanged. Updated `docs/PROJECT_CONTEXT.md`, `docs/DESIGN_SYSTEM.md`, `docs/CHANGELOG.md` and `design/PARITY.md` (web pending: standalone PWA has no paged grid/edit sheet and palette keys are per-device).
+- Brought in from elsewhere: none of this session's edits were staged. `docs/SESSION_LOG.md` carried another session's inserted release-install entry and `docs/form-audit.md` was untracked at start; both were left as-is, and this entry is appended unstaged so that session's hunk is not swept into the commit.
+- Gates: `flutter pub get` ok; `flutter analyze --no-fatal-infos` exit 0 (21 pre-existing infos, 0 errors/warnings after this task's final edit); focused tests `category_edit_test.dart` 5/5, `add_pass_test.dart` + `add_refinement_test.dart` 25/25; `flutter build apk --debug` pass; `flutter build apk --release` passed before the final colour-guard edit. After that edit a concurrent session added untracked `lib/scroll_capture.dart` / `ScrollCaptureBridge.kt` and modified `lib/main.dart` / `MainActivity.kt`; those unfinished files break `compileFlutterBuildRelease` and `compileReleaseKotlin`, so a fresh release APK could not be built without touching their work. Full `flutter test` has 17 pre-existing/stale failures (cloud-sync vector, lan-security timeout, older copy/geometry assertions) and no failures in the new suite. No widget task; no webapp files changed.
+- Installed dev: no. Installed production: yes, but from the earlier successful release build — it has all the feature work except the final "renaming does not recolour a legacy category" guard. `adb devices` listed the physical serial plus the mDNS TLS endpoint; install used `adb -s 4750a3bc install -r build\app\outputs\flutter-apk\app-release.apk` → Success. Do not re-run that install until the concurrent session's files compile.
+- Next: owner phone-tests the installed release build; once the concurrent session's Dart/Kotlin files compile, rebuild `--release` and reinstall to pick up the colour guard. Then tell us to keep the test commit (`4ed9843`) or revert it.
+
+## 2026-11-30 - Category edit drag refined (TEST)
+- Commit: `5d44813` (`test: refine category edit drag`). Separate commit from `4ed9843`, so it can be reverted on its own with `git revert 5d44813`.
+- Done: Removed the edge gradient/chevron entirely; the growing 18x8 target page dot and a light haptic are the only page cues. The dragged copy no longer shows a yellow underline: tile labels are wrapped in `SelectionContainer.disabled`, so long-press cannot select text; the overlay copy renders as a normal tile (same border/colour/content) at 1.06 scale with an 8dp shadow, clamped inside the screen. Replaced the per-tile gesture detectors with one long-press-then-drag `GestureDetector` above the pager, so a plain swipe still pages and only a long press followed by movement drags; pager scrolling is disabled only while a drag is active. State is the flat id list, dragged id, slot and finger position in root coordinates, with the per-frame offset read only by the overlay listener. Target slot is the nearest cell centre from remembered cell rects for the page currently shown; edge paging uses a 56dp zone, 400ms hold, one animated page per hold and a 600ms re-arm; a full last page gets one temporary page. Slot changes animate in ~200ms (`easeOutBack`) with a light haptic; drop animates the copy into its slot, then calls `moveCategoryTo` exactly once. Updated `docs/PROJECT_CONTEXT.md`, `docs/DESIGN_SYSTEM.md`, `docs/CHANGELOG.md` and `design/PARITY.md`. Icons and colours unchanged; no webapp files changed.
+- Brought in from elsewhere: none of this session's edits were staged. `docs/SESSION_LOG.md` still carries another session's inserted release-install hunk and this session's earlier unstaged entry; the new entry is appended unstaged so those hunks are not swept into this commit.
+- Gates: `flutter analyze --no-fatal-infos` exit 0 (22 infos, 0 errors/warnings); focused tests `category_edit_test.dart` 10/10 and `add_pass_test.dart` + `add_refinement_test.dart` 25/25 (two stale `drag-*` key assertions updated to stable category keys); full `flutter test` 647 pass / 16 pre-existing stale failures, no new failures; `flutter build apk --debug` and `flutter build apk --release` both pass. No widget task.
+- Installed dev: no. Installed production: yes, from this task's fresh release APK.
+- Next: owner phone-tests drag within/across pages and back, plain swipes, badge/tap-to-edit, and confirms no glow/underline/clipping; then tells us to keep this test commit or revert it.
+
+## 2026-11-30 - Edit category sheet: emoji, footer, centred tabs, underline
+- Commits: `d8bcf72` (`fix: edit category emoji, footer and labels`) and `9757310` (`test: refresh form sheet goldens for edit footer`). Both isolated test commits, each revertible on its own.
+- Done: Emoji choices in Edit category are now applied and persisted: the sheet opens on the category's current Icons/Emoji tab with its emoji selected, the preview shows it, Save stores an id->emoji key in the settings blob (`category_emoji_v1`) while keeping the icon code point as a fallback, and a new `CategoryIcon` widget renders it on the Add tiles, `CategoryTile`, category entries, rules entry, entry details and Insights. Edit sheets now use a single footer row with Delete on the left and Save on the right and no Cancel; creation sheets keep Cancel. The Icons/Emoji labels are centred in their segments via an opt-in `SegmentedTabs.centerLabels` flag (other segmented controls unchanged). Category labels set `TextDecoration.none` explicitly so the dragged copy no longer shows the double underline. Updated `docs/PROJECT_CONTEXT.md`, `docs/DESIGN_SYSTEM.md`, `docs/CHANGELOG.md` and `design/PARITY.md`. No icons, colours or tokens changed and no webapp files changed.
+- Brought in from elsewhere: none of this session's edits were staged. `docs/SESSION_LOG.md` still carries another session's hunk plus this session's earlier entries, all left unstaged. A concurrent session is mid-refactor on event cards (`event_thread_card.dart`, deleted `history_event_card.dart` / `event_branch_group.dart`, modified `history_screen.dart` / `home_screen.dart` / `event_share.dart` and its tests); none of those files were touched here.
+- Gates: focused tests `category_edit_test.dart` 12/12 (new emoji/footer/centring/underline assertions), `form_batch1_test.dart` (footer helper now skips Cancel for edit sheets), `add_pass_test.dart` + `add_refinement_test.dart` — 45/45 total pass; `flutter analyze --no-fatal-infos` exit 0 (22 pre-existing infos, no errors/warnings from this task); `flutter build apk --debug` and `--release` pass. The four edit-sheet PNG goldens were refreshed in `9757310`; full `flutter test` now 662 pass / 15 pre-existing stale failures (cloud sync, lan-security timeout, older copy/geometry assertions). A transient release-build failure caused by a concurrent session's plugin regeneration cleared after they finished.
+- Installed dev: no. Installed production: yes, fresh release APK (84.6MB). `adb devices` listed only the mDNS TLS endpoint at install time, so the command was `adb -s adb-4750a3bc-ewPaNc._adb-tls-connect._tcp install -r build\app\outputs\flutter-apk\app-release.apk` → Success. No uninstall or data clear.
+- Next: owner phone-tests emoji selection in Edit category, the Delete/Save row, centred Icons/Emoji labels and the absence of the double underline; then tells us to keep or revert `d8bcf72` / `9757310`.
+
+## 2026-11-30 - New category keeps the chosen emoji
+- Commit: `806e679` (`fix: keep emoji when creating a category`). Isolated test commit, revertible on its own with `git revert 806e679`.
+- Done: `_newCategory` in `lib/screens/add_screen.dart` and `_addCategoryDialog` in `lib/screens/history_screen.dart` now detect an emoji icon choice and call `store.setCategoryEmoji(id, value)` after `addCategory`, instead of letting the deterministic random icon stand. Non-emoji choices still update the icon code point; colour updates still apply in both paths. Added a focused test that creates a category with 🚀, pages to its tile, and checks the stored key and rendered emoji survive a reload. Updated `docs/CHANGELOG.md`. No colours, palette icons or tokens changed; no webapp files changed.
+- Brought in from elsewhere: none of this session's edits were staged. `docs/SESSION_LOG.md` remains unstaged because it still carries another session's hunk; `docs/PROJECT_CONTEXT.md` and `test/failures/` were modified/created by others and left alone.
+- Gates: `flutter analyze --no-fatal-infos` exit 0 (21 pre-existing infos, no errors/warnings from this task); focused tests 46/46 pass (`category_edit_test.dart`, `add_pass_test.dart`, `add_refinement_test.dart`, `form_batch1_test.dart`); `flutter build apk --debug` and `--release` both pass.
+- Installed dev: no. Installed production: yes, fresh release APK from this checkout.
+- Next: owner phone-tests creating a category with an emoji from both Add and History, then tells us to keep or revert this commit.
 
 ## 2026-11-29 - Batch 1: one shared form sheet for events, categories, payments
 - Done: Extended `FormSheet` (never a second sheet) with a shared filled field,
@@ -677,4 +716,61 @@
   `flutter build apk --debug` pass; `flutter build apk --release` pass (84.6MB).
 - Installed dev: yes (`adb -s adb-4750a3bc-ewPaNc._adb-tls-connect._tcp install -r build\app\outputs\flutter-apk\app-debug.apk` → Success). Installed production: yes (`... app-release.apk` → Success). `adb devices` listed only the mDNS TLS endpoint, so the serial `4750a3bc` failed and the endpoint was used.
 - Next: owner phone-checks all six forms in both themes; standalone PWA stays web pending until token/CSS changes are allowed.
+
+## 2026-11-30 — Android scrolling screenshots
+
+- Commit: `d1d3dec` (`android: support system scrolling screenshots (AOSP + HyperOS)`).
+- Done: Flutter registers no Android scroll-capture target, so HyperOS's
+  screenshot preview only produced a single page. Added a root `RepaintBoundary`
+  and two bridges: an AOSP `ScrollCaptureCallback` (API 31+) that drives the
+  largest visible vertical scrollable tile by tile and restores its offset, and
+  an invisible native ScrollView proxy for HyperOS/MIUI that reports cached
+  `canScrollVertically` state and forwards `scrollBy` to the same scrollable.
+  No new dependencies, UI, tokens or data fields. Updated `PROJECT_CONTEXT.md`
+  and `CHANGELOG.md`; added `test/scroll_capture_test.dart`.
+- Gates: `flutter analyze --no-fatal-infos` exit 0 (pre-existing infos only);
+  focused `scroll_capture_test.dart` 1/1 pass; `flutter build apk --debug` pass;
+  `flutter build apk --release` pass. On-device: owner verified the HyperOS
+  "Scroll" preview is enabled, scrolls through distinct content and stops at
+  the end of the list.
+- Installed dev: yes (`adb install -r build\app\outputs\flutter-apk\app-debug.apk`).
+  Installed production: yes (`adb install -r build\app\outputs\flutter-apk\app-release.apk`).
+- Note: `docs/SESSION_LOG.md` also carries a concurrent session's uncommitted
+  entry, so this log append was left unstaged to avoid staging that work.
+- Next: owner phone-checks both apps; AOSP "Capture more" path is implemented
+  but only the HyperOS path was verifiable on the connected Xiaomi device.
+
+## 2026-11-30 — Event thread card on History and Home
+
+- Commit: `b364c33` (`ui: share one event thread card between History and Home;
+  restore PNG share`). Revertible on its own.
+- Done: Added `lib/widgets/event_thread_card.dart` and replaced both the
+  History event card and the Home Events card with it (same widget, two uses).
+  Removed `history_event_card.dart` and `event_branch_group.dart`. The card
+  keeps the plain `AppCard` surface; inside there are no inset panels, header
+  bands, dividers, rails, chevrons or `Opacity` layers. Header is 64dp with a
+  36dp tile in the event's saved icon/colour (calendar + accent fallback,
+  solid 18%/25% tint); entry rows are 60dp with the category tile in the same
+  column, a 12sp "Nov 14 · Category · Payment" subtitle and a right-aligned
+  14/600 amount. A 2dp rounded thread is drawn only in the tile gaps (25%/35%
+  tint), with no line below the last tile or when collapsed. History alone
+  gets the three-dot Edit/Share/Delete menu and long-press; Home passes
+  `showMenu: false`. Restored Canvas PNG share from `2afcd8f` (`shareEventReport`
+  in `event_share.dart`) and removed the plain-text share helpers added by
+  `2c62b75`. Added thread/menu/geometry/colour tests plus light+dark Home and
+  share-image screenshots; updated only stale assertions in existing tests.
+- Gates: focused event suites pass; full `flutter test` 658 pass / 19 failures,
+  all pre-existing stale or unrelated (form goldens, old tabs/copy, cloud
+  sync, lan-security timeout). `flutter analyze --no-fatal-infos` reports no
+  errors or warnings from this task's files; two warnings remain in another
+  session's untracked `test/_probe_test.dart`. No widget file changed, so no
+  `check_widgets.dart` run. No token/`AppSpacing` change; PWA marked web
+  pending in `design/PARITY.md`.
+- Brought in from elsewhere: the working tree still contains another session's
+  form/add/store/segmented edits and untracked `lib/theme/category_emoji.dart`
+  and `test/_probe_test.dart`; none were staged. `docs/SESSION_LOG.md` also
+  carries that session's uncommitted entries, so this append is left unstaged.
+- Installed dev: yes (`adb -s adb-4750a3bc-ewPaNc._adb-tls-connect._tcp install -r build\app\outputs\flutter-apk\app-debug.apk` → Success). Installed production: yes (`... app-release.apk` → Success). `adb devices` listed only the mDNS TLS endpoint, so the serial was used explicitly.
+- Next: owner phone-checks both themes on History and Home and verifies the
+  shared image in the platform share sheet.
 
