@@ -260,10 +260,11 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   removed "Jump to date"), `category_rules_test.dart`, `use_on_computer_test.dart`
   and `widgets_smoke_test.dart` (shortened copy), `history_collapse_test.dart`
   (old List-view/tab geometry), `one_handed_test.dart` (expects `SegmentedTabs`
-  in History, now filter pills). The one app-side defect is
+  in History, now filter pills). The one app-side defect was
   `bs_layout_test.dart`: a real `RenderFlex` overflow of ~100px on the right in
-  History at 360dp (the day-header row has no flexible constraints). No goldens
-  were updated and no tests were deleted in this task.
+  History at 360dp, fixed by wrapping the day label in `Flexible` so its
+  single-line ellipsis applies under tight constraints (no spacing/colour/type
+  change). No goldens were updated and no tests were deleted.
 - `lib/version.dart` now matches `pubspec.yaml` (`1.5.1`, stamp
   `2026-11-30 (1.5.1+8)`). The stale embedded Flutter-web bundle has been moved
   to `archive/embedded-web-bundle/` (45 files, was `assets/webapp/`). It was

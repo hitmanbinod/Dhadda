@@ -1301,14 +1301,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
           child: Row(
             children: [
-              Text(
-                _dayLabel(day.date).toUpperCase(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppType.captionStrong.copyWith(
-                  fontSize: DesignTokens.historyDayLabelSize,
-                  letterSpacing: DesignTokens.historyDayLabelSpacing,
-                  color: colors.textSecondary,
+              Flexible(
+                child: Text(
+                  _dayLabel(day.date).toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.captionStrong.copyWith(
+                    fontSize: DesignTokens.historyDayLabelSize,
+                    letterSpacing: DesignTokens.historyDayLabelSpacing,
+                    color: colors.textSecondary,
+                  ),
                 ),
               ),
               const Spacer(),

@@ -3,6 +3,14 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — History day-header overflow fixed
+
+At 360dp with 1.3x text the History day header's label could push the net amount
+into a `RenderFlex` overflow. The label is now wrapped in `Flexible`, so its
+existing single-line ellipsis actually applies when space is tight. No colours,
+spacing, typography or web assets changed (`bs_layout_test.dart` now passes
+unmodified).
+
 ## Unreleased — CI finding (no workflow change)
 
 Documented why the push build is red: `flutter test` fails before the Pages

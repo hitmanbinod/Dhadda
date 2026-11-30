@@ -819,3 +819,19 @@
   warning and the expected icon tree-shake notice). No source changes.
 - Next: owner phone-checks both installed builds; no push until approved.
 
+## 2026-11-30 — Task 1: History day-header overflow (branch fix/post-cleanup-tests)
+- Commit: this commit (Task 1)
+- Done: Wrapped the History day-label `Text` in `Flexible` in
+  `lib/screens/history_screen.dart` so its existing `maxLines: 1` /
+  `overflow: ellipsis` applies when the row is tightly constrained. This fixes
+  the ~100px `RenderFlex` overflow at 360dp / 1.3x text in BS mode reported by
+  `test/bs_layout_test.dart`. No colours, spacing, typography or web assets
+  changed; the test was not edited and now passes.
+- Gates: `flutter test test/bs_layout_test.dart` 1/1 pass;
+  `flutter analyze --no-fatal-infos` exit 0 (21 pre-existing infos, no
+  errors/warnings); `flutter build apk --debug` pass. `adb devices` lists one
+  device (`adb-4750a3bc-ewPaNc._adb-tls-connect._tcp`) but install was not
+  requested for this task. No widget task (`check_widgets.dart` not applicable).
+- Next: Task 2 (update 12 stale tests) and Task 3 (CI workflow), then full
+  `flutter test`. Do not push until approved.
+
