@@ -247,14 +247,14 @@ void main() {
         iconSet: FormIconSet.category,
         colour: true,
       );
-      Color previewColor() =>
-          (tester
-                      .widget<Container>(
-                        find.byKey(const Key('form-preview-tile')),
-                      )
-                      .decoration!
-                  as BoxDecoration)
-              .color!;
+      Color previewColor() {
+        final tile = find.descendant(
+          of: find.byKey(const Key('form-preview-tile')),
+          matching: find.byType(Container),
+        );
+        return (tester.widget<Container>(tile.first).decoration! as BoxDecoration)
+            .color!;
+      }
       final before = previewColor();
       await tester.tap(find.byKey(Key('category-color-${kColorChoices[0]}')));
       await tester.pumpAndSettle();
@@ -322,9 +322,11 @@ void main() {
       );
       expect(circle, findsNWidgets(kColorChoices.length));
 
-      final preview = tester.widget<Container>(
-        find.byKey(const Key('form-preview-tile')),
+      final previewTile = find.descendant(
+        of: find.byKey(const Key('form-preview-tile')),
+        matching: find.byType(Container),
       );
+      final preview = tester.widget<Container>(previewTile.first);
       expect(preview.constraints!.maxWidth, 60);
       expect(preview.constraints!.maxHeight, 60);
       expect(

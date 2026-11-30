@@ -1,0 +1,228 @@
+import 'package:flutter/material.dart';
+
+/// Dhadda icon language: Material glyphs already used by the app, 24dp grid,
+/// weight 400. "All Accounts" alone is weight 700. Plain shapes with no
+/// outlined form (chevrons, arrows, close, add) keep their existing glyph;
+/// no new `_rounded` variants are introduced.
+/// Sizes: micro 14, chip 16, row 20, nav 22, account/hero 26.
+class AppIcons {
+  AppIcons._();
+
+  // Navigation and chrome
+  static const IconData back = Icons.arrow_back;
+  static const IconData chevronRight = Icons.chevron_right;
+  static const IconData chevronLeft = Icons.chevron_left;
+  static const IconData chevronDown = Icons.keyboard_arrow_down;
+  static const IconData chevronUp = Icons.keyboard_arrow_up;
+  static const IconData moreVertical = Icons.more_vert;
+  static const IconData moreHorizontal = Icons.more_horiz;
+  static const IconData close = Icons.close;
+  static const IconData add = Icons.add;
+  static const IconData check = Icons.check;
+  static const IconData search = Icons.search;
+  static const IconData searchOff = Icons.search_off;
+  static const IconData filter = Icons.tune;
+  static const IconData sort = Icons.swap_vert;
+  static const IconData dragHandle = Icons.drag_handle;
+  static const IconData restart = Icons.restart_alt;
+
+  // Actions
+  static const IconData edit = Icons.edit_outlined;
+  static const IconData delete = Icons.delete_outline;
+  static const IconData deleteForever = Icons.delete_forever_outlined;
+  static const IconData share = Icons.ios_share;
+  static const IconData copy = Icons.copy_all_outlined;
+  static const IconData exportFile = Icons.file_download_outlined;
+  static const IconData upload = Icons.upload_outlined;
+  static const IconData download = Icons.download_outlined;
+  static const IconData archive = Icons.archive_outlined;
+  static const IconData merge = Icons.merge_type;
+  static const IconData split = Icons.call_split;
+  static const IconData refresh = Icons.refresh;
+
+  // Money and meaning
+  static const IconData income = Icons.trending_up;
+  static const IconData expense = Icons.trending_down;
+  static const IconData arrowUp = Icons.arrow_upward;
+  static const IconData arrowDown = Icons.arrow_downward;
+  static const IconData compare = Icons.compare_arrows;
+  static const IconData receipt = Icons.receipt_long_outlined;
+  static const IconData budgetToday = Icons.today_outlined;
+  static const IconData pieChart = Icons.pie_chart_outline;
+  static const IconData barChart = Icons.bar_chart;
+  static const IconData sparkle = Icons.auto_awesome_outlined;
+  static const IconData loan = Icons.handshake_outlined;
+  static const IconData currency = Icons.currency_exchange_outlined;
+
+  // Fields and forms
+  static const IconData calendar = Icons.calendar_month_outlined;
+  static const IconData time = Icons.schedule;
+  static const IconData note = Icons.notes_outlined;
+  static const IconData merchant = Icons.storefront_outlined;
+  static const IconData event = Icons.event_outlined;
+  static const IconData person = Icons.person_outline_rounded;
+  static const IconData group = Icons.groups_outlined;
+  static const IconData category = Icons.category_outlined;
+  static const IconData allItems = Icons.grid_view_outlined;
+  static const IconData reminder = Icons.notifications_none_outlined;
+
+  // Media
+  static const IconData camera = Icons.photo_camera_outlined;
+  static const IconData gallery = Icons.photo_library_outlined;
+  static const IconData image = Icons.image_outlined;
+  static const IconData attachment = Icons.attach_file;
+  static const IconData addPhoto = Icons.add_a_photo_outlined;
+
+  // Security, sync, settings
+  static const IconData lock = Icons.lock_outline;
+  static const IconData lockOpen = Icons.lock_open_outlined;
+  static const IconData fingerprint = Icons.fingerprint;
+  static const IconData visible = Icons.visibility_outlined;
+  static const IconData hidden = Icons.visibility_off_outlined;
+  static const IconData sync = Icons.sync;
+  static const IconData link = Icons.link;
+  static const IconData linkOff = Icons.link_off;
+  static const IconData qr = Icons.qr_code_2_outlined;
+  static const IconData qrScan = Icons.qr_code_scanner;
+  static const IconData wifi = Icons.wifi;
+  static const IconData computer = Icons.laptop_mac_outlined;
+  static const IconData theme = Icons.brightness_6_outlined;
+  static const IconData palette = Icons.palette_outlined;
+  static const IconData wallpaper = Icons.wallpaper_outlined;
+  static const IconData widgets = Icons.widgets_outlined;
+  static const IconData customize = Icons.dashboard_customize_outlined;
+  static const IconData backup = Icons.backup_outlined;
+  static const IconData sms = Icons.sms_outlined;
+  static const IconData block = Icons.block_outlined;
+  static const IconData info = Icons.info_outlined;
+  static const IconData warning = Icons.warning_amber_rounded;
+
+  // Custom SVG nav assets (use on phone AND wide layout)
+  static const String navHome = 'assets/icons/nav_home.svg';
+  static const String navHistory = 'assets/icons/nav_history.svg';
+  static const String navInsights = 'assets/icons/nav_insights.svg';
+  static const String navLedger = 'assets/icons/nav_ledger.svg';
+  static const String navLent = 'assets/icons/nav_lent.svg';
+}
+
+/// Payment methods: one resolver with an explicit context switch. The two old
+/// helpers disagree on `ewallet`, so until the owner picks one glyph this
+/// returns exactly what the caller's old helper returned — no visible change.
+/// Bank stays account_balance_outlined; the "All accounts" glyph is the
+/// existing bold account_balance and is unchanged.
+IconData paymentIcon(String? type, {bool menu = false}) {
+  final value = type ?? '';
+  if (menu) {
+    // menuPaymentIcon(): handles both `ewallet` and `wallet`.
+    return switch (value) {
+      'cash' => Icons.money_outlined,
+      'bank' => Icons.account_balance_outlined,
+      'card' => Icons.credit_card_outlined,
+      'ewallet' || 'wallet' => Icons.account_balance_wallet_outlined,
+      'other' => Icons.account_circle_outlined,
+      _ => Icons.money_outlined,
+    };
+  }
+  // paymentIconForType(): handles `wallet` only; `ewallet` is unknown.
+  return switch (value) {
+    'cash' => Icons.money_outlined,
+    'bank' => Icons.account_balance_outlined,
+    'card' => Icons.credit_card_outlined,
+    'wallet' => Icons.account_balance_wallet_outlined,
+    'other' => Icons.account_circle_outlined,
+    _ => Icons.money_outlined,
+  };
+}
+
+/// Category / event picker: 4 pages x 10, same structure as kAccountIconPages.
+/// Page 1 essentials, 2 transport and travel, 3 health and lifestyle,
+/// 4 people, money and other.
+const List<List<IconData>> kCategoryIconPages = [
+  [
+    Icons.restaurant_outlined,
+    Icons.coffee_outlined,
+    Icons.shopping_cart_outlined,
+    Icons.shopping_bag_outlined,
+    Icons.home_outlined,
+    Icons.bolt_outlined,
+    Icons.water_drop_outlined,
+    Icons.wifi_rounded,
+    Icons.phone_android_outlined,
+    Icons.receipt_long_outlined,
+  ],
+  [
+    Icons.directions_bus_outlined,
+    Icons.directions_car_outlined,
+    Icons.local_gas_station_outlined,
+    Icons.train_outlined,
+    Icons.flight_outlined,
+    Icons.hotel_outlined,
+    Icons.beach_access_outlined,
+    Icons.two_wheeler_outlined,
+    Icons.local_taxi_outlined,
+    Icons.map_outlined,
+  ],
+  [
+    Icons.local_hospital_outlined,
+    Icons.medication_outlined,
+    Icons.fitness_center_outlined,
+    Icons.spa_outlined,
+    Icons.school_outlined,
+    Icons.menu_book_outlined,
+    Icons.movie_outlined,
+    Icons.music_note_outlined,
+    Icons.sports_soccer_outlined,
+    Icons.sports_esports_outlined,
+  ],
+  [
+    Icons.pets_outlined,
+    Icons.child_care_outlined,
+    Icons.celebration_outlined,
+    Icons.card_giftcard_outlined,
+    Icons.savings_outlined,
+    Icons.work_outline_rounded,
+    Icons.build_outlined,
+    Icons.volunteer_activism_outlined,
+    Icons.favorite_border,
+    Icons.category_outlined,
+  ],
+];
+
+/// Render-time upgrade for icons already stored as filled Material code
+/// points (the old kIconChoices and default categories). Never rewrite
+/// stored values. Unknown code points are returned unchanged.
+final Map<int, IconData> _legacyUpgrade = {
+  Icons.restaurant.codePoint: Icons.restaurant_outlined,
+  Icons.directions_bus.codePoint: Icons.directions_bus_outlined,
+  Icons.local_gas_station.codePoint: Icons.local_gas_station_outlined,
+  Icons.home.codePoint: Icons.home_outlined,
+  Icons.shopping_bag.codePoint: Icons.shopping_bag_outlined,
+  Icons.receipt_long.codePoint: Icons.receipt_long_outlined,
+  Icons.favorite.codePoint: Icons.favorite_border,
+  Icons.category.codePoint: Icons.category_outlined,
+  Icons.flight.codePoint: Icons.flight_outlined,
+  Icons.hotel.codePoint: Icons.hotel_outlined,
+  Icons.coffee.codePoint: Icons.coffee_outlined,
+  Icons.shopping_cart.codePoint: Icons.shopping_cart_outlined,
+  Icons.directions_car.codePoint: Icons.directions_car_outlined,
+  Icons.train.codePoint: Icons.train_outlined,
+  Icons.local_hospital.codePoint: Icons.local_hospital_outlined,
+  Icons.school.codePoint: Icons.school_outlined,
+  Icons.sports_soccer.codePoint: Icons.sports_soccer_outlined,
+  Icons.movie.codePoint: Icons.movie_outlined,
+  Icons.music_note.codePoint: Icons.music_note_outlined,
+  Icons.pets.codePoint: Icons.pets_outlined,
+  Icons.fitness_center.codePoint: Icons.fitness_center_outlined,
+  Icons.work.codePoint: Icons.work_outline_rounded,
+  Icons.savings.codePoint: Icons.savings_outlined,
+  Icons.celebration.codePoint: Icons.celebration_outlined,
+};
+
+/// Test hook: every glyph [upgradeLegacyIcon] can produce from a legacy code
+/// point, so picker coverage can be asserted without exposing the map.
+Set<IconData> get legacyUpgradeTargets => _legacyUpgrade.values.toSet();
+
+IconData upgradeLegacyIcon(IconData icon) {
+  if (icon.fontFamily != 'MaterialIcons') return icon;
+  return _legacyUpgrade[icon.codePoint] ?? icon;
+}

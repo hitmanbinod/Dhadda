@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart' show Sizes;
+import 'app_icon.dart';
 
 /// One consistent, finance-themed glyph family for accounts.
 ///
@@ -112,15 +113,12 @@ class AccountIcon extends StatelessWidget {
     // The bank glyph is the only heavy member of the family; every other
     // glyph stays outlined. IconTheme weight drives the Material variable
     // font so the stored key keeps the same edge length in every context.
-    final heavy = iconValue == kAccountIconAll;
-    return IconTheme(
-      data: IconThemeData(weight: heavy ? 700 : 400),
-      child: Icon(
-        accountIconDataForKey(iconValue) ??
-            Icons.account_balance_wallet_outlined,
-        size: size,
-        color: tint,
-      ),
+    return AppIcon(
+      accountIconDataForKey(iconValue) ??
+          Icons.account_balance_wallet_outlined,
+      size: size,
+      color: tint,
+      heavy: iconValue == kAccountIconAll,
     );
   }
 }

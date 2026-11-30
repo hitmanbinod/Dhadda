@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../models.dart';
+import '../../theme/icon_tokens.dart';
 import '../../theme/palette.dart';
 import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
 import '../account_icon.dart';
+import '../app_icon.dart';
 import '../picker_pager.dart';
 import '../segmented_tabs.dart';
 
@@ -166,32 +168,21 @@ class FormIconGrid extends StatelessWidget {
 
   Widget _tile(BuildContext context, FormIconChoice choice) {
     final colors = AppColors.of(context);
-    final scheme = Theme.of(context).colorScheme;
     final selected = choice.key == selectedKey;
-    final fill = selected
-        ? Color.alphaBlend(
-            tint.withValues(alpha: 0.22),
-            scheme.surfaceContainerHighest,
-          )
-        : Colors.transparent;
     final iconColor = selected ? tint : colors.textSecondary;
     return InkWell(
       key: Key('$keyPrefix-${keyForWidget?.call(choice.key) ?? choice.key}'),
       onTap: () => onSelected(choice.key),
       child: Center(
-        child: Container(
-          width: formIconCell,
-          height: formIconCell,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: fill,
-            borderRadius: BorderRadius.circular(formIconTileRadius),
-          ),
-          child: IconTheme(
-            data: IconThemeData(
-              weight: choice.key == kAccountIconAll ? 700 : 400,
-            ),
-            child: Icon(choice.icon, size: Sizes.accountIcon, color: iconColor),
+        child: AppIconTile(
+          style: AppIconObservedTiles.formGrid,
+          tint: tint,
+          active: selected,
+          child: AppIcon(
+            choice.icon,
+            size: AppIconSize.account,
+            color: iconColor,
+            heavy: choice.key == kAccountIconAll,
           ),
         ),
       ),
@@ -298,34 +289,25 @@ class FormPreviewTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
+    return AppIconTile(
       key: const Key('form-preview-tile'),
-      width: formPreviewSize,
-      height: formPreviewSize,
-      decoration: BoxDecoration(
-        color: Color.alphaBlend(
-          tint.withValues(alpha: 0.16),
-          scheme.surfaceContainerHighest,
-        ),
-        borderRadius: BorderRadius.circular(formPreviewRadius),
-      ),
-      child: Center(
-        child: accountKeyValue == null
-            ? Icon(
-                key: const Key('form-preview-icon'),
+      style: AppIconObservedTiles.formPreview,
+      tint: tint,
+      alwaysFilled: true,
+      child: accountKeyValue == null
+          ? AppIcon(
                 icon,
-                size: Sizes.accountIcon * 1.6,
+                iconKey: const Key('form-preview-icon'),
+                size: AppIconObservedSize.formPreviewGlyph,
                 color: tint,
               )
-            : AccountIcon(
+          : AccountIcon(
                 key: const Key('account-icon-preview'),
                 iconType: iconType,
                 iconValue: accountKeyValue!,
-                size: Sizes.accountIcon * 1.6,
+                size: AppIconObservedSize.formPreviewGlyph,
                 color: tint,
               ),
-      ),
     );
   }
 }
