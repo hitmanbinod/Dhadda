@@ -272,6 +272,17 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   phone-hosted UI is `webapp/`, a different artifact. CI (`build.yml`
   embedded-web/apk jobs), `tool/build_embedded_web.dart` and F-Droid scanner
   metadata still reference the old path and need a follow-up decision.
+- CI: `.github/workflows/build.yml` is the only workflow and runs on pushes to
+  `main`/`master` (and `v*` tags) plus manual dispatch. Its `web` job builds the
+  GitHub Pages demo; the red X on the latest commit comes from that job's
+  `flutter test` step (13 failures), so it never reaches `build web` /
+  `upload-pages-artifact` / `deploy-pages` — the Pages deployment therefore
+  fails. The `apk` job fails at the same test step, and the separate
+  `embedded-web` job fails at `dart tool/build_embedded_web.dart --check`
+  (first the version mismatch, now the archived `assets/webapp/` path).
+  Smallest fix: drop `flutter test` from the `web` job (keep it in `apk` as the
+  gate) and remove the now-obsolete embedded-web job and tool step; fix the 13
+  tests separately. Workflows were not edited in this task.
 - Release signing needs `android/key.properties` (never commit it).
 
 ## 10. Short changelog

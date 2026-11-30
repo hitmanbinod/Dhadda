@@ -774,3 +774,35 @@
 - Next: owner phone-checks both themes on History and Home and verifies the
   shared image in the platform share sheet.
 
+## 2026-11-30 — Post-cleanup test, version and CI triage
+
+- Branch: `fix/post-cleanup-tests` (created after committing another session's
+  uncommitted work in two separate commits: `cb89c8a` docs, `fa64550` golden
+  failure PNGs). Nothing was pushed.
+- Commits: `a584fe5` (move two tests into `archive/`), `03ad02d` (docs),
+  `379b0a4` (version stamp), `39d8ca9` (archive stale embedded web bundle),
+  `8ce6d4d` (test triage docs), plus a final docs commit for the CI finding.
+- Done: `test/cloud_sync_test.dart` → `archive/legacy-sync/` and
+  `test/lan_security_test.dart` → `archive/legacy-relay/`, beside the archived
+  code they use; no live code imports them. `lib/version.dart` now matches
+  `pubspec.yaml` (1.5.1 / `2026-11-30 (1.5.1+8)`). `assets/webapp/` was archived
+  to `archive/embedded-web-bundle/` (45 files) after owner approval — it was
+  never a declared asset and the phone host serves `webapp/` directly. Full
+  `flutter test`: 649 pass / 13 fail (9 files); triage: 12 stale tests, one
+  real narrow-width History overflow in `bs_layout_test.dart`. No goldens were
+  refreshed and no tests were deleted. CI: `.github/workflows/build.yml` is the
+  only workflow; the `web` job's `flutter test` step fails before Pages deploy,
+  and the obsolete embedded-web check also fails; no workflow was edited.
+- Gates: `flutter analyze --no-fatal-infos` exit 0 (21 pre-existing infos, no
+  errors/warnings); `flutter build apk --debug` pass; `flutter build web
+  --release --no-tree-shake-icons --pwa-strategy none --base-href /Dhadda/` pass;
+  `flutter pub get --enforce-lockfile` pass. A local `dart run build_runner
+  build --delete-conflicting-outputs` regenerated `lib/data/app_db.g.dart` and
+  removed `lib/theme/tokens.g.dart`; both were restored with `git restore` and
+  the tree is clean.
+- Installed dev: no (no install requested). No widget task; no UI/token change,
+  so `design/PARITY.md` and `design/tokens.json` were untouched.
+- Next: owner decides on the smallest CI fix and on updating/removing the 12
+  stale tests and fixing the History day-header overflow; do not push until
+  approved.
+

@@ -3,6 +3,12 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — CI finding (no workflow change)
+
+Documented why the push build is red: `flutter test` fails before the Pages
+demo can be built or deployed, and the obsolete embedded-bundle check still
+runs in CI. No workflow was edited.
+
 ## Unreleased — Test triage (no app change)
 
 Triaged the 13 remaining `flutter test` failures: 12 are stale UI assertions
