@@ -23,9 +23,8 @@ concurrency:
 
 jobs:
   # Public web demo on GitHub Pages. NOTE: this build uses
-  # --base-href /<repo>/ and must NEVER be copied into assets/webapp/
-  # (the embedded phone-host bundle is root-relative; see tool/ +
-  # the embedded-web job below).
+  # --base-href /<repo>/ and is not the phone-hosted UI: the phone serves
+  # the plain-JS webapp/ bundle (root-relative), which is in the repo.
   web:
     runs-on: ubuntu-latest
     permissions:
@@ -49,6 +48,8 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       # Regenerate Drift code deterministically (committed .g.dart must match).
       - run: dart run build_runner build --delete-conflicting-outputs
+      # build_runner drops lib/theme/tokens.g.dart; regenerate it before analyze.
+      - run: python scripts/sync_tokens.py
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
         # Project pages live under /<repo>/ - keep this in sync with the repo name.
@@ -58,21 +59,6 @@ jobs:
           path: build/web
       - id: deploy
         uses: actions/deploy-pages@v4
-
-  # Fails if the committed assets/webapp/ bundle does not match pubspec
-  # (stale embedded bundles may never ship silently again).
-  embedded-web:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: "3.47.2"
-          cache: true
-      - run: dart tool/build_embedded_web.dart --check
 
   apk:
     runs-on: ubuntu-latest
@@ -91,11 +77,10 @@ jobs:
           cache: true
       - run: flutter pub get --enforce-lockfile
       - run: dart run build_runner build --delete-conflicting-outputs
+      # build_runner drops lib/theme/tokens.g.dart; regenerate it before analyze.
+      - run: python scripts/sync_tokens.py
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-      # Rebuild the embedded bundle from source so the APK can never
-      # contain a stale copy (workspace-only; the tool also verifies it).
-      - run: dart tool/build_embedded_web.dart
       # Tag builds expect maintainer signing secrets and produce a real
       # release APK. A tag WITHOUT secrets fails here via the fail-closed
       # Gradle check (never silently debug-signed) - see docs/RELEASE.md.

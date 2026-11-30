@@ -3,6 +3,15 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — CI workflow repaired
+
+Removed the obsolete `embedded-web` job and the `build_embedded_web.dart` step
+from the APK job; the archived bundle is no longer rebuilt or checked in CI.
+`flutter test` stays blocking in the web job. A clean branch export passed the
+full CI step sequence locally; because `build_runner` deletes
+`lib/theme/tokens.g.dart`, `python scripts/sync_tokens.py` now runs right after
+`build_runner` in both jobs. No app behaviour changed.
+
 ## Unreleased — Stale tests aligned with current UI
 
 Eleven tests now assert the current UI: w400 menu labels, shortened rules /

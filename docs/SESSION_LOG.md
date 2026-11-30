@@ -852,3 +852,23 @@
   errors/warnings); `flutter build apk --debug` pass. No install requested.
 - Next: Task 3 (CI). Do not push until approved.
 
+## 2026-11-30 — Task 3: CI workflow (branch fix/post-cleanup-tests)
+- Commit: this commit (Task 3 + `docs/DEAD_CODE.md`).
+- Done: simulated CI in a clean `git archive` export of the branch at
+  `C:\Users\obino\AppData\Local\Temp\opencode\Dhadda-ci-sim` (no worktree, not
+  the working folder): `flutter pub get --enforce-lockfile`,
+  `dart run build_runner build`, `flutter analyze --no-fatal-infos`,
+  `flutter test` (661/0), `flutter build web --release --base-href /Dhadda/`
+  — all passed after restoring tokens. `build_runner` deleted
+  `lib/theme/tokens.g.dart` and rewrote `lib/data/app_db.g.dart` (line endings
+  only, no textual diff), so `python scripts/sync_tokens.py` was added right
+  after `build_runner` in both jobs. Edited only `.github/workflows/build.yml`:
+  removed the `embedded-web` job and the `dart tool/build_embedded_web.dart`
+  step in `apk`; `flutter test` stays blocking in `web`.
+  `docs/DEAD_CODE.md` records all unreachable files/members with evidence;
+  no dead code was deleted.
+- Gates: `flutter analyze --no-fatal-infos` exit 0 (21 pre-existing infos),
+  `flutter build apk --debug` pass, `flutter test` 661/0. No install requested.
+- Next: report final counts, propose ff-only merge of
+  `fix/post-cleanup-tests` into `master`; do NOT push until the owner approves.
+
