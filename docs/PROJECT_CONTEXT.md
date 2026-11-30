@@ -133,14 +133,18 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   The + button follows the selected segment.
 - **Shared form sheet** (`lib/widgets/form/form_sheet.dart` +
   `form_sections.dart`): the single bottom sheet used by New/Edit category,
-  New/Edit event, Add account and payment methods. It has accent Cancel text
-  and a filled accent pill ("Create"/"Save"), error-coloured Delete on edit,
-  60dp filled fields (12sp label above 16sp value), a 6-column 48dp icon grid
-  (12 per page with dots), the app's 12 colours in a 6x2 grid and a live 60dp
-  preview tile. Category uses `Category.icon` / `Category.color` / `budget`,
-  events use `Project.icon` / `Project.color`, payment methods use
-  `Account.type` / `Account.color`; no new data fields are stored. Account &
-  avatar and Edit account share the same footer.
+  New/Edit event, Add account and payment methods, plus the Account & avatar
+  footer. It has accent w600 Cancel text on the left with optional secondary
+  text actions beside it (error-coloured Delete on edit, "Use default colour"
+  for payment methods) and a filled accent pill ("Create"/"Save", 14dp/32dp
+  padding) on the right, disabled until valid. Shared fields are 60dp with a
+  14dp radius, surface-variant fill, a 12sp label above a 16sp value and an
+  optional trailing chevron; the icon grid is 6 columns of 48dp cells (12 per
+  page with dots, 18% light / 28% dark blended selection), colours are the
+  app's 12 values in a 6x2 grid, and the live preview tile is 60dp/16dp.
+  Category uses `Category.icon` / `Category.color` / `budget`, events use
+  `Project.icon` / `Project.color`, payment methods use `Account.type` /
+  `Account.color`; no new data fields are stored.
 - **Add / edit** (`add_screen.dart`): expense/income, amount, category grid
   (drag reorder), merchant suggestions (the "Add …" row is label-only, with no
   leading `+` icon), note, date/time, receipt photo, Account picker, Payment
@@ -246,7 +250,7 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   references and several "web pending" rows.
 - Three token CSS files exist with different values; the PWA uses the
   hand-written `webapp/css/tokens.css`.
-- Full `flutter test` after the cleanup: **661 passed, 0 failed** (triage
+- Full `flutter test` after Batch 1 and the cleanup: **722 passed, 0 failed** (triage
   point: 649/13; pre-cleanup tag `backup-before-cleanup`: 624/11; HEAD
   `b364c33`: 658/19). The two archived-feature tests were `cloud_sync_test.dart`
   (read `sync/test-vectors.json`) and `lan_security_test.dart` (started

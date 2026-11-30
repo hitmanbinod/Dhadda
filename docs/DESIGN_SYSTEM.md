@@ -99,14 +99,17 @@ keep them neutral and mark selection with accent tint/label only.
   `character_avatar.dart`, 16 canvas characters), floating bottom bar (capsule
   + round Add), form sheets (`lib/widgets/form/` with pinned save bar). The
   Batch 1 `FormSheet` uses a 28dp top-corner sheet with a 40x4dp handle, 92%
-  max height, accent Cancel text and a filled accent pill CTA (14dp vertical /
-  32dp horizontal padding); edit sheets add an error-coloured Delete text
-  action on the left. Its shared fields are 60dp with a 14dp radius,
-  surface-variant fill and a 12sp label above a 16sp value. The icon grid uses
-  6 columns of 48dp cells (12 per page), colour swatches are 36dp circles in
-  48dp targets with a 2dp text-colour ring, and the preview tile is 60dp /
-  16dp radius. All metrics are local to `form_sections.dart` /
-  `form_sheet.dart` — no token file or `AppSpacing` changed in this batch.
+  max height, accent w600 Cancel text and a filled accent pill CTA (14dp
+  vertical / 32dp horizontal padding) disabled until valid. Secondary text
+  actions sit beside Cancel on the left: error-coloured Delete on edit and
+  "Use default colour" in the secondary text colour for payment methods. Its
+  shared fields are 60dp with a 14dp radius, surface-variant fill, a 12sp label
+  above a 16sp value and an optional trailing chevron. The icon grid uses
+  6 columns of 48dp cells (12 per page, 14dp selected tile with an 18% light /
+  28% dark `Color.alphaBlend`), colour swatches are 36dp circles in 48dp
+  targets with a 2dp text-colour ring, and the preview tile is 60dp / 16dp
+  radius. All metrics are local to `form_sections.dart` / `form_sheet.dart` —
+  no token file or `AppSpacing` changed in this batch.
 - Category edit drag: one long-press-then-drag layer above the pager, so plain
   swipes still page. The dragged copy is a normal 72dp tile in a root overlay
   at 1.06 scale with a constant 8dp shadow, clamped to the screen; tile labels
@@ -114,8 +117,8 @@ keep them neutral and mark selection with accent tint/label only.
   underline appears. No edge glow, gradient or chevron: the target page dot
   grows to 18x8 and a light haptic marks pick-up, slot changes and page
   switches. Tile slots animate in ~200ms (`easeOutBack`). Edit sheets centre
-  the Icons/Emoji labels in their segments and use a one-row Delete/Save footer
-  with no Cancel; chosen emoji render on category tiles.
+  the Icons/Emoji labels in their segments and use Cancel + Delete on the left
+  with Save on the right; chosen emoji render on category tiles.
 - One UI-style collapsing top bar: fade the trailing header by 50% collapse;
   four tabs share it.
 

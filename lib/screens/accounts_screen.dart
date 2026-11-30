@@ -299,7 +299,7 @@ class AccountsScreen extends StatelessWidget {
       showColorPicker: true,
       initialColorValue: account?.color ?? 0,
       colorKeyPrefix: 'account-color',
-      useDefaultLabel: 'Use default',
+      useDefaultLabel: 'Use default colour',
       onUseDefault: () {},
     );
     if (choice == null || choice.name.isEmpty) return;

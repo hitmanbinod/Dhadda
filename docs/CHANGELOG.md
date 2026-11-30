@@ -3,6 +3,20 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Batch 1 form sheet unified
+
+Every `FormSheet` (and Account & avatar) now shares one footer: accent w600
+Cancel on the left, secondary text actions beside it (error-coloured Delete on
+edit, "Use default colour" for payment methods), and a filled accent pill
+Create/Save on the right that stays disabled until the form is valid. The
+shared field supports an optional trailing chevron, so the payment Type picker
+uses it; the live preview tile is now 60dp/16dp and the icon grid blends the
+selected colour at 18% in light and 28% in dark. Event, category and payment
+method forms keep their existing fields, validation and save logic; no data
+model, token or `AppSpacing` changed. Added footer/validation/preview tests
+and light/dark goldens and screenshots for all six forms. Full `flutter test`:
+722 passed, 0 failed.
+
 ## Unreleased — CI workflow repaired
 
 Removed the obsolete `embedded-web` job and the `build_embedded_web.dart` step

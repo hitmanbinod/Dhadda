@@ -308,6 +308,7 @@ Future<void> showAccountAvatarSheet(
                     cta: 'Save',
                     enabled: true,
                     saveKey: const Key('settings-account-save'),
+                    cancelKey: const Key('settings-account-cancel'),
                     onSave: () => Navigator.of(ctx).pop(true),
                   ),
                 ),

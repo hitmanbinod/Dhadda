@@ -11,8 +11,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Light/dark visual record of every Batch 1 form. PNGs are written to
-/// `build/visual_checks/forms/` for eyeballing; Edit event and Edit category
-/// also have committed goldens.
+/// `build/visual_checks/forms/` for eyeballing; Edit event, Edit category,
+/// New category and Payment method also have committed goldens.
 void main() {
   setUpAll(() async {
     final root = Platform.environment['FLUTTER_ROOT'];
@@ -105,7 +105,6 @@ void main() {
     initialNote: 'Weekend away',
     showColorPicker: true,
     initialColorValue: kColorChoices[5],
-    onDelete: () {},
   );
 
   FormSheet newEvent() => FormSheet(
@@ -149,7 +148,7 @@ void main() {
     initialType: 'cash',
     typeOptions: const ['cash', 'bank', 'card', 'wallet', 'other'],
     showColorPicker: true,
-    useDefaultLabel: 'Use default',
+    useDefaultLabel: 'Use default colour',
     onUseDefault: () {},
   );
 
@@ -192,6 +191,20 @@ void main() {
       await expectLater(
         find.byKey(const Key('form-shot')),
         matchesGoldenFile('goldens/edit_category_${brightness.name}.png'),
+      );
+    });
+    testWidgets('golden: new category ($brightness)', (tester) async {
+      await pumpForm(tester, brightness, newCategory());
+      await expectLater(
+        find.byKey(const Key('form-shot')),
+        matchesGoldenFile('goldens/new_category_${brightness.name}.png'),
+      );
+    });
+    testWidgets('golden: payment method ($brightness)', (tester) async {
+      await pumpForm(tester, brightness, paymentMethod());
+      await expectLater(
+        find.byKey(const Key('form-shot')),
+        matchesGoldenFile('goldens/payment_method_${brightness.name}.png'),
       );
     });
   }

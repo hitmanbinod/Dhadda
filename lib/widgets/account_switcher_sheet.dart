@@ -593,6 +593,7 @@ Future<void> showAccountEditSheet(
                         typed.trim().isNotEmpty &&
                         (iconType != kAccountIconTypeEmoji || emoji.isNotEmpty),
                     saveKey: const Key('account-edit-save'),
+                    cancelKey: const Key('account-edit-cancel'),
                     onSave: () => Navigator.of(ctx).pop('save'),
                     delete: isBuiltInLedgerId(ledger.id)
                         ? null

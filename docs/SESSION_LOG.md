@@ -888,3 +888,21 @@
 - Next: share the audit in pieces; no fixes were proposed and no code was
   touched.
 
+## 2026-11-30 - Batch 1 form sheet unification
+- Location: C:\Users\obino\Desktop\Dhadda; branch feat/icon-consistency; commit: this entry's commit
+- Done: Verified the earlier Batch 1 migration and closed the remaining gaps in
+  the existing `FormSheet` (no second sheet widget): unified footer with accent
+  w600 Cancel, secondary text actions beside it, filled pill Create/Save
+  disabled until valid; shared field with trailing chevron for the Type picker;
+  60dp/16dp live preview; 18%/28% blended icon selection; "Use default colour"
+  label; Cancel added to Edit account and Account & avatar footers. Added
+  footer/validation/preview tests and light/dark goldens and screenshots.
+  Docs/form-audit.md, PROJECT_CONTEXT.md, DESIGN_SYSTEM.md, CHANGELOG.md and
+  PARITY.md updated; no tokens.json, tokens.g.dart, tokens.css or AppSpacing
+  edits.
+- Brought in from elsewhere: none
+- Gates: `flutter analyze --no-fatal-infos` pass (22 pre-existing infos, none
+  added); `flutter test` 722 passed, 0 failed; debug and release builds pass.
+- Next: install and eyeball the six screenshots in
+  build/visual_checks/forms/; standalone PWA sheets remain web pending.
+

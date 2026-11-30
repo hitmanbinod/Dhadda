@@ -129,4 +129,42 @@ void main() {
     await store.archiveAccount('acct_cash');
     expect(store.accountEntryCount('acct_cash'), 1);
   });
+
+  testWidgets('payment editor is a sheet with Cancel and a pill CTA', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    final store = await ready();
+    await tester.pumpWidget(shell(store));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('New payment method'), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
+    expect(find.text('Use default colour'), findsOneWidget);
+    expect(find.byKey(const Key('account-type-picker')), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.byKey(const Key('form-sheet-cta')))
+          .onPressed,
+      isNull,
+    );
+    await tester.tap(find.byKey(const Key('form-sheet-cancel')));
+    await tester.pumpAndSettle();
+    expect(store.accounts.length, 4);
+
+    await tester.longPress(find.byType(ListTile).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('Edit payment method'), findsOneWidget);
+    expect(
+      (tester.widget<FilledButton>(find.byKey(const Key('form-sheet-cta')))
+              .child! as Text)
+          .data,
+      'Save',
+    );
+  });
 }

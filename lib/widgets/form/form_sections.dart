@@ -22,10 +22,30 @@ const double formIconCell = 48;
 const double formIconTileRadius = 14;
 const double formSwatchSize = 36;
 const double formSwatchTarget = 48;
+
 const int formIconsPerPage = 12;
 
+/// Form sheets keep their own tile metrics: a 60dp/16dp preview and a
+/// 48dp/14dp icon cell whose selected fill is an 18% light / 28% dark blend.
+/// These are local so no shared icon token or `AppSpacing` value moves.
+const _formPreviewStyle = AppIconTileStyle(
+  size: 60,
+  radius: 16,
+  fillAlpha: 0.16,
+  fill: AppIconTileFill.alphaBlend,
+);
+
+AppIconTileStyle _formGridStyle(BuildContext context) => AppIconTileStyle(
+      size: formIconCell,
+      radius: formIconTileRadius,
+      fillAlpha: Theme.of(context).brightness == Brightness.light ? 0.18 : 0.28,
+      fill: AppIconTileFill.alphaBlend,
+    );
+
+
 /// One filled, borderless field: a 12sp label above a 16sp value inside a
-/// 60dp surface-variant container with a 14dp radius.
+/// 60dp surface-variant container with a 14dp radius. An optional trailing
+/// icon (chevron, calendar, clock) sits inside the same container.
 class FormSheetField extends StatelessWidget {
   const FormSheetField({
     super.key,
@@ -37,6 +57,8 @@ class FormSheetField extends StatelessWidget {
     this.inputFormatters = const [],
     this.textCapitalization = TextCapitalization.none,
     this.textInputAction = TextInputAction.done,
+    this.trailingIcon,
+    this.trailingIconColor,
     this.onChanged,
     this.onSubmitted,
   });
@@ -49,6 +71,11 @@ class FormSheetField extends StatelessWidget {
   final List<TextInputFormatter> inputFormatters;
   final TextCapitalization textCapitalization;
   final TextInputAction textInputAction;
+
+  /// Optional affordance for a picker row; the tap itself stays on the row's
+  /// key so existing popup-menu interactions keep working.
+  final IconData? trailingIcon;
+  final Color? trailingIconColor;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
 
@@ -77,30 +104,46 @@ class FormSheetField extends StatelessWidget {
           const SizedBox(height: 2),
           SizedBox(
             height: 20,
-            child: TextField(
-              key: fieldKey,
-              controller: controller,
-              keyboardType: keyboardType,
-              inputFormatters: inputFormatters,
-              textCapitalization: textCapitalization,
-              textInputAction: textInputAction,
-              onChanged: onChanged,
-              onSubmitted: onSubmitted,
-              cursorColor: colors.accent,
-              style: AppType.body.copyWith(
-                fontSize: 16,
-                color: colors.textPrimary,
-              ),
-              decoration: InputDecoration(
-                hintText: hint,
-                hintStyle: AppType.body.copyWith(
-                  fontSize: 16,
-                  color: colors.textSecondary,
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: fieldKey,
+                    controller: controller,
+                    keyboardType: keyboardType,
+                    inputFormatters: inputFormatters,
+                    textCapitalization: textCapitalization,
+                    textInputAction: textInputAction,
+                    onChanged: onChanged,
+                    onSubmitted: onSubmitted,
+                    cursorColor: colors.accent,
+                    style: AppType.body.copyWith(
+                      fontSize: 16,
+                      color: colors.textPrimary,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: hint,
+                      hintStyle: AppType.body.copyWith(
+                        fontSize: 16,
+                        color: colors.textSecondary,
+                      ),
+                      border: InputBorder.none,
+                      isDense: true,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
                 ),
-                border: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.zero,
-              ),
+                if (trailingIcon != null) ...[
+                  const SizedBox(width: Spacing.sm),
+                  ExcludeSemantics(
+                    child: Icon(
+                      trailingIcon,
+                      size: 18,
+                      color: trailingIconColor ?? colors.textSecondary,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ],
@@ -180,7 +223,7 @@ class FormIconGrid extends StatelessWidget {
       onTap: () => onSelected(choice.key),
       child: Center(
         child: AppIconTile(
-          style: AppIconObservedTiles.formGrid,
+          style: _formGridStyle(context),
           tint: tint,
           active: selected,
           child: AppIcon(
@@ -296,7 +339,7 @@ class FormPreviewTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppIconTile(
       key: const Key('form-preview-tile'),
-      style: AppIconTiles.formPreview,
+      style: _formPreviewStyle,
       tint: tint,
       alwaysFilled: true,
       child: accountKeyValue == null

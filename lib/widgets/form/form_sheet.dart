@@ -223,6 +223,7 @@ class _FormSheetState extends State<FormSheet> {
   late final TextEditingController _name;
   late final TextEditingController _note;
   late final TextEditingController _budget;
+  late final TextEditingController _typeCtrl;
   late String _type;
   late String _iconValue;
   late String _emoji;
@@ -261,6 +262,7 @@ class _FormSheetState extends State<FormSheet> {
     _paymentType = widget.initialType.isEmpty
         ? (widget.typeOptions.isNotEmpty ? widget.typeOptions.first : '')
         : widget.initialType;
+    _typeCtrl = TextEditingController(text: _paymentType);
   }
 
   @override
@@ -268,6 +270,7 @@ class _FormSheetState extends State<FormSheet> {
     _name.dispose();
     _note.dispose();
     _budget.dispose();
+    _typeCtrl.dispose();
     super.dispose();
   }
 
@@ -391,14 +394,6 @@ class _FormSheetState extends State<FormSheet> {
                     selected: _colorValue,
                     onSelected: (value) => setState(() => _colorValue = value),
                     keyPrefix: widget.colorKeyPrefix,
-                    useDefaultLabel: widget.useDefaultLabel,
-                    onUseDefault: widget.onUseDefault == null
-                        ? null
-                        : () {
-                            setState(() => _colorValue = 0);
-                            widget.onUseDefault!();
-                          },
-                    useDefaultKey: widget.useDefaultKey,
                   ),
               ],
               const SizedBox(height: Spacing.md),
@@ -407,6 +402,29 @@ class _FormSheetState extends State<FormSheet> {
                   enabled: enabled,
                   saveKey: widget.ctaKey ?? const Key('form-sheet-cta'),
                   onSave: _submit,
+                  secondary: [
+                    if (widget.onUseDefault != null)
+                      TextButton(
+                        key: widget.useDefaultKey ??
+                            const Key('form-color-use-default'),
+                        onPressed: () {
+                          setState(() => _colorValue = 0);
+                          widget.onUseDefault!();
+                        },
+                        style: TextButton.styleFrom(
+                          foregroundColor: colors.textSecondary,
+                          minimumSize: const Size(Sizes.minTap, Sizes.minTap),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: Text(
+                          widget.useDefaultLabel ?? 'Use default',
+                          style: AppType.button.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ),
+                  ],
                   delete: widget.onDelete == null
                       ? null
                       : TextButton(
@@ -420,6 +438,7 @@ class _FormSheetState extends State<FormSheet> {
                       style: TextButton.styleFrom(
                         foregroundColor: colors.expense,
                         minimumSize: const Size(Sizes.minTap, Sizes.minTap),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                       child: Text(widget.deleteLabel ?? 'Delete'),
@@ -451,62 +470,39 @@ class _FormSheetState extends State<FormSheet> {
     onSubmitted: (_) => _submit(),
   );
 
-  Widget _typeField(AppColors colors) {
-    final tint = _colorValue == 0 ? colors.accent : Color(_colorValue);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-        _sectionLabel('Type', colors),
-        const SizedBox(height: Spacing.xs),
-        InkWell(
-          key: widget.typeKey ?? const Key('form-sheet-type'),
-          onTap: () async {
-            final picked = await showPopupChoice<String>(
-              context: context,
-              items: [
-                for (final t in widget.typeOptions)
-                  PopupItem(
-                    icon: renderPaymentIcon(t),
-                    label: t,
-                    selected: t == _paymentType,
-                    onTap: () => Navigator.of(context).pop(t),
-          ),
-        ],
-      );
-            if (picked != null) setState(() => _paymentType = picked);
-          },
-        child: Container(
-            height: formFieldHeight,
-            padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
-          decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(formFieldRadius),
-          ),
-            child: Row(
-              children: [
-                Icon(
-                  renderPaymentIcon(_paymentType),
-                  size: 20,
-                  color: tint,
+  /// The Type row is the same shared field as Name, with a chevron affordance;
+  /// the key stays on the row so the existing popup menu still opens on tap.
+  Widget _typeField(AppColors colors) => InkWell(
+        key: widget.typeKey ?? const Key('form-sheet-type'),
+        onTap: () async {
+          final picked = await showPopupChoice<String>(
+            context: context,
+            items: [
+              for (final t in widget.typeOptions)
+                PopupItem(
+                  icon: renderPaymentIcon(t),
+                  label: t,
+                  selected: t == _paymentType,
+                  onTap: () => Navigator.of(context).pop(t),
                 ),
-                const SizedBox(width: Spacing.md),
-                Expanded(
-                  child: Text(
-                    _paymentType,
-                    style: AppType.body.copyWith(
-                      fontSize: 16,
-                      color: colors.textPrimary,
-              ),
-            ),
+            ],
+          );
+          if (picked == null || !mounted) return;
+          setState(() {
+            _paymentType = picked;
+            _typeCtrl.text = picked;
+          });
+        },
+        child: IgnorePointer(
+          child: FormSheetField(
+            label: 'Type',
+            controller: _typeCtrl,
+            fieldKey: const Key('form-sheet-type-field'),
+            trailingIcon: AppIcons.chevronDown,
+            trailingIconColor: colors.textSecondary,
           ),
-                Icon(AppIcons.chevronDown, size: 18, color: tint),
-              ],
-            ),
         ),
-      ),
-      ],
-    );
-  }
+      );
 
   Widget _preview(AppColors colors) {
     final tint = widget.showColorPicker && _colorValue != 0
@@ -594,9 +590,9 @@ class _FormSheetState extends State<FormSheet> {
   }
 }
 
-/// The footer shared by every form sheet: Cancel text on the left, or a
-/// destructive Delete text action in edit sheets, and a filled accent pill
-/// CTA on the right. Disabled CTA keeps the neutral field fill.
+/// The footer shared by every form sheet: Cancel text on the left, optional
+/// secondary text actions beside it, and a filled accent pill CTA on the
+/// right. Disabled CTA keeps the neutral field fill.
 class FormSheetFooter extends StatelessWidget {
   const FormSheetFooter({
     super.key,
@@ -605,6 +601,7 @@ class FormSheetFooter extends StatelessWidget {
     required this.onSave,
     required this.saveKey,
     this.delete,
+    this.secondary,
     this.cancelKey,
   });
 
@@ -612,32 +609,46 @@ class FormSheetFooter extends StatelessWidget {
   final bool enabled;
   final VoidCallback? onSave;
   final Key saveKey;
+
+  /// Destructive text action (Delete) in edit sheets.
   final Widget? delete;
+
+  /// Extra text actions (e.g. "Use default colour") beside Cancel.
+  final List<Widget>? secondary;
   final Key? cancelKey;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final deleteAction = delete;
-    // Edit sheets keep only Delete (left) and Save (right) on one row;
-    // creation sheets keep Cancel (left) and Save (right).
+    final actions = <Widget>[
+      TextButton(
+        key: cancelKey ?? const Key('form-sheet-cancel'),
+        onPressed: () => Navigator.of(context).pop(),
+        style: TextButton.styleFrom(
+          foregroundColor: colors.accent,
+          minimumSize: const Size(Sizes.minTap, Sizes.minTap),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        child: Text(
+          'Cancel',
+          style: AppType.button.copyWith(color: colors.accent),
+        ),
+      ),
+      ?delete,
+      ...?secondary,
+    ];
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(
           child: Align(
             alignment: Alignment.centerLeft,
-            child: deleteAction ??
-                TextButton(
-                key: cancelKey ?? const Key('form-sheet-cancel'),
-                onPressed: () => Navigator.of(context).pop(),
-                style: TextButton.styleFrom(
-                  foregroundColor: colors.accent,
-                  minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: const Text('Cancel'),
-              ),
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: Spacing.sm,
+              children: actions,
+            ),
           ),
         ),
         FilledButton(

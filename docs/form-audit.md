@@ -1,4 +1,4 @@
-# Form audit (code-verified 2026-11-29, read-only)
+# Form audit (code-verified 2026-11-30)
 
 Total forms: 35 (5 use the new sheet style, 18 use old dialogs/overlays, 12 are full screens).
 
@@ -6,16 +6,16 @@ Scope: the Flutter app in `lib/`. Routes were enumerated from `lib/main.dart` (`
 
 | # | Form name (as the user sees it) | Add / Edit / Both | File and widget name | Presentation | Style | Fields it contains (label and type) | Has icon picker? Has colour picker? | Where it is opened from | How big or complex |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | New category / Edit category (shared sheet) — **Batch 1 migrated** | Both | `lib/widgets/form/form_sheet.dart` — `showFormSheet` / `FormSheet` (called from `lib/screens/add_screen.dart` `_newCategory`, `_editCategory`; `lib/screens/history_screen.dart` `_addCategoryDialog`) | bottom sheet | NEW – 28dp rounded sheet, handle, filled name field, accent text CTA (`Create` / `Save`); Edit variant adds `Delete` text | Name: text; Icons/Emoji: segmented control; Icon: 5-per-page grid; Emoji: paged grid; Colour: 8 swatches (Edit variant only); Delete action (Edit only) | icon yes; colour yes (Edit only) | Add screen → Category → `New`, or category tile tap in reorder mode; History → Categories/Events → `Add category` | medium (4; 6 in Edit) |
-| 2 | New event — **Batch 1 migrated** | Add | `lib/widgets/event_actions.dart` — `showNewEventSheet`; also `lib/screens/add_screen.dart` `_pickEvent` → `showFormSheet` | bottom sheet | NEW – rounded sheet, handle, filled name field, accent text `Create` | Name: text; Icons/Emoji: segmented control; Icon: page grid; Emoji: paged grid | icon yes; colour no | Add screen → Event row → `New event`; History → Events → `New event`; Ledger + button on Events segment | small (2–3) |
-| 3 | Add account (ledger/book) — **Batch 1 footer** | Add | `lib/widgets/account_switcher_sheet.dart` — `showAccountAddSheet`; also `lib/screens/add_screen.dart` `_pickAccount` → `showFormSheet` | bottom sheet | NEW – rounded sheet, handle, filled name field, accent text `Create` | Name: text; Icons/Emoji: segmented control; Icon: paged 40-glyph grid; Emoji: paged grid | icon yes; colour no | Home account switcher → Add row; account picker menu → Add; Add screen → Account row → `New account` | small (2–3) |
-| 4 | Edit account (ledger/book) — **Batch 1 footer** | Edit | `lib/widgets/account_switcher_sheet.dart` — `showAccountEditSheet` (uses `_accountEditor`) | bottom sheet | NEW – rounded sheet, handle, filled name field, accent text `Save`, `Delete` text | Name: text; Icons/Emoji: segmented control; Icon: paged 40-glyph grid; Emoji: paged grid; Delete action (custom books only) | icon yes; colour no | Long-press a book in Home account switcher or in the form account picker | medium (3) |
+| 1 | New category / Edit category (shared sheet) — **Batch 1 migrated** | Both | `lib/widgets/form/form_sheet.dart` — `showFormSheet` / `FormSheet` (called from `lib/screens/add_screen.dart` `_newCategory`, `_editCategory`; `lib/screens/history_screen.dart` `_addCategoryDialog`) | bottom sheet | NEW – 28dp rounded sheet, handle, shared filled fields, Cancel + filled pill CTA (`Create` / `Save`); Edit adds error-coloured `Delete` beside Cancel | Name: text; Budget: number (category editors only); Icons/Emoji: segmented control; Icon: 6-column paged grid; Emoji: paged grid; Colour: 12 swatches (both Add and Edit) | icon yes; colour yes (both) | Add screen → Category → `New`, or category tile tap in reorder mode; History → Categories/Events → `Add category` | medium (4; 6 in Edit) |
+| 2 | New event — **Batch 1 migrated** | Add | `lib/widgets/event_actions.dart` — `showNewEventSheet`; also `lib/screens/add_screen.dart` `_pickEvent` → `showFormSheet` | bottom sheet | NEW – rounded sheet, handle, shared filled fields, Cancel + filled `Create` pill | Name: text; Note: text; Icons/Emoji: segmented control; Icon: 6-column paged grid; Colour: 12 swatches | icon yes; colour yes | Add screen → Event row → `New event`; History → Events → `New event`; Ledger + button on Events segment | small (2–3) |
+| 3 | Add account (ledger/book) — **Batch 1 footer** | Add | `lib/widgets/account_switcher_sheet.dart` — `showAccountAddSheet`; also `lib/screens/add_screen.dart` `_pickAccount` → `showFormSheet` | bottom sheet | NEW – rounded sheet, handle, Cancel + filled `Create` pill | Name: text; Icons/Emoji: segmented control; Icon: paged 40-glyph grid; Emoji: paged grid | icon yes; colour no | Home account switcher → Add row; account picker menu → Add; Add screen → Account row → `New account` | small (2–3) |
+| 4 | Edit account (ledger/book) — **Batch 1 footer** | Edit | `lib/widgets/account_switcher_sheet.dart` — `showAccountEditSheet` (uses `_accountEditor`) | bottom sheet | NEW – rounded sheet, handle, Cancel + error-coloured `Delete` on the left, filled `Save` pill on the right | Name: text; Icons/Emoji: segmented control; Icon: paged 40-glyph grid; Emoji: paged grid; Delete action (custom books only) | icon yes; colour no | Long-press a book in Home account switcher or in the form account picker | medium (3) |
 | 5 | Account & avatar — **Batch 1 footer** | Edit | `lib/widgets/account_avatar_sheet.dart` — `showAccountAvatarSheet` | bottom sheet | NEW – rounded sheet, handle, filled name field, `Cancel` text + accent `Save` pill | Name: text; Initial/Character/Emoji/Photo: segmented control; Character: 16-character pager; Emoji: paged grid; Photo: picker + crop/scale/offset editor; Ring colour: swatches | icon no (character/emoji/photo); colour yes (ring swatches) | Settings → account card / avatar / pencil (`menu_screen.dart` `_accountDialog`) | large (7+) |
-| 6 | Add payment method / Edit payment method — **Batch 1 migrated** | Both | `lib/screens/accounts_screen.dart` — `_edit` | centered dialog | OLD – AlertDialog, outlined `Name` field, `Cancel` + `Save` | Name: outlined text; Type: dropdown popup (`cash`/`bank`/`card`/`wallet`/`other`); Colour: swatch wrap; `Use default` text button | icon no; colour yes | Settings → Payment methods → `Add`, or long-press a method row | medium (4) |
+| 6 | Add payment method / Edit payment method — **Batch 1 migrated** | Both | `lib/screens/accounts_screen.dart` — `_edit` | bottom sheet | NEW – shared `FormSheet`: Cancel + secondary `Use default colour` on the left, filled `Create`/`Save` pill on the right | Name: shared filled field; Type: filled picker row with chevron opening the shared popup menu; Colour: 12 swatches | icon no (preview shows the type glyph); colour yes | Settings → Payment methods → `Add`, or long-press a method row | medium (4) |
 | 7 | Merge payment method into another | Edit (applies a change) | `lib/screens/accounts_screen.dart` — `_merge` | centered dialog | OLD – AlertDialog with one dropdown, `Cancel` + `Merge` | Target method: dropdown popup | icon no; colour no | Settings → Payment methods → merge icon on active row, or `Merge` on an archived row | small (1) |
 | 8 | Add rule / Edit rule (auto-category) | Both | `lib/screens/category_rules_screen.dart` — `_editRule` | centered dialog | OLD – AlertDialog, outlined fields, `Cancel` + `Save` | Note contains: outlined text; Category: dropdown popup; Applies to: dropdown popup (Any/Expense/Income) | icon no; colour no | Settings → Auto-category rules → `Add rule`, or long-press a rule row | small (3) |
-| 9 | Edit category (legacy editor with budget) — **Batch 1 migrated** | Edit | `lib/screens/history_screen.dart` — `_customizeCategory` | centered dialog | OLD – AlertDialog, outlined fields, icon/colour grids, `Delete`/`Cancel`/`Save` | Name: outlined text; Budget: outlined number; Icon: 6-column grid; Colour: 6-column swatch grid; Delete action | icon yes; colour yes | History → Categories drill-down → category menu → Edit/customize | medium (4) |
-| 10 | Edit event (legacy editor) — **Batch 1 migrated** | Edit | `lib/widgets/event_actions.dart` — `showEditEventDialog` | centered dialog | OLD – AlertDialog, outlined fields, icon/colour grids, `Cancel` + `Save` | Name: outlined text; Note: outlined text; Icon: 6-column grid; Colour: 6-column swatch grid | icon yes; colour yes | History → Events → event menu → Edit; Ledger → Events → event menu/tap → Edit | medium (4) |
+| 9 | Edit category (legacy editor with budget) — **Batch 1 migrated** | Edit | `lib/screens/history_screen.dart` — `_customizeCategory` | bottom sheet | NEW – shared `FormSheet` (legacy AlertDialog removed) | Name/Budget: shared filled fields; Icons/Emoji + Icon grid; 12 colour swatches; Cancel + `Delete` on the left, `Save` pill on the right | icon yes; colour yes | History → Categories drill-down → category menu → Edit/customize | medium (4) |
+| 10 | Edit event (legacy editor) — **Batch 1 migrated** | Edit | `lib/widgets/event_actions.dart` — `showEditEventDialog` | bottom sheet | NEW – shared `FormSheet` (legacy AlertDialog removed) | Name/Note: shared filled fields; Icon grid; 12 colour swatches; Cancel on the left, `Save` pill on the right | icon yes; colour yes | History → Events → event menu → Edit; Ledger → Events → event menu/tap → Edit | medium (4) |
 | 11 | Accent colour | Edit (setting) | `lib/screens/menu_screen.dart` — `_accentDialog` | centered dialog | OLD – AlertDialog with swatch wrap, `Close` + `Custom…` | Accent: 15 preset swatches (+ current custom swatch) | icon no; colour yes | Settings → Appearance → Accent colour row | small (1) |
 | 12 | Pick an accent (custom colour) | Edit (setting) | `lib/screens/menu_screen.dart` — `_pickCustom` | centered dialog | OLD – AlertDialog containing `ColorPicker` wheel + hex code, `Cancel` + `Use` | Accent: colour wheel / colour-code field | icon no; colour yes | From the Accent colour dialog → `Custom…`, or tapping the custom swatch | small (1) |
 | 13 | Display currency | Edit (setting) | `lib/screens/menu_screen.dart` — `_currencyDialog` → `widgets/popup_menu.dart` `showPopupChoice` | centered dialog | OLD – centred transparent `Dialog` popup list (dropdown equivalent), immediate apply | Currency: single-choice list (`code - name`) | icon no; colour no | Settings → Money → Display currency row | small (1) |
@@ -44,18 +44,19 @@ Scope: the Flutter app in `lib/`. Routes were enumerated from `lib/main.dart` (`
 
 ## Already new-style
 
-These five surfaces use the newer bottom-sheet design and are counted in X above:
+These five surfaces use the newer bottom-sheet design:
 
-- **New / Edit category**, **New event**, **Add account** — all share `showFormSheet` / `FormSheet` in `lib/widgets/form/form_sheet.dart`, with `SheetStyle` chrome from `lib/widgets/form/sheet_style.dart`, a filled name field, the shared Icons/Emoji `SegmentedTabs`, `EmojiPicker` or icon grid, and an accent-text CTA.
-- **Edit account** — `showAccountEditSheet` in `lib/widgets/account_switcher_sheet.dart`; it uses the shared `_accountEditor` body (live preview, filled name field, Icons/Emoji segmented control, paged icon grid / emoji grid) inside the same rounded-sheet chrome.
-- **Account & avatar** — `showAccountAvatarSheet` in `lib/widgets/account_avatar_sheet.dart`; the only one of the five with the literal `Cancel` text + filled accent `Save` pill and a live avatar preview.
+- **New / Edit category**, **New event**, **Add account** — all share `showFormSheet` / `FormSheet` in `lib/widgets/form/form_sheet.dart`, with `SheetStyle` chrome from `lib/widgets/form/sheet_style.dart`, shared filled fields, the shared Icons/Emoji `FormSegmented`, `EmojiPicker` or icon grid, and the Cancel + pill footer.
+- **Edit account** — `showAccountEditSheet` in `lib/widgets/account_switcher_sheet.dart`; it uses the shared `_accountEditor` body (live preview, name field, Icons/Emoji segmented control, paged icon grid / emoji grid) inside the same rounded-sheet chrome and footer.
+- **Account & avatar** — `showAccountAvatarSheet` in `lib/widgets/account_avatar_sheet.dart`; it uses the same `FormSheetFooter` (Cancel + filled accent `Save` pill) and a live avatar preview.
 
 Full-screen forms 24–28 also use the new form chrome (`FormScaffold` + `PinnedSaveBar`) but are counted as full screens, not sheets.
 
 ## Shared widgets
 
 - `lib/widgets/form/form.dart` — barrel export of the form kit.
-- `lib/widgets/form/form_sheet.dart` — `FormSheet`, `showFormSheet`, `FormSheetValue`, `FormIconSet`; includes the icon grid, emoji grid, colour swatch row (Edit category only), filled name field and CTA.
+- `lib/widgets/form/form_sheet.dart` — `FormSheet`, `showFormSheet`, `FormSheetValue`, `FormIconSet`, `FormSheetFooter`; includes the type picker row and the shared Cancel + pill footer with secondary text actions.
+- `lib/widgets/form/form_sections.dart` — `FormSheetField` (optional trailing icon), `FormIconGrid`, `FormColourSwatches`, `FormPreviewTile`, `FormSegmented`; all presentation-only, no token or `AppSpacing` changes.
 - `lib/widgets/form/sheet_style.dart` — `SheetStyle` (top radius, scrim, 40×4 handle) shared by sheets.
 - `lib/widgets/form/picker_sheet.dart` — `PickerSheet` / `showPickerSheet`, the selection sheet with a "new" last row (selection only).
 - `lib/widgets/form/form_scaffold.dart` + `lib/widgets/form/pinned_save_bar.dart` — full-screen form shell with scrolling body and pinned `FilledButton` save bar.
@@ -99,30 +100,40 @@ Confirmation-only (no user input other than the decision) — not counted in the
 - **Widget picker screen** (`lib/screens/widget_picker_screen.dart`) — picks a launcher widget; no app data/settings input, so not counted.
 - **Unreachable / action-only screens** — `lib/screens/web_access_screen.dart` is unreachable with cloud sync disabled and has no inputs; `lib/screens/database_problem_screen.dart`, Sync backup Restore buttons and file import/export pickers are actions without in-app fields.
 
-## Batch 1 status (2026-11-29)
+## Batch 1 status (verified 2026-11-30)
 
 Migrated in this batch (table rows marked above):
 
-- Rows 1, 9: one shared `FormSheet` for New/Edit category, with Name, Budget on
-  Edit, Icons/Emoji + icon grid, the 12 app colours on both Add and Edit, and
-  Delete on Edit. The legacy `_customizeCategory` AlertDialog was removed; its
-  delete confirmation and budget parsing stay as before.
+- Rows 1, 9: one shared `FormSheet` for New/Edit category, with Name, Budget in
+  the existing category editors, Icons/Emoji + icon grid, the 12 app colours on
+  both Add and Edit, and Delete on Edit. The legacy `_customizeCategory`
+  AlertDialog was removed; its delete confirmation and budget parsing stay as
+  before.
 - Rows 2, 10: New event and Edit event use the same sheet with Name, Note, Icon
   and Colour. The legacy `showEditEventDialog` AlertDialog was removed.
-- Row 6: payment methods now open the shared sheet with Name, Type picker row,
-  Colour and "Use default"; titles are "New payment method" / "Edit payment
-  method", CTA Create / Save.
-- Rows 3–5: the unified footer (accent Cancel text + filled accent pill CTA,
-  error-coloured Delete on the left for Edit) is used by Add account, Edit
-  account and Account & avatar. No behaviour changed.
+- Row 6: payment methods now open the shared sheet with Name, a Type picker row
+  using the shared field (chevron → shared popup menu), Colour and the
+  secondary "Use default colour" action beside Cancel. Titles are "New payment
+  method" / "Edit payment method", CTA Create / Save.
+- Rows 3–5: every `FormSheet` and Account & avatar now use the same footer:
+  accent Cancel (weight 600) on the left, optional secondary text actions
+  beside it (error-coloured Delete on edit, "Use default colour" in secondary
+  text where relevant), and a filled accent pill CTA (14dp vertical / 32dp
+  horizontal padding) on the right, disabled until the form is valid. No save
+  semantics changed.
 - Shared primitives live once in `lib/widgets/form/form_sections.dart`
-  (`FormSheetField`, `FormIconGrid`, `FormColourSwatches`, `FormPreviewTile`,
-  `FormSegmented`) and `FormSheetFooter` in `form_sheet.dart`. The earlier
-  eight-key palette-key settings field was removed: colours use the existing
-  `Category.color`, `Project.color` and `Account.color` integer fields.
+  (`FormSheetField` with optional trailing icon, `FormIconGrid` with 18%/28%
+  blended selection, `FormColourSwatches`, 60dp `FormPreviewTile`,
+  `FormSegmented`) and `FormSheetFooter` in `form_sheet.dart`. No
+  `tokens.json`, `tokens.g.dart`, `tokens.css` or `AppSpacing` value changed.
+  Colours use the existing `Category.color`, `Project.color` and
+  `Account.color` integer fields; no schema or model field was added.
+- Gates: 722 tests pass, including new footer/validation/preview tests and
+  light/dark goldens for Edit event, Edit category, New category and Payment
+  method; PNG screenshots for all six sheets are written to
+  `build/visual_checks/forms/`.
 
-Not migrated (outside Batch 1 scope): rows 7–8 and 11–23 (other dialogs and
-settings), rows 21–23 (custom sheets/platform pickers), and rows 24–35 (full
-screens). Row 7's merge dialog, row 8's rule dialog and all settings dialogs
-keep their existing presentation. The separate scroll-capture session's files
-were left untouched.
+Not migrated (outside Batch 1 scope): rows 7–8, 11–23 (other dialogs and
+settings), and rows 24–35 (full screens). Row 7's merge dialog, row 8's rule
+dialog and all settings dialogs keep their existing presentation. The separate
+scroll-capture session's files were left untouched.
