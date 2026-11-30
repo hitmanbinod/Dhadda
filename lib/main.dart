@@ -23,6 +23,7 @@ import 'screens/settings_screen.dart';
 import 'screens/use_on_computer_screen.dart';
 import 'screens/widget_picker_screen.dart';
 import 'receipts.dart';
+import 'scroll_capture.dart';
 import 'security.dart';
 import 'store.dart';
 import 'sync/cloud_sync.dart' show CloudSync, kEnableCloudSync;
@@ -40,7 +41,22 @@ import 'widgets/profile_avatar.dart';
 import 'widget_bridge.dart';
 
 void main() {
-  runApp(const ExpenseApp());
+  WidgetsFlutterBinding.ensureInitialized();
+  // Android long screenshots drive Flutter's scrollable through a MethodChannel.
+  scrollCapture.install();
+  miuiLongScreenshot.install();
+  runApp(
+    NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        miuiLongScreenshot.onScroll(notification.metrics);
+        return false;
+      },
+      child: RepaintBoundary(
+        key: kScrollCaptureBoundary,
+        child: const ExpenseApp(),
+      ),
+    ),
+  );
 }
 
 /// Navigator key for the app's root navigator.

@@ -3,10 +3,15 @@ package com.dhadda.expense
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.core.app.ActivityCompat
 import org.json.JSONObject
 import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterFragmentActivity
+import io.flutter.embedding.android.FlutterView
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
@@ -17,10 +22,13 @@ class MainActivity : FlutterFragmentActivity() {
     private val widgetPicker by lazy { WidgetPickerBridge(this) }
     private var permResult: MethodChannel.Result? = null
     private var originalBrightness: Float? = null
+    private var scrollBridge: ScrollCaptureBridge? = null
+    private var miuiLongScreenshot: MiuiLongScreenshotBridge? = null
 
     companion object {
         const val PERM_CODE = 0x5E56
         const val PERM_NOTIF_CODE = 0x5E57
+        const val MIUI_PROXY_TAG = "dhadda_miui_long_screenshot_proxy"
         /** Set by a widget tap, consumed by Dart on the next unlock/frame. */
         var pendingQuickAction: String? = null
         var actionChannel: MethodChannel? = null
@@ -29,6 +37,58 @@ class MainActivity : FlutterFragmentActivity() {
     /** Shortcuts use their own action/id; widget taps use the older extra. */
     private fun quickActionFrom(intent: Intent): String? =
         AppShortcuts.quickAction(intent) ?: intent.getStringExtra(QUICK_ACTION_EXTRA)
+
+    override fun onPostResume() {
+        super.onPostResume()
+        registerScrollCapture()
+    }
+
+    /**
+     * The FlutterView is created after [configureFlutterEngine], so look it up
+     * in the hierarchy and retry briefly on a cold start. Registering on the
+     * view (rather than the window) keeps callback bounds in Flutter's own
+     * coordinate space.
+     */
+    private fun registerScrollCapture(attempt: Int = 0) {
+        val flutterView = findFlutterView(window.decorView)
+        if (flutterView == null) {
+            if (attempt < 20) {
+                window.decorView.postDelayed({ registerScrollCapture(attempt + 1) }, 100)
+            }
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            scrollBridge?.let { flutterView.setScrollCaptureCallback(it) }
+        }
+        installMiuiProxy(flutterView)
+    }
+
+    /** HyperOS-style long screenshot proxy, added once over the Flutter view. */
+    private fun installMiuiProxy(flutterView: FlutterView) {
+        val bridge = miuiLongScreenshot ?: return
+        val content = findViewById<FrameLayout>(android.R.id.content) ?: return
+        if (content.findViewWithTag<View>(MIUI_PROXY_TAG) != null) return
+        val proxy = MiuiLongScreenshotControlView(this, flutterView, bridge)
+        proxy.tag = MIUI_PROXY_TAG
+        content.addView(
+            proxy,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT,
+            ),
+        )
+    }
+
+    private fun findFlutterView(view: View): FlutterView? {
+        if (view is FlutterView) return view
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                val found = findFlutterView(view.getChildAt(i))
+                if (found != null) return found
+            }
+        }
+        return null
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -85,6 +145,21 @@ class MainActivity : FlutterFragmentActivity() {
             "expense/widget_actions",
         )
         widgetPicker.install(flutterEngine)
+        miuiLongScreenshot = MiuiLongScreenshotBridge(
+            MethodChannel(
+                flutterEngine.dartExecutor.binaryMessenger,
+                "expense/long_screenshot",
+            ),
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            scrollBridge = ScrollCaptureBridge(
+                MethodChannel(
+                    flutterEngine.dartExecutor.binaryMessenger,
+                    "expense/scroll_capture",
+                ),
+            )
+        }
+        registerScrollCapture()
         val hostChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "expense/host_service",

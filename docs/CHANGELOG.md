@@ -3,6 +3,16 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Android scrolling screenshots
+
+System long screenshots now work on Dhadda's scrollable screens. AOSP devices
+(Android 12+) get a `ScrollCaptureCallback` that drives Flutter's visible list
+tile by tile and restores the original scroll position afterwards. Xiaomi
+HyperOS/MIUI gets an invisible native scroll proxy that forwards the system's
+scroll commands to the same Flutter list, so its "Scroll" preview extends the
+image through the real records instead of repeating one page. No new UI,
+dependencies or data fields. Focused test: `test/scroll_capture_test.dart`.
+
 ## Unreleased — Batch 1 shared form sheet
 
 All Batch 1 forms now use one `FormSheet` with the same footer: accent Cancel

@@ -195,6 +195,23 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   Actions route through `AppShortcuts.kt` → `app_shortcuts.dart` → `RootShell`.
   Details: `docs/WIDGETS_CATALOG.md`, `docs/WIDGET_RULES.md`.
 - Four static launcher shortcuts: Add expense, Link to PC, Widgets, Show QR.
+
+### Android scrolling screenshots
+
+- The system "Capture more" / Xiaomi HyperOS "Scroll" screenshot now works on
+  scrollable screens. Flutter draws into one surface and registers no scroll
+  capture target, so `lib/scroll_capture.dart` plus
+  `ScrollCaptureBridge.kt` / `MiuiLongScreenshotBridge.kt` provide both:
+  - AOSP (API 31+): a `ScrollCaptureCallback` on the FlutterView; Dart finds
+    the largest visible vertical scrollable, jumps it to each requested tile,
+    rasterises the frame through a root `RepaintBoundary` and returns PNG
+    tiles; the original offset is restored when capture ends.
+  - HyperOS/MIUI: an invisible native `ScrollView` proxy that the system can
+    drive. Dart caches whether the active scrollable can scroll each way and
+    forwards the proxy's `scrollBy` back to Flutter's scroll position.
+- No new dependencies; no UI or data-model change. Overlays painted above a
+  list (floating nav bar, snackbars) can still appear in every tile.
+
 - Backups: five rolling local snapshots, JSON export/import (share sheet/file
   picker), optional encrypted envelope, CSV export. Old backups remain
   readable. Photos stay in app-private files; only paths are saved.
