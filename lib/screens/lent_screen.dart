@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import '../theme/app_icons.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
@@ -27,6 +26,7 @@ import '../widgets/app_screen.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/event_actions.dart';
+import '../widgets/form/form.dart';
 import '../widgets/page.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/segmented_tabs.dart';
@@ -1217,191 +1217,78 @@ class _LentScreenState extends State<LentScreen> {
     ExpenseStore store,
     Loan l,
   ) async {
-    final amount = TextEditingController();
-    final note = TextEditingController();
-    DateTime date = DateTime.now();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: Text(
-            l.isBorrowed
-                ? 'Borrowed more from ${l.person}'
-                : 'Lent more to ${l.person}',
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Still pending: ${money(l.pending)}'),
-              const SizedBox(height: 12),
-              TextField(
-                controller: amount,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                textInputAction: TextInputAction.next,
-                onSubmitted: (_) => FocusScope.of(ctx).nextFocus(),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                ],
-                decoration: InputDecoration(
-                  labelText: 'Amount',
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: note,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => Navigator.of(ctx).pop(true),
-                decoration: const InputDecoration(
-                  labelText: 'Note',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final p = await showAppDatePicker(
-                    context: ctx,
-                    firstDate: DateTime(2020),
-                    lastDate: DateTime.now().add(const Duration(days: 365)),
-                    initialDate: date,
-                  );
-                  if (p != null) setD(() => date = p);
-                },
-                icon: const Icon(AppIcons.calendar),
-                label: Text(dayStr(date)),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Save'),
-            ),
-          ],
-        ),
-      ),
+    final now = DateTime.now();
+    final choice = await showFormSheet(
+      context,
+      title: l.isBorrowed ? 'Borrowed more' : 'Lent more',
+      subtitle: l.person,
+      namePlaceholder: '',
+      iconSet: FormIconSet.none,
+      cta: 'Save',
+      showNameField: false,
+      showAmountField: true,
+      showNoteField: true,
+      showDateTimeRow: true,
+      initialDateTime: now,
+      dateFirstDate: DateTime(2020),
+      dateLastDate: now.add(const Duration(days: 365)),
     );
-    final v = parseAmount(amount.text);
-    if (ok == true && v != null) {
-      await store.lendMore(l.id, v, date, note.text.trim());
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Lent ${money(v)} more to ${l.person}')),
-        );
-      }
-    } else if (ok == true && context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Enter an amount > 0')));
-    }
+    if (choice == null || !context.mounted) return;
+    final v = choice.amount;
+    if (v <= 0) return;
+    await store.lendMore(l.id, v, choice.dateTime ?? now, choice.note.trim());
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Lent ${money(v)} more to ${l.person}')),
+    );
   }
 
-  /// One-time nudge: pick a day (and time) to be reminded once.
+  /// One-time nudge: switch it on, then pick a day and time.
   /// Ask for lent money, return borrowed money.
   Future<void> _remindDialog(
     BuildContext context,
     ExpenseStore store,
     Loan l,
   ) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final asking = !l.isBorrowed;
-    DateTime? picked = l.remindAt > 0
+    final now = DateTime.now();
+    final saved = l.remindAt > 0
         ? DateTime.fromMillisecondsSinceEpoch(l.remindAt)
         : null;
-    var enabled = picked != null;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: Text(
-            asking
-                ? 'Remind me to ask ${l.person}'
-                : 'Remind me to return to ${l.person}',
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Remind once'),
-                value: enabled,
-                onChanged: (v) async {
-                  if (!v) {
-                    setD(() => enabled = false);
-                    return;
-                  }
-                  final now = DateTime.now();
-                  final d = await showAppDatePicker(
-                    context: ctx,
-                    firstDate: now,
-                    lastDate: now.add(const Duration(days: 365)),
-                    initialDate: picked ?? now.add(const Duration(days: 1)),
-                  );
-                  if (d == null) return;
-                  if (!ctx.mounted) return;
-                  final t = await showTimePicker(
-                    context: ctx,
-                    initialTime: picked == null
-                        ? const TimeOfDay(hour: 9, minute: 0)
-                        : TimeOfDay.fromDateTime(picked!),
-                  );
-                  if (t == null) return;
-                  setD(() {
-                    enabled = true;
-                    picked = DateTime(d.year, d.month, d.day, t.hour, t.minute);
-                  });
-                },
-              ),
-              if (enabled && picked != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    'Once · ${_remindLabel(picked!.millisecondsSinceEpoch)}',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-              Text(
-                asking
-                    ? 'Nudges you once to ask ${l.person} for ${money(l.pending)}.'
-                    : 'Nudges you once to return ${money(l.pending)} to ${l.person}.',
-                style: Theme.of(ctx).textTheme.bodySmall,
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Save'),
-            ),
-          ],
+    final initial = saved != null && saved.isAfter(now)
+        ? saved
+        : DateTime(now.year, now.month, now.day + 1, 9);
+    final choice = await showFormSheet(
+      context,
+      title: 'Remind me',
+      subtitle: l.person,
+      namePlaceholder: '',
+      iconSet: FormIconSet.none,
+      cta: 'Save',
+      showNameField: false,
+      showSwitchField: true,
+      switchLabel: 'Remind once',
+      initialSwitchValue: saved != null,
+      showDateTimeRow: true,
+      initialDateTime: initial,
+      dateFirstDate: now,
+      dateLastDate: now.add(const Duration(days: 365)),
+    );
+    if (choice == null || !context.mounted) return;
+    final enabled = choice.switchValue;
+    final picked = enabled ? choice.dateTime : null;
+    await store.setReminderAt(l.id, picked);
+    if (!context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          picked == null
+              ? 'Reminder off.'
+              : 'Will remind once · ${_remindLabel(picked.millisecondsSinceEpoch)}',
         ),
       ),
     );
-    if (ok == true) {
-      await store.setReminderAt(l.id, enabled ? picked : null);
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            !enabled || picked == null
-                ? 'Reminder off.'
-                : 'Will remind once · ${_remindLabel(picked!.millisecondsSinceEpoch)}',
-          ),
-        ),
-      );
-      if (enabled && picked != null) {
-        await _maybePromptExactAlarms(messenger);
-      }
-    }
+    if (picked != null) await _maybePromptExactAlarms(messenger);
   }
 
   /// In-context exact-alarm explanation, shown once when a reminder is
@@ -1435,65 +1322,25 @@ class _LentScreenState extends State<LentScreen> {
     ExpenseStore store,
     Loan l,
   ) async {
-    final amount = TextEditingController(text: l.pending.toStringAsFixed(0));
-    final note = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(
-          l.isBorrowed
-              ? 'You returned to ${l.person}...'
-              : '${l.person} returned...',
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: amount,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              textInputAction: TextInputAction.next,
-              onSubmitted: (_) => FocusScope.of(ctx).nextFocus(),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-              ],
-              decoration: InputDecoration(
-                labelText: 'Amount',
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: note,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => Navigator.of(ctx).pop(true),
-              decoration: const InputDecoration(
-                labelText: 'Note',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+    final choice = await showFormSheet(
+      context,
+      title: 'Repayment',
+      subtitle: l.person,
+      namePlaceholder: '',
+      iconSet: FormIconSet.none,
+      cta: 'Save',
+      showNameField: false,
+      showAmountField: true,
+      initialAmount: l.pending,
+      showNoteField: true,
     );
-    final v = parseAmount(amount.text);
-    if (ok == true && v != null) {
-      await store.addRepayment(l.id, v, DateTime.now(), note.text.trim());
-      if (context.mounted && v >= l.pending - 0.005) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('${l.person} settled up!')));
-      }
+    if (choice == null || !context.mounted) return;
+    final v = choice.amount;
+    if (v <= 0) return;
+    await store.addRepayment(l.id, v, DateTime.now(), choice.note.trim());
+    if (context.mounted && v >= l.pending - 0.005) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('${l.person} settled up!')));
     }
   }
 }

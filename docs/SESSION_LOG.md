@@ -906,3 +906,24 @@
 - Next: install and eyeball the six screenshots in
   build/visual_checks/forms/; standalone PWA sheets remain web pending.
 
+## 2026-12-01 - Batch 2 form migrations
+- Location: C:\Users\obino\Desktop\Dhadda; branch feat/icon-consistency;
+  commit: this entry's commit
+- Done: Migrated audit rows 7, 8, 17, 18, 19 and 20 to the existing `FormSheet`
+  (no new sheet widget). Added optional subtitle/amount/switch/Date-Time/picker
+  sections to `FormSheet` and a prefix-capable `FormSheetField`; kept the same
+  fields, validation and save logic, currency prefix and keyboard type. Asked
+  the owner about the top-up time field first; owner chose to keep using the
+  existing epoch-millis timestamp (no model/schema/sync change). Added
+  `form_batch2_test.dart` and `form_batch2_visuals_test.dart` with light/dark
+  screenshots for all six forms and goldens for Lent more and New rule. Ticked
+  the six audit rows and updated PROJECT_CONTEXT, DESIGN_SYSTEM, PARITY,
+  CHANGELOG and form-audit. No token or `AppSpacing` edits.
+- Brought in from elsewhere: none
+- Gates: `flutter analyze --no-fatal-infos` pass (21 pre-existing infos, none
+  added); all form suites pass; full `flutter test` 740 passed / 4 failed — the
+  four failures reproduce at unmodified HEAD (`history_redesign_test.dart`
+  date rollover) and are outside this scope. Debug and release builds pass.
+- Next: fix the date-rollover History fixtures in a separate task; standalone
+  PWA sheets remain web pending.
+

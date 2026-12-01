@@ -108,8 +108,13 @@ keep them neutral and mark selection with accent tint/label only.
   6 columns of 48dp cells (12 per page, 14dp selected tile with an 18% light /
   28% dark `Color.alphaBlend`), colour swatches are 36dp circles in 48dp
   targets with a 2dp text-colour ring, and the preview tile is 60dp / 16dp
-  radius. All metrics are local to `form_sections.dart` / `form_sheet.dart` —
-  no token file or `AppSpacing` changed in this batch.
+  radius. Batch 2 reuses the same sheet for loan top-up/repayment/reminder,
+  settle up, rules and merge: an optional 14sp secondary caption sits under the
+  title; amount fields keep the numeric keyboard and currency prefix; Date and
+  Time are side-by-side shared fields with calendar/clock trailing icons; and
+  picker rows use the same shared field with a chevron opening the shared popup
+  menu. All metrics are local to `form_sections.dart` / `form_sheet.dart` —
+  no token file or `AppSpacing` changed in either batch.
 - Category edit drag: one long-press-then-drag layer above the pager, so plain
   swipes still page. The dragged copy is a normal 72dp tile in a root overlay
   at 1.06 scale with a constant 8dp shadow, clamped to the screen; tile labels

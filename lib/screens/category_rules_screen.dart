@@ -7,10 +7,9 @@ import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
-import '../widgets/category_icon.dart';
+import '../widgets/form/form.dart';
 import '../widgets/menu_icons.dart';
 import '../widgets/page.dart';
-import '../widgets/popup_menu.dart';
 
 /// Ordered note-contains -> category rules, stored per-device only.
 class CategoryRulesScreen extends StatefulWidget {
@@ -225,151 +224,74 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
     ExpenseStore store,
     CategoryRule? rule,
   ) async {
-    final text = TextEditingController(text: rule?.text ?? '');
-    String type = rule?.type.name ?? 'any';
     String categoryId = rule?.categoryId ?? '';
     if (categoryId.isEmpty && store.categories.isNotEmpty) {
       categoryId = store.categories.first.id;
     }
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: Text(rule == null ? 'Add rule' : 'Edit rule'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: text,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  labelText: 'Note contains',
-                  border: OutlineInputBorder(),
-                ),
+    String type = rule?.type.name ?? 'any';
+    const typeChoices = [
+      ('any', 'Any'),
+      ('expense', 'Expense'),
+      ('income', 'Income'),
+    ];
+    final choice = await showFormSheet(
+      context,
+      title: rule == null ? 'New rule' : 'Edit rule',
+      namePlaceholder: '',
+      nameLabel: 'Note contains',
+      nameMinLength: 2,
+      initialName: rule?.text ?? '',
+      nameKey: const Key('rule-text'),
+      iconSet: FormIconSet.none,
+      cta: rule == null ? 'Create' : 'Save',
+      pickers: [
+        FormSheetPicker(
+          id: 'category',
+          label: 'Category',
+          initialValue: categoryId,
+          fieldKey: const Key('rule-category-picker'),
+          options: [
+            for (final c in store.categories)
+              FormSheetPickerOption(
+                value: c.id,
+                label: c.name,
+                icon: renderIcon(c.iconData),
               ),
-              const SizedBox(height: Spacing.md),
-              const Text('Category'),
-              const SizedBox(height: 4),
-              InkWell(
-                key: const Key('rule-category-picker'),
-                onTap: () async {
-                  final picked = await showPopupChoice<String>(
-                    context: ctx,
-                    items: [
-                      for (final c in store.categories)
-                        PopupItem(
-                          icon: renderIcon(c.iconData),
-                          label: c.name,
-                          selected: c.id == categoryId,
-                          onTap: () => Navigator.of(ctx).pop(c.id),
-                        ),
-                    ],
-                  );
-                  if (picked != null) setD(() => categoryId = picked);
-                },
-                child: Container(
-                  height: 48,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.of(ctx).cardBorder),
-                  ),
-                  child: Row(
-                    children: [
-                      CategoryIcon(
-                        category: store.categoryOf(categoryId),
-                        size: 20,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(child: Text(store.categoryOf(categoryId).name)),
-                      const Icon(AppIcons.chevronDown, size: 18),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: Spacing.md),
-              const Text('Applies to'),
-              const SizedBox(height: 4),
-              InkWell(
-                key: const Key('rule-type-picker'),
-                onTap: () async {
-                  const choices = [
-                    ('any', 'Any'),
-                    ('expense', 'Expense'),
-                    ('income', 'Income'),
-                  ];
-                  final picked = await showPopupChoice<String>(
-                    context: ctx,
-                    items: [
-                      for (final (value, label) in choices)
-                        PopupItem(
-                          icon: menuTypeIcon(value),
-                          label: label,
-                          selected: value == type,
-                          onTap: () => Navigator.of(ctx).pop(value),
-                        ),
-                    ],
-                  );
-                  if (picked != null) setD(() => type = picked);
-                },
-                child: Container(
-                  height: 48,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.of(ctx).cardBorder),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(menuTypeIcon(type), size: 20),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          type == 'any'
-                              ? 'Any'
-                              : type == 'expense'
-                              ? 'Expense'
-                              : 'Income',
-                        ),
-                      ),
-                      const Icon(AppIcons.chevronDown, size: 18),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (text.text.trim().length < 2) return;
-                Navigator.of(ctx).pop(true);
-              },
-              child: const Text('Save'),
-            ),
           ],
         ),
-      ),
+        FormSheetPicker(
+          id: 'type',
+          label: 'Applies to',
+          initialValue: type,
+          fieldKey: const Key('rule-type-picker'),
+          options: [
+            for (final (value, label) in typeChoices)
+              FormSheetPickerOption(
+                value: value,
+                label: label,
+                icon: menuTypeIcon(value),
+              ),
+          ],
+        ),
+      ],
     );
-    if (ok != true || !mounted) return;
+    if (choice == null || !mounted) return;
+    final pickedCategory = choice.pickers['category'] ?? categoryId;
+    final pickedType = choice.pickers['type'] ?? type;
     if (rule == null) {
       await store.addCategoryRule(
-        text: text.text,
-        categoryId: categoryId,
-        type: type,
+        text: choice.name,
+        categoryId: pickedCategory,
+        type: pickedType,
       );
     } else {
       await store.updateCategoryRule(
         rule.id,
         rule.copyWith(
-          text: normalizeRuleText(text.text),
-          categoryId: categoryId,
+          text: normalizeRuleText(choice.name),
+          categoryId: pickedCategory,
           type: CategoryRuleType.values.firstWhere(
-            (t) => t.name == type,
+            (t) => t.name == pickedType,
             orElse: () => CategoryRuleType.any,
           ),
         ),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../theme/app_icons.dart';
-import 'package:flutter/services.dart';
 
 import '../app_dates.dart';
 import '../format.dart';
@@ -11,6 +10,7 @@ import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_snack_bar.dart';
+import '../widgets/form/form.dart';
 import '../widgets/group_members_card.dart';
 import 'split_bill_screen.dart';
 import '../widgets/popup_menu.dart';
@@ -105,93 +105,48 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
       AppSnackBar.show(context, 'All settled up.');
       return;
     }
-    String fromId = transfers.first.from;
-    String toId = transfers.first.to;
-    final amount = TextEditingController(
-      text: moneyNumber(transfers.first.amount),
-    );
-
-    Future<String?> pickMember(String current, List<GroupMember> members) async {
-      final picked = await showPopupChoice<String>(
-        context: context,
-        items: [
-          for (final m in members)
-            PopupItem(
-              icon: AppIcons.person,
+    List<FormSheetPickerOption> memberOptions() => [
+          for (final m in group.members)
+            FormSheetPickerOption(
+              value: m.id,
               label: m.name,
-              selected: m.id == current,
-              onTap: () => Navigator.of(context).pop(m.id),
+              icon: AppIcons.person,
             ),
-        ],
-      );
-      return picked;
-    }
-
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: const Text('Settle up'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              InkWell(
-                onTap: () async {
-                  final picked = await pickMember(fromId, group.members);
-                  if (picked != null) setD(() => fromId = picked);
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: Spacing.md),
-                  child: Text(
-                    'From · ${group.memberName(fromId)}',
-                    style: AppType.body,
-                  ),
-                ),
-              ),
-              InkWell(
-                onTap: () async {
-                  final picked = await pickMember(toId, group.members);
-                  if (picked != null) setD(() => toId = picked);
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: Spacing.md),
-                  child: Text(
-                    'To · ${group.memberName(toId)}',
-                    style: AppType.body,
-                  ),
-                ),
-              ),
-              TextField(
-                controller: amount,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                ],
-                decoration: InputDecoration(
-                  labelText: 'Amount',
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Save'),
-            ),
-          ],
+        ];
+    final choice = await showFormSheet(
+      context,
+      title: 'Settle up',
+      namePlaceholder: '',
+      iconSet: FormIconSet.none,
+      cta: 'Save',
+      showNameField: false,
+      showAmountField: true,
+      initialAmount: transfers.first.amount,
+      pickers: [
+        FormSheetPicker(
+          id: 'from',
+          label: 'From',
+          options: memberOptions(),
+          initialValue: transfers.first.from,
+          fieldKey: const Key('settle-from-picker'),
         ),
-      ),
+        FormSheetPicker(
+          id: 'to',
+          label: 'To',
+          options: memberOptions(),
+          initialValue: transfers.first.to,
+          fieldKey: const Key('settle-to-picker'),
+        ),
+      ],
+      distinctPickerGroups: const [
+        ['from', 'to'],
+      ],
     );
-    final value = ok == true ? double.tryParse(amount.text.replaceAll(',', '')) : null;
-    if (value != null && value > 0 && fromId != toId && mounted) {
+    if (choice == null || !context.mounted) return;
+    final fromId = choice.pickers['from'];
+    final toId = choice.pickers['to'];
+    final value = choice.amount;
+    if (fromId != null && toId != null && value > 0 && fromId != toId) {
       await widget.store.addGroupSettlement(
         groupId: group.id,
         fromMemberId: fromId,

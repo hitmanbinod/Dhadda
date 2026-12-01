@@ -3,6 +3,19 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Batch 2 forms moved to the shared sheet
+
+Lent more / Borrowed more, Repayment, Remind me, Settle up, auto-category rules
+and Merge now use the existing `FormSheet` instead of centred AlertDialogs. The
+shared sheet gained optional subtitle, amount, switch, side-by-side Date/Time
+and picker-row sections; all existing fields, validation and save logic are
+unchanged, including the currency prefix and numeric keyboard on amount fields.
+Top-up Date and Time write into the existing timestamp — no model, database or
+sync change and no token/`AppSpacing` change. Added footer/validation/date-time
+tests and light/dark goldens and screenshots for all six forms. Batch 2 suites
+pass; the full suite has four pre-existing `history_redesign_test.dart` date-
+rollover failures that also occur at the pre-Batch-2 HEAD.
+
 ## Unreleased — Batch 1 form sheet unified
 
 Every `FormSheet` (and Account & avatar) now shares one footer: accent w600

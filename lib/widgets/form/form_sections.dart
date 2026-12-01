@@ -57,6 +57,7 @@ class FormSheetField extends StatelessWidget {
     this.inputFormatters = const [],
     this.textCapitalization = TextCapitalization.none,
     this.textInputAction = TextInputAction.done,
+    this.prefixText,
     this.trailingIcon,
     this.trailingIconColor,
     this.onChanged,
@@ -71,6 +72,10 @@ class FormSheetField extends StatelessWidget {
   final List<TextInputFormatter> inputFormatters;
   final TextCapitalization textCapitalization;
   final TextInputAction textInputAction;
+
+  /// Currency symbol for amount fields. Presentational only; the controller
+  /// keeps raw digits so the caller's parser is unchanged.
+  final String? prefixText;
 
   /// Optional affordance for a picker row; the tap itself stays on the row's
   /// key so existing popup-menu interactions keep working.
@@ -122,6 +127,11 @@ class FormSheetField extends StatelessWidget {
                       color: colors.textPrimary,
                     ),
                     decoration: InputDecoration(
+                      prefixText: prefixText,
+                      prefixStyle: AppType.body.copyWith(
+                        fontSize: 16,
+                        color: colors.textSecondary,
+                      ),
                       hintText: hint,
                       hintStyle: AppType.body.copyWith(
                         fontSize: 16,

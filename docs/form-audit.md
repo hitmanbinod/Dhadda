@@ -1,4 +1,4 @@
-# Form audit (code-verified 2026-11-30)
+# Form audit (code-verified 2026-12-01)
 
 Total forms: 35 (5 use the new sheet style, 18 use old dialogs/overlays, 12 are full screens).
 
@@ -12,8 +12,8 @@ Scope: the Flutter app in `lib/`. Routes were enumerated from `lib/main.dart` (`
 | 4 | Edit account (ledger/book) — **Batch 1 footer** | Edit | `lib/widgets/account_switcher_sheet.dart` — `showAccountEditSheet` (uses `_accountEditor`) | bottom sheet | NEW – rounded sheet, handle, Cancel + error-coloured `Delete` on the left, filled `Save` pill on the right | Name: text; Icons/Emoji: segmented control; Icon: paged 40-glyph grid; Emoji: paged grid; Delete action (custom books only) | icon yes; colour no | Long-press a book in Home account switcher or in the form account picker | medium (3) |
 | 5 | Account & avatar — **Batch 1 footer** | Edit | `lib/widgets/account_avatar_sheet.dart` — `showAccountAvatarSheet` | bottom sheet | NEW – rounded sheet, handle, filled name field, `Cancel` text + accent `Save` pill | Name: text; Initial/Character/Emoji/Photo: segmented control; Character: 16-character pager; Emoji: paged grid; Photo: picker + crop/scale/offset editor; Ring colour: swatches | icon no (character/emoji/photo); colour yes (ring swatches) | Settings → account card / avatar / pencil (`menu_screen.dart` `_accountDialog`) | large (7+) |
 | 6 | Add payment method / Edit payment method — **Batch 1 migrated** | Both | `lib/screens/accounts_screen.dart` — `_edit` | bottom sheet | NEW – shared `FormSheet`: Cancel + secondary `Use default colour` on the left, filled `Create`/`Save` pill on the right | Name: shared filled field; Type: filled picker row with chevron opening the shared popup menu; Colour: 12 swatches | icon no (preview shows the type glyph); colour yes | Settings → Payment methods → `Add`, or long-press a method row | medium (4) |
-| 7 | Merge payment method into another | Edit (applies a change) | `lib/screens/accounts_screen.dart` — `_merge` | centered dialog | OLD – AlertDialog with one dropdown, `Cancel` + `Merge` | Target method: dropdown popup | icon no; colour no | Settings → Payment methods → merge icon on active row, or `Merge` on an archived row | small (1) |
-| 8 | Add rule / Edit rule (auto-category) | Both | `lib/screens/category_rules_screen.dart` — `_editRule` | centered dialog | OLD – AlertDialog, outlined fields, `Cancel` + `Save` | Note contains: outlined text; Category: dropdown popup; Applies to: dropdown popup (Any/Expense/Income) | icon no; colour no | Settings → Auto-category rules → `Add rule`, or long-press a rule row | small (3) |
+| 7 | Merge payment method into another — **Batch 2 migrated** | Edit (applies a change) | `lib/screens/accounts_screen.dart` — `_merge` | bottom sheet | NEW – shared `FormSheet` titled `Merge`, Cancel + filled `Merge` pill | Target method: filled picker row with chevron opening the shared popup menu | icon no; colour no | Settings → Payment methods → merge icon on active row, or `Merge` on an archived row | small (1) |
+| 8 | Add rule / Edit rule (auto-category) — **Batch 2 migrated** | Both | `lib/screens/category_rules_screen.dart` — `_editRule` | bottom sheet | NEW – shared `FormSheet` titled `New rule` / `Edit rule`, Cancel + filled `Create`/`Save` pill | Note contains: shared filled text; Category / Applies to: filled picker rows with chevrons opening the shared popup menu | icon no; colour no | Settings → Auto-category rules → `Add rule`, or long-press a rule row | small (3) |
 | 9 | Edit category (legacy editor with budget) — **Batch 1 migrated** | Edit | `lib/screens/history_screen.dart` — `_customizeCategory` | bottom sheet | NEW – shared `FormSheet` (legacy AlertDialog removed) | Name/Budget: shared filled fields; Icons/Emoji + Icon grid; 12 colour swatches; Cancel + `Delete` on the left, `Save` pill on the right | icon yes; colour yes | History → Categories drill-down → category menu → Edit/customize | medium (4) |
 | 10 | Edit event (legacy editor) — **Batch 1 migrated** | Edit | `lib/widgets/event_actions.dart` — `showEditEventDialog` | bottom sheet | NEW – shared `FormSheet` (legacy AlertDialog removed) | Name/Note: shared filled fields; Icon grid; 12 colour swatches; Cancel on the left, `Save` pill on the right | icon yes; colour yes | History → Events → event menu → Edit; Ledger → Events → event menu/tap → Edit | medium (4) |
 | 11 | Accent colour | Edit (setting) | `lib/screens/menu_screen.dart` — `_accentDialog` | centered dialog | OLD – AlertDialog with swatch wrap, `Close` + `Custom…` | Accent: 15 preset swatches (+ current custom swatch) | icon no; colour yes | Settings → Appearance → Accent colour row | small (1) |
@@ -22,10 +22,10 @@ Scope: the Flutter app in `lib/`. Routes were enumerated from `lib/main.dart` (`
 | 14 | PIN (Set / Change / Disable) | Both (setting) | `lib/screens/menu_screen.dart` — `_pinDialog` action menu + `_askPin` input dialog | centered dialog | OLD – AlertDialog, outlined masked field, `Cancel` + `OK` | 4-digit PIN: masked numeric text (asked twice when setting/changing; once when disabling) | icon no; colour no | Settings → Security → PIN lock row → Set / Change / Disable PIN | small (1) |
 | 15 | Encrypt backup / Decrypt backup password | Both (setting action) | `lib/widgets/backup_password.dart` — `askBackupPassword` | centered dialog | OLD – AlertDialog, outlined password fields, `Cancel` + `Continue` | Backup password: masked text; Repeat password: masked text (export only) | icon no; colour no | Settings → Data → `Encrypted export`; Settings import or Sync import of an encrypted file (`_maybeDecrypt`) | small (1–2) |
 | 16 | Add entries from SMS | Add | `lib/sync/sms_scan.dart` — `_pickSmsDialog` (via `scanSmsNow`) | centered dialog | OLD – AlertDialog, selectable rows (checkbox-like), `Cancel` + `Add` | Candidate SMS rows: multi-select toggles | icon no; colour no | Settings → SMS → `Scan SMS now`; Home three-dots → Scan messages | small (1 multi-select) |
-| 17 | Lent more / Borrowed more (top-up) | Add | `lib/screens/lent_screen.dart` — `_topupDialog` | centered dialog | OLD – AlertDialog, outlined fields, `Cancel` + `Save` | Amount: outlined number; Note: outlined text; Date: date picker button | icon no; colour no | Ledger → Loans → loan row menu → top-up action | small (3) |
-| 18 | Repayment | Add | `lib/screens/lent_screen.dart` — `_repaymentDialog` | centered dialog | OLD – AlertDialog, outlined fields, `Cancel` + `Save` | Amount: outlined number (prefilled with pending); Note: outlined text | icon no; colour no | Ledger → Loans → loan row menu → repayment action | small (2) |
-| 19 | Remind me to ask / to return (one-time reminder) | Edit | `lib/screens/lent_screen.dart` — `_remindDialog` | centered dialog | OLD – AlertDialog with `SwitchListTile`, date + time pickers, `Cancel` + `Save` | Remind once: switch; date: date picker; time: time picker | icon no; colour no | Ledger → Loans → loan row menu → Remind action | small (3) |
-| 20 | Settle up | Add | `lib/screens/group_detail_screen.dart` — `_settleUp` | centered dialog | OLD – AlertDialog, dropdown rows + outlined amount, `Cancel` + `Save` | From: member dropdown; To: member dropdown; Amount: outlined number (prefilled) | icon no; colour no | Group detail → `Settle up` button | small (3) |
+| 17 | Lent more / Borrowed more (top-up) — **Batch 2 migrated** | Add | `lib/screens/lent_screen.dart` — `_topupDialog` | bottom sheet | NEW – shared `FormSheet` titled `Lent more` / `Borrowed more` with the person as a 14sp caption, Cancel + filled `Save` pill | Amount: shared filled number field with currency prefix; Note: shared filled text; Date + Time: side-by-side shared fields with calendar/clock icons using the Add-expense pickers | icon no; colour no | Ledger → Loans → loan row menu → top-up action | small (3) |
+| 18 | Repayment — **Batch 2 migrated** | Add | `lib/screens/lent_screen.dart` — `_repaymentDialog` | bottom sheet | NEW – shared `FormSheet` titled `Repayment`, Cancel + filled `Save` pill | Amount: shared filled number field prefilled with pending; Note: shared filled text | icon no; colour no | Ledger → Loans → loan row menu → repayment action | small (2) |
+| 19 | Remind me to ask / to return (one-time reminder) — **Batch 2 migrated** | Edit | `lib/screens/lent_screen.dart` — `_remindDialog` | bottom sheet | NEW – shared `FormSheet` titled `Remind me`, Cancel + filled `Save` pill | Remind once: switch row; Date + Time: side-by-side shared fields with calendar/clock icons | icon no; colour no | Ledger → Loans → loan row menu → Remind action | small (3) |
+| 20 | Settle up — **Batch 2 migrated** | Add | `lib/screens/group_detail_screen.dart` — `_settleUp` | bottom sheet | NEW – shared `FormSheet` titled `Settle up`, Cancel + filled `Save` pill | From / To: filled picker rows with chevrons opening the shared popup menu; Amount: shared filled number field prefilled with the suggested transfer | icon no; colour no | Group detail → `Settle up` button | small (3) |
 | 21 | Choose sections (report) | Edit (setting) | `lib/screens/insights_screen.dart` — `_chooseSections` | bottom sheet | OLD – custom rounded card sheet with switch rows, single `Done` button (no `Cancel`) | Report sections: 17 switch rows (all `InsightCard` except summary) | icon no; colour no | Insights → Share report → `Choose sections` | large (17 switches) |
 | 22 | Date / time pickers (shared) | Both | `lib/app_dates.dart` `showAppDatePicker`; `lib/widgets/bs_date_picker.dart` `showBsDatePicker`; Flutter `showDatePicker` / `showTimePicker` | centered dialog | OLD – platform Material date/time dialogs; BS variant is app-owned AlertDialog with year/month/day grids | Date: calendar day grid (AD platform picker or BS year/month/day grid); Time: clock picker | icon no; colour no | From Add/Edit entry, Lend/Borrow money, loan top-up, loan reminder; also History custom-day filters | small (1–2) |
 | 23 | Select range (custom date range filter) | Edit (view setting) | `lib/widgets/range_picker_dialog.dart` — `showRangePickerDialog` | centered dialog | OLD – custom `Dialog` (28dp radius, hard-coded dark surface), month grid, `Cancel` + `OK` | Start day / End day: two-tap day grid with month arrows | icon no; colour no | History date filter → custom range; Insights date filter → custom range | small (2 dates) |
@@ -44,7 +44,8 @@ Scope: the Flutter app in `lib/`. Routes were enumerated from `lib/main.dart` (`
 
 ## Already new-style
 
-These five surfaces use the newer bottom-sheet design:
+These Batch 1 surfaces use the newer bottom-sheet design (Batch 2 adds six
+more: top-up, repayment, reminder, settle up, rules and merge):
 
 - **New / Edit category**, **New event**, **Add account** — all share `showFormSheet` / `FormSheet` in `lib/widgets/form/form_sheet.dart`, with `SheetStyle` chrome from `lib/widgets/form/sheet_style.dart`, shared filled fields, the shared Icons/Emoji `FormSegmented`, `EmojiPicker` or icon grid, and the Cancel + pill footer.
 - **Edit account** — `showAccountEditSheet` in `lib/widgets/account_switcher_sheet.dart`; it uses the shared `_accountEditor` body (live preview, name field, Icons/Emoji segmented control, paged icon grid / emoji grid) inside the same rounded-sheet chrome and footer.
@@ -55,7 +56,7 @@ Full-screen forms 24–28 also use the new form chrome (`FormScaffold` + `Pinned
 ## Shared widgets
 
 - `lib/widgets/form/form.dart` — barrel export of the form kit.
-- `lib/widgets/form/form_sheet.dart` — `FormSheet`, `showFormSheet`, `FormSheetValue`, `FormIconSet`, `FormSheetFooter`; includes the type picker row and the shared Cancel + pill footer with secondary text actions.
+- `lib/widgets/form/form_sheet.dart` — `FormSheet`, `showFormSheet`, `FormSheetValue`, `FormIconSet`, `FormSheetFooter`; includes optional subtitle, amount, switch, Date/Time and generic picker-row sections (`FormSheetPicker`), plus the shared Cancel + pill footer with secondary text actions.
 - `lib/widgets/form/form_sections.dart` — `FormSheetField` (optional trailing icon), `FormIconGrid`, `FormColourSwatches`, `FormPreviewTile`, `FormSegmented`; all presentation-only, no token or `AppSpacing` changes.
 - `lib/widgets/form/sheet_style.dart` — `SheetStyle` (top radius, scrim, 40×4 handle) shared by sheets.
 - `lib/widgets/form/picker_sheet.dart` — `PickerSheet` / `showPickerSheet`, the selection sheet with a "new" last row (selection only).
@@ -128,12 +129,35 @@ Migrated in this batch (table rows marked above):
   `tokens.json`, `tokens.g.dart`, `tokens.css` or `AppSpacing` value changed.
   Colours use the existing `Category.color`, `Project.color` and
   `Account.color` integer fields; no schema or model field was added.
-- Gates: 722 tests pass, including new footer/validation/preview tests and
-  light/dark goldens for Edit event, Edit category, New category and Payment
-  method; PNG screenshots for all six sheets are written to
-  `build/visual_checks/forms/`.
+- Gates: 722 tests passed at the end of Batch 1, including new
+  footer/validation/preview tests and light/dark goldens for Edit event, Edit
+  category, New category and Payment method; PNG screenshots for all six sheets
+  are written to `build/visual_checks/forms/`.
 
-Not migrated (outside Batch 1 scope): rows 7–8, 11–23 (other dialogs and
-settings), and rows 24–35 (full screens). Row 7's merge dialog, row 8's rule
-dialog and all settings dialogs keep their existing presentation. The separate
+## Batch 2 status (verified 2026-12-01)
+
+Migrated in this batch (table rows marked above):
+
+- Rows 17–19: top-up, repayment and reminder now use the shared `FormSheet`.
+  Top-up and reminder show Date and Time side by side with the same
+  `showAppDatePicker` / `showTimePicker` the Add screen uses. The top-up's Date
+  and Time combine into the existing `Topup.date` epoch-millis field; no model,
+  database or sync change was made (owner-approved).
+- Row 20: Settle up uses two filled picker rows (From / To) and the shared
+  amount field; same balance calculation and `addGroupSettlement` call.
+- Rows 7–8: Merge and auto-category rule use picker rows backed by the shared
+  popup menu. Rule titles are `New rule` / `Edit rule`, CTA `Create` / `Save`;
+  the rule dialog never had a Delete action, so none was added (rule deletion
+  stays on the list row).
+- All six forms keep the same fields, validation and save logic; only the
+  presentation changed. No second sheet widget was created and no token or
+  `AppSpacing` value changed.
+- Gates: `flutter test` reached 740 passed / 4 failed; the four failures are in
+  `history_redesign_test.dart` and reproduce unchanged at the pre-Batch-2 HEAD
+  (date-rollover stale data: yesterday/salary/bus rows fall outside the current
+  month). All Batch 2 and Batch 1 form suites pass, plus light/dark screenshots
+  for every migrated form and goldens for Lent more and New rule.
+
+Not migrated (outside Batches 1–2): rows 11–16, 21–23 (settings dialogs,
+custom sheets and platform pickers) and rows 24–35 (full screens). The separate
 scroll-capture session's files were left untouched.

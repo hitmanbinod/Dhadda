@@ -9,7 +9,6 @@ import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/form/form.dart';
 import '../widgets/page.dart';
-import '../widgets/popup_menu.dart';
 
 const _types = ['cash', 'bank', 'card', 'wallet', 'other'];
 
@@ -325,66 +324,33 @@ class AccountsScreen extends StatelessWidget {
       _say(context, 'There is no other active payment method to merge into.');
       return;
     }
-    String target = targets.first.id;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: Text('Merge ${source.name} into…'),
-          content: InkWell(
-            key: const Key('merge-target-picker'),
-            onTap: () async {
-              final picked = await showPopupChoice<String>(
-                context: ctx,
-                items: [
-                  for (final a in targets)
-                    PopupItem(
-                      icon: renderPaymentIcon(a.type),
-                      label: a.name,
-                      selected: a.id == target,
-                      onTap: () => Navigator.of(ctx).pop(a.id),
-                    ),
-                ],
-              );
-              if (picked != null) setD(() => target = picked);
-            },
-            child: Container(
-              height: 48,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.of(ctx).cardBorder),
+    final choice = await showFormSheet(
+      context,
+      title: 'Merge',
+      subtitle: source.name,
+      namePlaceholder: '',
+      iconSet: FormIconSet.none,
+      cta: 'Merge',
+      showNameField: false,
+      pickers: [
+        FormSheetPicker(
+          id: 'target',
+          label: 'Target method',
+          initialValue: targets.first.id,
+          fieldKey: const Key('merge-target-picker'),
+          options: [
+            for (final a in targets)
+              FormSheetPickerOption(
+                value: a.id,
+                label: a.name,
+                icon: renderPaymentIcon(a.type),
               ),
-              child: Row(
-                children: [
-                  Icon(
-                    renderPaymentIcon(
-                      targets.firstWhere((a) => a.id == target).type,
-                    ),
-                    size: 20,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(targets.firstWhere((a) => a.id == target).name),
-                  ),
-                  const Icon(AppIcons.chevronDown, size: 18),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Merge'),
-            ),
           ],
         ),
-      ),
+      ],
     );
-    if (ok == true) await store.mergeAccount(source.id, target);
+    if (choice == null) return;
+    final target = choice.pickers['target'];
+    if (target != null) await store.mergeAccount(source.id, target);
   }
 }

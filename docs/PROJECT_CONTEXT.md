@@ -142,9 +142,13 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   optional trailing chevron; the icon grid is 6 columns of 48dp cells (12 per
   page with dots, 18% light / 28% dark blended selection), colours are the
   app's 12 values in a 6x2 grid, and the live preview tile is 60dp/16dp.
-  Category uses `Category.icon` / `Category.color` / `budget`, events use
-  `Project.icon` / `Project.color`, payment methods use `Account.type` /
-  `Account.color`; no new data fields are stored.
+  Batch 2 adds optional subtitle, amount (currency-prefixed), switch and
+  side-by-side Date/Time sections plus generic picker rows backed by the shared
+  popup menu; top-up and reminder write Date + Time into the existing
+  `Topup.date` / `Loan.remindAt` timestamps. Category uses `Category.icon` /
+  `Category.color` / `budget`, events use `Project.icon` / `Project.color`,
+  payment methods use `Account.type` / `Account.color`; no new data fields are
+  stored.
 - **Add / edit** (`add_screen.dart`): expense/income, amount, category grid
   (drag reorder), merchant suggestions (the "Add …" row is label-only, with no
   leading `+` icon), note, date/time, receipt photo, Account picker, Payment
@@ -250,7 +254,10 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   references and several "web pending" rows.
 - Three token CSS files exist with different values; the PWA uses the
   hand-written `webapp/css/tokens.css`.
-- Full `flutter test` after Batch 1 and the cleanup: **722 passed, 0 failed** (triage
+- Full `flutter test` after Batch 1 and the cleanup was **722 passed, 0 failed**;
+  after Batch 2 it is **740 passed, 4 failed** — the four failures are
+  pre-existing date-rollover assertions in `history_redesign_test.dart` and
+  reproduce at the pre-Batch-2 HEAD (triage
   point: 649/13; pre-cleanup tag `backup-before-cleanup`: 624/11; HEAD
   `b364c33`: 658/19). The two archived-feature tests were `cloud_sync_test.dart`
   (read `sync/test-vectors.json`) and `lan_security_test.dart` (started
