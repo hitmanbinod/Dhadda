@@ -3,6 +3,16 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Insights period tabs and a cleaner Ledger
+
+Insights: pick Month, 3 months, Year or FY with one tap. Last month, Last 6
+months, All time and Custom range are in the Range pill. The decorative
+sparkle is gone, and Monthly rhythm hides for periods of six months or more,
+where Cash flow already shows the same months. Ledger: the Loans / Groups /
+Events tabs come first, then "To receive" and "To pay back" side by side (tap
+one to filter). Loan rows show the date, any reminder, a repayment bar and the
+amount still due. The tab bar's sliding highlight uses a smoother curve.
+
 ## Unreleased — Faster with large ledgers
 
 No visible change. With 10,000 entries, saving or editing anything used to

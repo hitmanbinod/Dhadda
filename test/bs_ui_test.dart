@@ -4,7 +4,6 @@ import 'package:expense/screens/settings_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/sync/link_sync.dart';
 import 'package:expense/theme/app_theme.dart';
-import 'package:expense/widgets/app_filter_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -104,12 +103,9 @@ void main() {
       await tester.pumpWidget(shell(store, const InsightsScreen()));
       await tester.pumpAndSettle();
 
-      final datePill = find.byType(AppFilterChip).first;
-      expect(datePill, findsOneWidget, reason: mode);
-      await tester.tap(datePill);
-      await tester.pumpAndSettle();
-      expect(find.text('Current FY'), findsWidgets, reason: mode);
-      await tester.tap(find.text('Current FY').first);
+      // FY is one tap on the period control.
+      expect(find.text('FY'), findsOneWidget, reason: mode);
+      await tester.tap(find.text('FY'));
       await tester.pumpAndSettle();
       expect(find.text('Spent in Current FY'), findsOneWidget, reason: mode);
       expect(tester.takeException(), isNull, reason: mode);

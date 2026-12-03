@@ -107,6 +107,17 @@ keep them neutral and mark selection with accent tint/label only.
 - Pill filters (`app_filter_chip.dart`): 36dp tall, radius 18, 14dp horizontal
   padding, 13sp label, 14dp icon, 8dp gap, flat 10% accent tint, no shadow.
   Shared by History, Insights and Ledger.
+- Insights period tabs and Ledger section tabs share one look: `SegmentedTabs`
+  with centred labels, `darkPill`/`lightPill`, selected label `textPrimary`,
+  unselected `textSecondary`, no icons. Insights: Month / 3 months / Year / FY
+  pinned above the pills; Last month, Last 6 months, All time and Custom range
+  live in the Range pill (active only while one of those is chosen). Ledger:
+  tabs first, then two side-by-side total cards (muted label, 22/w700 amount in
+  its meaning colour: `lent` to receive, `expense` to pay back / you owe,
+  `income` owed to you; tap filters, active card gets the 12% accent tint).
+  Loan rows: avatar, name, "Lent Nov 20 · reminder Dec 28", repayment bar in
+  the text column, amount due over "of total" / "to pay back".
+- Tab bar pill slides 300ms on `Cubic(0.77, 0, 0.175, 1)`; tabs press to 0.94.
 - Segmented controls (`segmented_tabs.dart`), avatars (`profile_avatar.dart`,
   `character_avatar.dart`, 16 canvas characters), floating bottom bar (blurred
   capsule with one selected pill that slides between tabs, + round Add), form

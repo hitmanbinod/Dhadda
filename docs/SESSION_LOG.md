@@ -956,3 +956,26 @@
 - DB path checked: add/edit upsert one row; no change needed.
 - Gates: analyze clean, `flutter test` 662 passed, debug APK built and
   installed, app launched on the phone with no errors in logcat.
+
+## 2026-12-03 — Mock-up parts into the dev build: Insights, Ledger, tab bar
+
+- Owner rejected the full revamp mock-up (`design/mockups/dhadda-revamp.html`,
+  not committed) but picked parts: the Insights period control, the tab-bar
+  slide animation and the Ledger page "as is". Also: audit Insights and
+  remove or replace what is not useful.
+- Insights: `SegmentedTabs` Month / 3 months / Year / FY pinned above the
+  pills (`insights-period` key); the date pill became "Range" (Last month,
+  Last 6 months, All time, Custom range) so no range was lost. Audit: removed
+  the decorative `auto_awesome` sparkle; Monthly rhythm now hides for
+  last6/year/fy/all, where Cash flow already draws the same monthly bars.
+  Kept everything else (each card answers a distinct question).
+- Ledger: tabs first; totals as two side-by-side cards (tap-to-filter kept,
+  "To return" now "To pay back" per the mock-up); loan rows with reminder in
+  the subtitle, repayment bar in the text column and "of total" under the
+  amount; group rows show "you are owed / you owe". Split a bill, group
+  summary, loan expansion and one-handed mode unchanged. Events keep their
+  date range (no budget field exists, so no bar).
+- Tab bar: pill slide 300ms `Cubic(0.77, 0, 0.175, 1)`, tab press 0.94.
+- Tests updated for the period tabs (insights_redesign, bs_ui, one_handed).
+  Gates: analyze clean, 662 tests passed, debug APK installed, Insights and
+  Ledger checked on the phone.

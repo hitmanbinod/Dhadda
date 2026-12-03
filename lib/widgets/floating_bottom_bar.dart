@@ -20,6 +20,8 @@ class FloatingBottomBar extends StatelessWidget {
     'assets/icons/nav_ledger.svg',
   ];
   static const _labels = ['Home', 'History', 'Insights', 'Ledger'];
+  static const _slide = Duration(milliseconds: 300);
+  static const _slideCurve = Cubic(0.77, 0, 0.175, 1);
 
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
@@ -107,8 +109,9 @@ class FloatingBottomBar extends StatelessWidget {
                           // One indicator that slides between tabs, so the
                           // selection moves rather than blinking in place.
                           AnimatedAlign(
-                            duration: Motion.of(context, Motion.slow),
-                            curve: Motion.ease,
+                            // On-screen movement: strong ease-in-out, 300ms.
+                            duration: Motion.of(context, _slide),
+                            curve: _slideCurve,
                             alignment: Alignment(
                               -1 + 2 * selectedIndex / (_labels.length - 1),
                               0,
@@ -165,7 +168,7 @@ class FloatingBottomBar extends StatelessWidget {
       selected: selected,
       label: _labels[index],
       child: PressScale(
-        pressedScale: 0.92,
+        pressedScale: 0.94,
         child: InkWell(
         key: Key('nav-${_labels[index].toLowerCase()}'),
         borderRadius: BorderRadius.circular(DesignTokens.navItemRadius),

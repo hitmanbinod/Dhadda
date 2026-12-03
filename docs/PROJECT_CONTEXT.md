@@ -140,7 +140,9 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   are unreachable — `_view` is only ever `'entries'`, so `_categoriesBody` and
   `_projectsBody` are dead code.
 - **Insights** (`insights_screen.dart`, `insight_data.dart`): pinned pill
-  filters, 19 selectable cards (incl. "Top merchants", on by default),
+  period tabs (Month / 3 months / Year / FY; other ranges in the Range pill)
+  over pinned pill filters, 19 selectable cards (incl. "Top merchants", on by
+  default; Monthly rhythm hides for 6+ month periods),
   Customize screen, masked PNG/A4 PDF share report. Cards added in an update
   join saved layouts with their default visibility.
 - **Ledger** (`lent_screen.dart`; formerly "Lent"): Loans (pending/settled,
