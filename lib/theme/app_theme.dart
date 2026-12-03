@@ -9,7 +9,15 @@ import 'typography.dart';
 /// no-splash treatment all still come from the store; this only replaces
 /// the raw seed theme with the app's semantic roles.
 abstract final class AppTheme {
-  static ThemeData build(Color seed, Brightness brightness) {
+  /// The root rebuilds on every store change, and a seeded ColorScheme costs
+  /// several ms. The theme depends only on (seed, brightness), so keep one
+  /// per pair; there are at most a handful (accent presets x two modes).
+  static final Map<(int, Brightness), ThemeData> _cache = {};
+
+  static ThemeData build(Color seed, Brightness brightness) =>
+      _cache[(seed.toARGB32(), brightness)] ??= _build(seed, brightness);
+
+  static ThemeData _build(Color seed, Brightness brightness) {
     final scheme = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,

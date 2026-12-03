@@ -3,6 +3,14 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Faster with large ledgers
+
+No visible change. With 10,000 entries, saving or editing anything used to
+freeze every tab for about 0.6 s; it now takes under 0.1 s. Opening History or
+Insights and typing in History search are 7-15x faster. App logos and launcher
+icons are smaller files with identical pixels (about 450 KB saved). Restore
+point: git tag `restore/pre-optimization`.
+
 ## Unreleased — UI revamp, pass 1 (Home and shared pieces)
 
 Taps now answer the moment your finger lands: cards, tabs and the Add button

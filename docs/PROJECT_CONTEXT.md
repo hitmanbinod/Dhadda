@@ -110,6 +110,15 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   reordered/hidden in Edit Home (`lib/home_layout.dart`). Header avatar →
   Settings; bank glyph → Account switcher; three dots → Home menu (Edit Home,
   Scan messages, Link to PC, Widgets).
+- **Performance** (Dec 2026): all four tabs stay mounted in an
+  `IndexedStack` and the app root is a `Consumer<ExpenseStore>`, so every
+  store change rebuilds every tab and `MaterialApp`. Keep per-build work
+  O(entries) with no per-entry date/calendar setup: History builds its date
+  window once per filter pass, `computeInsightData` caches day/month keys, and
+  `AppTheme.build` is cached per (seed, brightness). Benchmarks (10k synthetic
+  entries, run on demand, not in the suite): `flutter test
+  test_perf/ui_bench_test.dart` (whole app), `screen_bench_test.dart` (per
+  tab), `fn_bench_test.dart` (per function).
 - **UI revamp** (Dec 2026, owner request, "refine current look", Android
   only): pass 1 covers Home plus shared press feedback, nav and top-bar
   materials (see `docs/DESIGN_SYSTEM.md`). History, Insights, Ledger, Add and

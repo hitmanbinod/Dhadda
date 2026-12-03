@@ -1127,34 +1127,35 @@ class _HistoryScreenState extends State<HistoryScreen> {
       ? store.accountIdForModeOrDefault(t.mode)
       : t.accountId;
 
-  /// True when [d] lies in the selected date window. The FY option reuses
-  /// the app calendar's fiscal-year helper, so AD and BS modes stay in step.
-  bool _inDateWindow(DateTime d) {
+  /// Test for the selected date window. The FY option reuses the app
+  /// calendar's fiscal-year helper, so AD and BS modes stay in step. Built
+  /// once per filter pass: the period lookup is too costly to repeat per
+  /// entry.
+  bool Function(DateTime) _dateWindow() {
     final now = DateTime.now();
     switch (_dateKey) {
       case 'month':
-        return appCalendar.periodOf(now).contains(d);
+        return appCalendar.periodOf(now).contains;
       case 'lastMonth':
-        return appCalendar.previous(appCalendar.periodOf(now)).contains(d);
+        return appCalendar.previous(appCalendar.periodOf(now)).contains;
       case 'fy':
-        return appCalendar.fiscalYearOf(now).contains(d);
+        return appCalendar.fiscalYearOf(now).contains;
       case 'custom':
         final from = _customFrom;
         final to = _customTo;
-        if (from == null || to == null) return true;
+        if (from == null || to == null) return (_) => true;
         // Inclusive whole days: 00:00 on the start through 23:59:59 on the end.
         final start = DateTime(from.year, from.month, from.day);
         final end = DateTime(to.year, to.month, to.day, 23, 59, 59);
-        return !d.isBefore(start) && !d.isAfter(end);
-      case 'all':
-        return true;
+        return (d) => !d.isBefore(start) && !d.isAfter(end);
       default:
-        return true;
+        return (_) => true;
     }
   }
 
   List<Txn> _filtered(ExpenseStore store) {
     final q = _query.toLowerCase();
+    final inDateWindow = _dateWindow();
     final list = store.ledgerTransactions.where((t) {
       if (_type != 'all' && t.type != _type) return false;
       if (_cat != 'all' && t.categoryId != _cat) return false;
@@ -1170,7 +1171,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           return false;
         }
       }
-      if (!_inDateWindow(t.dateTime)) return false;
+      if (!inDateWindow(t.dateTime)) return false;
       if (q.isNotEmpty) {
         final c = store.categoryOf(t.categoryId).name.toLowerCase();
         final account = store.accountName(t.effectiveAccountId);
