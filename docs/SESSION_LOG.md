@@ -979,3 +979,11 @@
 - Tests updated for the period tabs (insights_redesign, bs_ui, one_handed).
   Gates: analyze clean, 662 tests passed, debug APK installed, Insights and
   Ledger checked on the phone.
+- Follow-up: owner asked for Ledger totals to use income/expense colours
+  (to receive = incoming, to pay back = outgoing) and for the three filter
+  chips to sit symmetrically. "To receive" and lent loan amounts now use
+  `income`; chips are equal-width `Expanded` cells. `AppFilterChip` gained
+  `stretch` (label flexes with ellipsis only when the chip has a fixed share;
+  chips in scrolling rows are unchanged) and centres its label row. A first
+  attempt without `stretch` overflowed at 360 dp / 1.3x text in 14 tests;
+  fixed. Gates: analyze clean, 662 passed, installed, checked on the phone.

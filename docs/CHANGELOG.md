@@ -3,6 +3,12 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Ledger colours and even filter chips
+
+"To receive" and amounts owed to you are green like income; "To pay back" is
+red like expense. The Pending / Settled / All chips (and Active / Settled /
+All in Groups) now fill the row in equal widths.
+
 ## Unreleased — Insights period tabs and a cleaner Ledger
 
 Insights: pick Month, 3 months, Year or FY with one tap. Last month, Last 6

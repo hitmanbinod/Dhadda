@@ -113,8 +113,12 @@ keep them neutral and mark selection with accent tint/label only.
   pinned above the pills; Last month, Last 6 months, All time and Custom range
   live in the Range pill (active only while one of those is chosen). Ledger:
   tabs first, then two side-by-side total cards (muted label, 22/w700 amount in
-  its meaning colour: `lent` to receive, `expense` to pay back / you owe,
-  `income` owed to you; tap filters, active card gets the 12% accent tint).
+  its meaning colour: `income` for money coming in (to receive, owed to you),
+  `expense` for money going out (to pay back, you owe); tap filters, active
+  card gets the 12% accent tint). Loan amounts follow the same rule. The
+  Pending / Settled / All (and Active / Settled / All) chips share the row in
+  equal widths, edge to edge (`AppFilterChip(stretch: true)`, labels
+  centred, ellipsis on narrow screens).
   Loan rows: avatar, name, "Lent Nov 20 · reminder Dec 28", repayment bar in
   the text column, amount due over "of total" / "to pay back".
 - Tab bar pill slides 300ms on `Cubic(0.77, 0, 0.175, 1)`; tabs press to 0.94.

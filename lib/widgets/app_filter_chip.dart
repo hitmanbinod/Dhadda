@@ -20,7 +20,13 @@ class AppFilterChip extends StatelessWidget {
     this.onTap,
     this.onClose,
     this.closeTooltip,
+    this.stretch = false,
   });
+
+  /// Set when the chip is given a fixed share of a row (Ledger's filters):
+  /// the label then shortens with an ellipsis instead of overflowing. Leave
+  /// false inside horizontally scrolling rows, which have no width to share.
+  final bool stretch;
 
   /// Spacing between neighbouring chips.
   static const double gap = DesignTokens.chipGap;
@@ -94,14 +100,18 @@ class AppFilterChip extends StatelessWidget {
           ),
           const SizedBox(width: iconGap),
         ],
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppType.caption.copyWith(
-            fontSize: labelSize,
-            fontWeight: active ? activeWeight : inactiveWeight,
-            color: labelColor,
+        Flexible(
+          fit: FlexFit.loose,
+          flex: stretch ? 1 : 0,
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppType.caption.copyWith(
+              fontSize: labelSize,
+              fontWeight: active ? activeWeight : inactiveWeight,
+              color: labelColor,
+            ),
           ),
         ),
       ],
@@ -113,10 +123,13 @@ class AppFilterChip extends StatelessWidget {
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: paddingX),
+              // Centred: a chip stretched to an equal share of a row keeps its
+              // label in the middle; content-sized chips are unaffected.
               child: Row(
                 mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  labelRow,
+                  Flexible(flex: stretch ? 1 : 0, child: labelRow),
                   if (trailingIcon != null) ...[
                     const SizedBox(width: iconGap),
                     Icon(trailingIcon, size: iconSize, color: labelColor),

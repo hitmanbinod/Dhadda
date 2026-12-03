@@ -377,51 +377,52 @@ class _LentScreenState extends State<LentScreen> {
     );
   }
 
-  Widget _filterChips(double hPad) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(hPad, Spacing.md, hPad, 0),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final label in const ['Pending', 'Settled', 'All']) ...[
-              if (label != 'Pending') const SizedBox(width: AppFilterChip.gap),
-              AppFilterChip(
-                label: label,
-                active: _filter == label.toLowerCase(),
-                onTap: () {
-                  Haptics.selection();
-                  setState(() => _filter = label.toLowerCase());
-                },
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _filterChips(double hPad) => _evenChips(
+    hPad,
+    labels: const ['Pending', 'Settled', 'All'],
+    selected: _filter,
+    onSelect: (v) => setState(() => _filter = v),
+  );
 
-  Widget _groupChips(double hPad) {
+  Widget _groupChips(double hPad) => _evenChips(
+    hPad,
+    labels: const ['Active', 'Settled', 'All'],
+    selected: _groupFilter,
+    keyPrefix: 'group-filter-',
+    onSelect: (v) => setState(() => _groupFilter = v),
+  );
+
+  /// Three filter chips sharing the row in equal widths, edge to edge, so
+  /// they line up with the cards above.
+  Widget _evenChips(
+    double hPad, {
+    required List<String> labels,
+    required String selected,
+    required ValueChanged<String> onSelect,
+    String? keyPrefix,
+  }) {
     return Padding(
       padding: EdgeInsets.fromLTRB(hPad, Spacing.md, hPad, 0),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final label in const ['Active', 'Settled', 'All']) ...[
-              if (label != 'Active') const SizedBox(width: AppFilterChip.gap),
-              AppFilterChip(
-                key: Key('group-filter-${label.toLowerCase()}'),
+      child: Row(
+        children: [
+          for (final label in labels) ...[
+            if (label != labels.first) const SizedBox(width: AppFilterChip.gap),
+            Expanded(
+              child: AppFilterChip(
+                key: keyPrefix == null
+                    ? null
+                    : Key('$keyPrefix${label.toLowerCase()}'),
                 label: label,
-                active: _groupFilter == label.toLowerCase(),
+                stretch: true,
+                active: selected == label.toLowerCase(),
                 onTap: () {
                   Haptics.selection();
-                  setState(() => _groupFilter = label.toLowerCase());
+                  onSelect(label.toLowerCase());
                 },
               ),
-            ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -736,7 +737,13 @@ class _LentScreenState extends State<LentScreen> {
     return Row(
       children: [
         Expanded(
-          child: total('lent', 'To receive', store.pendingLoansTotal, colors.lent),
+          // Money coming in reads as income, money going out as expense.
+          child: total(
+            'lent',
+            'To receive',
+            store.pendingLoansTotal,
+            colors.income,
+          ),
         ),
         const SizedBox(width: Spacing.md),
         Expanded(
@@ -917,7 +924,7 @@ class _LentScreenState extends State<LentScreen> {
         ? colors.textSecondary
         : l.isBorrowed
         ? colors.expense
-        : colors.lent;
+        : colors.income;
     return Column(
       key: ValueKey('loan-${l.id}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
