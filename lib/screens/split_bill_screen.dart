@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../format.dart';
 import '../store.dart';
+import '../theme/app_spacing.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -14,8 +15,9 @@ import '../widgets/popup_menu.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/segmented_tabs.dart';
 
-/// Split-a-bill form. Shared by the Groups card-button, the group detail +
-/// button and editing an existing group expense.
+/// Add / edit a group expense, in the order people think about it: what it
+/// was, how much, who paid, then how to split it. Every member is listed with
+/// their share; a live line under the list says what is still unassigned.
 class SplitBillScreen extends StatefulWidget {
   final ExpenseStore store;
   final String? groupId;
@@ -39,6 +41,8 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
   late final TextEditingController _title;
   String? _groupId;
   String _payerId = kYouMemberId;
+
+  /// Who shares an equal split. Exact and percent splits use the typed values.
   final Set<String> _included = {};
   final Map<String, TextEditingController> _inputs = {};
   String _method = kSplitEqual;
@@ -52,7 +56,9 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
       text: editing == null ? '' : editing.total.toString(),
     );
     _title = TextEditingController(text: editing?.title ?? '');
-    _groupId = widget.groupId ?? (widget.store.groups.isEmpty ? null : widget.store.groups.first.id);
+    _groupId =
+        widget.groupId ??
+        (widget.store.groups.isEmpty ? null : widget.store.groups.first.id);
     _syncGroup(keepIncluded: editing != null);
   }
 
@@ -77,6 +83,9 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
     '$_method:$memberId',
     () => TextEditingController(),
   );
+
+  double _typed(String memberId) =>
+      double.tryParse(_input(memberId).text.replaceAll(',', '')) ?? 0.0;
 
   void _syncGroup({bool keepIncluded = false}) {
     final group = _group;
@@ -114,47 +123,50 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
 
   double? get _total => parseAmount(_amount.text);
 
+  List<GroupMember> get _members => _group?.members ?? const <GroupMember>[];
+
+  /// Each member's share. Exact and percent include whoever has a value.
   Map<String, double> get _shares {
-    final group = _group;
-    if (group == null) return {};
-    final ids = _included.toList();
+    if (_group == null) return {};
+    final total = _total ?? 0;
     switch (_method) {
       case kSplitExact:
         return {
-          for (final id in ids)
-            id: double.tryParse(_input(id).text.replaceAll(',', '')) ?? 0.0,
+          for (final m in _members)
+            if (_typed(m.id) > 0) m.id: _typed(m.id),
         };
       case kSplitPercent:
-        final total = _total ?? 0;
         return {
-          for (final id in ids)
-            id: total * (double.tryParse(_input(id).text.replaceAll(',', '')) ?? 0.0) / 100,
+          for (final m in _members)
+            if (_typed(m.id) > 0) m.id: total * _typed(m.id) / 100,
         };
       default:
-        return splitEqually(_total ?? 0, ids, _payerId);
+        return splitEqually(total, _included.toList(), _payerId);
     }
   }
+
+  double get _percentSum =>
+      _members.fold<double>(0.0, (a, m) => a + _typed(m.id));
 
   String? get _problem {
     if (_group == null) return 'Create a group first';
     final total = _total;
     if (total == null) return 'Enter an amount above 0';
-    if (_included.isEmpty) return 'Choose at least one member';
-    if (_method == kSplitExact) {
-      final sum = _shares.values.fold<double>(0.0, (a, b) => a + b);
-      final left = total - sum;
-      if (left.abs() > kGroupEpsilon) return '${money(left)} still unassigned';
-    }
-    if (_method == kSplitPercent) {
-      final sum = _included.fold<double>(
-        0.0,
-        (a, id) =>
-            a +
-            (double.tryParse(_input(id).text.replaceAll(',', '')) ?? 0.0),
-      );
-      if ((sum - 100).abs() > kGroupEpsilon) {
-        return 'Percentages must add up to 100';
-      }
+    switch (_method) {
+      case kSplitExact:
+        final sum = _shares.values.fold<double>(0.0, (a, b) => a + b);
+        final left = total - sum;
+        if (left.abs() > kGroupEpsilon) {
+          return left > 0
+              ? '${money(left)} still unassigned'
+              : '${money(-left)} more than the total';
+        }
+      case kSplitPercent:
+        if ((_percentSum - 100).abs() > kGroupEpsilon) {
+          return 'Percentages must add up to 100';
+        }
+      default:
+        if (_included.isEmpty) return 'Choose at least one member';
     }
     return null;
   }
@@ -162,16 +174,23 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
   Future<void> _save() async {
     if (_problem != null) return;
     final group = _group!;
+    final editing = widget.editing;
     final shares = [
       for (final entry in _shares.entries)
-        GroupShare(id: widget.editing?.shares.firstWhere(
-              (s) => s.memberId == entry.key,
-              orElse: () => const GroupShare(id: '', memberId: '', amount: 0),
-            ).id ?? '',
+        GroupShare(
+          id:
+              editing?.shares
+                  .firstWhere(
+                    (s) => s.memberId == entry.key,
+                    orElse: () =>
+                        const GroupShare(id: '', memberId: '', amount: 0),
+                  )
+                  .id ??
+              '',
           memberId: entry.key,
-          amount: entry.value),
+          amount: entry.value,
+        ),
     ];
-    final editing = widget.editing;
     if (editing != null) {
       await widget.store.updateGroupExpense(
         group.id,
@@ -207,7 +226,10 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
           onTap: () => Navigator.of(context).pop(g.id),
         ),
     ];
-    final picked = await showPopupChoice<String>(context: context, items: items);
+    final picked = await showPopupChoice<String>(
+      context: context,
+      items: items,
+    );
     if (picked != null && mounted) {
       setState(() {
         _groupId = picked;
@@ -230,7 +252,10 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
           onTap: () => Navigator.of(context).pop(m.id),
         ),
     ];
-    final picked = await showPopupChoice<String>(context: context, items: items);
+    final picked = await showPopupChoice<String>(
+      context: context,
+      items: items,
+    );
     if (picked != null && mounted) setState(() => _payerId = picked);
   }
 
@@ -238,7 +263,6 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final group = _group;
-    final caption = group == null ? 'No group' : group.name;
     final payer = group?.memberName(_payerId) ?? kYouMemberName;
     final problem = _problem;
     final shares = _shares;
@@ -246,7 +270,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
     return Scaffold(
       backgroundColor: colors.background,
       body: FormScaffold(
-        title: widget.editing == null ? 'Split a bill' : 'Edit expense',
+        title: widget.editing == null ? 'Add expense' : 'Edit expense',
         saveLabel: 'Save',
         onSave: problem == null ? _save : null,
         saveCaption: problem == null
@@ -259,214 +283,320 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: Spacing.sm),
-            AmountField(
-              controller: _amount,
-              symbol: widget.store.currencySymbol,
-              alignLeft: true,
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: Spacing.sm),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
-              child: Text(
-                '${_title.text.trim()} · $caption · Paid by $payer',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppType.caption.copyWith(color: colors.textSecondary),
-              ),
-            ),
-            const SizedBox(height: Spacing.xl),
             FormGroupCard(
               children: [
                 FormRow(
-                  icon: Icons.edit_outlined,
+                  icon: Icons.receipt_long_outlined,
                   child: TextField(
                     key: const Key('split-title'),
                     controller: _title,
                     textCapitalization: TextCapitalization.sentences,
-                    textInputAction: TextInputAction.done,
+                    textInputAction: TextInputAction.next,
                     onChanged: (_) => setState(() {}),
                     cursorColor: colors.accent,
                     style: AppType.body.copyWith(color: colors.textPrimary),
                     decoration: InputDecoration(
-                      hintText: 'Note',
-                      hintStyle:
-                          AppType.body.copyWith(color: colors.textSecondary),
+                      hintText: 'Description',
+                      hintStyle: AppType.body.copyWith(
+                        color: colors.textSecondary,
+                      ),
                       border: InputBorder.none,
                       isDense: true,
                     ),
                   ),
                 ),
-                FormRow(
-                  icon: Icons.groups_outlined,
-                  onTap: _pickGroup,
-                  child: Text(
-                    caption,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.body.copyWith(color: colors.textPrimary),
+              ],
+            ),
+            const SizedBox(height: Spacing.md),
+            AmountField(
+              controller: _amount,
+              symbol: widget.store.currencySymbol,
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: Spacing.md),
+            FormGroupCard(
+              children: [
+                if (widget.groupId == null)
+                  FormRow(
+                    icon: Icons.groups_outlined,
+                    onTap: widget.store.groups.length > 1 ? _pickGroup : null,
+                    child: _labelled(
+                      colors,
+                      'Group',
+                      group?.name ?? 'No group',
+                      chevron: widget.store.groups.length > 1,
+                    ),
                   ),
-                ),
                 FormRow(
                   icon: Icons.person_outline,
-                  onTap: _pickPayer,
-                  child: Text(
-                    payer,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.body.copyWith(color: colors.textPrimary),
-                  ),
+                  onTap: group == null ? null : _pickPayer,
+                  child: _labelled(colors, 'Paid by', payer, chevron: true),
                 ),
               ],
             ),
-            const SizedBox(height: Spacing.xl),
+            const SizedBox(height: AppSpacing.sectionGap),
             Text(
-              'Split between',
-              style: AppType.caption.copyWith(color: colors.textSecondary),
-            ),
-            const SizedBox(height: Spacing.md),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final member in group?.members ?? const <GroupMember>[])
-                    _memberChip(member, colors),
-                ],
+              'Split',
+              style: AppType.caption.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colors.textSecondary,
               ),
             ),
-            const SizedBox(height: Spacing.xl),
-            SegmentedTabs(
-              labels: const ['Equal', 'Exact', 'Percent'],
-              selectedIndex: _methods.indexOf(_method),
-              onChanged: (i) {
-                Haptics.selection();
-                setState(() => _method = _methods[i]);
-              },
-            ),
             const SizedBox(height: Spacing.md),
-            AppCard.group(
-              dividerIndent: Spacing.lg,
-              children: [
-                for (final member in group?.members ?? const <GroupMember>[])
-                  if (_included.contains(member.id))
-                    _shareRow(member, shares[member.id] ?? 0, colors),
-              ],
+            SegmentedTabs(
+              labels: const ['Equally', 'Exact', 'Percent'],
+              selectedIndex: _methods.indexOf(_method),
+              onChanged: (i) => setState(() => _method = _methods[i]),
             ),
-            const SizedBox(height: Spacing.xl),
+            if (group != null) ...[
+              const SizedBox(height: Spacing.md),
+              AppCard.group(
+                dividerIndent: Spacing.lg,
+                children: [
+                  for (final member in group.members)
+                    _memberRow(member, shares[member.id], colors),
+                ],
+              ),
+              const SizedBox(height: Spacing.sm),
+              _summary(colors, shares),
+            ],
+            const SizedBox(height: AppSpacing.sectionGap),
           ],
         ),
       ),
     );
   }
 
-  Widget _memberChip(GroupMember member, AppColors colors) {
-    final included = _included.contains(member.id);
-    return Padding(
-      padding: const EdgeInsets.only(right: Spacing.md),
-      child: InkWell(
+  /// "Label ............ Value ⌄": the label says what the value means.
+  Widget _labelled(
+    AppColors colors,
+    String label,
+    String value, {
+    bool chevron = false,
+  }) {
+    return Row(
+      children: [
+        Text(
+          label,
+          style: AppType.body.copyWith(color: colors.textSecondary),
+        ),
+        const SizedBox(width: Spacing.md),
+        Expanded(
+          child: Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.right,
+            style: AppType.body.copyWith(
+              fontWeight: FontWeight.w500,
+              color: colors.textPrimary,
+            ),
+          ),
+        ),
+        if (chevron) ...[
+          const SizedBox(width: Spacing.xs),
+          Icon(
+            Icons.keyboard_arrow_down,
+            size: 20,
+            color: colors.textSecondary,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _memberRow(GroupMember member, double? share, AppColors colors) {
+    final avatar = ProfileAvatar(
+      name: member.name,
+      size: DesignTokens.lentAvatar,
+      style: 'initial',
+      showRing: false,
+    );
+    final name = Text(
+      member.name,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: AppType.body.copyWith(color: colors.textPrimary),
+    );
+    final amountStyle = AppType.body.copyWith(
+      fontFeatures: AppType.tabular,
+      color: colors.textPrimary,
+    );
+
+    if (_method == kSplitEqual) {
+      final included = _included.contains(member.id);
+      return InkWell(
         key: Key('split-member-${member.id}'),
         onTap: () {
           Haptics.selection();
           setState(() {
-            if (included) {
-              _included.remove(member.id);
-            } else {
-              _included.add(member.id);
-            }
+            if (!_included.remove(member.id)) _included.add(member.id);
           });
         },
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: included
-                    ? Border.all(color: colors.accent, width: 2)
-                    : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Spacing.lg,
+            vertical: Spacing.md,
+          ),
+          child: Row(
+            children: [
+              _check(included, colors),
+              const SizedBox(width: Spacing.md),
+              avatar,
+              const SizedBox(width: Spacing.md),
+              Expanded(child: name),
+              const SizedBox(width: Spacing.sm),
+              Text(
+                included && share != null ? money(share) : '—',
+                style: amountStyle.copyWith(
+                  color: included ? colors.textPrimary : colors.textSecondary,
+                ),
               ),
-              child: ProfileAvatar(
-                name: member.name,
-                size: DesignTokens.lentAvatar,
-                style: 'initial',
-                showRing: false,
-              ),
-            ),
-            const SizedBox(height: Spacing.xs),
-            Text(
-              member.name,
-              maxLines: 1,
-              style: AppType.caption.copyWith(
-                color: included ? colors.accent : colors.textSecondary,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
+      );
+    }
+
+    final percent = _method == kSplitPercent;
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Spacing.lg,
+        vertical: Spacing.md,
+      ),
+      child: Row(
+        children: [
+          avatar,
+          const SizedBox(width: Spacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                name,
+                if (percent && share != null && share > 0)
+                  Text(
+                    money(share),
+                    style: AppType.caption.copyWith(
+                      fontFeatures: AppType.tabular,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: Spacing.sm),
+          _valueField(member.id, percent, colors),
+        ],
       ),
     );
   }
 
-  Widget _shareRow(GroupMember member, double share, AppColors colors) {
-    final editable = _method != kSplitEqual;
-    final controller = _input(member.id);
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Spacing.lg,
-        vertical: Spacing.sm,
+  /// A filled field with its unit, so it reads as something to type into.
+  Widget _valueField(String memberId, bool percent, AppColors colors) {
+    final unitStyle = AppType.body.copyWith(color: colors.textSecondary);
+    return Container(
+      width: 120,
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
+      decoration: BoxDecoration(
+        color: colors.field,
+        borderRadius: Radii.fieldRadius,
       ),
       child: Row(
         children: [
-          ProfileAvatar(
-            name: member.name,
-            size: DesignTokens.lentAvatar,
-            style: 'initial',
-            showRing: false,
-          ),
-          const SizedBox(width: Spacing.md),
+          if (!percent) ...[
+            Text(widget.store.currencySymbol, style: unitStyle),
+            const SizedBox(width: Spacing.xs),
+          ],
           Expanded(
-            child: Text(
-              member.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppType.body.copyWith(color: colors.textPrimary),
+            child: TextField(
+              key: Key('split-share-$memberId'),
+              controller: _input(memberId),
+              textAlign: TextAlign.right,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+              ],
+              onChanged: (_) => setState(() {}),
+              cursorColor: colors.accent,
+              style: AppType.body.copyWith(
+                color: colors.textPrimary,
+                fontFeatures: AppType.tabular,
+              ),
+              decoration: InputDecoration(
+                isDense: true,
+                border: InputBorder.none,
+                hintText: '0',
+                hintStyle: unitStyle,
+              ),
             ),
           ),
-          const SizedBox(width: Spacing.sm),
-          SizedBox(
-            width: 96,
-            child: editable
-                ? TextField(
-                    key: Key('split-share-${member.id}'),
-                    controller: controller,
-                    textAlign: TextAlign.right,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                    ],
-                    onChanged: (_) => setState(() {}),
-                    cursorColor: colors.accent,
-                    style: AppType.body.copyWith(
-                      color: colors.textPrimary,
-                      fontFeatures: AppType.tabular,
-                    ),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      border: InputBorder.none,
-                    ),
-                  )
-                : Text(
-                    money(share),
-                    textAlign: TextAlign.right,
-                    style: AppType.body.copyWith(
-                      color: colors.textPrimary,
-                      fontFeatures: AppType.tabular,
-                    ),
-                  ),
-          ),
+          if (percent) ...[
+            const SizedBox(width: Spacing.xs),
+            Text('%', style: unitStyle),
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _check(bool on, AppColors colors) {
+    return AnimatedContainer(
+      duration: Motion.of(context, Motion.fast),
+      width: 24,
+      height: 24,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: on ? colors.accent : Colors.transparent,
+        border: Border.all(
+          color: on ? colors.accent : colors.textSecondary,
+          width: 1.5,
+        ),
+      ),
+      child: on
+          ? Icon(Icons.check, size: 16, color: colors.onAccent)
+          : null,
+    );
+  }
+
+  /// One live line: what each person pays, or how much is still to assign.
+  Widget _summary(AppColors colors, Map<String, double> shares) {
+    final total = _total;
+    if (total == null) return const SizedBox.shrink();
+    String text;
+    Color tone = colors.textSecondary;
+    switch (_method) {
+      case kSplitExact:
+        final sum = shares.values.fold<double>(0.0, (a, b) => a + b);
+        final left = total - sum;
+        final done = left.abs() <= kGroupEpsilon;
+        tone = done ? colors.income : colors.expense;
+        text =
+            '${money(sum)} of ${money(total)} · '
+            '${done ? 'all assigned' : left > 0 ? '${money(left)} left' : '${money(-left)} over'}';
+      case kSplitPercent:
+        final sum = _percentSum;
+        final left = 100 - sum;
+        final done = left.abs() <= kGroupEpsilon;
+        tone = done ? colors.income : colors.expense;
+        String pct(double v) =>
+            v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+        text =
+            '${pct(sum)}% of 100% · '
+            '${done ? 'all assigned' : left > 0 ? '${pct(left)}% left' : '${pct(-left)}% over'}';
+      default:
+        final n = _included.length;
+        if (n == 0) return const SizedBox.shrink();
+        text = '${money(total / n)} each · $n ${n == 1 ? 'person' : 'people'}';
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
+      child: Text(
+        text,
+        key: const Key('split-summary'),
+        style: AppType.caption.copyWith(color: tone),
       ),
     );
   }

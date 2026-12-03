@@ -1013,3 +1013,21 @@
   Regenerated 4 form-sheet goldens; restored tracked test/failures images.
   Gates: analyze clean, 662 passed, installed; Insights, Ledger, Settings and
   Lend money checked on the phone (light).
+- Groups redesign (owner: "broken and unprofessional", wants a split-app
+  workflow). Found: Split a bill shown with no groups (unsaveable form), no
+  Create group in the empty state, stray "·" summary line, unlabeled group /
+  payer rows, invisible exact/percent fields, no "left" counter, detail page
+  with only "A -> B" arrows, AlertDialog settle-up, no you-lent/borrowed per
+  expense, payments never shown, stock FAB, and the detail page did not
+  rebuild on store changes. No schema change.
+- Done: SplitBillScreen ("Add expense") = Description, amount, labelled
+  Group / Paid by, Split Equally/Exact/Percent with per-member check rows or
+  filled रू/% fields and a live `split-summary` line. GroupDetailScreen =
+  ListenableBuilder on the store, balance card + debt sentences, Add expense
+  / Settle up buttons, merged Activity (expenses + payments), Members; new
+  full-screen `_SettleUpScreen` with suggested transfers. Store:
+  `deleteGroupSettlement`; groups.dart: `expenseEffectOnYou`. Ledger: Split a
+  bill only with groups; empty state has Create group. Tests: 3 new UI tests
+  + effect unit test; on-demand visual shots in
+  `test_perf/groups_shots_test.dart`. Gates: analyze clean, 665 passed,
+  installed (phone locked, visual check done via rendered shots).

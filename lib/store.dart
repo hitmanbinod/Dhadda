@@ -3285,6 +3285,22 @@ class ExpenseStore extends ChangeNotifier {
     ]);
   }
 
+  /// Removes a recorded payment (undo a mistaken settle-up).
+  Future<void> deleteGroupSettlement(String groupId, String settlementId) async {
+    await _writeGroups([
+      for (final g in groups)
+        if (g.id == groupId)
+          g.copyWith(
+            settlements: [
+              for (final s in g.settlements)
+                if (s.id != settlementId) s,
+            ],
+          )
+        else
+          g,
+    ]);
+  }
+
   // ---------- phone-local QR cards ----------
 
   Future<void> _writeQrCards(List<QrCard> next) async {

@@ -262,12 +262,15 @@ class _LentScreenState extends State<LentScreen> {
               child: _groupSummary(store, colors),
             ),
           ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(hPad, Spacing.md, hPad, 0),
-              child: _splitBillCard(store, colors),
+          // Splitting needs a group; until one exists the empty state below
+          // offers Create group instead of a form that cannot be saved.
+          if (groups.isNotEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(hPad, Spacing.md, hPad, 0),
+                child: _splitBillCard(store, colors),
+              ),
             ),
-          ),
         ],
         if (!store.oneHanded) SliverToBoxAdapter(child: control),
         if (!store.oneHanded && chips != null)
@@ -297,6 +300,12 @@ class _LentScreenState extends State<LentScreen> {
               hPad,
               icon: Icons.people_outline,
               message: 'No groups yet.',
+              actionLabel: 'Create group',
+              onAction: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => NewGroupScreen(store: store),
+                ),
+              ),
             )
           else if (visibleGroups.isEmpty)
             _emptySliver(
@@ -690,6 +699,8 @@ class _LentScreenState extends State<LentScreen> {
     required IconData icon,
     Widget? iconWidget,
     required String message,
+    String? actionLabel,
+    VoidCallback? onAction,
   }) {
     // Fill the rest of the viewport instead of a tall fixed-height box.
     return SliverFillRemaining(
@@ -703,6 +714,8 @@ class _LentScreenState extends State<LentScreen> {
               icon: icon,
               iconWidget: iconWidget,
               message: message,
+              actionLabel: actionLabel,
+              onAction: onAction,
             ),
           ),
         ),

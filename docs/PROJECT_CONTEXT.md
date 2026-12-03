@@ -147,7 +147,9 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   join saved layouts with their default visibility.
 - **Ledger** (`lent_screen.dart`; formerly "Lent"): Loans (pending/settled,
   lend/borrow, top-ups, repayments, reminders), Groups (split bills equal /
-  exact / percent, settle up), Events (project pots, shown with History's
+  exact / percent, settle up; group page = balance headline + who-owes-whom
+  sentences, Add expense / Settle up, Activity of expenses with you lent /
+  you borrowed and deletable payments), Events (project pots, shown with History's
   `EventThreadCard`: tap to expand, three dots for Edit/Share/Delete). Three dots → QR cards.
   The + button follows the selected segment.
 - **Shared form sheet** (`lib/widgets/form/form_sheet.dart` +

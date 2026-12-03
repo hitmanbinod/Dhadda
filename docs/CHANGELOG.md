@@ -3,6 +3,19 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Group expenses that work like a split app
+
+Groups now follow the familiar split-app flow. A group page opens with your
+overall balance ("You are owed रू 2,500") and who owes whom in plain
+sentences, then Add expense and Settle up, then one Activity list where each
+expense says "you lent" or "you borrowed" and recorded payments appear (tap
+one to delete it). Add expense asks for a description, the amount and who
+paid, then lists everyone with their share: tick people for an equal split,
+or type exact amounts or percentages with a live "रू X left" line. Settle up
+is a full screen with suggested payments you can pick in one tap. With no
+groups yet, the Groups tab offers Create group instead of a form that could
+not be saved. The group page also updates straight away after changes.
+
 ## Unreleased — Clear selection in every tab bar
 
 Every segmented control now shows its choice plainly in light and dark: a

@@ -271,6 +271,23 @@ double groupsYouOwe(Iterable<Group> groups) {
   return sum;
 }
 
+/// What one expense means for the owner: positive = you lent that much (you
+/// paid and others share it), negative = you borrowed it (someone else paid
+/// your share), null = you are not involved.
+double? expenseEffectOnYou(GroupExpense e) {
+  final paid = e.paidByMemberId == kYouMemberId ? e.total : 0.0;
+  var yours = 0.0;
+  var inShares = false;
+  for (final s in e.shares) {
+    if (s.memberId == kYouMemberId) {
+      yours += s.amount;
+      inShares = true;
+    }
+  }
+  if (paid == 0 && !inShares) return null;
+  return paid - yours;
+}
+
 bool groupIsSettled(Group group) =>
     groupBalances(group).values.every((v) => v.abs() <= kGroupEpsilon);
 
