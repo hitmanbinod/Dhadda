@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../sync/permissions.dart';
 import '../store.dart';
 import '../theme/app_spacing.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
@@ -155,8 +156,8 @@ Future<void> showAccountAvatarSheet(
                           child: Column(
                             children: [
                               Container(
-                                width: 92,
-                                height: 92,
+                                width: AppIconLiterals.avatarPreviewFrame,
+                                height: AppIconLiterals.avatarPreviewFrame,
                                 padding: const EdgeInsets.all(4),
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
@@ -172,7 +173,7 @@ Future<void> showAccountAvatarSheet(
                                 child: Center(
                                   child: ProfileAvatar(
                                     name: nameCtrl.text,
-                                    size: 80,
+                                    size: AppIconLiterals.avatarPreviewSize,
                                     style: style,
                                     characterId: '$characterIndex',
                                     emoji: emoji,
@@ -238,13 +239,13 @@ Future<void> showAccountAvatarSheet(
                           photoOriginal.isEmpty
                               ? SizedBox(
                                   width: double.infinity,
-                                  height: 188,
+                                  height: AppIconLiterals.avatarPhotoFrame,
                                   child: Stack(
                                     alignment: Alignment.center,
                                     children: [
                                       Container(
-                                        width: 188,
-                                        height: 188,
+                                        width: AppIconLiterals.avatarPhotoFrame,
+                                        height: AppIconLiterals.avatarPhotoFrame,
                                         decoration: BoxDecoration(
                                           shape: BoxShape.circle,
                                           border: Border.all(
@@ -355,7 +356,7 @@ class _CharacterPager extends StatefulWidget {
 
 class _CharacterPagerState extends State<_CharacterPager> {
   // 64dp avatar + 3dp padding on both sides + a 2dp border on both sides.
-  static const double _tile = 64 + 2 * AppSpacing.ringGap + 2 * 2;
+  static const double _tile = AppIconLiterals.characterCell;
   static const double _gap = 8;
   static const double _gridHeight = _tile * 2 + _gap;
   static const double _gridWidth = _tile * 4 + _gap * 3;

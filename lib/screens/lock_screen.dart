@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../security.dart';
+import '../theme/icon_tokens.dart';
 
 /// 4-digit PIN gate. Auto-verifies the moment the 4th digit lands -
 /// no Unlock button to hunt for. Failed attempts progressively delay the
@@ -96,7 +97,11 @@ class _LockScreenState extends State<LockScreen> {
             CircleAvatar(
               radius: 34,
               backgroundColor: scheme.primaryContainer.withValues(alpha: 0.5),
-              child: Icon(Icons.lock, size: 32, color: scheme.primary),
+              child: Icon(
+                Icons.lock,
+                size: AppIconLiterals.lockHeroIcon,
+                color: scheme.primary,
+              ),
             ),
             const SizedBox(height: 16),
             Text(

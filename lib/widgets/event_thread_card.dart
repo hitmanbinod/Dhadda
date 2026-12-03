@@ -29,7 +29,8 @@ abstract final class _ThreadGrid {
   static const double entryPadX = 16;
   static const double tileGap = 4;
   static const double bottomPad = 8;
-  static const double menuTap = 36;
+  static const double menuTap = AppIconLiterals.eventMenuTap;
+  static const double menuVisual = AppIconLiterals.eventMenuVisual;
   static const double menuIcon = 20;
   static const double headerTitleSize = 17;
   static const double entryTitleSize = 14;
@@ -325,28 +326,52 @@ class _EventThreadCardState extends State<EventThreadCard> {
                 container: true,
                 label: 'Event options',
                 button: true,
-                child: IconButton(
-                  key: ValueKey('event-menu-${p.id}'),
-                  tooltip: 'Event options',
-                  onPressed: toggle,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints.tightFor(
-                    width: _ThreadGrid.menuTap,
-                    height: _ThreadGrid.menuTap,
-                  ),
-                  style: IconButton.styleFrom(
-                    minimumSize: const Size(
-                      _ThreadGrid.menuTap,
-                      _ThreadGrid.menuTap,
-                    ),
-                    shape: const CircleBorder(),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  iconSize: _ThreadGrid.menuIcon,
-                  icon: Icon(
-                    AppIcons.moreVertical,
-                    size: _ThreadGrid.menuIcon,
-                    color: colors.textSecondary,
+                child: SizedBox(
+                  width: _ThreadGrid.menuTap,
+                  height: _ThreadGrid.menuTap,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      // Keep the glyph's centre where the old 36dp button put
+                      // it; only the hit area grows, the visual circle shrinks.
+                      Positioned(
+                        right: 2,
+                        child: Container(
+                          key: ValueKey('event-menu-visual-${p.id}'),
+                          width: _ThreadGrid.menuVisual,
+                          height: _ThreadGrid.menuVisual,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: open ? colors.selectedFill : null,
+                          ),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: IconButton(
+                          key: ValueKey('event-menu-${p.id}'),
+                          tooltip: 'Event options',
+                          onPressed: toggle,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints.tightFor(
+                            width: _ThreadGrid.menuTap,
+                            height: _ThreadGrid.menuTap,
+                          ),
+                          style: IconButton.styleFrom(
+                            minimumSize: const Size(
+                              _ThreadGrid.menuTap,
+                              _ThreadGrid.menuTap,
+                            ),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          iconSize: _ThreadGrid.menuIcon,
+                          icon: Icon(
+                            AppIcons.moreVertical,
+                            size: _ThreadGrid.menuIcon,
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -389,7 +414,15 @@ class _EventThreadCardState extends State<EventThreadCard> {
           ),
           child: Row(
             children: [
-              CategoryTile(category: category, size: AppIconTileSize.small),
+              SizedBox(
+                width: _ThreadGrid.tile,
+                child: Center(
+                  child: CategoryTile(
+                    category: category,
+                    size: AppIconTileSize.small,
+                  ),
+                ),
+              ),
               const SizedBox(width: _ThreadGrid.gap),
               Expanded(
                 child: Column(

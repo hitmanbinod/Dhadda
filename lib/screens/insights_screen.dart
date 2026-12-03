@@ -18,6 +18,7 @@ import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/app_filter_chip.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/app_screen.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/category_icon.dart';
@@ -1328,19 +1329,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: colors.surface2,
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  child: Center(
-                    child: CategoryIcon(
-                      category: category,
-                      size: 18,
-                      color: colors.textSecondary,
-                    ),
+                AppIconTile(
+                  style: AppIconTiles.small,
+                  tint: category.colorValue,
+                  alwaysFilled: true,
+                  child: CategoryIcon(
+                    category: category,
+                    size: 18,
+                    color: colors.textSecondary,
                   ),
                 ),
                 const SizedBox(width: _Metrics.inside),
@@ -1606,24 +1602,28 @@ class _InsightsScreenState extends State<InsightsScreen> {
         return Tooltip(
           message: 'Share report',
           child: SizedBox(
-            width: 34,
-            height: 34,
+            width: AppIconLiterals.shareTriggerTap,
+            height: AppIconLiterals.shareTriggerTap,
             child: Material(
               type: MaterialType.transparency,
               child: InkResponse(
                 key: const Key('insights-share-button'),
-                radius: 17,
+                radius: AppIconLiterals.shareTriggerTap / 2,
                 onTap: toggle,
-                child: Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: open ? colors.selectedFill : colors.surface2,
-                  ),
-                  child: Center(
-                    child: Icon(
-                      AppIcons.share,
-                      size: AppIconSize.row,
-                      color: open ? colors.accent : colors.textPrimary,
+                child: Center(
+                  child: Container(
+                    width: AppIconLiterals.shareTriggerVisual,
+                    height: AppIconLiterals.shareTriggerVisual,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: open ? colors.selectedFill : colors.surface2,
+                    ),
+                    child: Center(
+                      child: Icon(
+                        AppIcons.share,
+                        size: AppIconSize.row,
+                        color: open ? colors.accent : colors.textPrimary,
+                      ),
                     ),
                   ),
                 ),

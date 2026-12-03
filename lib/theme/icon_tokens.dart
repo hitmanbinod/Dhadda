@@ -33,8 +33,8 @@ abstract final class AppIconObservedSize {
 }
 
 /// Canonical tile sizes and the styling that belongs to each one, taken from
-/// docs/icon-design-spec.md. Small keeps the category tile's 14% tint, medium
-/// the account/picker row's 12%, large the account editor preview's 12%.
+/// docs/icon-design-spec.md. Small and medium share the 14% direct tint;
+/// large uses the FormPreviewTile rule (16% alpha blend).
 abstract final class AppIconTileSize {
   static const double small = 32;
   static const double medium = 40;
@@ -103,11 +103,6 @@ abstract final class AppIconTiles {
     fill: AppIconTileFill.alphaBlend,
   );
 
-  /// Category, event and payment content tiles share one 14% tint rule while
-  /// keeping the radius each context already uses.
-  static AppIconTileStyle content(double size, {double radius = 10}) =>
-      AppIconTileStyle(size: size, radius: radius, fillAlpha: 0.14);
-
   /// Empty-state circle: canonical medium size, quiet 8% accent fill.
   static const AppIconTileStyle emptyState = AppIconTileStyle(
     size: AppIconTileSize.medium,
@@ -126,27 +121,27 @@ abstract final class AppIconLiterals {
   /// Add-screen category delete badge close glyph.
   static const double addBadgeClose = 12;
 
-  /// Event three-dot button: visual diameter / minimum tap area.
+  /// Circle controls: visible circle diameters, each inside a >=48dp hit box.
   static const double eventMenuVisual = 32;
   static const double eventMenuTap = 48;
+  static const double popupMenuVisual = 40;
+  static const double popupMenuTap = 48;
+  static const double photoMenuVisual = 40;
+  static const double photoMenuTap = 48;
 
-  /// Avatar character cell and avatar-sheet frame sizes.
-  static const double characterCell = 72;
+  /// Avatar character cell (64dp character + 2x3dp ring gaps + 2x2dp border).
+  static const double characterCell = 74;
   static const double avatarPreviewFrame = 92;
   static const double avatarPreviewSize = 80;
   static const double avatarPhotoFrame = 188;
 
-  /// Insights share button visual diameter and expense-row tile radius.
+  /// Insights share button: 32dp visual circle in a >=48dp tap area.
   static const double shareTriggerVisual = 32;
   static const double shareTriggerTap = 48;
-  static const double insightsExpenseRadius = 10;
 
   /// Lock hero glyph and widget-picker avatar radius.
   static const double lockHeroIcon = 32;
   static const double widgetPickerAvatarRadius = 20;
-
-  /// Expense-details hero tile radius.
-  static const double heroRadius = 16;
 }
 
 /// Named-exception tile styles after Phase 3c.

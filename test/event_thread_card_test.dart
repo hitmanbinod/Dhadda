@@ -2,6 +2,7 @@ import 'package:expense/models.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_icons.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/icon_tokens.dart';
 import 'package:expense/theme/palette.dart';
 import 'package:expense/theme/tokens.dart';
 import 'package:expense/widgets/event_thread_card.dart';
@@ -110,7 +111,8 @@ void main() {
         ),
       ).firstWhere(
         (w) =>
-            (w.decoration as BoxDecoration?)?.borderRadius == Radii.iconRadius,
+            (w.decoration as BoxDecoration?)?.borderRadius ==
+            BorderRadius.circular(AppIconTiles.medium.radius),
       );
 
   EventThreadLinePainter painter(WidgetTester tester, String id) =>
@@ -176,7 +178,7 @@ void main() {
           (w) =>
               w is DecoratedBox &&
               (w.decoration as BoxDecoration?)?.borderRadius ==
-                  BorderRadius.circular(12),
+                  BorderRadius.circular(16),
         ),
       ),
       findsNothing,

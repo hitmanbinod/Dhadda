@@ -3,6 +3,7 @@
 // list our AppWidget providers and ask the launcher to pin the chosen one.
 import 'package:flutter/material.dart';
 import '../theme/app_icons.dart';
+import '../theme/icon_tokens.dart';
 
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -118,6 +119,7 @@ class _WidgetPickerScreenState extends State<WidgetPickerScreen> {
                     onTap: () => _pin(entry),
                     child: ListTile(
                       leading: CircleAvatar(
+                        radius: AppIconLiterals.widgetPickerAvatarRadius,
                         backgroundColor: colors.accent.withValues(alpha: 0.14),
                         child: Icon(
                           _widgetIcon(entry.component),

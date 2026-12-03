@@ -287,7 +287,7 @@ abstract final class DesignTokens {
 
   static const double detailsHeroTop = 20.0;
   static const double detailsHeroTile = 64.0;
-  static const double detailsHeroTileRadius = 20.0;
+  static const double detailsHeroTileRadius = 16.0;
   static const double detailsHeroIcon = 28.0;
   static const double detailsHeroTintAlpha = 0.14;
   static const double detailsHeroCategorySize = 20.0;

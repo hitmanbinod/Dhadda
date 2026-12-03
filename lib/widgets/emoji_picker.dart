@@ -76,7 +76,7 @@ class EmojiPicker extends StatelessWidget {
                   emoji,
                   maxLines: 1,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 26, height: 1),
+                  style: TextStyle(fontSize: AppIconLiterals.emojiFont, height: 1),
                 ),
               ),
             ),

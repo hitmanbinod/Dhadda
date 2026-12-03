@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../theme/app_icons.dart';
 
 import '../theme/app_spacing.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -455,25 +458,36 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
     if (builder != null) return builder(context, _open, toggle);
 
     final colors = AppColors.of(context);
-    final tap = widget.tapSize ?? DesignTokens.menuDotsTap;
-    return Container(
+    final tap = math.max(widget.tapSize ?? DesignTokens.menuDotsTap, Sizes.minTap);
+    return SizedBox(
       width: tap,
       height: tap,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: _open ? colors.selectedFill : null,
-      ),
-      child: IconButton(
-        key: widget.buttonKey,
-        tooltip: widget.tooltip,
-        onPressed: toggle,
-        padding: EdgeInsets.zero,
-        constraints: BoxConstraints(minWidth: tap, minHeight: tap),
-        icon: Icon(
-          widget.icon,
-          size: widget.iconSize,
-          color: colors.textSecondary,
-        ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: AppIconLiterals.popupMenuVisual,
+            height: AppIconLiterals.popupMenuVisual,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: _open ? colors.selectedFill : null,
+            ),
+          ),
+          Positioned.fill(
+            child: IconButton(
+              key: widget.buttonKey,
+              tooltip: widget.tooltip,
+              onPressed: toggle,
+              padding: EdgeInsets.zero,
+              constraints: BoxConstraints(minWidth: tap, minHeight: tap),
+              icon: Icon(
+                widget.icon,
+                size: widget.iconSize,
+                color: colors.textSecondary,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

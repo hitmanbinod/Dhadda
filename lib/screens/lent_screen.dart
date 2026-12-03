@@ -24,6 +24,7 @@ import '../widgets/app_card.dart';
 import '../widgets/app_filter_chip.dart';
 import '../widgets/app_screen.dart';
 import '../widgets/collapsing_top_bar.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/event_actions.dart';
 import '../widgets/form/form.dart';
@@ -460,15 +461,10 @@ class _LentScreenState extends State<LentScreen> {
       padding: const EdgeInsets.all(DesignTokens.lentSummaryPadding),
       child: Row(
         children: [
-          Container(
-            width: DesignTokens.lentSummaryTile,
-            height: DesignTokens.lentSummaryTile,
-            decoration: BoxDecoration(
-              color: tone.withValues(alpha: DesignTokens.lentTileFillAlpha),
-              borderRadius: BorderRadius.circular(
-                DesignTokens.lentSummaryTileRadius,
-              ),
-            ),
+          AppIconTile(
+            style: AppIconTiles.medium,
+            tint: tone,
+            alwaysFilled: true,
             child: Icon(icon, size: DesignTokens.lentSummaryIcon, color: tone),
           ),
           const SizedBox(width: Spacing.md),

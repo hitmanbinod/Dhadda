@@ -318,7 +318,11 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
                   shape: BoxShape.circle,
                   border: Border.all(color: colors.background, width: 1.5),
                 ),
-                child: const Icon(AppIcons.close, size: 12, color: Colors.white),
+                child: Icon(
+                  AppIcons.close,
+                  size: AppIconLiterals.addBadgeClose,
+                  color: Colors.white,
+                ),
               ),
             ),
           ),

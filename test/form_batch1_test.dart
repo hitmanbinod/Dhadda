@@ -2,6 +2,7 @@ import 'package:expense/models.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_icons.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/icon_tokens.dart';
 import 'package:expense/theme/palette.dart';
 import 'package:expense/widgets/account_switcher_sheet.dart';
 import 'package:expense/widgets/form/form.dart';
@@ -335,8 +336,8 @@ void main() {
         matching: find.byType(Container),
       );
       final preview = tester.widget<Container>(previewTile.first);
-      expect(preview.constraints!.maxWidth, 60);
-      expect(preview.constraints!.maxHeight, 60);
+      expect(preview.constraints!.maxWidth, AppIconTileSize.large);
+      expect(preview.constraints!.maxHeight, AppIconTileSize.large);
       expect(
         (preview.decoration! as BoxDecoration).borderRadius,
         BorderRadius.circular(16),
