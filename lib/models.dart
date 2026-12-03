@@ -398,7 +398,7 @@ const kAccountIconPages = <List<MapEntry<String, IconData>>>[
     MapEntry('beach', Icons.beach_access_outlined),
   ],
   [
-    MapEntry(kAccountIconAll, Icons.account_balance),
+    MapEntry(kAccountIconAll, Icons.layers_outlined),
     MapEntry(kAccountIconPersonal, Icons.person_outline_rounded),
     MapEntry(kAccountIconBusiness, Icons.work_outline_rounded),
     MapEntry('home', Icons.home_outlined),
@@ -422,7 +422,7 @@ final kAccountIconChoices = List<MapEntry<String, IconData>>.unmodifiable([
 IconData? accountIconDataForKey(String key) {
   if (key == kAccountIconPersonal) return Icons.person_outline_rounded;
   if (key == kAccountIconBusiness) return Icons.work_outline_rounded;
-  if (key == kAccountIconAll) return Icons.account_balance;
+  if (key == kAccountIconAll) return Icons.layers_outlined;
   for (final choice in kAccountIconChoices) {
     if (choice.key == key) return choice.value;
   }
@@ -455,10 +455,9 @@ List<String> orderedAccountIconKeys(List<String> recent) {
   ];
 }
 
-/// The All Accounts bank glyph is the only heavy member of the family; every
-/// other account icon is outlined at 1.75dp.
-double accountIconStrokeWidth(String key) =>
-    key == kAccountIconAll ? 2.5 : 1.75;
+/// Account icon stroke width. All glyphs, including All Accounts, are normal
+/// weight 400; this uniform value is kept for legacy callers and tests.
+double accountIconStrokeWidth(String key) => 1.75;
 
 /// Legacy code point for an icon key; 0 for emoji accounts.
 int accountIconCodePoint(String key) =>

@@ -439,13 +439,11 @@ Widget _accountEditor({
                     : null,
                 borderRadius: BorderRadius.circular(Radii.icon),
               ),
-              child: IconTheme(
-          data: IconThemeData(weight: key == kAccountIconAll ? 700 : 400),
-                child: Icon(
-            accountIconDataForKey(key) ?? Icons.account_balance_wallet_outlined,
-                  size: Sizes.accountIcon,
-                  color: colors.textSecondary,
-                ),
+              child: Icon(
+                accountIconDataForKey(key) ??
+                    Icons.account_balance_wallet_outlined,
+                size: Sizes.accountIcon,
+                color: colors.textSecondary,
               ),
             ),
           ),

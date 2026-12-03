@@ -113,7 +113,7 @@ class _ReferenceSheet extends StatelessWidget {
           const SizedBox(height: 8),
           FormIconGrid(
             choices: [
-              const FormIconChoice(key: 'all', icon: Icons.account_balance),
+              const FormIconChoice(key: 'all', icon: Icons.layers_outlined),
               for (final icon in kIconChoices.take(5))
                 FormIconChoice(
                   key: 'code:${icon.codePoint}',
@@ -133,7 +133,7 @@ class _ReferenceSheet extends StatelessWidget {
               FormPreviewTile(icon: kIconChoices.first, tint: seed),
               const SizedBox(width: 12),
               FormPreviewTile(
-                icon: Icons.account_balance,
+                icon: Icons.layers_outlined,
                 tint: seed,
                 accountKeyValue: 'all',
               ),

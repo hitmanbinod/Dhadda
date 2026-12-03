@@ -226,7 +226,6 @@ class FormIconGrid extends StatelessWidget {
             choice.icon,
             size: AppIconSize.account,
             color: iconColor,
-            heavy: choice.key == kAccountIconAll,
           ),
         ),
       ),

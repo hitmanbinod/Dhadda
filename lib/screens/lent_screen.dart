@@ -1120,7 +1120,7 @@ class _LentScreenState extends State<LentScreen> {
                       ListTile(
                         dense: true,
                         leading: Icon(
-                          AppIcons.reminder,
+                          AppIcons.scheduledReminder,
                           size: AppIconSize.row,
                           color: colors.textSecondary,
                         ),

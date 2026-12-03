@@ -3,17 +3,15 @@ import 'package:flutter/material.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 
-/// One glyph renderer for the whole app. The Account family's look comes from
-/// Material's variable-font weight (400 normally, 700 only for "All Accounts"),
-/// never from a new `_rounded` variant. Passing [heavy] reproduces the
-/// family's one deliberate exception.
+/// One glyph renderer for the whole app. Material's variable-font weight is
+/// 400 for every glyph, including "All Accounts"; no `_rounded` variants and
+/// no heavy exceptions.
 class AppIcon extends StatelessWidget {
   const AppIcon(
     this.icon, {
     super.key,
     this.size = AppIconSize.row,
     this.color,
-    this.heavy = false,
     this.semanticLabel,
     this.iconKey,
   });
@@ -21,7 +19,6 @@ class AppIcon extends StatelessWidget {
   final IconData icon;
   final double size;
   final Color? color;
-  final bool heavy;
   final String? semanticLabel;
 
   /// Key forwarded to the inner [Icon] so existing widget tests keep finding
@@ -30,13 +27,12 @@ class AppIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final glyph = Icon(icon, key: iconKey, size: size, color: color);
-    final themed = IconTheme(
-      data: IconThemeData(weight: heavy ? 700 : 400),
-      child: glyph,
+    final glyph = IconTheme(
+      data: const IconThemeData(weight: 400),
+      child: Icon(icon, key: iconKey, size: size, color: color),
     );
-    if (semanticLabel == null) return themed;
-    return Semantics(label: semanticLabel, child: themed);
+    if (semanticLabel == null) return glyph;
+    return Semantics(label: semanticLabel, child: glyph);
   }
 }
 

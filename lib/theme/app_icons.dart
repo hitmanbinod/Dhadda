@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Dhadda icon language: Material glyphs already used by the app, 24dp grid,
-/// weight 400. "All Accounts" alone is weight 700. Plain shapes with no
+/// weight 400 everywhere, including "All Accounts". Plain shapes with no
 /// outlined form (chevrons, arrows, close, add) keep their existing glyph;
 /// no new `_rounded` variants are introduced.
 /// Sizes: micro 14, chip 16, row 20, nav 22, account/hero 26.
@@ -50,6 +50,7 @@ class AppIcons {
   static const IconData budgetToday = Icons.today_outlined;
   static const IconData pieChart = Icons.pie_chart_outline;
   static const IconData barChart = Icons.bar_chart;
+  static const IconData insightChart = Icons.insert_chart_outlined;
   static const IconData sparkle = Icons.auto_awesome_outlined;
   static const IconData loan = Icons.handshake_outlined;
   static const IconData currency = Icons.currency_exchange_outlined;
@@ -65,6 +66,7 @@ class AppIcons {
   static const IconData category = Icons.category_outlined;
   static const IconData allItems = Icons.grid_view_outlined;
   static const IconData reminder = Icons.notifications_none_outlined;
+  static const IconData scheduledReminder = Icons.alarm_outlined;
 
   // Media
   static const IconData camera = Icons.photo_camera_outlined;
@@ -107,8 +109,8 @@ class AppIcons {
 
 /// One payment glyph per type, on every screen. `ewallet` and `wallet` share
 /// the AccountIcon wallet glyph; cash uses payments_outlined; the bank glyph
-/// stays account_balance_outlined. The bold account_balance is reserved for
-/// the Home "All accounts" selection and is unchanged.
+/// stays account_balance_outlined. The separate "All Accounts" selection uses
+/// layers_outlined and never a payment glyph.
 IconData paymentIcon(String? type) => switch (type) {
       'cash' => Icons.payments_outlined,
       'bank' => Icons.account_balance_outlined,
