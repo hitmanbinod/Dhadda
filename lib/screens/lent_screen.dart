@@ -370,10 +370,6 @@ class _LentScreenState extends State<LentScreen> {
         labels: const ['Loans', 'Groups', 'Events'],
         selectedIndex: index,
         centerLabels: true,
-        darkPill: true,
-        lightPill: true,
-        selectedColor: colors.textPrimary,
-        unselectedColor: colors.textSecondary,
         onChanged: (i) {
           final section = const ['loans', 'groups', 'events'][i];
           setState(() {

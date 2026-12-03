@@ -732,10 +732,9 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
                 });
                 if (_categoryPager.hasClients) _categoryPager.jumpToPage(0);
               },
-              selectedColor: Theme.of(context).brightness == Brightness.light
-                  ? colors.accent
-                  : (_isExpense ? colors.expense : colors.income),
-              lightPill: true,
+              // Expense / Income keep their meaning colours in both themes.
+              selectedColor: _isExpense ? colors.expense : colors.income,
+              centerLabels: true,
             ),
             const SizedBox(height: Spacing.lg),
             AmountField(

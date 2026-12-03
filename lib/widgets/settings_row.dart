@@ -4,7 +4,8 @@ import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
-import 'app_card.dart';
+import 'app_card.dart';
+import 'segmented_tabs.dart';
 
 /// Shared anatomy for the Settings screen. Nothing here stores state: the
 /// screen keeps every existing action and only supplies content/controls.
@@ -273,8 +274,9 @@ class SettingsChevron extends StatelessWidget {
   }
 }
 
-/// Compact segmented control. Selection is an accent label at w600 on a
-/// full-opacity text colour; there is no filled pill and no text animation.
+/// Compact segmented control (Settings). The selected segment gets the same
+/// accent-tinted pill and bold accent label as [SegmentedTabs]; the others
+/// are muted. No text animation, so the card cannot resize on a tap.
 class PillSegments extends StatelessWidget {
   final List<String> labels;
   final List<Key?>? keys;
@@ -305,7 +307,24 @@ class PillSegments extends StatelessWidget {
         button: true,
         selected: active,
         label: labels[i],
-        child: InkWell(
+        child: Ink(
+          decoration: active
+              ? BoxDecoration(
+                  color: Color.alphaBlend(
+                    colors.accent.withValues(
+                      alpha: SegmentedTabs.selectedTintAlpha,
+                    ),
+                    colors.surface2,
+                  ),
+                  borderRadius: Radii.pillRadius,
+                  border: Border.all(
+                    color: colors.accent.withValues(
+                      alpha: SegmentedTabs.selectedBorderAlpha,
+                    ),
+                  ),
+                )
+              : null,
+          child: InkWell(
           key: keys?[i],
           borderRadius: Radii.pillRadius,
           onTap: () {
@@ -314,23 +333,21 @@ class PillSegments extends StatelessWidget {
             onChanged(i);
           },
           child: Padding(
-            padding: EdgeInsets.only(
-              left: labelInset,
-              right: compact ? Spacing.md : Spacing.sm,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: labelInset),
             child: Align(
-              alignment: Alignment.centerLeft,
+              alignment: fullWidth ? Alignment.center : Alignment.centerLeft,
               child: Text(
                 labels[i],
                 maxLines: 1,
                 style: AppType.caption.copyWith(
                   fontSize: compact ? 12 : 13,
-                  // Stable weight/colour: the card cannot resize on a tap.
+                  // Stable weight: the card cannot resize on a tap.
                   fontWeight: FontWeight.w600,
-                  color: active ? colors.accent : colors.textPrimary,
+                  color: active ? colors.accent : colors.textSecondary,
                 ),
               ),
             ),
+          ),
           ),
         ),
       );
@@ -343,15 +360,20 @@ class PillSegments extends StatelessWidget {
         color: colors.surface2,
         borderRadius: Radii.pillRadius,
       ),
-      child: Row(
-        mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
-        children: [
-          for (var i = 0; i < labels.length; i++)
-            if (fullWidth)
-              Expanded(child: segment(i))
-            else
-              segment(i),
-        ],
+      // Ink paints on the nearest Material: keep one above the grey track so
+      // the selected pill is drawn on top of it, not hidden beneath.
+      child: Material(
+        type: MaterialType.transparency,
+        child: Row(
+          mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
+          children: [
+            for (var i = 0; i < labels.length; i++)
+              if (fullWidth)
+                Expanded(child: segment(i))
+              else
+                segment(i),
+          ],
+        ),
       ),
     );
   }

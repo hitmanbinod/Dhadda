@@ -281,10 +281,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
         ),
       ),
       centerLabels: true,
-      darkPill: true,
-      lightPill: true,
-      selectedColor: colors.textPrimary,
-      unselectedColor: colors.textSecondary,
     );
   }
 

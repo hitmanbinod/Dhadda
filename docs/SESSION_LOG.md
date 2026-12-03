@@ -1002,3 +1002,14 @@
   collapsed by default, 12dp apart. The old Ledger-only event row and its
   long-press menu were removed. Gates: analyze clean, 662 passed,
   installed; Loans, Groups, Events, expand and the menu checked on the phone.
+- Follow-up: owner reported selected segments were hard to see (light and
+  dark), incl. Settings. Audit: SegmentedTabs with lightPill (white pill on
+  white track) / darkPill (16% tint), plain SegmentedTabs and Settings'
+  PillSegments (accent label only, no pill). Fix: one built-in selected pill
+  (16% tone fill + 40% tone border, w600 tone label, muted others, centred
+  labels); opt-in flags removed; PillSegments gets the same pill (Material
+  above its track so Ink shows). Add's Expense/Income use their semantic
+  colours in both themes. Kept the equal-weight rule (menu_audit test).
+  Regenerated 4 form-sheet goldens; restored tracked test/failures images.
+  Gates: analyze clean, 662 passed, installed; Insights, Ledger, Settings and
+  Lend money checked on the phone (light).

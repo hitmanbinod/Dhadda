@@ -107,9 +107,15 @@ keep them neutral and mark selection with accent tint/label only.
 - Pill filters (`app_filter_chip.dart`): 36dp tall, radius 18, 14dp horizontal
   padding, 13sp label, 14dp icon, 8dp gap, flat 10% accent tint, no shadow.
   Shared by History, Insights and Ledger.
-- Insights period tabs and Ledger section tabs share one look: `SegmentedTabs`
-  with centred labels, `darkPill`/`lightPill`, selected label `textPrimary`,
-  unselected `textSecondary`, no icons. Insights: Month / 3 months / Year / FY
+- **One selected state for every segmented control** (`SegmentedTabs`,
+  `FormSegmented`, Settings' `PillSegments`): the selected segment is a pill
+  filled with the tone at 16% over the track plus a 40% tone hairline, with a
+  w600 label in the tone; other labels are `textSecondary` at the same w600
+  (no width jump). Tone = accent, or `selectedColor` (Add's Expense/Income
+  use expense/income in both themes). Labels are centred by default. The old
+  opt-in `tintSelected`/`lightPill`/`darkPill` were removed: the white pill
+  vanished on the white light-mode track.
+- Insights period tabs and Ledger section tabs use it with no icons. Insights: Month / 3 months / Year / FY
   pinned above the pills; Last month, Last 6 months, All time and Custom range
   live in the Range pill (active only while one of those is chosen). Ledger:
   two side-by-side total cards first, then the tabs, then the filter chips

@@ -3,6 +3,13 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Clear selection in every tab bar
+
+Every segmented control now shows its choice plainly in light and dark: a
+tinted pill with a bold label. This covers Insights periods, Ledger tabs,
+Add (Expense / Income), Lend / Borrow, Split a bill, avatar and icon pickers,
+form sheets and Settings (Theme, Calendar, SMS).
+
 ## Unreleased — Ledger spacing and event cards
 
 Ledger's blocks now follow one rhythm (12 dp between related items, 20 dp

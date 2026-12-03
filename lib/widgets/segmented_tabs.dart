@@ -7,6 +7,11 @@ import '../theme/typography.dart';
 
 /// Segmented control: a full-width card track with one selected pill.
 /// Labels stay equal-width; five segments use the smaller label size.
+///
+/// Selection is always obvious, in light and dark: the selected segment gets
+/// a filled pill tinted with [selectedColor] (the accent by default) and a
+/// bold label in that colour; the others are muted. One look app-wide, the
+/// same language as an active filter chip.
 class SegmentedTabs extends StatelessWidget {
   final List<String> labels;
   final int selectedIndex;
@@ -19,31 +24,19 @@ class SegmentedTabs extends StatelessWidget {
   /// Optional semantic colour for the selected label (expense/income).
   final Color? selectedColor;
 
-  /// Optional colour for unselected labels. Defaults to the full-opacity
-  /// theme text colour, so existing callers are unchanged.
+  /// Optional colour for unselected labels. Defaults to the muted text role.
   final Color? unselectedColor;
 
   /// Optional 16dp stroke glyphs before each label. When supplied there must
   /// be exactly one per label; controls without icons look exactly as before.
   final List<IconData>? icons;
 
-  /// Paints a soft accent tint behind the selected pill. Opt-in so the
-  /// shared control keeps its original look on every other screen.
-  final bool tintSelected;
-
-  /// Adds a white, softly shadowed pill behind the selection in light mode.
-  /// Dark mode keeps the original flat track. Off for every other control.
-  final bool lightPill;
-
-  /// Adds a solid lighter pill behind the selection in dark mode. Off for
-  /// every other control.
-  final bool darkPill;
-
   /// Label weights. Defaults keep the shared one-weight control unchanged.
   final FontWeight selectedWeight;
   final FontWeight unselectedWeight;
 
-  /// Centre the labels inside their segments instead of the shared left inset.
+  /// Centre the labels inside their segments (default; the selected pill
+  /// reads best with its label in the middle).
   final bool centerLabels;
 
   /// Track height. Forms use the shared 56dp sheet switch; every other
@@ -60,18 +53,18 @@ class SegmentedTabs extends StatelessWidget {
     this.selectedColor,
     this.unselectedColor,
     this.icons,
-    this.tintSelected = false,
-    this.lightPill = false,
-    this.darkPill = false,
     this.selectedWeight = FontWeight.w600,
     this.unselectedWeight = FontWeight.w600,
-    this.centerLabels = false,
+    this.centerLabels = true,
     this.height = DesignTokens.segmentedHeight,
   }) : assert(labels.length > 1),
        assert(icons == null || icons.length == labels.length);
 
-  /// Tint used by the opt-in selected pill. Local, so no shared token moves.
-  static const double selectedTintAlpha = 0.12;
+  /// Tint of the selected pill (and of other accent-tinted selections).
+  static const double selectedTintAlpha = 0.16;
+
+  /// Hairline around the selected pill so it holds its edge on white.
+  static const double selectedBorderAlpha = 0.40;
   static const double iconSize = 16;
   static const double iconGap = 6;
 
@@ -82,6 +75,7 @@ class SegmentedTabs extends StatelessWidget {
         ? DesignTokens.segmentedLabelSizeDense
         : DesignTokens.segmentedLabelSize;
     final pillRadius = BorderRadius.circular(DesignTokens.segmentedPillRadius);
+    final tone = selectedColor ?? colors.accent;
     // The track already insets 3dp; 13dp here puts every label at 16dp.
     const labelInset = 13.0;
 
@@ -105,46 +99,20 @@ class SegmentedTabs extends StatelessWidget {
                   label: labels[i],
                   child: Stack(
                     children: [
-                      if (tintSelected && i == selectedIndex)
+                      if (i == selectedIndex)
                         Positioned.fill(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: colors.accent.withValues(
-                                alpha: selectedTintAlpha,
-                              ),
-                              borderRadius: pillRadius,
-                            ),
-                          ),
-                        ),
-                      if (lightPill &&
-                          i == selectedIndex &&
-                          Theme.of(context).brightness == Brightness.light)
-                        Positioned.fill(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: colors.shadow.withValues(alpha: 0.16),
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 1),
-                                ),
-                              ],
-                              borderRadius: pillRadius,
-                            ),
-                          ),
-                        ),
-                      if (darkPill &&
-                          i == selectedIndex &&
-                          Theme.of(context).brightness == Brightness.dark)
-                        Positioned.fill(
-                          child: Container(
+                          child: DecoratedBox(
                             decoration: BoxDecoration(
                               color: Color.alphaBlend(
-                                colors.accent.withValues(alpha: 0.16),
+                                tone.withValues(alpha: selectedTintAlpha),
                                 colors.card,
                               ),
                               borderRadius: pillRadius,
+                              border: Border.all(
+                                color: tone.withValues(
+                                  alpha: selectedBorderAlpha,
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -185,7 +153,7 @@ class SegmentedTabs extends StatelessWidget {
     final selected = i == selectedIndex;
     final color = selected
         ? selectedColor ?? colors.accent
-        : unselectedColor ?? colors.textPrimary;
+        : unselectedColor ?? colors.textSecondary;
     final text = Text(
       labels[i],
       maxLines: 1,
