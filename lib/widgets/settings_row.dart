@@ -95,7 +95,7 @@ class SettingsIconBadge extends StatelessWidget {
     final colors = AppColors.of(context);
     final tint = color ?? (destructive ? colors.expense : colors.accent);
     return AppIconTile(
-      style: AppIconTiles.content(AppIconTileSize.medium),
+      style: AppIconTiles.medium,
       tint: tint,
       alwaysFilled: true,
       child: AppIcon(icon, size: AppIconSize.row, color: tint),

@@ -93,13 +93,14 @@ abstract final class AppIconTiles {
   static const AppIconTileStyle medium = AppIconTileStyle(
     size: AppIconTileSize.medium,
     radius: 12,
-    fillAlpha: 0.12,
+    fillAlpha: 0.14,
   );
 
   static const AppIconTileStyle large = AppIconTileStyle(
     size: AppIconTileSize.large,
-    radius: 12,
-    fillAlpha: 0.12,
+    radius: 16,
+    fillAlpha: 0.16,
+    fill: AppIconTileFill.alphaBlend,
   );
 
   /// Category, event and payment content tiles share one 14% tint rule while
@@ -114,13 +115,38 @@ abstract final class AppIconTiles {
     fillAlpha: 0.08,
   );
 
-  /// Form preview: canonical large size, unchanged radius and blend.
-  static const AppIconTileStyle formPreview = AppIconTileStyle(
-    size: AppIconTileSize.large,
-    radius: 16,
-    fillAlpha: 0.16,
-    fill: AppIconTileFill.alphaBlend,
-  );
+}
+
+/// Named literals that remain at their existing values. Circle controls keep
+/// their shape; only visual diameters are normalised to 32 or 40 where stated.
+abstract final class AppIconLiterals {
+  /// Emoji cell font size.
+  static const double emojiFont = 26;
+
+  /// Add-screen category delete badge close glyph.
+  static const double addBadgeClose = 12;
+
+  /// Event three-dot button: visual diameter / minimum tap area.
+  static const double eventMenuVisual = 32;
+  static const double eventMenuTap = 48;
+
+  /// Avatar character cell and avatar-sheet frame sizes.
+  static const double characterCell = 72;
+  static const double avatarPreviewFrame = 92;
+  static const double avatarPreviewSize = 80;
+  static const double avatarPhotoFrame = 188;
+
+  /// Insights share button visual diameter and expense-row tile radius.
+  static const double shareTriggerVisual = 32;
+  static const double shareTriggerTap = 48;
+  static const double insightsExpenseRadius = 10;
+
+  /// Lock hero glyph and widget-picker avatar radius.
+  static const double lockHeroIcon = 32;
+  static const double widgetPickerAvatarRadius = 20;
+
+  /// Expense-details hero tile radius.
+  static const double heroRadius = 16;
 }
 
 /// Named-exception tile styles after Phase 3c.

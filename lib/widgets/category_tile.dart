@@ -23,7 +23,9 @@ class CategoryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = category.colorValue;
     return AppIconTile(
-      style: AppIconTiles.content(size),
+      style: size <= AppIconTileSize.small
+          ? AppIconTiles.small
+          : AppIconTiles.medium,
       tint: color,
       alwaysFilled: true,
       child: CategoryIcon(category: category, size: iconSize, color: color),

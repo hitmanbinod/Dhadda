@@ -985,7 +985,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _sliceTile(_Slice slice, {double size = Sizes.iconTile}) {
     return AppIconTile(
-      style: AppIconTiles.content(size),
+      style: AppIconTiles.small,
       tint: slice.color,
       alwaysFilled: true,
       child: AppIcon(slice.icon, size: size - 16, color: slice.color),

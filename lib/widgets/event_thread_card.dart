@@ -271,7 +271,7 @@ class _EventThreadCardState extends State<EventThreadCard> {
                 child: Row(
                   children: [
                     AppIconTile(
-                      style: AppIconTiles.content(_ThreadGrid.tile),
+                      style: AppIconTiles.medium,
                       tint: tint,
                       alwaysFilled: true,
                       child: AppIcon(icon, color: iconColor, size: 20),
@@ -389,7 +389,7 @@ class _EventThreadCardState extends State<EventThreadCard> {
           ),
           child: Row(
             children: [
-              CategoryTile(category: category, size: _ThreadGrid.tile),
+              CategoryTile(category: category, size: AppIconTileSize.small),
               const SizedBox(width: _ThreadGrid.gap),
               Expanded(
                 child: Column(

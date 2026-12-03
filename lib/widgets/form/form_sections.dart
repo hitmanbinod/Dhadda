@@ -19,28 +19,14 @@ import '../segmented_tabs.dart';
 const double formFieldHeight = 60;
 const double formFieldRadius = 14;
 const double formIconCell = 48;
-const double formIconTileRadius = 14;
 const double formSwatchSize = 36;
 const double formSwatchTarget = 48;
 
 const int formIconsPerPage = 12;
 
-/// Form sheets keep their own tile metrics: a 60dp/16dp preview and a
-/// 48dp/14dp icon cell whose selected fill is an 18% light / 28% dark blend.
-/// These are local so no shared icon token or `AppSpacing` value moves.
-const _formPreviewStyle = AppIconTileStyle(
-  size: 60,
-  radius: 16,
-  fillAlpha: 0.16,
-  fill: AppIconTileFill.alphaBlend,
-);
-
-AppIconTileStyle _formGridStyle(BuildContext context) => AppIconTileStyle(
-      size: formIconCell,
-      radius: formIconTileRadius,
-      fillAlpha: Theme.of(context).brightness == Brightness.light ? 0.18 : 0.28,
-      fill: AppIconTileFill.alphaBlend,
-    );
+/// Form sheets use the shared large preview token and the grid-cell exception.
+AppIconTileStyle _formGridStyle(BuildContext context) =>
+    AppIconObservedTiles.formGrid;
 
 
 /// One filled, borderless field: a 12sp label above a 16sp value inside a
@@ -349,7 +335,7 @@ class FormPreviewTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppIconTile(
       key: const Key('form-preview-tile'),
-      style: _formPreviewStyle,
+      style: AppIconTiles.large,
       tint: tint,
       alwaysFilled: true,
       child: accountKeyValue == null

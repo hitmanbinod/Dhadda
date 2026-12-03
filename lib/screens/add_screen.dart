@@ -238,7 +238,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         AppIconTile(
-          style: AppIconTiles.content(AppIconTileSize.small),
+          style: AppIconTiles.small,
           tint: iconColor,
           alwaysFilled: true,
           child: CategoryIcon(
@@ -1021,7 +1021,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             AppIconTile(
-              style: AppIconTiles.content(AppIconTileSize.small),
+              style: AppIconTiles.small,
               tint: tint,
               alwaysFilled: true,
               child: AppIcon(
