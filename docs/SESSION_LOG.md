@@ -904,3 +904,9 @@
   test` (662 passed), `flutter build apk --debug` OK. Install over the phone's
   `.dev` app failed: signature mismatch (APK signed with this PC's new debug
   key); waiting on the owner before any uninstall.
+- Follow-up: owner approved uninstalling the old `.dev` app; new build
+  installed. It hung on the splash spinner: two overlapping Gradle builds had
+  dropped `lib/arm64-v8a/libdartjni.so` from the APK, so plugin registration
+  failed (`shared_preferences` channel error). `flutter clean` + a single
+  rebuild fixed it; the app now opens to Home on the phone. Never run two
+  builds at once.
