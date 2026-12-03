@@ -987,3 +987,8 @@
   chips in scrolling rows are unchanged) and centres its label row. A first
   attempt without `stretch` overflowed at 360 dp / 1.3x text in 14 tests;
   fixed. Gates: analyze clean, 662 passed, installed, checked on the phone.
+- Follow-up: owner wants the Loans / Groups / Events tabs back in their old
+  place, below the To receive / To pay back cards (and below the group
+  totals and Split a bill card). Restored the original order and spacing;
+  styling unchanged. Gates: analyze clean, 662 passed, installed, checked
+  on the phone.

@@ -112,7 +112,8 @@ keep them neutral and mark selection with accent tint/label only.
   unselected `textSecondary`, no icons. Insights: Month / 3 months / Year / FY
   pinned above the pills; Last month, Last 6 months, All time and Custom range
   live in the Range pill (active only while one of those is chosen). Ledger:
-  tabs first, then two side-by-side total cards (muted label, 22/w700 amount in
+  two side-by-side total cards first, then the tabs, then the filter chips
+  (owner preference: tabs stay below the totals). Total cards (muted label, 22/w700 amount in
   its meaning colour: `income` for money coming in (to receive, owed to you),
   `expense` for money going out (to pay back, you owe); tap filters, active
   card gets the 12% accent tint). Loan amounts follow the same rule. The

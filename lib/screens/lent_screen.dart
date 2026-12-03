@@ -238,19 +238,18 @@ class _LentScreenState extends State<LentScreen> {
         ],
       ),
       slivers: [
-        // Section tabs first, then that section's totals, then its filters.
-        if (!store.oneHanded) SliverToBoxAdapter(child: control),
+        // The section's totals first, then the section tabs, then its filters.
         if (_section == 'loans')
           SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(hPad, Spacing.lg, hPad, 0),
+              padding: EdgeInsets.fromLTRB(hPad, Spacing.sm, hPad, 0),
               child: _summaryCard(store, colors),
             ),
           ),
         if (_section == 'groups') ...[
           SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(hPad, Spacing.lg, hPad, 0),
+              padding: EdgeInsets.fromLTRB(hPad, Spacing.sm, hPad, 0),
               child: _groupSummary(store, colors),
             ),
           ),
@@ -261,6 +260,7 @@ class _LentScreenState extends State<LentScreen> {
             ),
           ),
         ],
+        if (!store.oneHanded) SliverToBoxAdapter(child: control),
         if (!store.oneHanded && chips != null)
           SliverToBoxAdapter(child: chips),
         if (_section == 'loans')
