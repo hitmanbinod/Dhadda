@@ -491,6 +491,8 @@ InsightData computeInsightData({
   final byLedger = <String, double>{};
   final byEvent = <String, double>{};
   final top = <Txn>[];
+  final dayKeys = <int, int>{};
+  final monthKeys = <int, int>{};
 
   void addTo(Map<int, (double, double)> map, int key, double s, double i) {
     final old = map[key] ?? (0.0, 0.0);
@@ -507,8 +509,14 @@ InsightData computeInsightData({
     final d = t.date;
     final s = t.isExpense ? t.amount : 0.0;
     final i = t.isExpense ? 0.0 : t.amount;
-    final day = dayKey(t.dateTime);
-    final month = dayKey(DateTime(t.dateTime.year, t.dateTime.month, 1));
+    // Building local DateTimes is the costly part of this loop; each calendar
+    // day and month is converted once and reused for every entry on it.
+    final dt = t.dateTime;
+    final ymd = dt.year * 10000 + dt.month * 100 + dt.day;
+    final day = dayKeys[ymd] ??= dayKey(dt);
+    final month = monthKeys[ymd ~/ 100] ??= dayKey(
+      DateTime(dt.year, dt.month, 1),
+    );
 
     if (d >= sixStartMs) {
       addTo(byMonth, month, s, i);

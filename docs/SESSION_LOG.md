@@ -888,3 +888,29 @@
 - Next: share the audit in pieces; no fixes were proposed and no code was
   touched.
 
+## 2026-12-03 — Optimization pass (no feature or design change)
+
+- Owner asked to optimize everywhere without trading any feature or design.
+  Restore point: local tag `restore/pre-optimization`.
+- Measured first with new on-demand benchmarks in `test_perf/` (10k
+  synthetic entries). Root cause: every store notify rebuilds all four
+  IndexedStack tabs plus MaterialApp.
+- Fixes: History `_inDateWindow` recomputed `DateTime.now()` + the AD/BS
+  period per entry -> one `_dateWindow()` predicate per pass;
+  `computeInsightData` built two local DateTimes per entry -> per-day/month
+  key cache (618 -> 70 ms); `AppTheme.build` (two `ColorScheme.fromSeed`
+  per mode, 7.4 ms per notify) cached per (seed, brightness).
+- Whole-app bench, before -> after (ms): store notify on Home 632 -> 73,
+  open History 623 -> 86, History search keystroke 598 -> 41, open Insights
+  658 -> 94. Before numbers re-run with the fixes stashed, nothing else
+  running.
+- Size: lossless PNG recompression (pixels verified identical with Pillow):
+  `assets/icon/app_icon.png` 262 -> 78 KB, `app_icon_fg.png` 125 -> 64 KB,
+  `webapp/assets/logo.png` 262 -> 78 KB, production launcher PNGs -14 KB.
+  Release APK baseline 34.9 MB (arm64-only analysis build). Plugins
+  (`flutter_zxing`, `jni`, camera util) ship x86_64 + armeabi-v7a libs too;
+  `--split-per-abi` would drop them per download but changes the release
+  process; the owner chose to keep one universal APK.
+- DB path checked: add/edit upsert one row; no change needed.
+- Gates: analyze clean, `flutter test` 662 passed, debug APK built and
+  installed, app launched on the phone with no errors in logcat.

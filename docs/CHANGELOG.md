@@ -3,6 +3,13 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Faster with large ledgers
+
+No visible change. With 10,000 entries, saving or editing anything used to
+freeze every tab for about 0.6 s; it now takes under 0.1 s. Opening History or
+Insights and typing in History search are 7-15x faster. App logos and launcher
+icons are smaller files with identical pixels (about 450 KB saved).
+
 ## Unreleased — CI workflow repaired
 
 Removed the obsolete `embedded-web` job and the `build_embedded_web.dart` step
