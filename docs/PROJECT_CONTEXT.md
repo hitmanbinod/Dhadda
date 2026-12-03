@@ -108,14 +108,16 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   as History, with no three-dot menu and no long-press menu; cards start
   collapsed and the screen owns their expansion state. Sections are
   reordered/hidden in Edit Home (`lib/home_layout.dart`). Header avatar →
-  Settings; bank glyph → Account switcher; three dots → Home menu (Edit Home,
-  Scan messages, Link to PC, Widgets).
+  Settings; layers glyph → Account switcher (All Accounts is `layers_outlined`
+  at weight 400); three dots → Home menu (Edit Home, Scan messages, Link to PC,
+  Widgets).
 - **History** (`history_screen.dart`): search, pill filters (date window or
   custom range, type, category, payment, event, account, sort), collapsing
   header, day groups, CSV export, category drill-down, entry details. Events
   use `lib/widgets/event_thread_card.dart` on both screens: a 64dp header
-  (36dp tile in the event's own saved icon/colour, calendar + accent fallback)
-  and 60dp entry rows joined by a 2dp solid thread line in the gaps only.
+  (40dp / r12 tile in the event's own saved icon/colour, calendar + accent
+  fallback) and 60dp entry rows with a 32dp tile, joined by a 2dp solid thread
+  line in the gaps only.
   Day groups start expanded, the Events tab collapsed; History alone has a
   three-dot Edit/Share/Delete menu (and long-press to open it). Share renders
   the event's canvas report PNG through the platform share sheet, restored

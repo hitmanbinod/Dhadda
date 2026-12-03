@@ -1,10 +1,16 @@
 # Icon design spec — the Account / Avatar reference (code-verified)
 
-**Phase 0 of the icon-consistency task. Read-only: no code was changed.**
-Verified against `feat/icon-consistency` at `f4ac90c` on 2026-11-30. Every
-number below is read from the current source, not from a mock or a proposal.
-Where the task brief disagrees with the code, the disagreement is recorded in
-§11 rather than silently resolved.
+**Phase 0 baseline, verified read-only at `f4ac90c` on 2026-11-30.** Every
+number in §1–§12 is read from that source, not from a mock or a proposal. Where
+the task brief disagreed with the code, the disagreement was recorded in §11
+instead of being silently resolved. **§13 is the final Phase 4b status** — it
+supersedes the baseline where they differ; the baseline is kept for audit.
+
+## Final status (2026-12-03)
+
+Phases 1–4b are applied on `feat/icon-consistency`. The two Phase 4b commits
+are `3e4de3b` (tiles) and `92cd2aa` (glyphs). See §13 for the final geometry,
+tint rules, exceptions and glyph decisions.
 
 Sources: `lib/widgets/account_icon.dart`, `lib/models.dart`,
 `lib/widgets/form/form_sections.dart`, `lib/widgets/form/form_sheet.dart`,
@@ -279,3 +285,115 @@ a silent choice:
 - `upgradeLegacyIcon()` only maps the 24 filled `kIconChoices` code points;
   `CategoryIcon` currently renders the saved glyph verbatim with no upgrade,
   and the form grid selects by the literal `'code:<codePoint>'` string.
+
+---
+
+## 13. Final Phase 4b spec (applied 2026-12-03)
+
+This section is the authority after Phase 4b. §1–§12 remain the verified Phase 0
+baseline and are not edited; values below supersede them where they differ.
+
+### 13.1 Canonical geometry and tint rules (`lib/theme/icon_tokens.dart`)
+
+| Style | Size | Radius | Fill |
+|---|---|---|---|
+| `AppIconTiles.small` | 32dp | 10dp | 14% direct |
+| `AppIconTiles.medium` | 40dp | 12dp | 14% direct |
+| `AppIconTiles.large` | 64dp | 16dp | 16% `alphaBlend` over `surfaceContainerHighest` (the `FormPreviewTile` rule) |
+
+"Direct" means `tint.withValues(alpha:)`; "alphaBlend" means
+`Color.alphaBlend(tint@alpha, surfaceContainerHighest)`. Both mechanics still
+coexist by design; large alone uses the blend. Every canonical tile's tint is
+its own role colour (category colour, accent or income/expense tone), never a
+hard-coded palette entry.
+
+Named exceptions kept unchanged: glyph `fabGlyph` 28, `formPreviewGlyph` 41.6;
+tile `formGrid` 48/r14/22% blend, `picker` 56/r10/1.75dp accent border,
+`paymentSelector` 72/r16/14% + 1.5dp border; the circular FAB (64), empty-state
+circle (40, 8% accent), avatars and the form colour swatches (36 in 48 targets).
+
+### 13.2 Tile mapping (current → final)
+
+| Role | Before → final | Screens |
+|---|---|---|
+| CategoryTile default | 40/r10/14% → **medium 40/r12/14%** | generic list/event rows |
+| CategoryTile small / Home slice | 32/r10/14% → **small** (unchanged values) | Home By-category, History, Add |
+| Settings badge | 36/r10/14% → **medium 40/r12/14%** | Settings |
+| Event header tile | 40/r10/14% → **medium** | Home Events, History |
+| Event entry tile | 40/r10/14% → **small 32/r10/14%** (centred in the 40dp tile column) | Home Events, History |
+| PickerSheet row tile | 40/r12/12% → **medium 14%** | Add/Edit pickers |
+| Account switcher row tile | 44/r12/12% → **medium 40/r12/14%** | Home switcher, add loan |
+| Add-account dashed tile | 44/r12 → **40/r12** | Account sheet |
+| Lent summary tile | 40/r12/12% → **medium 14%** | Ledger |
+| Insights expense row tile | 36/r11 solid `surface2` → **small 32/r10/14%** | Insights |
+| Live form preview (`FormPreviewTile`, account editor preview) | 60/r16/16% and 64/r12/12% → **large 64/r16/16% blend** | every FormSheet, Edit account |
+| Account editor icon cell / emoji cell | 56/r10/1.75dp border | unchanged named exception |
+| Form icon grid cell | 48/r14, 18% light / 28% dark blend | unchanged named exception |
+| Payment method selector | 72/r16/14% + 1.5dp border | unchanged named exception |
+| Expense-details hero | 64/r20/14% direct → **64/r16/14% direct** (`details.heroTileRadius` 20→16, synced to `tokens.json`/`tokens.css`) | Expense details |
+
+Row heights/card heights measured before and after: `AppListRow` 64, event
+card 254, `SettingsRow` 72, Add category tile 72 — all unchanged. The account
+switcher tile changed 44→40 as approved; the event entry tile changed 40→32
+without changing the 60dp entry row or the 36dp connector line column.
+
+### 13.3 Circle controls (all stay circles, no rounded squares)
+
+| Control | Visual diameter | Tap area |
+|---|---|---|
+| AppPopupMenu default trigger | 40dp circle (was 48) | ≥48dp (`max(tapSize, 48)`) |
+| Event three-dot trigger | 32dp circle (was 36) | 48dp |
+| Insights share trigger | 32dp circle (was 34) | 48dp |
+| PhotoMenuButton | 40dp circle | 48dp |
+| FAB | 64dp circle, 28dp glyph | unchanged |
+| EmptyState circle | 40dp circle, 8% accent | unchanged |
+| Avatars (`ProfileAvatar`) | 40/44/80/92/188 role sizes | 48dp tap |
+
+Named literals for the remaining raw values (values unchanged unless the owner
+approved otherwise): `emojiFont` 26, `addBadgeClose` 12, `eventMenuVisual` 32,
+`eventMenuTap` 48 (was 36), `popupMenuVisual` 40, `photoMenuVisual` 40,
+`characterCell` 74 (64dp avatar + 2x3dp gaps + 2x2dp border),
+`avatarPreviewFrame` 92, `avatarPreviewSize` 80, `avatarPhotoFrame` 188,
+`shareTriggerVisual` 32 (was 34), `shareTriggerTap` 48, `lockHeroIcon` 32,
+`widgetPickerAvatarRadius` 20. The Insights row tile's old r11 literal and the
+details-hero r20 literal were replaced by the canonical tokens above.
+
+### 13.4 Glyph decisions
+
+- **All Accounts** is `Icons.layers_outlined` at weight **400** everywhere:
+  `AccountIcon.all`, Home header, account switcher, account/FormSheet pickers
+  (`kAccountIconPages`, `accountIconDataForKey('all')`). The weight-700 special
+  case and the 2.5dp stroke-width exception are removed;
+  `accountIconStrokeWidth()` is uniformly 1.75. `AppIcon` no longer has a
+  `heavy` parameter.
+- **Bank payment** keeps `Icons.account_balance_outlined` (`paymentIcon('bank')`).
+  **Wallet payment** and the wallet **account** key keep
+  `account_balance_wallet_outlined`.
+- No user-selectable category/event/account glyph changed: `kCategoryIconPages`,
+  `kAccountIconPages` (except the reserved `all` key) and Bills stay as they are.
+- Applied collision fixes only:
+  - Edit Home → `dashboard_customize_outlined` (already the `AppIcons.customize` value).
+  - Home-screen widgets → `widgets_outlined` (already the `AppIcons.widgets` value).
+  - Widget-picker Insights entry (`TopSpendWidget`) → `insert_chart_outlined`.
+  - Scheduled loan reminder → `alarm_outlined`; the generic notification glyph
+    stays `notifications_none_outlined`.
+
+### 13.5 Considered, not applied
+
+These rows of the Phase 4a collision table were reviewed and deliberately left
+alone: History-tab vs Bills (`receipt_long_outlined`); Insights-tab vs bar-chart
+account/widget glyph (`bar_chart`); budget/today vs date/event (`today_outlined`,
+`calendar_month_outlined`, `event_outlined`); Personal account vs split-bill
+member/payer (`person_outline_rounded`, `groups_outlined`); All-categories vs
+category (`grid_view_outlined`, `category_outlined`); AI suggestion vs account
+`auto_awesome` key (`auto_awesome_outlined`, `palette_outlined`); row delete vs
+Erase all (`delete_outline`, `delete_forever_outlined`); History widget vs time
+field (`history`, `schedule`). They are listed for a future decision only.
+
+### 13.6 Out of scope (unchanged)
+
+`webapp/` CSS glyphs and tiles, Android widget glyphs and `widget_colors.xml`,
+and the fixed light-only report/share-card palette were not touched. Flutter
+web shares the Dart widgets above; the standalone PWA remains web pending for
+these presentation-only changes (see `design/PARITY.md`).
+

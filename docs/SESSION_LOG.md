@@ -927,3 +927,31 @@
 - Next: fix the date-rollover History fixtures in a separate task; standalone
   PWA sheets remain web pending.
 
+## 2026-12-03 - Phase 4b icon consistency (tiles and glyphs)
+- Location: C:\Users\obino\Desktop\Dhadda; branch feat/icon-consistency;
+  commits 3e4de3b (tiles) and 92cd2aa (glyphs)
+- Done: Applied the owner-approved Phase 4a table. Canonical tiles 32/r10,
+  40/r12 and 64/r16 with 14% direct (small/medium) and 16% alpha-blend (large);
+  routed picker-sheet, lent-summary, account-switcher, settings, event and
+  insights tiles through AppIconTile; made both form previews large 64/r16;
+  set the details-hero radius to 16 in design/tokens.json and re-synced
+  tokens.g.dart/tokens.css; normalised circle-control visuals to 32/40 inside
+  >=48dp hit areas; tokenised the remaining raw literals. All Accounts is
+  layers_outlined at weight 400 (heavy special case and 2.5dp stroke removed);
+  applied only the four approved collision fixes; listed the rest as
+  "considered, not applied" in docs/icon-design-spec.md §13. Updated affected
+  tests and the form light/dark goldens for the 64dp preview. No data/schema,
+  stored-value, navigation, emoji-page or report-palette change.
+- Brought in from elsewhere: none
+- Gates: `flutter analyze --no-fatal-infos` pass (22 pre-existing infos, 0
+  errors); full `flutter test` 747 passed; debug and release builds pass.
+  Before/after screenshots in build/visual_checks/phase4b (before4b_* and
+  after4b_*, light+dark, Home/History/Insights/Settings/Add/Details/event card/
+  account switcher/account editor). Install: `adb devices` was empty (both the
+  USB serial 4750a3bc and the wireless serial were unreachable), so the debug
+  APK at `build\app\outputs\flutter-apk\app-debug.apk` is ready but not yet
+  installed; run `adb install -r build\app\outputs\flutter-apk\app-debug.apk`
+  once the phone is attached.
+- Next: stop; Phase 5 colours was not requested. Standalone PWA tiles/glyphs
+  remain web pending (out of scope); Android widgets untouched.
+

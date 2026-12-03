@@ -3,6 +3,22 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Phase 4b icon consistency (tiles and glyphs)
+
+Every icon-bearing tile now follows one geometry: small 32/r10, medium 40/r12
+and large 64/r16, with a 14% direct tint for small/medium and the FormPreviewTile
+16% alpha-blend for large. Picker-sheet, lent-summary, account-switcher, settings
+and event tiles use the canonical tint; the form and account-editor previews are
+the same large tile; the details hero radius is 16dp. The add-account tile is 40dp.
+Round controls stay circles (popup trigger 40, event menu and Insights share 32,
+photo menu 40) inside >=48dp tap areas. "All Accounts" is now `layers_outlined`
+at weight 400 in the header, switcher and pickers; the bank payment tile keeps
+`account_balance_outlined`. Widget-picker Insights uses `insert_chart_outlined`
+and the scheduled loan reminder uses `alarm_outlined`. No data, schema, stored
+values, navigation or emoji pages changed. Updated the affected tests and the
+form light/dark goldens for the 64dp preview. Full `flutter test` 747 passed;
+analyze, debug and release builds pass. Details in `docs/icon-design-spec.md` §13.
+
 ## Unreleased — Batch 2 forms moved to the shared sheet
 
 Lent more / Borrowed more, Repayment, Remind me, Settle up, auto-category rules

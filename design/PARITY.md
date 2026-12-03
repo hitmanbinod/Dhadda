@@ -44,6 +44,7 @@ spacing or tokens, so no CSS regeneration was needed; the PWA still serves from
 
 | Screen / component | Android file(s) | Web file(s) | Status |
 |---|---|---|---|
+| Icon tiles and glyphs (Phase 4b) | `lib/theme/{icon_tokens,tokens,tokens.g}.dart`, `lib/widgets/{app_icon,category_tile,event_thread_card,popup_menu,photo_menu_button,account_icon,account_switcher_sheet,settings_row,empty_state,emoji_picker}.dart`, `lib/screens/{add_screen,insights_screen,lent_screen,entry_details_screen,lock_screen,widget_picker_screen}.dart`, `lib/models.dart`, `design/tokens.json` | same Flutter files; standalone `webapp/` has its own CSS tiles/glyphs | web pending for the standalone PWA: this task explicitly scoped `webapp/` out of scope; Flutter web shares the Android widgets. Canonical 32/40/64 tiles, 14%/16% tints, circle controls and `layers_outlined` All Accounts are Dart-only; `design/tokens.json` → `tokens.g.dart`/`tokens.css` re-synced (details hero radius 20→16). No data/schema change. |
 | Design tokens | `lib/theme/{tokens,palette,typography,app_theme}.dart` | same + `design/tokens.json` -> `lib/theme/tokens.g.dart`, `design/tokens.css` | ✅ synced |
 | App shell / nav | `lib/main.dart` | same (sidebar >=900, tab bar <900) | ✅ synced |
 | Top bar, desktop Add, shortcuts | `lib/main.dart` | same | ✅ synced |

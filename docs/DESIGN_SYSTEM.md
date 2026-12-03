@@ -73,19 +73,25 @@ keep them neutral and mark selection with accent tint/label only.
 ## Component standards
 
 - `AppCard`: 20dp radius, 1dp border, no elevation.
+- Icon tiles (`lib/theme/icon_tokens.dart`): one canonical set — small
+  32/r10/14% direct, medium 40/r12/14% direct, large 64/r16/16% `alphaBlend`
+  over `surfaceContainerHighest`. Named exceptions stay: 48/r14 form grid,
+  56/r10 picker cells, 72/r16 payment selector, the 64dp circle FAB and the
+  40dp empty-state circle. All glyphs are weight 400; All Accounts is
+  `layers_outlined`. Full mapping in `docs/icon-design-spec.md` §13.
 - Event thread card (`lib/widgets/event_thread_card.dart`): one shared card for
   History and Home Events. The container is a plain `AppCard` (20dp radius,
-  1dp card-border). Inside: a 64dp header with a 36dp/10dp-radius event tile,
-  a 12dp gap and 17/600 title + 13sp secondary subtitle; 60dp entry rows with
-  the category tile in the same 36dp column, 14/500 title, 12sp
+  1dp card-border). Inside: a 64dp header with a 40dp/r12 event tile, a 12dp
+  gap and 17/600 title + 13sp secondary subtitle; 60dp entry rows with a 32dp
+  category tile centred in the same 40dp column, 14/500 title, 12sp
   "Nov 14 · Category · Payment" subtitle and a right-aligned 14/600 amount.
   Header and entry titles share the same 64dp left edge; the amount's right
   edge is 16dp in, aligned with History's three dots. A 2dp rounded thread
-  line is tinted from the event colour (18/25% tile, 25/35% line, solid via
+  line is tinted from the event colour (14% tile, 25/35% line, solid via
   `Color.alphaBlend`) and exists only in the gaps between tiles — never below
   the last tile or when collapsed. No inset panel, header band, divider,
   chevron, `Opacity` or extra container border. Home passes `showMenu: false`;
-  History keeps the 36dp three-dot target flush to the card edge.
+  History keeps the three-dot glyph on its old centre inside a 48dp tap area.
 - Merchant field (`lib/widgets/form/merchant_field.dart`): the "Add …" row is
   label-only — no leading `+` icon or extra icon gap. It keeps the 44dp
   suggestion row height, 15sp accent label and the 16dp card content edge.
@@ -107,8 +113,8 @@ keep them neutral and mark selection with accent tint/label only.
   above a 16sp value and an optional trailing chevron. The icon grid uses
   6 columns of 48dp cells (12 per page, 14dp selected tile with an 18% light /
   28% dark `Color.alphaBlend`), colour swatches are 36dp circles in 48dp
-  targets with a 2dp text-colour ring, and the preview tile is 60dp / 16dp
-  radius. Batch 2 reuses the same sheet for loan top-up/repayment/reminder,
+  targets with a 2dp text-colour ring, and the preview tile is the canonical
+  large 64dp / 16dp radius with a 16% alpha-blend. Batch 2 reuses the same sheet for loan top-up/repayment/reminder,
   settle up, rules and merge: an optional 14sp secondary caption sits under the
   title; amount fields keep the numeric keyboard and currency prefix; Date and
   Time are side-by-side shared fields with calendar/clock trailing icons; and
