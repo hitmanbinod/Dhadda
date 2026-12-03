@@ -113,7 +113,11 @@ keep them neutral and mark selection with accent tint/label only.
   pinned above the pills; Last month, Last 6 months, All time and Custom range
   live in the Range pill (active only while one of those is chosen). Ledger:
   two side-by-side total cards first, then the tabs, then the filter chips
-  (owner preference: tabs stay below the totals). Total cards (muted label, 22/w700 amount in
+  (owner preference: tabs stay below the totals), then the list. Spacing
+  rhythm: 12dp between related items (cards and cards, tabs and their chips,
+  event cards), 20dp between groups (totals to tabs, controls to the list or
+  empty card). Events use History's `EventThreadCard` with the three-dot
+  Edit / Share / Delete menu, collapsed by default. Total cards (muted label, 22/w700 amount in
   its meaning colour: `income` for money coming in (to receive, owed to you),
   `expense` for money going out (to pay back, you owe); tap filters, active
   card gets the 12% accent tint). Loan amounts follow the same rule. The

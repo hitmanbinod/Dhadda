@@ -992,3 +992,13 @@
   totals and Split a bill card). Restored the original order and spacing;
   styling unchanged. Gates: analyze clean, 662 passed, installed, checked
   on the phone.
+- Follow-up: spacing audit of Ledger. Gaps were 8 / 12 / 20 / 12 / 0 (the
+  chips touched the list). Now 12dp between related items and 20dp between
+  groups; lists and the empty card get the 20dp top gap (`_groupGap`).
+  Horizontal edges were already consistent (hPad on every block).
+- Owner asked for Events to be tappable like History with Edit / Share /
+  Delete: the Events tab now renders `EventThreadCard` (showMenu, shared
+  `showEditEventDialog` / `shareEventReport` / `confirmDeleteEvent`),
+  collapsed by default, 12dp apart. The old Ledger-only event row and its
+  long-press menu were removed. Gates: analyze clean, 662 passed,
+  installed; Loans, Groups, Events, expand and the menu checked on the phone.

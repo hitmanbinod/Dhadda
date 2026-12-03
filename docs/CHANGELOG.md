@@ -3,6 +3,13 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Ledger spacing and event cards
+
+Ledger's blocks now follow one rhythm (12 dp between related items, 20 dp
+between groups), so the filter chips no longer touch the list below. Events
+use the same card as History: tap to see the event's entries, and use the
+three dots to Edit, Share or Delete.
+
 ## Unreleased — Ledger colours and even filter chips
 
 "To receive" and amounts owed to you are green like income; "To pay back" is

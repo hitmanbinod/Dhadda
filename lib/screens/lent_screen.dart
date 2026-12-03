@@ -25,6 +25,8 @@ import '../widgets/app_screen.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/event_actions.dart';
+import '../widgets/event_share.dart';
+import '../widgets/event_thread_card.dart';
 import '../widgets/page.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/segmented_tabs.dart';
@@ -84,6 +86,13 @@ class LentScreen extends StatefulWidget {
 }
 
 class _LentScreenState extends State<LentScreen> {
+  /// Ledger rhythm: 12dp between related items (Spacing.md), 20dp between
+  /// groups: totals, then tabs, then filters, then the list.
+  static const double _groupGap = DesignTokens.lentTabsTop;
+
+  /// Event cards the user has opened on this tab.
+  final Set<String> _openEvents = <String>{};
+
   String _section = 'loans'; // loans | groups | events
   String _filter = 'pending'; // pending | settled | all
   String _groupFilter = 'active'; // active | settled | all
@@ -563,7 +572,8 @@ class _LentScreenState extends State<LentScreen> {
   Widget _groupList(ExpenseStore store, List<Group> groups, double hPad) {
     final colors = AppColors.of(context);
     return SliverPadding(
-      padding: EdgeInsets.symmetric(horizontal: hPad),
+      // 20dp between the controls above and the list, like every group gap.
+      padding: EdgeInsets.fromLTRB(hPad, _groupGap, hPad, 0),
       sliver: SliverToBoxAdapter(
         child: AppCard(
           padding: EdgeInsets.zero,
@@ -690,7 +700,7 @@ class _LentScreenState extends State<LentScreen> {
       hasScrollBody: false,
       child: Center(
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: hPad)
+          padding: EdgeInsets.fromLTRB(hPad, _groupGap, hPad, 0)
               .copyWith(bottom: AppScreen.bottomInset(context)),
           child: AppCard(
             child: EmptyState(
@@ -762,7 +772,8 @@ class _LentScreenState extends State<LentScreen> {
   Widget _loanList(ExpenseStore store, List<Loan> loans, double hPad) {
     final colors = AppColors.of(context);
     return SliverPadding(
-      padding: EdgeInsets.symmetric(horizontal: hPad),
+      // 20dp between the controls above and the list, like every group gap.
+      padding: EdgeInsets.fromLTRB(hPad, _groupGap, hPad, 0),
       sliver: SliverToBoxAdapter(
         child: AppCard(
           padding: EdgeInsets.zero,
@@ -780,140 +791,36 @@ class _LentScreenState extends State<LentScreen> {
     );
   }
 
-  /// Events are a plain list in one card; all event CRUD uses the shared
-  /// helpers, so History's behaviour is unchanged.
+  /// Events use History's event card: tap to expand the entries, three dots
+  /// (or long-press) for Edit, Share and Delete. Cards start collapsed and sit
+  /// 12dp apart, the same rhythm as the rest of the page.
   Widget _eventList(ExpenseStore store, List<Project> projects, double hPad) {
-    final colors = AppColors.of(context);
     return SliverPadding(
-      padding: EdgeInsets.symmetric(horizontal: hPad),
-      sliver: SliverToBoxAdapter(
-        child: AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < projects.length; i++) ...[
-                if (i > 0) Divider(height: 1, color: colors.hairline),
-                _eventRow(store, projects[i]),
-              ],
-            ],
-          ),
-        ),
+      padding: EdgeInsets.fromLTRB(hPad, _groupGap, hPad, 0),
+      sliver: SliverList.separated(
+        itemCount: projects.length,
+        separatorBuilder: (_, _) => const SizedBox(height: Spacing.md),
+        itemBuilder: (context, i) {
+          final p = projects[i];
+          final txns = store.projectTxns(p.id).toList()
+            ..sort((a, b) => b.date.compareTo(a.date));
+          return EventThreadCard(
+            key: ValueKey('ledger-event-${p.id}'),
+            store: store,
+            project: p,
+            txns: txns,
+            expanded: _openEvents.contains(p.id),
+            onToggle: () => setState(() {
+              if (!_openEvents.remove(p.id)) _openEvents.add(p.id);
+            }),
+            showMenu: true,
+            onEdit: () => showEditEventDialog(context, store, p),
+            onShare: () => shareEventReport(context, store, p),
+            onDelete: () => confirmDeleteEvent(context, store, p.id, p.name),
+          );
+        },
       ),
     );
-  }
-
-  Widget _eventRow(ExpenseStore store, Project p) {
-    final colors = AppColors.of(context);
-    final txns = store.projectTxns(p.id).toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
-    final spent = txns.fold<double>(
-      0.0,
-      (sum, t) => t.isExpense ? sum + t.amount : sum,
-    );
-    final hidden = store.hideBalance;
-    final range = txns.isEmpty
-        ? appDayShort(DateTime.fromMillisecondsSinceEpoch(p.created))
-        : '${appDayShort(DateTime.fromMillisecondsSinceEpoch(txns.last.date))}'
-            ' – ${appDayShort(DateTime.fromMillisecondsSinceEpoch(txns.first.date))}';
-    return InkWell(
-      key: Key('ledger-event-${p.id}'),
-      onTap: () => showEditEventDialog(context, store, p),
-      onLongPress: () => _eventMenu(store, p),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          Spacing.lg,
-          Spacing.md,
-          Spacing.lg,
-          Spacing.md,
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: DesignTokens.lentSummaryTile,
-              height: DesignTokens.lentSummaryTile,
-              decoration: BoxDecoration(
-                color: colors.accent.withValues(
-                  alpha: DesignTokens.lentTileFillAlpha,
-                ),
-                borderRadius: BorderRadius.circular(
-                  DesignTokens.lentSummaryTileRadius,
-                ),
-              ),
-              child: Icon(
-                Icons.calendar_today_outlined,
-                size: DesignTokens.lentSummaryIcon,
-                color: colors.accent,
-              ),
-            ),
-            const SizedBox(width: Spacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    p.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.title.copyWith(color: colors.textPrimary),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '$range · ${txns.length} entries',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.caption.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: Spacing.sm),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 104),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Text(
-                  hidden ? hiddenMoney() : money(spent),
-                  maxLines: 1,
-                  style: AppType.amount.copyWith(color: colors.textPrimary),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _eventMenu(ExpenseStore store, Project p) async {
-    final colors = AppColors.of(context);
-    final choice = await showPopupChoice<String>(
-      context: context,
-      items: [
-        PopupItem(
-          itemKey: const Key('ledger-event-edit'),
-          icon: Icons.edit_outlined,
-          label: 'Edit',
-          onTap: () => Navigator.of(context).pop('edit'),
-        ),
-        PopupItem(
-          itemKey: const Key('ledger-event-delete'),
-          icon: Icons.delete_outline,
-          label: 'Delete',
-          color: colors.expense,
-          onTap: () => Navigator.of(context).pop('delete'),
-        ),
-      ],
-    );
-    if (!mounted || choice == null) return;
-    if (choice == 'edit') {
-      await showEditEventDialog(context, store, p);
-    } else {
-      await confirmDeleteEvent(context, store, p.id, p.name);
-    }
   }
 
   Widget _loanTile(BuildContext context, ExpenseStore store, Loan l) {
