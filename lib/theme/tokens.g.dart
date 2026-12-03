@@ -55,7 +55,8 @@ abstract final class DesignTokens {
   static const double navLabel = 10.5;
   static const double navItemHeight = 52.0;
   static const double navIconLabelGap = 3.0;
-  static const double navCapsuleFillAlpha = 0.94;
+  static const double navCapsuleFillAlpha = 0.72;
+  static const double navBlur = 20.0;
   static const double navBorderAlpha = 0.08;
   static const double navShadowBlur = 18.0;
   static const double navShadowY = 6.0;
@@ -66,7 +67,7 @@ abstract final class DesignTokens {
   static const double addIcon = 28.0;
 
   static const double scrimHeight = 120.0;
-  static const double scrimStop = 0.7;
+  static const double scrimStop = 0.95;
 
   static const double segmentedHeight = 44.0;
   static const double segmentedRadius = 14.0;

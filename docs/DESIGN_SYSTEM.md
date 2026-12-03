@@ -60,6 +60,18 @@ light mode (see `docs/glow-audit.md`).
   one shared implementation used by all four tabs.
 - `Motion`: 150/250/350ms, `easeOutCubic`/`easeOutBack`; zero when reduced
   motion is requested.
+- **Press feedback answers on touch-down** (UI revamp, Dec 2026). Tappable
+  `AppCard`s, nav items and the Add button use `PressScale`
+  (`lib/widgets/press_scale.dart`): 0.97 (nav/Add 0.92) on a critically damped
+  spring (response 0.15s down, 0.35s up) that starts from the live scale and
+  velocity, releases past the touch slop, and is off under reduced motion.
+  List rows get a flat, instant `textPrimary` 6% highlight; there is still no
+  ripple (`NoSplash`).
+- **Materials, not dividers.** The floating nav capsule is a blurred
+  translucent layer (`nav.blur` 20, fill alpha 0.72) over a lighter scrim
+  (stop 0.95). The collapsing top bar fades from opaque to
+  `TopBarTokens.materialAlpha` 0.8 over a blur of up to
+  `materialBlur` 20 as it collapses; it draws no hairline.
 
 ## Icons
 
@@ -96,8 +108,9 @@ keep them neutral and mark selection with accent tint/label only.
   padding, 13sp label, 14dp icon, 8dp gap, flat 10% accent tint, no shadow.
   Shared by History, Insights and Ledger.
 - Segmented controls (`segmented_tabs.dart`), avatars (`profile_avatar.dart`,
-  `character_avatar.dart`, 16 canvas characters), floating bottom bar (capsule
-  + round Add), form sheets (`lib/widgets/form/` with pinned save bar). The
+  `character_avatar.dart`, 16 canvas characters), floating bottom bar (blurred
+  capsule with one selected pill that slides between tabs, + round Add), form
+  sheets (`lib/widgets/form/` with pinned save bar). The
   Batch 1 `FormSheet` uses a 28dp top-corner sheet with a 40x4dp handle, 92%
   max height, accent Cancel text and a filled accent pill CTA (14dp vertical /
   32dp horizontal padding); edit sheets add an error-coloured Delete text

@@ -910,3 +910,22 @@
   failed (`shared_preferences` channel error). `flutter clean` + a single
   rebuild fixed it; the app now opens to Home on the phone. Never run two
   builds at once.
+
+## 2026-12-03 — UI revamp pass 1 (Home + shared pieces)
+
+- Owner asked to revamp UI/UX with the apple-design, gemini-frontend-design
+  and design-taste-frontend skills; chose "Home first", "refine current
+  look", Android only (web pending). design-taste-frontend's gate/page plans
+  target HTML marketing sites, so only its one-system rules were applied.
+- Restore point: annotated tag `restore/pre-ui-revamp` on `b105c6b`, plus the
+  last working APK at `C:\dev\restore\dhadda-dev-pre-ui-revamp.apk`.
+- Done: `PressScale` spring press (cards, nav, Add); instant 6% row
+  highlight replaces the invisible press; blurred translucent nav capsule
+  with one sliding indicator (`nav.blur`, fill 0.72, scrim stop 0.95 in
+  `tokens.json`, synced); top bar material replaces the hairline
+  (`TopBarTokens.materialAlpha/materialBlur`, `dividerOf`/`hairlineWidth`
+  removed); Home balance slides with the month and has a signed semantics
+  label. Tests updated for the bar surface key and the "minus" label.
+- Gates: analyze clean (no errors/warnings), `flutter test` 662 passed,
+  debug APK built and installed (arm64 `libdartjni.so` present). Visual check
+  on the phone pending: it was locked when installed.

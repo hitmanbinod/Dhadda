@@ -28,9 +28,10 @@ abstract final class AppTheme {
         style.copyWith(fontFamily: resolvedFamily);
     final buttonText = fam(AppType.button);
 
-    // Press stays invisible; hover/focus are the only overlays, for web.
+    // Press answers on touch-down with a flat, instant highlight (no ripple).
+    final pressed = colors.textPrimary.withValues(alpha: 0.06);
     final overlay = WidgetStateProperty.resolveWith<Color?>((states) {
-      if (states.contains(WidgetState.pressed)) return Colors.transparent;
+      if (states.contains(WidgetState.pressed)) return pressed;
       if (states.contains(WidgetState.focused)) {
         return colors.accent.withValues(alpha: 0.12);
       }
@@ -50,7 +51,7 @@ abstract final class AppTheme {
       dividerColor: colors.hairline,
       textTheme: textTheme,
       splashColor: Colors.transparent,
-      highlightColor: Colors.transparent,
+      highlightColor: pressed,
       hoverColor: colors.accent.withValues(alpha: 0.07),
       focusColor: colors.accent.withValues(alpha: 0.12),
       splashFactory: NoSplash.splashFactory,

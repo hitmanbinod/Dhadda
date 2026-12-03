@@ -110,6 +110,11 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   reordered/hidden in Edit Home (`lib/home_layout.dart`). Header avatar →
   Settings; bank glyph → Account switcher; three dots → Home menu (Edit Home,
   Scan messages, Link to PC, Widgets).
+- **UI revamp** (Dec 2026, owner request, "refine current look", Android
+  only): pass 1 covers Home plus shared press feedback, nav and top-bar
+  materials (see `docs/DESIGN_SYSTEM.md`). History, Insights, Ledger, Add and
+  Settings follow once pass 1 is approved. Restore point: git tag
+  `restore/pre-ui-revamp` (`b105c6b`).
 - **History** (`history_screen.dart`): search (note, merchant, category,
   payment, account), pill filters (date window or
   custom range, type, category, payment, event, account, sort), collapsing

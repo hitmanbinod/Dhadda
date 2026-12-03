@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import 'press_scale.dart';
 
 /// Grouped surface used for every block of content: radius 20, a 1dp
 /// card-border and zero elevation. [AppCard.group] stacks rows and draws a
@@ -73,7 +74,7 @@ class AppCard extends StatelessWidget {
             ),
     );
 
-    return Container(
+    final card = Container(
       decoration: BoxDecoration(
         color: color ?? colors.card,
         borderRadius: radius ?? Radii.cardLargeRadius,
@@ -92,5 +93,6 @@ class AppCard extends StatelessWidget {
               ),
       ),
     );
+    return onTap == null ? card : PressScale(child: card);
   }
 }

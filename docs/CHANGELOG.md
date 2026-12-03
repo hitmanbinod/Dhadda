@@ -3,6 +3,16 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — UI revamp, pass 1 (Home and shared pieces)
+
+Taps now answer the moment your finger lands: cards, tabs and the Add button
+press in with a spring and bounce back, and list rows highlight instantly. The
+bottom bar is a frosted, see-through layer and its selected tab slides across
+instead of blinking. The top bar turns frosted as you scroll instead of drawing
+a line. On Home, the balance slides with the month when you swipe, and screen
+readers say "minus" for a negative balance. Restore point: git tag
+`restore/pre-ui-revamp`.
+
 ## Unreleased — Merchant search and Top merchants insight
 
 History search (Android and the LAN web app) now matches merchant names.

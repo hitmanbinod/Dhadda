@@ -175,10 +175,13 @@ void main() {
     await tester.pumpAndSettle();
 
     final colors = AppColors.of(tester.element(find.byType(HomeScreen)));
-    Color heroColor(double amount) {
+    // On screen the sign is colour only; screen readers hear "minus".
+    Color heroColor(double amount, {bool negative = false}) {
       final rich = tester.widget<RichText>(
         find.descendant(
-          of: find.bySemanticsLabel('Balance ${money(amount)}'),
+          of: find.bySemanticsLabel(
+            'Balance ${negative ? 'minus ' : ''}${money(amount)}',
+          ),
           matching: find.byType(RichText),
         ),
       );
@@ -186,7 +189,7 @@ void main() {
     }
 
     // Shortfall: magnitude only, in the expense (red) role.
-    expect(heroColor(450), colors.expense);
+    expect(heroColor(450, negative: true), colors.expense);
     expect(find.text(money(-450)), findsNothing);
 
     // Surplus: same magnitude display, in the income (green) role.
@@ -215,18 +218,8 @@ void main() {
 
     // The old per-screen compact bar was replaced by the one shared bar.
     expect(find.byType(CollapsingTopBar), findsOneWidget);
-    double barHeight() => tester
-        .getRect(
-          find
-              .byWidgetPredicate(
-                (w) =>
-                    w is DecoratedBox &&
-                    w.decoration is BoxDecoration &&
-                    (w.decoration as BoxDecoration).border != null,
-              )
-              .first,
-        )
-        .height;
+    double barHeight() =>
+        tester.getRect(find.byKey(CollapsingTopBar.surfaceKey).first).height;
     expect(barHeight(), TopBarTokens.expandedHeight);
 
     await tester.drag(
