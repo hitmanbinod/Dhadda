@@ -3,6 +3,13 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Merchant search and Top merchants insight
+
+History search (Android and the LAN web app) now matches merchant names.
+Insights has a new "Top merchants" card listing the five merchants with the
+most spending in the selected range; it is on by default, including for
+existing saved layouts, and appears in the shared report.
+
 ## Unreleased — CI workflow repaired
 
 Removed the obsolete `embedded-web` job and the `build_embedded_web.dart` step

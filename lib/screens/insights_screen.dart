@@ -1404,6 +1404,15 @@ class _InsightsScreenState extends State<InsightsScreen> {
           colors,
           _rows(notes.take(5).map((e) => (e.key, _amount(e.value, hidden)))),
         );
+      case InsightCard.topMerchants:
+        final merchants = data.byMerchant.entries.toList()
+          ..sort((a, b) => b.value.compareTo(a.value));
+        if (merchants.isEmpty) return null;
+        return _section(
+          card,
+          colors,
+          _rows(merchants.take(5).map((e) => (e.key, _amount(e.value, hidden)))),
+        );
       case InsightCard.incomeSources:
         final sources = data.byIncomeSource.entries.toList()
           ..sort((a, b) => b.value.compareTo(a.value));
@@ -1669,6 +1678,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
         InsightCard.largest => data.topExpenses.isNotEmpty,
         InsightCard.howYouPay => data.byPayment.isNotEmpty,
         InsightCard.topNotes => data.byNote.isNotEmpty,
+        InsightCard.topMerchants => data.byMerchant.isNotEmpty,
         InsightCard.weekday => data.expenseCount > 0,
         InsightCard.incomeSources => data.byIncomeSource.isNotEmpty,
         InsightCard.personalBusiness =>

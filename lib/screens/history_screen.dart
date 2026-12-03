@@ -1175,6 +1175,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         final c = store.categoryOf(t.categoryId).name.toLowerCase();
         final account = store.accountName(t.effectiveAccountId);
         if (!t.note.toLowerCase().contains(q) &&
+            !(t.merchant?.toLowerCase().contains(q) ?? false) &&
             !c.contains(q) &&
             !t.mode.contains(q) &&
             !account.toLowerCase().contains(q)) {

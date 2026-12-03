@@ -888,3 +888,19 @@
 - Next: share the audit in pieces; no fixes were proposed and no code was
   touched.
 
+
+## 2026-12-03 — Merchant search and Top merchants insight
+
+- Setup: this PC had no Flutter/Android SDK; installed Flutter 3.50.1, Android
+  SDK 36 and Temurin JDK 17 under `C:\dev` (owner approved). Flutter 3.50.1
+  wants AGP 9.1.1 (project has 9.1.0), so builds use
+  `--android-skip-build-dependency-validation` until AGP is bumped.
+- Done: History search also matches `Txn.merchant` (`history_screen.dart`,
+  `webapp/app.js`). New `InsightCard.topMerchants` from
+  `InsightData.byMerchant` (expenses only), on by default; newly introduced
+  cards now join saved layouts with their default visibility. Report reuses
+  the Top notes layout. PARITY rows updated (PWA has no Insights cards).
+- Gates: `flutter analyze --no-fatal-infos` (no errors/warnings), `flutter
+  test` (662 passed), `flutter build apk --debug` OK. Install over the phone's
+  `.dev` app failed: signature mismatch (APK signed with this PC's new debug
+  key); waiting on the owner before any uninstall.

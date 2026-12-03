@@ -30,7 +30,7 @@ abstract final class ReportLayout {
     InsightCard.rhythm => 400,
     InsightCard.loans => 196,
     InsightCard.largest => 460,
-    InsightCard.topNotes => 260,
+    InsightCard.topNotes || InsightCard.topMerchants => 260,
     InsightCard.weekday => 232,
     InsightCard.incomeSources => 300,
     InsightCard.personalBusiness => 240,
@@ -895,13 +895,16 @@ class _ReportCard extends StatelessWidget {
           ),
         );
       case InsightCard.topNotes:
-        final notes = d.byNote.entries.toList()
-          ..sort((a, b) => b.value.compareTo(a.value));
+      case InsightCard.topMerchants:
+        final notes =
+            (card == InsightCard.topNotes ? d.byNote : d.byMerchant).entries
+                .toList()
+              ..sort((a, b) => b.value.compareTo(a.value));
         return _card(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _title('Top notes'),
+              _title(card.title),
               const SizedBox(height: 12),
               for (final e in notes.take(5))
                 Padding(

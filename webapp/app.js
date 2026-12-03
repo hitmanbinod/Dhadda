@@ -268,7 +268,7 @@ function rhythmCard() {
 /* ---------------- History ---------------- */
 function history() {
   let tx = [...data.txns].sort((a,b)=>b.date-a.date);
-  if (state.histQuery) { const q=state.histQuery.toLowerCase(); tx = tx.filter(t=>(t.note||'').toLowerCase().includes(q)||catOf(t.categoryId).name.toLowerCase().includes(q)||t.mode.toLowerCase().includes(q)||num(t.amount).includes(q)); }
+  if (state.histQuery) { const q=state.histQuery.toLowerCase(); tx = tx.filter(t=>(t.note||'').toLowerCase().includes(q)||(t.merchant||'').toLowerCase().includes(q)||catOf(t.categoryId).name.toLowerCase().includes(q)||t.mode.toLowerCase().includes(q)||num(t.amount).includes(q)); }
   if (state.histType!=='all') tx = tx.filter(t=>t.type===state.histType);
   if (state.histCat!=='all') tx = tx.filter(t=>t.categoryId===state.histCat);
   const groups = [];

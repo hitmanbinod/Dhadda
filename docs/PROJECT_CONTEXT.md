@@ -110,7 +110,8 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   reordered/hidden in Edit Home (`lib/home_layout.dart`). Header avatar →
   Settings; bank glyph → Account switcher; three dots → Home menu (Edit Home,
   Scan messages, Link to PC, Widgets).
-- **History** (`history_screen.dart`): search, pill filters (date window or
+- **History** (`history_screen.dart`): search (note, merchant, category,
+  payment, account), pill filters (date window or
   custom range, type, category, payment, event, account, sort), collapsing
   header, day groups, CSV export, category drill-down, entry details. Events
   use `lib/widgets/event_thread_card.dart` on both screens: a 64dp header
@@ -125,8 +126,9 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   are unreachable — `_view` is only ever `'entries'`, so `_categoriesBody` and
   `_projectsBody` are dead code.
 - **Insights** (`insights_screen.dart`, `insight_data.dart`): pinned pill
-  filters, 18 selectable cards, Customize screen, masked PNG/A4 PDF share
-  report.
+  filters, 19 selectable cards (incl. "Top merchants", on by default),
+  Customize screen, masked PNG/A4 PDF share report. Cards added in an update
+  join saved layouts with their default visibility.
 - **Ledger** (`lent_screen.dart`; formerly "Lent"): Loans (pending/settled,
   lend/borrow, top-ups, repayments, reminders), Groups (split bills equal /
   exact / percent, settle up), Events (project pots). Three dots → QR cards.
