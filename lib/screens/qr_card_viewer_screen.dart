@@ -75,7 +75,7 @@ class _QrCardViewerScreenState extends State<QrCardViewerScreen> {
                     child: Container(
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: DesignTokens.lightSurface,
                         borderRadius: Radii.cardLargeRadius,
                       ),
                       child: QrImage(path: widget.card.imagePath),

@@ -1116,3 +1116,36 @@
 - Gates: `flutter analyze --no-fatal-infos` (0 errors, 0 warnings, 22 infos),
   `flutter test` (750 passed).
 - Next: release build and wireless install.
+
+## 2026-12-09 - Phase 5 colours (feat/icon-consistency)
+- Location: C:\Users\obino\Desktop\Dhadda; branch feat/icon-consistency
+- Done: Replaced raw `Colors.green/red/white/black` and hardcoded hexes in
+  screens/widgets with existing roles — range dialog (#181E1C/#8A9390/#1A0D11/
+  white@8%/black@60% -> card/textSecondary/onAccent/cardBorder/shadow), Sync
+  link green -> income, Add delete badge #FFE5484D/white -> expense/onAccent,
+  receipt and drag shadows -> shadow, web-access red -> expense, event-card
+  glyph lerp -> textPrimary, and fixed white QR/scanner/report plates ->
+  DesignTokens.lightSurface. No new role was needed; stored category/event/
+  account colours were not migrated, remapped or read differently. Wrote the
+  full light/dark contrast audit (`docs/colour-contrast-audit.md`): all 8
+  palette glyph/tile pairs pass 3:1 in dark but fail (1.21-2.64) in light;
+  12 stored swatches have failures in both themes; all text pairs pass 4.5:1.
+  Proposed fixes listed, none applied. Updated DESIGN_SYSTEM, PARITY (web
+  pending), PROJECT_CONTEXT, CHANGELOG.
+- Brought in from elsewhere: none. Working tree was clean at start.
+- Gates: `python scripts/sync_tokens.py --check` passes (no token edit);
+  `flutter analyze --no-fatal-infos` 0 errors/0 warnings (22 pre-existing
+  infos); `flutter test` 756 passed / 2 failed — both failures were the two
+  event-card assertions that still expected the old white/black glyph lerp,
+  updated to `textPrimary`, after which `event_thread_card_test.dart` 10/10
+  passed. Before/after light+dark screenshots in `build/visual_checks/phase5`
+  for range dialog, Sync, Add badge and event card; no goldens needed updating.
+  `flutter build apk --debug --android-skip-build-dependency-validation` pass;
+  `flutter build apk --release --android-skip-build-dependency-validation` pass
+  (84.4MB); only the pre-existing `flutter_timezone` KGP warning.
+- Installed dev: yes (`adb -s 192.168.1.140:5555 install -r app-debug.apk`
+  Success; two adb transports to the same phone, explicit serial used).
+  Installed production: yes (`adb -s 192.168.1.140:5555 install -r
+  app-release.apk` Success). Exact command for the owner:
+  `adb install -r build\app\outputs\flutter-apk\app-debug.apk`.
+- Next: commit Phase 5, stop for owner approval before Phase 6.

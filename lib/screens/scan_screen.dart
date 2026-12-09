@@ -4,6 +4,8 @@ import 'package:flutter_zxing/flutter_zxing.dart';
 import '../sync/permissions.dart';
 import '../sync/relay_client.dart';
 import '../sync/wifi_client.dart';
+import '../theme/palette.dart';
+import '../theme/tokens.g.dart';
 
 /// Camera QR scanner for sync codes (ZXing: fully open-source,
 /// F-Droid compatible). Shows feedback for ANY detected code so a
@@ -58,6 +60,7 @@ class _ScanScreenState extends State<ScanScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Scan sync code')),
       body: Column(
@@ -79,16 +82,20 @@ class _ScanScreenState extends State<ScanScreen> {
                     onScan: (code) => _got(code.text),
                   )
                 else
-                  const Center(
+                  Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         CircularProgressIndicator(
-                            color: Colors.white),
-                        SizedBox(height: 8),
-                        Text('Starting camera…',
-                            style:
-                                TextStyle(color: Colors.white)),
+                          color: DesignTokens.lightSurface,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Starting camera…',
+                          style: TextStyle(
+                            color: DesignTokens.lightSurface,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -101,7 +108,7 @@ class _ScanScreenState extends State<ScanScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
-                        color: Colors.black54,
+                        color: colors.shadow.withValues(alpha: 0.54),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -110,7 +117,9 @@ class _ScanScreenState extends State<ScanScreen> {
                             : 'Not a sync code:\n$_lastOther',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                            color: Colors.white, fontSize: 12),
+                          color: DesignTokens.lightSurface,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   ),

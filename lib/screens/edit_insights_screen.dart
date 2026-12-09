@@ -77,7 +77,7 @@ class EditInsightsScreen extends StatelessWidget {
                   color: Colors.transparent,
                   elevation: 4,
                   borderRadius: Radii.cardRadius,
-                  shadowColor: Colors.black.withValues(alpha: 0.3),
+                  shadowColor: colors.shadow.withValues(alpha: 0.3),
                   child: child,
                 ),
                 onReorderItem: (oldIndex, newIndex) => store.setInsightLayout(

@@ -223,7 +223,7 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
               height: 220,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: DesignTokens.lightSurface,
                 borderRadius: Radii.cardRadius,
               ),
               child: QrImage(

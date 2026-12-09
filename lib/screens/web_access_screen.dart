@@ -155,7 +155,10 @@ class _WebAccessScreenState extends State<WebAccessScreen> {
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    title: const Text('Delete cloud copy', style: TextStyle(color: Colors.red)),
+                    title: Text(
+                      'Delete cloud copy',
+                      style: TextStyle(color: AppColors.of(context).expense),
+                    ),
                     subtitle: const Text('Keeps both devices\' local data.'),
                     onTap: _busy ? null : () => _act(_sync.deleteCloudCopy, 'Cloud copy deleted'),
                   ),

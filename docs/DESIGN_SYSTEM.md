@@ -32,7 +32,20 @@ derived from its token). Categories without a key keep their original colour.
 Preset accents (15, default teal `0xFF009688`) and avatar ring swatches are in
 `lib/store.dart`; Material You can seed the accent on Android 12+.
 
-**Never invent a colour.** Use a role or an existing token.
+**Never invent a colour.** Use a role or an existing token. Phase 5 (2026-12-09)
+removed the last raw `Colors.green/red/white/black` and hardcoded hexes from
+screens and widgets: the range dialog now reads `card`/`textSecondary`/
+`onAccent`/`cardBorder`/`shadow`, the Sync link uses `income`, the Add delete
+badge uses `expense`/`onAccent`, and fixed white QR plates/scanner copy use
+`DesignTokens.lightSurface`. No new role was needed and stored category/event/
+account colours are untouched. `design/tokens.json` remains the source of truth
+(`python scripts/sync_tokens.py --check` passes).
+
+**Contrast warning (unresolved, owner decision pending).** Every tinted tile
+glyph passes 3:1 in dark, but **all eight palette accents fail in light**
+(1.21–2.64:1) and several stored swatches fail in dark. Text pairs all pass
+4.5:1. Findings, exact ratios and proposed (not applied) fixes are in
+`docs/colour-contrast-audit.md`.
 
 ## Typography
 

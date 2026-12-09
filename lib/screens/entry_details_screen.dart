@@ -725,7 +725,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
                 height: DesignTokens.formReceiptRemoveSize,
                 decoration: BoxDecoration(
                   color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.black.withValues(alpha: 0.6)
+                      ? colors.shadow.withValues(alpha: 0.6)
                       : colors.card.withValues(alpha: 0.95),
                   shape: BoxShape.circle,
                 ),

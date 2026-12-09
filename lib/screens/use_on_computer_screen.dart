@@ -18,6 +18,7 @@ import '../sync/lan_server.dart';
 import '../sync/link_sync.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import 'scan_screen.dart';
@@ -461,7 +462,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
               height: 148,
               padding: const EdgeInsets.all(Spacing.md),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: DesignTokens.lightSurface,
                 borderRadius: Radii.cardLargeRadius,
               ),
               child: QrImageView(data: url, size: 124),

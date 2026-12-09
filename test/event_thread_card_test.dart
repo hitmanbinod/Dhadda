@@ -277,9 +277,11 @@ void main() {
       );
       expect(
         glyph.color,
-        dark
-            ? Color.lerp(const Color(0xFFE91E63), Colors.white, 0.30)
-            : Color.lerp(const Color(0xFFE91E63), Colors.black, 0.15),
+        Color.lerp(
+          const Color(0xFFE91E63),
+          colors.textPrimary,
+          dark ? 0.30 : 0.15,
+        ),
       );
       expect(painter(tester, project.id).color,
           Color.alphaBlend(const Color(0xFFE91E63).withValues(alpha: dark ? 0.35 : 0.25), colors.card));
@@ -309,13 +311,10 @@ void main() {
       find.descendant(of: find.byWidget(tile), matching: find.byType(Icon)),
     );
     expect(icon.icon, Icons.calendar_month_outlined);
+    final light = AppColors.resolve(seed: seed, brightness: Brightness.light);
     expect(
       icon.color,
-      Color.lerp(
-        AppColors.resolve(seed: seed, brightness: Brightness.light).accent,
-        Colors.black,
-        0.15,
-      ),
+      Color.lerp(light.accent, light.textPrimary, 0.15),
     );
   });
 

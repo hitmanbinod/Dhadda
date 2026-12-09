@@ -318,6 +318,15 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   `embedded-web` job and the `dart tool/build_embedded_web.dart` step were
   removed.
 - Release signing needs `android/key.properties` (never commit it).
+- Phase 5 (2026-12-09): raw `Colors.green/red/white/black` and hardcoded hexes
+  in screens/widgets now use existing roles/tokens (`income`, `expense`,
+  `onAccent`, `card`, `textSecondary`, `cardBorder`, `shadow`,
+  `DesignTokens.lightSurface`). No new role and no stored category/event/
+  account colour changed; `python scripts/sync_tokens.py --check` passes. The
+  contrast audit in `docs/colour-contrast-audit.md` found that all eight palette
+  glyph-on-tinted-tile pairs fall below 3:1 in light mode and several stored
+  swatches fall below 3:1 in dark; text pairs all pass 4.5:1. Proposed fixes are
+  listed but **not applied** pending owner approval.
 
 ## 10. Short changelog
 

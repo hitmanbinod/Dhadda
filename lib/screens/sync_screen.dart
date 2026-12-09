@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/material.dart';
 import '../theme/app_icons.dart';
+import '../theme/palette.dart';
+import '../theme/tokens.g.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -555,7 +557,10 @@ class _SyncScreenState extends State<SyncScreen> {
                   if (store.linked) ...[
                     Row(
                       children: [
-                        const Icon(AppIcons.link, color: Colors.green),
+                        Icon(
+                          AppIcons.link,
+                          color: AppColors.of(context).income,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Column(
@@ -689,7 +694,7 @@ class _SyncScreenState extends State<SyncScreen> {
                     const SizedBox(height: 8),
                     Center(
                       child: Container(
-                        color: Colors.white,
+                        color: DesignTokens.lightSurface,
                         padding: const EdgeInsets.all(12),
                         child: QrImageView(
                           data: QrV2.build(
@@ -701,7 +706,7 @@ class _SyncScreenState extends State<SyncScreen> {
                           version: QrVersions.auto,
                           size: 240,
                           padding: EdgeInsets.zero,
-                          backgroundColor: Colors.white,
+                          backgroundColor: DesignTokens.lightSurface,
                           errorCorrectionLevel: QrErrorCorrectLevel.M,
                         ),
                       ),
@@ -808,7 +813,7 @@ class _SyncScreenState extends State<SyncScreen> {
                       else ...[
                         Center(
                           child: Container(
-                            color: Colors.white,
+                            color: DesignTokens.lightSurface,
                             padding: const EdgeInsets.all(12),
                             child: QrImageView(
                               data: WifiClient.buildQrPayload(
@@ -818,7 +823,7 @@ class _SyncScreenState extends State<SyncScreen> {
                               version: QrVersions.auto,
                               size: 200,
                               padding: EdgeInsets.zero,
-                              backgroundColor: Colors.white,
+                              backgroundColor: DesignTokens.lightSurface,
                               errorCorrectionLevel: QrErrorCorrectLevel.M,
                             ),
                           ),

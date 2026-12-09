@@ -242,7 +242,7 @@ class _ReportHeader extends StatelessWidget {
               style: TextStyle(
                 fontSize: 30,
                 fontWeight: FontWeight.w700,
-                color: Colors.white,
+                color: DesignTokens.lightSurface,
               ),
             ),
           ),

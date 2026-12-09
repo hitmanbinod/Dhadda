@@ -314,14 +314,14 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
               onTap: () => _deleteCategory(c, store),
               child: Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE5484D),
+                  color: colors.expense,
                   shape: BoxShape.circle,
                   border: Border.all(color: colors.background, width: 1.5),
                 ),
                 child: Icon(
                   AppIcons.close,
                   size: AppIconLiterals.addBadgeClose,
-                  color: Colors.white,
+                  color: colors.onAccent,
                 ),
               ),
             ),

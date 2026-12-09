@@ -181,9 +181,11 @@ class _EventThreadCardState extends State<EventThreadCard> {
         : p.colorValue;
 
     // Solid blends: the thread is a tinted surface, not a translucent layer.
-    final iconColor = dark
-        ? Color.lerp(tint, Colors.white, 0.30)!
-        : Color.lerp(tint, Colors.black, 0.15)!;
+    final iconColor = Color.lerp(
+      tint,
+      colors.textPrimary,
+      dark ? 0.30 : 0.15,
+    )!;
     final lineColor = Color.alphaBlend(
       tint.withValues(alpha: dark ? 0.35 : 0.25),
       colors.card,

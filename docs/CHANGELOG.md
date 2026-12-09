@@ -3,6 +3,22 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Phase 5 colours follow the theme
+
+The custom date-range dialog is now light and dark aware: before it was a hard
+coded dark box, so in light mode its headline was nearly invisible. The Sync
+link icon now uses the app's income green instead of raw Android green, and the
+Add-screen category delete badge uses the theme's expense colour with its
+on-accent glyph. Receipt/drag shadows, QR plates and the scanner copy use
+existing roles and tokens with no pixel change. No new colour role was needed;
+`design/tokens.json` stays the source of truth and `sync_tokens.py --check`
+passes. Saved category, event and account colours are untouched — nothing was
+migrated or remapped. A full light/dark contrast audit found that all eight
+palette glyph-on-tinted-tile pairs fall below 3:1 in light mode (and some saved
+swatches in dark); text pairs all pass 4.5:1. Fixes are proposed, not applied,
+in `docs/colour-contrast-audit.md`. Before/after screenshots are in
+`build/visual_checks/phase5`; no goldens needed updating.
+
 ## Unreleased — Group expenses that work like a split app
 
 Groups now follow the familiar split-app flow. A group page opens with your
