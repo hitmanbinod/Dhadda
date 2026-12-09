@@ -225,11 +225,21 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
   /// Icon above label: the same tile component as Payment Method, with the
   /// category's own icon colour kept exactly as before.
   Widget _categoryContent(Category c, AppColors colors, bool selected) {
+    final saved = c.colorValue;
     final iconColor = selected
         ? colors.accent
         : c.id == 'other'
         ? colors.textSecondary
-        : c.colorValue;
+        : glyphColorOnTile(
+            saved,
+            AppIconTile.fillOf(
+              context,
+              style: AppIconTiles.small,
+              tint: saved,
+              alwaysFilled: true,
+            ),
+            Theme.of(context).brightness,
+          );
     // Long-press must never turn the label into selectable text (the yellow
     // underline/handle), on the tile or on the dragged copy.
     return SelectionContainer.disabled(

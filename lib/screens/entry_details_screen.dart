@@ -361,6 +361,12 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
 
   Widget _hero(AppColors colors, Category category) {
     final tint = category.colorValue;
+    final heroFill = Color.alphaBlend(
+      tint.withValues(alpha: DesignTokens.detailsHeroTintAlpha),
+      colors.card,
+    );
+    final heroGlyph =
+        glyphColorOnTile(tint, heroFill, Theme.of(context).brightness);
     final amountColor = _income ? colors.income : colors.expense;
     final digits = AppType.editorAmount.copyWith(
       fontSize: DesignTokens.detailsHeroAmountSize,
@@ -382,7 +388,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
           child: CategoryIcon(
             category: category,
             size: DesignTokens.detailsHeroIcon,
-            color: tint,
+            color: heroGlyph,
           ),
         ),
         const SizedBox(height: DesignTokens.detailsHeroCategoryGap),

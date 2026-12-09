@@ -3,6 +3,18 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Readable category icons on every tile
+
+A category, event or account icon now stays readable on its own tinted tile.
+The tile keeps the exact colour you saved; only the icon itself nudges toward
+the text colour, and only as much as needed (never below 3:1 contrast). Colours
+that were already readable are drawn exactly as saved, and nothing stored is
+changed. In practice 10 of the 20 saved colours are adjusted in dark mode and
+13 in light. The same rule covers the category grid, Home's category rows, the
+event card, the entry details hero, the form previews (category, event and
+account) and Insights' mover row. Emoji, charts, dots and swatches are
+untouched. Numbers per colour: `docs/colour-contrast-audit.md` §7.
+
 ## Unreleased — Phase 5 colours follow the theme
 
 The custom date-range dialog is now light and dark aware: before it was a hard

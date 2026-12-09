@@ -1149,3 +1149,29 @@
   app-release.apk` Success). Exact command for the owner:
   `adb install -r build\app\outputs\flutter-apk\app-debug.apk`.
 - Next: commit Phase 5, stop for owner approval before Phase 6.
+
+## 2026-12-10 - Glyph contrast floor (separate commit)
+- Location: C:\Users\obino\Desktop\Dhadda; branch feat/icon-consistency
+- Done: Owner approved Phase 5 (89eb72b) and rejected the fixed 60%/55% lerp.
+  Added one pure helper `glyphColorOnTile(saved, tileBackground, brightness)`
+  in `lib/theme/palette.dart`: returns the saved colour unchanged at >=3:1,
+  else the smallest binary-searched lerp toward `textPrimary` that reaches 3.1;
+  returns textPrimary if even that cannot reach 3.1. Added
+  `AppIconTile.fillOf` so callers measure the actual painted fill. Wired it
+  into CategoryTile, Add's category grid, Home's By-category slice tile,
+  entry-details hero, FormIconGrid selected cell, FormPreviewTile (category/
+  event/account), the event thread header and Insights' mover row. Tile fills,
+  bars, charts, dots, swatches, avatars, borders, emoji and stored values are
+  untouched.
+- Brought in from elsewhere: none.
+- Gates: `python scripts/sync_tokens.py --check` passes (no token edit);
+  `flutter analyze --no-fatal-infos` 0 errors/0 warnings (22 pre-existing
+  infos); `flutter test` 773 passed; 7 form goldens regenerated (glyph colour
+  only: edit_event, edit_category, new_category, payment_method x light/dark
+  except edit_category dark, which passes 3:1 and is unchanged) plus two
+  event-card assertions updated; debug and release builds pass. Installed dev:
+  yes (192.168.1.140:5555). Screenshots in `build/visual_checks/glyph_floor`
+  (Home, Add, Edit category, Settings, event card, Insights, swatch strip;
+  light+dark, before/after); per-colour table in
+  `docs/colour-contrast-audit.md` §7.
+- Next: stop for owner approval; Phase 6 (safe cleanup) not started.

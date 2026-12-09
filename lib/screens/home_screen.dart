@@ -1021,11 +1021,21 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _sliceTile(_Slice slice, {double size = Sizes.iconTile}) {
+    final glyph = glyphColorOnTile(
+      slice.color,
+      AppIconTile.fillOf(
+        context,
+        style: AppIconTiles.small,
+        tint: slice.color,
+        alwaysFilled: true,
+      ),
+      Theme.of(context).brightness,
+    );
     return AppIconTile(
       style: AppIconTiles.small,
       tint: slice.color,
       alwaysFilled: true,
-      child: AppIcon(slice.icon, size: size - 16, color: slice.color),
+      child: AppIcon(slice.icon, size: size - 16, color: glyph),
     );
   }
 

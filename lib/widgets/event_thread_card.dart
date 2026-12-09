@@ -180,12 +180,19 @@ class _EventThreadCardState extends State<EventThreadCard> {
         ? colors.accent
         : p.colorValue;
 
-    // Solid blends: the thread is a tinted surface, not a translucent layer.
-    final iconColor = Color.lerp(
+    // The saved event colour stays the tile tint; the glyph only lifts when
+    // it would sit below 3:1 on that tint.
+    final iconColor = glyphColorOnTile(
       tint,
-      colors.textPrimary,
-      dark ? 0.30 : 0.15,
-    )!;
+      AppIconTile.fillOf(
+        context,
+        style: AppIconTiles.medium,
+        tint: tint,
+        alwaysFilled: true,
+      ),
+      Theme.of(context).brightness,
+    );
+    // Solid blends: the thread is a tinted surface, not a translucent layer.
     final lineColor = Color.alphaBlend(
       tint.withValues(alpha: dark ? 0.35 : 0.25),
       colors.card,

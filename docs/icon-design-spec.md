@@ -397,3 +397,30 @@ and the fixed light-only report/share-card palette were not touched. Flutter
 web shares the Dart widgets above; the standalone PWA remains web pending for
 these presentation-only changes (see `design/PARITY.md`).
 
+### 13.7 Glyph contrast floor (2026-12-10)
+
+The saved colour stays the tile tint everywhere; only the **glyph** may lift.
+
+- One helper, `glyphColorOnTile(saved, tileBackground, brightness)` in
+  `lib/theme/palette.dart`: it measures the saved colour against the *actual
+  painted* tile fill (via `AppIconTile.fillOf`) and returns the saved colour
+  byte-for-byte when the ratio is **>= 3:1**. Otherwise it lerps toward the
+  theme's `textPrimary` (light `#14201D`, dark `#ECF3F0`) by the smallest amount
+  that reaches a 3.1 target (binary search, 24 steps; the 0.1 is a safety
+  margin).
+- Applied where a saved category / event / account colour paints a glyph on
+  its own tint: `CategoryTile` (small/medium), Add's category grid, Home's
+  By-category slice tile, the entry-details hero, `FormIconGrid`'s selected
+  cell, `FormPreviewTile` (category, event and account previews), the event
+  thread header, and Insights' mover row (measured against the card, since
+  that row has no tint).
+- **Not** applied to: tile fills or tints, progress bars, charts, donut arcs,
+  legend dots, colour swatches, avatars, selection rings/borders, emoji, QR
+  plates, the fixed light report palette, or any stored value. The stored
+  colour is never rewritten (guarded by `test/glyph_contrast_floor_test.dart`).
+- Measured effect on the 20 saved colours (12 `kColorChoices` + 8 palette
+  accents), per tile style: **10/20 colours change in dark** (16 of 40
+  glyph/tile pairs) and **13/20 change in light** (23 of 40). Every adjusted
+  pair lands at 3.10-3.13:1. Full per-colour table in
+  `docs/colour-contrast-audit.md` §7.
+

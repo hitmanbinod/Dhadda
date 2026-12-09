@@ -188,3 +188,42 @@ double contrastRatio(Color a, Color b) {
   final lo = la > lb ? lb : la;
   return (hi + 0.05) / (lo + 0.05);
 }
+
+/// Smallest legible adjustment to a saved glyph colour on its own tinted tile.
+///
+/// [saved] is a stored category / event / account colour and is returned
+/// byte-for-byte when it already reaches 3:1 against the *actual painted*
+/// [tileBackground] (e.g. `Color.alphaBlend(tint @ 14%, card)`). Only failing
+/// colours are nudged toward the theme's `textPrimary` by the minimum amount
+/// that clears a 3.1:1 target, found by binary search. Nothing is written
+/// back: the stored value stays the source for tile fills, charts, swatches
+/// and every other use. Emoji never go through this helper.
+Color glyphColorOnTile(
+  Color saved,
+  Color tileBackground,
+  Brightness brightness, {
+  double targetContrast = 3.1,
+}) {
+  const floor = 3.0;
+  if (contrastRatio(saved, tileBackground) >= floor) return saved;
+
+  final target = brightness == Brightness.dark
+      ? AppColors.dark.textPrimary
+      : AppColors.light.textPrimary;
+  // If even the fully adjusted colour cannot clear the target, use it anyway:
+  // it is still the most legible value on this background.
+  if (contrastRatio(target, tileBackground) < targetContrast) return target;
+
+  var low = 0.0;
+  var high = 1.0;
+  for (var i = 0; i < 24; i++) {
+    final mid = (low + high) / 2;
+    if (contrastRatio(Color.lerp(saved, target, mid)!, tileBackground) >=
+        targetContrast) {
+      high = mid;
+    } else {
+      low = mid;
+    }
+  }
+  return Color.lerp(saved, target, high)!;
+}

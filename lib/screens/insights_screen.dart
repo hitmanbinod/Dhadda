@@ -659,7 +659,13 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     CategoryIcon(
                       category: store.categoryOf(m.id),
                       size: 20,
-                      color: Color(m.color),
+                      // The row has no tint of its own: the floor runs against
+                      // the card it is painted on.
+                      color: glyphColorOnTile(
+                        Color(m.color),
+                        colors.card,
+                        Theme.of(context).brightness,
+                      ),
                     ),
                     const SizedBox(width: _Metrics.inside),
                     Expanded(

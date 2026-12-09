@@ -213,7 +213,18 @@ class FormIconGrid extends StatelessWidget {
     final selected = selectedIcon != null
         ? choice.icon.codePoint == selectedIcon!.codePoint
         : choice.key == selectedKey;
-    final iconColor = selected ? tint : colors.textSecondary;
+    final iconColor = selected
+        ? glyphColorOnTile(
+            tint,
+            AppIconTile.fillOf(
+              context,
+              style: _formGridStyle(context),
+              tint: tint,
+              active: true,
+            ),
+            Theme.of(context).brightness,
+          )
+        : colors.textSecondary;
     return InkWell(
       key: Key('$keyPrefix-${keyForWidget?.call(choice.key) ?? choice.key}'),
       onTap: () => onSelected(choice.key),
@@ -332,6 +343,16 @@ class FormPreviewTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final glyph = glyphColorOnTile(
+      tint,
+      AppIconTile.fillOf(
+        context,
+        style: AppIconTiles.large,
+        tint: tint,
+        alwaysFilled: true,
+      ),
+      Theme.of(context).brightness,
+    );
     return AppIconTile(
       key: const Key('form-preview-tile'),
       style: AppIconTiles.large,
@@ -342,14 +363,14 @@ class FormPreviewTile extends StatelessWidget {
                 icon,
                 iconKey: const Key('form-preview-icon'),
                 size: AppIconObservedSize.formPreviewGlyph,
-                color: tint,
+                color: glyph,
               )
           : AccountIcon(
                 key: const Key('account-icon-preview'),
                 iconType: iconType,
                 iconValue: accountKeyValue!,
                 size: AppIconObservedSize.formPreviewGlyph,
-                color: tint,
+                color: glyph,
               ),
     );
   }

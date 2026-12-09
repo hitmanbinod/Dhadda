@@ -325,8 +325,11 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   account colour changed; `python scripts/sync_tokens.py --check` passes. The
   contrast audit in `docs/colour-contrast-audit.md` found that all eight palette
   glyph-on-tinted-tile pairs fall below 3:1 in light mode and several stored
-  swatches fall below 3:1 in dark; text pairs all pass 4.5:1. Proposed fixes are
-  listed but **not applied** pending owner approval.
+  swatches fall below 3:1 in dark; text pairs all pass 4.5:1. The follow-up
+  commit implements a glyph contrast floor (`glyphColorOnTile`): the saved
+  colour stays the tile tint and is returned untouched when it reaches 3:1;
+  otherwise the glyph lerps toward `textPrimary` by the smallest amount that
+  clears 3.1. Stored values are never rewritten.
 
 ## 10. Short changelog
 

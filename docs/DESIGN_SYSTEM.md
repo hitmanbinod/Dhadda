@@ -41,11 +41,15 @@ badge uses `expense`/`onAccent`, and fixed white QR plates/scanner copy use
 account colours are untouched. `design/tokens.json` remains the source of truth
 (`python scripts/sync_tokens.py --check` passes).
 
-**Contrast warning (unresolved, owner decision pending).** Every tinted tile
-glyph passes 3:1 in dark, but **all eight palette accents fail in light**
-(1.21–2.64:1) and several stored swatches fail in dark. Text pairs all pass
-4.5:1. Findings, exact ratios and proposed (not applied) fixes are in
-`docs/colour-contrast-audit.md`.
+**Glyph contrast floor (2026-12-10).** Saved category/event/account colours
+still paint their tile tint unchanged, but a glyph on its own tint is now
+`glyphColorOnTile(saved, actualTileFill, brightness)`: the saved colour when it
+reaches 3:1, otherwise the smallest lerp toward `textPrimary` that reaches 3.1.
+It is never applied to fills, bars, charts, dots, swatches, avatars, borders,
+emoji or stored values. Measured effect on the 20 saved colours: 10/20 change
+in dark, 13/20 in light; every adjusted pair sits at 3.10–3.13:1. Text pairs
+all pass 4.5:1. Details and the per-colour table are in
+`docs/colour-contrast-audit.md` §7 and `docs/icon-design-spec.md` §13.7.
 
 ## Typography
 

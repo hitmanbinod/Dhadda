@@ -1,9 +1,10 @@
 # Tinted-tile contrast audit (Phase 5, 2026-12-09)
 
-**Status: report only.** No colour was remapped or silently changed because of
-this audit. Stored category / event / account colours are rendered exactly as
-saved; no data, schema or migration was touched. Proposed fixes below need an
-owner decision before they are applied.
+**Status (2026-12-10): the glyph contrast floor in §7 is implemented** as a
+separate commit on top of Phase 5. The tile tint is still the stored colour,
+rendered exactly as saved; no data, schema or migration was touched and no
+stored value is rewritten. §1-§3 are the original Phase 5 measurements kept for
+history; §4 fix 1 is superseded by §7 (fixes 2-3 were not applied).
 
 ## Method
 
@@ -157,3 +158,102 @@ thread card. Screens whose swap was pixel-identical need no visual comparison.
 Capture is reproducible with
 `flutter test test/phase5_colour_screenshots_test.dart
 --dart-define=SHOT_TAG=before` (and `=after`).
+
+## 7. Implemented rule: the glyph contrast floor (2026-12-10)
+
+### Rule
+
+`glyphColorOnTile(saved, tileBackground, brightness)` in
+`lib/theme/palette.dart`:
+
+1. If `contrastRatio(saved, tileBackground) >= 3.0`, return `saved` unchanged
+   (exactly the same colour value).
+2. Otherwise lerp `saved` toward `textPrimary` by the **smallest** amount that
+   reaches a 3.1:1 target (binary search over 24 steps; 0.1 is a safety margin
+   over the 3.0 requirement).
+3. If even `textPrimary` cannot reach 3.1 on that background, return
+   `textPrimary` (the most legible available value).
+
+`tileBackground` is the actual painted fill from `AppIconTile.fillOf`, so the
+ratio is measured against what the user really sees, not a guess.
+
+Applied to saved-colour glyphs on their own tint: `CategoryTile`, Add's
+category grid, Home's By-category slice tile, the entry-details hero,
+`FormIconGrid` selected cell, `FormPreviewTile` (category/event/account),
+event thread header, and Insights' mover row (against the card, since that row
+has no tint). Never applied to tile fills, bars, charts, dots, swatches,
+avatars, borders, emoji or stored values. The tests in
+`test/glyph_contrast_floor_test.dart` assert (a) result >= 3.0, (b) exact
+equality when the saved colour already passes, and (c) that the stored lists
+and model values are never modified (the helper is pure).
+
+### Per-colour before -> after contrast
+
+Tile formulas: **direct14** = `saved@14%` over card; **blend16** =
+`saved@16%` over `surfaceContainerHighest`.
+
+#### Dark
+
+| Colour | direct14 tile | before -> after | blend16 tile | before -> after |
+|---|---|---|---|---|
+| #EF6C00 | #312515 | 4.83 -> 4.83 | #4F3F2D | 3.29 -> 3.29 |
+| #1565C0 | #122530 | 2.75 -> **3.10** | #2C3E4B | 1.94 -> **3.10** |
+| #6A1B9A | #1E1A2A | 1.81 -> **3.10** | #393245 | 1.31 -> **3.10** |
+| #C2185B | #2B1A21 | 2.82 -> **3.10** | #47313B | 2.01 -> **3.10** |
+| #2E7D32 | #16281C | 3.03 -> 3.03 | #304135 | 2.11 -> **3.10** |
+| #009688 | #0F2B28 | 4.08 -> 4.08 | #284542 | 2.82 -> **3.10** |
+| #C62828 | #2B1C1A | 2.91 -> **3.10** | #483433 | 2.06 -> **3.10** |
+| #FFA000 | #332D15 | 6.75 -> 6.75 | #51472D | 4.49 -> 4.49 |
+| #795548 | #20221F | 2.44 -> **3.10** | #3C3B38 | 1.71 -> **3.10** |
+| #3949AB | #17212D | 2.11 -> **3.10** | #313948 | 1.50 -> **3.10** |
+| #827717 | #222718 | 3.36 -> 3.36 | #3D4030 | 2.32 -> **3.10** |
+| #607D8B | #1D2828 | 3.47 -> 3.47 | #384143 | 2.39 -> **3.10** |
+| #7BDCC0 | #213530 | 7.94 -> 7.94 | #3C514B | 5.22 -> 5.22 |
+| #E7BC73 | #303125 | 7.47 -> 7.47 | #4D4B3F | 4.92 -> 4.92 |
+| #8EA7F2 | #232E37 | 5.92 -> 5.92 | #3F4853 | 3.95 -> 3.95 |
+| #BE9CEB | #2A2C36 | 6.04 -> 6.04 | #474652 | 4.02 -> 4.02 |
+| #F2A092 | #312D29 | 6.65 -> 6.65 | #4F4744 | 4.41 -> 4.41 |
+| #7FCBEA | #213335 | 7.33 -> 7.33 | #3D4E52 | 4.84 -> 4.84 |
+| #EE9DB9 | #312C2F | 6.62 -> 6.62 | #4E464A | 4.39 -> 4.39 |
+| #A8CF7F | #273326 | 7.46 -> 7.46 | #434E41 | 4.92 -> 4.92 |
+
+**Dark: 10 of 20 colours adjusted; 16 of 40 glyph/tile pairs.**
+
+#### Light
+
+| Colour | direct14 tile | before -> after | blend16 tile | before -> after |
+|---|---|---|---|---|
+| #EF6C00 | #FDEADB | 2.64 -> **3.10** | #E0D1BD | 2.05 -> **3.10** |
+| #1565C0 | #DEE9F6 | 4.69 -> 4.69 | #BDD0DC | 3.61 -> 3.61 |
+| #6A1B9A | #EADFF1 | 7.30 -> 7.30 | #CBC4D6 | 5.53 -> 5.53 |
+| #C2185B | #F6DFE8 | 4.65 -> 4.65 | #D9C3CC | 3.54 -> 3.54 |
+| #2E7D32 | #E2EDE2 | 4.25 -> 4.25 | #C1D4C5 | 3.28 -> 3.28 |
+| #009688 | #DBF0EE | 3.11 -> 3.11 | #BAD8D3 | 2.41 -> **3.10** |
+| #C62828 | #F7E1E1 | 4.50 -> 4.50 | #D9C6C3 | 3.43 -> 3.43 |
+| #FFA000 | #FFF2DB | 1.84 -> **3.10** | #E2D9BD | 1.45 -> **3.10** |
+| #795548 | #ECE7E5 | 5.35 -> 5.35 | #CDCDC9 | 4.11 -> 4.11 |
+| #3949AB | #E3E6F3 | 6.20 -> 6.20 | #C3CBD8 | 4.74 -> 4.74 |
+| #827717 | #EEECDF | 3.84 -> 3.84 | #CED3C1 | 2.97 -> **3.10** |
+| #607D8B | #E9EDEF | 3.70 -> 3.70 | #C9D4D3 | 2.87 -> **3.10** |
+| #7BDCC0 | #EDFAF6 | 1.53 -> **3.10** | #CDE3DC | 1.21 -> **3.10** |
+| #E7BC73 | #FCF6EB | 1.64 -> **3.10** | #DFDECF | 1.30 -> **3.10** |
+| #8EA7F2 | #EFF3FD | 2.11 -> **3.10** | #D0DAE4 | 1.66 -> **3.10** |
+| #BE9CEB | #F6F1FC | 2.07 -> **3.10** | #D8D8E3 | 1.63 -> **3.10** |
+| #F2A092 | #FDF2F0 | 1.87 -> **3.10** | #E0D9D4 | 1.48 -> **3.10** |
+| #7FCBEA | #EDF8FC | 1.67 -> **3.10** | #CEE0E2 | 1.32 -> **3.10** |
+| #EE9DB9 | #FDF1F5 | 1.88 -> **3.10** | #E0D9DB | 1.48 -> **3.10** |
+| #A8CF7F | #F3F8ED | 1.64 -> **3.10** | #D5E1D1 | 1.30 -> **3.10** |
+
+**Light: 13 of 20 colours adjusted; 23 of 40 glyph/tile pairs.**
+
+Bold numbers are adjusted glyphs. Every adjusted pair lands at 3.10-3.13:1;
+every non-adjusted pair keeps the saved colour exactly.
+
+### Screenshots
+
+`build/visual_checks/glyph_floor/<before|after>_<screen>_<light|dark>.png` for
+Home, Add expense, the Edit category sheet, Settings, an event card and
+Insights, plus `swatch_strip` (all 20 colours, saved glyph beside the adjusted
+glyph on the same 14% tile). Reproduce with
+`flutter test test/glyph_floor_screenshots_test.dart --dart-define=SHOT_TAG=before`
+(and `=after`).

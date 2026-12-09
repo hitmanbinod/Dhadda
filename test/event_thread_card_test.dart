@@ -277,10 +277,13 @@ void main() {
       );
       expect(
         glyph.color,
-        Color.lerp(
+        glyphColorOnTile(
           const Color(0xFFE91E63),
-          colors.textPrimary,
-          dark ? 0.30 : 0.15,
+          Color.alphaBlend(
+            const Color(0xFFE91E63).withValues(alpha: 0.14),
+            colors.card,
+          ),
+          brightness,
         ),
       );
       expect(painter(tester, project.id).color,
@@ -314,7 +317,11 @@ void main() {
     final light = AppColors.resolve(seed: seed, brightness: Brightness.light);
     expect(
       icon.color,
-      Color.lerp(light.accent, light.textPrimary, 0.15),
+      glyphColorOnTile(
+        light.accent,
+        Color.alphaBlend(light.accent.withValues(alpha: 0.14), light.card),
+        Brightness.light,
+      ),
     );
   });
 

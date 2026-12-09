@@ -59,6 +59,34 @@ class AppIconTile extends StatelessWidget {
   final Color? borderColor;
   final Color? surface;
 
+  /// The opaque colour actually painted behind [child] with the same inputs
+  /// as [build], for glyph contrast checks (`glyphColorOnTile`).
+  /// Direct fills are translucent, so they are composited over the card;
+  /// alpha-blend fills composite over [surface] or the scheme's
+  /// `surfaceContainerHighest`. An unfilled tile returns the card colour.
+  static Color fillOf(
+    BuildContext context, {
+    required AppIconTileStyle style,
+    Color? tint,
+    bool active = false,
+    bool alwaysFilled = false,
+    Color? surface,
+  }) {
+    final colors = AppColors.of(context);
+    if (style.fillAlpha == 0 || !(active || alwaysFilled)) return colors.card;
+    final chosen = tint ?? colors.accent;
+    return switch (style.fill) {
+      AppIconTileFill.alphaBlend => Color.alphaBlend(
+          chosen.withValues(alpha: style.fillAlpha),
+          surface ?? Theme.of(context).colorScheme.surfaceContainerHighest,
+        ),
+      AppIconTileFill.direct => Color.alphaBlend(
+          chosen.withValues(alpha: style.fillAlpha),
+          colors.card,
+        ),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
