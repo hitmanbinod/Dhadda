@@ -111,7 +111,22 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   Settings; layers glyph → Account switcher (All Accounts is `layers_outlined`
   at weight 400); three dots → Home menu (Edit Home, Scan messages, Link to PC,
   Widgets).
-- **History** (`history_screen.dart`): search, pill filters (date window or
+- **Performance** (Dec 2026): all four tabs stay mounted in an
+  `IndexedStack` and the app root is a `Consumer<ExpenseStore>`, so every
+  store change rebuilds every tab and `MaterialApp`. Keep per-build work
+  O(entries) with no per-entry date/calendar setup: History builds its date
+  window once per filter pass, `computeInsightData` caches day/month keys, and
+  `AppTheme.build` is cached per (seed, brightness). Benchmarks (10k synthetic
+  entries, run on demand, not in the suite): `flutter test
+  test_perf/ui_bench_test.dart` (whole app), `screen_bench_test.dart` (per
+  tab), `fn_bench_test.dart` (per function).
+- **UI revamp** (Dec 2026, owner request, "refine current look", Android
+  only): pass 1 covers Home plus shared press feedback, nav and top-bar
+  materials (see `docs/DESIGN_SYSTEM.md`). History, Insights, Ledger, Add and
+  Settings follow once pass 1 is approved. Restore point: git tag
+  `restore/pre-ui-revamp` (`b105c6b`).
+- **History** (`history_screen.dart`): search (note, merchant, category,
+  payment, account), pill filters (date window or
   custom range, type, category, payment, event, account, sort), collapsing
   header, day groups, CSV export, category drill-down, entry details. Events
   use `lib/widgets/event_thread_card.dart` on both screens: a 64dp header
@@ -127,11 +142,17 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   are unreachable — `_view` is only ever `'entries'`, so `_categoriesBody` and
   `_projectsBody` are dead code.
 - **Insights** (`insights_screen.dart`, `insight_data.dart`): pinned pill
-  filters, 18 selectable cards, Customize screen, masked PNG/A4 PDF share
-  report.
+  period tabs (Month / 3 months / Year / FY; other ranges in the Range pill)
+  over pinned pill filters, 19 selectable cards (incl. "Top merchants", on by
+  default; Monthly rhythm hides for 6+ month periods),
+  Customize screen, masked PNG/A4 PDF share report. Cards added in an update
+  join saved layouts with their default visibility.
 - **Ledger** (`lent_screen.dart`; formerly "Lent"): Loans (pending/settled,
   lend/borrow, top-ups, repayments, reminders), Groups (split bills equal /
-  exact / percent, settle up), Events (project pots). Three dots → QR cards.
+  exact / percent, settle up; group page = balance headline + who-owes-whom
+  sentences, Add expense / Settle up, Activity of expenses with you lent /
+  you borrowed and deletable payments), Events (project pots, shown with History's
+  `EventThreadCard`: tap to expand, three dots for Edit/Share/Delete). Three dots → QR cards.
   The + button follows the selected segment.
 - **Shared form sheet** (`lib/widgets/form/form_sheet.dart` +
   `form_sections.dart`): the single bottom sheet used by New/Edit category,

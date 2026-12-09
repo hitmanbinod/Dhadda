@@ -955,3 +955,164 @@
 - Next: stop; Phase 5 colours was not requested. Standalone PWA tiles/glyphs
   remain web pending (out of scope); Android widgets untouched.
 
+
+## 2026-12-03 — Merchant search and Top merchants insight
+
+- Setup: this PC had no Flutter/Android SDK; installed Flutter 3.50.1, Android
+  SDK 36 and Temurin JDK 17 under `C:\dev` (owner approved). Flutter 3.50.1
+  wants AGP 9.1.1 (project has 9.1.0), so builds use
+  `--android-skip-build-dependency-validation` until AGP is bumped.
+- Done: History search also matches `Txn.merchant` (`history_screen.dart`,
+  `webapp/app.js`). New `InsightCard.topMerchants` from
+  `InsightData.byMerchant` (expenses only), on by default; newly introduced
+  cards now join saved layouts with their default visibility. Report reuses
+  the Top notes layout. PARITY rows updated (PWA has no Insights cards).
+- Gates: `flutter analyze --no-fatal-infos` (no errors/warnings), `flutter
+  test` (662 passed), `flutter build apk --debug` OK. Install over the phone's
+  `.dev` app failed: signature mismatch (APK signed with this PC's new debug
+  key); waiting on the owner before any uninstall.
+- Follow-up: owner approved uninstalling the old `.dev` app; new build
+  installed. It hung on the splash spinner: two overlapping Gradle builds had
+  dropped `lib/arm64-v8a/libdartjni.so` from the APK, so plugin registration
+  failed (`shared_preferences` channel error). `flutter clean` + a single
+  rebuild fixed it; the app now opens to Home on the phone. Never run two
+  builds at once.
+
+## 2026-12-03 — UI revamp pass 1 (Home + shared pieces)
+
+- Owner asked to revamp UI/UX with the apple-design, gemini-frontend-design
+  and design-taste-frontend skills; chose "Home first", "refine current
+  look", Android only (web pending). design-taste-frontend's gate/page plans
+  target HTML marketing sites, so only its one-system rules were applied.
+- Restore point: annotated tag `restore/pre-ui-revamp` on `b105c6b`, plus the
+  last working APK at `C:\dev\restore\dhadda-dev-pre-ui-revamp.apk`.
+- Done: `PressScale` spring press (cards, nav, Add); instant 6% row
+  highlight replaces the invisible press; blurred translucent nav capsule
+  with one sliding indicator (`nav.blur`, fill 0.72, scrim stop 0.95 in
+  `tokens.json`, synced); top bar material replaces the hairline
+  (`TopBarTokens.materialAlpha/materialBlur`, `dividerOf`/`hairlineWidth`
+  removed); Home balance slides with the month and has a signed semantics
+  label. Tests updated for the bar surface key and the "minus" label.
+- Gates: analyze clean (no errors/warnings), `flutter test` 662 passed,
+  debug APK built and installed (arm64 `libdartjni.so` present). Visual check
+  on the phone pending: it was locked when installed.
+
+## 2026-12-03 — Optimization pass (no feature or design change)
+
+- Owner asked to optimize everywhere without trading any feature or design.
+  Restore point: tag `restore/pre-optimization` (`091ec95`).
+- Measured first with new on-demand benchmarks in `test_perf/` (10k
+  synthetic entries). Root cause: every store notify rebuilds all four
+  IndexedStack tabs plus MaterialApp.
+- Fixes: History `_inDateWindow` recomputed `DateTime.now()` + the AD/BS
+  period per entry -> one `_dateWindow()` predicate per pass;
+  `computeInsightData` built two local DateTimes per entry -> per-day/month
+  key cache (618 -> 70 ms); `AppTheme.build` (two `ColorScheme.fromSeed`
+  per mode, 7.4 ms per notify) cached per (seed, brightness).
+- Whole-app bench, before -> after (ms): store notify on Home 632 -> 73,
+  open History 623 -> 86, History search keystroke 598 -> 41, open Insights
+  658 -> 94. Before numbers re-run with the fixes stashed, nothing else
+  running.
+- Size: lossless PNG recompression (pixels verified identical with Pillow):
+  `assets/icon/app_icon.png` 262 -> 78 KB, `app_icon_fg.png` 125 -> 64 KB,
+  `webapp/assets/logo.png` 262 -> 78 KB, production launcher PNGs -14 KB.
+  Release APK baseline 34.9 MB (arm64-only analysis build). Plugins
+  (`flutter_zxing`, `jni`, camera util) ship x86_64 + armeabi-v7a libs too;
+  `--split-per-abi` would drop them per download but changes the release
+  process, so it is left for the owner.
+- DB path checked: add/edit upsert one row; no change needed.
+- Gates: analyze clean, `flutter test` 662 passed, debug APK built and
+  installed, app launched on the phone with no errors in logcat.
+
+## 2026-12-03 — Mock-up parts into the dev build: Insights, Ledger, tab bar
+
+- Owner rejected the full revamp mock-up (`design/mockups/dhadda-revamp.html`,
+  not committed) but picked parts: the Insights period control, the tab-bar
+  slide animation and the Ledger page "as is". Also: audit Insights and
+  remove or replace what is not useful.
+- Insights: `SegmentedTabs` Month / 3 months / Year / FY pinned above the
+  pills (`insights-period` key); the date pill became "Range" (Last month,
+  Last 6 months, All time, Custom range) so no range was lost. Audit: removed
+  the decorative `auto_awesome` sparkle; Monthly rhythm now hides for
+  last6/year/fy/all, where Cash flow already draws the same monthly bars.
+  Kept everything else (each card answers a distinct question).
+- Ledger: tabs first; totals as two side-by-side cards (tap-to-filter kept,
+  "To return" now "To pay back" per the mock-up); loan rows with reminder in
+  the subtitle, repayment bar in the text column and "of total" under the
+  amount; group rows show "you are owed / you owe". Split a bill, group
+  summary, loan expansion and one-handed mode unchanged. Events keep their
+  date range (no budget field exists, so no bar).
+- Tab bar: pill slide 300ms `Cubic(0.77, 0, 0.175, 1)`, tab press 0.94.
+- Tests updated for the period tabs (insights_redesign, bs_ui, one_handed).
+  Gates: analyze clean, 662 tests passed, debug APK installed, Insights and
+  Ledger checked on the phone.
+- Follow-up: owner asked for Ledger totals to use income/expense colours
+  (to receive = incoming, to pay back = outgoing) and for the three filter
+  chips to sit symmetrically. "To receive" and lent loan amounts now use
+  `income`; chips are equal-width `Expanded` cells. `AppFilterChip` gained
+  `stretch` (label flexes with ellipsis only when the chip has a fixed share;
+  chips in scrolling rows are unchanged) and centres its label row. A first
+  attempt without `stretch` overflowed at 360 dp / 1.3x text in 14 tests;
+  fixed. Gates: analyze clean, 662 passed, installed, checked on the phone.
+- Follow-up: owner wants the Loans / Groups / Events tabs back in their old
+  place, below the To receive / To pay back cards (and below the group
+  totals and Split a bill card). Restored the original order and spacing;
+  styling unchanged. Gates: analyze clean, 662 passed, installed, checked
+  on the phone.
+- Follow-up: spacing audit of Ledger. Gaps were 8 / 12 / 20 / 12 / 0 (the
+  chips touched the list). Now 12dp between related items and 20dp between
+  groups; lists and the empty card get the 20dp top gap (`_groupGap`).
+  Horizontal edges were already consistent (hPad on every block).
+- Owner asked for Events to be tappable like History with Edit / Share /
+  Delete: the Events tab now renders `EventThreadCard` (showMenu, shared
+  `showEditEventDialog` / `shareEventReport` / `confirmDeleteEvent`),
+  collapsed by default, 12dp apart. The old Ledger-only event row and its
+  long-press menu were removed. Gates: analyze clean, 662 passed,
+  installed; Loans, Groups, Events, expand and the menu checked on the phone.
+- Follow-up: owner reported selected segments were hard to see (light and
+  dark), incl. Settings. Audit: SegmentedTabs with lightPill (white pill on
+  white track) / darkPill (16% tint), plain SegmentedTabs and Settings'
+  PillSegments (accent label only, no pill). Fix: one built-in selected pill
+  (16% tone fill + 40% tone border, w600 tone label, muted others, centred
+  labels); opt-in flags removed; PillSegments gets the same pill (Material
+  above its track so Ink shows). Add's Expense/Income use their semantic
+  colours in both themes. Kept the equal-weight rule (menu_audit test).
+  Regenerated 4 form-sheet goldens; restored tracked test/failures images.
+  Gates: analyze clean, 662 passed, installed; Insights, Ledger, Settings and
+  Lend money checked on the phone (light).
+- Groups redesign (owner: "broken and unprofessional", wants a split-app
+  workflow). Found: Split a bill shown with no groups (unsaveable form), no
+  Create group in the empty state, stray "·" summary line, unlabeled group /
+  payer rows, invisible exact/percent fields, no "left" counter, detail page
+  with only "A -> B" arrows, AlertDialog settle-up, no you-lent/borrowed per
+  expense, payments never shown, stock FAB, and the detail page did not
+  rebuild on store changes. No schema change.
+- Done: SplitBillScreen ("Add expense") = Description, amount, labelled
+  Group / Paid by, Split Equally/Exact/Percent with per-member check rows or
+  filled रू/% fields and a live `split-summary` line. GroupDetailScreen =
+  ListenableBuilder on the store, balance card + debt sentences, Add expense
+  / Settle up buttons, merged Activity (expenses + payments), Members; new
+  full-screen `_SettleUpScreen` with suggested transfers. Store:
+  `deleteGroupSettlement`; groups.dart: `expenseEffectOnYou`. Ledger: Split a
+  bill only with groups; empty state has Create group. Tests: 3 new UI tests
+  + effect unit test; on-demand visual shots in
+  `test_perf/groups_shots_test.dart`. Gates: analyze clean, 665 passed,
+  installed (phone locked, visual check done via rendered shots).
+
+## 2026-12-09 - Merge origin/master into feat/icon-consistency
+
+- Location: C:\Users\obino\Desktop\Dhadda; branch feat/icon-consistency;
+  merge of origin/master (e992e5d) into the Phase 4b icon branch.
+- Done: Merged 13 master commits (icon revamp, perf pass, groups redesign,
+  merchant search) under the Phase 4b tile/glyph layer. UI conflicts resolved
+  by taking master's newer redesign and re-applying `AppIconTile`, `AppIcons`
+  and `AppIcon` on top. Kept our Batch 2 `showFormSheet` dialogs in
+  `lent_screen.dart` (master's file had reverted them to AlertDialogs). Adopted
+  master's full-screen `_SettleUpScreen`; removed the obsolete Batch 2 sheet
+  test because groups_ui_test covers the flow and `_SettleUpScreen._problem`
+  enforces the same-person block. Docs ordered: SESSION_LOG oldest-first,
+  CHANGELOG newest-first. Regenerated 6 form goldens from merged code.
+- Brought in from elsewhere: all of origin/master.
+- Gates: `flutter analyze --no-fatal-infos` (0 errors, 0 warnings, 22 infos),
+  `flutter test` (750 passed).
+- Next: release build and wireless install.

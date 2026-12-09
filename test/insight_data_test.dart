@@ -63,6 +63,26 @@ void main() {
     expect(data.byPayment.keys, ['cash']);
   });
 
+  test('expenses add up by merchant; entries without one are skipped', () {
+    final data = compute(
+      [
+        txn('1', 'expense', 100, DateTime(2026, 11, 3))
+            .copyWith(merchant: 'Bhat-Bhateni'),
+        txn('2', 'expense', 50, DateTime(2026, 11, 4))
+            .copyWith(merchant: 'Bhat-Bhateni'),
+        txn('3', 'expense', 30, DateTime(2026, 11, 5)),
+      ],
+      const InsightFilters(),
+    );
+    expect(data.byMerchant, {'Bhat-Bhateni': 150});
+    expect(
+      normalizeInsightLayout(const [])
+          .firstWhere((s) => s.card == InsightCard.topMerchants)
+          .visible,
+      isTrue,
+    );
+  });
+
   test('expense type hides income from net but keeps it in the data', () {
     final data = compute(
       [

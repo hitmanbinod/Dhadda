@@ -32,6 +32,7 @@ import '../widgets/popup_menu.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/range_picker_dialog.dart';
 import '../widgets/section_header.dart';
+import '../widgets/segmented_tabs.dart';
 
 /// One vertical rhythm for the whole page: 20 gutters, 12 title→card,
 /// 32 card→next title, 12/16 inside cards, 24 under the pinned pill row.
@@ -47,6 +48,7 @@ abstract final class _Metrics {
   static const double pillToContent = 16;
   static const double bottomExtra = 24;
   static const double pillRowHeight = 42;
+  static const double periodToPills = 12;
   static const double display = 38;
   static const double body = 15;
   static const double bodySmall = 14;
@@ -202,15 +204,33 @@ class _InsightsScreenState extends State<InsightsScreen> {
               pinned: true,
               floating: true,
               delegate: _PinnedPillsDelegate(
-                height: _Metrics.pillRowHeight,
+                height:
+                    DesignTokens.segmentedHeight +
+                    _Metrics.periodToPills +
+                    _Metrics.pillRowHeight,
                 child: ColoredBox(
                   key: const Key('insights-pill-row'),
                   color: colors.background,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: _Metrics.side,
-                    ),
-                    child: _pillRow(colors, store),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _periodTabs(colors),
+                      const SizedBox(height: _Metrics.periodToPills),
+                      SizedBox(
+                        height: _Metrics.pillRowHeight,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: _Metrics.side,
+                          ),
+                          // Top-aligned, as before: the content gap below the
+                          // pills stays exactly where it was.
+                          child: Align(
+                            alignment: Alignment.topLeft,
+                            child: _pillRow(colors, store),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -241,6 +261,34 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   // ---------------------------------------------------------------- pills
 
+  /// The four everyday periods, one tap each. Rarer ranges live in the
+  /// Range pill; while one of those is active no segment is selected.
+  static const List<(String, String)> _periods = [
+    ('month', 'Month'),
+    ('last3', '3 months'),
+    ('year', 'Year'),
+    ('fy', 'FY'),
+  ];
+
+  Widget _periodTabs(AppColors colors) {
+    return SegmentedTabs(
+      key: const Key('insights-period'),
+      padding: const EdgeInsets.symmetric(horizontal: _Metrics.side),
+      labels: [for (final p in _periods) p.$2],
+      selectedIndex: _periods.indexWhere((p) => p.$1 == _filters.date),
+      // SegmentedTabs plays the selection haptic itself.
+      onChanged: (i) => setState(
+        () => _filters = _filters.copyWith(
+          clearCustom: true,
+          date: _periods[i].$1,
+        ),
+      ),
+      centerLabels: true,
+    );
+  }
+
+  bool get _isEverydayPeriod => _periods.any((p) => p.$1 == _filters.date);
+
   Widget _pillRow(AppColors colors, ExpenseStore store) {
     return Theme(
       data: Theme.of(context).copyWith(splashFactory: NoSplash.splashFactory),
@@ -253,16 +301,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
             _pill(
               anchorKey: _dateKey,
               colors: colors,
-              label: _filters.dateLabel(DateTime.now()),
-              active: true,
+              label: _isEverydayPeriod
+                  ? 'Range'
+                  : _filters.dateLabel(DateTime.now()),
+              active: !_isEverydayPeriod,
               leadingCalendar: true,
               items: [
-                const HistoryMenuItem(value: 'month', label: 'This month'),
                 const HistoryMenuItem(value: 'lastMonth', label: 'Last month'),
-                const HistoryMenuItem(value: 'last3', label: 'Last 3 months'),
                 const HistoryMenuItem(value: 'last6', label: 'Last 6 months'),
-                const HistoryMenuItem(value: 'year', label: 'This year'),
-                const HistoryMenuItem(value: 'fy', label: 'Current FY'),
                 const HistoryMenuItem(value: 'all', label: 'All time'),
                 const HistoryMenuItem(
                   value: 'custom',
@@ -640,7 +686,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
         if (data.byPayment.isEmpty) return null;
         return _section(card, colors, _payCard(store, data, colors, hidden));
       case InsightCard.rhythm:
-        if (data.rhythmBuckets.isEmpty) return null;
+        // For six months or longer, Cash flow already draws the same
+        // monthly bars; the six-month view only adds context to short ones.
+        if (data.rhythmBuckets.isEmpty ||
+            const {'last6', 'year', 'fy', 'all'}.contains(_filters.date)) {
+          return null;
+        }
         return _section(
           card,
           colors,
@@ -744,25 +795,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
           if (highlight != null) ...[
             const SizedBox(height: _Metrics.inside),
             _crossfade(
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    AppIcons.sparkle,
-                    size: 14,
-                    color: colors.textSecondary,
-                  ),
-                  const SizedBox(width: _Metrics.inside),
-                  Expanded(
-                    child: Text(
-                      highlight,
-                      style: AppType.caption.copyWith(
-                        fontSize: _Metrics.captionSmall,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ],
+              Text(
+                highlight,
+                style: AppType.caption.copyWith(
+                  fontSize: _Metrics.captionSmall,
+                  color: colors.textSecondary,
+                ),
               ),
             ),
           ],
@@ -1402,6 +1440,15 @@ class _InsightsScreenState extends State<InsightsScreen> {
           colors,
           _rows(notes.take(5).map((e) => (e.key, _amount(e.value, hidden)))),
         );
+      case InsightCard.topMerchants:
+        final merchants = data.byMerchant.entries.toList()
+          ..sort((a, b) => b.value.compareTo(a.value));
+        if (merchants.isEmpty) return null;
+        return _section(
+          card,
+          colors,
+          _rows(merchants.take(5).map((e) => (e.key, _amount(e.value, hidden)))),
+        );
       case InsightCard.incomeSources:
         final sources = data.byIncomeSource.entries.toList()
           ..sort((a, b) => b.value.compareTo(a.value));
@@ -1602,28 +1649,24 @@ class _InsightsScreenState extends State<InsightsScreen> {
         return Tooltip(
           message: 'Share report',
           child: SizedBox(
-            width: AppIconLiterals.shareTriggerTap,
-            height: AppIconLiterals.shareTriggerTap,
+            width: 34,
+            height: 34,
             child: Material(
               type: MaterialType.transparency,
               child: InkResponse(
                 key: const Key('insights-share-button'),
-                radius: AppIconLiterals.shareTriggerTap / 2,
+                radius: 17,
                 onTap: toggle,
-                child: Center(
-                  child: Container(
-                    width: AppIconLiterals.shareTriggerVisual,
-                    height: AppIconLiterals.shareTriggerVisual,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: open ? colors.selectedFill : colors.surface2,
-                    ),
-                    child: Center(
-                      child: Icon(
-                        AppIcons.share,
-                        size: AppIconSize.row,
-                        color: open ? colors.accent : colors.textPrimary,
-                      ),
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: open ? colors.selectedFill : colors.surface2,
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.ios_share,
+                      size: 18,
+                      color: open ? colors.accent : colors.textPrimary,
                     ),
                   ),
                 ),
@@ -1634,7 +1677,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
       },
       items: [
         PopupItem(
-          icon: AppIcons.image,
+          icon: Icons.image_outlined,
           label: 'Share as image',
           onTap: () => _export(context, store, data, pdf: false),
         ),
@@ -1671,6 +1714,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
         InsightCard.largest => data.topExpenses.isNotEmpty,
         InsightCard.howYouPay => data.byPayment.isNotEmpty,
         InsightCard.topNotes => data.byNote.isNotEmpty,
+        InsightCard.topMerchants => data.byMerchant.isNotEmpty,
         InsightCard.weekday => data.expenseCount > 0,
         InsightCard.incomeSources => data.byIncomeSource.isNotEmpty,
         InsightCard.personalBusiness =>

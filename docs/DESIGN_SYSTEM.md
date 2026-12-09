@@ -60,6 +60,18 @@ light mode (see `docs/glow-audit.md`).
   one shared implementation used by all four tabs.
 - `Motion`: 150/250/350ms, `easeOutCubic`/`easeOutBack`; zero when reduced
   motion is requested.
+- **Press feedback answers on touch-down** (UI revamp, Dec 2026). Tappable
+  `AppCard`s, nav items and the Add button use `PressScale`
+  (`lib/widgets/press_scale.dart`): 0.97 (nav/Add 0.92) on a critically damped
+  spring (response 0.15s down, 0.35s up) that starts from the live scale and
+  velocity, releases past the touch slop, and is off under reduced motion.
+  List rows get a flat, instant `textPrimary` 6% highlight; there is still no
+  ripple (`NoSplash`).
+- **Materials, not dividers.** The floating nav capsule is a blurred
+  translucent layer (`nav.blur` 20, fill alpha 0.72) over a lighter scrim
+  (stop 0.95). The collapsing top bar fades from opaque to
+  `TopBarTokens.materialAlpha` 0.8 over a blur of up to
+  `materialBlur` 20 as it collapses; it draws no hairline.
 
 ## Icons
 
@@ -101,9 +113,36 @@ keep them neutral and mark selection with accent tint/label only.
 - Pill filters (`app_filter_chip.dart`): 36dp tall, radius 18, 14dp horizontal
   padding, 13sp label, 14dp icon, 8dp gap, flat 10% accent tint, no shadow.
   Shared by History, Insights and Ledger.
+- **One selected state for every segmented control** (`SegmentedTabs`,
+  `FormSegmented`, Settings' `PillSegments`): the selected segment is a pill
+  filled with the tone at 16% over the track plus a 40% tone hairline, with a
+  w600 label in the tone; other labels are `textSecondary` at the same w600
+  (no width jump). Tone = accent, or `selectedColor` (Add's Expense/Income
+  use expense/income in both themes). Labels are centred by default. The old
+  opt-in `tintSelected`/`lightPill`/`darkPill` were removed: the white pill
+  vanished on the white light-mode track.
+- Insights period tabs and Ledger section tabs use it with no icons. Insights: Month / 3 months / Year / FY
+  pinned above the pills; Last month, Last 6 months, All time and Custom range
+  live in the Range pill (active only while one of those is chosen). Ledger:
+  two side-by-side total cards first, then the tabs, then the filter chips
+  (owner preference: tabs stay below the totals), then the list. Spacing
+  rhythm: 12dp between related items (cards and cards, tabs and their chips,
+  event cards), 20dp between groups (totals to tabs, controls to the list or
+  empty card). Events use History's `EventThreadCard` with the three-dot
+  Edit / Share / Delete menu, collapsed by default. Total cards (muted label, 22/w700 amount in
+  its meaning colour: `income` for money coming in (to receive, owed to you),
+  `expense` for money going out (to pay back, you owe); tap filters, active
+  card gets the 12% accent tint). Loan amounts follow the same rule. The
+  Pending / Settled / All (and Active / Settled / All) chips share the row in
+  equal widths, edge to edge (`AppFilterChip(stretch: true)`, labels
+  centred, ellipsis on narrow screens).
+  Loan rows: avatar, name, "Lent Nov 20 · reminder Dec 28", repayment bar in
+  the text column, amount due over "of total" / "to pay back".
+- Tab bar pill slides 300ms on `Cubic(0.77, 0, 0.175, 1)`; tabs press to 0.94.
 - Segmented controls (`segmented_tabs.dart`), avatars (`profile_avatar.dart`,
-  `character_avatar.dart`, 16 canvas characters), floating bottom bar (capsule
-  + round Add), form sheets (`lib/widgets/form/` with pinned save bar). The
+  `character_avatar.dart`, 16 canvas characters), floating bottom bar (blurred
+  capsule with one selected pill that slides between tabs, + round Add), form
+  sheets (`lib/widgets/form/` with pinned save bar). The
   Batch 1 `FormSheet` uses a 28dp top-corner sheet with a 40x4dp handle, 92%
   max height, accent w600 Cancel text and a filled accent pill CTA (14dp
   vertical / 32dp horizontal padding) disabled until valid. Secondary text

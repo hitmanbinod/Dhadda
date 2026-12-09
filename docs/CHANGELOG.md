@@ -3,6 +3,74 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Group expenses that work like a split app
+
+Groups now follow the familiar split-app flow. A group page opens with your
+overall balance ("You are owed रू 2,500") and who owes whom in plain
+sentences, then Add expense and Settle up, then one Activity list where each
+expense says "you lent" or "you borrowed" and recorded payments appear (tap
+one to delete it). Add expense asks for a description, the amount and who
+paid, then lists everyone with their share: tick people for an equal split,
+or type exact amounts or percentages with a live "रू X left" line. Settle up
+is a full screen with suggested payments you can pick in one tap. With no
+groups yet, the Groups tab offers Create group instead of a form that could
+not be saved. The group page also updates straight away after changes.
+
+## Unreleased — Clear selection in every tab bar
+
+Every segmented control now shows its choice plainly in light and dark: a
+tinted pill with a bold label. This covers Insights periods, Ledger tabs,
+Add (Expense / Income), Lend / Borrow, Split a bill, avatar and icon pickers,
+form sheets and Settings (Theme, Calendar, SMS).
+
+## Unreleased — Ledger spacing and event cards
+
+Ledger's blocks now follow one rhythm (12 dp between related items, 20 dp
+between groups), so the filter chips no longer touch the list below. Events
+use the same card as History: tap to see the event's entries, and use the
+three dots to Edit, Share or Delete.
+
+## Unreleased — Ledger colours and even filter chips
+
+"To receive" and amounts owed to you are green like income; "To pay back" is
+red like expense. The Pending / Settled / All chips (and Active / Settled /
+All in Groups) now fill the row in equal widths.
+
+## Unreleased — Insights period tabs and a cleaner Ledger
+
+Insights: pick Month, 3 months, Year or FY with one tap. Last month, Last 6
+months, All time and Custom range are in the Range pill. The decorative
+sparkle is gone, and Monthly rhythm hides for periods of six months or more,
+where Cash flow already shows the same months. Ledger: the Loans / Groups /
+Events tabs come first, then "To receive" and "To pay back" side by side (tap
+one to filter). Loan rows show the date, any reminder, a repayment bar and the
+amount still due. The tab bar's sliding highlight uses a smoother curve.
+
+## Unreleased — Faster with large ledgers
+
+No visible change. With 10,000 entries, saving or editing anything used to
+freeze every tab for about 0.6 s; it now takes under 0.1 s. Opening History or
+Insights and typing in History search are 7-15x faster. App logos and launcher
+icons are smaller files with identical pixels (about 450 KB saved). Restore
+point: git tag `restore/pre-optimization`.
+
+## Unreleased — UI revamp, pass 1 (Home and shared pieces)
+
+Taps now answer the moment your finger lands: cards, tabs and the Add button
+press in with a spring and bounce back, and list rows highlight instantly. The
+bottom bar is a frosted, see-through layer and its selected tab slides across
+instead of blinking. The top bar turns frosted as you scroll instead of drawing
+a line. On Home, the balance slides with the month when you swipe, and screen
+readers say "minus" for a negative balance. Restore point: git tag
+`restore/pre-ui-revamp`.
+
+## Unreleased — Merchant search and Top merchants insight
+
+History search (Android and the LAN web app) now matches merchant names.
+Insights has a new "Top merchants" card listing the five merchants with the
+most spending in the selected range; it is on by default, including for
+existing saved layouts, and appears in the shared report.
+
 ## Unreleased — Phase 4b icon consistency (tiles and glyphs)
 
 Every icon-bearing tile now follows one geometry: small 32/r10, medium 40/r12

@@ -33,8 +33,10 @@ abstract final class TopBarTokens {
   /// lower edge plus this 8dp gap.
   static const double titleToFirstSection = AppSpacing.titleToFirstSection;
 
-  /// 1dp hairline, alpha driven by the collapse factor t.
-  static const double hairlineWidth = 1;
+  /// Collapsed bar material: background at this opacity over a blur of
+  /// [materialBlur] sigma, both scaled by the collapse factor t. No divider.
+  static const double materialAlpha = 0.8;
+  static const double materialBlur = 20;
 
   // --- title --------------------------------------------------------------
   static const double titleFontSize = 38;
@@ -75,14 +77,4 @@ abstract final class TopBarTokens {
   static const double snapThreshold = 45;
   static const Duration snapDuration = Duration(milliseconds: 200);
   static const Curve snapCurve = Curves.easeOutCubic;
-
-  // --- colours ------------------------------------------------------------
-  // Preview reference (dark): bg #0B0F0E, divider #1E2623, title #F2F5F3.
-  // Background and title come from AppColors so the bar cannot seam against
-  // the screen or break the light theme; the divider is the one role the app
-  // did not already expose at full opacity.
-  static Color dividerOf(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark
-      ? const Color(0xFF1E2623)
-      : const Color(0xFFDCE5E1);
 }

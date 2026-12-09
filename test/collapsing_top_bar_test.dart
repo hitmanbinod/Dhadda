@@ -51,16 +51,14 @@ void main() {
     );
   }
 
-  Finder barFinder() => find.byWidgetPredicate(
-    (w) =>
-        w is DecoratedBox &&
-        w.decoration is BoxDecoration &&
-        (w.decoration as BoxDecoration).border != null,
-  );
+  Finder barFinder() => find.byKey(CollapsingTopBar.surfaceKey);
 
-  BoxDecoration barDecoration(WidgetTester tester) =>
-      tester.widget<DecoratedBox>(barFinder().first).decoration
-          as BoxDecoration;
+  /// Opacity of the bar's material: 1 at rest, materialAlpha collapsed.
+  double barAlpha(WidgetTester tester) =>
+      tester.widget<ColoredBox>(barFinder().first).color.a;
+
+  Finder barBlur() =>
+      find.ancestor(of: barFinder(), matching: find.byType(BackdropFilter));
 
   double barHeight(WidgetTester tester) =>
       tester.getRect(barFinder().first).height;
@@ -88,7 +86,9 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('rest: 156dp bar, 38sp bold title, no hairline', (tester) async {
+  testWidgets('rest: 156dp bar, 38sp bold title, opaque, no blur', (
+    tester,
+  ) async {
     await tester.pumpWidget(harness(width: 360));
     await tester.pumpAndSettle();
 
@@ -101,7 +101,8 @@ void main() {
     expect(style.letterSpacing, -0.8);
     expect(title.maxLines, 1);
     expect(title.overflow, TextOverflow.ellipsis);
-    expect(barDecoration(tester).border!.bottom.color.a, 0);
+    expect(barAlpha(tester), 1);
+    expect(barBlur(), findsNothing);
     expect(titleScale(tester), closeTo(1, 0.001));
     expect(
       find.ancestor(of: find.text('Insights'), matching: find.byType(Opacity)),
@@ -123,10 +124,13 @@ void main() {
           0.01),
     );
     expect(titleScale(tester), closeTo(0.775, 0.01));
-    expect(barDecoration(tester).border!.bottom.color.a, closeTo(0.5, 0.01));
+    expect(
+      barAlpha(tester),
+      closeTo(1 - (1 - TopBarTokens.materialAlpha) / 2, 0.01),
+    );
   });
 
-  testWidgets('fully collapsed: 56dp bar, ~21sp title, visible hairline', (
+  testWidgets('fully collapsed: 56dp bar, ~21sp title, blurred material', (
     tester,
   ) async {
     await tester.pumpWidget(harness(width: 360));
@@ -135,7 +139,8 @@ void main() {
     await scrollTo(tester, TopBarTokens.collapseRange);
     expect(barHeight(tester), TopBarTokens.collapsedHeight);
     expect(TopBarTokens.titleFontSize * titleScale(tester), closeTo(20.9, 0.1));
-    expect(barDecoration(tester).border!.bottom.color.a, 1.0);
+    expect(barAlpha(tester), closeTo(TopBarTokens.materialAlpha, 0.001));
+    expect(barBlur(), findsOneWidget);
   });
 
   testWidgets('snaps to expanded below 45% and collapsed at/above it', (

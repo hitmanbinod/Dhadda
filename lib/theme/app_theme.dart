@@ -9,7 +9,15 @@ import 'typography.dart';
 /// no-splash treatment all still come from the store; this only replaces
 /// the raw seed theme with the app's semantic roles.
 abstract final class AppTheme {
-  static ThemeData build(Color seed, Brightness brightness) {
+  /// The root rebuilds on every store change, and a seeded ColorScheme costs
+  /// several ms. The theme depends only on (seed, brightness), so keep one
+  /// per pair; there are at most a handful (accent presets x two modes).
+  static final Map<(int, Brightness), ThemeData> _cache = {};
+
+  static ThemeData build(Color seed, Brightness brightness) =>
+      _cache[(seed.toARGB32(), brightness)] ??= _build(seed, brightness);
+
+  static ThemeData _build(Color seed, Brightness brightness) {
     final scheme = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
@@ -28,9 +36,10 @@ abstract final class AppTheme {
         style.copyWith(fontFamily: resolvedFamily);
     final buttonText = fam(AppType.button);
 
-    // Press stays invisible; hover/focus are the only overlays, for web.
+    // Press answers on touch-down with a flat, instant highlight (no ripple).
+    final pressed = colors.textPrimary.withValues(alpha: 0.06);
     final overlay = WidgetStateProperty.resolveWith<Color?>((states) {
-      if (states.contains(WidgetState.pressed)) return Colors.transparent;
+      if (states.contains(WidgetState.pressed)) return pressed;
       if (states.contains(WidgetState.focused)) {
         return colors.accent.withValues(alpha: 0.12);
       }
@@ -50,7 +59,7 @@ abstract final class AppTheme {
       dividerColor: colors.hairline,
       textTheme: textTheme,
       splashColor: Colors.transparent,
-      highlightColor: Colors.transparent,
+      highlightColor: pressed,
       hoverColor: colors.accent.withValues(alpha: 0.07),
       focusColor: colors.accent.withValues(alpha: 0.12),
       splashFactory: NoSplash.splashFactory,

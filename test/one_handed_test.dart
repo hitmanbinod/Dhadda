@@ -81,16 +81,20 @@ void main() {
     final store = await ready(oneHanded: true);
     await tester.pumpWidget(shell(store, const InsightsScreen()));
     await tester.pumpAndSettle();
-    // The old period tab bar is gone: no pinned SegmentedTabs on this tab.
-    expect(find.byType(SegmentedTabs), findsNothing);
+    // The period control and the pills stay under the title, not at the
+    // bottom, in one-handed mode.
+    expect(find.byKey(const Key('insights-period')), findsOneWidget);
     expect(find.byKey(const Key('insights-share-button')), findsOneWidget);
     final titleY = tester.getTopLeft(find.text('Insights')).dy;
+    final periodY =
+        tester.getTopLeft(find.byKey(const Key('insights-period'))).dy;
     final pillY = tester.getTopLeft(
       find.byWidgetPredicate(
-        (w) => w is AppFilterChip && w.label == 'This month',
+        (w) => w is AppFilterChip && w.label == 'Range',
       ),
     ).dy;
-    expect(pillY, greaterThan(titleY));
+    expect(periodY, greaterThan(titleY));
+    expect(pillY, greaterThan(periodY));
     expect(tester.takeException(), isNull);
   });
 

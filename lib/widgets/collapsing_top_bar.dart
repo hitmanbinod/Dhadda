@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../theme/palette.dart';
@@ -49,6 +51,9 @@ class CollapsingTopBar extends StatelessWidget {
   /// Per-tab override for the collapsed title scale. Defaults to the shared
   /// token, so other tabs are unchanged.
   final double titleScaleAtCollapsed;
+
+  /// The bar's surface, for tests and goldens.
+  static const surfaceKey = ValueKey('collapsing-top-bar-surface');
 
   @override
   Widget build(BuildContext context) {
@@ -146,15 +151,12 @@ class _BarContent extends StatelessWidget {
         .scale(1)
         .clamp(0.0, TopBarTokens.maxTitleFontScale);
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.background,
-        border: Border(
-          bottom: BorderSide(
-            color: TopBarTokens.dividerOf(context).withValues(alpha: t),
-            width: TopBarTokens.hairlineWidth,
-          ),
-        ),
+    // As the bar collapses it turns into a translucent material over the
+    // content scrolling beneath it, instead of drawing a hard divider.
+    final bar = ColoredBox(
+      key: CollapsingTopBar.surfaceKey,
+      color: colors.background.withValues(
+        alpha: 1 - (1 - TopBarTokens.materialAlpha) * t,
       ),
       child: SizedBox(
         height: height,
@@ -236,6 +238,16 @@ class _BarContent extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+    if (t == 0) return bar;
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(
+          sigmaX: TopBarTokens.materialBlur * t,
+          sigmaY: TopBarTokens.materialBlur * t,
+        ),
+        child: bar,
       ),
     );
   }

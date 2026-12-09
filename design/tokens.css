@@ -62,7 +62,8 @@
   --nav-label:10.5px;
   --nav-item-height:52px;
   --nav-icon-label-gap:3px;
-  --nav-capsule-fill-alpha:0.94px;
+  --nav-capsule-fill-alpha:0.72px;
+  --nav-blur:20px;
   --nav-border-alpha:0.08px;
   --nav-shadow-blur:18px;
   --nav-shadow-y:6px;
@@ -71,7 +72,7 @@
   --add-size:64px;
   --add-icon:28px;
   --scrim-height:120px;
-  --scrim-stop:0.7px;
+  --scrim-stop:0.95px;
   --segmented-height:44px;
   --segmented-radius:14px;
   --segmented-pill-radius:11px;

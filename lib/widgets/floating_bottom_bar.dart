@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import '../theme/app_icons.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -8,6 +10,7 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import 'press_scale.dart';
 
 /// Phone-only floating bar: four tab items in a capsule plus a round Add
 /// button. Sizes, radii and colours come from tokens and theme roles.
@@ -19,6 +22,8 @@ class FloatingBottomBar extends StatelessWidget {
     'assets/icons/nav_ledger.svg',
   ];
   static const _labels = ['Home', 'History', 'Insights', 'Ledger'];
+  static const _slide = Duration(milliseconds: 300);
+  static const _slideCurve = Cubic(0.77, 0, 0.175, 1);
 
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
@@ -80,29 +85,69 @@ class FloatingBottomBar extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
-                child: Container(
-                  height: DesignTokens.navHeight,
-                  padding: const EdgeInsets.all(DesignTokens.navPadding),
-                  decoration: BoxDecoration(
-                    color: colors.surface2.withValues(
-                      alpha: DesignTokens.navCapsuleFillAlpha,
+                // A translucent material: content scrolls under the capsule
+                // and stays faintly visible through the blur.
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(DesignTokens.navRadius),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(
+                      sigmaX: DesignTokens.navBlur,
+                      sigmaY: DesignTokens.navBlur,
                     ),
-                    borderRadius: BorderRadius.circular(DesignTokens.navRadius),
-                    border: Border.all(color: border),
-                  ),
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < _labels.length; i++)
-                        Expanded(
-                          child: _item(context, i, colors, duration),
+                    child: Container(
+                      height: DesignTokens.navHeight,
+                      padding: const EdgeInsets.all(DesignTokens.navPadding),
+                      decoration: BoxDecoration(
+                        color: colors.surface2.withValues(
+                          alpha: DesignTokens.navCapsuleFillAlpha,
                         ),
-                    ],
+                        borderRadius: BorderRadius.circular(
+                          DesignTokens.navRadius,
+                        ),
+                        border: Border.all(color: border),
+                      ),
+                      child: Stack(
+                        children: [
+                          // One indicator that slides between tabs, so the
+                          // selection moves rather than blinking in place.
+                          AnimatedAlign(
+                            // On-screen movement: strong ease-in-out, 300ms.
+                            duration: Motion.of(context, _slide),
+                            curve: _slideCurve,
+                            alignment: Alignment(
+                              -1 + 2 * selectedIndex / (_labels.length - 1),
+                              0,
+                            ),
+                            child: FractionallySizedBox(
+                              widthFactor: 1 / _labels.length,
+                              heightFactor: 1,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: colors.selectedFill,
+                                  borderRadius: BorderRadius.circular(
+                                    DesignTokens.navItemRadius,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Row(
+                            children: [
+                              for (var i = 0; i < _labels.length; i++)
+                                Expanded(
+                                  child: _item(context, i, colors, duration),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
               if (showAdd) ...[
                 const SizedBox(width: DesignTokens.navGap),
-                _addButton(colors),
+                PressScale(pressedScale: 0.92, child: _addButton(colors)),
               ],
             ],
           ),
@@ -124,23 +169,20 @@ class FloatingBottomBar extends StatelessWidget {
       button: true,
       selected: selected,
       label: _labels[index],
-      child: InkWell(
+      child: PressScale(
+        pressedScale: 0.94,
+        child: InkWell(
         key: Key('nav-${_labels[index].toLowerCase()}'),
         borderRadius: BorderRadius.circular(DesignTokens.navItemRadius),
+        // The scale is the press feedback; a highlight would sit on top of
+        // the sliding indicator.
+        highlightColor: Colors.transparent,
         onTap: () {
           if (index == selectedIndex) return;
           Haptics.selection();
           onDestinationSelected(index);
         },
-        child: AnimatedContainer(
-          duration: duration,
-          curve: Motion.ease,
-          decoration: BoxDecoration(
-            color: selected
-                ? colors.selectedFill
-                : colors.selectedFill.withValues(alpha: 0),
-            borderRadius: BorderRadius.circular(DesignTokens.navItemRadius),
-          ),
+        child: SizedBox.expand(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -175,6 +217,7 @@ class FloatingBottomBar extends StatelessWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

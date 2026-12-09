@@ -1,7 +1,5 @@
-import 'package:expense/models.dart';
 import 'package:expense/screens/accounts_screen.dart';
 import 'package:expense/screens/category_rules_screen.dart';
-import 'package:expense/screens/group_detail_screen.dart';
 import 'package:expense/screens/lent_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
@@ -275,56 +273,8 @@ void main() {
     });
   });
 
-  testWidgets('Settle up is a sheet with two picker rows and an amount', (
-    tester,
-  ) async {
-    prepare(tester);
-    final store = await freshStore();
-    final id = await store.addGroup('Trip', memberNames: ['Ana']);
-    await store.addGroupExpense(
-      groupId: id,
-      title: 'Dinner',
-      total: 20,
-      paidByMemberId: kYouMemberId,
-      splitMethod: kSplitEqual,
-      shares: const [
-        GroupShare(id: 'a', memberId: kYouMemberId, amount: 10),
-        GroupShare(id: 'b', memberId: 'unused', amount: 10),
-      ],
-    );
-    await tester.pumpWidget(
-      shell(store, GroupDetailScreen(store: store, groupId: id)),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('group-settle-up')));
-    await tester.pumpAndSettle();
-    expectSheet(tester, 'Settle up', 'Save');
-    expect(find.byKey(const Key('settle-from-picker')), findsOneWidget);
-    expect(find.byKey(const Key('settle-to-picker')), findsOneWidget);
-    expect(find.byKey(const Key('form-sheet-amount')), findsOneWidget);
-
-    // Selecting the same member on both rows disables Save.
-    await tester.ensureVisible(find.byKey(const Key('settle-from-picker')));
-    await tester.tap(find.byKey(const Key('settle-from-picker')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('You').last);
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<FilledButton>(find.byKey(const Key('form-sheet-cta')))
-          .onPressed,
-      isNull,
-    );
-
-    await tester.tap(find.byKey(const Key('form-sheet-cancel')));
-    await tester.pumpAndSettle();
-    expect(store.groups.single.settlements, isEmpty);
-
-    await tester.tap(find.byKey(const Key('group-settle-up')));
-    await tester.pumpAndSettle();
-    await tapCta(tester);
-    await tester.pumpAndSettle();
-    expect(store.groups.single.settlements, hasLength(1));
-  });
+  // Settle up is a full screen after the Dec 2026 group redesign; its
+  // happy path and same-person validation are covered by groups_ui_test.
 
   group('settings actions', () {
     testWidgets('New/Edit rule is a sheet; short text blocks Create', (

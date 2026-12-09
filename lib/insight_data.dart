@@ -182,6 +182,7 @@ class InsightData {
     required this.previousByMonth,
     required this.byWeekday,
     required this.byNote,
+    required this.byMerchant,
     required this.byIncomeSource,
     required this.byLedger,
     required this.byEvent,
@@ -220,6 +221,7 @@ class InsightData {
   final Map<int, (double, double)> previousByMonth;
   final List<double> byWeekday;
   final Map<String, double> byNote;
+  final Map<String, double> byMerchant;
   final Map<String, double> byIncomeSource;
   final Map<String, double> byLedger;
   final Map<String, double> byEvent;
@@ -488,10 +490,13 @@ InsightData computeInsightData({
   final previousByMonth = <int, (double, double)>{};
   final byWeekday = List<double>.filled(7, 0);
   final byNote = <String, double>{};
+  final byMerchant = <String, double>{};
   final byIncomeSource = <String, double>{};
   final byLedger = <String, double>{};
   final byEvent = <String, double>{};
   final top = <Txn>[];
+  final dayKeys = <int, int>{};
+  final monthKeys = <int, int>{};
 
   void addTo(Map<int, (double, double)> map, int key, double s, double i) {
     final old = map[key] ?? (0.0, 0.0);
@@ -508,8 +513,14 @@ InsightData computeInsightData({
     final d = t.date;
     final s = t.isExpense ? t.amount : 0.0;
     final i = t.isExpense ? 0.0 : t.amount;
-    final day = dayKey(t.dateTime);
-    final month = dayKey(DateTime(t.dateTime.year, t.dateTime.month, 1));
+    // Building local DateTimes is the costly part of this loop; each calendar
+    // day and month is converted once and reused for every entry on it.
+    final dt = t.dateTime;
+    final ymd = dt.year * 10000 + dt.month * 100 + dt.day;
+    final day = dayKeys[ymd] ??= dayKey(dt);
+    final month = monthKeys[ymd ~/ 100] ??= dayKey(
+      DateTime(dt.year, dt.month, 1),
+    );
 
     if (d >= sixStartMs) {
       addTo(byMonth, month, s, i);
@@ -523,6 +534,10 @@ InsightData computeInsightData({
         byPayment[t.mode] = (byPayment[t.mode] ?? 0) + s;
         final note = t.note.trim().toLowerCase();
         if (note.isNotEmpty) byNote[note] = (byNote[note] ?? 0) + s;
+        final merchant = t.merchant;
+        if (merchant != null) {
+          byMerchant[merchant] = (byMerchant[merchant] ?? 0) + s;
+        }
         if (t.projectId.isNotEmpty) {
           byEvent[t.projectId] = (byEvent[t.projectId] ?? 0) + s;
         }
@@ -584,6 +599,7 @@ InsightData computeInsightData({
     previousByMonth: previousByMonth,
     byWeekday: byWeekday,
     byNote: byNote,
+    byMerchant: byMerchant,
     byIncomeSource: byIncomeSource,
     byLedger: byLedger,
     byEvent: byEvent,

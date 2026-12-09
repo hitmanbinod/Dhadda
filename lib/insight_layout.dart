@@ -16,6 +16,7 @@ enum InsightCard {
   largest,
   howYouPay,
   topNotes,
+  topMerchants,
   weekday,
   incomeSources,
   personalBusiness,
@@ -36,6 +37,7 @@ enum InsightCard {
     InsightCard.largest => 'largest',
     InsightCard.howYouPay => 'howYouPay',
     InsightCard.topNotes => 'topNotes',
+    InsightCard.topMerchants => 'topMerchants',
     InsightCard.weekday => 'weekday',
     InsightCard.incomeSources => 'incomeSources',
     InsightCard.personalBusiness => 'personalBusiness',
@@ -57,6 +59,7 @@ enum InsightCard {
     InsightCard.largest => 'Largest expenses',
     InsightCard.howYouPay => 'How you pay',
     InsightCard.topNotes => 'Top notes',
+    InsightCard.topMerchants => 'Top merchants',
     InsightCard.weekday => 'Weekday pattern',
     InsightCard.incomeSources => 'Income sources',
     InsightCard.personalBusiness => 'Personal vs Business',
@@ -78,6 +81,7 @@ enum InsightCard {
     InsightCard.largest => 'Your five biggest expenses.',
     InsightCard.howYouPay => 'A stacked bar by payment method.',
     InsightCard.topNotes => 'Repeated notes, added up.',
+    InsightCard.topMerchants => 'Spending by merchant.',
     InsightCard.weekday => 'Spending across seven days.',
     InsightCard.incomeSources => 'Where money came from.',
     InsightCard.personalBusiness => 'Split across all your accounts.',
@@ -91,7 +95,8 @@ enum InsightCard {
   bool get defaultVisible =>
       index <= InsightCard.largest.index ||
       this == InsightCard.movers ||
-      this == InsightCard.loans;
+      this == InsightCard.loans ||
+      this == InsightCard.topMerchants;
 }
 
 InsightCard? insightCardFromId(String id) {
@@ -128,8 +133,8 @@ List<InsightCardSetting> defaultInsightLayout() => [
     InsightCardSetting(card: card, visible: card.defaultVisible),
 ];
 
-/// Unknown ids are dropped and newly introduced cards appended hidden, so a
-/// saved layout never breaks after an update.
+/// Unknown ids are dropped and newly introduced cards appended with their
+/// default visibility, so a saved layout never breaks after an update.
 List<InsightCardSetting> normalizeInsightLayout(
   Iterable<InsightCardSetting> input,
 ) {
@@ -140,7 +145,7 @@ List<InsightCardSetting> normalizeInsightLayout(
   }
   for (final card in InsightCard.values) {
     if (seen.add(card)) {
-      result.add(InsightCardSetting(card: card, visible: false));
+      result.add(InsightCardSetting(card: card, visible: card.defaultVisible));
     }
   }
   return result;

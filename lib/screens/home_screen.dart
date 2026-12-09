@@ -728,6 +728,35 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Slide + fade keyed content in the direction of the last month change,
+  /// matching [_animatedMonthTitle].
+  Widget _monthSwitcher({required Key key, required Widget child}) {
+    final direction = _monthDirection;
+    return AnimatedSwitcher(
+      duration: Motion.of(context, Motion.slow),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      layoutBuilder: (currentChild, previousChildren) => Stack(
+        alignment: Alignment.centerLeft,
+        children: [...previousChildren, ?currentChild],
+      ),
+      transitionBuilder: (c, animation) {
+        final incoming = c.key == key;
+        return FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: Offset((incoming ? direction : -direction) * 0.25, 0),
+              end: Offset.zero,
+            ).animate(animation),
+            child: c,
+          ),
+        );
+      },
+      child: KeyedSubtree(key: key, child: child),
+    );
+  }
+
   Widget _monthTitle(AppColors colors) {
     final label = monthStr(_month);
     final split = label.lastIndexOf(' ');
@@ -783,23 +812,31 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: hidden
-                      ? Text(
-                          hiddenMoney(),
-                          maxLines: 1,
-                          style: AppType.heroAmount.copyWith(
-                            color: colors.textPrimary,
+                // The amount travels with the month title: same direction,
+                // same timing, so a swipe reads as one surface moving.
+                child: _monthSwitcher(
+                  key: ValueKey('balance-${_month.year}-${_month.month}'),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: hidden
+                        ? Text(
+                            hiddenMoney(),
+                            maxLines: 1,
+                            style: AppType.heroAmount.copyWith(
+                              color: colors.textPrimary,
+                            ),
+                          )
+                        : MoneyText(
+                            value: balance.abs(),
+                            digitsStyle: AppType.heroAmount.copyWith(
+                              color: balanceColor,
+                            ),
+                            // Colour alone carries the sign on screen; say it.
+                            semanticsLabel:
+                                'Balance ${balance < 0 ? 'minus ' : ''}'
+                                '${money(balance.abs())}',
                           ),
-                        )
-                      : MoneyText(
-                          value: balance.abs(),
-                          digitsStyle: AppType.heroAmount.copyWith(
-                            color: balanceColor,
-                          ),
-                          semanticsLabel: 'Balance ${money(balance.abs())}',
-                        ),
+                  ),
                 ),
               ),
             ),

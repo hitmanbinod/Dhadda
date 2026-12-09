@@ -175,11 +175,11 @@ void main() {
     expect(find.text('See all'), findsOneWidget);
     expect(find.text('Customize insights'), findsOneWidget);
 
-    // The Date pill opens the shared floating menu; no period tab bar exists.
-    expect(find.text('3 months'), findsNothing);
-    await tester.tap(pill('This month'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Last 3 months'));
+    // Everyday periods are one tap on the segmented control; rarer ranges
+    // stay in the Range pill.
+    expect(find.byKey(const Key('insights-period')), findsOneWidget);
+    expect(pill('Range'), findsOneWidget);
+    await tester.tap(find.text('3 months'));
     await tester.pumpAndSettle();
     expect(find.text('Spent in Last 3 months'), findsOneWidget);
     expect(amount(money(1800)), findsWidgets);
@@ -250,7 +250,7 @@ void main() {
       size: const Size(412, 900),
       disableAnimations: true,
     );
-    final pillsBottom = tester.getBottomRight(pill('This month')).dy;
+    final pillsBottom = tester.getBottomRight(pill('Range')).dy;
     final heroTop =
         tester.getTopLeft(find.byKey(const Key('insights-summary-card'))).dy;
     // The shared chip is 36dp tall (the old pill was 34dp), so its bottom
@@ -276,8 +276,13 @@ void main() {
     await pumpApp(tester, store, size: const Size(412, 700));
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
     await tester.pumpAndSettle();
-    expect(pill('This month'), findsOneWidget);
-    expect(tester.getTopLeft(pill('This month')).dy, lessThan(140));
+    // The period control and pills stay pinned under the collapsed title.
+    expect(pill('Range'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(const Key('insights-period'))).dy,
+      lessThan(140),
+    );
+    expect(tester.getTopLeft(pill('Range')).dy, lessThan(200));
   });
 
   testWidgets('share menu offers image, PDF and section choice', (
