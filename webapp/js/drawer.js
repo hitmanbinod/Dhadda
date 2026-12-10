@@ -10,7 +10,7 @@
   var KEYS = S.KEYS;
   var MODES = ['Cash', 'Bank', 'Card', 'E-wallet'];
   var MODE_ID = { Cash: 'cash', Bank: 'bank', Card: 'card', 'E-wallet': 'ewallet' };
-  var view = { mode: null, id: null, opener: null, form: null, existing: null };
+  var view = { mode: null, id: null, opener: null, form: null, existing: null, openedAt: 0 };
   var scrim, panel;
 
   function esc(value) {
@@ -33,6 +33,39 @@
     if (sync && typeof sync.setLocal === 'function') {
       sync.setLocal(type, id, data || {}, deleted ? 1 : 0);
     }
+  }
+  /** Same rule as the phone's formatAmountInput (amount_field.dart): digits,
+      one decimal point, at most two decimals and 12 digits in all. */
+  function cleanAmount(raw) {
+    var match = String(raw == null ? '' : raw).replace(/[^\d.]/g, '').match(/^(\d*)(?:\.(\d*))?/);
+    var whole = match[1].slice(0, 12);
+    var hasDot = match[2] !== undefined;
+    var fraction = (match[2] || '').slice(0, 2).slice(0, Math.max(0, 12 - whole.length));
+    return hasDot ? whole + '.' + fraction : whole;
+  }
+  function parseAmount(raw) {
+    var value = parseFloat(cleanAmount(raw));
+    return isFinite(value) && value > 0 ? Math.round(value * 100) / 100 : 0;
+  }
+  /** Date from the BS picker, with the time of day of `timeSource`. An
+      unchanged day keeps `timeSource` exactly. */
+  function withTimeOf(dayMs, timeSource) {
+    var day = new Date(dayMs);
+    var time = new Date(timeSource);
+    if (day.getFullYear() === time.getFullYear() && day.getMonth() === time.getMonth() &&
+        day.getDate() === time.getDate()) return timeSource;
+    day.setHours(time.getHours(), time.getMinutes(), time.getSeconds(), time.getMilliseconds());
+    return day.getTime();
+  }
+  /** Copy of `existing` with only the edited fields replaced, so merchant,
+      accountId and any field the web does not know about survive the edit.
+      A changed Payment clears accountId, so the phone derives it from mode. */
+  function mergeEdit(existing, changes) {
+    var entry = {};
+    Object.keys(existing).forEach(function (key) { entry[key] = existing[key]; });
+    Object.keys(changes).forEach(function (key) { entry[key] = changes[key]; });
+    if (changes.mode !== existing.mode) entry.accountId = '';
+    return entry;
   }
   function txns() { var rows = read(KEYS.txns); return Array.isArray(rows) ? rows : []; }
   function currentData() {
@@ -122,7 +155,7 @@
           '<button type="button" data-dw="type" data-type="income"' + (form.type === 'income' ? ' class="on income"' : '') + '>Income</button>' +
         '</div>' +
         '<label class="dw-amount"><span class="cur">रू</span>' +
-          '<input id="dw-amount" inputmode="numeric" autocomplete="off" placeholder="0" value="' + esc(form.amount) + '"></label>' +
+          '<input id="dw-amount" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(form.amount) + '"></label>' +
         '<div class="dw-when">' + (isToday(form.date) ? 'Today · ' : '') + S.formatBsDay(form.date) +
           '<button type="button" class="dw-change" data-dw="date-toggle">Change</button></div>' +
         dateSelectsHtml(bs) +
@@ -186,10 +219,11 @@
     if (mode === 'add') {
       var existing = id ? txns().find(function (t) { return t.id === id; }) : null;
       view.existing = existing || null;
+      view.openedAt = Date.now();
       var cats = S.load().cats;
       view.form = {
         type: existing ? existing.type : 'expense',
-        amount: existing ? String(existing.amount) : '',
+        amount: existing ? cleanAmount(existing.amount) : '',
         catId: existing ? existing.categoryId : (cats[0] && cats[0].id),
         mode: existing ? existing.mode : 'cash',
         note: existing ? existing.note || '' : '',
@@ -221,26 +255,28 @@
   }
 
   function save() {
-    var amount = parseInt((document.getElementById('dw-amount').value || '').replace(/\D/g, ''), 10);
+    var amount = parseAmount(document.getElementById('dw-amount').value);
     if (!amount) { document.getElementById('dw-amount').focus(); return; }
     var year = Number(document.getElementById('dw-year').value);
     var month = Number(document.getElementById('dw-month').value);
     var day = Number(document.getElementById('dw-day').value);
-    var date = B.bsToAd({ year: year, month: month, day: day }).getTime();
     var rows = txns();
     var existing = view.existing;
-    var entry = {
-      id: existing ? existing.id : 'txn-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    var date = withTimeOf(B.bsToAd({ year: year, month: month, day: day }).getTime(),
+      existing ? existing.date : view.openedAt);
+    var changes = {
       type: view.form.type,
       amount: amount,
       categoryId: view.form.catId,
       date: date,
       note: document.getElementById('dw-note').value.trim(),
-      mode: view.form.mode,
-      projectId: existing ? existing.projectId || null : null,
-      ledgerId: existing ? existing.ledgerId || null :
-        ((window.dhaddaHome && window.dhaddaHome.state.account) || 'ledger_personal')
+      mode: view.form.mode
     };
+    var entry = existing ? mergeEdit(existing, changes) : Object.assign({
+      id: 'txn-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      projectId: null,
+      ledgerId: (window.dhaddaHome && window.dhaddaHome.state.account) || 'ledger_personal'
+    }, changes);
     if (existing) rows = rows.map(function (row) { return row.id === entry.id ? entry : row; });
     else rows.push(entry);
     write(KEYS.txns, rows);
@@ -298,7 +334,7 @@
 
   function onInput(event) {
     if (event.target.id !== 'dw-amount') return;
-    var cleaned = event.target.value.replace(/\D/g, '');
+    var cleaned = cleanAmount(event.target.value);
     if (cleaned !== event.target.value) event.target.value = cleaned;
     view.form.amount = cleaned;
   }
@@ -336,7 +372,11 @@
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   }
 
-  window.dhaddaDrawer = { openAdd: openAdd, openDetails: openDetails, close: close };
+  window.dhaddaDrawer = {
+    openAdd: openAdd, openDetails: openDetails, close: close,
+    // Pure helpers, exposed for tests.
+    cleanAmount: cleanAmount, parseAmount: parseAmount, withTimeOf: withTimeOf, mergeEdit: mergeEdit
+  };
   window.addEventListener('dhadda:add', openAdd);
   window.addEventListener('dhadda:entry-details', function (event) {
     openDetails(event.detail && event.detail.id);

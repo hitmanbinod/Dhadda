@@ -3,6 +3,14 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Web edits no longer change amounts or drop details
+
+Editing an entry on the computer (Use on computer) now keeps decimal amounts:
+12.50 stays 12.50 instead of becoming 1250. The amount field accepts one
+decimal point and two decimals, like the phone. A web edit also keeps the
+entry's merchant, payment-method id, Account, event and time of day, so
+these are no longer lost on the phone after sync.
+
 ## Unreleased — One glyph per category, event and account
 
 Stored icons now resolve through one render-time resolver that covers the

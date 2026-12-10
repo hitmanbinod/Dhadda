@@ -252,6 +252,13 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   deploy it. Settings → Web access has no reachable UI.
 - **Not synced:** group bills, QR card images, receipts, analytics settings.
 - LAN traffic is plain HTTP on a trusted home network (see `docs/SECURITY_LAN.md`).
+- **Web edits keep the whole record:** the PWA drawer (`webapp/js/drawer.js`)
+  copies the stored entry and replaces only the fields it shows (type, amount,
+  category, date, note, Payment). Merchant, `accountId`, `ledgerId`,
+  `projectId` and unknown fields survive; the time of day is kept when the
+  day changes. A changed Payment clears `accountId` so the phone derives it
+  from `mode`. Amounts follow the phone rule: one decimal point, two
+  decimals, 12 digits. Test: `node test/web/drawer_edit.test.mjs`.
 
 ## 7. Widgets and backups
 

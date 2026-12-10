@@ -1286,3 +1286,24 @@
   `sync_tokens.py --check` in sync; `flutter build apk --debug` passes. Secret
   scan clean.
 - Next: owner picks fixes from the report; not pushed, not merged.
+
+## 2026-12-10 - Web edit fixes (audit H1, H2)
+- Location: C:\Users\obino\Desktop\Dhadda; branch fix/web-edit-data (base
+  c81c7d6 on chore/app-audit).
+- Done: `webapp/js/drawer.js` edit now parses amounts with the phone rule
+  (one dot, two decimals, 12 digits; `inputmode="decimal"`), so 12.5 no
+  longer saves as 125. Edits copy the stored entry and replace only the shown
+  fields, so merchant, accountId, ledgerId, projectId and unknown fields
+  survive; the time of day is kept (exact when the day is unchanged). A
+  changed Payment clears accountId so the phone derives it from mode. New
+  entries get the current time instead of midnight.
+- Tests: new `node test/web/drawer_edit.test.mjs` passes. Browser check on
+  `python -m http.server 8099 --directory webapp` with a seeded entry: note
+  edit kept 12.5, exact time, merchant and accountId; typed `4,5.759x` showed
+  45.75, Cash cleared accountId, previous day kept 14:35:12.007. Test data
+  removed after.
+- Gates: `flutter analyze --no-fatal-infos` 0 errors / 0 warnings (22
+  pre-existing infos); `flutter build apk --debug` passes. Full `flutter test`
+  not re-run: no Dart change.
+- Not done: no LAN round-trip test against a real phone.
+- Next: owner review; not pushed, not merged.
