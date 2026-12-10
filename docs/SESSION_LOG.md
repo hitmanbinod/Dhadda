@@ -1269,3 +1269,20 @@
   Every path it mentions was checked to exist; `sync_tokens.py --check` in sync.
 - Gates: docs-only change; no Flutter build run.
 - Next: owner review; not pushed, not merged.
+
+## 2026-12-10 - App audit (consistency and optimisation)
+- Location: C:\Users\obino\Desktop\Dhadda; branch chore/app-audit (base
+  001ecb4 on chore/claude-md).
+- Done: read-only audit of `lib/` and `webapp/`; report at
+  `docs/audits/app-audit-2026-12.md` (4 high, 11 medium, 14 low, top 10
+  summarised). Highest: web edit corrupts decimal amounts and drops merchant/
+  accountId/time; LAN host re-serialises the whole dataset on every store
+  change; History's Account pill also matches payment-method ids. No code
+  changed.
+- Gates: `flutter analyze --no-fatal-infos` 0 errors / 0 warnings / 22 infos;
+  `flutter test` 898 passed / 7 failed (timeouts in `lan_server_test.dart` and
+  `migration_test.dart`; migration passes alone, lan_server still times out 4x
+  alone; no LAN code changed since 2026-11-26, see audit L14);
+  `sync_tokens.py --check` in sync; `flutter build apk --debug` passes. Secret
+  scan clean.
+- Next: owner picks fixes from the report; not pushed, not merged.
