@@ -3,6 +3,14 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Smaller app
+
+The release app is about 2.4 MB smaller (35.4 to 33.0 MB for one phone type)
+with every feature kept. Release builds now keep debug symbol names outside
+the app, receipt photos are read with only the decoders a camera or gallery
+can produce (JPEG, PNG, WebP, GIF, BMP), and an old unused copy of the web app
+is no longer packed inside.
+
 ## Unreleased — Faster drawing on budget phones, one scroll everywhere
 
 On phones whose graphics chip is too slow for the frosted bars, the app now

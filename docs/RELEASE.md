@@ -103,9 +103,14 @@ keyPassword=<key-password-you-just-chose>
 Confirm it worked:
 
 ```text
-flutter build apk --release          # should now succeed, signed
+flutter build apk --release --split-debug-info=build/symbols   # signed
 apksigner verify --print-certs build\app\outputs\flutter-apk\app-release.apk
 ```
+
+`--split-debug-info` moves Dart symbol names out of the APK (about 1.5 MB
+smaller per ABI). Keep the `build/symbols` folder of every shipped release
+(CI uploads it as the `expense-symbols` artifact); without it a release stack
+trace cannot be decoded with `flutter symbolize`.
 
 Back up `dhadda-release.jks` in **two** places, and record the SHA-256
 fingerprint from `apksigner` somewhere outside this repo. Losing this file

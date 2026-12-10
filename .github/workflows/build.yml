@@ -102,17 +102,23 @@ jobs:
             "$DHADDA_KEYSTORE_PASSWORD" "$DHADDA_KEY_ALIAS" "$DHADDA_KEY_PASSWORD" \
             > android/key.properties
       # Non-tag builds are explicitly-marked dev artifacts for testing only.
+      # --split-debug-info keeps Dart symbol names out of the APK (~1.5 MB per
+      # ABI); the symbols artifact decodes stack traces (`flutter symbolize`).
       - name: Build release APK (signed on tags, dev-marked otherwise)
         run: |
           if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            flutter build apk --release
+            flutter build apk --release --split-debug-info=build/symbols
           else
-            DHADDA_ALLOW_UNSIGNED_RELEASE=1 flutter build apk --release
+            DHADDA_ALLOW_UNSIGNED_RELEASE=1 flutter build apk --release --split-debug-info=build/symbols
           fi
       - uses: actions/upload-artifact@v4
         with:
           name: expense-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: expense-symbols
+          path: build/symbols
 
   release:
     needs: apk

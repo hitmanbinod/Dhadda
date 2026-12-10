@@ -48,7 +48,8 @@ If the web UI changed, verify it still serves (`python -m http.server 8099
 adb install -r build\app\outputs\flutter-apk\app-debug.apk
 ```
 
-Use `flutter build apk --release` and `app-release.apk` when widgets change or
+Use `flutter build apk --release --split-debug-info=build/symbols` and
+`app-release.apk` when widgets change or
 when the owner asks for a release. Never uninstall or clear app data.
 
 ## Adding a feature — checklist

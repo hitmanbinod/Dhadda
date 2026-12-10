@@ -68,7 +68,7 @@ flutter pub get
 flutter analyze --no-fatal-infos
 flutter test
 flutter build apk --debug
-flutter build apk --release
+flutter build apk --release --split-debug-info=build/symbols
 adb devices
 adb install -r build\app\outputs\flutter-apk\app-debug.apk
 ```

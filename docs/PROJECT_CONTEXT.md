@@ -140,6 +140,16 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   overscroll and collapsed title); `test/scroll_consistency_test.dart`
   enforces it. History pins search + pills in a `PinnedHeaderSliver` and
   builds day groups lazily in a `SliverList`.
+  **App size** (Dec 2026, arm64 release): APK 33.0 MB = Dart `libapp.so`
+  10.3 MB (with `--split-debug-info`; 11.8 MB without), engine 11.5 MB,
+  `flutter_zxing` 2.5 MB, sqlite3 1.7 MB, dex 1.4 MB, web UI 166 KB. Dart
+  release builds tree-shake unreferenced files, so dead Dart files cost no
+  bytes. Receipts decode via `_decodePhoto` (JPEG/PNG/WebP/GIF/BMP only;
+  `img.decodeImage` pulls every format). Reminders keep
+  `timezone/data/latest_all.dart` on purpose: the smaller sets drop legacy
+  ids such as `Asia/Katmandu` that Android may report. A single-ABI build
+  still packs other ABIs' plugin `.so` files (~4.8 MB); split-per-ABI or an
+  App Bundle removes them.
   On-device scroll benchmark (real frames, profile mode):
   `flutter run --profile -t integration_test/scroll_perf_test.dart -d <id>`
   prints `PERF app <tab> {fps, dropped, build_*, raster_*}` per tab. Profile

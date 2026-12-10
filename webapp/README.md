@@ -7,18 +7,21 @@ both servers resolve paths such as `webapp/css/home.css`.
 
 ## Live files
 
-- `index.html`, `sw.js`, `manifest.webmanifest`, `_headers`.
+- `index.html`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`,
+  `_headers` (Cloudflare Pages headers for the shelved cloud deploy).
 - `css/` (includes the hand-written `css/tokens.css` that this UI actually uses).
 - `js/`, `js/pages/`, `lan-crypto.js`, `lan-sync.js`, `js/qr.js`, `vendor/`.
-- `config.js` is rewritten by `scripts/deploy-web` at deploy time.
+- `package.json` only sets `"type": "module"` so Node scripts can import
+  `lan-crypto.js`.
 
-## Legacy files kept in place
+## Archived legacy files
 
-`app.js`, `app.css`, `boot.js`, `demo.js`, `demo-data.js`, root `tokens.css` and
-`sync.js` are the old single-file "web-v2" app. `index.html` no longer loads
-them, but `sw.js` still precaches `app.css`, `app.js`, `sync.js`, `config.js` and
-`tokens.css`, and `_headers` lists them. They are kept so the service worker and
-deploy script stay valid. See `docs/DECISIONS.md` for the decision.
+The old single-file "web-v2" app (`app.js`, `app.css`, `boot.js`, `demo.js`,
+`demo-data.js`, root `tokens.css`, `sync.js`, `icons.svg`), its never-registered
+`sw.js`, `config.js` and `js/bs-date.test.html` moved to
+`archive/webapp-legacy/` in Dec 2026 (nothing loaded them; they were bundled
+into every APK). `scripts/deploy-web` still writes a `config.js` for the
+shelved cloud deploy; nothing in `index.html` reads it.
 
 Note: there are three token files in the repository — generated
 `design/tokens.css` (from `design/tokens.json`), hand-written

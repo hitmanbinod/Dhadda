@@ -1372,3 +1372,27 @@
   pre-existing infos); `flutter test` 915 passed.
 - Not done: app-size cleanup (dead web files, DEAD_CODE.md items), further
   raster cuts. Not pushed, not merged.
+
+## 2026-12-11 - App size cleanup
+
+- Branch `perf/scroll-smoothness`. Owner asked to remove unused parts to cut
+  size while keeping every feature.
+- Measured (arm64 release APK): 35.44 MB -> 33.02 MB; Dart `libapp.so`
+  12.10 -> 10.25 MB; bundled web UI 192 -> 166 KB (compressed).
+- Receipts: `_decodePhoto` tries JPEG/PNG/WebP/GIF/BMP instead of
+  `img.decodeImage` (drops TIFF/PSD/EXR/PVR/TGA/ICO/PNM decoders, ~0.3 MB).
+  New test covers all five formats and junk input.
+- Web: the never-loaded legacy app (`app.js`, `app.css`, `boot.js`, `demo*.js`,
+  root `tokens.css`, `sync.js`, `icons.svg`, unregistered `sw.js`,
+  `config.js`, `js/bs-date.test.html`) moved to `archive/webapp-legacy/`;
+  `_headers`, README, DECISIONS, DEAD_CODE and PARITY updated.
+- Release builds use `--split-debug-info=build/symbols` (~1.5 MB); CI uploads
+  the symbols artifact; RELEASE, WORKFLOW and AGENTS commands updated.
+- Not changed, on purpose: timezone data (smaller sets drop ids such as
+  `Asia/Katmandu`, which would mistime loan reminders); dead Dart files
+  (release tree-shaking already removes them: 0 bytes).
+- Gates: analyze 0 errors / 0 warnings; tokens in sync; web drawer test
+  passes; `flutter test` 915 passed, 1 failed: `form_batch2_test.dart`
+  "Lent more" picks day 15, which is a future date before the 15th. It fails
+  the same way without these changes (date-dependent, pre-existing).
+- Installed dev and release. Not pushed, not merged.

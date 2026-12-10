@@ -19,8 +19,10 @@
   `android/app/src/debug/res`; release never uses it.
 - **Cleanup, not refactor.** Old experiments and stale docs were moved to
   `archive/` or `design/reference/`, not deleted, and no app behaviour changed.
-  The old single-file `webapp/app.js` etc. stayed in place because `sw.js` and
-  `_headers` still reference them.
+  The old single-file `webapp/app.js` etc. first stayed in place because `sw.js`
+  and `_headers` referenced them. Superseded Dec 2026 (owner asked to drop
+  unused parts to cut app size): they, the never-registered `sw.js` and
+  `config.js` moved to `archive/webapp-legacy/`, and `_headers` lost their rows.
 
 ## Historical session decisions (kept for context; verify against code)
 

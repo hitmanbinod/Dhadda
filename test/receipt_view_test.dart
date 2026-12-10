@@ -40,4 +40,64 @@ void main() {
     expect(saved.single, matches(r'entry-1[\\/]gallery-.*\.jpg'));
     expect(await store.hasFor('entry-1'), isTrue);
   });
+
+  test('every format a camera or gallery pick delivers is accepted', () async {
+    final source = img.Image(width: 40, height: 20);
+    img.fill(source, color: img.ColorRgb8(10, 120, 200));
+    final formats = <String, Uint8List>{
+      'jpeg': img.encodeJpg(source),
+      'png': img.encodePng(source),
+      'gif': img.encodeGif(source),
+      'bmp': img.encodeBmp(source),
+      // Smallest lossless WebP (1x1), as Android galleries may return WebP.
+      'webp': Uint8List.fromList(const [
+        0x52,
+        0x49,
+        0x46,
+        0x46,
+        0x1a,
+        0x00,
+        0x00,
+        0x00,
+        0x57,
+        0x45,
+        0x42,
+        0x50,
+        0x56,
+        0x50,
+        0x38,
+        0x4c,
+        0x0d,
+        0x00,
+        0x00,
+        0x00,
+        0x2f,
+        0x00,
+        0x00,
+        0x00,
+        0x10,
+        0x07,
+        0x10,
+        0x11,
+        0x11,
+        0x88,
+        0x88,
+        0xfe,
+        0x07,
+        0x00,
+      ]),
+    };
+    for (final MapEntry(key: name, value: bytes) in formats.entries) {
+      final path = await store.savePickedBytes(bytes, prefix: name);
+      expect(
+        img.decodeJpg(await File(path).readAsBytes()),
+        isNotNull,
+        reason: '$name must be saved as a JPEG',
+      );
+    }
+    await expectLater(
+      store.savePickedBytes(Uint8List.fromList([1, 2, 3, 4]), prefix: 'junk'),
+      throwsFormatException,
+    );
+  });
 }

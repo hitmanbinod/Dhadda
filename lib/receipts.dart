@@ -208,10 +208,26 @@ class ReceiptStore {
   }
 }
 
+/// Decodes the formats a camera or gallery pick can deliver. Naming them
+/// (instead of `img.decodeImage`, which tries every format the package knows)
+/// keeps TIFF/PSD/EXR/PVR/TGA/ICO/PNM decoders out of the app binary.
+img.Image? _decodePhoto(Uint8List bytes) {
+  for (final decoder in <img.Decoder>[
+    img.JpegDecoder(),
+    img.PngDecoder(),
+    img.WebPDecoder(),
+    img.GifDecoder(),
+    img.BmpDecoder(),
+  ]) {
+    if (decoder.isValidFile(bytes)) return decoder.decode(bytes);
+  }
+  return null;
+}
+
 /// Decode -> downscale -> re-encode as JPEG on a background isolate. Re-encoding
 /// drops EXIF/location metadata; the UI only ever handles the small result.
 Uint8List? _shrinkReceiptBytes(Uint8List bytes) {
-  final decoded = img.decodeImage(bytes);
+  final decoded = _decodePhoto(bytes);
   if (decoded == null) return null;
   img.Image output = decoded;
   final longest = math.max(decoded.width, decoded.height);
@@ -317,7 +333,7 @@ class ReceiptThumbCache {
 }
 
 Uint8List? _decodeThumb(Uint8List bytes) {
-  final decoded = img.decodeImage(bytes);
+  final decoded = _decodePhoto(bytes);
   if (decoded == null) return null;
   img.Image output = decoded;
   final longest = math.max(decoded.width, decoded.height);

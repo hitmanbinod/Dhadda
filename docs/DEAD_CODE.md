@@ -113,7 +113,7 @@ targets a screen below.
   `docs/RELEASE.md:73,77-78,171-179`, `docs/REPRODUCIBILITY.md:58`,
   `fdroid/com.dhadda.expense.yml` — exact F-Droid lines UNVERIFIED).
 
-### Legacy PWA files — `webapp/app.js`, `app.css`, `sync.js`, `config.js`, `tokens.css`
+### Legacy PWA files — `webapp/app.js`, `app.css`, `sync.js`, `config.js`, `tokens.css` — **archived to `archive/webapp-legacy/` (2026-12-11)** with `sw.js`, `boot.js`, `demo*.js`, `icons.svg`, `js/bs-date.test.html`; `_headers` rows removed
 - **Why not loaded:** `webapp/index.html` loads only `lan-sync.js`, `js/*` and
   `css/*`; these legacy files are kept because `webapp/sw.js` precaches them and
   `webapp/_headers` names them (`webapp/README.md` says "Legacy files kept in
