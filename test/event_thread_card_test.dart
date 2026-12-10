@@ -47,33 +47,32 @@ void main() {
     bool showMenu = false,
     Brightness brightness = Brightness.light,
     VoidCallback? onToggle,
-  }) =>
-      ChangeNotifierProvider<ExpenseStore>.value(
-        value: store,
-        child: MaterialApp(
-          theme: AppTheme.build(seed, brightness),
-          home: Scaffold(
-            body: Align(
-              alignment: Alignment.topLeft,
-              child: SizedBox(
-                width: 420,
-                child: EventThreadCard(
-                  key: ValueKey('home-${project.id}'),
-                  store: store,
-                  project: project,
-                  txns: txns,
-                  expanded: expanded,
-                  onToggle: onToggle ?? () {},
-                  showMenu: showMenu,
-                  onEdit: () {},
-                  onShare: () {},
-                  onDelete: () {},
-                ),
-              ),
+  }) => ChangeNotifierProvider<ExpenseStore>.value(
+    value: store,
+    child: MaterialApp(
+      theme: AppTheme.build(seed, brightness),
+      home: Scaffold(
+        body: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 420,
+            child: EventThreadCard(
+              key: ValueKey('home-${project.id}'),
+              store: store,
+              project: project,
+              txns: txns,
+              expanded: expanded,
+              onToggle: onToggle ?? () {},
+              showMenu: showMenu,
+              onEdit: () {},
+              onShare: () {},
+              onDelete: () {},
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   Future<void> pumpCard(
     WidgetTester tester,
@@ -103,36 +102,41 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  DecoratedBox headerTile(WidgetTester tester, String id) =>
-      tester.widgetList<DecoratedBox>(
+  DecoratedBox headerTile(WidgetTester tester, String id) => tester
+      .widgetList<DecoratedBox>(
         find.descendant(
           of: find.byKey(ValueKey('event-card-$id')),
           matching: find.byType(DecoratedBox),
         ),
-      ).firstWhere(
+      )
+      .firstWhere(
         (w) =>
             (w.decoration as BoxDecoration?)?.borderRadius ==
             BorderRadius.circular(AppIconTiles.medium.radius),
       );
 
-  EventThreadLinePainter painter(WidgetTester tester, String id) =>
-      tester
-          .widgetList<CustomPaint>(
-            find.descendant(
-              of: find.byKey(ValueKey('event-card-$id')),
-              matching: find.byType(CustomPaint),
-            ),
-          )
-          .map((w) => w.painter)
-          .whereType<EventThreadLinePainter>()
-          .first;
+  EventThreadLinePainter painter(WidgetTester tester, String id) => tester
+      .widgetList<CustomPaint>(
+        find.descendant(
+          of: find.byKey(ValueKey('event-card-$id')),
+          matching: find.byType(CustomPaint),
+        ),
+      )
+      .map((w) => w.painter)
+      .whereType<EventThreadLinePainter>()
+      .first;
 
   testWidgets('no inset panel, header band, divider, rail or chevron', (
     tester,
   ) async {
     final store = await seeded();
     final project = store.projects.first;
-    await pumpCard(tester, store, project, store.projectTxns(project.id).toList());
+    await pumpCard(
+      tester,
+      store,
+      project,
+      store.projectTxns(project.id).toList(),
+    );
 
     final card = find.byKey(ValueKey('event-card-${project.id}'));
     expect(
@@ -194,19 +198,33 @@ void main() {
   ) async {
     final store = await seeded();
     final project = store.projects.first;
-    await pumpCard(tester, store, project, store.projectTxns(project.id).toList());
+    await pumpCard(
+      tester,
+      store,
+      project,
+      store.projectTxns(project.id).toList(),
+    );
 
     final p = painter(tester, project.id);
     expect(EventThreadLinePainter.x, 36);
     expect(p.segments, hasLength(3));
-    expect(p.segments.first.top, closeTo(EventThreadLine.headerTileBottom + 4, 0.01));
-    expect(p.segments.first.bottom, closeTo(EventThreadLine.tileTop(0) - 4, 0.01));
+    expect(
+      p.segments.first.top,
+      closeTo(EventThreadLine.headerTileBottom + 4, 0.01),
+    );
+    expect(
+      p.segments.first.bottom,
+      closeTo(EventThreadLine.tileTop(0) - 4, 0.01),
+    );
     for (var i = 1; i < 3; i++) {
       expect(
         p.segments[i].top,
         closeTo(EventThreadLine.tileBottom(i - 1) + 4, 0.01),
       );
-      expect(p.segments[i].bottom, closeTo(EventThreadLine.tileTop(i) - 4, 0.01));
+      expect(
+        p.segments[i].bottom,
+        closeTo(EventThreadLine.tileTop(i) - 4, 0.01),
+      );
       expect(p.segments[i].bottom, lessThan(EventThreadLine.tileBottom(i)));
     }
     expect(p.segments.last.bottom, lessThan(EventThreadLine.tileBottom(2)));
@@ -237,10 +255,7 @@ void main() {
       isEmpty,
     );
     for (final t in txns) {
-      expect(
-        find.byKey(ValueKey('event-entry-title-${t.id}')),
-        findsNothing,
-      );
+      expect(find.byKey(ValueKey('event-entry-title-${t.id}')), findsNothing);
     }
   });
 
@@ -249,19 +264,16 @@ void main() {
   ) async {
     final store = await seeded();
     final icon = kIconChoices.first;
-    await store.updateProject(store.projects.first.id,
-        icon: icon.codePoint, color: 0xFFE91E63);
+    await store.updateProject(
+      store.projects.first.id,
+      icon: icon.codePoint,
+      color: 0xFFE91E63,
+    );
     final project = store.projects.first;
     final txns = store.projectTxns(project.id).toList();
 
     for (final brightness in [Brightness.light, Brightness.dark]) {
-      await pumpCard(
-        tester,
-        store,
-        project,
-        txns,
-        brightness: brightness,
-      );
+      await pumpCard(tester, store, project, txns, brightness: brightness);
       final colors = AppColors.resolve(seed: seed, brightness: brightness);
       final dark = brightness == Brightness.dark;
       final tile = headerTile(tester, project.id);
@@ -271,10 +283,7 @@ void main() {
       );
 
       expect(glyph.icon, upgradeLegacyIcon(icon));
-      expect(
-        decoration.color,
-        const Color(0xFFE91E63).withValues(alpha: 0.14),
-      );
+      expect(decoration.color, const Color(0xFFE91E63).withValues(alpha: 0.14));
       expect(
         glyph.color,
         glyphColorOnTile(
@@ -286,8 +295,13 @@ void main() {
           brightness,
         ),
       );
-      expect(painter(tester, project.id).color,
-          Color.alphaBlend(const Color(0xFFE91E63).withValues(alpha: dark ? 0.35 : 0.25), colors.card));
+      expect(
+        painter(tester, project.id).color,
+        Color.alphaBlend(
+          const Color(0xFFE91E63).withValues(alpha: dark ? 0.35 : 0.25),
+          colors.card,
+        ),
+      );
       expect(
         (decoration.color!.a * 255).round(),
         36,
@@ -351,11 +365,15 @@ void main() {
           txns,
           brightness: brightness,
         );
-        fills.add((headerTile(tester, project.id).decoration as BoxDecoration).color!);
+        fills.add(
+          (headerTile(tester, project.id).decoration as BoxDecoration).color!,
+        );
         lines.add(painter(tester, project.id).color);
         expect(
-          tester.widget<Text>(find.byKey(ValueKey('event-title-${project.id}')))
-              .style?.color,
+          tester
+              .widget<Text>(find.byKey(ValueKey('event-title-${project.id}')))
+              .style
+              ?.color,
           colors.textPrimary,
         );
       }
@@ -367,7 +385,12 @@ void main() {
   testWidgets('Home has no dots, chevron or long-press menu', (tester) async {
     final store = await seeded();
     final project = store.projects.first;
-    await pumpCard(tester, store, project, store.projectTxns(project.id).toList());
+    await pumpCard(
+      tester,
+      store,
+      project,
+      store.projectTxns(project.id).toList(),
+    );
 
     final card = find.byKey(ValueKey('event-card-${project.id}'));
     expect(find.byTooltip('Event options'), findsNothing);
@@ -404,11 +427,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('event-title-${project.id}')));
     await tester.pumpAndSettle();
-    expect(find.byKey(ValueKey('event-entry-title-${txnsOf(store).first.id}')),
-        findsOneWidget);
+    expect(
+      find.byKey(ValueKey('event-entry-title-${txnsOf(store).first.id}')),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('History has a three-dot button', (tester) async {
+  testWidgets('History opens its menu on long-press, with no button', (
+    tester,
+  ) async {
     final store = await seeded();
     final project = store.projects.first;
     await pumpCard(
@@ -418,11 +445,12 @@ void main() {
       store.projectTxns(project.id).toList(),
       showMenu: true,
     );
-    expect(find.byTooltip('Event options'), findsOneWidget);
-    expect(
-      find.byKey(ValueKey('event-menu-${project.id}')),
-      findsOneWidget,
-    );
+    expect(find.byIcon(AppIcons.moreVertical), findsNothing);
+    await tester.longPress(find.byKey(ValueKey('event-title-${project.id}')));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit'), findsOneWidget);
+    expect(find.text('Share'), findsOneWidget);
+    expect(find.text('Delete'), findsOneWidget);
   });
 
   for (final showMenu in [true, false]) {
@@ -431,23 +459,19 @@ void main() {
       final store = await seeded();
       final project = store.projects.first;
       final txns = store.projectTxns(project.id).toList();
-      await pumpCard(
-        tester,
-        store,
-        project,
-        txns,
-        showMenu: showMenu,
-      );
+      await pumpCard(tester, store, project, txns, showMenu: showMenu);
 
       final cardRect = tester.getRect(
         find.byKey(ValueKey('event-card-${project.id}')),
       );
-      final headerLeft = tester.getTopLeft(
-        find.byKey(ValueKey('event-title-${project.id}')),
-      ).dx;
-      final entryLeft = tester.getTopLeft(
-        find.byKey(ValueKey('event-entry-title-${txns.first.id}')),
-      ).dx;
+      final headerLeft = tester
+          .getTopLeft(find.byKey(ValueKey('event-title-${project.id}')))
+          .dx;
+      final entryLeft = tester
+          .getTopLeft(
+            find.byKey(ValueKey('event-entry-title-${txns.first.id}')),
+          )
+          .dx;
       expect(entryLeft, closeTo(headerLeft, 1));
       expect(headerLeft - cardRect.left, closeTo(69, 1));
 
@@ -456,7 +480,9 @@ void main() {
       );
       expect(cardRect.right - amount.right, closeTo(16, 1));
 
-      final tile = tester.getRect(find.byWidget(headerTile(tester, project.id)));
+      final tile = tester.getRect(
+        find.byWidget(headerTile(tester, project.id)),
+      );
       expect(tile.center.dx - cardRect.left, closeTo(36, 1));
     });
   }

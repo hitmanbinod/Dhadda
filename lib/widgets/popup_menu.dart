@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
 import '../theme/app_icons.dart';
 
 import '../theme/app_spacing.dart';
@@ -10,6 +11,7 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import 'page.dart' show tabScrollBottomPadding;
 
 /// One row of [AppPopupMenu] / [AppPopupPanel]. [color] overrides both the
 /// icon and the label (used for destructive actions); [tag] draws a small
@@ -95,8 +97,7 @@ class PopupMenuRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final labelColor = color ?? (selected ? colors.accent : null);
-    final showIconSlot =
-        reserveIconSlot || iconWidget != null || icon != null;
+    final showIconSlot = reserveIconSlot || iconWidget != null || icon != null;
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -124,13 +125,15 @@ class PopupMenuRow extends StatelessWidget {
                 if (showIconSlot) ...[
                   SizedBox.square(
                     dimension: iconSize,
-                    child: iconWidget ??
+                    child:
+                        iconWidget ??
                         (icon == null
                             ? null
                             : Icon(
                                 icon,
                                 size: iconSize,
-                                color: color ?? iconColor ?? colors.textSecondary,
+                                color:
+                                    color ?? iconColor ?? colors.textSecondary,
                               )),
                   ),
                   const SizedBox(width: iconGap),
@@ -158,9 +161,7 @@ class PopupMenuRow extends StatelessWidget {
                 if (tag != null) ...[
                   const SizedBox(width: DesignTokens.detailsSoonTagGap),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: Spacing.xs,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
                     decoration: BoxDecoration(
                       color: colors.field,
                       borderRadius: BorderRadius.circular(
@@ -195,15 +196,13 @@ class AppPopupPanel extends StatelessWidget {
 
   final List<PopupItem> items;
 
-  const AppPopupPanel({
-    super.key,
-    required this.items,
-  });
+  const AppPopupPanel({super.key, required this.items});
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final maxWidth = MediaQuery.sizeOf(context).width - 2 * AppSpacing.popupEdge;
+    final maxWidth =
+        MediaQuery.sizeOf(context).width - 2 * AppSpacing.popupEdge;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: Motion.of(
@@ -219,10 +218,7 @@ class AppPopupPanel extends StatelessWidget {
           // The card is exactly as wide as its widest row, clamped to the
           // screen. Rows stay full width and left aligned via stretch.
           child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minWidth: minWidth,
-              maxWidth: maxWidth,
-            ),
+            constraints: BoxConstraints(minWidth: minWidth, maxWidth: maxWidth),
             child: IntrinsicWidth(
               child: Container(
                 padding: const EdgeInsets.symmetric(
@@ -283,7 +279,65 @@ class AppPopupPanel extends StatelessWidget {
       },
     );
   }
+}
 
+/// Places an anchored popup panel once its real size is known: [gap] below
+/// [anchor], or [gap] above it when it would cross [bottomLimit] (the top of
+/// the floating nav bar). If neither side fits, it is clamped inside
+/// [topLimit]..[bottomLimit] so it is never cut off. Horizontally it sits at
+/// the right screen gutter, or under the anchor's left edge for [alignLeft].
+@visibleForTesting
+class PopupMenuPlacement extends SingleChildLayoutDelegate {
+  const PopupMenuPlacement({
+    required this.anchor,
+    required this.gap,
+    required this.topLimit,
+    required this.bottomLimit,
+    required this.edgeMargin,
+    required this.alignLeft,
+  });
+
+  final Rect anchor;
+  final double gap;
+  final double topLimit;
+  final double bottomLimit;
+  final double edgeMargin;
+  final bool alignLeft;
+
+  /// Whether a panel of [height] opens above its anchor.
+  bool opensAbove(double height) {
+    final below = anchor.bottom + gap + height;
+    if (below <= bottomLimit) return false;
+    final roomAbove = anchor.top - gap - topLimit;
+    final roomBelow = bottomLimit - (anchor.bottom + gap);
+    return roomAbove >= height || roomAbove > roomBelow;
+  }
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints.loose(constraints.biggest);
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    var top = opensAbove(childSize.height)
+        ? anchor.top - gap - childSize.height
+        : anchor.bottom + gap;
+    final maxTop = math.max(topLimit, bottomLimit - childSize.height);
+    top = top.clamp(topLimit, maxTop);
+    final left = alignLeft
+        ? math.min(anchor.left, size.width - edgeMargin - childSize.width)
+        : size.width - edgeMargin - childSize.width;
+    return Offset(math.max(edgeMargin, left), top);
+  }
+
+  @override
+  bool shouldRelayout(PopupMenuPlacement old) =>
+      old.anchor != anchor ||
+      old.gap != gap ||
+      old.topLimit != topLimit ||
+      old.bottomLimit != bottomLimit ||
+      old.edgeMargin != edgeMargin ||
+      old.alignLeft != alignLeft;
 }
 
 /// A tiny handle that lets a parent open or close an [AppPopupMenu] without
@@ -326,7 +380,7 @@ class AppPopupMenu extends StatefulWidget {
   /// Custom trigger (e.g. the Home account glyph). Receives the open state
   /// and the toggle callback so every menu can share this widget's lifecycle.
   final Widget Function(BuildContext context, bool open, VoidCallback toggle)?
-      buttonBuilder;
+  buttonBuilder;
 
   final double? tapSize;
   final double edgeMargin;
@@ -395,10 +449,20 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
     if (_entry != null) return;
     final box = context.findRenderObject()! as RenderBox;
     final origin = box.localToGlobal(Offset.zero);
+    final anchor = origin & box.size;
     final colors = AppColors.of(context);
-    // Every anchored menu is right-aligned to the screen gutter (16dp) and
-    // sits 8dp below its button; the card itself hugs its widest row.
-    final top = origin.dy + box.size.height + DesignTokens.menuGap;
+    final media = MediaQuery.of(context);
+    // The panel may never reach under the status bar or the floating nav
+    // capsule. It opens 8dp below its anchor, or 8dp above it when the room
+    // below is too short; the card itself hugs its widest row.
+    final topLimit = media.padding.top + widget.edgeMargin;
+    // Same clearance the tab lists keep for the nav capsule, minus their
+    // extra breathing room: the menu may come right down to the capsule.
+    final navReserve = math.max(
+      tabScrollBottomPadding(context) - DesignTokens.navScrollPad,
+      media.padding.bottom,
+    );
+    final bottomLimit = media.size.height - navReserve - DesignTokens.menuGap;
     final entry = OverlayEntry(
       builder: (context) => Stack(
         children: [
@@ -413,34 +477,41 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
               ),
             ),
           ),
-          Positioned(
-            left: widget.alignLeft ? origin.dx : null,
-            right: widget.alignLeft ? null : widget.edgeMargin,
-            top: top,
-            child: AppPopupPanel(
-              items: [
-                for (final item in widget.items)
-                  PopupItem(
-                    icon: item.icon,
-                    iconWidget: item.iconWidget,
-                    itemKey: item.itemKey,
-                    label: item.label,
-                    color: item.color,
-                    tag: item.tag,
-                    dividerBefore: item.dividerBefore,
-                    selected: item.selected,
-                    onLongPress: item.onLongPress == null
-                        ? null
-                        : () {
-                            _close();
-                            item.onLongPress!();
-                          },
-                    onTap: () {
-                      _close();
-                      item.onTap();
-                    },
-                  ),
-              ],
+          Positioned.fill(
+            child: CustomSingleChildLayout(
+              delegate: PopupMenuPlacement(
+                anchor: anchor,
+                gap: DesignTokens.menuGap,
+                topLimit: topLimit,
+                bottomLimit: bottomLimit,
+                edgeMargin: widget.edgeMargin,
+                alignLeft: widget.alignLeft,
+              ),
+              child: AppPopupPanel(
+                items: [
+                  for (final item in widget.items)
+                    PopupItem(
+                      icon: item.icon,
+                      iconWidget: item.iconWidget,
+                      itemKey: item.itemKey,
+                      label: item.label,
+                      color: item.color,
+                      tag: item.tag,
+                      dividerBefore: item.dividerBefore,
+                      selected: item.selected,
+                      onLongPress: item.onLongPress == null
+                          ? null
+                          : () {
+                              _close();
+                              item.onLongPress!();
+                            },
+                      onTap: () {
+                        _close();
+                        item.onTap();
+                      },
+                    ),
+                ],
+              ),
             ),
           ),
         ],
@@ -458,7 +529,10 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
     if (builder != null) return builder(context, _open, toggle);
 
     final colors = AppColors.of(context);
-    final tap = math.max(widget.tapSize ?? DesignTokens.menuDotsTap, Sizes.minTap);
+    final tap = math.max(
+      widget.tapSize ?? DesignTokens.menuDotsTap,
+      Sizes.minTap,
+    );
     return SizedBox(
       width: tap,
       height: tap,
@@ -498,8 +572,7 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
 Future<void> showPopupChooser(
   BuildContext context, {
   required List<PopupItem> items,
-}) =>
-    showPopupChoice<void>(context: context, items: items);
+}) => showPopupChoice<void>(context: context, items: items);
 
 /// Same centred surface as [showPopupChooser], returning the chosen value.
 /// Used by dialog-style pickers that must share the menu row implementation.

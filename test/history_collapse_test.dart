@@ -7,11 +7,11 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// History scrolls like every other tab (one scroll under the shared
-/// collapsing bar), and its search + filter pills stay pinned under the bar
-/// exactly like Insights pins its tabs and pills. The summary and entries
-/// scroll beneath them.
+/// collapsing bar). Its search row slides under the bar and becomes the bar's
+/// search icon; the filter pills stay pinned under the bar exactly like
+/// Insights pins its pills. The summary and entries scroll beneath them.
 void main() {
-  testWidgets('search + filters stay pinned while the entries scroll', (
+  testWidgets('search folds into the bar icon; pills stay pinned', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(400, 780);
@@ -47,31 +47,53 @@ void main() {
     await tester.pumpAndSettle();
 
     final filters = find.byKey(const Key('history-filter-bar'));
+    final search = find.byKey(const Key('history-search'));
+    final searchIcon = find.byKey(const Key('history-search-icon'));
     final bar = find.byKey(CollapsingTopBar.surfaceKey);
     final restFilters = tester.getRect(filters);
-    // At rest the filters sit directly under the expanded 156dp bar.
-    expect(restFilters.top, closeTo(tester.getRect(bar).bottom, 0.5));
+    // At rest the search row sits 12dp under the expanded 156dp bar, the
+    // pills right under it, and the bar shows Export instead of search.
     expect(tester.getRect(bar).height, 156);
+    expect(
+      tester.getRect(search).top - tester.getRect(bar).bottom,
+      closeTo(12, 0.5),
+    );
+    expect(restFilters.top, closeTo(tester.getRect(search).bottom, 0.5));
+    expect(find.byTooltip('Export CSV').hitTestable(), findsOneWidget);
+    expect(searchIcon, findsNothing);
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
     await tester.pumpAndSettle();
 
-    // Scrolled: the bar has collapsed to 56dp and the filters are pinned
-    // right under it, full height and still tappable.
+    // Scrolled: the bar has collapsed to 56dp, the search row has slid under
+    // it and handed over to the bar's search icon, and the pills are pinned
+    // right under the bar at full height.
     expect(tester.getRect(bar).height, 56);
     final pinned = tester.getRect(filters);
     expect(pinned.top, closeTo(56, 0.5));
     expect(pinned.height, closeTo(restFilters.height, 0.5));
-    expect(
-      find.byKey(const Key('history-search')).hitTestable(),
-      findsOneWidget,
-    );
-    // The entries scrolled under the pinned filters.
+    expect(search.hitTestable(), findsNothing);
+    expect(searchIcon.hitTestable(), findsOneWidget);
+    expect(find.byTooltip('Export CSV').hitTestable(), findsNothing);
     expect(find.text('Entry 29'), findsNothing);
 
-    // Scrolling back restores the resting layout.
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, 800));
+    // A drag that stops halfway through the search row settles to an end.
+    final ctrl = tester
+        .widget<CustomScrollView>(find.byType(CustomScrollView))
+        .controller!;
+    ctrl.jumpTo(100);
+    await tester.pump();
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -20));
     await tester.pumpAndSettle();
+    expect(ctrl.offset == 100 || ctrl.offset == 156, isTrue);
+
+    // The search icon brings the full search row back, focused.
+    ctrl.jumpTo(400);
+    await tester.pumpAndSettle();
+    await tester.tap(searchIcon);
+    await tester.pumpAndSettle();
+    expect(ctrl.offset, 0);
     expect(tester.getRect(filters), restFilters);
+    expect(tester.widget<TextField>(search).focusNode!.hasFocus, isTrue);
   });
 }

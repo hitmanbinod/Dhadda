@@ -95,8 +95,11 @@ light mode (see `docs/glow-audit.md`).
 - **One scroll everywhere.** Every main tab scrolls in one `AppScreen`
   `CustomScrollView` under the shared collapsing bar, with the shared
   `TopBarTokens.titleScaleAtCollapsed` (no per-tab override). Controls a
-  tab keeps in reach (Insights period tabs + pills, History search + pills)
-  pin under the bar on an opaque `background`; summaries and content scroll
+  tab keeps in reach (Insights period tabs + pills, History pills) pin under
+  the bar on an opaque `background`. History's search row instead slides
+  under the bar after the title collapses and becomes a bar search icon in
+  Export CSV's slot (Export fades/shrinks out by 45%, search eases in from
+  35%; the row snaps to fully shown or hidden); summaries and content scroll
   beneath. `test/scroll_consistency_test.dart` checks all four tabs match.
 
 ## Icons
@@ -144,8 +147,14 @@ Emoji tab before a pick, the preview keeps the selected icon.
   line is tinted from the event colour (14% tile, 25/35% line, solid via
   `Color.alphaBlend`) and exists only in the gaps between tiles — never below
   the last tile or when collapsed. No inset panel, header band, divider,
-  chevron, `Opacity` or extra container border. Home passes `showMenu: false`;
-  History keeps the three-dot glyph on its old centre inside a 48dp tap area.
+  chevron, `Opacity` or extra container border. The header's right edge shows
+  the event total (15/w600, entry amount grid, 16dp gutter) and the subtitle
+  the date span + count. There is no three-dot button: with `showMenu`
+  (History, Ledger) a long-press opens Edit / Share / Delete anchored to the
+  header; Home passes `showMenu: false`. Anchored popups flip above their
+  anchor when the floating nav bar is in the way. History day totals are
+  right-aligned on the entry amount edge (`listPaddingH`) and hidden on days
+  that hold only events.
 - Merchant field (`lib/widgets/form/merchant_field.dart`): the "Add …" row is
   label-only — no leading `+` icon or extra icon gap. It keeps the 44dp
   suggestion row height, 15sp accent label and the 16dp card content edge.
@@ -170,7 +179,7 @@ Emoji tab before a pick, the preview keeps the selected icon.
   (owner preference: tabs stay below the totals), then the list. Spacing
   rhythm: 12dp between related items (cards and cards, tabs and their chips,
   event cards), 20dp between groups (totals to tabs, controls to the list or
-  empty card). Events use History's `EventThreadCard` with the three-dot
+  empty card). Events use History's `EventThreadCard` with the long-press
   Edit / Share / Delete menu, collapsed by default. Total cards (muted label, 22/w700 amount in
   its meaning colour: `income` for money coming in (to receive, owed to you),
   `expense` for money going out (to pay back, you owe); tap filters, active

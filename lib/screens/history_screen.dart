@@ -359,92 +359,116 @@ class _HistoryScreenState extends State<HistoryScreen> {
         );
         final days = filtered.isEmpty ? null : _dayGroups(store, filtered);
 
-        return AppScreen(
-          controller: _listCtrl,
-          title: const TopBarTitle('History'),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _headerAction(
-                colors,
-                Icons.file_download_outlined,
-                'Export CSV',
-                filtered.isEmpty
-                    ? null
-                    : () => _exportCsv(context, store, filtered),
-              ),
-              AccountAvatarButton(
-                store: store,
-                onTap: widget.onOpenSettings,
-                tapSize: TopBarTokens.trailingLayoutTapTarget,
-              ),
-            ],
-          ),
-          // The empty state fills the rest of the viewport itself.
-          bottomPadding: days != null,
-          slivers: [
-            PinnedHeaderSliver(
-              child: ColoredBox(
-                key: const Key('history-filter-bar'),
-                color: colors.background,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.only(
-                        top: Spacing.md,
-                        left: hPad,
-                        right: hPad,
-                      ),
-                      child: _searchField(colors),
-                    ),
-                    const SizedBox(height: Spacing.md),
-                    // Full bleed: 20 dp at both screen edges, while the
-                    // search field and list keep the page margin.
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: Spacing.screen,
-                      ),
-                      child: _pillRow(colors, store),
-                    ),
-                    // Part of the summary's top gap, kept inside the pinned
-                    // block so rows never touch the pills while pinned.
-                    const SizedBox(height: _pinnedBottomGap),
-                  ],
+        return NotificationListener<ScrollEndNotification>(
+          onNotification: (_) {
+            _settleSearch();
+            return false;
+          },
+          child: AppScreen(
+            controller: _listCtrl,
+            title: const TopBarTitle('History'),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _searchOrExport(
+                  colors,
+                  filtered.isEmpty
+                      ? null
+                      : () => _exportCsv(context, store, filtered),
                 ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.only(
-                  top: DesignTokens.historySummaryTop - _pinnedBottomGap,
-                  left: Spacing.screen,
-                  right: Spacing.screen,
-                  bottom: Spacing.md,
+                AccountAvatarButton(
+                  store: store,
+                  onTap: widget.onOpenSettings,
+                  tapSize: TopBarTokens.trailingLayoutTapTarget,
                 ),
-                child: _summaryBar(colors, filtered),
-              ),
+              ],
             ),
-            if (days == null)
-              SliverFillRemaining(
-                hasScrollBody: false,
+            // The empty state fills the rest of the viewport itself.
+            bottomPadding: days != null,
+            slivers: [
+              // The search row scrolls up under the bar once the large title
+              // has collapsed, then hands over to the bar's search icon. The
+              // pills pin under the bar like Insights pins its pills.
+              SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: hPad),
-                  child: _viewTransition(_entriesEmpty(store)),
-                ),
-              )
-            else
-              _sliverTransition(
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(hPad, Spacing.xs, hPad, 0),
-                  sliver: SliverList.builder(
-                    itemCount: days.length,
-                    itemBuilder: (context, i) =>
-                        _daySection(colors, store, days[i]),
+                  padding: EdgeInsets.only(
+                    top: Spacing.md,
+                    left: hPad,
+                    right: hPad,
+                  ),
+                  child: ListenableBuilder(
+                    listenable: _listCtrl,
+                    builder: (context, child) {
+                      final t = _searchCollapse;
+                      if (t == 0) return child!;
+                      return Opacity(
+                        opacity: (1 - t * 1.6).clamp(0.0, 1.0),
+                        child: Transform.scale(
+                          scale: 1 - 0.06 * t,
+                          alignment: Alignment.centerRight,
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: _searchField(colors),
                   ),
                 ),
               ),
-          ],
+              PinnedHeaderSliver(
+                child: ColoredBox(
+                  key: const Key('history-filter-bar'),
+                  color: colors.background,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: Spacing.md),
+                      // Full bleed: 20 dp at both screen edges, while the
+                      // search field and list keep the page margin.
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Spacing.screen,
+                        ),
+                        child: _pillRow(colors, store),
+                      ),
+                      // Part of the summary's top gap, kept inside the pinned
+                      // block so rows never touch the pills while pinned.
+                      const SizedBox(height: _pinnedBottomGap),
+                    ],
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(
+                    top: DesignTokens.historySummaryTop - _pinnedBottomGap,
+                    left: Spacing.screen,
+                    right: Spacing.screen,
+                    bottom: Spacing.md,
+                  ),
+                  child: _summaryBar(colors, filtered),
+                ),
+              ),
+              if (days == null)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: hPad),
+                    child: _viewTransition(_entriesEmpty(store)),
+                  ),
+                )
+              else
+                _sliverTransition(
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(hPad, Spacing.xs, hPad, 0),
+                    sliver: SliverList.builder(
+                      itemCount: days.length,
+                      itemBuilder: (context, i) =>
+                          _daySection(colors, store, days[i]),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         );
       },
     );
@@ -454,6 +478,138 @@ class _HistoryScreenState extends State<HistoryScreen> {
   static const double _pinnedBottomGap = Spacing.sm;
 
   // ---------- header ----------
+
+  /// Scroll distance the search row takes to slide under the collapsed bar.
+  static const double _searchExtent = Spacing.md + DesignTokens.searchHeight;
+
+  /// 0 while the search row is fully visible, 1 once it is under the bar.
+  /// It starts only after the shared bar has finished collapsing.
+  double get _searchCollapse {
+    if (!_listCtrl.hasClients) return 0;
+    final past = _listCtrl.offset - TopBarTokens.collapseRange;
+    return (past / _searchExtent).clamp(0.0, 1.0);
+  }
+
+  /// Like the shared bar's snap: a half-hidden search row settles fully
+  /// open or fully under the bar once the drag or fling has ended.
+  bool _searchSnapScheduled = false;
+  void _settleSearch() {
+    if (!_listCtrl.hasClients || _searchSnapScheduled) return;
+    final t = _searchCollapse;
+    if (t <= 0 || t >= 1) return;
+    _searchSnapScheduled = true;
+    // Deferred a frame for the same reason as CollapsingTopBarHost: the end
+    // notification fires before the idle activity is installed.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _searchSnapScheduled = false;
+      if (!mounted || !_listCtrl.hasClients) return;
+      if (_listCtrl.position.isScrollingNotifier.value) return;
+      final t = _searchCollapse;
+      if (t <= 0 || t >= 1) return;
+      final target =
+          TopBarTokens.collapseRange + (t >= 0.5 ? _searchExtent : 0);
+      final duration = Motion.of(context, TopBarTokens.snapDuration);
+      if (duration == Duration.zero) {
+        _listCtrl.jumpTo(target);
+      } else {
+        _listCtrl.animateTo(
+          target,
+          duration: duration,
+          curve: TopBarTokens.snapCurve,
+        );
+      }
+    });
+  }
+
+  /// Tapping the bar's search icon brings the full search row back and
+  /// focuses it.
+  Future<void> _revealSearch() async {
+    Haptics.tap();
+    if (_listCtrl.hasClients && _listCtrl.offset > 0) {
+      final duration = Motion.of(context, Motion.slow);
+      if (duration == Duration.zero) {
+        _listCtrl.jumpTo(0);
+      } else {
+        await _listCtrl.animateTo(0, duration: duration, curve: Motion.ease);
+      }
+    }
+    if (mounted) _searchFocus.requestFocus();
+  }
+
+  /// The export button while the search row is visible; it hands its slot
+  /// to a search icon as the row slides under the bar. Both follow the
+  /// scroll offset frame by frame, so the swap tracks the finger.
+  Widget _searchOrExport(AppColors colors, VoidCallback? onExport) {
+    return ListenableBuilder(
+      listenable: _listCtrl,
+      builder: (context, _) {
+        final t = _searchCollapse;
+        final out = (t / 0.45).clamp(0.0, 1.0);
+        final inRaw = ((t - 0.35) / 0.65).clamp(0.0, 1.0);
+        final inT = Curves.easeOutCubic.transform(inRaw);
+        return SizedBox.square(
+          dimension: TopBarTokens.trailingLayoutTapTarget,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              if (out < 1)
+                Opacity(
+                  opacity: 1 - out,
+                  child: Transform.translate(
+                    offset: Offset(0, -6 * out),
+                    child: Transform.scale(
+                      scale: 1 - 0.35 * out,
+                      child: IgnorePointer(
+                        ignoring: out > 0.5,
+                        child: _headerAction(
+                          colors,
+                          Icons.file_download_outlined,
+                          'Export CSV',
+                          onExport,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              if (inT > 0)
+                Opacity(
+                  opacity: inT,
+                  child: Transform.translate(
+                    offset: Offset(0, 8 * (1 - inT)),
+                    child: Transform.scale(
+                      scale: 0.6 + 0.4 * inT,
+                      child: IgnorePointer(
+                        ignoring: inRaw < 0.5,
+                        child: IconButton(
+                          key: const Key('history-search-icon'),
+                          tooltip: 'Search',
+                          onPressed: _revealSearch,
+                          iconSize: 22,
+                          style: IconButton.styleFrom(
+                            minimumSize: const Size(
+                              TopBarTokens.trailingLayoutTapTarget,
+                              TopBarTokens.trailingLayoutTapTarget,
+                            ),
+                          ),
+                          // Accent while a search is active, so a hidden
+                          // query is never forgotten.
+                          icon: Icon(
+                            AppIcons.search,
+                            color: _hasSearchText
+                                ? colors.accent
+                                : colors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
   Widget _headerAction(
     AppColors colors,
@@ -1283,15 +1439,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
+          // The total's right edge lines up with the entry amounts in the
+          // card below (the list row's own side padding).
           padding: const EdgeInsets.fromLTRB(
             Spacing.xs,
             DesignTokens.historyDayHeaderTop,
-            Spacing.xs,
+            DesignTokens.listPaddingH,
             Spacing.sm,
           ),
           child: Row(
             children: [
-              Flexible(
+              Expanded(
                 child: Text(
                   _dayLabel(day.date).toUpperCase(),
                   maxLines: 1,
@@ -1303,24 +1461,30 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   ),
                 ),
               ),
-              const Spacer(),
-              Text(
-                () {
-                  final net = day.items.fold<double>(0, (sum, item) {
-                    if (item is! Txn) return sum;
-                    return sum + (item.isExpense ? -item.amount : item.amount);
-                  });
-                  final sign = net >= 0 ? '+' : '\u2212';
-                  return '$sign${money(net.abs())}';
-                }(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppType.caption.copyWith(
-                  fontSize: DesignTokens.historyDayNetSize,
-                  color: colors.textSecondary,
-                  fontFeatures: [FontFeature.tabularFigures()],
+              // A day that holds only events has no plain entries to total;
+              // each event card shows its own total instead of "+0".
+              if (day.items.any((item) => item is Txn)) ...[
+                const SizedBox(width: Spacing.md),
+                Text(
+                  () {
+                    final net = day.items.fold<double>(0, (sum, item) {
+                      if (item is! Txn) return sum;
+                      return sum +
+                          (item.isExpense ? -item.amount : item.amount);
+                    });
+                    final sign = net >= 0 ? '+' : '\u2212';
+                    return '$sign${money(net.abs())}';
+                  }(),
+                  key: ValueKey('history-day-total-${day.date}'),
+                  maxLines: 1,
+                  textAlign: TextAlign.right,
+                  style: AppType.caption.copyWith(
+                    fontSize: DesignTokens.historyDayNetSize,
+                    color: colors.textSecondary,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

@@ -4,6 +4,7 @@ import '../app_dates.dart';
 import '../format.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
+import '../theme/haptics.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -29,12 +30,10 @@ abstract final class _ThreadGrid {
   static const double entryPadX = 16;
   static const double tileGap = 4;
   static const double bottomPad = 8;
-  static const double menuTap = AppIconLiterals.eventMenuTap;
-  static const double menuVisual = AppIconLiterals.eventMenuVisual;
-  static const double menuIcon = 20;
   static const double headerTitleSize = 17;
   static const double entryTitleSize = 14;
   static const double headerSubtitleSize = 13;
+  static const double headerTotalSize = 15;
   static const double entrySubtitleSize = 12;
 
   /// Centre of the header tile column, measured from the card's left edge.
@@ -76,12 +75,10 @@ class EventThreadLine {
       ),
     ];
     for (var i = 1; i < count; i++) {
-      result.add(
-        (
-          top: tileBottom(i - 1) + _ThreadGrid.tileGap,
-          bottom: tileTop(i) - _ThreadGrid.tileGap,
-        ),
-      );
+      result.add((
+        top: tileBottom(i - 1) + _ThreadGrid.tileGap,
+        bottom: tileTop(i) - _ThreadGrid.tileGap,
+      ));
     }
     return result;
   }
@@ -91,10 +88,7 @@ class EventThreadLine {
 /// without rasterising the card.
 @visibleForTesting
 class EventThreadLinePainter extends CustomPainter {
-  const EventThreadLinePainter({
-    required this.segments,
-    required this.color,
-  });
+  const EventThreadLinePainter({required this.segments, required this.color});
 
   final List<({double top, double bottom})> segments;
   final Color color;
@@ -125,8 +119,8 @@ class EventThreadLinePainter extends CustomPainter {
 
 /// One event card used by both History and Home. Expansion is owned by the
 /// caller; this widget only paints it and reports header taps through
-/// [onToggle]. The three-dot menu (and long-press to open it) exists only when
-/// [showMenu] is true.
+/// [onToggle]. The header shows the date span, entry count and the event's
+/// total. With [showMenu], a long-press opens Edit / Share / Delete.
 class EventThreadCard extends StatefulWidget {
   const EventThreadCard({
     super.key,
@@ -140,9 +134,9 @@ class EventThreadCard extends StatefulWidget {
     this.onShare,
     this.onDelete,
   }) : assert(
-          !showMenu || (onEdit != null && onShare != null && onDelete != null),
-          'menu actions are required when showMenu is true',
-        );
+         !showMenu || (onEdit != null && onShare != null && onDelete != null),
+         'menu actions are required when showMenu is true',
+       );
 
   final ExpenseStore store;
   final Project project;
@@ -197,14 +191,15 @@ class _EventThreadCardState extends State<EventThreadCard> {
       colors.card,
     );
 
-    final spent = widget.txns.fold(
-      0.0,
-      (sum, t) => t.isExpense ? sum + t.amount : sum,
-    );
-
     return GestureDetector(
-      // Long-press anywhere on the card opens the same menu as the button.
-      onLongPress: widget.showMenu ? _menu.open : null,
+      // Long-press anywhere on the card opens the event menu. There is no
+      // visible button: the header's right edge carries the event total.
+      onLongPress: widget.showMenu
+          ? () {
+              Haptics.tap();
+              _menu.open();
+            }
+          : null,
       behavior: HitTestBehavior.opaque,
       child: AppCard(
         key: ValueKey('event-card-${p.id}'),
@@ -226,13 +221,15 @@ class _EventThreadCardState extends State<EventThreadCard> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                _header(
+                _menuAnchor(
                   colors,
-                  p,
-                  spent,
-                  icon: renderIcon(p.iconData),
-                  tint: tint,
-                  iconColor: iconColor,
+                  _header(
+                    colors,
+                    p,
+                    icon: renderIcon(p.iconData),
+                    tint: tint,
+                    iconColor: iconColor,
+                  ),
                 ),
                 AnimatedSize(
                   duration: Motion.of(context, Motion.base),
@@ -258,149 +255,125 @@ class _EventThreadCardState extends State<EventThreadCard> {
     );
   }
 
+  /// With [EventThreadCard.showMenu], the header is the menu's anchor: the
+  /// popup opens below it, or above it when the space under the header (down
+  /// to the floating nav bar) is too short.
+  Widget _menuAnchor(AppColors colors, Widget header) {
+    if (!widget.showMenu) return header;
+    final p = widget.project;
+    return Semantics(
+      onLongPressHint: 'Event options',
+      child: AppPopupMenu(
+        controller: _menu,
+        buttonKey: ValueKey('event-menu-${p.id}'),
+        tooltip: 'Event options',
+        buttonBuilder: (context, open, toggle) => header,
+        items: [
+          PopupItem(icon: AppIcons.edit, label: 'Edit', onTap: widget.onEdit!),
+          PopupItem(
+            icon: AppIcons.share,
+            label: 'Share',
+            onTap: widget.onShare!,
+          ),
+          PopupItem(
+            icon: AppIcons.delete,
+            label: 'Delete',
+            color: colors.expense,
+            onTap: widget.onDelete!,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _header(
     AppColors colors,
-    Project p,
-    double spent, {
+    Project p, {
     required IconData icon,
     required Color tint,
     required Color iconColor,
   }) {
+    final txns = widget.txns;
+    final spent = txns.fold(
+      0.0,
+      (sum, t) => t.isExpense ? sum + t.amount : sum,
+    );
+    final earned = txns.fold(
+      0.0,
+      (sum, t) => t.type == 'income' ? sum + t.amount : sum,
+    );
+    // The card's money column shows what the event cost; an income-only
+    // event shows what it brought in instead of a bare zero.
+    final showIncome = spent == 0 && earned > 0;
+    final count = txns.length;
+    final countLabel = count == 1 ? '1 entry' : '$count entries';
+    final subtitle = txns.isEmpty
+        ? countLabel
+        : '${appDayRange(txns.first.dateTime, txns.last.dateTime)} · '
+              '$countLabel';
+
     return SizedBox(
       height: _ThreadGrid.headerHeight,
-      child: Row(
-        children: [
-          Expanded(
-            child: InkWell(
-              onTap: widget.onToggle,
-              child: Padding(
-                padding: const EdgeInsets.only(left: _ThreadGrid.entryPadX),
-                child: Row(
+      child: InkWell(
+        onTap: widget.onToggle,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: _ThreadGrid.entryPadX,
+          ),
+          child: Row(
+            children: [
+              AppIconTile(
+                style: AppIconTiles.medium,
+                tint: tint,
+                alwaysFilled: true,
+                child: AppIcon(icon, color: iconColor, size: 20),
+              ),
+              const SizedBox(width: _ThreadGrid.gap),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    AppIconTile(
-                      style: AppIconTiles.medium,
-                      tint: tint,
-                      alwaysFilled: true,
-                      child: AppIcon(icon, color: iconColor, size: 20),
+                    Text(
+                      p.name,
+                      key: ValueKey('event-title-${p.id}'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.title.copyWith(
+                        fontSize: _ThreadGrid.headerTitleSize,
+                        fontWeight: FontWeight.w600,
+                        color: colors.textPrimary,
+                        shadows: const <Shadow>[],
+                      ),
                     ),
-                    const SizedBox(width: _ThreadGrid.gap),
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            p.name,
-                            key: ValueKey('event-title-${p.id}'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppType.title.copyWith(
-                              fontSize: _ThreadGrid.headerTitleSize,
-                              fontWeight: FontWeight.w600,
-                              color: colors.textPrimary,
-                              shadows: const <Shadow>[],
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${widget.txns.length} entries · '
-                            'Spent ${money(spent)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppType.caption.copyWith(
-                              fontSize: _ThreadGrid.headerSubtitleSize,
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                        ],
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      key: ValueKey('event-subtitle-${p.id}'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.caption.copyWith(
+                        fontSize: _ThreadGrid.headerSubtitleSize,
+                        color: colors.textSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
-          ),
-          if (widget.showMenu)
-            AppPopupMenu(
-              controller: _menu,
-              buttonKey: ValueKey('event-menu-${p.id}'),
-              tooltip: 'Event options',
-              icon: AppIcons.moreVertical,
-              iconSize: _ThreadGrid.menuIcon,
-              tapSize: _ThreadGrid.menuTap,
-              buttonBuilder: (context, open, toggle) => Semantics(
-                container: true,
-                label: 'Event options',
-                button: true,
-                child: SizedBox(
-                  width: _ThreadGrid.menuTap,
-                  height: _ThreadGrid.menuTap,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      // Keep the glyph's centre where the old 36dp button put
-                      // it; only the hit area grows, the visual circle shrinks.
-                      Positioned(
-                        right: 2,
-                        child: Container(
-                          key: ValueKey('event-menu-visual-${p.id}'),
-                          width: _ThreadGrid.menuVisual,
-                          height: _ThreadGrid.menuVisual,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: open ? colors.selectedFill : null,
-                          ),
-                        ),
-                      ),
-                      Positioned.fill(
-                        child: IconButton(
-                          key: ValueKey('event-menu-${p.id}'),
-                          tooltip: 'Event options',
-                          onPressed: toggle,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints.tightFor(
-                            width: _ThreadGrid.menuTap,
-                            height: _ThreadGrid.menuTap,
-                          ),
-                          style: IconButton.styleFrom(
-                            minimumSize: const Size(
-                              _ThreadGrid.menuTap,
-                              _ThreadGrid.menuTap,
-                            ),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          iconSize: _ThreadGrid.menuIcon,
-                          icon: Icon(
-                            AppIcons.moreVertical,
-                            size: _ThreadGrid.menuIcon,
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+              const SizedBox(width: _ThreadGrid.gap),
+              AmountText(
+                showIncome ? earned : spent,
+                key: ValueKey('event-total-${p.id}'),
+                type: showIncome ? 'income' : 'expense',
+                textAlign: TextAlign.right,
+                style: AppType.amount.copyWith(
+                  fontSize: _ThreadGrid.headerTotalSize,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              items: [
-                PopupItem(
-                  icon: AppIcons.edit,
-                  label: 'Edit',
-                  onTap: widget.onEdit!,
-                ),
-                PopupItem(
-                  icon: AppIcons.share,
-                  label: 'Share',
-                  onTap: widget.onShare!,
-                ),
-                PopupItem(
-                  icon: AppIcons.delete,
-                  label: 'Delete',
-                  color: colors.expense,
-                  onTap: widget.onDelete!,
-                ),
-              ],
-            ),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }

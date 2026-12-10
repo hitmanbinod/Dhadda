@@ -1,4 +1,4 @@
-import 'package:expense/models.dart';
+import 'package:expense/format.dart';
 import 'package:expense/screens/history_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_icons.dart';
@@ -16,13 +16,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// History event cards: one grid, one three-dot menu, one delete dialog.
+/// History event cards: one grid, a long-press menu, one delete dialog.
 /// Geometry is checked in dp against the card and the header icon itself.
-
-/// The 20dp three-dots glyph sits in a 32dp visual circle, right-aligned 2dp
-/// inside a >=48dp hit box. What must line up with the amounts is the glyph's
-/// visual right edge, not the hit box's centre.
-double _dotsVisualRight(Rect buttonRect) => buttonRect.right - 16;
 
 void main() {
   Future<(ExpenseStore, Project, List<Txn>)> seeded() async {
@@ -56,14 +51,16 @@ void main() {
     return (store, project, txns);
   }
 
-  Widget shell(ExpenseStore store, {Brightness brightness = Brightness.light}) =>
-      ChangeNotifierProvider<ExpenseStore>.value(
-        value: store,
-        child: MaterialApp(
-          theme: AppTheme.build(const Color(0xFF009688), brightness),
-          home: const Scaffold(body: HistoryScreen()),
-        ),
-      );
+  Widget shell(
+    ExpenseStore store, {
+    Brightness brightness = Brightness.light,
+  }) => ChangeNotifierProvider<ExpenseStore>.value(
+    value: store,
+    child: MaterialApp(
+      theme: AppTheme.build(const Color(0xFF009688), brightness),
+      home: const Scaffold(body: HistoryScreen()),
+    ),
+  );
 
   Future<void> pumpHistory(
     WidgetTester tester,
@@ -123,7 +120,9 @@ void main() {
           .whereType<EventThreadLinePainter>()
           .first;
 
-  testWidgets('header has a three-dot button, no chevron', (tester) async {
+  testWidgets('header has no chevron or three-dot, only the total', (
+    tester,
+  ) async {
     final (store, project, _) = await seeded();
     await pumpHistory(tester, store);
     final card = find.byKey(ValueKey('event-card-${project.id}'));
@@ -141,7 +140,14 @@ void main() {
       findsNothing,
     );
     expect(
-      find.descendant(of: card, matching: find.byTooltip('Event options')),
+      find.descendant(of: card, matching: find.byIcon(AppIcons.moreVertical)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.byKey(ValueKey('event-total-${project.id}')),
+      ),
       findsOneWidget,
     );
   });
@@ -152,7 +158,7 @@ void main() {
     final (store, project, txns) = await seeded();
     await pumpHistory(tester, store);
 
-    await tester.tap(find.byTooltip('Event options'));
+    await tester.longPress(find.byKey(ValueKey('event-title-${project.id}')));
     await tester.pumpAndSettle();
     expect(find.text('Edit'), findsOneWidget);
     expect(find.text('Share'), findsOneWidget);
@@ -167,17 +173,28 @@ void main() {
       seed: const Color(0xFF009688),
       brightness: Brightness.light,
     ).expense;
-    expect(tester.widget<Text>(find.text('Delete')).style?.color, expectedError);
-
-    // Anchored 8dp below the button, its right edge 16dp from the screen.
-    final buttonRect = tester.getRect(
-      find.byKey(ValueKey('event-menu-${project.id}')),
+    expect(
+      tester.widget<Text>(find.text('Delete')).style?.color,
+      expectedError,
     );
+
+    // Anchored 8dp below or above the header, never under the nav bar,
+    // its right edge 16dp from the screen.
+    final card = tester.getRect(
+      find.byKey(ValueKey('event-card-${project.id}')),
+    );
+    // The header (the menu's anchor) starts inside the card's 1dp border.
+    final headerTop = card.top;
+    final headerBottom = card.top + 64;
     final panelRect = tester.getRect(find.byType(AppPopupPanel));
-    expect(panelRect.top - buttonRect.bottom, closeTo(8, 1));
+    expect(
+      (panelRect.top - headerBottom - 8).abs() < 1.5 ||
+          (headerTop - panelRect.bottom - 8).abs() < 1.5,
+      isTrue,
+    );
     expect(tester.view.physicalSize.width - panelRect.right, closeTo(16, 1));
 
-    // Tapping the menu button never collapses the expanded card.
+    // Opening the menu never collapses the expanded card.
     expect(
       find.byKey(ValueKey('event-entry-title-${txns.first.id}')),
       findsOneWidget,
@@ -193,28 +210,26 @@ void main() {
     final cardRect = tester.getRect(
       find.byKey(ValueKey('event-card-${project.id}')),
     );
-    final buttonRect = tester.getRect(
-      find.byKey(ValueKey('event-menu-${project.id}')),
+    final totalRect = tester.getRect(
+      find.byKey(ValueKey('event-total-${project.id}')),
     );
     final amountRect = tester.getRect(
       find.byKey(ValueKey('event-entry-amount-${txns.first.id}')),
     );
-    expect(amountRect.right, closeTo(_dotsVisualRight(buttonRect), 1));
+    expect(amountRect.right, closeTo(totalRect.right, 1));
     expect(cardRect.right - amountRect.right, closeTo(16, 1));
 
-    final headerTitleLeft = tester.getTopLeft(
-      find.byKey(ValueKey('event-title-${project.id}')),
-    ).dx;
-    final entryTitleLeft = tester.getTopLeft(
-      find.byKey(ValueKey('event-entry-title-${txns.first.id}')),
-    ).dx;
+    final headerTitleLeft = tester
+        .getTopLeft(find.byKey(ValueKey('event-title-${project.id}')))
+        .dx;
+    final entryTitleLeft = tester
+        .getTopLeft(find.byKey(ValueKey('event-entry-title-${txns.first.id}')))
+        .dx;
     expect(entryTitleLeft, closeTo(headerTitleLeft, 1));
     expect(headerTitleLeft - cardRect.left, closeTo(69, 1));
   });
 
-  testWidgets('event card has no dividers or connector lines', (
-    tester,
-  ) async {
+  testWidgets('event card has no dividers or connector lines', (tester) async {
     final (store, project, _) = await seeded();
     await pumpHistory(tester, store);
     final card = find.byKey(ValueKey('event-card-${project.id}'));
@@ -269,7 +284,7 @@ void main() {
     final (store, project, txns) = await seeded();
     await pumpHistory(tester, store);
 
-    await tester.tap(find.byTooltip('Event options'));
+    await tester.longPress(find.byKey(ValueKey('event-title-${project.id}')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
@@ -284,8 +299,9 @@ void main() {
     );
   });
 
-  testWidgets('open pill menu paints one chip label, no hidden copy',
-      (tester) async {
+  testWidgets('open pill menu paints one chip label, no hidden copy', (
+    tester,
+  ) async {
     final (store, _, _) = await seeded();
     await pumpHistory(tester, store);
 
@@ -305,21 +321,23 @@ void main() {
         findsOneWidget,
       );
     }
-    for (final ancestor in find
-        .ancestor(of: chips, matching: find.byType(Visibility))
-        .evaluate()) {
+    for (final ancestor
+        in find
+            .ancestor(of: chips, matching: find.byType(Visibility))
+            .evaluate()) {
       expect(
         (ancestor.widget as Visibility).visible,
         isTrue,
         reason: 'a hidden chip would ghost behind the menu',
       );
     }
-    expect(find.ancestor(of: chips, matching: find.byType(Opacity)), findsNothing);
+    expect(
+      find.ancestor(of: chips, matching: find.byType(Opacity)),
+      findsNothing,
+    );
   });
 
-  testWidgets('header toggles entries; share renders an image', (
-    tester,
-  ) async {
+  testWidgets('header toggles entries; share renders an image', (tester) async {
     final (store, project, txns) = await seeded();
     await pumpHistory(tester, store);
 
@@ -344,7 +362,7 @@ void main() {
     expect(png.sublist(0, 4), <int>[0x89, 0x50, 0x4E, 0x47]);
   });
 
-  testWidgets('three-dot has an Event options label and no pencil button', (
+  testWidgets('long-press carries an Event options hint, no pencil button', (
     tester,
   ) async {
     final (store, project, _) = await seeded();
@@ -352,7 +370,12 @@ void main() {
     final card = find.byKey(ValueKey('event-card-${project.id}'));
 
     final handle = tester.ensureSemantics();
-    expect(find.bySemanticsLabel('Event options'), findsWidgets);
+    final hinted = find.byWidgetPredicate(
+      (w) =>
+          w is Semantics &&
+          w.properties.hintOverrides?.onLongPressHint == 'Event options',
+    );
+    expect(hinted, findsOneWidget);
     handle.dispose();
     expect(
       find.descendant(of: card, matching: find.byIcon(Icons.edit_outlined)),
@@ -366,7 +389,7 @@ void main() {
     final (store, project, txns) = await seeded();
     await pumpHistory(tester, store);
 
-    await tester.tap(find.byTooltip('Event options'));
+    await tester.longPress(find.byKey(ValueKey('event-title-${project.id}')));
     await tester.pumpAndSettle();
 
     final rows = tester.widgetList<PopupMenuRow>(find.byType(PopupMenuRow));
@@ -392,16 +415,18 @@ void main() {
     ).expense;
     expect(rows.last.color, expectedError);
     expect(
-      tester.widget<Icon>(
-        find.descendant(
-          of: find.byType(AppPopupPanel),
-          matching: find.byIcon(Icons.delete_outline),
-        ),
-      ).color,
+      tester
+          .widget<Icon>(
+            find.descendant(
+              of: find.byType(AppPopupPanel),
+              matching: find.byIcon(Icons.delete_outline),
+            ),
+          )
+          .color,
       expectedError,
     );
 
-    // The menu button never expands/collapses the card either.
+    // Opening the menu never expands/collapses the card either.
     expect(
       find.byKey(ValueKey('event-entry-title-${txns.first.id}')),
       findsOneWidget,
@@ -457,22 +482,26 @@ void main() {
     );
     expect(surface.color, colors.card);
 
-    final tile = tester.widgetList<DecoratedBox>(
-      find.descendant(
-        of: find.byKey(ValueKey('event-card-${project.id}')),
-        matching: find.byType(DecoratedBox),
-      ),
-    ).firstWhere(
-      (w) =>
-          (w.decoration as BoxDecoration?)?.borderRadius ==
-          BorderRadius.circular(AppIconTiles.medium.radius),
-    );
+    final tile = tester
+        .widgetList<DecoratedBox>(
+          find.descendant(
+            of: find.byKey(ValueKey('event-card-${project.id}')),
+            matching: find.byType(DecoratedBox),
+          ),
+        )
+        .firstWhere(
+          (w) =>
+              (w.decoration as BoxDecoration?)?.borderRadius ==
+              BorderRadius.circular(AppIconTiles.medium.radius),
+        );
     expect(
       (tile.decoration as BoxDecoration).color,
       colors.accent.withValues(alpha: 0.14),
     );
-    expect(threadPainter(tester, project.id).color,
-        Color.alphaBlend(colors.accent.withValues(alpha: 0.25), colors.card));
+    expect(
+      threadPainter(tester, project.id).color,
+      Color.alphaBlend(colors.accent.withValues(alpha: 0.25), colors.card),
+    );
     expect(((tile.decoration as BoxDecoration).color!.a * 255).round(), 36);
   });
 
@@ -486,22 +515,26 @@ void main() {
       seed: const Color(0xFF009688),
       brightness: Brightness.dark,
     );
-    final tile = tester.widgetList<DecoratedBox>(
-      find.descendant(
-        of: find.byKey(ValueKey('event-card-${project.id}')),
-        matching: find.byType(DecoratedBox),
-      ),
-    ).firstWhere(
-      (w) =>
-          (w.decoration as BoxDecoration?)?.borderRadius ==
-          BorderRadius.circular(AppIconTiles.medium.radius),
-    );
+    final tile = tester
+        .widgetList<DecoratedBox>(
+          find.descendant(
+            of: find.byKey(ValueKey('event-card-${project.id}')),
+            matching: find.byType(DecoratedBox),
+          ),
+        )
+        .firstWhere(
+          (w) =>
+              (w.decoration as BoxDecoration?)?.borderRadius ==
+              BorderRadius.circular(AppIconTiles.medium.radius),
+        );
     expect(
       (tile.decoration as BoxDecoration).color,
       colors.accent.withValues(alpha: 0.14),
     );
-    expect(threadPainter(tester, project.id).color,
-        Color.alphaBlend(colors.accent.withValues(alpha: 0.35), colors.card));
+    expect(
+      threadPainter(tester, project.id).color,
+      Color.alphaBlend(colors.accent.withValues(alpha: 0.35), colors.card),
+    );
   });
 
   testWidgets('long-press opens the same menu', (tester) async {
@@ -520,7 +553,7 @@ void main() {
     final (store, project, txns) = await seeded();
     await pumpHistory(tester, store);
 
-    await tester.tap(find.byTooltip('Event options'));
+    await tester.longPress(find.byKey(ValueKey('event-title-${project.id}')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
@@ -536,40 +569,39 @@ void main() {
     }
   });
 
-  testWidgets('three-dot dots land on the amount grid, open and closed', (
+  testWidgets('event total lands on the amount grid, open and closed', (
     tester,
   ) async {
     final (store, project, txns) = await seeded();
     await pumpHistory(tester, store);
 
     final card = find.byKey(ValueKey('event-card-${project.id}'));
-    final button = find.byKey(ValueKey('event-menu-${project.id}'));
+    final total = find.byKey(ValueKey('event-total-${project.id}'));
     Rect cardRect() => tester.getRect(card);
-    double dotsRight() => _dotsVisualRight(tester.getRect(button));
-
-    // The 48dp hit area stays flush with the card edge; the visible circle
-    // inside it is 32dp, centred on the old 36dp button's glyph position.
-    expect(
-      tester.getRect(button).width,
-      closeTo(AppIconLiterals.eventMenuTap, 1),
-    );
-    expect(tester.getRect(button).right, closeTo(cardRect().right, 1));
 
     final amountRect = tester.getRect(
       find.byKey(ValueKey('event-entry-amount-${txns.first.id}')),
     );
-    expect(cardRect().right - dotsRight(), closeTo(16, 1));
-    expect(dotsRight(), closeTo(amountRect.right, 1));
-    expect(cardRect().right - amountRect.right, closeTo(16, 1));
+    expect(cardRect().right - tester.getRect(total).right, closeTo(16, 1));
+    expect(tester.getRect(total).right, closeTo(amountRect.right, 1));
 
-    // Collapsed: the panel is gone but the header grid does not move.
+    // The total is what the entries spent, and the subtitle has the span.
+    final spent = txns.fold(0.0, (s, t) => t.isExpense ? s + t.amount : s);
+    expect(find.text('\u2212${money(spent)}'), findsWidgets);
+    expect(
+      tester
+          .widget<Text>(find.byKey(ValueKey('event-subtitle-${project.id}')))
+          .data,
+      contains('${txns.length} entries'),
+    );
+
+    // Collapsed: the entries are gone but the header grid does not move.
     await tester.tap(find.byKey(ValueKey('event-title-${project.id}')));
     await tester.pumpAndSettle();
     expect(
       find.byKey(ValueKey('event-entry-amount-${txns.first.id}')),
       findsNothing,
     );
-    expect(cardRect().right - dotsRight(), closeTo(16, 1));
-    expect(dotsRight(), closeTo(amountRect.right, 1));
+    expect(cardRect().right - tester.getRect(total).right, closeTo(16, 1));
   });
 }

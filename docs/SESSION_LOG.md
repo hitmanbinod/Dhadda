@@ -1403,3 +1403,23 @@
   `pickTime` typed 3:45 but kept the dialog's current AM/PM, saving 03:45.
   (The earlier note blamed the date; the failing check was the hour.) The
   helper now taps PM. All 5 tests in the file pass at 00:30.
+
+## 2026-12-11 - History search fold, day totals, event card
+
+- Branch `perf/scroll-smoothness`. Owner approved an HTML preview first, then
+  asked to build: search folds into the bar, day totals aligned, event card
+  with total + date span and no clipped menu. Filter pills stay pinned.
+- History: search row is now a scrolling `SliverToBoxAdapter` (offset
+  100..156 slides it under the collapsed bar); `_searchOrExport` swaps the
+  Export CSV button for a search icon from the same scroll offset; own snap
+  for half-hidden states; icon tap scrolls to top and focuses search.
+- Day header: `Flexible` + `Spacer` split the free space, which put totals
+  mid-row; now `Expanded` label + right total on `listPaddingH`, hidden for
+  event-only days.
+- `EventThreadCard`: subtitle `appDayRange · N entries`, total on the right,
+  three-dot removed; long-press opens the menu anchored to the header.
+- `AppPopupMenu` uses `PopupMenuPlacement`: below the anchor, flips above
+  near the nav capsule, clamped so it is never cut off (all anchored menus).
+- Web PWA Events list: date span + total. PARITY rows updated.
+- Gates: analyze 0 errors / 0 warnings; tokens in sync; `flutter test` all
+  passed (916 + 4 new); debug arm64 APK built. Not pushed, not merged.

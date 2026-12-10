@@ -101,14 +101,18 @@ void main() {
 
     // Filters are pills now: tap the pill, then pick a row from its popup.
     Future<void> pick(String pillLabel, String itemLabel) async {
-      await tester.tap(find.byWidgetPredicate(
-        (w) => w is AppFilterChip && w.label == pillLabel,
-      ));
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is AppFilterChip && w.label == pillLabel,
+        ),
+      );
       await tester.pumpAndSettle();
-      await tester.tap(find.descendant(
-        of: find.byType(HistoryMenuCard),
-        matching: find.text(itemLabel),
-      ));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(HistoryMenuCard),
+          matching: find.text(itemLabel),
+        ),
+      );
       await tester.pumpAndSettle();
     }
 
@@ -182,72 +186,80 @@ void main() {
     expect(store.transactions.any((t) => t.id == momo.id), isTrue);
   });
 
-  testWidgets('category pill narrows the list and event cards keep their menu', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(420, 900);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    final store = await readyStore();
-    final trek = await store.addProject('Trek', 'Annapurna');
-    await store.addTransaction(
-      type: 'expense',
-      amount: 900,
-      categoryId: 'travel',
-      date: DateTime.now(),
-      note: 'Jeep',
-      projectId: trek,
-    );
+  testWidgets(
+    'category pill narrows the list and event cards keep their menu',
+    (tester) async {
+      tester.view.physicalSize = const Size(420, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      final store = await readyStore();
+      final trek = await store.addProject('Trek', 'Annapurna');
+      await store.addTransaction(
+        type: 'expense',
+        amount: 900,
+        categoryId: 'travel',
+        date: DateTime.now(),
+        note: 'Jeep',
+        projectId: trek,
+      );
 
-    await tester.pumpWidget(shell(store));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(shell(store));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Momo'), findsOneWidget);
-    expect(find.text('Bus'), findsOneWidget);
-    expect(find.text('Salary'), findsOneWidget);
-    expect(find.text('Jeep'), findsOneWidget);
+      expect(find.text('Momo'), findsOneWidget);
+      expect(find.text('Bus'), findsOneWidget);
+      expect(find.text('Salary'), findsOneWidget);
+      expect(find.text('Jeep'), findsOneWidget);
 
-    // The Categories tab is gone: the pill narrows the same day list.
-    await tester.drag(
-      find.byType(SingleChildScrollView),
-      const Offset(-160, 0),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byWidgetPredicate(
-      (w) => w is AppFilterChip && w.label == 'Category',
-    ));
-    await tester.pumpAndSettle();
-    await tester.tap(find.descendant(
-      of: find.byType(HistoryMenuCard),
-      matching: find.text('Travel'),
-    ));
-    await tester.pumpAndSettle();
-    expect(find.text('Bus'), findsOneWidget);
-    expect(find.text('Jeep'), findsOneWidget);
-    expect(find.text('Momo'), findsNothing);
-    expect(find.text('Salary'), findsNothing);
+      // The Categories tab is gone: the pill narrows the same day list.
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(-160, 0),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is AppFilterChip && w.label == 'Category',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(HistoryMenuCard),
+          matching: find.text('Travel'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Bus'), findsOneWidget);
+      expect(find.text('Jeep'), findsOneWidget);
+      expect(find.text('Momo'), findsNothing);
+      expect(find.text('Salary'), findsNothing);
 
-    await tester.tap(find.byWidgetPredicate(
-      (w) => w is AppFilterChip && w.label == 'Travel',
-    ));
-    await tester.pumpAndSettle();
-    await tester.tap(find.descendant(
-      of: find.byType(HistoryMenuCard),
-      matching: find.text('All categories'),
-    ));
-    await tester.pumpAndSettle();
-    expect(find.text('Momo'), findsOneWidget);
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is AppFilterChip && w.label == 'Travel',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(HistoryMenuCard),
+          matching: find.text('All categories'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Momo'), findsOneWidget);
 
-    // Events live in day groups now, with the same Edit/Share/Delete menu.
-    expect(find.text('Trek'), findsOneWidget);
-    expect(find.byTooltip('Event options'), findsOneWidget);
-    expect(find.text('Edit'), findsNothing);
-    await tester.tap(find.byTooltip('Event options'));
-    await tester.pumpAndSettle();
-    expect(find.text('Edit'), findsOneWidget);
-    expect(find.text('Share'), findsOneWidget);
-    expect(find.text('Delete'), findsOneWidget);
-  });
+      // Events live in day groups now, with the same Edit/Share/Delete menu.
+      expect(find.text('Trek'), findsOneWidget);
+      expect(find.text('Edit'), findsNothing);
+      await tester.longPress(find.text('Trek'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit'), findsOneWidget);
+      expect(find.text('Share'), findsOneWidget);
+      expect(find.text('Delete'), findsOneWidget);
+    },
+  );
 
   testWidgets('top bar has Export CSV and avatar, but no sync or calendar', (
     tester,

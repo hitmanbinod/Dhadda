@@ -40,8 +40,9 @@ void main() {
   Future<Uint8List> capture(WidgetTester tester, GlobalKey key) async {
     final boundary =
         key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    final image =
-        await tester.runAsync(() => boundary.toImage(pixelRatio: 1.0));
+    final image = await tester.runAsync(
+      () => boundary.toImage(pixelRatio: 1.0),
+    );
     final data = await tester.runAsync(() async {
       if (image == null) return null;
       return image.toByteData(format: ui.ImageByteFormat.png);
@@ -63,31 +64,37 @@ void main() {
     final store = makeStore();
     await store.load();
     final now = DateTime.now();
-    final trekId = await store.addProject('Trek', 'Annapurna weekend with friends');
+    final trekId = await store.addProject(
+      'Trek',
+      'Annapurna weekend with friends',
+    );
     await store.addTransaction(
-        type: 'expense',
-        amount: 250,
-        categoryId: 'food',
-        date: DateTime(now.year, now.month, 10, 9),
-        note: 'Momo',
-        mode: 'cash',
-        projectId: trekId);
+      type: 'expense',
+      amount: 250,
+      categoryId: 'food',
+      date: DateTime(now.year, now.month, 10, 9),
+      note: 'Momo',
+      mode: 'cash',
+      projectId: trekId,
+    );
     await store.addTransaction(
-        type: 'expense',
-        amount: 700,
-        categoryId: 'travel',
-        date: DateTime(now.year, now.month, 11, 14),
-        note: 'Jeep to Besisahar',
-        mode: 'bank',
-        projectId: trekId);
+      type: 'expense',
+      amount: 700,
+      categoryId: 'travel',
+      date: DateTime(now.year, now.month, 11, 14),
+      note: 'Jeep to Besisahar',
+      mode: 'bank',
+      projectId: trekId,
+    );
     await store.addTransaction(
-        type: 'income',
-        amount: 450,
-        categoryId: 'other',
-        date: DateTime(now.year, now.month, 12, 19),
-        note: 'Split from Sita',
-        mode: 'ewallet',
-        projectId: trekId);
+      type: 'income',
+      amount: 450,
+      categoryId: 'other',
+      date: DateTime(now.year, now.month, 12, 19),
+      note: 'Split from Sita',
+      mode: 'ewallet',
+      projectId: trekId,
+    );
 
     final key = GlobalKey();
     await tester.pumpWidget(
@@ -108,9 +115,14 @@ void main() {
     expect(find.text('Split from Sita'), findsOneWidget);
     expect(find.text('Jeep to Besisahar'), findsOneWidget);
     expect(find.text('Momo'), findsOneWidget);
-    expect(find.byTooltip('Event options'), findsOneWidget);
     expect(find.text('Share'), findsNothing);
-    await tester.tap(find.byTooltip('Event options'));
+    await tester.longPress(
+      find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('event-title-'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Edit'), findsOneWidget);
     expect(find.text('Share'), findsOneWidget);
@@ -122,20 +134,23 @@ void main() {
   testWidgets('share card renders a minimal detailed PNG', (tester) async {
     final store = makeStore();
     await store.load();
-    final trekId = await store.addProject('Trek', 'Annapurna weekend with friends');
+    final trekId = await store.addProject(
+      'Trek',
+      'Annapurna weekend with friends',
+    );
     for (var i = 0; i < 6; i++) {
       await store.addTransaction(
-          type: i == 5 ? 'income' : 'expense',
-          amount: 100.0 * (i + 1),
-          categoryId: i.isEven ? 'food' : 'travel',
-          date: DateTime(2026, 10, 10 + i, 9 + i),
-          note: i == 5 ? 'Split from Sita' : 'Day ${i + 1} costs',
-          mode: 'cash',
-          projectId: trekId);
+        type: i == 5 ? 'income' : 'expense',
+        amount: 100.0 * (i + 1),
+        categoryId: i.isEven ? 'food' : 'travel',
+        date: DateTime(2026, 10, 10 + i, 9 + i),
+        note: i == 5 ? 'Split from Sita' : 'Day ${i + 1} costs',
+        mode: 'cash',
+        projectId: trekId,
+      );
     }
     final trek = store.projectOf(trekId);
-    final png = await tester.runAsync(
-        () => buildEventCardForTest(store, trek));
+    final png = await tester.runAsync(() => buildEventCardForTest(store, trek));
     expect(png, isNotNull);
     expect(png!.length, greaterThan(10000));
     write('event_card.png', png);

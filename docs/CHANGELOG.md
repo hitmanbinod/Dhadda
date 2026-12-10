@@ -3,6 +3,21 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Cleaner History
+
+- Scrolling down History tucks the search bar under the top bar, where it
+  becomes a search icon in place of the export button. It follows your finger
+  and settles fully open or closed; tap the icon to search again. The filter
+  pills stay pinned, like on Insights.
+- Each day's total now lines up on the right with the entry amounts. Days
+  that only hold an event no longer show "+रू 0".
+- Event cards show the event's total on the right and its date span in the
+  subtitle ("Nov 14 – 16 · 4 entries"). The three-dot button is gone: press
+  and hold an event for Edit, Share and Delete.
+- Menus near the bottom of the screen open upward instead of hiding under
+  the navigation bar.
+- Web: the Events list shows the same date span and total.
+
 ## Unreleased — Smaller app
 
 The release app is about 2.4 MB smaller (35.4 to 33.0 MB for one phone type)

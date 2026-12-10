@@ -69,8 +69,11 @@ void main() {
     expect(find.text('Delete'), findsOneWidget);
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
-    expect(store.categories.any((c) => c.id == 'travel'), isFalse,
-        reason: 'Delete in the live edit sheet removes the category');
+    expect(
+      store.categories.any((c) => c.id == 'travel'),
+      isFalse,
+      reason: 'Delete in the live edit sheet removes the category',
+    );
     expect(find.text('Edit category'), findsNothing);
   });
 
@@ -107,8 +110,13 @@ void main() {
     await tester.pumpWidget(host(store, const HistoryScreen()));
     await tester.pumpAndSettle();
 
-    expect(find.byTooltip('Event options'), findsOneWidget);
-    await tester.tap(find.byTooltip('Event options'));
+    await tester.longPress(
+      find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('event-title-'),
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Edit'));
     await tester.pumpAndSettle();

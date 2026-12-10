@@ -41,6 +41,29 @@ String appDayShort(DateTime d) {
   return '${b.day} ${bs.bsMonthName(b.month)}';
 }
 
+/// Compact span of two days, in either order. One day: [appDayShort].
+/// Same month: AD "Nov 14 – 16", BS "4 – 6 Mangsir". Otherwise
+/// "Oct 27 – Nov 3" (BS "27 Kartik – 3 Mangsir").
+String appDayRange(DateTime a, DateTime b) {
+  final from = a.isBefore(b) ? a : b;
+  final to = a.isBefore(b) ? b : a;
+  if (from.year == to.year && from.month == to.month && from.day == to.day) {
+    return appDayShort(from);
+  }
+  if (!_active.isBs) {
+    if (from.year == to.year && from.month == to.month) {
+      return '${DateFormat('MMM d').format(from)} – ${to.day}';
+    }
+    return '${appDayShort(from)} – ${appDayShort(to)}';
+  }
+  final bf = bs.adToBs(from);
+  final bt = bs.adToBs(to);
+  if (bf.year == bt.year && bf.month == bt.month) {
+    return '${bf.day} – ${bt.day} ${bs.bsMonthName(bt.month)}';
+  }
+  return '${appDayShort(from)} – ${appDayShort(to)}';
+}
+
 /// Month title: AD "November 2026", BS "Mangsir 2083".
 String appMonthStr(DateTime d) {
   if (!_active.isBs) return _monthFmt.format(d);

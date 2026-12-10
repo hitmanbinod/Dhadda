@@ -28,6 +28,19 @@
     var bs = B.adToBs(new Date(ms));
     return B.weekdayShort(new Date(ms)) + ' ' + bs.day + ' ' + B.monthName(bs.month) + ' ' + bs.year;
   }
+  /* Event span, like the phone card: "4 \u2013 6 Mangsir",
+     "27 Kartik \u2013 3 Mangsir", or one day "4 Mangsir". */
+  function spanLabel(rows) {
+    if (!rows.length) return '';
+    var times = rows.map(function (t) { return t.date; });
+    var from = B.adToBs(new Date(Math.min.apply(null, times)));
+    var to = B.adToBs(new Date(Math.max.apply(null, times)));
+    if (from.year === to.year && from.month === to.month) {
+      if (from.day === to.day) return from.day + ' ' + B.monthName(to.month);
+      return from.day + ' \u2013 ' + to.day + ' ' + B.monthName(to.month);
+    }
+    return from.day + ' ' + B.monthName(from.month) + ' \u2013 ' + to.day + ' ' + B.monthName(to.month);
+  }
   function filtered(data) {
     var query = state.query.trim().toLowerCase();
     return data.txns.slice().sort(function (a, b) { return b.date - a.date; }).filter(function (t) {
@@ -101,10 +114,19 @@
     if (!events.length) return '<div class="empty">No events yet.</div>';
     return events.map(function (project) {
       var rows = data.txns.filter(function (t) { return t.projectId === project.id; });
-      var spent = rows.filter(function (t) { return t.type === 'expense'; }).reduce(function (sum, t) { return sum + (t.amount || 0); }, 0);
+      function total(type) {
+        return rows.filter(function (t) { return t.type === type; }).reduce(function (sum, t) { return sum + (t.amount || 0); }, 0);
+      }
+      var spent = total('expense');
+      var earned = total('income');
+      // The money column shows what the event cost; an income-only event
+      // shows what it brought in instead of a bare zero.
+      var amount = spent === 0 && earned > 0 ? money(earned, { sign: true }) : money(-spent);
+      var count = rows.length === 1 ? '1 entry' : rows.length + ' entries';
+      var span = spanLabel(rows);
       return '<div class="row"><span class="tile" style="--c:' + S.colorOf(project) + '">' + icon('grid', 18) + '</span>' +
-        '<div class="t"><b>' + esc(project.name) + '</b><small>' + rows.length + ' entries · Spent ' + money(spent) + '</small></div>' +
-        '<span class="v n">' + money(spent) + '</span></div>';
+        '<div class="t"><b>' + esc(project.name) + '</b><small>' + esc(span ? span + ' · ' + count : count) + '</small></div>' +
+        '<span class="v n">' + amount + '</span></div>';
     }).join('');
   }
 

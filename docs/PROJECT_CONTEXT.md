@@ -105,7 +105,7 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
 - **Home** (`lib/screens/home_screen.dart`): AD/BS month pager, Balance with
   hide eye, Stats, By-category breakdown with budget bars, Events, Recent,
   Today ring, Daily rhythm, Forecast. Events uses the same `EventThreadCard`
-  as History, with no three-dot menu and no long-press menu; cards start
+  as History, with no long-press menu; cards start
   collapsed and the screen owns their expansion state. Sections are
   reordered/hidden in Edit Home (`lib/home_layout.dart`). Header avatar →
   Settings; layers glyph → Account switcher (All Accounts is `layers_outlined`
@@ -138,8 +138,12 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   **Scroll symmetry:** Home, History, Insights and Ledger all use one
   `AppScreen` `CustomScrollView` (same physics, collapse curve, snap, fling,
   overscroll and collapsed title); `test/scroll_consistency_test.dart`
-  enforces it. History pins search + pills in a `PinnedHeaderSliver` and
-  builds day groups lazily in a `SliverList`.
+  enforces it. History's search row scrolls up under the bar once the title
+  has collapsed (scroll offset 100 to 156) and hands its slot to a search
+  icon that replaces Export CSV in the bar, frame by frame with the finger,
+  snapping to either end; tapping the icon scrolls to the top and focuses
+  search (accent icon while a query is active). The pills pin in a
+  `PinnedHeaderSliver`, and day groups build lazily in a `SliverList`.
   **App size** (Dec 2026, arm64 release): APK 33.0 MB = Dart `libapp.so`
   10.3 MB (with `--split-debug-info`; 11.8 MB without), engine 11.5 MB,
   `flutter_zxing` 2.5 MB, sqlite3 1.7 MB, dex 1.4 MB, web UI 166 KB. Dart
@@ -190,9 +194,15 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   use `lib/widgets/event_thread_card.dart` on both screens: a 64dp header
   (40dp / r12 tile in the event's own saved icon/colour, calendar + accent
   fallback) and 60dp entry rows with a 32dp tile, joined by a 2dp solid thread
-  line in the gaps only.
-  Day groups start expanded, the Events tab collapsed; History alone has a
-  three-dot Edit/Share/Delete menu (and long-press to open it). Share renders
+  line in the gaps only. The header subtitle is the date span and count
+  ("Nov 14 – 16 · 4 entries", `appDayRange`) and its right edge carries the
+  event's spent total (income total for an income-only event) on the entry
+  amount grid. A day holding only events shows no day total (no "+रू 0");
+  other day totals are right-aligned on the entry amount edge.
+  Day groups start expanded, the Events tab collapsed; History and Ledger
+  open Edit/Share/Delete by long-pressing the card (no visible button). Every
+  anchored popup (`PopupMenuPlacement`) opens 8dp below its anchor, or above
+  it when it would reach the floating nav bar, and is never clipped. Share renders
   the event's canvas report PNG through the platform share sheet, restored
   from the pre-event-card implementation (`2afcd8f`). No inset panel, header
   band, divider or chevron remains.

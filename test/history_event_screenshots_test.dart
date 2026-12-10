@@ -106,7 +106,7 @@ void main() {
 
       await tester.tap(find.byKey(ValueKey('event-title-$projectId')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Event options'));
+      await tester.longPress(find.byKey(ValueKey('event-title-$projectId')));
       await tester.pumpAndSettle();
       await capture(tester, 'menu_$tag');
 
