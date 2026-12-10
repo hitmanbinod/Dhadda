@@ -140,7 +140,6 @@ void main() {
       tester,
     ) async {
       prepare(tester);
-      final now = DateTime.now();
       final store = await freshStore();
       await store.addLoan(
         person: 'Ana',
@@ -187,7 +186,7 @@ void main() {
       expect(topup.note, 'extra');
       final saved = DateTime.fromMillisecondsSinceEpoch(topup.date);
       expect(saved.minute, 45);
-      expect(saved.hour, isNot(now.hour));
+      expect(saved.hour, 15);
       expect(saved.day, DateTime.now().day == 15 ? 16 : 15);
     });
 
