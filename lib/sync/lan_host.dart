@@ -1,6 +1,7 @@
 // Owning controller for phone-hosted LAN sync. Survives screen navigation and
 // is the seam Phase 7's foreground service will talk to.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -27,6 +28,16 @@ class LanHostController extends ChangeNotifier {
   bool _hasAddress = false;
   Timer? _connectionTimer;
   bool _foregroundStarted = false;
+
+  /// One adapter for the server's lifetime, so settings rows keep a stable
+  /// revision instead of a new one per broadcast.
+  ExpenseLanDataStore? _data;
+
+  /// Coalesces a burst of store notifications into one broadcast.
+  Timer? _broadcastTimer;
+
+  /// Last broadcast rows by `type/id`, encoded; only rows that differ are sent.
+  Map<String, String> _lastSent = const {};
 
   bool get running => _server != null;
   bool get starting => _starting;
@@ -108,8 +119,11 @@ class LanHostController extends ChangeNotifier {
             data.offsetInBytes, data.lengthInBytes);
       });
       await prepare();
+      final data = ExpenseLanDataStore(store);
+      _data = data;
+      _lastSent = const {};
       final server = LanServer(
-        data: ExpenseLanDataStore(store),
+        data: data,
         trust: _trust,
         options: LanServerOptions(port: port, allowLoopback: port == 0),
       );
@@ -140,12 +154,42 @@ class LanHostController extends ChangeNotifier {
   void _onStoreChanged() {
     final server = _server;
     if (server == null || (store?.cloudApplying ?? false)) return;
-    server.notifyRowsChanged(ExpenseLanDataStore(store!).rows());
+    // No computer listening: skip the work. A computer pulls a full snapshot
+    // when it connects, so nothing is lost.
+    if (!server.hasLiveConnections) return;
+    // One user action can notify several times; send once, shortly after.
+    _broadcastTimer ??= Timer(const Duration(milliseconds: 150), _broadcast);
+  }
+
+  void _broadcast() {
+    _broadcastTimer = null;
+    final server = _server;
+    final data = _data;
+    if (server == null || data == null || (store?.cloudApplying ?? false)) {
+      return;
+    }
+    if (!server.hasLiveConnections) return;
+    // The web client merges rows by revision, so rows it already has are
+    // skipped there anyway: send only rows that changed since last time.
+    final changed = <Map<String, dynamic>>[];
+    final next = <String, String>{};
+    for (final row in data.rows()) {
+      final key = '${row['t']}/${row['id']}';
+      final encoded = jsonEncode(row);
+      next[key] = encoded;
+      if (_lastSent[key] != encoded) changed.add(row);
+    }
+    _lastSent = next;
+    if (changed.isNotEmpty) unawaited(server.notifyRowsChanged(changed));
   }
 
   Future<void> stop() async {
     _connectionTimer?.cancel();
     _connectionTimer = null;
+    _broadcastTimer?.cancel();
+    _broadcastTimer = null;
+    _data = null;
+    _lastSent = const {};
     if (_foregroundStarted) {
       _foregroundStarted = false;
       await LanForeground.stop();

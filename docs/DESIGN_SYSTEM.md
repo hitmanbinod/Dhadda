@@ -88,7 +88,10 @@ light mode (see `docs/glow-audit.md`).
   translucent layer (`nav.blur` 20, fill alpha 0.72) over a lighter scrim
   (stop 0.95). The collapsing top bar fades from opaque to
   `TopBarTokens.materialAlpha` 0.8 over a blur of up to
-  `materialBlur` 20 as it collapses; it draws no hairline.
+  `materialBlur` 20 as it collapses; it draws no hairline. Both blurs use
+  `BackdropFilter.grouped` under RootShell's `BackdropGroup`, so they share
+  one screen read per frame (same pixels; about 1.4x the frame rate on a
+  mid-range GPU). A new backdrop blur in the shell must also be grouped.
 
 ## Icons
 

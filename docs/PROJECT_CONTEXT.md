@@ -112,14 +112,25 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   at weight 400); three dots → Home menu (Edit Home, Scan messages, Link to PC,
   Widgets).
 - **Performance** (Dec 2026): all four tabs stay mounted in an
-  `IndexedStack` and the app root is a `Consumer<ExpenseStore>`, so every
-  store change rebuilds every tab and `MaterialApp`. Keep per-build work
+  `IndexedStack`, so every store change rebuilds every tab. The app root is a
+  `Selector` over the four theme settings, so `MaterialApp` and the theme
+  rebuild only when a theme setting changes. Keep per-build work
   O(entries) with no per-entry date/calendar setup: History builds its date
   window once per filter pass, `computeInsightData` caches day/month keys, and
   `AppTheme.build` is cached per (seed, brightness). Benchmarks (10k synthetic
   entries, run on demand, not in the suite): `flutter test
   test_perf/ui_bench_test.dart` (whole app), `screen_bench_test.dart` (per
   tab), `fn_bench_test.dart` (per function).
+  On-device scroll benchmark (real frames, profile mode):
+  `flutter run --profile -t integration_test/scroll_perf_test.dart -d <id>`
+  prints `PERF app <tab> {fps, dropped, build_*, raster_*}` per tab. Profile
+  builds install as `com.dhadda.expense.bench`, separate from .dev and
+  production. Redmi Note 13 (120 Hz), 10k entries, Dec 2026: the frosted
+  bars' backdrop blur is the GPU limit (no blur 79-92 fps; two separate blurs
+  36-38 fps). Both blurs now share one `BackdropGroup` read: Home 37->46,
+  History 36->51, Insights 38->52 fps, Ledger 59 (nav blur only). History
+  rows read receipts from `ReceiptStore.entriesWithReceipts` (one disk scan,
+  kept current by attach/remove/clear) instead of a disk check per row build.
   Keyboard-open A/B on the Add screen (release, same signing, same temporary
   package, cleared data, 5 runs each): this branch after the glyph-cache fix
   averaged 9.64% janky frames vs 10.71% on master, 56 frames per run. The
@@ -252,6 +263,12 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   deploy it. Settings → Web access has no reachable UI.
 - **Not synced:** group bills, QR card images, receipts, analytics settings.
 - LAN traffic is plain HTTP on a trusted home network (see `docs/SECURITY_LAN.md`).
+- **LAN broadcasts** (`lan_host.dart`): a store change does nothing while no
+  computer has a live event socket (a computer pulls a full snapshot when it
+  connects). Otherwise bursts are coalesced (150 ms) and only rows whose
+  encoded content changed since the last broadcast are sent; the web merges
+  rows by revision, so the result is identical. One adapter per server keeps
+  settings-row revisions stable.
 - **Web edits keep the whole record:** the PWA drawer (`webapp/js/drawer.js`)
   copies the stored entry and replaces only the fields it shows (type, amount,
   category, date, note, Payment). Merchant, `accountId`, `ledgerId`,

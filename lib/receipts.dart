@@ -5,7 +5,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show compute, kIsWeb;
+import 'package:flutter/foundation.dart' show ValueNotifier, compute, kIsWeb;
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -21,7 +21,50 @@ class ReceiptStore {
   /// Test-only seam so cleanup paths can be exercised against a temp folder
   /// without a device. Never set in production code.
   static ReceiptStore? _override;
-  static void debugOverride(ReceiptStore? store) => _override = store;
+  static void debugOverride(ReceiptStore? store) {
+    _override = store;
+    _indexLoad = null;
+    entriesWithReceipts.value = const {};
+  }
+
+  /// Ids of entries that have at least one receipt file. Loaded once from
+  /// disk by [ensureIndex] and kept current by [attach], [removeOne],
+  /// [removeEntry], [cleanOrphans] and [clearAll], so list rows can show the
+  /// receipt mark without touching the file system while scrolling.
+  static final ValueNotifier<Set<String>> entriesWithReceipts =
+      ValueNotifier<Set<String>>(const {});
+  static Future<void>? _indexLoad;
+
+  /// Starts the one-time disk scan behind [entriesWithReceipts].
+  static Future<void> ensureIndex() => _indexLoad ??= _loadIndex();
+
+  static Future<void> _loadIndex() async {
+    if (kIsWeb) return;
+    try {
+      final store = await create();
+      if (!await store.root.exists()) return;
+      final ids = <String>{};
+      await for (final entity in store.root.list()) {
+        if (entity is! Directory || entity.path == store.incoming().path) {
+          continue;
+        }
+        if (await entity.list().any((_) => true)) {
+          ids.add(p.basename(entity.path));
+        }
+      }
+      if (ids.isEmpty) return;
+      // Merge: an attach that finished during the scan is already marked.
+      entriesWithReceipts.value = {...entriesWithReceipts.value, ...ids};
+    } catch (_) {}
+  }
+
+  static void _mark(String entryId, bool hasReceipt) {
+    final current = entriesWithReceipts.value;
+    if (current.contains(entryId) == hasReceipt) return;
+    entriesWithReceipts.value = hasReceipt
+        ? {...current, entryId}
+        : ({...current}..remove(entryId));
+  }
 
   static Future<ReceiptStore> create() async {
     final injected = _override;
@@ -61,6 +104,7 @@ class ReceiptStore {
       await source.delete();
       saved.add(p.relative(dest.path, from: root.path));
     }
+    if (saved.isNotEmpty) _mark(entryId, true);
     return saved;
   }
 
@@ -107,6 +151,10 @@ class ReceiptStore {
     try {
       await File(p.join(root.path, relativePath)).delete();
     } catch (_) {}
+    if (p.isRelative(relativePath)) {
+      final entryId = p.split(relativePath).first;
+      _mark(entryId, await hasFor(entryId));
+    }
   }
 
   Future<void> removeEntry(String entryId) async {
@@ -114,6 +162,7 @@ class ReceiptStore {
     try {
       await forEntry(entryId).delete(recursive: true);
     } catch (_) {}
+    _mark(entryId, false);
   }
 
   /// Deletes files for entries that no longer exist (permanent delete, sync
@@ -126,6 +175,7 @@ class ReceiptStore {
       if (d.path == incoming().path) continue;
       if (!liveEntryIds.contains(p.basename(d.path))) {
         await d.delete(recursive: true);
+        _mark(p.basename(d.path), false);
         removed++;
       }
     }
@@ -141,6 +191,7 @@ class ReceiptStore {
     try {
       await root.delete(recursive: true);
     } catch (_) {}
+    entriesWithReceipts.value = const {};
     await ensure();
   }
 

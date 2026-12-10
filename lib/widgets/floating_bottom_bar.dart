@@ -89,7 +89,9 @@ class FloatingBottomBar extends StatelessWidget {
                 // and stays faintly visible through the blur.
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(DesignTokens.navRadius),
-                  child: BackdropFilter(
+                  // Grouped with the top bar's blur (RootShell's
+                  // BackdropGroup): one screen read for both materials.
+                  child: BackdropFilter.grouped(
                     filter: ImageFilter.blur(
                       sigmaX: DesignTokens.navBlur,
                       sigmaY: DesignTokens.navBlur,

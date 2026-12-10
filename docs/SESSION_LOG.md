@@ -1307,3 +1307,39 @@
   not re-run: no Dart change.
 - Not done: no LAN round-trip test against a real phone.
 - Next: owner review; not pushed, not merged.
+
+## 2026-12-10 - Scroll smoothness, LAN broadcast cost, History Account filter
+- Location: C:\Users\obino\Desktop\Dhadda; branch perf/scroll-smoothness
+  (base 932ea51 on fix/web-edit-data).
+- Measured first: new `integration_test/scroll_perf_test.dart` (profile mode,
+  10k in-memory entries, flings + slow drag per tab, real FrameTimings) on a
+  Redmi Note 13 at 120 Hz. Build time was fine; raster (GPU) was the limit.
+  A/B in one install: two separate backdrop blurs 36-38 fps; grouped 46-53;
+  grouped half sigma 48-54; no blur 79-92. Owner chose to keep the frosted
+  look, so both blurs are now `BackdropFilter.grouped` under one
+  `BackdropGroup` in RootShell (same pixels).
+- Final vs baseline: Home 37->46 fps, History 36->51, Insights 38->52, Ledger
+  59->58 (nav blur only). History build p90 12.4->2.3 ms, p99 26->17 ms.
+- Other fixes: History rows read `ReceiptStore.entriesWithReceipts` (one disk
+  scan, kept current by attach/removeOne/removeEntry/cleanOrphans/clearAll)
+  instead of a disk check per row build; root `Consumer` -> `Selector` over
+  the four theme settings; HyperOS long-screenshot state is sent only when
+  its two flags change.
+- Audit H3: LAN host skips all work with no live computer socket, coalesces
+  bursts (150 ms), sends only rows whose encoded content changed (the web
+  merges by revision, so results are identical), and keeps one adapter so
+  settings revisions are stable.
+- Audit H4: History's Account pill matches the ledger only. A payment-method
+  id from `HistoryDayRequest.openAccount` now goes to a separate Payment
+  filter shown on the Payment pill (existing behaviour kept; covered by
+  `insights_cards_test.dart`). New `history_account_filter_test.dart` and
+  `receipt_index_test.dart`.
+- Build: profile builds now install as `com.dhadda.expense.bench` so
+  benchmarks never touch .dev or production data. Bench app left installed
+  on the phone.
+- Gates: `flutter analyze --no-fatal-infos` 0 errors / 0 warnings (22
+  pre-existing infos); `flutter test` 910 passed; debug and release APKs
+  build; installed dev and production.
+- Not done: still below 120 fps because of the kept blur; History day
+  sections still build all rows of a day at once (p99 ~17 ms).
+- Next: owner review; not pushed, not merged.

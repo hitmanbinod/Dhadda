@@ -78,6 +78,12 @@ android {
             applicationIdSuffix = ".dev"
             manifestPlaceholders["appLabel"] = "Dhadda Dev"
         }
+        // Profile builds (performance benchmarks) get their own package so they
+        // never overwrite the .dev or production app or touch their data.
+        maybeCreate("profile").apply {
+            applicationIdSuffix = ".bench"
+            manifestPlaceholders["appLabel"] = "Dhadda Bench"
+        }
         release {
             if (hasReleaseKeys) {
                 signingConfig = signingConfigs.getByName("release")

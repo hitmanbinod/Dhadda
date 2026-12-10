@@ -124,7 +124,9 @@ no secrets/fixtures with real data committed.
 - No Android-emulator CI (no device farm; host suite is the gate).
 - `integration_test/` executes only on a connected device (verified by
   `analyze`; host mirror in `test/app_journey_test.dart` runs in CI).
-- Performance: observation-only bounds, no benchmarks (Phase 6 territory).
+- Performance: host benchmarks in `test_perf/` and an on-device scroll
+  benchmark in `integration_test/scroll_perf_test.dart` (profile mode, see
+  `PROJECT_CONTEXT.md` Performance); neither runs in the suite.
 
 ## 11. Validation log (2026-09-08, Phase 7 WIP cleanup)
 

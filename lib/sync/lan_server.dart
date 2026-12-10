@@ -228,6 +228,10 @@ class LanServer {
   String? get baseUrl => _base;
   String? get activeCode => _activeCode;
   List<LanSession> get sessions => _sessions.values.toList(growable: false);
+
+  /// True while at least one computer has a live event socket, i.e. while a
+  /// [notifyRowsChanged] broadcast would reach anyone.
+  bool get hasLiveConnections => _sessions.values.any((s) => s.socket != null);
   List<LanTrustedDevice> get trusted => trust.all();
   List<LanPendingPair> get pendingQr => _pending.values
       .where((p) => p.qr && !p.expired)

@@ -168,6 +168,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
   String _payment = 'all'; // all | cash | bank | card | ewallet
   String _event = 'all'; // all | project id
   String _account = 'all'; // all | ledger id
+  /// A payment-method id from an Insights request ("How you pay"); shown on
+  /// the Payment pill. Never mixed with [_account], which is the ledger.
+  String _paymentMethod = 'all';
   String _sort = 'newest'; // newest | oldest | high | low
   String _dateKey = 'month'; // month | lastMonth | fy | all | custom
   DateTime? _customFrom;
@@ -212,6 +215,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     _hasSearchText = _query.isNotEmpty;
     widget.dayRequest?.addListener(_applyDayRequest);
     widget.searchRequest?.addListener(_applySearchRequest);
+    ReceiptStore.ensureIndex();
   }
 
   @override
@@ -238,6 +242,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       _customTo = end == null ? null : end.subtract(const Duration(days: 1));
       _customLabel = null;
       _account = insight.account == 'all' ? 'all' : insight.account;
+      _paymentMethod = 'all';
       _type = insight.type == 'all' ? 'all' : insight.type;
       _cat = insight.category == 'all' ? 'all' : insight.category;
       _payment = insight.payment == 'all' ? 'all' : insight.payment;
@@ -258,7 +263,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
       _customTo = _customFrom;
       _customLabel = dayStr(day);
     }
-    _account = (account == null || account.isEmpty) ? 'all' : account;
+    // A request may name a ledger (Account) or a payment method (Payment);
+    // each goes to its own filter.
+    final isLedger =
+        account != null &&
+        context.read<ExpenseStore>().ledgers().any((l) => l.id == account);
+    _account = (account == null || account.isEmpty || !isLedger)
+        ? 'all'
+        : account;
+    _paymentMethod = (account == null || account.isEmpty || isLedger)
+        ? 'all'
+        : account;
     final category = request?.categoryId;
     _cat = (category == null || category.isEmpty) ? 'all' : category;
   }
@@ -286,6 +301,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       _type = 'all';
       _cat = 'all';
       _payment = 'all';
+      _paymentMethod = 'all';
       _event = 'all';
       _sort = 'newest';
       _applyRequestValues(request);
@@ -735,18 +751,24 @@ class _HistoryScreenState extends State<HistoryScreen> {
             anchorKey: _paymentPillKey,
             colors: colors,
             label: () {
+              if (_paymentMethod != 'all') {
+                return store.accountName(_paymentMethod);
+              }
               if (_payment == 'all') return 'Payment';
               for (final m in _modes) {
                 if (m.value == _payment) return m.label;
               }
               return 'Payment';
             }(),
-            active: _payment != 'all',
+            active: _payment != 'all' || _paymentMethod != 'all',
             items: _paymentItems(),
             selected: _payment,
             onSelected: (value) {
               Haptics.selection();
-              setState(() => _payment = value);
+              setState(() {
+                _payment = value;
+                _paymentMethod = 'all';
+              });
             },
           ),
           const SizedBox(width: AppFilterChip.gap),
@@ -771,8 +793,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               for (final l in store.ledgers()) {
                 if (l.id == _account) return l.name;
               }
-              // A legacy Insights request may carry a payment-account id.
-              return store.accountName(_account);
+              return 'Account';
             }(),
             active: _account != 'all',
             alignRight: true,
@@ -1098,6 +1119,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       _type = 'all';
       _cat = 'all';
       _payment = 'all';
+      _paymentMethod = 'all';
       _event = 'all';
       _account = 'all';
       _sort = 'newest';
@@ -1110,12 +1132,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   // ---------- entries ----------
-
-  /// Legacy entries without an account id are grouped by their mode's
-  /// default account, matching "How you pay" and the Add/Edit pickers.
-  String _accountIdOf(ExpenseStore store, Txn t) => t.accountId.isEmpty
-      ? store.accountIdForModeOrDefault(t.mode)
-      : t.accountId;
 
   /// Test for the selected date window. The FY option reuses the app
   /// calendar's fiscal-year helper, so AD and BS modes stay in step. Built
@@ -1143,6 +1159,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
   }
 
+  /// Legacy entries without an account id are grouped by their mode's
+  /// default payment method, matching "How you pay" and the Add/Edit pickers.
+  String _accountIdOf(ExpenseStore store, Txn t) => t.accountId.isEmpty
+      ? store.accountIdForModeOrDefault(t.mode)
+      : t.accountId;
+
   List<Txn> _filtered(ExpenseStore store) {
     final q = _query.toLowerCase();
     final inDateWindow = _dateWindow();
@@ -1150,16 +1172,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
       if (_type != 'all' && t.type != _type) return false;
       if (_cat != 'all' && t.categoryId != _cat) return false;
       if (_payment != 'all' && t.mode != _payment) return false;
+      if (_paymentMethod != 'all' && _accountIdOf(store, t) != _paymentMethod) {
+        return false;
+      }
       if (_event != 'all' && t.projectId != _event) return false;
+      // Account = whose ledger the entry belongs to. Payment methods are a
+      // separate filter and are never matched here.
       if (_account != 'all') {
         final ledgerId = t.ledgerId.isEmpty
             ? store.currentLedger.id
             : t.ledgerId;
-        // Insights still sends a legacy payment-account id through
-        // HistoryDayRequest; keep that path working alongside ledger ids.
-        if (ledgerId != _account && _accountIdOf(store, t) != _account) {
-          return false;
-        }
+        if (ledgerId != _account) return false;
       }
       if (!inDateWindow(t.dateTime)) return false;
       if (q.isNotEmpty) {
@@ -1261,6 +1284,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         _type != 'all' ||
         _cat != 'all' ||
         _payment != 'all' ||
+        _paymentMethod != 'all' ||
         _event != 'all' ||
         _account != 'all' ||
         _dateKey != 'month';
@@ -1384,9 +1408,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final title = txn.note.isEmpty ? c.name : txn.note;
     final account = store.accountName(txn.effectiveAccountId);
     final subtitle = txn.note.isEmpty ? account : '${c.name} · $account';
-    final receiptMark = FutureBuilder<bool>(
-      future: ReceiptStore.create().then((s) => s.hasFor(txn.id)),
-      builder: (context, snap) => snap.data == true
+    // The shared receipt index: no disk access while the list scrolls.
+    final receiptMark = ValueListenableBuilder<Set<String>>(
+      valueListenable: ReceiptStore.entriesWithReceipts,
+      builder: (context, withReceipts, _) => withReceipts.contains(txn.id)
           ? Padding(
               padding: const EdgeInsets.only(left: Spacing.xs),
               child: Icon(

@@ -211,6 +211,8 @@ class MiuiLongScreenshotController {
   Timer? _refresh;
   ScrollableState? _active;
   DateTime _lastPush = DateTime.fromMillisecondsSinceEpoch(0);
+  bool? _lastCanUp;
+  bool? _lastCanDown;
 
   void install() {
     _channel.setMethodCallHandler(_onCall);
@@ -248,9 +250,14 @@ class MiuiLongScreenshotController {
   }
 
   void _push(bool canUp, bool canDown, {bool force = false}) {
+    // The native side only stores these two flags: while scrolling they
+    // rarely change, so skip the platform call when nothing is new.
+    if (!force && canUp == _lastCanUp && canDown == _lastCanDown) return;
     final now = DateTime.now();
     if (!force && now.difference(_lastPush).inMilliseconds < 40) return;
     _lastPush = now;
+    _lastCanUp = canUp;
+    _lastCanDown = canDown;
     unawaited(
       _channel.invokeMethod('state', {
         'canUp': canUp,

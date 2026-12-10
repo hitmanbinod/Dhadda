@@ -3,6 +3,20 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Smoother scrolling
+
+Scrolling Home, History and Insights is about 25-40% smoother on mid-range
+phones (measured on a 120 Hz Redmi Note 13: Home 37 to 46 fps, History 36 to
+51, Insights 38 to 52). The frosted top bar and navigation capsule look exactly
+the same; their blurs now share one read of the screen. History no longer checks
+the disk for receipts while it scrolls, and saving or editing an entry no
+longer rebuilds the app's theme.
+
+History's Account filter now matches only whose ledger an entry belongs to,
+never its payment method. With "Use on computer" running but no computer
+connected, the phone no longer re-packs all data after every change, and with a
+computer connected it sends only what changed.
+
 ## Unreleased — Web edits no longer change amounts or drop details
 
 Editing an entry on the computer (Use on computer) now keeps decimal amounts:

@@ -241,8 +241,10 @@ class _BarContent extends StatelessWidget {
       ),
     );
     if (t == 0) return bar;
+    // Grouped: shares one screen read with the nav capsule's blur through
+    // RootShell's BackdropGroup. Same pixels, much less GPU work per frame.
     return ClipRect(
-      child: BackdropFilter(
+      child: BackdropFilter.grouped(
         filter: ImageFilter.blur(
           sigmaX: TopBarTokens.materialBlur * t,
           sigmaY: TopBarTokens.materialBlur * t,

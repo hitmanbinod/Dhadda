@@ -78,12 +78,21 @@ class ExpenseApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) => ExpenseStore()..load(),
-      child: Consumer<ExpenseStore>(
-        builder: (_, store, _) {
-          final seed = (store.materialYou && store.dynamicSeedArgb != null)
-              ? Color(store.dynamicSeedArgb!)
-              : Color(store.accent);
-          final mode = switch (store.themeMode) {
+      // Rebuild the app (and its theme) only when a theme setting changes,
+      // not on every data change; screens watch the store themselves.
+      child: Selector<ExpenseStore, (bool, int?, int, String)>(
+        selector: (_, store) => (
+          store.materialYou,
+          store.dynamicSeedArgb,
+          store.accent,
+          store.themeMode,
+        ),
+        builder: (_, theme, _) {
+          final (materialYou, dynamicSeedArgb, accent, themeMode) = theme;
+          final seed = (materialYou && dynamicSeedArgb != null)
+              ? Color(dynamicSeedArgb)
+              : Color(accent);
+          final mode = switch (themeMode) {
             'light' => ThemeMode.light,
             'dark' => ThemeMode.dark,
             _ => ThemeMode.system,
@@ -749,95 +758,99 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       },
       child: Focus(
         autofocus: true,
-        child: Stack(
-          children: [
-            Scaffold(
-              body: AnnotatedRegion<SystemUiOverlayStyle>(
-                value:
-                    (Theme.of(context).brightness == Brightness.dark
-                            ? SystemUiOverlayStyle.light
-                            : SystemUiOverlayStyle.dark)
-                        .copyWith(statusBarColor: Colors.transparent),
-                child: SafeArea(
-                  top: true,
-                  bottom: false,
-                  child: Row(
-                    children: [
-                      if (wide)
-                        SizedBox(
-                          width: 224,
-                          child: NavigationRail(
-                            extended: true,
-                            selectedIndex: _index,
-                            onDestinationSelected: _go,
-                            leading: _sidebarBrand(context),
-                            trailing: _sidebarFooter(context),
-                            destinations: [
-                              for (var i = 0; i < _railAssets.length; i++)
-                                NavigationRailDestination(
-                                  icon: SvgPicture.asset(
-                                    _railAssets[i],
-                                    width: Sizes.navIcon,
-                                    height: Sizes.navIcon,
-                                    colorFilter: ColorFilter.mode(
-                                      colors.textSecondary,
-                                      BlendMode.srcIn,
+        // One shared backdrop for the frosted top bar and nav capsule, so
+        // both blurs read the screen once instead of twice per frame.
+        child: BackdropGroup(
+          child: Stack(
+            children: [
+              Scaffold(
+                body: AnnotatedRegion<SystemUiOverlayStyle>(
+                  value:
+                      (Theme.of(context).brightness == Brightness.dark
+                              ? SystemUiOverlayStyle.light
+                              : SystemUiOverlayStyle.dark)
+                          .copyWith(statusBarColor: Colors.transparent),
+                  child: SafeArea(
+                    top: true,
+                    bottom: false,
+                    child: Row(
+                      children: [
+                        if (wide)
+                          SizedBox(
+                            width: 224,
+                            child: NavigationRail(
+                              extended: true,
+                              selectedIndex: _index,
+                              onDestinationSelected: _go,
+                              leading: _sidebarBrand(context),
+                              trailing: _sidebarFooter(context),
+                              destinations: [
+                                for (var i = 0; i < _railAssets.length; i++)
+                                  NavigationRailDestination(
+                                    icon: SvgPicture.asset(
+                                      _railAssets[i],
+                                      width: Sizes.navIcon,
+                                      height: Sizes.navIcon,
+                                      colorFilter: ColorFilter.mode(
+                                        colors.textSecondary,
+                                        BlendMode.srcIn,
+                                      ),
                                     ),
-                                  ),
-                                  selectedIcon: SvgPicture.asset(
-                                    _railAssets[i],
-                                    width: Sizes.navIcon,
-                                    height: Sizes.navIcon,
-                                    colorFilter: ColorFilter.mode(
-                                      colors.accent,
-                                      BlendMode.srcIn,
+                                    selectedIcon: SvgPicture.asset(
+                                      _railAssets[i],
+                                      width: Sizes.navIcon,
+                                      height: Sizes.navIcon,
+                                      colorFilter: ColorFilter.mode(
+                                        colors.accent,
+                                        BlendMode.srcIn,
+                                      ),
                                     ),
+                                    label: Text(_railLabels[i]),
                                   ),
-                                  label: Text(_railLabels[i]),
+                              ],
+                            ),
+                          ),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              if (wide) _topBar(context, store, colors),
+                              Expanded(
+                                child: IndexedStack(
+                                  index: _index,
+                                  children: pages,
                                 ),
+                              ),
                             ],
                           ),
                         ),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            if (wide) _topBar(context, store, colors),
-                            Expanded(
-                              child: IndexedStack(
-                                index: _index,
-                                children: pages,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            if (!wide) FloatingBottomBar.scrim(colors),
-            if (!wide)
-              Positioned(
-                left: DesignTokens.navSideMargin,
-                right: DesignTokens.navSideMargin,
-                bottom:
-                    MediaQuery.paddingOf(context).bottom +
-                    DesignTokens.navBottomMargin,
-                child: FloatingBottomBar(
-                  selectedIndex: _index,
-                  onDestinationSelected: _go,
-                  onAdd: () {
-                    if (_index == 3) {
-                      _loanAdd.requestAdd();
-                    } else {
-                      _openAdd();
-                    }
-                  },
-                  showAdd: true,
+              if (!wide) FloatingBottomBar.scrim(colors),
+              if (!wide)
+                Positioned(
+                  left: DesignTokens.navSideMargin,
+                  right: DesignTokens.navSideMargin,
+                  bottom:
+                      MediaQuery.paddingOf(context).bottom +
+                      DesignTokens.navBottomMargin,
+                  child: FloatingBottomBar(
+                    selectedIndex: _index,
+                    onDestinationSelected: _go,
+                    onAdd: () {
+                      if (_index == 3) {
+                        _loanAdd.requestAdd();
+                      } else {
+                        _openAdd();
+                      }
+                    },
+                    showAdd: true,
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
