@@ -38,6 +38,7 @@ import 'theme/palette.dart';
 import 'theme/tokens.dart';
 import 'theme/tokens.g.dart';
 import 'theme/typography.dart';
+import 'version.dart';
 import 'widgets/floating_bottom_bar.dart';
 import 'widgets/profile_avatar.dart';
 import 'widget_bridge.dart';
@@ -575,7 +576,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.sm),
       child: Text(
-        'Dhadda 1.5 Γö¼Γòû offline',
+        'Dhadda $kAppVersion · offline',
         textAlign: TextAlign.center,
         style: AppType.caption.copyWith(color: colors.textSecondary),
       ),

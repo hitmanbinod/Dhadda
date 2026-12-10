@@ -3,6 +3,13 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Sidebar footer text fixed
+
+The footer at the bottom of the wide-layout sidebar now reads
+"Dhadda 1.5.1 · offline" with a real middle dot, using the same version
+constant as Settings → About, instead of a garbled string. A test keeps the
+footer to plain text plus the middle dot. No other behaviour changed.
+
 ## Unreleased — Safe cleanup of unreachable code
 
 No visible change. Removed code nothing could reach: History's old

@@ -1201,3 +1201,26 @@
   now 578) is mojibake; raw bytes and candidate strings were reported and it
   waits for the owner's choice. No guess was committed.
 - Next: owner approval; do not merge.
+
+## 2026-12-10 - Final steps: footer text, mojibake scan, live-entry checks
+- Location: C:\Users\obino\Desktop\Dhadda; branch feat/icon-consistency
+- Done: Owner chose "Dhadda <version> · offline". The wide-sidebar footer now
+  interpolates `kAppVersion` (the same constant Settings About uses,
+  `lib/version.dart`) with a real U+00B7 middle dot. Added
+  `test/sidebar_footer_test.dart`: pumps `RootShell` at 1280dp in light and
+  dark, asserts the footer text, and asserts every rune is printable ASCII or
+  U+00B7; it also writes `build/visual_checks/sidebar_footer/wide_footer_
+  {light,dark}.png`. Repo-wide mojibake scan of every tracked text file for the
+  Gamma-box, acirc-euro, Atilde, Acirc and box-tee families: only
+  `docs/icon-audit.md:41` and `docs/SESSION_LOG.md:144,151,214` (historical
+  records); nothing in lib/, webapp/, android/ or test/ - all left unchanged.
+  Added `test/live_entry_points_test.dart`: category create (Add > New),
+  edit + delete (Add > long-press > tap tile > Delete removes it), event
+  create (Add > Event row > New event) and event edit (History event card
+  menu > Edit) are all still reachable after the Phase 6 removal.
+- Brought in from elsewhere: none.
+- Gates: `flutter analyze --no-fatal-infos` 0 errors / 0 warnings (22
+  pre-existing infos); `flutter test` 782 passed; `flutter build apk --debug`
+  and `--release` pass; installed dev: yes (192.168.1.140:5555).
+- Next: pushed to origin/feat/icon-consistency at the owner's request; do not
+  merge.
