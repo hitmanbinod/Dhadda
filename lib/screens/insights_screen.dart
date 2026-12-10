@@ -9,13 +9,17 @@ import '../insight_data.dart';
 import '../insight_layout.dart';
 import '../screens/edit_insights_screen.dart';
 import '../store.dart';
+import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
+import '../widgets/account_icon.dart';
 import '../widgets/app_filter_chip.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/app_screen.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/category_icon.dart';
@@ -330,7 +334,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   icon: menuBankAllIcon,
                 ),
                 for (final l in store.ledgers())
-                  HistoryMenuItem(value: l.id, label: l.name, icon: l.iconData),
+                  HistoryMenuItem(
+                    value: l.id,
+                    label: l.name,
+                    iconWidget: AccountIcon.forLedger(
+                      l,
+                      size: DesignTokens.menuIcon,
+                    ),
+                  ),
               ],
               selected: _filters.account,
               onSelected: (v) => _update((f) => f.copyWith(account: v)),
@@ -383,8 +394,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   HistoryMenuItem(
                     value: c.id,
                     label: c.name,
-                    icon: c.iconData,
-                    iconColor: c.colorValue,
+                    iconWidget: CategoryIcon(
+                      category: c,
+                      size: DesignTokens.menuIcon,
+                      color: c.colorValue,
+                    ),
                   ),
               ],
               selected: _filters.category,
@@ -406,7 +420,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   HistoryMenuItem(
                     value: m.$1,
                     label: m.$2,
-                    icon: menuPaymentIcon(m.$1),
+                    icon: renderPaymentIcon(m.$1),
                   ),
               ],
               selected: _filters.payment,
@@ -494,8 +508,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
       active: active,
       leadingCalendar: leadingCalendar,
       trailingIcon: _openMenuKey == anchorKey
-          ? Icons.keyboard_arrow_up
-          : Icons.keyboard_arrow_down,
+          ? AppIcons.chevronUp
+          : AppIcons.chevronDown,
       onTap: () => _openMenu(
         anchorKey,
         items: items,
@@ -656,7 +670,13 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     CategoryIcon(
                       category: store.categoryOf(m.id),
                       size: 20,
-                      color: Color(m.color),
+                      // The row has no tint of its own: the floor runs against
+                      // the card it is painted on.
+                      color: glyphColorOnTile(
+                        Color(m.color),
+                        colors.card,
+                        Theme.of(context).brightness,
+                      ),
                     ),
                     const SizedBox(width: _Metrics.inside),
                     Expanded(
@@ -842,7 +862,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
         key: _compareKey,
         label: 'Compare',
         active: active,
-        leadingIcon: Icons.compare_arrows,
+        leadingIcon: AppIcons.compare,
         onTap: () async {
           final box =
               _compareKey.currentContext?.findRenderObject() as RenderBox?;
@@ -1075,7 +1095,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   if (canOpen) ...[
                     const SizedBox(width: _Metrics.inside),
                     Icon(
-                      Icons.chevron_right,
+                      AppIcons.chevronRight,
                       size: 16,
                       color: colors.textSecondary,
                     ),
@@ -1245,7 +1265,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
           ),
           const SizedBox(height: _Metrics.inside),
           _CaptionIfItFits(
-            text: 'Highest spend: ${_amount(highest.spend, hidden)} · '
+            text:
+                'Highest spend: ${_amount(highest.spend, hidden)} · '
                 '${appTrendMonthShort(highest.start)}',
             style: AppType.caption.copyWith(
               fontSize: _Metrics.captionSmall,
@@ -1292,7 +1313,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 ),
                 const SizedBox(width: _Metrics.inside),
                 Icon(
-                  Icons.chevron_right,
+                  AppIcons.chevronRight,
                   size: 18,
                   color: colors.textSecondary,
                 ),
@@ -1364,19 +1385,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: colors.surface2,
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  child: Center(
-                    child: CategoryIcon(
-                      category: category,
-                      size: 18,
-                      color: colors.textSecondary,
-                    ),
+                AppIconTile(
+                  style: AppIconTiles.small,
+                  tint: category.colorValue,
+                  alwaysFilled: true,
+                  child: CategoryIcon(
+                    category: category,
+                    size: 18,
+                    color: colors.textSecondary,
                   ),
                 ),
                 const SizedBox(width: _Metrics.inside),
@@ -1449,7 +1465,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
         return _section(
           card,
           colors,
-          _rows(merchants.take(5).map((e) => (e.key, _amount(e.value, hidden)))),
+          _rows(
+            merchants.take(5).map((e) => (e.key, _amount(e.value, hidden))),
+          ),
         );
       case InsightCard.incomeSources:
         final sources = data.byIncomeSource.entries.toList()
@@ -1558,12 +1576,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
         return _section(
           card,
           colors,
-          _Card(
-            child: Text(
-              line,
-              style: AppType.body.copyWith(fontSize: 15),
-            ),
-          ),
+          _Card(child: Text(line, style: AppType.body.copyWith(fontSize: 15))),
         );
       case InsightCard.events:
         if (data.byEvent.isEmpty) return null;
@@ -1622,7 +1635,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
       },
       child: Row(
         children: [
-          Icon(Icons.tune, size: 20, color: colors.textSecondary),
+          Icon(AppIcons.filter, size: 20, color: colors.textSecondary),
           const SizedBox(width: Spacing.md),
           Expanded(
             child: Text(
@@ -1630,7 +1643,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               style: AppType.body.copyWith(fontSize: 15),
             ),
           ),
-          Icon(Icons.chevron_right, size: 18, color: colors.textSecondary),
+          Icon(AppIcons.chevronRight, size: 18, color: colors.textSecondary),
         ],
       ),
     );
@@ -1646,7 +1659,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
   ) {
     return AppPopupMenu(
       tooltip: 'Share report',
-      icon: Icons.ios_share,
+      icon: AppIcons.share,
       buttonBuilder: (context, open, toggle) {
         return Tooltip(
           message: 'Share report',
@@ -2707,4 +2720,3 @@ class _SectionAction extends StatelessWidget {
     );
   }
 }
-

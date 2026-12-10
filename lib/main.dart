@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'theme/app_icons.dart';
 import 'package:flutter/services.dart'
     show LogicalKeyboardKey, SystemUiOverlayStyle;
 import 'package:local_auth/local_auth.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
 import 'app_shortcuts.dart';
@@ -36,6 +38,7 @@ import 'theme/palette.dart';
 import 'theme/tokens.dart';
 import 'theme/tokens.g.dart';
 import 'theme/typography.dart';
+import 'version.dart';
 import 'widgets/floating_bottom_bar.dart';
 import 'widgets/profile_avatar.dart';
 import 'widget_bridge.dart';
@@ -128,28 +131,15 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   bool _locked = false;
   PinVault? _vault;
 
-  static const _destinations = [
-    NavigationDestination(
-      icon: Icon(Icons.home_outlined),
-      selectedIcon: Icon(Icons.home),
-      label: 'Home',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.receipt_long_outlined),
-      selectedIcon: Icon(Icons.receipt_long),
-      label: 'History',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.bar_chart_outlined),
-      selectedIcon: Icon(Icons.bar_chart),
-      label: 'Insights',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.menu_book_outlined),
-      selectedIcon: Icon(Icons.menu_book),
-      label: 'Ledger',
-    ),
+  /// The wide rail uses the same custom SVG glyphs as the phone bar. There are
+  /// four tabs; navLent is the Ledger tab's empty-state asset, not a tab.
+  static const _railAssets = [
+    AppIcons.navHome,
+    AppIcons.navHistory,
+    AppIcons.navInsights,
+    AppIcons.navLedger,
   ];
+  static const _railLabels = ['Home', 'History', 'Insights', 'Ledger'];
 
   @override
   void initState() {
@@ -586,7 +576,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.sm),
       child: Text(
-        'Dhadda 1.5 Γö¼Γòû offline',
+        'Dhadda $kAppVersion · offline',
         textAlign: TextAlign.center,
         style: AppType.caption.copyWith(color: colors.textSecondary),
       ),
@@ -620,7 +610,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
               },
               decoration: InputDecoration(
                 isDense: true,
-                prefixIcon: const Icon(Icons.search, size: 18),
+                prefixIcon: const Icon(AppIcons.search, size: 18),
                 hintText: 'Search entries',
                 filled: true,
                 fillColor: colors.surface2,
@@ -635,7 +625,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
           IconButton(
             key: const Key('web-theme-toggle'),
             tooltip: 'Toggle theme',
-            icon: const Icon(Icons.brightness_6_outlined, size: 20),
+            icon: const Icon(AppIcons.theme, size: 20),
             onPressed: () => store.setThemeMode(
               store.themeMode == 'light'
                   ? 'dark'
@@ -648,7 +638,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
           FilledButton.icon(
             key: const Key('web-topbar-add'),
             onPressed: _openAdd,
-            icon: const Icon(Icons.add, size: 18),
+            icon: const Icon(AppIcons.add, size: 18),
             label: const Text('Add'),
           ),
           const SizedBox(width: Spacing.sm),
@@ -783,11 +773,27 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
                             leading: _sidebarBrand(context),
                             trailing: _sidebarFooter(context),
                             destinations: [
-                              for (final d in _destinations)
+                              for (var i = 0; i < _railAssets.length; i++)
                                 NavigationRailDestination(
-                                  icon: d.icon,
-                                  selectedIcon: d.selectedIcon,
-                                  label: Text(d.label),
+                                  icon: SvgPicture.asset(
+                                    _railAssets[i],
+                                    width: Sizes.navIcon,
+                                    height: Sizes.navIcon,
+                                    colorFilter: ColorFilter.mode(
+                                      colors.textSecondary,
+                                      BlendMode.srcIn,
+                                    ),
+                                  ),
+                                  selectedIcon: SvgPicture.asset(
+                                    _railAssets[i],
+                                    width: Sizes.navIcon,
+                                    height: Sizes.navIcon,
+                                    colorFilter: ColorFilter.mode(
+                                      colors.accent,
+                                      BlendMode.srcIn,
+                                    ),
+                                  ),
+                                  label: Text(_railLabels[i]),
                                 ),
                             ],
                           ),

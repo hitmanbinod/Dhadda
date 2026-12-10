@@ -2,6 +2,8 @@
 // (Take photo / Gallery / Remove photo). It uses the same anchored card and
 // shared row as the Home overflow menu; only the round trigger is bespoke.
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
+import '../theme/icon_tokens.dart';
 
 import '../theme/palette.dart';
 import 'popup_menu.dart';
@@ -23,23 +25,27 @@ class PhotoMenuButton extends StatelessWidget {
     final colors = AppColors.of(context);
     return AppPopupMenu(
       buttonBuilder: (ctx, open, toggle) => SizedBox(
-        width: 40,
-        height: 40,
+        width: AppIconLiterals.photoMenuTap,
+        height: AppIconLiterals.photoMenuTap,
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppIconLiterals.photoMenuVisual / 2),
             onTap: toggle,
-            child: Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: open ? colors.selectedFill : colors.surface2,
-                border: Border.all(color: colors.cardBorder),
-              ),
-              child: Icon(
-                Icons.more_vert_rounded,
-                size: 20,
-                color: colors.textSecondary,
+            child: Center(
+              child: Container(
+                width: AppIconLiterals.photoMenuVisual,
+                height: AppIconLiterals.photoMenuVisual,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: open ? colors.selectedFill : colors.surface2,
+                  border: Border.all(color: colors.cardBorder),
+                ),
+                child: Icon(
+                  AppIcons.moreVertical,
+                  size: 20,
+                  color: colors.textSecondary,
+                ),
               ),
             ),
           ),
@@ -47,18 +53,18 @@ class PhotoMenuButton extends StatelessWidget {
       ),
       items: [
         PopupItem(
-          icon: Icons.photo_camera_outlined,
+          icon: AppIcons.camera,
           label: 'Take photo',
           onTap: () => onSelected(PhotoAction.camera),
         ),
         PopupItem(
-          icon: Icons.photo_library_outlined,
+          icon: AppIcons.gallery,
           label: 'Gallery',
           onTap: () => onSelected(PhotoAction.gallery),
         ),
         if (hasPhoto)
           PopupItem(
-            icon: Icons.delete_outline_rounded,
+            icon: AppIcons.delete,
             label: 'Remove photo',
             color: colors.expense,
             dividerBefore: true,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_spacing.dart';
+import 'icon_tokens.dart';
 
 /// Shared spacing scale. The numbers live in [AppSpacing]; this class keeps
 /// the established short names used across the rest of the app.
@@ -79,8 +80,8 @@ abstract final class Sizes {
   /// Account glyph in the Home header (bare, no tile or border).
   static const double accountIcon = 26;
 
-  /// Rounded tile used by account rows and the icon pickers.
-  static const double accountTile = 44;
+  /// Rounded tile used by account rows and the add-account dashed tile.
+  static const double accountTile = AppIconTileSize.medium;
 
   /// Picker tile in the Add/Edit account sheet (5 columns).
   static const double accountPickerTile = 56;

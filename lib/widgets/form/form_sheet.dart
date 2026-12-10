@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../models.dart';
+import '../../app_dates.dart';
+import '../../format.dart';
+import '../../theme/app_icons.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/palette.dart';
 import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
 import '../emoji_picker.dart';
-import '../menu_icons.dart';
 import '../popup_menu.dart';
 import 'form_sections.dart';
 import 'sheet_style.dart';
@@ -17,6 +18,39 @@ import 'sheet_style.dart';
 /// categories and events use the existing Material glyphs; payment methods
 /// have no icon picker.
 enum FormIconSet { account, category, event, none }
+
+/// One choice in a shared picker row. The caller supplies the label and an
+/// optional icon; [value] is returned unchanged in the sheet result.
+class FormSheetPickerOption {
+  const FormSheetPickerOption({
+    required this.value,
+    required this.label,
+    this.icon,
+    this.iconWidget,
+  });
+
+  final String value;
+  final String label;
+  final IconData? icon;
+  final Widget? iconWidget;
+}
+
+/// A filled picker row. Tapping it opens the existing shared popup menu.
+class FormSheetPicker {
+  const FormSheetPicker({
+    required this.id,
+    required this.label,
+    required this.options,
+    required this.initialValue,
+    this.fieldKey,
+  });
+
+  final String id;
+  final String label;
+  final List<FormSheetPickerOption> options;
+  final String initialValue;
+  final Key? fieldKey;
+}
 
 /// The immutable result of a sheet. Optional fields stay at their neutral
 /// values when the caller did not ask for that section, so existing callers
@@ -30,6 +64,10 @@ class FormSheetValue {
     this.budget = 0,
     this.type = '',
     this.colorValue,
+    this.amount = 0,
+    this.dateTime,
+    this.switchValue = false,
+    this.pickers = const {},
   });
 
   final String name;
@@ -40,27 +78,22 @@ class FormSheetValue {
   final String type;
   final int? colorValue;
 
+  /// Parsed with the same [parseAmount] rule the legacy dialogs used.
+  final double amount;
+
+  /// Combined Date + Time value; no new data-model field is involved.
+  final DateTime? dateTime;
+  final bool switchValue;
+
+  /// Selected option value for each [FormSheetPicker.id].
+  final Map<String, String> pickers;
+
   int? get iconCodePoint {
     if (iconType == kAccountIconTypeEmoji) return null;
     if (iconValue.startsWith('code:')) {
       return int.tryParse(iconValue.substring(5));
     }
     return accountIconDataForKey(iconValue)?.codePoint;
-  }
-
-  IconData get iconData {
-    if (iconType == kAccountIconTypeEmoji) return Icons.emoji_emotions_outlined;
-    final code = iconCodePoint;
-    if (code != null) {
-      for (final choice in kIconChoices) {
-        if (choice.codePoint == code) return choice;
-      }
-      for (final choice in kAccountIconChoices) {
-        if (choice.value.codePoint == code) return choice.value;
-      }
-    }
-    return accountIconDataForKey(iconValue) ??
-        Icons.account_balance_wallet_outlined;
   }
 }
 
@@ -99,6 +132,25 @@ Future<FormSheetValue?> showFormSheet(
   String? deleteLabel,
   VoidCallback? onDelete,
   Key? deleteKey,
+  String? subtitle,
+  bool showNameField = true,
+  String nameLabel = 'Name',
+  int nameMinLength = 1,
+  bool showAmountField = false,
+  double? initialAmount,
+  Key? amountKey,
+  bool showDateTimeRow = false,
+  DateTime? initialDateTime,
+  DateTime? dateFirstDate,
+  DateTime? dateLastDate,
+  Key? dateKey,
+  Key? timeKey,
+  bool showSwitchField = false,
+  String switchLabel = 'Remind once',
+  bool initialSwitchValue = false,
+  Key? switchKey,
+  List<FormSheetPicker> pickers = const [],
+  List<List<String>> distinctPickerGroups = const [],
 }) {
   return showModalBottomSheet<FormSheetValue>(
     context: context,
@@ -138,6 +190,25 @@ Future<FormSheetValue?> showFormSheet(
       deleteLabel: deleteLabel,
       onDelete: onDelete,
       deleteKey: deleteKey,
+      subtitle: subtitle,
+      showNameField: showNameField,
+      nameLabel: nameLabel,
+      nameMinLength: nameMinLength,
+      showAmountField: showAmountField,
+      initialAmount: initialAmount,
+      amountKey: amountKey,
+      showDateTimeRow: showDateTimeRow,
+      initialDateTime: initialDateTime,
+      dateFirstDate: dateFirstDate,
+      dateLastDate: dateLastDate,
+      dateKey: dateKey,
+      timeKey: timeKey,
+      showSwitchField: showSwitchField,
+      switchLabel: switchLabel,
+      initialSwitchValue: initialSwitchValue,
+      switchKey: switchKey,
+      pickers: pickers,
+      distinctPickerGroups: distinctPickerGroups,
     ),
   );
 }
@@ -176,6 +247,25 @@ class FormSheet extends StatefulWidget {
     this.deleteLabel,
     this.onDelete,
     this.deleteKey,
+    this.subtitle,
+    this.showNameField = true,
+    this.nameLabel = 'Name',
+    this.nameMinLength = 1,
+    this.showAmountField = false,
+    this.initialAmount,
+    this.amountKey,
+    this.showDateTimeRow = false,
+    this.initialDateTime,
+    this.dateFirstDate,
+    this.dateLastDate,
+    this.dateKey,
+    this.timeKey,
+    this.showSwitchField = false,
+    this.switchLabel = 'Remind once',
+    this.initialSwitchValue = false,
+    this.switchKey,
+    this.pickers = const [],
+    this.distinctPickerGroups = const [],
   });
 
   final String title;
@@ -215,6 +305,26 @@ class FormSheet extends StatefulWidget {
   final VoidCallback? onDelete;
   final Key? deleteKey;
 
+  final String? subtitle;
+  final bool showNameField;
+  final String nameLabel;
+  final int nameMinLength;
+  final bool showAmountField;
+  final double? initialAmount;
+  final Key? amountKey;
+  final bool showDateTimeRow;
+  final DateTime? initialDateTime;
+  final DateTime? dateFirstDate;
+  final DateTime? dateLastDate;
+  final Key? dateKey;
+  final Key? timeKey;
+  final bool showSwitchField;
+  final String switchLabel;
+  final bool initialSwitchValue;
+  final Key? switchKey;
+  final List<FormSheetPicker> pickers;
+  final List<List<String>> distinctPickerGroups;
+
   @override
   State<FormSheet> createState() => _FormSheetState();
 }
@@ -223,18 +333,48 @@ class _FormSheetState extends State<FormSheet> {
   late final TextEditingController _name;
   late final TextEditingController _note;
   late final TextEditingController _budget;
+  late final TextEditingController _typeCtrl;
+  late final TextEditingController _amount;
+  late final TextEditingController _dateCtrl;
+  late final TextEditingController _timeCtrl;
   late String _type;
   late String _iconValue;
   late String _emoji;
   late int _colorValue;
   late String _paymentType;
+  late DateTime? _dateTime;
+  late TimeOfDay? _time;
+  late bool _switch;
+  late Map<String, String> _pickerValues;
+  late Map<String, TextEditingController> _pickerCtrls;
 
   bool get _isEmoji => _type == kAccountIconTypeEmoji;
 
   bool _nameAvailable(String name) {
-    if (name.isEmpty) return false;
-    final key = name.toLowerCase();
+    if (name.trim().length < widget.nameMinLength) return false;
+    final key = name.trim().toLowerCase();
     return !widget.existingNames.any((n) => n.trim().toLowerCase() == key);
+  }
+
+  bool get _sectionsValid {
+    if (widget.showAmountField && parseAmount(_amount.text) == null) {
+      return false;
+    }
+    if (widget.showDateTimeRow &&
+        _dateTime == null &&
+        (!widget.showSwitchField || _switch)) {
+      return false;
+    }
+    if (widget.showSwitchField && _switch && _dateTime == null) return false;
+    for (final group in widget.distinctPickerGroups) {
+      final values = group.map((id) => _pickerValues[id] ?? '').toList();
+      if (values.any((value) => value.isEmpty)) return false;
+      if (values.toSet().length != values.length) return false;
+    }
+    for (final picker in widget.pickers) {
+      if ((_pickerValues[picker.id] ?? '').isEmpty) return false;
+    }
+    return true;
   }
 
   @override
@@ -257,10 +397,51 @@ class _FormSheetState extends State<FormSheet> {
     _emoji = _type == kAccountIconTypeEmoji
         ? (widget.initialIconValue ?? '')
         : '';
+    // Events have no emoji storage: the tab is hidden and an emoji can never
+    // be picked (and silently dropped) there.
+    if (widget.iconSet == FormIconSet.event && _type == kAccountIconTypeEmoji) {
+      _type = kAccountIconTypeIcon;
+      _emoji = '';
+    }
     _colorValue = widget.initialColorValue ?? kColorChoices[5];
     _paymentType = widget.initialType.isEmpty
         ? (widget.typeOptions.isNotEmpty ? widget.typeOptions.first : '')
         : widget.initialType;
+    _typeCtrl = TextEditingController(text: _paymentType);
+    _amount = TextEditingController(
+      text: widget.initialAmount == null
+          ? ''
+          : moneyNumber(widget.initialAmount!),
+    );
+    _dateTime = widget.initialDateTime;
+    _time = _dateTime == null ? null : TimeOfDay.fromDateTime(_dateTime!);
+    _dateCtrl = TextEditingController(
+      text: _dateTime == null ? '' : dayStr(_dateTime!),
+    );
+    _timeCtrl = TextEditingController();
+    _switch = widget.initialSwitchValue;
+    _pickerValues = {
+      for (final picker in widget.pickers) picker.id: picker.initialValue,
+    };
+    _pickerCtrls = {
+      for (final picker in widget.pickers)
+        picker.id: TextEditingController(text: _pickerLabel(picker)),
+    };
+  }
+
+  String _pickerLabel(FormSheetPicker picker) => picker.options
+      .where((option) => option.value == _pickerValues[picker.id])
+      .map((option) => option.label)
+      .firstWhere((_) => true, orElse: () => '');
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // TimeOfDay.format needs MaterialLocalizations, which is not available in
+    // initState. Fill the initial value once the inherited theme is in place.
+    if (_time != null && _timeCtrl.text.isEmpty) {
+      _timeCtrl.text = _time!.format(context);
+    }
   }
 
   @override
@@ -268,12 +449,20 @@ class _FormSheetState extends State<FormSheet> {
     _name.dispose();
     _note.dispose();
     _budget.dispose();
+    _typeCtrl.dispose();
+    _amount.dispose();
+    _dateCtrl.dispose();
+    _timeCtrl.dispose();
+    for (final controller in _pickerCtrls.values) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
   void _submit() {
     final name = _name.text.trim();
-    if (!_nameAvailable(name) || (_isEmoji && _emoji.isEmpty)) return;
+    final nameOk = !widget.showNameField || _nameAvailable(name);
+    if (!nameOk || (_isEmoji && _emoji.isEmpty) || !_sectionsValid) return;
     Navigator.of(context).pop(
       FormSheetValue(
         name: name,
@@ -287,6 +476,10 @@ class _FormSheetState extends State<FormSheet> {
             : 0,
         type: widget.showTypePicker ? _paymentType : '',
         colorValue: widget.showColorPicker ? _colorValue : null,
+        amount: widget.showAmountField ? (parseAmount(_amount.text) ?? 0) : 0,
+        dateTime: widget.showDateTimeRow ? _dateTime : null,
+        switchValue: widget.showSwitchField ? _switch : true,
+        pickers: Map<String, String>.from(_pickerValues),
       ),
     );
   }
@@ -294,44 +487,74 @@ class _FormSheetState extends State<FormSheet> {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final nameOk = !widget.showNameField || _nameAvailable(_name.text.trim());
     final enabled =
-        _nameAvailable(_name.text.trim()) && (!_isEmoji || _emoji.isNotEmpty);
+        nameOk && (!_isEmoji || _emoji.isNotEmpty) && _sectionsValid;
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * 0.92,
         ),
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.page,
-            DesignTokens.accountSheetTopPadding,
-            AppSpacing.page,
-            MediaQuery.viewInsetsOf(context).bottom +
-                DesignTokens.accountSheetBottomPadding,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SheetStyle.handle(colors),
-              const SizedBox(height: Spacing.md),
-              Text(
-                widget.title,
-                style: AppType.title.copyWith(
-                  fontSize: DesignTokens.formSheetTitleSize,
-                  fontWeight: FontWeight.w700,
-                  color: colors.textPrimary,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              DesignTokens.accountSheetTopPadding,
+              AppSpacing.page,
+              MediaQuery.viewInsetsOf(context).bottom +
+                  DesignTokens.accountSheetBottomPadding,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SheetStyle.handle(colors),
+                const SizedBox(height: Spacing.md),
+                Text(
+                  widget.title,
+                  style: AppType.title.copyWith(
+                    fontSize: DesignTokens.formSheetTitleSize,
+                    fontWeight: FontWeight.w700,
+                    color: colors.textPrimary,
+                  ),
                 ),
-              ),
-              const SizedBox(height: Spacing.md),
-              Row(
-                children: [
-                  _preview(colors),
-                  const SizedBox(width: Spacing.md),
-                    Expanded(child: _nameField()),
+                if (widget.subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    widget.subtitle!,
+                    style: AppType.body.copyWith(
+                      fontSize: 14,
+                      color: colors.textSecondary,
+                    ),
+                  ),
                 ],
-              ),
+                const SizedBox(height: Spacing.md),
+                if (widget.showNameField)
+                  Row(
+                    children: [
+                      _preview(colors),
+                      const SizedBox(width: Spacing.md),
+                      Expanded(child: _nameField()),
+                    ],
+                  ),
+                if (widget.showAmountField) ...[
+                  const SizedBox(height: Spacing.md),
+                  FormSheetField(
+                    label: 'Amount',
+                    controller: _amount,
+                    fieldKey:
+                        widget.amountKey ?? const Key('form-sheet-amount'),
+                    prefixText: displaySymbol(),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                    ],
+                    textInputAction: TextInputAction.next,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ],
                 if (widget.showNoteField) ...[
                   const SizedBox(height: Spacing.md),
                   FormSheetField(
@@ -342,7 +565,7 @@ class _FormSheetState extends State<FormSheet> {
                   ),
                 ],
                 if (widget.showBudgetField) ...[
-              const SizedBox(height: Spacing.md),
+                  const SizedBox(height: Spacing.md),
                   FormSheetField(
                     label: 'Budget',
                     controller: _budget,
@@ -361,74 +584,111 @@ class _FormSheetState extends State<FormSheet> {
                   const SizedBox(height: Spacing.md),
                   _typeField(colors),
                 ],
+                if (widget.showSwitchField) ...[
+                  const SizedBox(height: Spacing.md),
+                  _switchField(colors),
+                ],
+                if (widget.showDateTimeRow) ...[
+                  const SizedBox(height: Spacing.md),
+                  Row(
+                    children: [
+                      Expanded(child: _dateField(colors)),
+                      const SizedBox(width: Spacing.sm),
+                      Expanded(child: _timeField(colors)),
+                    ],
+                  ),
+                ],
+                for (final picker in widget.pickers) ...[
+                  const SizedBox(height: Spacing.md),
+                  _pickerField(picker, colors),
+                ],
                 if (widget.iconSet != FormIconSet.none) ...[
                   const SizedBox(height: Spacing.md),
-                  FormSegmented(
-                labels: const ['Icons', 'Emoji'],
-                selectedIndex: _isEmoji ? 1 : 0,
-                selectedColor: colors.accent,
-                onChanged: (i) => setState(
-                  () => _type = i == 1
-                      ? kAccountIconTypeEmoji
-                      : kAccountIconTypeIcon,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.page),
-              if (_isEmoji)
-                EmojiPicker(
-                  selected: _emoji,
-                  recent: widget.recentEmoji,
-                  onSelected: (emoji) => setState(() => _emoji = emoji),
-                )
-              else
+                  if (widget.iconSet != FormIconSet.event) ...[
+                    FormSegmented(
+                      labels: const ['Icons', 'Emoji'],
+                      selectedIndex: _isEmoji ? 1 : 0,
+                      selectedColor: colors.accent,
+                      onChanged: (i) => setState(
+                        () => _type = i == 1
+                            ? kAccountIconTypeEmoji
+                            : kAccountIconTypeIcon,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.page),
+                  ],
+                  if (_isEmoji)
+                    EmojiPicker(
+                      selected: _emoji,
+                      recent: widget.recentEmoji,
+                      onSelected: (emoji) => setState(() => _emoji = emoji),
+                    )
+                  else
                     _iconGrid(colors),
                 ],
-              if (widget.showColorPicker) ...[
-                const SizedBox(height: Spacing.md),
+                if (widget.showColorPicker) ...[
+                  const SizedBox(height: Spacing.md),
                   _sectionLabel('Colour', colors),
                   const SizedBox(height: Spacing.xs),
                   FormColourSwatches(
                     selected: _colorValue,
                     onSelected: (value) => setState(() => _colorValue = value),
                     keyPrefix: widget.colorKeyPrefix,
-                    useDefaultLabel: widget.useDefaultLabel,
-                    onUseDefault: widget.onUseDefault == null
-                        ? null
-                        : () {
-                            setState(() => _colorValue = 0);
-                            widget.onUseDefault!();
-                          },
-                    useDefaultKey: widget.useDefaultKey,
                   ),
-              ],
-              const SizedBox(height: Spacing.md),
+                ],
+                const SizedBox(height: Spacing.md),
                 FormSheetFooter(
                   cta: widget.cta,
                   enabled: enabled,
                   saveKey: widget.ctaKey ?? const Key('form-sheet-cta'),
                   onSave: _submit,
+                  secondary: [
+                    if (widget.onUseDefault != null)
+                      TextButton(
+                        key:
+                            widget.useDefaultKey ??
+                            const Key('form-color-use-default'),
+                        onPressed: () {
+                          setState(() => _colorValue = 0);
+                          widget.onUseDefault!();
+                        },
+                        style: TextButton.styleFrom(
+                          foregroundColor: colors.textSecondary,
+                          minimumSize: const Size(Sizes.minTap, Sizes.minTap),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: Text(
+                          widget.useDefaultLabel ?? 'Use default',
+                          style: AppType.button.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ),
+                  ],
                   delete: widget.onDelete == null
                       ? null
                       : TextButton(
                           key:
                               widget.deleteKey ??
                               const Key('form-sheet-delete'),
-                      onPressed: () {
-                        widget.onDelete!();
-                        Navigator.of(context).pop();
-                      },
-                      style: TextButton.styleFrom(
-                        foregroundColor: colors.expense,
-                        minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: Text(widget.deleteLabel ?? 'Delete'),
-                    ),
+                          onPressed: () {
+                            widget.onDelete!();
+                            Navigator.of(context).pop();
+                          },
+                          style: TextButton.styleFrom(
+                            foregroundColor: colors.expense,
+                            minimumSize: const Size(Sizes.minTap, Sizes.minTap),
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(widget.deleteLabel ?? 'Delete'),
+                        ),
                 ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -438,11 +698,11 @@ class _FormSheetState extends State<FormSheet> {
     child: Text(
       label,
       style: AppType.caption.copyWith(color: colors.textSecondary),
-        ),
-      );
+    ),
+  );
 
   Widget _nameField() => FormSheetField(
-    label: 'Name',
+    label: widget.nameLabel,
     controller: _name,
     hint: widget.namePlaceholder,
     fieldKey: widget.nameKey ?? const Key('form-sheet-name'),
@@ -451,90 +711,197 @@ class _FormSheetState extends State<FormSheet> {
     onSubmitted: (_) => _submit(),
   );
 
-  Widget _typeField(AppColors colors) {
-    final tint = _colorValue == 0 ? colors.accent : Color(_colorValue);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-        _sectionLabel('Type', colors),
-        const SizedBox(height: Spacing.xs),
-        InkWell(
-          key: widget.typeKey ?? const Key('form-sheet-type'),
-          onTap: () async {
-            final picked = await showPopupChoice<String>(
-              context: context,
-              items: [
-                for (final t in widget.typeOptions)
-                  PopupItem(
-                    icon: menuPaymentIcon(t),
-                    label: t,
-                    selected: t == _paymentType,
-                    onTap: () => Navigator.of(context).pop(t),
+  Widget _dateField(AppColors colors) => InkWell(
+    key: widget.dateKey ?? const Key('form-sheet-date'),
+    onTap: () async {
+      final now = DateTime.now();
+      final picked = await showAppDatePicker(
+        context: context,
+        initialDate: _dateTime ?? now,
+        firstDate: widget.dateFirstDate ?? DateTime(2020),
+        lastDate: widget.dateLastDate ?? now.add(const Duration(days: 365)),
+      );
+      if (picked == null || !mounted) return;
+      setState(() {
+        final time = _time ?? TimeOfDay.fromDateTime(picked);
+        _dateTime = DateTime(
+          picked.year,
+          picked.month,
+          picked.day,
+          time.hour,
+          time.minute,
+        );
+        _dateCtrl.text = dayStr(_dateTime!);
+      });
+    },
+    child: IgnorePointer(
+      child: FormSheetField(
+        label: 'Date',
+        controller: _dateCtrl,
+        fieldKey: const Key('form-sheet-date-field'),
+        trailingIcon: AppIcons.calendar,
+        trailingIconColor: colors.textSecondary,
+      ),
+    ),
+  );
+
+  Widget _timeField(AppColors colors) => InkWell(
+    key: widget.timeKey ?? const Key('form-sheet-time'),
+    onTap: () async {
+      final picked = await showTimePicker(
+        context: context,
+        initialTime: _time ?? const TimeOfDay(hour: 9, minute: 0),
+      );
+      if (picked == null || !mounted) return;
+      setState(() {
+        _time = picked;
+        _timeCtrl.text = picked.format(context);
+        if (_dateTime != null) {
+          _dateTime = DateTime(
+            _dateTime!.year,
+            _dateTime!.month,
+            _dateTime!.day,
+            picked.hour,
+            picked.minute,
+          );
+        }
+      });
+    },
+    child: IgnorePointer(
+      child: FormSheetField(
+        label: 'Time',
+        controller: _timeCtrl,
+        fieldKey: const Key('form-sheet-time-field'),
+        trailingIcon: AppIcons.time,
+        trailingIconColor: colors.textSecondary,
+      ),
+    ),
+  );
+
+  Widget _switchField(AppColors colors) => Container(
+    key: widget.switchKey ?? const Key('form-sheet-switch'),
+    height: formFieldHeight,
+    padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(formFieldRadius),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            widget.switchLabel,
+            style: AppType.body.copyWith(
+              fontSize: 16,
+              color: colors.textPrimary,
+            ),
           ),
+        ),
+        Switch(
+          value: _switch,
+          activeThumbColor: colors.accent,
+          onChanged: (value) => setState(() => _switch = value),
+        ),
+      ],
+    ),
+  );
+
+  Widget _pickerField(FormSheetPicker picker, AppColors colors) => InkWell(
+    key: picker.fieldKey ?? Key('form-sheet-picker-${picker.id}'),
+    onTap: () async {
+      final picked = await showPopupChoice<String>(
+        context: context,
+        items: [
+          for (final option in picker.options)
+            PopupItem(
+              icon: option.icon,
+              iconWidget: option.iconWidget,
+              label: option.label,
+              selected: option.value == _pickerValues[picker.id],
+              onTap: () => Navigator.of(context).pop(option.value),
+            ),
         ],
       );
-            if (picked != null) setState(() => _paymentType = picked);
-          },
-        child: Container(
-            height: formFieldHeight,
-            padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
-          decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(formFieldRadius),
-          ),
-            child: Row(
-              children: [
-                Icon(menuPaymentIcon(_paymentType), size: 20, color: tint),
-                const SizedBox(width: Spacing.md),
-                Expanded(
-                  child: Text(
-                    _paymentType,
-                    style: AppType.body.copyWith(
-                      fontSize: 16,
-                      color: colors.textPrimary,
-              ),
-            ),
-          ),
-                Icon(Icons.keyboard_arrow_down, size: 18, color: tint),
-              ],
-            ),
-        ),
+      if (picked == null || !mounted) return;
+      setState(() {
+        _pickerValues[picker.id] = picked;
+        _pickerCtrls[picker.id]!.text = _pickerLabel(picker);
+      });
+    },
+    child: IgnorePointer(
+      child: FormSheetField(
+        label: picker.label,
+        controller: _pickerCtrls[picker.id]!,
+        fieldKey: Key('form-sheet-picker-field-${picker.id}'),
+        trailingIcon: AppIcons.chevronDown,
+        trailingIconColor: colors.textSecondary,
       ),
-      ],
-    );
-  }
+    ),
+  );
+
+  /// The Type row is the same shared field as Name, with a chevron affordance;
+  /// the key stays on the row so the existing popup menu still opens on tap.
+  Widget _typeField(AppColors colors) => InkWell(
+    key: widget.typeKey ?? const Key('form-sheet-type'),
+    onTap: () async {
+      final picked = await showPopupChoice<String>(
+        context: context,
+        items: [
+          for (final t in widget.typeOptions)
+            PopupItem(
+              icon: renderPaymentIcon(t),
+              label: t,
+              selected: t == _paymentType,
+              onTap: () => Navigator.of(context).pop(t),
+            ),
+        ],
+      );
+      if (picked == null || !mounted) return;
+      setState(() {
+        _paymentType = picked;
+        _typeCtrl.text = picked;
+      });
+    },
+    child: IgnorePointer(
+      child: FormSheetField(
+        label: 'Type',
+        controller: _typeCtrl,
+        fieldKey: const Key('form-sheet-type-field'),
+        trailingIcon: AppIcons.chevronDown,
+        trailingIconColor: colors.textSecondary,
+      ),
+    ),
+  );
 
   Widget _preview(AppColors colors) {
     final tint = widget.showColorPicker && _colorValue != 0
         ? Color(_colorValue)
         : colors.accent;
     final account = widget.iconSet == FormIconSet.account;
-    final value = _isEmoji
+    // On the Emoji tab with nothing picked yet, keep showing the selected
+    // icon instead of the empty-value wallet fallback.
+    final showEmoji = _isEmoji && _emoji.isNotEmpty;
+    final value = showEmoji
         ? _emoji
         : account
         ? _iconValue
         : 'code:${int.tryParse(_iconValue.replaceFirst('code:', '')) ?? kIconChoices.first.codePoint}';
     return FormPreviewTile(
       icon: widget.iconSet == FormIconSet.none
-          ? menuPaymentIcon(_paymentType)
+          ? renderPaymentIcon(_paymentType)
           : _iconFor(value),
       tint: tint,
-      accountKeyValue: account || _isEmoji ? value : null,
-                iconType: _type,
+      accountKeyValue: account || showEmoji ? value : null,
+      iconType: showEmoji ? kAccountIconTypeEmoji : kAccountIconTypeIcon,
     );
   }
 
   IconData _iconFor(String value) {
     final code = int.tryParse(value.replaceFirst('code:', ''));
     if (code != null) {
-      for (final choice in kIconChoices) {
-        if (choice.codePoint == code) return choice;
-      }
-      for (final choice in kAccountIconChoices) {
-        if (choice.value.codePoint == code) return choice.value;
-      }
+      return renderIcon(resolveStoredIcon(code, fallback: AppIcons.category));
     }
-    return accountIconDataForKey(value) ?? Icons.category;
+    return renderIcon(accountIconDataForKey(value) ?? AppIcons.category);
   }
 
   Widget _iconGrid(AppColors colors) {
@@ -542,13 +909,20 @@ class _FormSheetState extends State<FormSheet> {
         ? Color(_colorValue)
         : colors.accent;
     final account = widget.iconSet == FormIconSet.account;
-    final values = kIconChoices.map((i) => 'code:${i.codePoint}').toList();
+    // Categories and events now pick from the same four-page outlined set as
+    // accounts. Keys stay `code:<codePoint>`; selections are still stored as
+    // a code point by the callers.
+    final values = account
+        ? <String>[]
+        : kCategoryIconPages
+              .expand((page) => page)
+              .map((icon) => 'code:${icon.codePoint}')
+              .toList();
     final current = widget.initialIconValue;
-    if (current != null &&
-        !account &&
-        current.startsWith('code:') &&
-        !values.contains(current)) {
-      values.insert(0, current);
+    if (!account && current != null && current.startsWith('code:')) {
+      final upgraded = renderIcon(_iconFor(current));
+      final upgradedKey = 'code:${upgraded.codePoint}';
+      if (!values.contains(upgradedKey)) values.insert(0, upgradedKey);
     }
     final ordered = account
         ? orderedAccountIconKeys(widget.recentIcons)
@@ -562,9 +936,13 @@ class _FormSheetState extends State<FormSheet> {
                 ? (accountIconDataForKey(key) ??
                       Icons.account_balance_wallet_outlined)
                 : _iconFor(key),
-        ),
+          ),
       ],
       selectedKey: _isEmoji ? '' : _iconValue,
+      // Old filled code points must still highlight their new outlined tile.
+      selectedIcon: account || _isEmoji
+          ? null
+          : renderIcon(_iconFor(_iconValue)),
       tint: tint,
       onSelected: (key) => setState(() => _iconValue = key),
       semanticLabel: 'Icon pages',
@@ -574,9 +952,9 @@ class _FormSheetState extends State<FormSheet> {
   }
 }
 
-/// The footer shared by every form sheet: Cancel text on the left, or a
-/// destructive Delete text action in edit sheets, and a filled accent pill
-/// CTA on the right. Disabled CTA keeps the neutral field fill.
+/// The footer shared by every form sheet: Cancel text on the left, optional
+/// secondary text actions beside it, and a filled accent pill CTA on the
+/// right. Disabled CTA keeps the neutral field fill.
 class FormSheetFooter extends StatelessWidget {
   const FormSheetFooter({
     super.key,
@@ -585,6 +963,7 @@ class FormSheetFooter extends StatelessWidget {
     required this.onSave,
     required this.saveKey,
     this.delete,
+    this.secondary,
     this.cancelKey,
   });
 
@@ -592,32 +971,46 @@ class FormSheetFooter extends StatelessWidget {
   final bool enabled;
   final VoidCallback? onSave;
   final Key saveKey;
+
+  /// Destructive text action (Delete) in edit sheets.
   final Widget? delete;
+
+  /// Extra text actions (e.g. "Use default colour") beside Cancel.
+  final List<Widget>? secondary;
   final Key? cancelKey;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final deleteAction = delete;
-    // Edit sheets keep only Delete (left) and Save (right) on one row;
-    // creation sheets keep Cancel (left) and Save (right).
+    final actions = <Widget>[
+      TextButton(
+        key: cancelKey ?? const Key('form-sheet-cancel'),
+        onPressed: () => Navigator.of(context).pop(),
+        style: TextButton.styleFrom(
+          foregroundColor: colors.accent,
+          minimumSize: const Size(Sizes.minTap, Sizes.minTap),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        child: Text(
+          'Cancel',
+          style: AppType.button.copyWith(color: colors.accent),
+        ),
+      ),
+      ?delete,
+      ...?secondary,
+    ];
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(
           child: Align(
             alignment: Alignment.centerLeft,
-            child: deleteAction ??
-                TextButton(
-                key: cancelKey ?? const Key('form-sheet-cancel'),
-                onPressed: () => Navigator.of(context).pop(),
-                style: TextButton.styleFrom(
-                  foregroundColor: colors.accent,
-                  minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: const Text('Cancel'),
-              ),
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: Spacing.sm,
+              children: actions,
+            ),
           ),
         ),
         FilledButton(
@@ -632,9 +1025,9 @@ class FormSheetFooter extends StatelessWidget {
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 32),
             shape: const StadiumBorder(),
-        ),
+          ),
           child: Text(cta),
-      ),
+        ),
       ],
     );
   }

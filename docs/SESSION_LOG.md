@@ -888,6 +888,73 @@
 - Next: share the audit in pieces; no fixes were proposed and no code was
   touched.
 
+## 2026-11-30 - Batch 1 form sheet unification
+- Location: C:\Users\obino\Desktop\Dhadda; branch feat/icon-consistency; commit: this entry's commit
+- Done: Verified the earlier Batch 1 migration and closed the remaining gaps in
+  the existing `FormSheet` (no second sheet widget): unified footer with accent
+  w600 Cancel, secondary text actions beside it, filled pill Create/Save
+  disabled until valid; shared field with trailing chevron for the Type picker;
+  60dp/16dp live preview; 18%/28% blended icon selection; "Use default colour"
+  label; Cancel added to Edit account and Account & avatar footers. Added
+  footer/validation/preview tests and light/dark goldens and screenshots.
+  Docs/form-audit.md, PROJECT_CONTEXT.md, DESIGN_SYSTEM.md, CHANGELOG.md and
+  PARITY.md updated; no tokens.json, tokens.g.dart, tokens.css or AppSpacing
+  edits.
+- Brought in from elsewhere: none
+- Gates: `flutter analyze --no-fatal-infos` pass (22 pre-existing infos, none
+  added); `flutter test` 722 passed, 0 failed; debug and release builds pass.
+- Next: install and eyeball the six screenshots in
+  build/visual_checks/forms/; standalone PWA sheets remain web pending.
+
+## 2026-12-01 - Batch 2 form migrations
+- Location: C:\Users\obino\Desktop\Dhadda; branch feat/icon-consistency;
+  commit: this entry's commit
+- Done: Migrated audit rows 7, 8, 17, 18, 19 and 20 to the existing `FormSheet`
+  (no new sheet widget). Added optional subtitle/amount/switch/Date-Time/picker
+  sections to `FormSheet` and a prefix-capable `FormSheetField`; kept the same
+  fields, validation and save logic, currency prefix and keyboard type. Asked
+  the owner about the top-up time field first; owner chose to keep using the
+  existing epoch-millis timestamp (no model/schema/sync change). Added
+  `form_batch2_test.dart` and `form_batch2_visuals_test.dart` with light/dark
+  screenshots for all six forms and goldens for Lent more and New rule. Ticked
+  the six audit rows and updated PROJECT_CONTEXT, DESIGN_SYSTEM, PARITY,
+  CHANGELOG and form-audit. No token or `AppSpacing` edits.
+- Brought in from elsewhere: none
+- Gates: `flutter analyze --no-fatal-infos` pass (21 pre-existing infos, none
+  added); all form suites pass; full `flutter test` 740 passed / 4 failed — the
+  four failures reproduce at unmodified HEAD (`history_redesign_test.dart`
+  date rollover) and are outside this scope. Debug and release builds pass.
+- Next: fix the date-rollover History fixtures in a separate task; standalone
+  PWA sheets remain web pending.
+
+## 2026-12-03 - Phase 4b icon consistency (tiles and glyphs)
+- Location: C:\Users\obino\Desktop\Dhadda; branch feat/icon-consistency;
+  commits 3e4de3b (tiles) and 92cd2aa (glyphs)
+- Done: Applied the owner-approved Phase 4a table. Canonical tiles 32/r10,
+  40/r12 and 64/r16 with 14% direct (small/medium) and 16% alpha-blend (large);
+  routed picker-sheet, lent-summary, account-switcher, settings, event and
+  insights tiles through AppIconTile; made both form previews large 64/r16;
+  set the details-hero radius to 16 in design/tokens.json and re-synced
+  tokens.g.dart/tokens.css; normalised circle-control visuals to 32/40 inside
+  >=48dp hit areas; tokenised the remaining raw literals. All Accounts is
+  layers_outlined at weight 400 (heavy special case and 2.5dp stroke removed);
+  applied only the four approved collision fixes; listed the rest as
+  "considered, not applied" in docs/icon-design-spec.md §13. Updated affected
+  tests and the form light/dark goldens for the 64dp preview. No data/schema,
+  stored-value, navigation, emoji-page or report-palette change.
+- Brought in from elsewhere: none
+- Gates: `flutter analyze --no-fatal-infos` pass (22 pre-existing infos, 0
+  errors); full `flutter test` 747 passed; debug and release builds pass.
+  Before/after screenshots in build/visual_checks/phase4b (before4b_* and
+  after4b_*, light+dark, Home/History/Insights/Settings/Add/Details/event card/
+  account switcher/account editor). Install: `adb devices` was empty (both the
+  USB serial 4750a3bc and the wireless serial were unreachable), so the debug
+  APK at `build\app\outputs\flutter-apk\app-debug.apk` is ready but not yet
+  installed; run `adb install -r build\app\outputs\flutter-apk\app-debug.apk`
+  once the phone is attached.
+- Next: stop; Phase 5 colours was not requested. Standalone PWA tiles/glyphs
+  remain web pending (out of scope); Android widgets untouched.
+
 
 ## 2026-12-03 — Merchant search and Top merchants insight
 
@@ -1031,3 +1098,165 @@
   + effect unit test; on-demand visual shots in
   `test_perf/groups_shots_test.dart`. Gates: analyze clean, 665 passed,
   installed (phone locked, visual check done via rendered shots).
+
+## 2026-12-09 - Merge origin/master into feat/icon-consistency
+
+- Location: C:\Users\obino\Desktop\Dhadda; branch feat/icon-consistency;
+  merge of origin/master (e992e5d) into the Phase 4b icon branch.
+- Done: Merged 13 master commits (icon revamp, perf pass, groups redesign,
+  merchant search) under the Phase 4b tile/glyph layer. UI conflicts resolved
+  by taking master's newer redesign and re-applying `AppIconTile`, `AppIcons`
+  and `AppIcon` on top. Kept our Batch 2 `showFormSheet` dialogs in
+  `lent_screen.dart` (master's file had reverted them to AlertDialogs). Adopted
+  master's full-screen `_SettleUpScreen`; removed the obsolete Batch 2 sheet
+  test because groups_ui_test covers the flow and `_SettleUpScreen._problem`
+  enforces the same-person block. Docs ordered: SESSION_LOG oldest-first,
+  CHANGELOG newest-first. Regenerated 6 form goldens from merged code.
+- Brought in from elsewhere: all of origin/master.
+- Gates: `flutter analyze --no-fatal-infos` (0 errors, 0 warnings, 22 infos),
+  `flutter test` (750 passed).
+- Next: release build and wireless install.
+
+## 2026-12-09 - Phase 5 colours (feat/icon-consistency)
+- Location: C:\Users\obino\Desktop\Dhadda; branch feat/icon-consistency
+- Done: Replaced raw `Colors.green/red/white/black` and hardcoded hexes in
+  screens/widgets with existing roles — range dialog (#181E1C/#8A9390/#1A0D11/
+  white@8%/black@60% -> card/textSecondary/onAccent/cardBorder/shadow), Sync
+  link green -> income, Add delete badge #FFE5484D/white -> expense/onAccent,
+  receipt and drag shadows -> shadow, web-access red -> expense, event-card
+  glyph lerp -> textPrimary, and fixed white QR/scanner/report plates ->
+  DesignTokens.lightSurface. No new role was needed; stored category/event/
+  account colours were not migrated, remapped or read differently. Wrote the
+  full light/dark contrast audit (`docs/colour-contrast-audit.md`): all 8
+  palette glyph/tile pairs pass 3:1 in dark but fail (1.21-2.64) in light;
+  12 stored swatches have failures in both themes; all text pairs pass 4.5:1.
+  Proposed fixes listed, none applied. Updated DESIGN_SYSTEM, PARITY (web
+  pending), PROJECT_CONTEXT, CHANGELOG.
+- Brought in from elsewhere: none. Working tree was clean at start.
+- Gates: `python scripts/sync_tokens.py --check` passes (no token edit);
+  `flutter analyze --no-fatal-infos` 0 errors/0 warnings (22 pre-existing
+  infos); `flutter test` 756 passed / 2 failed — both failures were the two
+  event-card assertions that still expected the old white/black glyph lerp,
+  updated to `textPrimary`, after which `event_thread_card_test.dart` 10/10
+  passed. Before/after light+dark screenshots in `build/visual_checks/phase5`
+  for range dialog, Sync, Add badge and event card; no goldens needed updating.
+  `flutter build apk --debug --android-skip-build-dependency-validation` pass;
+  `flutter build apk --release --android-skip-build-dependency-validation` pass
+  (84.4MB); only the pre-existing `flutter_timezone` KGP warning.
+- Installed dev: yes (`adb -s 192.168.1.140:5555 install -r app-debug.apk`
+  Success; two adb transports to the same phone, explicit serial used).
+  Installed production: yes (`adb -s 192.168.1.140:5555 install -r
+  app-release.apk` Success). Exact command for the owner:
+  `adb install -r build\app\outputs\flutter-apk\app-debug.apk`.
+- Next: commit Phase 5, stop for owner approval before Phase 6.
+
+## 2026-12-10 - Glyph contrast floor (separate commit)
+- Location: C:\Users\obino\Desktop\Dhadda; branch feat/icon-consistency
+- Done: Owner approved Phase 5 (89eb72b) and rejected the fixed 60%/55% lerp.
+  Added one pure helper `glyphColorOnTile(saved, tileBackground, brightness)`
+  in `lib/theme/palette.dart`: returns the saved colour unchanged at >=3:1,
+  else the smallest binary-searched lerp toward `textPrimary` that reaches 3.1;
+  returns textPrimary if even that cannot reach 3.1. Added
+  `AppIconTile.fillOf` so callers measure the actual painted fill. Wired it
+  into CategoryTile, Add's category grid, Home's By-category slice tile,
+  entry-details hero, FormIconGrid selected cell, FormPreviewTile (category/
+  event/account), the event thread header and Insights' mover row. Tile fills,
+  bars, charts, dots, swatches, avatars, borders, emoji and stored values are
+  untouched.
+- Brought in from elsewhere: none.
+- Gates: `python scripts/sync_tokens.py --check` passes (no token edit);
+  `flutter analyze --no-fatal-infos` 0 errors/0 warnings (22 pre-existing
+  infos); `flutter test` 773 passed; 7 form goldens regenerated (glyph colour
+  only: edit_event, edit_category, new_category, payment_method x light/dark
+  except edit_category dark, which passes 3:1 and is unchanged) plus two
+  event-card assertions updated; debug and release builds pass. Installed dev:
+  yes (192.168.1.140:5555). Screenshots in `build/visual_checks/glyph_floor`
+  (Home, Add, Edit category, Settings, event card, Insights, swatch strip;
+  light+dark, before/after); per-colour table in
+  `docs/colour-contrast-audit.md` §7.
+- Next: stop for owner approval; Phase 6 (safe cleanup) not started.
+
+## 2026-12-10 - Phase 6 safe cleanup
+- Location: C:\Users\obino\Desktop\Dhadda; branch feat/icon-consistency
+- Done: Removed only audit-marked items re-verified with grep as zero
+  references outside tests: `menuAddIcon` (only the menu audit test used it;
+  test now uses `Icons.add`), `accountIconStrokeWidth()` (no lib/ caller; two
+  test assertions removed), the unread `FormSheetValue.iconData` getter,
+  History's dead categories/events views (`_categoriesBody`, `_categoryCard`,
+  `_projectsBody`, `_eventCard`, `_view`, `_expandedTabEvents`/
+  `_toggleTabEvent`, `_addProjectDialog`, `_addCategoryDialog`,
+  `_customizeCategory`, `_confirmDeleteCategory`, unused `_pickDay`) plus
+  `category_entries_screen.dart` (reachable only from `_categoryCard`) and
+  three now-unused imports, three unreferenced logo assets and six unused
+  AppIcons constants. No live glyph, colour, size or behaviour changed.
+- Brought in from elsewhere: none. Working tree was clean at start.
+- Gates: `python scripts/sync_tokens.py --check` passes (no token edit);
+  `flutter analyze --no-fatal-infos` 0 errors/0 warnings (22 pre-existing
+  infos); `flutter test` 773 passed; debug and release builds pass; installed
+  dev: yes (192.168.1.140:5555). 40 regression screenshots (10 screens x
+  light/dark x text 1.0/1.3 at 360dp) in `build/visual_checks/phase6`;
+  backup round trip, old-backup restore, emoji categories/accounts and both
+  avatar styles re-confirmed by their focused suites.
+- Open: the desktop sidebar footer literal in `lib/main.dart` (audit line 589,
+  now 578) is mojibake; raw bytes and candidate strings were reported and it
+  waits for the owner's choice. No guess was committed.
+- Next: owner approval; do not merge.
+
+## 2026-12-10 - Final steps: footer text, mojibake scan, live-entry checks
+- Location: C:\Users\obino\Desktop\Dhadda; branch feat/icon-consistency
+- Done: Owner chose "Dhadda <version> · offline". The wide-sidebar footer now
+  interpolates `kAppVersion` (the same constant Settings About uses,
+  `lib/version.dart`) with a real U+00B7 middle dot. Added
+  `test/sidebar_footer_test.dart`: pumps `RootShell` at 1280dp in light and
+  dark, asserts the footer text, and asserts every rune is printable ASCII or
+  U+00B7; it also writes `build/visual_checks/sidebar_footer/wide_footer_
+  {light,dark}.png`. Repo-wide mojibake scan of every tracked text file for the
+  Gamma-box, acirc-euro, Atilde, Acirc and box-tee families: only
+  `docs/icon-audit.md:41` and `docs/SESSION_LOG.md:144,151,214` (historical
+  records); nothing in lib/, webapp/, android/ or test/ - all left unchanged.
+  Added `test/live_entry_points_test.dart`: category create (Add > New),
+  edit + delete (Add > long-press > tap tile > Delete removes it), event
+  create (Add > Event row > New event) and event edit (History event card
+  menu > Edit) are all still reachable after the Phase 6 removal.
+- Brought in from elsewhere: none.
+- Gates: `flutter analyze --no-fatal-infos` 0 errors / 0 warnings (22
+  pre-existing infos); `flutter test` 782 passed; `flutter build apk --debug`
+  and `--release` pass; installed dev: yes (192.168.1.140:5555).
+- Next: pushed to origin/feat/icon-consistency at the owner's request; do not
+  merge.
+
+## 2026-12-10 - Icon consistency fixes A-E and keyboard A/B
+- Location: C:\Users\obino\Desktop\Dhadda; branch feat/icon-consistency
+  (base fcb7fc7, tip aa4b28f).
+- Done (six commits): `60dbd3a` shared `resolveStoredIcon` across
+  kIconChoices, kAccountIconChoices, kCategoryIconPages and legacy targets,
+  used by Category/Project/Ledger, the sheet preview and the event card;
+  single fallbacks `category_outlined` / `AppIcons.calendar`. `eb98b6a`
+  emoji-aware `CategoryIcon` on Home slices, filter menus, details, rules and
+  the report; AccountIcon on account filter rows; event sheet hides the
+  Emoji tab; Emoji-tab preview keeps the current icon; screenshots under
+  `build/visual_checks/icon_consistency`. `02cc621` neutral "No spending this
+  time last month" row (hidden only with no current spend or on past months).
+  `8fb6d8e` removed a wall-clock flake from the loan top-up test found by the
+  gate. `2ee15d3` whole Amount card is an opaque tap target and re-shows the
+  IME after a Back dismiss. `aa4b28f` bounded glyph-colour cache and one
+  tile-luminance computation per call, with a cache-equality test.
+- Gates per commit: `flutter analyze --no-fatal-infos` 0 errors / 0 warnings
+  (22 pre-existing infos); full suite 893 (A), 899 (B), 903 (C), 904 (D), 905
+  (E); debug and release APKs build; `sync_tokens.py --check` in sync; secret
+  scan clean (no tracked keystore, key.properties, local.properties, .env or
+  token/credential file).
+- Keyboard A/B (release, same signing, temporary `.bench` package, cleared
+  data, open Add expense then tap Amount, 5 runs each, 56 frames per run):
+  branch mean 9.64% janky (median 8.93, p50 11-13ms, p90 15-21ms, p95 22-30ms,
+  p99 28-61ms) vs master mean 10.71% (median 8.93, p50 12ms, p90 16-23ms, p95
+  19-38ms, p99 30-48ms). Difference is within 10 points, so the lag is
+  pre-existing, not from the icon work. Deferred, not scheduled:
+  `resizeToAvoidBottomInset: false` with bottom scroll padding and
+  ensure-visible for Merchant/Notes.
+- Phone tap check after the D fix: 15/15 clean trials opened the keyboard both
+  fresh and after a Back dismiss; the remaining 5 were interrupted by an
+  incoming call and not counted. Debug and release builds installed with data
+  preserved.
+- Next: push to origin/feat/icon-consistency at the owner's request; do not
+  merge.

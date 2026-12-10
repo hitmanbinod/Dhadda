@@ -1,4 +1,5 @@
 import 'package:expense/models.dart';
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/widgets/spend_comparison.dart';
 import 'package:flutter/material.dart';
@@ -48,27 +49,36 @@ void main() {
     expect(same.percent, 0);
   });
 
-  test('no previous-month spending hides the line', () {
-    expect(
-      monthToDateComparison([_spend('a', 50, DateTime(2026, 11, 2))], now),
-      isNull,
-    );
+  test('no previous-month spending keeps a neutral no-baseline row', () {
+    final result = monthToDateComparison([
+      _spend('a', 50, DateTime(2026, 11, 2)),
+    ], now)!;
+    expect(result.hasBaseline, isFalse);
+    expect(result.previous, 0);
+    expect(result.percent, 0);
+    expect(result.direction, 0);
+  });
+
+  test('no spending at all hides the line', () {
+    expect(monthToDateComparison([], now), isNull);
   });
 
   testWidgets('renders the exact lower-spend wording', (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      theme: AppTheme.build(const Color(0xFF009688), Brightness.dark),
-      home: const Scaffold(
-        body: SpendComparisonLine(
-          comparison: SpendComparison(
-            current: 88,
-            previous: 100,
-            percent: 12,
-            direction: -1,
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(const Color(0xFF009688), Brightness.dark),
+        home: const Scaffold(
+          body: SpendComparisonLine(
+            comparison: SpendComparison(
+              current: 88,
+              previous: 100,
+              percent: 12,
+              direction: -1,
+            ),
           ),
         ),
       ),
-    ));
+    );
     final rich = find.byWidgetPredicate(
       (w) => w is RichText && w.text.toPlainText().contains('12%'),
     );
@@ -77,6 +87,53 @@ void main() {
       tester.widget<RichText>(rich).text.toPlainText(),
       '12% less than this time last month',
     );
-    expect(find.byIcon(Icons.arrow_downward), findsOneWidget);
+    expect(find.byIcon(AppIcons.arrowDown), findsOneWidget);
+  });
+
+  testWidgets('renders the exact higher-spend wording', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(const Color(0xFF009688), Brightness.dark),
+        home: const Scaffold(
+          body: SpendComparisonLine(
+            comparison: SpendComparison(
+              current: 120,
+              previous: 100,
+              percent: 20,
+              direction: 1,
+            ),
+          ),
+        ),
+      ),
+    );
+    final rich = find.byWidgetPredicate(
+      (w) => w is RichText && w.text.toPlainText().contains('20%'),
+    );
+    expect(
+      tester.widget<RichText>(rich).text.toPlainText(),
+      '20% more than this time last month',
+    );
+    expect(find.byIcon(AppIcons.arrowUp), findsOneWidget);
+  });
+
+  testWidgets('renders the neutral no-baseline wording', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(const Color(0xFF009688), Brightness.dark),
+        home: const Scaffold(
+          body: SpendComparisonLine(
+            comparison: SpendComparison(
+              current: 50,
+              previous: 0,
+              percent: 0,
+              direction: 0,
+              hasBaseline: false,
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text(kSpendComparisonNoBaseline), findsOneWidget);
+    expect(find.byIcon(AppIcons.info), findsOneWidget);
   });
 }

@@ -6,6 +6,9 @@ import '../app_dates.dart';
 import '../format.dart';
 import '../insight_data.dart';
 import '../insight_layout.dart';
+import '../theme/app_icons.dart';
+import 'category_icon.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 
@@ -240,7 +243,7 @@ class _ReportHeader extends StatelessWidget {
               style: TextStyle(
                 fontSize: 30,
                 fontWeight: FontWeight.w700,
-                color: Colors.white,
+                color: DesignTokens.lightSurface,
               ),
             ),
           ),
@@ -364,8 +367,8 @@ class _ReportSummary extends StatelessWidget {
             Row(
               children: [
                 const Icon(
-                  Icons.auto_awesome,
-                  size: 17,
+                  AppIcons.sparkle,
+                  size: AppIconSize.chip,
                   color: DesignTokens.lightTextTwo,
                 ),
                 const SizedBox(width: 10),
@@ -640,12 +643,9 @@ class _ReportCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(
                     children: [
-                      Icon(
-                        d.categories
-                                .where((c) => c.id == m.id)
-                                .firstOrNull
-                                ?.iconData ??
-                            Icons.category,
+                      _categoryGlyph(
+                        d.categories,
+                        m.id,
                         size: 20,
                         color: Color(m.color),
                       ),
@@ -838,12 +838,9 @@ class _ReportCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Center(
-                          child: Icon(
-                            d.categories
-                                    .where((c) => c.id == t.categoryId)
-                                    .firstOrNull
-                                    ?.iconData ??
-                                Icons.category,
+                          child: _categoryGlyph(
+                            d.categories,
+                            t.categoryId,
                             size: 20,
                             color: DesignTokens.lightTextTwo,
                           ),
@@ -1559,4 +1556,17 @@ class _DonutPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _DonutPainter old) =>
       old.values != values || old.categories != categories;
+}
+
+Widget _categoryGlyph(
+  List<Category> categories,
+  String id, {
+  required double size,
+  required Color color,
+}) {
+  final category = categories.where((c) => c.id == id).firstOrNull;
+  if (category == null) {
+    return Icon(AppIcons.category, size: size, color: color);
+  }
+  return CategoryIcon(category: category, size: size, color: color);
 }

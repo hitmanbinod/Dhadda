@@ -4,6 +4,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../qr_cards.dart';
@@ -120,7 +121,7 @@ class _QrCardEditorScreenState extends State<QrCardEditorScreen> {
                       height: 180,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: DesignTokens.lightSurface,
                         borderRadius: Radii.cardRadius,
                       ),
                       child: _picked != null
@@ -136,7 +137,7 @@ class _QrCardEditorScreenState extends State<QrCardEditorScreen> {
                                   height: 170,
                                 )
                               : Icon(
-                                  Icons.add_photo_alternate_outlined,
+                                  AppIcons.addPhoto,
                                   size: 28,
                                   color: colors.accent,
                                 ),

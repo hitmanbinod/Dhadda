@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../format.dart';
 import '../store.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
@@ -220,7 +221,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
       for (final g in widget.store.groups)
         PopupItem(
           itemKey: Key('split-group-${g.id}'),
-          icon: Icons.groups_outlined,
+          icon: AppIcons.group,
           label: g.name,
           selected: g.id == _groupId,
           onTap: () => Navigator.of(context).pop(g.id),
@@ -246,7 +247,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
       for (final m in group.members)
         PopupItem(
           itemKey: Key('split-payer-${m.id}'),
-          icon: Icons.person_outline,
+          icon: AppIcons.person,
           label: m.name,
           selected: m.id == _payerId,
           onTap: () => Navigator.of(context).pop(m.id),
@@ -286,7 +287,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
             FormGroupCard(
               children: [
                 FormRow(
-                  icon: Icons.receipt_long_outlined,
+                  icon: AppIcons.receipt,
                   child: TextField(
                     key: const Key('split-title'),
                     controller: _title,
@@ -318,7 +319,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
               children: [
                 if (widget.groupId == null)
                   FormRow(
-                    icon: Icons.groups_outlined,
+                    icon: AppIcons.group,
                     onTap: widget.store.groups.length > 1 ? _pickGroup : null,
                     child: _labelled(
                       colors,
@@ -328,7 +329,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
                     ),
                   ),
                 FormRow(
-                  icon: Icons.person_outline,
+                  icon: AppIcons.person,
                   onTap: group == null ? null : _pickPayer,
                   child: _labelled(colors, 'Paid by', payer, chevron: true),
                 ),
@@ -396,7 +397,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
         if (chevron) ...[
           const SizedBox(width: Spacing.xs),
           Icon(
-            Icons.keyboard_arrow_down,
+            AppIcons.chevronDown,
             size: 20,
             color: colors.textSecondary,
           ),
@@ -556,7 +557,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
         ),
       ),
       child: on
-          ? Icon(Icons.check, size: 16, color: colors.onAccent)
+          ? Icon(AppIcons.check, size: 16, color: colors.onAccent)
           : null,
     );
   }

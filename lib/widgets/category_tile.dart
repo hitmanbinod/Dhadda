@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../models.dart';
-import '../theme/tokens.dart';
+import '../theme/icon_tokens.dart';
+import '../theme/palette.dart';
+import 'app_icon.dart';
 import 'category_icon.dart';
 
 /// A category's 36x36 tinted icon tile. The tint is the category's own
-/// colour at 14%, so stored colours always survive theme changes.
+/// colour at 14%, so stored colours always survive theme changes. The glyph
+/// only lifts toward the theme's text colour when the saved colour would sit
+/// below 3:1 on that tint; the saved value itself is never changed.
 class CategoryTile extends StatelessWidget {
   final Category category;
   final double size;
@@ -14,22 +18,26 @@ class CategoryTile extends StatelessWidget {
   const CategoryTile({
     super.key,
     required this.category,
-    this.size = Sizes.iconTile,
-    this.iconSize = Sizes.iconGlyph,
+    this.size = AppIconTileSize.medium,
+    this.iconSize = AppIconSize.row,
   });
 
   @override
   Widget build(BuildContext context) {
     final color = category.colorValue;
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: Radii.iconRadius,
-      ),
-      child: CategoryIcon(category: category, size: iconSize, color: color),
+    final style = size <= AppIconTileSize.small
+        ? AppIconTiles.small
+        : AppIconTiles.medium;
+    final glyph = glyphColorOnTile(
+      color,
+      AppIconTile.fillOf(context, style: style, tint: color, alwaysFilled: true),
+      Theme.of(context).brightness,
+    );
+    return AppIconTile(
+      style: style,
+      tint: color,
+      alwaysFilled: true,
+      child: CategoryIcon(category: category, size: iconSize, color: glyph),
     );
   }
 }

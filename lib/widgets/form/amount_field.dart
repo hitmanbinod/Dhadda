@@ -48,7 +48,7 @@ class _AmountFormatter extends TextInputFormatter {
 /// Plain amount editor: a quiet card with a caption and a plain, left-aligned
 /// Text for the value. The system keyboard feeds a zero-size hidden field, so
 /// the visible amount never scrolls horizontally or shows a caret/spacer.
-class AmountField extends StatelessWidget {
+class AmountField extends StatefulWidget {
   final TextEditingController? controller;
   final ValueChanged<String>? onChanged;
   final String? symbol;
@@ -78,11 +78,44 @@ class AmountField extends StatelessWidget {
   });
 
   @override
+  State<AmountField> createState() => _AmountFieldState();
+}
+
+class _AmountFieldState extends State<AmountField> {
+  final FocusNode _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.autofocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focus.requestFocus();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  /// The whole card is the target. Re-requesting focus on an already focused
+  /// node does nothing, so after an IME dismiss we explicitly show it again.
+  void _openKeyboard() {
+    if (_focus.hasFocus) {
+      SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+    } else {
+      _focus.requestFocus();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final typing = (controller?.text ?? '').isNotEmpty;
+    final typing = (widget.controller?.text ?? '').isNotEmpty;
     final digits = typing
-        ? (valueColor ?? colors.textPrimary)
+        ? (widget.valueColor ?? colors.textPrimary)
         : colors.textSecondary;
     final inputStyle = AppType.editorAmount.copyWith(
       fontSize: DesignTokens.formAmountInputSize,
@@ -91,40 +124,44 @@ class AmountField extends StatelessWidget {
       fontFeatures: AppType.tabular,
     );
 
-    return AppCard(
-      padding: const EdgeInsets.symmetric(
-        horizontal: DesignTokens.formAmountPadding,
-        vertical: 10,
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 88),
-        child: Column(
-          crossAxisAlignment: alignLeft
-              ? CrossAxisAlignment.start
-              : CrossAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Amount',
-              style: AppType.caption.copyWith(
-                fontSize: DesignTokens.formAmountCaptionSize,
-                color: colors.textSecondary,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _openKeyboard,
+      child: AppCard(
+        padding: const EdgeInsets.symmetric(
+          horizontal: DesignTokens.formAmountPadding,
+          vertical: 10,
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 88),
+          child: Column(
+            crossAxisAlignment: widget.alignLeft
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Amount',
+                style: AppType.caption.copyWith(
+                  fontSize: DesignTokens.formAmountCaptionSize,
+                  color: colors.textSecondary,
+                ),
               ),
-            ),
-            const SizedBox(height: Spacing.sm),
-            _AmountEditor(
-              controller: controller,
-              onChanged: onChanged,
-              symbol: symbol ?? displaySymbol(),
-              autofocus: autofocus,
-              textInputAction: textInputAction,
-              onSubmitted: onSubmitted,
-              inputFormatters: inputFormatters,
-              style: inputStyle,
-              hintStyle: inputStyle.copyWith(color: colors.textSecondary),
-              alignLeft: alignLeft,
-            ),
-          ],
+              const SizedBox(height: Spacing.sm),
+              _AmountEditor(
+                controller: widget.controller,
+                focusNode: _focus,
+                onChanged: widget.onChanged,
+                symbol: widget.symbol ?? displaySymbol(),
+                textInputAction: widget.textInputAction,
+                onSubmitted: widget.onSubmitted,
+                inputFormatters: widget.inputFormatters,
+                style: inputStyle,
+                hintStyle: inputStyle.copyWith(color: colors.textSecondary),
+                alignLeft: widget.alignLeft,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -134,9 +171,9 @@ class AmountField extends StatelessWidget {
 class _AmountEditor extends StatefulWidget {
   const _AmountEditor({
     this.controller,
+    required this.focusNode,
     this.onChanged,
     required this.symbol,
-    required this.autofocus,
     this.textInputAction,
     this.onSubmitted,
     this.inputFormatters,
@@ -146,9 +183,9 @@ class _AmountEditor extends StatefulWidget {
   });
 
   final TextEditingController? controller;
+  final FocusNode focusNode;
   final ValueChanged<String>? onChanged;
   final String symbol;
-  final bool autofocus;
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onSubmitted;
   final List<TextInputFormatter>? inputFormatters;
@@ -161,23 +198,15 @@ class _AmountEditor extends StatefulWidget {
 }
 
 class _AmountEditorState extends State<_AmountEditor> {
-  final _focus = FocusNode();
-
   @override
   void initState() {
     super.initState();
     widget.controller?.addListener(_controllerChanged);
-    if (widget.autofocus) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _focus.requestFocus();
-      });
-    }
   }
 
   @override
   void dispose() {
     widget.controller?.removeListener(_controllerChanged);
-    _focus.dispose();
     super.dispose();
   }
 
@@ -212,7 +241,8 @@ class _AmountEditorState extends State<_AmountEditor> {
         var size = DesignTokens.formAmountMaxInputSize;
         while (size > DesignTokens.formAmountMinInputSize &&
             _width(display, textStyle.copyWith(fontSize: size)) >
-                constraints.maxWidth - gap -
+                constraints.maxWidth -
+                    gap -
                     _width(
                       widget.symbol,
                       textStyle.copyWith(
@@ -244,15 +274,12 @@ class _AmountEditorState extends State<_AmountEditor> {
         );
         return Stack(
           children: [
-            GestureDetector(
-              onTap: () => _focus.requestFocus(),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: widget.alignLeft
-                    ? Alignment.centerLeft
-                    : Alignment.center,
-                child: visible,
-              ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: widget.alignLeft
+                  ? Alignment.centerLeft
+                  : Alignment.center,
+              child: visible,
             ),
             // Offscreen field: keeps the system keyboard without ever
             // showing a scrolling editor or spacer next to the value.
@@ -262,35 +289,35 @@ class _AmountEditorState extends State<_AmountEditor> {
               child: SizedBox(
                 width: 120,
                 height: 48,
-                  child: TextField(
-                    key: const Key('amount-input'),
-                    controller: widget.controller,
-                    focusNode: _focus,
-                    maxLines: 1,
-                    onChanged: _changed,
-                    textInputAction: widget.textInputAction,
-                    onSubmitted: widget.onSubmitted,
-                    inputFormatters: [
-                      ...?widget.inputFormatters,
-                      const _AmountFormatter(),
-                    ],
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    scrollPadding: EdgeInsets.zero,
-                    decoration: const InputDecoration(
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                    style: const TextStyle(fontSize: 1),
+                child: TextField(
+                  key: const Key('amount-input'),
+                  controller: widget.controller,
+                  focusNode: widget.focusNode,
+                  maxLines: 1,
+                  onChanged: _changed,
+                  textInputAction: widget.textInputAction,
+                  onSubmitted: widget.onSubmitted,
+                  inputFormatters: [
+                    ...?widget.inputFormatters,
+                    const _AmountFormatter(),
+                  ],
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
                   ),
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  scrollPadding: EdgeInsets.zero,
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                  style: const TextStyle(fontSize: 1),
                 ),
               ),
+            ),
           ],
         );
       },
@@ -372,8 +399,7 @@ class AmountDigits extends StatelessWidget {
                   ? Text(
                       value!,
                       maxLines: 1,
-                      textAlign:
-                          alignLeft ? TextAlign.left : TextAlign.center,
+                      textAlign: alignLeft ? TextAlign.left : TextAlign.center,
                       style: style.copyWith(fontFeatures: AppType.tabular),
                     )
                   : TextField(
@@ -386,8 +412,7 @@ class AmountDigits extends StatelessWidget {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      textAlign:
-                          alignLeft ? TextAlign.left : TextAlign.center,
+                      textAlign: alignLeft ? TextAlign.left : TextAlign.center,
                       style: style,
                       decoration: InputDecoration(
                         hintText: hint,

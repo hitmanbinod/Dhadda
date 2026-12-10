@@ -108,8 +108,9 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   as History, with no three-dot menu and no long-press menu; cards start
   collapsed and the screen owns their expansion state. Sections are
   reordered/hidden in Edit Home (`lib/home_layout.dart`). Header avatar →
-  Settings; bank glyph → Account switcher; three dots → Home menu (Edit Home,
-  Scan messages, Link to PC, Widgets).
+  Settings; layers glyph → Account switcher (All Accounts is `layers_outlined`
+  at weight 400); three dots → Home menu (Edit Home, Scan messages, Link to PC,
+  Widgets).
 - **Performance** (Dec 2026): all four tabs stay mounted in an
   `IndexedStack` and the app root is a `Consumer<ExpenseStore>`, so every
   store change rebuilds every tab and `MaterialApp`. Keep per-build work
@@ -119,6 +120,24 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   entries, run on demand, not in the suite): `flutter test
   test_perf/ui_bench_test.dart` (whole app), `screen_bench_test.dart` (per
   tab), `fn_bench_test.dart` (per function).
+  Keyboard-open A/B on the Add screen (release, same signing, same temporary
+  package, cleared data, 5 runs each): this branch after the glyph-cache fix
+  averaged 9.64% janky frames vs 10.71% on master, 56 frames per run. The
+  remaining lag is pre-existing. Deferred, not scheduled:
+  `resizeToAvoidBottomInset: false` with bottom scroll padding and
+  ensure-visible for Merchant/Notes.
+- **Icon consistency** (Dec 2026): one `resolveStoredIcon` resolver in
+  `lib/models.dart` covers `kIconChoices`, `kAccountIconChoices`,
+  `kCategoryIconPages` and legacy upgrade targets; `Category.iconData`,
+  `Project.iconData`, `Ledger.iconData`, the sheet preview and the event card
+  all use it before `renderIcon`. Fallbacks are `category_outlined` and
+  `AppIcons.calendar`. Category glyphs go through `CategoryIcon` (emoji-aware)
+  on Home slices, filter menus, details, rules and the report; account filter
+  rows use `AccountIcon`. Stored code points, emoji strings and colours are
+  never rewritten. The event sheet hides Icons|Emoji (events have no emoji
+  storage) and the Emoji tab keeps the current icon in the preview until a pick.
+  `glyphColorOnTile` is memoised per (colour, tile, brightness) with a bounded
+  128-entry map and one tile-luminance computation per call.
 - **UI revamp** (Dec 2026, owner request, "refine current look", Android
   only): pass 1 covers Home plus shared press feedback, nav and top-bar
   materials (see `docs/DESIGN_SYSTEM.md`). History, Insights, Ledger, Add and
@@ -129,16 +148,17 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   custom range, type, category, payment, event, account, sort), collapsing
   header, day groups, CSV export, category drill-down, entry details. Events
   use `lib/widgets/event_thread_card.dart` on both screens: a 64dp header
-  (36dp tile in the event's own saved icon/colour, calendar + accent fallback)
-  and 60dp entry rows joined by a 2dp solid thread line in the gaps only.
+  (40dp / r12 tile in the event's own saved icon/colour, calendar + accent
+  fallback) and 60dp entry rows with a 32dp tile, joined by a 2dp solid thread
+  line in the gaps only.
   Day groups start expanded, the Events tab collapsed; History alone has a
   three-dot Edit/Share/Delete menu (and long-press to open it). Share renders
   the event's canvas report PNG through the platform share sheet, restored
   from the pre-event-card implementation (`2afcd8f`). No inset panel, header
   band, divider or chevron remains.
-  Known issue (verified in code): the old Categories/Events views in this file
-  are unreachable — `_view` is only ever `'entries'`, so `_categoriesBody` and
-  `_projectsBody` are dead code.
+  The old Categories/Events views were unreachable (`_view` was only ever
+  `'entries'`) and were removed in Phase 6 together with the
+  `category_entries_screen.dart` they alone could open.
 - **Insights** (`insights_screen.dart`, `insight_data.dart`): pinned pill
   period tabs (Month / 3 months / Year / FY; other ranges in the Range pill)
   over pinned pill filters, 19 selectable cards (incl. "Top merchants", on by
@@ -154,14 +174,24 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   The + button follows the selected segment.
 - **Shared form sheet** (`lib/widgets/form/form_sheet.dart` +
   `form_sections.dart`): the single bottom sheet used by New/Edit category,
-  New/Edit event, Add account and payment methods. It has accent Cancel text
-  and a filled accent pill ("Create"/"Save"), error-coloured Delete on edit,
-  60dp filled fields (12sp label above 16sp value), a 6-column 48dp icon grid
-  (12 per page with dots), the app's 12 colours in a 6x2 grid and a live 60dp
-  preview tile. Category uses `Category.icon` / `Category.color` / `budget`,
-  events use `Project.icon` / `Project.color`, payment methods use
-  `Account.type` / `Account.color`; no new data fields are stored. Account &
-  avatar and Edit account share the same footer.
+  New/Edit event, Add account and payment methods, plus the Account & avatar
+  footer. It has accent w600 Cancel text on the left with optional secondary
+  text actions beside it (error-coloured Delete on edit, "Use default colour"
+  for payment methods) and a filled accent pill ("Create"/"Save", 14dp/32dp
+  padding) on the right, disabled until valid. Shared fields are 60dp with a
+  14dp radius, surface-variant fill, a 12sp label above a 16sp value and an
+  optional trailing chevron; the icon grid is 6 columns of 48dp cells (12 per
+  page with dots, 18% light / 28% dark blended selection), colours are the
+  app's 12 values in a 6x2 grid, and the live preview tile is 60dp/16dp.
+  Batch 2 adds optional subtitle, amount (currency-prefixed), switch and
+  side-by-side Date/Time sections plus generic picker rows backed by the shared
+  popup menu; top-up and reminder write Date + Time into the existing
+  `Topup.date` / `Loan.remindAt` timestamps. Category uses `Category.icon` /
+  `Category.color` / `budget`, events use `Project.icon` / `Project.color`,
+  payment methods use `Account.type` / `Account.color`; no new data fields are
+  stored. Event sheets hide the Icons|Emoji switch entirely (events have no
+  emoji storage); category and account sheets keep both, and the Emoji tab
+  keeps the current icon in the preview until an emoji is picked.
 - **Add / edit** (`add_screen.dart`): expense/income, amount, category grid
   (drag reorder), merchant suggestions (the "Add …" row is label-only, with no
   leading `+` icon), note, date/time, receipt photo, Account picker, Payment
@@ -184,7 +214,9 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   Note) and single-verb buttons (Create, Save, Done, Cancel); no examples,
   parenthetical hints or explanatory sentences. The shared creation sheet uses
   "Category name", "Event name" or "Account name"; the merchant field uses
-  "Merchant" and an "Add “text”" row.
+  "Merchant" and an "Add “text”" row. The whole Amount card is an opaque tap
+  target: it focuses the offscreen field, and a tap after an IME Back-dismiss
+  calls `TextInput.show` so the keyboard reopens.
 - **Settings** (`settings_screen.dart` → `menu_screen.dart`): avatar/name,
   theme/accent/Material You, AD/BS calendar, hide balance, one-handed mode,
   Edit Home, widget picker, currency, payment methods, category rules,
@@ -267,7 +299,10 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   references and several "web pending" rows.
 - Three token CSS files exist with different values; the PWA uses the
   hand-written `webapp/css/tokens.css`.
-- Full `flutter test` after the cleanup: **661 passed, 0 failed** (triage
+- Full `flutter test` after Batch 1 and the cleanup was **722 passed, 0 failed**;
+  after Batch 2 it is **740 passed, 4 failed** — the four failures are
+  pre-existing date-rollover assertions in `history_redesign_test.dart` and
+  reproduce at the pre-Batch-2 HEAD (triage
   point: 649/13; pre-cleanup tag `backup-before-cleanup`: 624/11; HEAD
   `b364c33`: 658/19). The two archived-feature tests were `cloud_sync_test.dart`
   (read `sync/test-vectors.json`) and `lan_security_test.dart` (started
@@ -305,6 +340,18 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   `embedded-web` job and the `dart tool/build_embedded_web.dart` step were
   removed.
 - Release signing needs `android/key.properties` (never commit it).
+- Phase 5 (2026-12-09): raw `Colors.green/red/white/black` and hardcoded hexes
+  in screens/widgets now use existing roles/tokens (`income`, `expense`,
+  `onAccent`, `card`, `textSecondary`, `cardBorder`, `shadow`,
+  `DesignTokens.lightSurface`). No new role and no stored category/event/
+  account colour changed; `python scripts/sync_tokens.py --check` passes. The
+  contrast audit in `docs/colour-contrast-audit.md` found that all eight palette
+  glyph-on-tinted-tile pairs fall below 3:1 in light mode and several stored
+  swatches fall below 3:1 in dark; text pairs all pass 4.5:1. The follow-up
+  commit implements a glyph contrast floor (`glyphColorOnTile`): the saved
+  colour stays the tile tint and is returned untouched when it reaches 3:1;
+  otherwise the glyph lerps toward `textPrimary` by the smallest amount that
+  clears 3.1. Stored values are never rewritten.
 
 ## 10. Short changelog
 

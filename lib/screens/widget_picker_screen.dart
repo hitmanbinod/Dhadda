@@ -2,6 +2,8 @@
 // Android has no public API to open the launcher's own widget picker, so we
 // list our AppWidget providers and ask the launcher to pin the chosen one.
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
+import '../theme/icon_tokens.dart';
 
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -28,15 +30,15 @@ String _shortName(String component) => component.split('.').last;
 
 IconData _widgetIcon(String component) => switch (_shortName(component)) {
       'TodayWidget' => Icons.today_outlined,
-      'MonthWidget' => Icons.calendar_month_outlined,
+      'MonthWidget' => AppIcons.calendar,
       'QuickAddWidget' => Icons.add_circle_outline,
-      'LentWidget' => Icons.handshake_outlined,
+      'LentWidget' => AppIcons.loan,
       'StripWidget' => Icons.view_week_outlined,
-      'TopSpendWidget' => Icons.bar_chart_outlined,
+      'TopSpendWidget' => AppIcons.insightChart,
       'RecentWidget' => Icons.history,
       'PeopleWidgetProvider' => Icons.people_outline,
       'WeekWidgetProvider' => Icons.show_chart,
-      _ => Icons.widgets_outlined,
+      _ => AppIcons.widgets,
     };
 
 /// Lists all home-screen widgets published by this app and pins the one the
@@ -117,6 +119,7 @@ class _WidgetPickerScreenState extends State<WidgetPickerScreen> {
                     onTap: () => _pin(entry),
                     child: ListTile(
                       leading: CircleAvatar(
+                        radius: AppIconLiterals.widgetPickerAvatarRadius,
                         backgroundColor: colors.accent.withValues(alpha: 0.14),
                         child: Icon(
                           _widgetIcon(entry.component),

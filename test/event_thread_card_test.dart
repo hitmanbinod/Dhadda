@@ -1,6 +1,8 @@
 import 'package:expense/models.dart';
 import 'package:expense/store.dart';
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/icon_tokens.dart';
 import 'package:expense/theme/palette.dart';
 import 'package:expense/theme/tokens.dart';
 import 'package:expense/widgets/event_thread_card.dart';
@@ -109,7 +111,8 @@ void main() {
         ),
       ).firstWhere(
         (w) =>
-            (w.decoration as BoxDecoration?)?.borderRadius == Radii.iconRadius,
+            (w.decoration as BoxDecoration?)?.borderRadius ==
+            BorderRadius.circular(AppIconTiles.medium.radius),
       );
 
   EventThreadLinePainter painter(WidgetTester tester, String id) =>
@@ -175,7 +178,7 @@ void main() {
           (w) =>
               w is DecoratedBox &&
               (w.decoration as BoxDecoration?)?.borderRadius ==
-                  BorderRadius.circular(12),
+                  BorderRadius.circular(16),
         ),
       ),
       findsNothing,
@@ -194,7 +197,7 @@ void main() {
     await pumpCard(tester, store, project, store.projectTxns(project.id).toList());
 
     final p = painter(tester, project.id);
-    expect(EventThreadLinePainter.x, 34);
+    expect(EventThreadLinePainter.x, 36);
     expect(p.segments, hasLength(3));
     expect(p.segments.first.top, closeTo(EventThreadLine.headerTileBottom + 4, 0.01));
     expect(p.segments.first.bottom, closeTo(EventThreadLine.tileTop(0) - 4, 0.01));
@@ -267,21 +270,28 @@ void main() {
         find.descendant(of: find.byWidget(tile), matching: find.byType(Icon)),
       );
 
-      expect(glyph.icon, icon);
-      expect(decoration.color,
-          Color.alphaBlend(const Color(0xFFE91E63).withValues(alpha: dark ? 0.25 : 0.18), colors.card));
+      expect(glyph.icon, upgradeLegacyIcon(icon));
+      expect(
+        decoration.color,
+        const Color(0xFFE91E63).withValues(alpha: 0.14),
+      );
       expect(
         glyph.color,
-        dark
-            ? Color.lerp(const Color(0xFFE91E63), Colors.white, 0.30)
-            : Color.lerp(const Color(0xFFE91E63), Colors.black, 0.15),
+        glyphColorOnTile(
+          const Color(0xFFE91E63),
+          Color.alphaBlend(
+            const Color(0xFFE91E63).withValues(alpha: 0.14),
+            colors.card,
+          ),
+          brightness,
+        ),
       );
       expect(painter(tester, project.id).color,
           Color.alphaBlend(const Color(0xFFE91E63).withValues(alpha: dark ? 0.35 : 0.25), colors.card));
       expect(
         (decoration.color!.a * 255).round(),
-        255,
-        reason: 'the tile is a solid colour, not an Opacity layer',
+        36,
+        reason: 'the tile uses the shared 14% tint',
       );
     }
   });
@@ -304,12 +314,13 @@ void main() {
       find.descendant(of: find.byWidget(tile), matching: find.byType(Icon)),
     );
     expect(icon.icon, Icons.calendar_month_outlined);
+    final light = AppColors.resolve(seed: seed, brightness: Brightness.light);
     expect(
       icon.color,
-      Color.lerp(
-        AppColors.resolve(seed: seed, brightness: Brightness.light).accent,
-        Colors.black,
-        0.15,
+      glyphColorOnTile(
+        light.accent,
+        Color.alphaBlend(light.accent.withValues(alpha: 0.14), light.card),
+        Brightness.light,
       ),
     );
   });
@@ -438,7 +449,7 @@ void main() {
         find.byKey(ValueKey('event-entry-title-${txns.first.id}')),
       ).dx;
       expect(entryLeft, closeTo(headerLeft, 1));
-      expect(headerLeft - cardRect.left, closeTo(64, 1));
+      expect(headerLeft - cardRect.left, closeTo(69, 1));
 
       final amount = tester.getRect(
         find.byKey(ValueKey('event-entry-amount-${txns.first.id}')),
@@ -446,7 +457,7 @@ void main() {
       expect(cardRect.right - amount.right, closeTo(16, 1));
 
       final tile = tester.getRect(find.byWidget(headerTile(tester, project.id)));
-      expect(tile.center.dx - cardRect.left, closeTo(34, 1));
+      expect(tile.center.dx - cardRect.left, closeTo(36, 1));
     });
   }
 }

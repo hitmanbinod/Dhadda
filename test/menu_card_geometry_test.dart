@@ -164,7 +164,7 @@ void main() {
     (
       'account picker',
       [
-        PopupItem(icon: Icons.account_balance, label: 'All Accounts', selected: true, onTap: () {}),
+        PopupItem(icon: Icons.layers_outlined, label: 'All Accounts', selected: true, onTap: () {}),
         PopupItem(icon: Icons.person_outline, label: 'Personal', onTap: () {}),
         PopupItem(icon: Icons.work_outline, label: 'Business', onTap: () {}),
         PopupItem(icon: Icons.add, label: 'Add account', dividerBefore: true, onTap: () {}),

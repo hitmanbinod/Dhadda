@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_icons.dart';
+import '../../theme/icon_tokens.dart';
 
 import '../../theme/app_spacing.dart';
 import '../../theme/palette.dart';
 import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
+import '../app_icon.dart';
 import 'sheet_style.dart';
 
 /// One row of a selection sheet. The tile is the existing 40dp account tile;
@@ -135,23 +138,14 @@ class PickerSheet<T> extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
           child: Row(
             children: [
-              Container(
-                width: DesignTokens.accountSheetTile,
-                height: DesignTokens.accountSheetTile,
-                decoration: BoxDecoration(
-                  color: colors.accent.withValues(
-                    alpha: DesignTokens.accountSheetTileFillAlpha,
-                  ),
-                  borderRadius: BorderRadius.circular(
-                    DesignTokens.accountSheetTileRadius,
-                  ),
-                ),
-                child: Center(
-                  child: Icon(
-                    item.icon,
-                    size: DesignTokens.accountSheetIcon,
-                    color: colors.textSecondary,
-                  ),
+              AppIconTile(
+                style: AppIconTiles.medium,
+                tint: colors.accent,
+                alwaysFilled: true,
+                child: Icon(
+                  item.icon,
+                  size: DesignTokens.accountSheetIcon,
+                  color: colors.textSecondary,
                 ),
               ),
               const SizedBox(width: Spacing.md),
@@ -169,7 +163,7 @@ class PickerSheet<T> extends StatelessWidget {
               ),
               if (isSelected)
                 Icon(
-                  Icons.check,
+                  AppIcons.check,
                   size: DesignTokens.accountSheetCheck,
                   color: colors.accent,
                 ),
@@ -194,19 +188,12 @@ class PickerSheet<T> extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
             child: Row(
               children: [
-                Container(
-                  width: DesignTokens.accountSheetTile,
-                  height: DesignTokens.accountSheetTile,
-                  decoration: BoxDecoration(
-                    color: colors.accent.withValues(
-                      alpha: DesignTokens.accountSheetTileFillAlpha,
-                    ),
-                    borderRadius: BorderRadius.circular(
-                      DesignTokens.accountSheetTileRadius,
-                    ),
-                  ),
+                AppIconTile(
+                  style: AppIconTiles.medium,
+                  tint: colors.accent,
+                  alwaysFilled: true,
                   child: Icon(
-                    Icons.add,
+                    AppIcons.add,
                     size: DesignTokens.accountSheetIcon,
                     color: colors.accent,
                   ),

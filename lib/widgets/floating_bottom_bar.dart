@@ -1,9 +1,11 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../theme/haptics.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
@@ -252,8 +254,8 @@ class FloatingBottomBar extends StatelessWidget {
               width: DesignTokens.addSize,
               height: DesignTokens.addSize,
               child: Icon(
-                Icons.add,
-                size: DesignTokens.addIcon,
+                AppIcons.add,
+                size: AppIconObservedSize.fabGlyph,
                 color: colors.onAccent,
               ),
             ),

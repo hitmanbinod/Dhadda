@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 
 import '../models.dart';
 import '../theme/palette.dart';
@@ -81,7 +82,7 @@ class _GroupMembersCardState extends State<GroupMembersCard> {
                 key: const Key('group-member-add'),
                 tooltip: 'Add',
                 onPressed: _submit,
-                icon: Icon(Icons.add, color: colors.accent),
+                icon: Icon(AppIcons.add, color: colors.accent),
               ),
             ],
           ),
@@ -118,7 +119,7 @@ class _GroupMembersCardState extends State<GroupMembersCard> {
               tooltip: 'Remove ${member.name}',
               onPressed: () => widget.onRemove(member.id),
               icon: Icon(
-                Icons.close_outlined,
+                AppIcons.close,
                 size: DesignTokens.formRowIcon,
                 color: colors.textSecondary,
               ),

@@ -1,6 +1,10 @@
 import 'package:expense/models.dart';
 import 'package:expense/store.dart';
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/icon_tokens.dart';
+import 'package:expense/theme/palette.dart';
+import 'package:expense/widgets/account_switcher_sheet.dart';
 import 'package:expense/widgets/form/form.dart';
 import 'package:expense/widgets/event_actions.dart';
 import 'package:flutter/material.dart';
@@ -70,7 +74,7 @@ void main() {
         showBudgetField: budget,
         showColorPicker: colour,
         colorKeyPrefix: colorPrefix,
-        useDefaultLabel: colour ? 'Use default' : null,
+        useDefaultLabel: colour ? 'Use default colour' : null,
         onUseDefault: colour ? () {} : null,
         showTypePicker: type,
         typeOptions: const ['cash', 'bank', 'card', 'wallet', 'other'],
@@ -114,7 +118,9 @@ void main() {
       expect(find.text('New event'), findsOneWidget);
       expectFooter(tester, 'Create');
       expect(find.byKey(const Key('form-sheet-note')), findsOneWidget);
-      expect(find.text('Icons'), findsOneWidget);
+      // Events have no emoji storage, so the tab pair is hidden entirely.
+      expect(find.text('Icons'), findsNothing);
+      expect(find.text('Emoji'), findsNothing);
       expect(find.byKey(const Key('form-preview-tile')), findsOneWidget);
       for (final value in kColorChoices) {
         expect(find.byKey(Key('category-color-$value')), findsOneWidget);
@@ -143,7 +149,8 @@ void main() {
             .text,
         'old note',
       );
-      expect(find.text('Icons'), findsOneWidget);
+      expect(find.text('Icons'), findsNothing);
+      expect(find.text('Emoji'), findsNothing);
       for (final value in kColorChoices) {
         expect(find.byKey(Key('category-color-$value')), findsOneWidget);
       }
@@ -162,7 +169,11 @@ void main() {
       expect(find.byType(BottomSheet), findsOneWidget);
       expectFooter(tester, 'Create');
       expect(
-        find.byKey(Key('form-icon-${kIconChoices.first.codePoint}')),
+        find.byKey(
+          Key(
+            'form-icon-${upgradeLegacyIcon(kIconChoices.first).codePoint}',
+          ),
+        ),
         findsOneWidget,
       );
       for (final value in kColorChoices) {
@@ -184,7 +195,7 @@ void main() {
           deleteLabel: 'Delete',
         );
         expect(find.byType(BottomSheet), findsOneWidget);
-        expectFooter(tester, 'Save', hasCancel: false);
+        expectFooter(tester, 'Save');
         expect(find.byKey(const Key('form-sheet-budget')), findsOneWidget);
         expect(find.text('Icons'), findsOneWidget);
         for (final value in kColorChoices) {
@@ -210,7 +221,7 @@ void main() {
       expectFooter(tester, 'Create');
       expect(find.byKey(const Key('account-type-picker')), findsOneWidget);
       expect(find.text('cash'), findsOneWidget);
-      expect(find.text('Use default'), findsOneWidget);
+      expect(find.text('Use default colour'), findsOneWidget);
       for (final value in kColorChoices) {
         expect(find.byKey(Key('account-color-$value')), findsOneWidget);
       }
@@ -247,14 +258,14 @@ void main() {
         iconSet: FormIconSet.category,
         colour: true,
       );
-      Color previewColor() =>
-          (tester
-                      .widget<Container>(
-                        find.byKey(const Key('form-preview-tile')),
-                      )
-                      .decoration!
-                  as BoxDecoration)
-              .color!;
+      Color previewColor() {
+        final tile = find.descendant(
+          of: find.byKey(const Key('form-preview-tile')),
+          matching: find.byType(Container),
+        );
+        return (tester.widget<Container>(tile.first).decoration! as BoxDecoration)
+            .color!;
+      }
       final before = previewColor();
       await tester.tap(find.byKey(Key('category-color-${kColorChoices[0]}')));
       await tester.pumpAndSettle();
@@ -277,9 +288,10 @@ void main() {
       final other = kIconChoices.firstWhere(
         (i) => i.codePoint != before.codePoint,
       );
-      await tester.tap(find.byKey(Key('form-icon-${other.codePoint}')));
+      final upgraded = upgradeLegacyIcon(other);
+      await tester.tap(find.byKey(Key('form-icon-${upgraded.codePoint}')));
       await tester.pumpAndSettle();
-      expect(previewIcon(), other);
+      expect(previewIcon(), upgraded);
     });
 
     testWidgets('shared sections use the Batch 1 geometry', (tester) async {
@@ -322,14 +334,132 @@ void main() {
       );
       expect(circle, findsNWidgets(kColorChoices.length));
 
-      final preview = tester.widget<Container>(
-        find.byKey(const Key('form-preview-tile')),
+      final previewTile = find.descendant(
+        of: find.byKey(const Key('form-preview-tile')),
+        matching: find.byType(Container),
       );
-      expect(preview.constraints!.maxWidth, 60);
-      expect(preview.constraints!.maxHeight, 60);
+      final preview = tester.widget<Container>(previewTile.first);
+      expect(preview.constraints!.maxWidth, AppIconTileSize.large);
+      expect(preview.constraints!.maxHeight, AppIconTileSize.large);
       expect(
         (preview.decoration! as BoxDecoration).borderRadius,
         BorderRadius.circular(16),
+      );
+    });
+  });
+
+  group('footer contract', () {
+    testWidgets('Cancel and secondary actions sit left of the pill CTA', (
+      tester,
+    ) async {
+      await openSheet(
+        tester,
+        title: 'Edit category',
+        cta: 'Save',
+        iconSet: FormIconSet.category,
+        budget: true,
+        colour: true,
+        deleteLabel: 'Delete',
+      );
+      final colors = AppColors.of(tester.element(find.byType(FormSheet)));
+      final cancel = find.byKey(const Key('form-sheet-cancel'));
+      final delete = find.byKey(const Key('form-sheet-delete'));
+      final useDefault = find.byKey(const Key('form-color-use-default'));
+      final cta = find.byKey(const Key('form-sheet-cta'));
+
+      // Secondary actions may wrap on narrow widths, but they always stay in
+      // the left region; the filled pill owns the right edge.
+      expect(tester.getRect(cancel).right, lessThanOrEqualTo(tester.getRect(cta).left));
+      expect(tester.getRect(delete).right, lessThanOrEqualTo(tester.getRect(cta).left));
+      expect(
+        tester.getRect(useDefault).right,
+        lessThanOrEqualTo(tester.getRect(cta).left),
+      );
+
+      final cancelText = tester.widget<Text>(
+        find.descendant(of: cancel, matching: find.text('Cancel')),
+      );
+      expect(cancelText.style?.fontWeight, FontWeight.w600);
+      expect(cancelText.style?.color, colors.accent);
+
+      final button = tester.widget<FilledButton>(cta);
+      expect(
+        button.style?.padding?.resolve({}),
+        const EdgeInsets.symmetric(vertical: 14, horizontal: 32),
+      );
+      expect(button.style?.backgroundColor?.resolve({}), colors.accent);
+      expect(button.style?.foregroundColor?.resolve({}), colors.onAccent);
+      expect(button.style?.shape?.resolve({}), isA<StadiumBorder>());
+    });
+
+    testWidgets('edit event Cancel closes without saving', (tester) async {
+      final store = await freshStore();
+      await store.addProject('Trip', 'old note');
+      await pumpHost(
+        tester,
+        (context) => showEditEventDialog(context, store, store.projects.single),
+      );
+      await tester.enterText(find.byKey(const Key('form-sheet-name')), '');
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<FilledButton>(find.byKey(const Key('form-sheet-cta')))
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.byKey(const Key('form-sheet-cancel')));
+      await tester.pumpAndSettle();
+      expect(find.byType(FormSheet), findsNothing);
+      expect(store.projects.single.name, 'Trip');
+    });
+
+    testWidgets('event preview follows icon and colour choices', (tester) async {
+      final store = await freshStore();
+      await pumpHost(tester, (context) => showNewEventSheet(context, store));
+
+      Color previewColor() {
+        final tile = find.descendant(
+          of: find.byKey(const Key('form-preview-tile')),
+          matching: find.byType(Container),
+        );
+        return (tester.widget<Container>(tile.first).decoration! as BoxDecoration)
+            .color!;
+      }
+
+      final before = previewColor();
+      await tester.tap(
+        find.byKey(Key('category-color-${kColorChoices.first}')),
+      );
+      await tester.pumpAndSettle();
+      expect(previewColor(), isNot(before));
+
+      IconData previewIcon() =>
+          tester.widget<Icon>(find.byKey(const Key('form-preview-icon'))).icon!;
+      final glyph = previewIcon();
+      final other = kIconChoices.firstWhere(
+        (i) => upgradeLegacyIcon(i).codePoint != glyph.codePoint,
+      );
+      await tester.tap(
+        find.byKey(Key('form-icon-${upgradeLegacyIcon(other).codePoint}')),
+      );
+      await tester.pumpAndSettle();
+      expect(previewIcon(), upgradeLegacyIcon(other));
+    });
+
+    testWidgets('unchanged Add account sheet uses the same footer', (
+      tester,
+    ) async {
+      final store = await freshStore();
+      await pumpHost(
+        tester,
+        (context) => showAccountAddSheet(context, store),
+      );
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.text('Cancel'), findsOneWidget);
+      expect(
+        (tester.widget<FilledButton>(find.byKey(const Key('account-new-save')))
+                .child! as Text)
+            .data,
+        'Create',
       );
     });
   });

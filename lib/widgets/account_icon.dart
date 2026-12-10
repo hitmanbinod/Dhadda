@@ -3,16 +3,17 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart' show Sizes;
+import 'app_icon.dart';
 
 /// One consistent, finance-themed glyph family for accounts.
 ///
 /// ACCOUNT is whose ledger an entry belongs to (never a payment method).
-/// `account_balance` is reserved for the combined "All Accounts" view and is
-/// deliberately heavier; Personal is a plain outlined person and Business a
-/// plain outlined briefcase. Custom books render their stored icon key or a
-/// single emoji at the same edge length, with no tile, fill or border around
-/// the control. Icons are always neutral — the accent is reserved for the
-/// selected account's label, primary buttons and selected tile borders.
+/// `layers_outlined` marks the combined "All Accounts" view; Personal is a
+/// plain outlined person and Business a plain outlined briefcase. Every glyph
+/// is normal weight 400. Custom books render their stored icon key or a single
+/// emoji at the same edge length, with no tile, fill or border around the
+/// control. Icons are always neutral — the accent is reserved for the selected
+/// account's label, primary buttons and selected tile borders.
 class AccountIcon extends StatelessWidget {
   const AccountIcon({
     super.key,
@@ -108,21 +109,12 @@ class AccountIcon extends StatelessWidget {
     );
   }
 
-  Widget _glyph(Color tint) {
-    // The bank glyph is the only heavy member of the family; every other
-    // glyph stays outlined. IconTheme weight drives the Material variable
-    // font so the stored key keeps the same edge length in every context.
-    final heavy = iconValue == kAccountIconAll;
-    return IconTheme(
-      data: IconThemeData(weight: heavy ? 700 : 400),
-      child: Icon(
+  Widget _glyph(Color tint) => AppIcon(
         accountIconDataForKey(iconValue) ??
             Icons.account_balance_wallet_outlined,
         size: size,
         color: tint,
-      ),
-    );
-  }
+      );
 }
 
 /// Keeps the emoji field to exactly one user-perceived character (a flag or

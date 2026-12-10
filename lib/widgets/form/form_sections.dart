@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../models.dart';
+import '../../theme/icon_tokens.dart';
 import '../../theme/palette.dart';
 import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
 import '../account_icon.dart';
+import '../app_icon.dart';
 import '../picker_pager.dart';
 import '../segmented_tabs.dart';
 
@@ -16,16 +18,20 @@ import '../segmented_tabs.dart';
 
 const double formFieldHeight = 60;
 const double formFieldRadius = 14;
-const double formPreviewSize = 60;
-const double formPreviewRadius = 16;
 const double formIconCell = 48;
-const double formIconTileRadius = 14;
 const double formSwatchSize = 36;
 const double formSwatchTarget = 48;
+
 const int formIconsPerPage = 12;
 
+/// Form sheets use the shared large preview token and the grid-cell exception.
+AppIconTileStyle _formGridStyle(BuildContext context) =>
+    AppIconObservedTiles.formGrid;
+
+
 /// One filled, borderless field: a 12sp label above a 16sp value inside a
-/// 60dp surface-variant container with a 14dp radius.
+/// 60dp surface-variant container with a 14dp radius. An optional trailing
+/// icon (chevron, calendar, clock) sits inside the same container.
 class FormSheetField extends StatelessWidget {
   const FormSheetField({
     super.key,
@@ -37,6 +43,9 @@ class FormSheetField extends StatelessWidget {
     this.inputFormatters = const [],
     this.textCapitalization = TextCapitalization.none,
     this.textInputAction = TextInputAction.done,
+    this.prefixText,
+    this.trailingIcon,
+    this.trailingIconColor,
     this.onChanged,
     this.onSubmitted,
   });
@@ -49,6 +58,15 @@ class FormSheetField extends StatelessWidget {
   final List<TextInputFormatter> inputFormatters;
   final TextCapitalization textCapitalization;
   final TextInputAction textInputAction;
+
+  /// Currency symbol for amount fields. Presentational only; the controller
+  /// keeps raw digits so the caller's parser is unchanged.
+  final String? prefixText;
+
+  /// Optional affordance for a picker row; the tap itself stays on the row's
+  /// key so existing popup-menu interactions keep working.
+  final IconData? trailingIcon;
+  final Color? trailingIconColor;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
 
@@ -77,30 +95,51 @@ class FormSheetField extends StatelessWidget {
           const SizedBox(height: 2),
           SizedBox(
             height: 20,
-            child: TextField(
-              key: fieldKey,
-              controller: controller,
-              keyboardType: keyboardType,
-              inputFormatters: inputFormatters,
-              textCapitalization: textCapitalization,
-              textInputAction: textInputAction,
-              onChanged: onChanged,
-              onSubmitted: onSubmitted,
-              cursorColor: colors.accent,
-              style: AppType.body.copyWith(
-                fontSize: 16,
-                color: colors.textPrimary,
-              ),
-              decoration: InputDecoration(
-                hintText: hint,
-                hintStyle: AppType.body.copyWith(
-                  fontSize: 16,
-                  color: colors.textSecondary,
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: fieldKey,
+                    controller: controller,
+                    keyboardType: keyboardType,
+                    inputFormatters: inputFormatters,
+                    textCapitalization: textCapitalization,
+                    textInputAction: textInputAction,
+                    onChanged: onChanged,
+                    onSubmitted: onSubmitted,
+                    cursorColor: colors.accent,
+                    style: AppType.body.copyWith(
+                      fontSize: 16,
+                      color: colors.textPrimary,
+                    ),
+                    decoration: InputDecoration(
+                      prefixText: prefixText,
+                      prefixStyle: AppType.body.copyWith(
+                        fontSize: 16,
+                        color: colors.textSecondary,
+                      ),
+                      hintText: hint,
+                      hintStyle: AppType.body.copyWith(
+                        fontSize: 16,
+                        color: colors.textSecondary,
+                      ),
+                      border: InputBorder.none,
+                      isDense: true,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
                 ),
-                border: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.zero,
-              ),
+                if (trailingIcon != null) ...[
+                  const SizedBox(width: Spacing.sm),
+                  ExcludeSemantics(
+                    child: Icon(
+                      trailingIcon,
+                      size: 18,
+                      color: trailingIconColor ?? colors.textSecondary,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ],
@@ -130,6 +169,7 @@ class FormIconGrid extends StatelessWidget {
     this.semanticLabel = 'Icon pages',
     this.keyPrefix = 'form-grid',
     this.keyForWidget,
+    this.selectedIcon,
   });
 
   final List<FormIconChoice> choices;
@@ -139,6 +179,10 @@ class FormIconGrid extends StatelessWidget {
   final String semanticLabel;
   final String keyPrefix;
   final String Function(String key)? keyForWidget;
+
+  /// When given, selection is compared by glyph code point instead of by the
+  /// raw stored key, so legacy filled icons highlight their outlined tile.
+  final IconData? selectedIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -166,32 +210,33 @@ class FormIconGrid extends StatelessWidget {
 
   Widget _tile(BuildContext context, FormIconChoice choice) {
     final colors = AppColors.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final selected = choice.key == selectedKey;
-    final fill = selected
-        ? Color.alphaBlend(
-            tint.withValues(alpha: 0.22),
-            scheme.surfaceContainerHighest,
+    final selected = selectedIcon != null
+        ? choice.icon.codePoint == selectedIcon!.codePoint
+        : choice.key == selectedKey;
+    final iconColor = selected
+        ? glyphColorOnTile(
+            tint,
+            AppIconTile.fillOf(
+              context,
+              style: _formGridStyle(context),
+              tint: tint,
+              active: true,
+            ),
+            Theme.of(context).brightness,
           )
-        : Colors.transparent;
-    final iconColor = selected ? tint : colors.textSecondary;
+        : colors.textSecondary;
     return InkWell(
       key: Key('$keyPrefix-${keyForWidget?.call(choice.key) ?? choice.key}'),
       onTap: () => onSelected(choice.key),
       child: Center(
-        child: Container(
-          width: formIconCell,
-          height: formIconCell,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: fill,
-            borderRadius: BorderRadius.circular(formIconTileRadius),
-          ),
-          child: IconTheme(
-            data: IconThemeData(
-              weight: choice.key == kAccountIconAll ? 700 : 400,
-            ),
-            child: Icon(choice.icon, size: Sizes.accountIcon, color: iconColor),
+        child: AppIconTile(
+          style: _formGridStyle(context),
+          tint: tint,
+          active: selected,
+          child: AppIcon(
+            choice.icon,
+            size: AppIconSize.account,
+            color: iconColor,
           ),
         ),
       ),
@@ -298,34 +343,35 @@ class FormPreviewTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      key: const Key('form-preview-tile'),
-      width: formPreviewSize,
-      height: formPreviewSize,
-      decoration: BoxDecoration(
-        color: Color.alphaBlend(
-          tint.withValues(alpha: 0.16),
-          scheme.surfaceContainerHighest,
-        ),
-        borderRadius: BorderRadius.circular(formPreviewRadius),
+    final glyph = glyphColorOnTile(
+      tint,
+      AppIconTile.fillOf(
+        context,
+        style: AppIconTiles.large,
+        tint: tint,
+        alwaysFilled: true,
       ),
-      child: Center(
-        child: accountKeyValue == null
-            ? Icon(
-                key: const Key('form-preview-icon'),
+      Theme.of(context).brightness,
+    );
+    return AppIconTile(
+      key: const Key('form-preview-tile'),
+      style: AppIconTiles.large,
+      tint: tint,
+      alwaysFilled: true,
+      child: accountKeyValue == null
+          ? AppIcon(
                 icon,
-                size: Sizes.accountIcon * 1.6,
-                color: tint,
+                iconKey: const Key('form-preview-icon'),
+                size: AppIconObservedSize.formPreviewGlyph,
+                color: glyph,
               )
-            : AccountIcon(
+          : AccountIcon(
                 key: const Key('account-icon-preview'),
                 iconType: iconType,
                 iconValue: accountKeyValue!,
-                size: Sizes.accountIcon * 1.6,
-                color: tint,
+                size: AppIconObservedSize.formPreviewGlyph,
+                color: glyph,
               ),
-      ),
     );
   }
 }

@@ -188,3 +188,85 @@ double contrastRatio(Color a, Color b) {
   final lo = la > lb ? lb : la;
   return (hi + 0.05) / (lo + 0.05);
 }
+
+/// Smallest legible adjustment to a saved glyph colour on its own tinted tile.
+///
+/// [saved] is a stored category / event / account colour and is returned
+/// byte-for-byte when it already reaches 3:1 against the *actual painted*
+/// [tileBackground] (e.g. `Color.alphaBlend(tint @ 14%, card)`). Only failing
+/// colours are nudged toward the theme's `textPrimary` by the minimum amount
+/// that clears a 3.1:1 target, found by binary search. Nothing is written
+/// back: the stored value stays the source for tile fills, charts, swatches
+/// and every other use. Emoji never go through this helper.
+///
+/// Results are memoised for repeated tiles in one build; the map is bounded
+/// and evicts the oldest entry, and the returned colour is identical to the
+/// uncached computation.
+Color glyphColorOnTile(
+  Color saved,
+  Color tileBackground,
+  Brightness brightness, {
+  double targetContrast = 3.1,
+}) {
+  final key = (
+    saved.toARGB32(),
+    tileBackground.toARGB32(),
+    brightness.index,
+    (targetContrast * 1000).round(),
+  );
+  final cached = _glyphCache[key];
+  if (cached != null) return cached;
+  final result = _computeGlyphColorOnTile(
+    saved,
+    tileBackground,
+    brightness,
+    targetContrast,
+  );
+  if (_glyphCache.length >= _glyphCacheLimit) {
+    _glyphCache.remove(_glyphCache.keys.first);
+  }
+  _glyphCache[key] = result;
+  return result;
+}
+
+final Map<(int, int, int, int), Color> _glyphCache = {};
+const int _glyphCacheLimit = 128;
+
+Color _computeGlyphColorOnTile(
+  Color saved,
+  Color tileBackground,
+  Brightness brightness,
+  double targetContrast,
+) {
+  const floor = 3.0;
+  // The tile luminance is fixed for the whole search: compute it once instead
+  // of once per binary-search step.
+  final tileLuminance = tileBackground.computeLuminance();
+  double ratio(Color color) {
+    final luminance = color.computeLuminance();
+    final hi = luminance > tileLuminance ? luminance : tileLuminance;
+    final lo = luminance > tileLuminance ? tileLuminance : luminance;
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  if (ratio(saved) >= floor) return saved;
+
+  final target = brightness == Brightness.dark
+      ? AppColors.dark.textPrimary
+      : AppColors.light.textPrimary;
+  // If even the fully adjusted colour cannot clear the target, use it anyway:
+  // it is still the most legible value on this background.
+  if (ratio(target) < targetContrast) return target;
+
+  var low = 0.0;
+  var high = 1.0;
+  for (var i = 0; i < 24; i++) {
+    final mid = (low + high) / 2;
+    if (ratio(Color.lerp(saved, target, mid)!) >= targetContrast) {
+      high = mid;
+    } else {
+      low = mid;
+    }
+  }
+  return Color.lerp(saved, target, high)!;
+}

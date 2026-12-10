@@ -1,7 +1,9 @@
 import 'package:expense/models.dart';
 import 'package:expense/screens/history_screen.dart';
 import 'package:expense/store.dart';
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/icon_tokens.dart';
 import 'package:expense/theme/palette.dart';
 import 'package:expense/widgets/amount_text.dart';
 import 'package:expense/widgets/app_filter_chip.dart';
@@ -17,12 +19,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// History event cards: one grid, one three-dot menu, one delete dialog.
 /// Geometry is checked in dp against the card and the header icon itself.
 
-/// The painted vertical three-dots glyph is ~4dp wide inside its 20dp Icon.
-/// What must line up with the amounts is the glyph's visual right edge, not
-/// the 20dp icon box (which sits 8dp further right when the button is flush).
-const double _dotsGlyphWidth = 4;
-double _dotsVisualRight(Rect buttonRect) =>
-    buttonRect.center.dx + _dotsGlyphWidth / 2;
+/// The 20dp three-dots glyph sits in a 32dp visual circle, right-aligned 2dp
+/// inside a >=48dp hit box. What must line up with the amounts is the glyph's
+/// visual right edge, not the hit box's centre.
+double _dotsVisualRight(Rect buttonRect) => buttonRect.right - 16;
 
 void main() {
   Future<(ExpenseStore, Project, List<Txn>)> seeded() async {
@@ -94,7 +94,7 @@ void main() {
     for (final d in decorated) {
       final decoration = d.decoration as BoxDecoration?;
       if (decoration == null || decoration.border != null) continue;
-      expect(decoration.borderRadius, isNot(BorderRadius.circular(12)));
+      expect(decoration.borderRadius, isNot(Radii.cardRadius));
     }
     expect(
       find.descendant(of: card, matching: find.byType(Divider)),
@@ -209,7 +209,7 @@ void main() {
       find.byKey(ValueKey('event-entry-title-${txns.first.id}')),
     ).dx;
     expect(entryTitleLeft, closeTo(headerTitleLeft, 1));
-    expect(headerTitleLeft - cardRect.left, closeTo(64, 1));
+    expect(headerTitleLeft - cardRect.left, closeTo(69, 1));
   });
 
   testWidgets('event card has no dividers or connector lines', (
@@ -372,9 +372,9 @@ void main() {
     final rows = tester.widgetList<PopupMenuRow>(find.byType(PopupMenuRow));
     expect(rows.map((r) => r.label), ['Edit', 'Share', 'Delete']);
     expect(rows.map((r) => r.icon), [
-      Icons.edit_outlined,
-      Icons.share,
-      Icons.delete_outline,
+      AppIcons.edit,
+      AppIcons.share,
+      AppIcons.delete,
     ]);
     expect(rows.every((r) => !r.selected), isTrue);
     expect(
@@ -464,15 +464,16 @@ void main() {
       ),
     ).firstWhere(
       (w) =>
-          (w.decoration as BoxDecoration?)?.borderRadius == Radii.iconRadius,
+          (w.decoration as BoxDecoration?)?.borderRadius ==
+          BorderRadius.circular(AppIconTiles.medium.radius),
     );
     expect(
       (tile.decoration as BoxDecoration).color,
-      Color.alphaBlend(colors.accent.withValues(alpha: 0.18), colors.card),
+      colors.accent.withValues(alpha: 0.14),
     );
     expect(threadPainter(tester, project.id).color,
         Color.alphaBlend(colors.accent.withValues(alpha: 0.25), colors.card));
-    expect(((tile.decoration as BoxDecoration).color!.a * 255).round(), 255);
+    expect(((tile.decoration as BoxDecoration).color!.a * 255).round(), 36);
   });
 
   testWidgets('dark tile and thread are solid tints of the card', (
@@ -492,11 +493,12 @@ void main() {
       ),
     ).firstWhere(
       (w) =>
-          (w.decoration as BoxDecoration?)?.borderRadius == Radii.iconRadius,
+          (w.decoration as BoxDecoration?)?.borderRadius ==
+          BorderRadius.circular(AppIconTiles.medium.radius),
     );
     expect(
       (tile.decoration as BoxDecoration).color,
-      Color.alphaBlend(colors.accent.withValues(alpha: 0.25), colors.card),
+      colors.accent.withValues(alpha: 0.14),
     );
     expect(threadPainter(tester, project.id).color,
         Color.alphaBlend(colors.accent.withValues(alpha: 0.35), colors.card));
@@ -545,10 +547,11 @@ void main() {
     Rect cardRect() => tester.getRect(card);
     double dotsRight() => _dotsVisualRight(tester.getRect(button));
 
-    // The 36dp target stays full size and sits flush with the card edge.
+    // The 48dp hit area stays flush with the card edge; the visible circle
+    // inside it is 32dp, centred on the old 36dp button's glyph position.
     expect(
       tester.getRect(button).width,
-      closeTo(36, 1),
+      closeTo(AppIconLiterals.eventMenuTap, 1),
     );
     expect(tester.getRect(button).right, closeTo(cardRect().right, 1));
 

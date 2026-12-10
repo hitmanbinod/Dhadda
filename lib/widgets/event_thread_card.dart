@@ -3,11 +3,14 @@ import 'package:flutter/material.dart';
 import '../app_dates.dart';
 import '../format.dart';
 import '../store.dart';
+import '../theme/app_icons.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import 'amount_text.dart';
 import 'app_card.dart';
+import 'app_icon.dart';
 import 'category_tile.dart';
 import 'entry_actions.dart';
 import 'popup_menu.dart';
@@ -19,14 +22,15 @@ import 'popup_menu.dart';
 /// Metrics are local to this component: no shared token or [AppSpacing]
 /// value is changed by this card.
 abstract final class _ThreadGrid {
-  static const double tile = 36;
+  static const double tile = AppIconTileSize.medium;
   static const double headerHeight = 64;
   static const double gap = 12;
   static const double entryHeight = 60;
   static const double entryPadX = 16;
   static const double tileGap = 4;
   static const double bottomPad = 8;
-  static const double menuTap = 36;
+  static const double menuTap = AppIconLiterals.eventMenuTap;
+  static const double menuVisual = AppIconLiterals.eventMenuVisual;
   static const double menuIcon = 20;
   static const double headerTitleSize = 17;
   static const double entryTitleSize = 14;
@@ -171,20 +175,23 @@ class _EventThreadCardState extends State<EventThreadCard> {
     final dark = Theme.of(context).colorScheme.brightness == Brightness.dark;
     final p = widget.project;
 
-    final hasIcon = p.icon != 0;
     final tint = p.color == 0 || p.color == kUnsetProjectColor
         ? colors.accent
         : p.colorValue;
 
-    // Solid blends: the tile and the thread are tinted surfaces, not layers
-    // of translucent widgets over the card.
-    final tileFill = Color.alphaBlend(
-      tint.withValues(alpha: dark ? 0.25 : 0.18),
-      colors.card,
+    // The saved event colour stays the tile tint; the glyph only lifts when
+    // it would sit below 3:1 on that tint.
+    final iconColor = glyphColorOnTile(
+      tint,
+      AppIconTile.fillOf(
+        context,
+        style: AppIconTiles.medium,
+        tint: tint,
+        alwaysFilled: true,
+      ),
+      Theme.of(context).brightness,
     );
-    final iconColor = dark
-        ? Color.lerp(tint, Colors.white, 0.30)!
-        : Color.lerp(tint, Colors.black, 0.15)!;
+    // Solid blends: the thread is a tinted surface, not a translucent layer.
     final lineColor = Color.alphaBlend(
       tint.withValues(alpha: dark ? 0.35 : 0.25),
       colors.card,
@@ -223,9 +230,8 @@ class _EventThreadCardState extends State<EventThreadCard> {
                   colors,
                   p,
                   spent,
-                  icon: hasIcon ? p.iconData : Icons.calendar_month_outlined,
+                  icon: renderIcon(p.iconData),
                   tint: tint,
-                  tileFill: tileFill,
                   iconColor: iconColor,
                 ),
                 AnimatedSize(
@@ -258,7 +264,6 @@ class _EventThreadCardState extends State<EventThreadCard> {
     double spent, {
     required IconData icon,
     required Color tint,
-    required Color tileFill,
     required Color iconColor,
   }) {
     return SizedBox(
@@ -272,15 +277,11 @@ class _EventThreadCardState extends State<EventThreadCard> {
                 padding: const EdgeInsets.only(left: _ThreadGrid.entryPadX),
                 child: Row(
                   children: [
-                    Container(
-                      width: _ThreadGrid.tile,
-                      height: _ThreadGrid.tile,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: tileFill,
-                        borderRadius: Radii.iconRadius,
-                      ),
-                      child: Icon(icon, color: iconColor, size: 20),
+                    AppIconTile(
+                      style: AppIconTiles.medium,
+                      tint: tint,
+                      alwaysFilled: true,
+                      child: AppIcon(icon, color: iconColor, size: 20),
                     ),
                     const SizedBox(width: _ThreadGrid.gap),
                     Expanded(
@@ -324,51 +325,75 @@ class _EventThreadCardState extends State<EventThreadCard> {
               controller: _menu,
               buttonKey: ValueKey('event-menu-${p.id}'),
               tooltip: 'Event options',
-              icon: Icons.more_vert,
+              icon: AppIcons.moreVertical,
               iconSize: _ThreadGrid.menuIcon,
               tapSize: _ThreadGrid.menuTap,
               buttonBuilder: (context, open, toggle) => Semantics(
                 container: true,
                 label: 'Event options',
                 button: true,
-                child: IconButton(
-                  key: ValueKey('event-menu-${p.id}'),
-                  tooltip: 'Event options',
-                  onPressed: toggle,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints.tightFor(
-                    width: _ThreadGrid.menuTap,
-                    height: _ThreadGrid.menuTap,
-                  ),
-                  style: IconButton.styleFrom(
-                    minimumSize: const Size(
-                      _ThreadGrid.menuTap,
-                      _ThreadGrid.menuTap,
-                    ),
-                    shape: const CircleBorder(),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  iconSize: _ThreadGrid.menuIcon,
-                  icon: Icon(
-                    Icons.more_vert,
-                    size: _ThreadGrid.menuIcon,
-                    color: colors.textSecondary,
+                child: SizedBox(
+                  width: _ThreadGrid.menuTap,
+                  height: _ThreadGrid.menuTap,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      // Keep the glyph's centre where the old 36dp button put
+                      // it; only the hit area grows, the visual circle shrinks.
+                      Positioned(
+                        right: 2,
+                        child: Container(
+                          key: ValueKey('event-menu-visual-${p.id}'),
+                          width: _ThreadGrid.menuVisual,
+                          height: _ThreadGrid.menuVisual,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: open ? colors.selectedFill : null,
+                          ),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: IconButton(
+                          key: ValueKey('event-menu-${p.id}'),
+                          tooltip: 'Event options',
+                          onPressed: toggle,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints.tightFor(
+                            width: _ThreadGrid.menuTap,
+                            height: _ThreadGrid.menuTap,
+                          ),
+                          style: IconButton.styleFrom(
+                            minimumSize: const Size(
+                              _ThreadGrid.menuTap,
+                              _ThreadGrid.menuTap,
+                            ),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          iconSize: _ThreadGrid.menuIcon,
+                          icon: Icon(
+                            AppIcons.moreVertical,
+                            size: _ThreadGrid.menuIcon,
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
               items: [
                 PopupItem(
-                  icon: Icons.edit_outlined,
+                  icon: AppIcons.edit,
                   label: 'Edit',
                   onTap: widget.onEdit!,
                 ),
                 PopupItem(
-                  icon: Icons.share,
+                  icon: AppIcons.share,
                   label: 'Share',
                   onTap: widget.onShare!,
                 ),
                 PopupItem(
-                  icon: Icons.delete_outline,
+                  icon: AppIcons.delete,
                   label: 'Delete',
                   color: colors.expense,
                   onTap: widget.onDelete!,
@@ -395,7 +420,15 @@ class _EventThreadCardState extends State<EventThreadCard> {
           ),
           child: Row(
             children: [
-              CategoryTile(category: category, size: _ThreadGrid.tile),
+              SizedBox(
+                width: _ThreadGrid.tile,
+                child: Center(
+                  child: CategoryTile(
+                    category: category,
+                    size: AppIconTileSize.small,
+                  ),
+                ),
+              ),
               const SizedBox(width: _ThreadGrid.gap),
               Expanded(
                 child: Column(

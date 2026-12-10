@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 import 'package:intl/intl.dart';
 
 import '../theme/palette.dart';
@@ -22,18 +23,19 @@ Future<DateRangeSelection?> showRangePickerDialog({
   required DateTime initialStart,
   required DateTime initialEnd,
 }) {
+  final colors = AppColors.of(context);
   return showGeneralDialog<DateRangeSelection>(
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Dismiss range picker',
-    barrierColor: Colors.black.withValues(alpha: 0.6),
+    barrierColor: colors.shadow.withValues(alpha: 0.6),
     transitionDuration: Duration.zero,
     pageBuilder: (ctx, _, _) => Dialog(
-      backgroundColor: const Color(0xFF181E1C),
+      backgroundColor: colors.card,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(28),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+        side: BorderSide(color: colors.cardBorder),
       ),
       child: SingleChildScrollView(
         child: _RangePickerDialog(
@@ -59,10 +61,10 @@ class _RangePickerDialog extends StatefulWidget {
 }
 
 class _RangePickerDialogState extends State<_RangePickerDialog> {
-  // Muted/on-accent come from the dialog spec; the surface is the Dialog's
-  // background and the accent follows the theme.
-  static const Color _muted = Color(0xFF8A9390);
-  static const Color _onAccent = Color(0xFF1A0D11);
+  // The dialog follows the active theme: muted/on-accent are semantic roles,
+  // the surface is the Dialog's background and the accent follows the seed.
+  Color get _muted => AppColors.of(context).textSecondary;
+  Color get _onAccent => AppColors.of(context).onAccent;
   static const double _rowInset = 8;
   static const double _cellHeight = 40;
   static const double _daySize = 38;
@@ -187,15 +189,15 @@ class _RangePickerDialogState extends State<_RangePickerDialog> {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(
-                    Icons.keyboard_arrow_down,
+                  Icon(
+                    AppIcons.chevronDown,
                     size: 14,
                     color: _muted,
                   ),
                   const Spacer(),
-                  _monthArrow(Icons.chevron_left, () => _changeMonth(-1)),
+                  _monthArrow(AppIcons.chevronLeft, () => _changeMonth(-1)),
                   const SizedBox(width: 18),
-                  _monthArrow(Icons.chevron_right, () => _changeMonth(1)),
+                  _monthArrow(AppIcons.chevronRight, () => _changeMonth(1)),
                 ],
               ),
             ),

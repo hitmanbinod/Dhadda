@@ -1,6 +1,7 @@
-﻿import 'package:flex_color_picker/flex_color_picker.dart';
+import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 import 'package:flutter/rendering.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:provider/provider.dart';
@@ -198,7 +199,7 @@ class _MenuScreenState extends State<MenuScreen> {
                     ),
                   ),
                   const SizedBox(width: Spacing.sm),
-                  Icon(Icons.edit_outlined, size: 20, color: colors.accent),
+                  Icon(AppIcons.edit, size: 20, color: colors.accent),
                 ],
               ),
             ),
@@ -209,7 +210,7 @@ class _MenuScreenState extends State<MenuScreen> {
           SettingsCard(
             children: [
               SettingsRow(
-                icon: Icons.brightness_6_outlined,
+                icon: AppIcons.theme,
                 content: PillSegments(
                   fullWidth: true,
                   labels: const ['Light', 'Auto', 'Dark'],
@@ -225,7 +226,7 @@ class _MenuScreenState extends State<MenuScreen> {
           SettingsCard(
             children: [
               SettingsRow(
-                icon: Icons.palette_outlined,
+                icon: AppIcons.palette,
                 title: 'Accent colour',
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -261,7 +262,7 @@ class _MenuScreenState extends State<MenuScreen> {
               if (!kIsWeb &&
                   defaultTargetPlatform == TargetPlatform.android)
                 SettingsSwitchRow(
-                  icon: Icons.wallpaper_outlined,
+                  icon: AppIcons.wallpaper,
                   title: 'Match wallpaper',
                   value: store.materialYou,
                   onChanged: (v) => store.setMaterialYou(v),
@@ -274,7 +275,7 @@ class _MenuScreenState extends State<MenuScreen> {
           SettingsCard(
             children: [
               SettingsRow(
-                icon: Icons.calendar_month_outlined,
+                icon: AppIcons.calendar,
                 title: 'Calendar',
                 note: store.calendarSystem == 'bs'
                     ? 'Calendar data for 2084 onward is an estimate and may '
@@ -299,7 +300,7 @@ class _MenuScreenState extends State<MenuScreen> {
             children: [
               SettingsSwitchRow(
                 switchKey: const Key('settings-hide-balance'),
-                icon: Icons.visibility_off_outlined,
+                icon: AppIcons.hidden,
                 title: 'Hide balance on launch',
                 value: store.hideBalance,
                 onChanged: (v) => store.setHideBalance(v),
@@ -313,7 +314,7 @@ class _MenuScreenState extends State<MenuScreen> {
               ),
               SettingsRow(
                 key: const Key('settings-edit-home'),
-                icon: Icons.dashboard_customize_outlined,
+                icon: AppIcons.customize,
                 title: 'Edit Home',
                 trailing: const SettingsChevron(),
                 onTap: () => Navigator.of(context).push(
@@ -324,7 +325,7 @@ class _MenuScreenState extends State<MenuScreen> {
                   defaultTargetPlatform == TargetPlatform.android)
                 SettingsRow(
                   key: const Key('settings-widgets'),
-                  icon: Icons.widgets_outlined,
+                  icon: AppIcons.widgets,
                   title: 'Home-screen widgets',
                   trailing: const SettingsChevron(),
                   onTap: () => Navigator.of(context).push(
@@ -341,7 +342,7 @@ class _MenuScreenState extends State<MenuScreen> {
           SettingsCard(
             children: [
               SettingsRow(
-                icon: Icons.currency_exchange_outlined,
+                icon: AppIcons.currency,
                 title: 'Display currency',
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -370,7 +371,7 @@ class _MenuScreenState extends State<MenuScreen> {
               ),
               SettingsRow(
                 key: const Key('settings-auto-category'),
-                icon: Icons.auto_awesome_outlined,
+                icon: AppIcons.sparkle,
                 title: 'Auto-category rules',
                 trailing: const SettingsChevron(),
                 onTap: () => Navigator.of(context).push(
@@ -387,7 +388,7 @@ class _MenuScreenState extends State<MenuScreen> {
           SettingsCard(
             children: [
               SettingsRow(
-                icon: Icons.lock_outlined,
+                icon: AppIcons.lock,
                 title: vault == null
                     ? 'PIN lock'
                     : (vault.isEnabled ? 'PIN lock is on' : 'PIN lock is off'),
@@ -396,7 +397,7 @@ class _MenuScreenState extends State<MenuScreen> {
               ),
               if (vault != null && vault.isEnabled && _bioSupported)
                 SettingsSwitchRow(
-                  icon: Icons.fingerprint,
+                  icon: AppIcons.fingerprint,
                   title: 'Fingerprint',
                   value: vault.biometric,
                   onChanged: (v) => _toggleBio(vault, v),
@@ -409,7 +410,7 @@ class _MenuScreenState extends State<MenuScreen> {
           SettingsCard(
             children: [
               SettingsRow(
-                icon: Icons.laptop_mac_outlined,
+                icon: AppIcons.computer,
                 title: 'Use on computer',
                 trailing: const SettingsChevron(),
                 onTap: () => Navigator.of(context).push(
@@ -474,7 +475,7 @@ class _MenuScreenState extends State<MenuScreen> {
                       children: [
                         Row(
                           children: [
-                            const SettingsIconBadge(Icons.backup_outlined),
+                            const SettingsIconBadge(AppIcons.backup),
                             const SizedBox(width: Spacing.md),
                             Expanded(
                               child: Text(
@@ -493,7 +494,7 @@ class _MenuScreenState extends State<MenuScreen> {
                               width: buttonWidth,
                               child: FilledButton.icon(
                                 onPressed: () => _exportBackup(context, store),
-                                icon: const Icon(Icons.upload_outlined),
+                                icon: const Icon(AppIcons.upload),
                                 label: const Text('Export'),
                               ),
                             ),
@@ -508,7 +509,7 @@ class _MenuScreenState extends State<MenuScreen> {
                                 child: OutlinedButton.icon(
                                   onPressed: () =>
                                       _exportEncrypted(context, store),
-                                  icon: const Icon(Icons.lock_outline),
+                                  icon: const Icon(AppIcons.lock),
                                   label: const Text(
                                     'Encrypted export',
                                     maxLines: 1,
@@ -521,7 +522,7 @@ class _MenuScreenState extends State<MenuScreen> {
                               Expanded(
                                 child: OutlinedButton.icon(
                                   onPressed: () => _importBackup(context, store),
-                                  icon: const Icon(Icons.download_outlined),
+                                  icon: const Icon(AppIcons.download),
                                   label: const Text(
                                     'Import',
                                     maxLines: 1,
@@ -556,7 +557,7 @@ class _MenuScreenState extends State<MenuScreen> {
           SettingsCard(
             children: [
               SettingsRow(
-                icon: store.linked ? Icons.link : Icons.link_off,
+                icon: store.linked ? AppIcons.link : AppIcons.linkOff,
                 iconColor: store.linked ? colors.income : null,
                 title: store.linked
                     ? 'Linked with ${store.linkPeer}'
@@ -579,7 +580,7 @@ class _MenuScreenState extends State<MenuScreen> {
             SettingsCard(
               children: [
                 SettingsRow(
-                  icon: Icons.sms_outlined,
+                  icon: AppIcons.sms,
                   title: 'SMS import',
                   trailing: PillSegments(
                     compact: true,
@@ -590,7 +591,7 @@ class _MenuScreenState extends State<MenuScreen> {
                   ),
                 ),
                 SettingsRow(
-                  icon: Icons.block_outlined,
+                  icon: AppIcons.block,
                   title: 'Allowed senders',
                   trailing: SizedBox(
                     width: 150,
@@ -607,7 +608,7 @@ class _MenuScreenState extends State<MenuScreen> {
                         ),
                         suffixIcon: IconButton(
                           tooltip: 'Add sender',
-                          icon: const Icon(Icons.add, size: 18),
+                          icon: const Icon(AppIcons.add, size: 18),
                           onPressed: () => _addSmsSender(store),
                         ),
                       ),
@@ -623,7 +624,7 @@ class _MenuScreenState extends State<MenuScreen> {
                             for (final s in store.smsSenders)
                               Chip(
                                 label: Text(s),
-                                deleteIcon: const Icon(Icons.close, size: 18),
+                                deleteIcon: const Icon(AppIcons.close, size: 18),
                                 onDeleted: () => store.setSmsSenders([
                                   for (final e in store.smsSenders)
                                     if (e != s) e,
@@ -633,7 +634,7 @@ class _MenuScreenState extends State<MenuScreen> {
                         ),
                 ),
                 SettingsRow(
-                  icon: Icons.download_outlined,
+                  icon: AppIcons.download,
                   title: 'Scan SMS now',
                   trailing: const SettingsChevron(),
                   onTap: () => _importSms(context, store),
@@ -647,12 +648,12 @@ class _MenuScreenState extends State<MenuScreen> {
           SettingsCard(
             children: [
               SettingsRow(
-                icon: Icons.info_outlined,
+                icon: AppIcons.info,
                 title: 'Dhadda Expense $kAppVersion',
                 note: 'Built $kBuildStamp',
               ),
               SettingsRow(
-                icon: Icons.person_outline,
+                icon: AppIcons.person,
                 title: 'Developer',
                 trailing: Text(
                   'Binod Acharya',
@@ -673,7 +674,7 @@ class _MenuScreenState extends State<MenuScreen> {
           SettingsCard(
             children: [
               SettingsRow(
-                icon: Icons.delete_forever_outlined,
+                icon: AppIcons.deleteForever,
                 destructive: true,
                 title: 'Erase all data',
                 trailing: const SettingsChevron(destructive: true),
@@ -723,7 +724,7 @@ class _MenuScreenState extends State<MenuScreen> {
           ),
           OutlinedButton.icon(
             onPressed: () => _pickCustom(ctx, store),
-            icon: const Icon(Icons.palette_outlined),
+            icon: const Icon(AppIcons.palette),
             label: const Text('Custom…'),
           ),
         ],
@@ -780,7 +781,7 @@ class _MenuScreenState extends State<MenuScreen> {
                   Navigator.of(ctx).pop();
                   _changePin(vault);
                 },
-                icon: const Icon(Icons.edit_outlined),
+                icon: const Icon(AppIcons.edit),
                 label: const Text('Change PIN'),
               ),
               TextButton.icon(

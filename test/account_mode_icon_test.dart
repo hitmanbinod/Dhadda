@@ -33,8 +33,6 @@ void main() {
         kAccountIconBusiness]) {
       expect(keys.contains(reserved), isTrue);
     }
-    expect(accountIconStrokeWidth(kAccountIconAll), 2.5);
-    expect(accountIconStrokeWidth('wallet'), 1.75);
     expect(orderedAccountIconKeys(['star']).take(2).toList(),
         ['star', 'wallet']);
     expect(
@@ -48,7 +46,7 @@ void main() {
   });
 
   const expectedIcons = <AccountMode, IconData>{
-    AccountMode.all: Icons.account_balance,
+    AccountMode.all: Icons.layers_outlined,
     AccountMode.personal: Icons.person_outline_rounded,
     AccountMode.business: Icons.work_outline_rounded,
   };

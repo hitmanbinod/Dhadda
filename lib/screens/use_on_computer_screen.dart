@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -17,6 +18,7 @@ import '../sync/lan_server.dart';
 import '../sync/link_sync.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import 'scan_screen.dart';
@@ -265,7 +267,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
                 shape: const StadiumBorder(),
               ),
               onPressed: host.hasAddress && !host.starting ? _start : null,
-              icon: const Icon(Icons.laptop_mac_outlined),
+              icon: const Icon(AppIcons.computer),
               label: Text(host.starting ? 'Starting…' : 'Start',
                   style: AppType.button),
             ),
@@ -274,7 +276,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.wifi, size: 16, color: colors.textSecondary),
+              Icon(AppIcons.wifi, size: 16, color: colors.textSecondary),
               const SizedBox(width: Spacing.sm),
               Flexible(
                 child: Text(
@@ -302,7 +304,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
           title: Text('More ways to sync', style: AppType.title),
           subtitle: Text('Phone or file',
               style: AppType.caption.copyWith(color: colors.textSecondary)),
-          trailing: Icon(Icons.chevron_right, color: colors.textSecondary),
+          trailing: Icon(AppIcons.chevronRight, color: colors.textSecondary),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => SyncScreen(engine: widget.engine),
@@ -441,14 +443,14 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
                   ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('Address copied')));
                 },
-                icon: const Icon(Icons.copy_all_outlined),
+                icon: const Icon(AppIcons.copy),
                 color: colors.textSecondary,
               ),
               IconButton(
                 tooltip: 'Share address',
                 onPressed: () =>
                     SharePlus.instance.share(ShareParams(text: url)),
-                icon: const Icon(Icons.ios_share_outlined),
+                icon: const Icon(AppIcons.share),
                 color: colors.textSecondary,
               ),
             ],
@@ -460,7 +462,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
               height: 148,
               padding: const EdgeInsets.all(Spacing.md),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: DesignTokens.lightSurface,
                 borderRadius: Radii.cardLargeRadius,
               ),
               child: QrImageView(data: url, size: 124),
@@ -529,7 +531,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
                     IconButton(
                       tooltip: 'Get a new code',
                       onPressed: () => host.newCode(),
-                      icon: Icon(Icons.refresh, size: 18, color: colors.accent),
+                      icon: Icon(AppIcons.refresh, size: 18, color: colors.accent),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints.tightFor(
                           width: 46, height: 46),
@@ -549,7 +551,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
           height: 56,
           child: Row(
             children: [
-              Icon(Icons.qr_code_scanner_outlined, color: colors.textSecondary),
+              Icon(AppIcons.qrScan, color: colors.textSecondary),
               const SizedBox(width: Spacing.md),
               Expanded(
                 child: Text('Scan the computer’s QR', style: AppType.body),
@@ -557,7 +559,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
               IconButton(
                 tooltip: 'Scan the computer’s QR',
                 onPressed: _scanQr,
-                icon: Icon(Icons.chevron_right, color: colors.textSecondary),
+                icon: Icon(AppIcons.chevronRight, color: colors.textSecondary),
               ),
             ],
           ),
@@ -643,7 +645,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
                 color: colors.accent.withValues(alpha: 0.14),
                 borderRadius: Radii.iconRadius,
               ),
-              child: Icon(Icons.laptop_mac_outlined,
+              child: Icon(AppIcons.computer,
                   size: 20, color: colors.accent),
             ),
             const SizedBox(width: Spacing.md),
@@ -661,7 +663,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
             IconButton(
               tooltip: tooltip,
               onPressed: onRemove,
-              icon: Icon(Icons.delete_outline, color: colors.expense),
+              icon: Icon(AppIcons.delete, color: colors.expense),
             ),
           ],
         ),

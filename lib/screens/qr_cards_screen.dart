@@ -2,6 +2,7 @@
 // quiet Add button pinned at the bottom. Everything reuses the Ledger/form
 // surfaces and spacing; a card's image is only ever read from app storage.
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 
 import '../qr_cards.dart';
 import '../store.dart';
@@ -50,13 +51,13 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
       items: [
         PopupItem(
           itemKey: const Key('qr-card-edit'),
-          icon: Icons.edit_outlined,
+          icon: AppIcons.edit,
           label: 'Edit',
           onTap: () => Navigator.of(context).pop('edit'),
         ),
         PopupItem(
           itemKey: const Key('qr-card-delete'),
-          icon: Icons.delete_outline,
+          icon: AppIcons.delete,
           label: 'Delete',
           color: colors.expense,
           onTap: () => Navigator.of(context).pop('delete'),
@@ -135,7 +136,7 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
                           minHeight: DesignTokens.formBackTap,
                         ),
                         icon: Icon(
-                          Icons.arrow_back,
+                          AppIcons.back,
                           size: DesignTokens.navIcon,
                           color: colors.textPrimary,
                         ),
@@ -162,7 +163,7 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
                   child: cards.isEmpty
                       ? const Center(
                           child: EmptyState(
-                            icon: Icons.qr_code_2_outlined,
+                            icon: AppIcons.qr,
                             message: 'No QR cards yet.',
                           ),
                         )
@@ -222,7 +223,7 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
               height: 220,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: DesignTokens.lightSurface,
                 borderRadius: Radii.cardRadius,
               ),
               child: QrImage(

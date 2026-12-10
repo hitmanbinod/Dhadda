@@ -1,6 +1,7 @@
 // Part 3: full-screen pinned QR. The white plate keeps a saved screenshot
 // scannable in dark mode; brightness is raised only while this route is open.
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 
 import '../qr_brightness.dart';
 import '../qr_cards.dart';
@@ -56,7 +57,7 @@ class _QrCardViewerScreenState extends State<QrCardViewerScreen> {
                         minHeight: DesignTokens.formBackTap,
                       ),
                       icon: Icon(
-                        Icons.arrow_back,
+                        AppIcons.back,
                         size: DesignTokens.navIcon,
                         color: colors.textPrimary,
                       ),
@@ -74,7 +75,7 @@ class _QrCardViewerScreenState extends State<QrCardViewerScreen> {
                     child: Container(
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: DesignTokens.lightSurface,
                         borderRadius: Radii.cardLargeRadius,
                       ),
                       child: QrImage(path: widget.card.imagePath),

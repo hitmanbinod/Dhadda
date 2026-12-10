@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 
 import 'popup_menu.dart';
 
@@ -41,11 +42,11 @@ class _HomeMoreMenuState extends State<HomeMoreMenu> {
       tapSize: widget.tapSize,
       items: [
         PopupItem(
-          icon: Icons.dashboard_customize_outlined,
+          icon: AppIcons.customize,
           label: 'Edit home',
           onTap: widget.onEditHome,
         ),
-        PopupItem(icon: Icons.sync, label: 'Sync now', onTap: widget.onSync),
+        PopupItem(icon: AppIcons.sync, label: 'Sync now', onTap: widget.onSync),
         PopupItem(
           icon: Icons.document_scanner_outlined,
           label: 'Scan messages',
@@ -57,7 +58,7 @@ class _HomeMoreMenuState extends State<HomeMoreMenu> {
           onTap: widget.onLinkToPc,
         ),
         PopupItem(
-          icon: Icons.tune,
+          icon: AppIcons.filter,
           label: 'Settings',
           dividerBefore: true,
           onTap: widget.onSettings,

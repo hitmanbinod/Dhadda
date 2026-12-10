@@ -32,7 +32,24 @@ derived from its token). Categories without a key keep their original colour.
 Preset accents (15, default teal `0xFF009688`) and avatar ring swatches are in
 `lib/store.dart`; Material You can seed the accent on Android 12+.
 
-**Never invent a colour.** Use a role or an existing token.
+**Never invent a colour.** Use a role or an existing token. Phase 5 (2026-12-09)
+removed the last raw `Colors.green/red/white/black` and hardcoded hexes from
+screens and widgets: the range dialog now reads `card`/`textSecondary`/
+`onAccent`/`cardBorder`/`shadow`, the Sync link uses `income`, the Add delete
+badge uses `expense`/`onAccent`, and fixed white QR plates/scanner copy use
+`DesignTokens.lightSurface`. No new role was needed and stored category/event/
+account colours are untouched. `design/tokens.json` remains the source of truth
+(`python scripts/sync_tokens.py --check` passes).
+
+**Glyph contrast floor (2026-12-10).** Saved category/event/account colours
+still paint their tile tint unchanged, but a glyph on its own tint is now
+`glyphColorOnTile(saved, actualTileFill, brightness)`: the saved colour when it
+reaches 3:1, otherwise the smallest lerp toward `textPrimary` that reaches 3.1.
+It is never applied to fills, bars, charts, dots, swatches, avatars, borders,
+emoji or stored values. Measured effect on the 20 saved colours: 10/20 change
+in dark, 13/20 in light; every adjusted pair sits at 3.10–3.13:1. Text pairs
+all pass 4.5:1. Details and the per-colour table are in
+`docs/colour-contrast-audit.md` §7 and `docs/icon-design-spec.md` §13.7.
 
 ## Typography
 
@@ -82,22 +99,44 @@ menu glyphs from `lib/widgets/menu_icons.dart`, nav icons from
 `assets/icons/nav_*.svg`. **Account icons must not use the accent colour** —
 keep them neutral and mark selection with accent tint/label only.
 
+Stored category/event/account code points resolve through
+`resolveStoredIcon` (`lib/models.dart`): the original category/event set, the
+named account set, the four-page picker, then legacy upgrade targets, followed
+by `renderIcon`. Fallbacks are `category_outlined` for categories and
+`AppIcons.calendar` for events. `CategoryIcon` is the single category glyph path
+and is emoji-aware; event headers use `Project.iconData`, account rows use
+`AccountIcon`. Stored values are never rewritten. `glyphColorOnTile` memoises
+per (saved colour, painted tile, brightness) in a bounded map and computes the
+tile luminance once per call, with identical output.
+
+The Amount card is one opaque tap target: tapping anywhere focuses the
+offscreen field, and tapping again after an IME Back-dismiss calls
+`TextInput.show`. Events have no Emoji tab in the shared sheet because they
+have no emoji storage; category and account sheets keep Icons|Emoji. On the
+Emoji tab before a pick, the preview keeps the selected icon.
+
 ## Component standards
 
 - `AppCard`: 20dp radius, 1dp border, no elevation.
+- Icon tiles (`lib/theme/icon_tokens.dart`): one canonical set — small
+  32/r10/14% direct, medium 40/r12/14% direct, large 64/r16/16% `alphaBlend`
+  over `surfaceContainerHighest`. Named exceptions stay: 48/r14 form grid,
+  56/r10 picker cells, 72/r16 payment selector, the 64dp circle FAB and the
+  40dp empty-state circle. All glyphs are weight 400; All Accounts is
+  `layers_outlined`. Full mapping in `docs/icon-design-spec.md` §13.
 - Event thread card (`lib/widgets/event_thread_card.dart`): one shared card for
   History and Home Events. The container is a plain `AppCard` (20dp radius,
-  1dp card-border). Inside: a 64dp header with a 36dp/10dp-radius event tile,
-  a 12dp gap and 17/600 title + 13sp secondary subtitle; 60dp entry rows with
-  the category tile in the same 36dp column, 14/500 title, 12sp
+  1dp card-border). Inside: a 64dp header with a 40dp/r12 event tile, a 12dp
+  gap and 17/600 title + 13sp secondary subtitle; 60dp entry rows with a 32dp
+  category tile centred in the same 40dp column, 14/500 title, 12sp
   "Nov 14 · Category · Payment" subtitle and a right-aligned 14/600 amount.
   Header and entry titles share the same 64dp left edge; the amount's right
   edge is 16dp in, aligned with History's three dots. A 2dp rounded thread
-  line is tinted from the event colour (18/25% tile, 25/35% line, solid via
+  line is tinted from the event colour (14% tile, 25/35% line, solid via
   `Color.alphaBlend`) and exists only in the gaps between tiles — never below
   the last tile or when collapsed. No inset panel, header band, divider,
   chevron, `Opacity` or extra container border. Home passes `showMenu: false`;
-  History keeps the 36dp three-dot target flush to the card edge.
+  History keeps the three-dot glyph on its old centre inside a 48dp tap area.
 - Merchant field (`lib/widgets/form/merchant_field.dart`): the "Add …" row is
   label-only — no leading `+` icon or extra icon gap. It keeps the 44dp
   suggestion row height, 15sp accent label and the 16dp card content edge.
@@ -138,14 +177,22 @@ keep them neutral and mark selection with accent tint/label only.
   capsule with one selected pill that slides between tabs, + round Add), form
   sheets (`lib/widgets/form/` with pinned save bar). The
   Batch 1 `FormSheet` uses a 28dp top-corner sheet with a 40x4dp handle, 92%
-  max height, accent Cancel text and a filled accent pill CTA (14dp vertical /
-  32dp horizontal padding); edit sheets add an error-coloured Delete text
-  action on the left. Its shared fields are 60dp with a 14dp radius,
-  surface-variant fill and a 12sp label above a 16sp value. The icon grid uses
-  6 columns of 48dp cells (12 per page), colour swatches are 36dp circles in
-  48dp targets with a 2dp text-colour ring, and the preview tile is 60dp /
-  16dp radius. All metrics are local to `form_sections.dart` /
-  `form_sheet.dart` — no token file or `AppSpacing` changed in this batch.
+  max height, accent w600 Cancel text and a filled accent pill CTA (14dp
+  vertical / 32dp horizontal padding) disabled until valid. Secondary text
+  actions sit beside Cancel on the left: error-coloured Delete on edit and
+  "Use default colour" in the secondary text colour for payment methods. Its
+  shared fields are 60dp with a 14dp radius, surface-variant fill, a 12sp label
+  above a 16sp value and an optional trailing chevron. The icon grid uses
+  6 columns of 48dp cells (12 per page, 14dp selected tile with an 18% light /
+  28% dark `Color.alphaBlend`), colour swatches are 36dp circles in 48dp
+  targets with a 2dp text-colour ring, and the preview tile is the canonical
+  large 64dp / 16dp radius with a 16% alpha-blend. Batch 2 reuses the same sheet for loan top-up/repayment/reminder,
+  settle up, rules and merge: an optional 14sp secondary caption sits under the
+  title; amount fields keep the numeric keyboard and currency prefix; Date and
+  Time are side-by-side shared fields with calendar/clock trailing icons; and
+  picker rows use the same shared field with a chevron opening the shared popup
+  menu. All metrics are local to `form_sections.dart` / `form_sheet.dart` —
+  no token file or `AppSpacing` changed in either batch.
 - Category edit drag: one long-press-then-drag layer above the pager, so plain
   swipes still page. The dragged copy is a normal 72dp tile in a root overlay
   at 1.06 scale with a constant 8dp shadow, clamped to the screen; tile labels
@@ -153,8 +200,8 @@ keep them neutral and mark selection with accent tint/label only.
   underline appears. No edge glow, gradient or chevron: the target page dot
   grows to 18x8 and a light haptic marks pick-up, slot changes and page
   switches. Tile slots animate in ~200ms (`easeOutBack`). Edit sheets centre
-  the Icons/Emoji labels in their segments and use a one-row Delete/Save footer
-  with no Cancel; chosen emoji render on category tiles.
+  the Icons/Emoji labels in their segments and use Cancel + Delete on the left
+  with Save on the right; chosen emoji render on category tiles.
 - One UI-style collapsing top bar: fade the trailing header by 50% collapse;
   four tabs share it.
 

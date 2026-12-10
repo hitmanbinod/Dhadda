@@ -3,12 +3,15 @@ import 'package:flutter/material.dart';
 import '../app_dates.dart';
 import '../format.dart';
 import '../store.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/app_snack_bar.dart';
 import '../widgets/form/form.dart';
 import '../widgets/group_members_card.dart';
@@ -102,13 +105,13 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
       items: [
         PopupItem(
           itemKey: const Key('group-expense-edit'),
-          icon: Icons.edit_outlined,
+          icon: AppIcons.edit,
           label: 'Edit',
           onTap: () => Navigator.of(context).pop('edit'),
         ),
         PopupItem(
           itemKey: const Key('group-expense-delete'),
-          icon: Icons.delete_outline,
+          icon: AppIcons.delete,
           label: 'Delete',
           color: colors.expense,
           onTap: () => Navigator.of(context).pop('delete'),
@@ -133,7 +136,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
       items: [
         PopupItem(
           itemKey: const Key('group-payment-delete'),
-          icon: Icons.delete_outline,
+          icon: AppIcons.delete,
           label: 'Delete',
           color: colors.expense,
           onTap: () => Navigator.of(context).pop('delete'),
@@ -190,7 +193,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
                     tooltip: 'Back',
                     onPressed: () => Navigator.of(context).pop(),
                     icon: Icon(
-                      Icons.arrow_back,
+                      AppIcons.back,
                       size: DesignTokens.navIcon,
                       color: colors.textPrimary,
                     ),
@@ -401,7 +404,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
               child: FilledButton.icon(
                 key: const Key('group-detail-add'),
                 onPressed: () => _openSplit(),
-                icon: const Icon(Icons.add, size: 20),
+                icon: const Icon(AppIcons.add, size: 20),
                 label: const Text('Add expense'),
                 style: FilledButton.styleFrom(
                   backgroundColor: colors.accent,
@@ -420,7 +423,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
               child: FilledButton.icon(
                 key: const Key('group-settle-up'),
                 onPressed: () => _settleUp(group),
-                icon: const Icon(Icons.handshake_outlined, size: 20),
+                icon: const Icon(AppIcons.loan, size: 20),
                 label: const Text('Settle up'),
                 style: FilledButton.styleFrom(
                   backgroundColor: colors.accent.withValues(alpha: 0.12),
@@ -435,14 +438,11 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     );
   }
 
-  Widget _tile(IconData icon, Color tone) => Container(
-    width: 36,
-    height: 36,
-    decoration: BoxDecoration(
-      color: tone.withValues(alpha: 0.14),
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: Icon(icon, size: 20, color: tone),
+  Widget _tile(IconData icon, Color tone) => AppIconTile(
+    style: AppIconTiles.small,
+    tint: tone,
+    alwaysFilled: true,
+    child: AppIcon(icon, size: AppIconSize.row, color: tone),
   );
 
   Widget _row({
@@ -511,7 +511,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     return _row(
       key: Key('group-expense-${e.id}'),
       onTap: () => _expenseMenu(group, e),
-      leading: _tile(Icons.receipt_long_outlined, colors.accent),
+      leading: _tile(AppIcons.receipt, colors.accent),
       title: e.title.isEmpty ? 'Group expense' : e.title,
       subtitle: '${_name(group, e.paidByMemberId)} paid ${_amount(e.total)} · $date',
       colors: colors,
@@ -531,7 +531,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     return _row(
       key: Key('group-payment-${s.id}'),
       onTap: () => _paymentMenu(group, s),
-      leading: _tile(Icons.handshake_outlined, colors.income),
+      leading: _tile(AppIcons.loan, colors.income),
       title: '${_name(group, s.fromMemberId)} paid ${_name(group, s.toMemberId)}',
       subtitle: 'Payment · $date',
       colors: colors,
@@ -604,7 +604,7 @@ class _SettleUpScreenState extends State<_SettleUpScreen> {
       items: [
         for (final m in _group.members)
           PopupItem(
-            icon: Icons.person_outline,
+            icon: AppIcons.person,
             label: m.name,
             selected: m.id == current,
             onTap: () => Navigator.of(context).pop(m.id),
@@ -761,7 +761,7 @@ class _SettleUpScreenState extends State<_SettleUpScreen> {
         ),
       ),
       const SizedBox(width: Spacing.xs),
-      Icon(Icons.keyboard_arrow_down, size: 20, color: colors.textSecondary),
+      Icon(AppIcons.chevronDown, size: 20, color: colors.textSecondary),
     ],
   );
 }

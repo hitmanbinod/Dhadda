@@ -3,6 +3,77 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — One glyph per category, event and account
+
+Stored icons now resolve through one render-time resolver that covers the
+original category/event set, the named account set, the four-page picker and
+legacy upgrades. A category's chosen emoji is shown everywhere (Home's
+By-category slice, filter menus, entry details, rules and the share report),
+events use their own saved glyph, and account filter rows show the account's
+real icon or emoji. The stored code point, emoji string and colour are never
+rewritten; only what reaches the canvas changes. Unknown values fall back to
+`category_outlined` for categories and the calendar glyph for events.
+
+The event sheet no longer offers the Emoji tab, which could be picked and then
+silently dropped on save. On the Emoji tab, before an emoji is picked, the live
+preview keeps showing the currently selected icon instead of a wallet.
+
+Home's month-to-date line now reads "No spending this time last month" in the
+neutral text colour when last month's same span has no spending, instead of
+disappearing. The whole Amount card is now a tap target, and tapping it again
+after dismissing the keyboard with Back reopens the keyboard. Glyph-contrast
+results are cached with identical output. A five-run keyboard A/B against
+master measured 9.64% mean janky frames on this branch versus 10.71% on master,
+so the remaining keyboard-opening lag is pre-existing rather than caused by the
+icon work.
+
+## Unreleased — Sidebar footer text fixed
+
+The footer at the bottom of the wide-layout sidebar now reads
+"Dhadda 1.5.1 · offline" with a real middle dot, using the same version
+constant as Settings → About, instead of a garbled string. A test keeps the
+footer to plain text plus the middle dot. No other behaviour changed.
+
+## Unreleased — Safe cleanup of unreachable code
+
+No visible change. Removed code nothing could reach: History's old
+Categories/Events views (the tab bar for them was already gone), the
+category-entries screen only those views could open, a leftover stroke-width
+helper, an unused form getter, six unused icon constants and three unused logo
+files. Every item was re-checked to have zero references outside tests first.
+The app still builds and the full test suite passes. Backup export/import,
+old-backup restore, emoji categories and accounts, and both avatar styles were
+re-checked. One broken literal in the desktop sidebar footer is left untouched
+pending an owner decision.
+
+## Unreleased — Readable category icons on every tile
+
+A category, event or account icon now stays readable on its own tinted tile.
+The tile keeps the exact colour you saved; only the icon itself nudges toward
+the text colour, and only as much as needed (never below 3:1 contrast). Colours
+that were already readable are drawn exactly as saved, and nothing stored is
+changed. In practice 10 of the 20 saved colours are adjusted in dark mode and
+13 in light. The same rule covers the category grid, Home's category rows, the
+event card, the entry details hero, the form previews (category, event and
+account) and Insights' mover row. Emoji, charts, dots and swatches are
+untouched. Numbers per colour: `docs/colour-contrast-audit.md` §7.
+
+## Unreleased — Phase 5 colours follow the theme
+
+The custom date-range dialog is now light and dark aware: before it was a hard
+coded dark box, so in light mode its headline was nearly invisible. The Sync
+link icon now uses the app's income green instead of raw Android green, and the
+Add-screen category delete badge uses the theme's expense colour with its
+on-accent glyph. Receipt/drag shadows, QR plates and the scanner copy use
+existing roles and tokens with no pixel change. No new colour role was needed;
+`design/tokens.json` stays the source of truth and `sync_tokens.py --check`
+passes. Saved category, event and account colours are untouched — nothing was
+migrated or remapped. A full light/dark contrast audit found that all eight
+palette glyph-on-tinted-tile pairs fall below 3:1 in light mode (and some saved
+swatches in dark); text pairs all pass 4.5:1. Fixes are proposed, not applied,
+in `docs/colour-contrast-audit.md`. Before/after screenshots are in
+`build/visual_checks/phase5`; no goldens needed updating.
+
 ## Unreleased — Group expenses that work like a split app
 
 Groups now follow the familiar split-app flow. A group page opens with your
@@ -70,6 +141,49 @@ History search (Android and the LAN web app) now matches merchant names.
 Insights has a new "Top merchants" card listing the five merchants with the
 most spending in the selected range; it is on by default, including for
 existing saved layouts, and appears in the shared report.
+
+## Unreleased — Phase 4b icon consistency (tiles and glyphs)
+
+Every icon-bearing tile now follows one geometry: small 32/r10, medium 40/r12
+and large 64/r16, with a 14% direct tint for small/medium and the FormPreviewTile
+16% alpha-blend for large. Picker-sheet, lent-summary, account-switcher, settings
+and event tiles use the canonical tint; the form and account-editor previews are
+the same large tile; the details hero radius is 16dp. The add-account tile is 40dp.
+Round controls stay circles (popup trigger 40, event menu and Insights share 32,
+photo menu 40) inside >=48dp tap areas. "All Accounts" is now `layers_outlined`
+at weight 400 in the header, switcher and pickers; the bank payment tile keeps
+`account_balance_outlined`. Widget-picker Insights uses `insert_chart_outlined`
+and the scheduled loan reminder uses `alarm_outlined`. No data, schema, stored
+values, navigation or emoji pages changed. Updated the affected tests and the
+form light/dark goldens for the 64dp preview. Full `flutter test` 747 passed;
+analyze, debug and release builds pass. Details in `docs/icon-design-spec.md` §13.
+
+## Unreleased — Batch 2 forms moved to the shared sheet
+
+Lent more / Borrowed more, Repayment, Remind me, Settle up, auto-category rules
+and Merge now use the existing `FormSheet` instead of centred AlertDialogs. The
+shared sheet gained optional subtitle, amount, switch, side-by-side Date/Time
+and picker-row sections; all existing fields, validation and save logic are
+unchanged, including the currency prefix and numeric keyboard on amount fields.
+Top-up Date and Time write into the existing timestamp — no model, database or
+sync change and no token/`AppSpacing` change. Added footer/validation/date-time
+tests and light/dark goldens and screenshots for all six forms. Batch 2 suites
+pass; the full suite has four pre-existing `history_redesign_test.dart` date-
+rollover failures that also occur at the pre-Batch-2 HEAD.
+
+## Unreleased — Batch 1 form sheet unified
+
+Every `FormSheet` (and Account & avatar) now shares one footer: accent w600
+Cancel on the left, secondary text actions beside it (error-coloured Delete on
+edit, "Use default colour" for payment methods), and a filled accent pill
+Create/Save on the right that stays disabled until the form is valid. The
+shared field supports an optional trailing chevron, so the payment Type picker
+uses it; the live preview tile is now 60dp/16dp and the icon grid blends the
+selected colour at 18% in light and 28% in dark. Event, category and payment
+method forms keep their existing fields, validation and save logic; no data
+model, token or `AppSpacing` changed. Added footer/validation/preview tests
+and light/dark goldens and screenshots for all six forms. Full `flutter test`:
+722 passed, 0 failed.
 
 ## Unreleased — CI workflow repaired
 

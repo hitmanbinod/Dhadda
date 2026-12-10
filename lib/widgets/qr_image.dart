@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 
 import '../theme/palette.dart';
 
@@ -26,7 +27,7 @@ class QrImage extends StatelessWidget {
     final colors = AppColors.of(context);
     if (path.isEmpty || kIsWeb) {
       return Icon(
-        Icons.qr_code_2_outlined,
+        AppIcons.qr,
         size: width ?? 24,
         color: colors.textSecondary,
       );
@@ -37,7 +38,7 @@ class QrImage extends StatelessWidget {
       height: height,
       fit: fit,
       errorBuilder: (_, _, _) => Icon(
-        Icons.qr_code_2_outlined,
+        AppIcons.qr,
         size: width ?? 24,
         color: colors.textSecondary,
       ),

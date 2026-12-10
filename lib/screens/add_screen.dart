@@ -11,17 +11,19 @@ import '../app_dates.dart';
 import '../format.dart';
 import '../receipts.dart';
 import '../store.dart';
+import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/category_emoji.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/form/form.dart';
 import '../widgets/form/merchant_field.dart';
 import '../widgets/menu_icons.dart';
-import '../widgets/payment_icon.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/receipt_field.dart';
 
@@ -223,11 +225,21 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
   /// Icon above label: the same tile component as Payment Method, with the
   /// category's own icon colour kept exactly as before.
   Widget _categoryContent(Category c, AppColors colors, bool selected) {
+    final saved = c.colorValue;
     final iconColor = selected
         ? colors.accent
         : c.id == 'other'
         ? colors.textSecondary
-        : c.colorValue;
+        : glyphColorOnTile(
+            saved,
+            AppIconTile.fillOf(
+              context,
+              style: AppIconTiles.small,
+              tint: saved,
+              alwaysFilled: true,
+            ),
+            Theme.of(context).brightness,
+          );
     // Long-press must never turn the label into selectable text (the yellow
     // underline/handle), on the tile or on the dragged copy.
     return SelectionContainer.disabled(
@@ -235,22 +247,31 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        CategoryIcon(
-          category: c,
-          size: DesignTokens.formPaymentIconSize,
-          color: iconColor,
+        AppIconTile(
+          style: AppIconTiles.small,
+          tint: iconColor,
+          alwaysFilled: true,
+          child: CategoryIcon(
+            category: c,
+            size: DesignTokens.formPaymentIconSize,
+            color: iconColor,
+          ),
         ),
-        const SizedBox(height: Spacing.xs),
-        Text(
-          c.name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppType.caption.copyWith(
-            fontSize: DesignTokens.formAmountCaptionSize,
-            fontWeight: FontWeight.w600,
-            color: selected ? colors.accent : colors.textPrimary,
-            // Explicit: the overlay's inherited style must never underline.
-            decoration: TextDecoration.none,
+        const SizedBox(height: 2),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              c.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.caption.copyWith(
+                fontSize: DesignTokens.formAmountCaptionSize,
+                fontWeight: FontWeight.w600,
+                color: selected ? colors.accent : colors.textPrimary,
+                decoration: TextDecoration.none,
+              ),
+            ),
           ),
         ),
       ],
@@ -272,7 +293,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
     final tile = ChoiceTile(
       key: ValueKey('category-${c.id}'),
       label: c.name,
-      icon: c.iconData,
+      icon: renderIcon(c.iconData),
       selected: selected,
       radius: DesignTokens.formPaymentTileRadius,
       padding: const EdgeInsets.all(Spacing.sm),
@@ -303,11 +324,15 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
               onTap: () => _deleteCategory(c, store),
               child: Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE5484D),
+                  color: colors.expense,
                   shape: BoxShape.circle,
                   border: Border.all(color: colors.background, width: 1.5),
                 ),
-                child: const Icon(Icons.close, size: 12, color: Colors.white),
+                child: Icon(
+                  AppIcons.close,
+                  size: AppIconLiterals.addBadgeClose,
+                  color: colors.onAccent,
+                ),
               ),
             ),
           ),
@@ -834,7 +859,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
                 ),
               ),
               icon: Icon(
-                _reordering ? Icons.check : Icons.add,
+                _reordering ? AppIcons.check : AppIcons.add,
                 size: DesignTokens.formNewIconSize,
               ),
               label: Text(_reordering ? 'Done' : 'New'),
@@ -960,7 +985,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
               alignment: Alignment.centerLeft,
               child: ActionChip(
                 key: const Key('add-category-suggestion'),
-                avatar: const Icon(Icons.auto_awesome_outlined, size: 16),
+                avatar: const Icon(AppIcons.sparkle, size: 16),
                 label: Text('${store.categoryOf(_suggestedCategoryId!).name}?'),
                 onPressed: () => _selectCategory(_suggestedCategoryId!),
               ),
@@ -986,7 +1011,8 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
   Widget _paymentTile(Account a, AppColors colors) {
     final selected = _accountId == a.id;
     final foreground = selected ? colors.accent : colors.textPrimary;
-    final icon = paymentIconForType(a.type);
+    final icon = renderPaymentIcon(a.type);
+    final tint = a.color == 0 ? colors.accent : Color(a.color);
     return SizedBox(
       height: DesignTokens.formPaymentTileHeight,
       child: ChoiceTile(
@@ -1007,19 +1033,29 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: DesignTokens.formPaymentIconSize,
-              color: foreground,
-            ),
-            const SizedBox(height: Spacing.sm),
-            Text(
-              a.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppType.caption.copyWith(
-                fontWeight: FontWeight.w600,
+            AppIconTile(
+              style: AppIconTiles.small,
+              tint: tint,
+              alwaysFilled: true,
+              child: AppIcon(
+                icon,
+                size: DesignTokens.formPaymentIconSize,
                 color: foreground,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  a.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.caption.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: foreground,
+                  ),
+                ),
               ),
             ),
           ],
@@ -1133,7 +1169,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
               Expanded(
                 child: _detailHalf(
                   colors,
-                  icon: Icons.calendar_today_outlined,
+                  icon: AppIcons.calendar,
                   label: dayStr(_date),
                   onTap: () async {
                     final picked = await showAppDatePicker(
@@ -1175,7 +1211,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
         if (_isExpense)
           MerchantField(
             store: store,
-            icon: Icons.storefront_outlined,
+            icon: AppIcons.merchant,
             iconColor: _merchantSelected ? colors.accent : null,
             initial: _merchant.text.isEmpty ? null : _merchant.text,
             onChanged: (value) => _merchant.text = value,
@@ -1215,7 +1251,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
                 ),
                 const SizedBox(width: Spacing.xs),
                 Icon(
-                  Icons.keyboard_arrow_down,
+                  AppIcons.chevronDown,
                   size: DesignTokens.formRowIcon,
                   color: colors.textSecondary,
                 ),
@@ -1224,7 +1260,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
           ),
         ),
         FormRow(
-          icon: Icons.event_outlined,
+          icon: AppIcons.event,
           child: InkWell(
             onTap: () => _pickEvent(context, store),
             child: Row(
@@ -1258,7 +1294,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
                 ),
                 const SizedBox(width: Spacing.xs),
                 Icon(
-                  Icons.keyboard_arrow_down,
+                  AppIcons.chevronDown,
                   size: DesignTokens.formRowIcon,
                   color: colors.textSecondary,
                 ),
@@ -1267,7 +1303,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
           ),
         ),
         FormRow(
-          icon: Icons.notes_outlined,
+          icon: AppIcons.note,
           child: TextField(
             controller: _note,
             minLines: 1,
@@ -1312,7 +1348,11 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
           for (final p in [
             ...store.projects,
           ]..sort((a, b) => a.createdAt.compareTo(b.createdAt)))
-            PickerItem<String>(value: p.id, label: p.name, icon: p.iconData),
+            PickerItem<String>(
+              value: p.id,
+              label: p.name,
+              icon: renderIcon(p.iconData),
+            ),
         ],
         onCreateNew: () async {
           final choice = await _runSheet<FormSheetValue>(

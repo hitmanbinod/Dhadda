@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
+import '../theme/palette.dart';
+import '../theme/tokens.g.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -554,7 +557,10 @@ class _SyncScreenState extends State<SyncScreen> {
                   if (store.linked) ...[
                     Row(
                       children: [
-                        const Icon(Icons.link, color: Colors.green),
+                        Icon(
+                          AppIcons.link,
+                          color: AppColors.of(context).income,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Column(
@@ -585,7 +591,7 @@ class _SyncScreenState extends State<SyncScreen> {
                       children: [
                         FilledButton.icon(
                           onPressed: _busy ? null : _linkedSyncNow,
-                          icon: const Icon(Icons.sync),
+                          icon: const Icon(AppIcons.sync),
                           label: const Text('Sync now'),
                         ),
                         TextButton(
@@ -601,14 +607,14 @@ class _SyncScreenState extends State<SyncScreen> {
                     const SizedBox(height: 8),
                     FilledButton.icon(
                       onPressed: _busy ? null : _startQuickOffer,
-                      icon: const Icon(Icons.qr_code),
+                      icon: const Icon(AppIcons.qr),
                       label: const Text('Show my code'),
                     ),
                     const Divider(),
                     if (!kIsWeb)
                       FilledButton.icon(
                         onPressed: _busy ? null : _scanQuick,
-                        icon: const Icon(Icons.qr_code_scanner),
+                        icon: const Icon(AppIcons.qrScan),
                         label: const Text('Scan'),
                       )
                     else
@@ -676,7 +682,7 @@ class _SyncScreenState extends State<SyncScreen> {
                               height: 16,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(Icons.sync),
+                          : const Icon(AppIcons.sync),
                       label: const Text('Sync now'),
                     ),
                   ] else ...[
@@ -688,7 +694,7 @@ class _SyncScreenState extends State<SyncScreen> {
                     const SizedBox(height: 8),
                     Center(
                       child: Container(
-                        color: Colors.white,
+                        color: DesignTokens.lightSurface,
                         padding: const EdgeInsets.all(12),
                         child: QrImageView(
                           data: QrV2.build(
@@ -700,7 +706,7 @@ class _SyncScreenState extends State<SyncScreen> {
                           version: QrVersions.auto,
                           size: 240,
                           padding: EdgeInsets.zero,
-                          backgroundColor: Colors.white,
+                          backgroundColor: DesignTokens.lightSurface,
                           errorCorrectionLevel: QrErrorCorrectLevel.M,
                         ),
                       ),
@@ -760,7 +766,7 @@ class _SyncScreenState extends State<SyncScreen> {
                   Expanded(
                     child: FilledButton.icon(
                       onPressed: _exportFile,
-                      icon: const Icon(Icons.upload),
+                      icon: const Icon(AppIcons.upload),
                       label: const Text('Export'),
                     ),
                   ),
@@ -768,7 +774,7 @@ class _SyncScreenState extends State<SyncScreen> {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: _importFile,
-                      icon: const Icon(Icons.download),
+                      icon: const Icon(AppIcons.download),
                       label: const Text('Import'),
                     ),
                   ),
@@ -801,13 +807,13 @@ class _SyncScreenState extends State<SyncScreen> {
                       if (_session == null)
                         FilledButton.icon(
                           onPressed: _startSend,
-                          icon: const Icon(Icons.wifi),
+                          icon: const Icon(AppIcons.wifi),
                           label: const Text('Send via WiFi'),
                         )
                       else ...[
                         Center(
                           child: Container(
-                            color: Colors.white,
+                            color: DesignTokens.lightSurface,
                             padding: const EdgeInsets.all(12),
                             child: QrImageView(
                               data: WifiClient.buildQrPayload(
@@ -817,7 +823,7 @@ class _SyncScreenState extends State<SyncScreen> {
                               version: QrVersions.auto,
                               size: 200,
                               padding: EdgeInsets.zero,
-                              backgroundColor: Colors.white,
+                              backgroundColor: DesignTokens.lightSurface,
                               errorCorrectionLevel: QrErrorCorrectLevel.M,
                             ),
                           ),
@@ -840,7 +846,7 @@ class _SyncScreenState extends State<SyncScreen> {
                       if (!kIsWeb)
                         FilledButton.icon(
                           onPressed: _busy ? null : _scanAndReceive,
-                          icon: const Icon(Icons.qr_code_scanner),
+                          icon: const Icon(AppIcons.qrScan),
                           label: const Text('Scan'),
                         )
                       else
@@ -873,7 +879,7 @@ class _SyncScreenState extends State<SyncScreen> {
                                   strokeWidth: 2,
                                 ),
                               )
-                            : const Icon(Icons.sync),
+                            : const Icon(AppIcons.sync),
                         label: const Text('Receive'),
                       ),
                       const SizedBox(height: 4),

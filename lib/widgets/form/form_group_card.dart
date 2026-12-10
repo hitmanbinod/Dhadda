@@ -25,7 +25,10 @@ class FormGroupCard extends StatelessWidget {
 
 /// One form row: plain leading icon, a 12 dp gap and caller-supplied content.
 class FormRow extends StatelessWidget {
-  final IconData icon;
+  final IconData? icon;
+
+  /// Full widget form of the leading glyph (category/account/emoji icons).
+  final Widget? iconWidget;
   final Widget child;
   final VoidCallback? onTap;
 
@@ -38,20 +41,19 @@ class FormRow extends StatelessWidget {
 
   const FormRow({
     super.key,
-    required this.icon,
+    this.icon,
+    this.iconWidget,
     required this.child,
     this.onTap,
     this.iconColor,
     this.alignIconTop = false,
-  });
+  }) : assert(icon != null || iconWidget != null);
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return ConstrainedBox(
-      constraints: const BoxConstraints(
-        minHeight: DesignTokens.formRowHeight,
-      ),
+      constraints: const BoxConstraints(minHeight: DesignTokens.formRowHeight),
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -64,11 +66,13 @@ class FormRow extends StatelessWidget {
               SizedBox(
                 height: alignIconTop ? DesignTokens.formRowHeight : null,
                 child: Center(
-                  child: Icon(
-                    icon,
-                    size: DesignTokens.formRowIcon,
-                    color: iconColor ?? colors.textSecondary,
-                  ),
+                  child:
+                      iconWidget ??
+                      Icon(
+                        icon,
+                        size: DesignTokens.formRowIcon,
+                        color: iconColor ?? colors.textSecondary,
+                      ),
                 ),
               ),
               const SizedBox(width: DesignTokens.formRowGap),

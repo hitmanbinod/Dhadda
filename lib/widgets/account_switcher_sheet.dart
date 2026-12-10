@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../store.dart';
 import '../theme/app_spacing.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'account_icon.dart';
+import 'app_icon.dart';
 import 'emoji_picker.dart';
 import 'form/form_sheet.dart';
 import 'picker_pager.dart';
@@ -269,20 +271,11 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
   }
 
   Widget _tile(AppColors colors, Widget icon, {required bool filled}) {
-    return Container(
-      width: Sizes.accountTile,
-      height: Sizes.accountTile,
-      decoration: BoxDecoration(
-        color: filled
-            ? colors.accent.withValues(
-                alpha: DesignTokens.accountSheetTileFillAlpha,
-              )
-            : null,
-        borderRadius: BorderRadius.circular(
-          DesignTokens.accountSheetTileRadius,
-        ),
-      ),
-      child: Center(child: icon),
+    return AppIconTile(
+      style: AppIconTiles.medium,
+      tint: colors.accent,
+      alwaysFilled: filled,
+      child: icon,
     );
   }
 
@@ -407,24 +400,18 @@ Widget _accountEditor({
     );
   }
 
-  Widget _previewTile(AppColors colors, String type, String value) => Container(
-    width: AppSpacing.previewTile,
-    height: AppSpacing.previewTile,
-    decoration: BoxDecoration(
-      color: colors.accent.withValues(
-        alpha: DesignTokens.accountSheetTileFillAlpha,
-      ),
-      borderRadius: BorderRadius.circular(DesignTokens.accountSheetTileRadius),
-    ),
-    child: Center(
-      child: AccountIcon(
-        key: const Key('account-icon-preview'),
-        iconType: type,
-        iconValue: value,
-        color: colors.textSecondary,
-      ),
-    ),
-  );
+  Widget _previewTile(AppColors colors, String type, String value) =>
+      AppIconTile(
+        style: AppIconTiles.large,
+        tint: colors.accent,
+        alwaysFilled: true,
+        child: AccountIcon(
+          key: const Key('account-icon-preview'),
+          iconType: type,
+          iconValue: value,
+          color: colors.textSecondary,
+        ),
+      );
 
   /// Recents first, then the curated order, paged by ten. The selected tile
   /// is marked only by its accent border; the glyph stays neutral.
@@ -452,13 +439,11 @@ Widget _accountEditor({
                     : null,
                 borderRadius: BorderRadius.circular(Radii.icon),
               ),
-              child: IconTheme(
-          data: IconThemeData(weight: key == kAccountIconAll ? 700 : 400),
-                child: Icon(
-            accountIconDataForKey(key) ?? Icons.account_balance_wallet_outlined,
-                  size: Sizes.accountIcon,
-                  color: colors.textSecondary,
-                ),
+              child: Icon(
+                accountIconDataForKey(key) ??
+                    Icons.account_balance_wallet_outlined,
+                size: Sizes.accountIcon,
+                color: colors.textSecondary,
               ),
             ),
           ),
@@ -593,6 +578,7 @@ Future<void> showAccountEditSheet(
                         typed.trim().isNotEmpty &&
                         (iconType != kAccountIconTypeEmoji || emoji.isNotEmpty),
                     saveKey: const Key('account-edit-save'),
+                    cancelKey: const Key('account-edit-cancel'),
                     onSave: () => Navigator.of(ctx).pop('save'),
                     delete: isBuiltInLedgerId(ledger.id)
                         ? null

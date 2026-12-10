@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
-import 'app_card.dart';
+import 'app_card.dart';
+import 'app_icon.dart';
 import 'segmented_tabs.dart';
 
 /// Shared anatomy for the Settings screen. Nothing here stores state: the
 /// screen keeps every existing action and only supplies content/controls.
 
-/// 16dp card padding + 36dp badge + 12dp gap: where row text starts.
-const double kSettingsTextInset = Spacing.lg + Sizes.iconTile + Spacing.md;
+/// 16dp card padding + 40dp badge + 12dp gap: where row text starts.
+const double kSettingsTextInset =
+    Spacing.lg + AppIconTileSize.medium + Spacing.md;
 
 /// Bold section title above a card, mirroring Home's "By category" headers.
 class SettingsSectionTitle extends StatelessWidget {
@@ -92,14 +96,11 @@ class SettingsIconBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final tint = color ?? (destructive ? colors.expense : colors.accent);
-    return Container(
-      width: Sizes.iconTile,
-      height: Sizes.iconTile,
-      decoration: BoxDecoration(
-        color: tint.withValues(alpha: destructive ? 0.13 : 0.14),
-        borderRadius: Radii.iconRadius,
-      ),
-      child: Icon(icon, size: Sizes.iconGlyph, color: tint),
+    return AppIconTile(
+      style: AppIconTiles.medium,
+      tint: tint,
+      alwaysFilled: true,
+      child: AppIcon(icon, size: AppIconSize.row, color: tint),
     );
   }
 }
@@ -267,7 +268,7 @@ class SettingsChevron extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return Icon(
-      Icons.chevron_right,
+      AppIcons.chevronRight,
       size: 20,
       color: destructive ? colors.expense : colors.textSecondary,
     );

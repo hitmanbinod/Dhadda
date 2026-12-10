@@ -10,7 +10,9 @@ import '../calendar/period.dart';
 import '../format.dart';
 import '../home_layout.dart';
 import '../store.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -19,8 +21,10 @@ import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/account_picker_menu.dart';
 import '../widgets/app_card.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/app_list_row.dart';
 import '../widgets/app_screen.dart';
+import '../widgets/category_icon.dart';
 import '../widgets/category_tile.dart';
 import '../widgets/delete.dart';
 import '../widgets/empty_state.dart';
@@ -97,12 +101,17 @@ class _Slice {
   final Color color;
   final double value;
 
+  /// The real category, so the glyph can honour a stored emoji. Null for the
+  /// grouped "Others" tail.
+  final Category? category;
+
   const _Slice({
     required this.id,
     required this.name,
     required this.icon,
     required this.color,
     required this.value,
+    this.category,
   });
 }
 
@@ -117,10 +126,10 @@ class _HomeScreenState extends State<HomeScreen> {
   final Set<String> _expandedEvents = <String>{};
 
   void _toggleEvent(String id) => setState(
-        () => _expandedEvents.contains(id)
-            ? _expandedEvents.remove(id)
-            : _expandedEvents.add(id),
-      );
+    () => _expandedEvents.contains(id)
+        ? _expandedEvents.remove(id)
+        : _expandedEvents.add(id),
+  );
 
   /// Single source of truth for the shared collapsing top bar.
   final ScrollController _scrollCtrl = ScrollController();
@@ -201,15 +210,16 @@ class _HomeScreenState extends State<HomeScreen> {
         _Slice(
           id: e.key,
           name: store.categoryOf(e.key).name,
-          icon: store.categoryOf(e.key).iconData,
+          icon: renderIcon(store.categoryOf(e.key).iconData),
           color: store.categoryOf(e.key).colorValue,
           value: e.value,
+          category: store.categoryOf(e.key),
         ),
       if (others > 0)
         _Slice(
           id: '__others__',
           name: 'Others',
-          icon: Icons.more_horiz,
+          icon: AppIcons.moreHorizontal,
           color: colors.textSecondary,
           value: others,
         ),
@@ -538,7 +548,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Flexible(child: _animatedMonthTitle(colors)),
                   const SizedBox(width: Spacing.xs),
                   Icon(
-                    Icons.keyboard_arrow_down,
+                    AppIcons.chevronDown,
                     size: DesignTokens.homeTitleChevron,
                     color: colors.textSecondary,
                   ),
@@ -875,9 +885,7 @@ class _HomeScreenState extends State<HomeScreen> {
               width: DesignTokens.homeSectionsEyeTap,
               height: DesignTokens.homeSectionsEyeTap,
               child: Icon(
-                hidden
-                    ? Icons.visibility_outlined
-                    : Icons.visibility_off_outlined,
+                hidden ? AppIcons.visible : AppIcons.hidden,
                 size: DesignTokens.homeSectionsEyeIcon,
                 color: colors.textSecondary,
               ),
@@ -979,7 +987,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (slices.isEmpty) {
       return AppCard(
         child: EmptyState(
-          icon: Icons.pie_chart_outline,
+          icon: AppIcons.pieChart,
           message: 'No expenses this month yet.',
           padding: const EdgeInsets.symmetric(vertical: Spacing.lg),
         ),
@@ -1018,15 +1026,27 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _sliceTile(_Slice slice, {double size = Sizes.iconTile}) {
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: slice.color.withValues(alpha: 0.14),
-        borderRadius: Radii.iconRadius,
+    final glyph = glyphColorOnTile(
+      slice.color,
+      AppIconTile.fillOf(
+        context,
+        style: AppIconTiles.small,
+        tint: slice.color,
+        alwaysFilled: true,
       ),
-      child: Icon(slice.icon, size: size - 16, color: slice.color),
+      Theme.of(context).brightness,
+    );
+    return AppIconTile(
+      style: AppIconTiles.small,
+      tint: slice.color,
+      alwaysFilled: true,
+      child: slice.category == null
+          ? AppIcon(slice.icon, size: size - 16, color: glyph)
+          : CategoryIcon(
+              category: slice.category!,
+              size: size - 16,
+              color: glyph,
+            ),
     );
   }
 
@@ -1641,7 +1661,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 CategoryTile(
                   category: category,
                   size: DesignTokens.homeSectionsCategoryTile,
-                  iconSize: 17,
+                  iconSize: AppIconSize.chip,
                 ),
                 const SizedBox(width: Spacing.md),
                 Expanded(
@@ -1729,7 +1749,7 @@ class _HomeScreenState extends State<HomeScreen> {
             },
             backgroundColor: colors.expense,
             foregroundColor: colors.onAccent,
-            icon: Icons.delete_outline,
+            icon: AppIcons.delete,
             label: 'Delete',
           ),
         ],

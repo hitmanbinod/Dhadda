@@ -12,32 +12,32 @@ import '../receipts.dart';
 import '../format.dart';
 import '../store.dart';
 import '../sync/file_sync.dart';
+import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
+import '../widgets/account_icon.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_filter_chip.dart';
 import '../widgets/app_list_row.dart';
 import '../widgets/app_screen.dart';
-import '../widgets/category_tile.dart';
+import '../widgets/category_icon.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/delete.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/entry_actions.dart';
 import '../widgets/event_actions.dart';
 import '../widgets/event_share.dart';
-import '../widgets/form/form_sheet.dart';
 import '../widgets/event_thread_card.dart';
 import '../widgets/history_filter_bar.dart';
 import '../widgets/menu_icons.dart';
 import '../widgets/page.dart' show kPageMaxWidth;
 import '../widgets/profile_avatar.dart';
 import '../widgets/range_picker_dialog.dart';
-import '../widgets/section_header.dart';
-import 'category_entries_screen.dart';
 
 /// "Today"/"Yesterday" for recent days, otherwise a short weekday + date.
 String _dayLabel(DateTime d) {
@@ -162,7 +162,6 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  String _view = 'entries'; // entries | cats | projects (views kept, not shown)
   String _query = '';
   String _type = 'all'; // all | expense | income
   String _cat = 'all';
@@ -177,22 +176,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Timer? _debounce;
   bool _hasSearchText = false;
 
-  /// Expansion is owned by the screen: day groups start expanded, the
-  /// Events tab starts collapsed (as they did with the old cards).
+  /// Expansion is owned by the screen: day groups start expanded.
   final Set<String> _collapsedDayEvents = <String>{};
-  final Set<String> _expandedTabEvents = <String>{};
 
   void _toggleDayEvent(String id) => setState(
-        () => _collapsedDayEvents.contains(id)
-            ? _collapsedDayEvents.remove(id)
-            : _collapsedDayEvents.add(id),
-      );
-
-  void _toggleTabEvent(String id) => setState(
-        () => _expandedTabEvents.contains(id)
-            ? _expandedTabEvents.remove(id)
-            : _expandedTabEvents.add(id),
-      );
+    () => _collapsedDayEvents.contains(id)
+        ? _collapsedDayEvents.remove(id)
+        : _collapsedDayEvents.add(id),
+  );
 
   /// Anchors for the shared pill menu. Keys stay stable across rebuilds so an
   /// open menu can measure (and highlight) exactly the pill that spawned it.
@@ -289,7 +280,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
     _debounce?.cancel();
     setState(() {
-      _view = 'entries';
       _query = '';
       _searchCtrl.clear();
       _hasSearchText = false;
@@ -336,7 +326,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
   /// list scroll. Linear on purpose: the top area melts away steadily
   /// with the finger, not in a snap.
   double _collapseT() {
-    if (_view != 'entries') return 0;
     final off = _listCtrl.hasClients ? _listCtrl.offset : 0.0;
     return (off / 220).clamp(0.0, 1.0);
   }
@@ -345,7 +334,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
     final colors = AppColors.of(context);
-    final filtered = _view == 'entries' ? _filtered(store) : const <Txn>[];
+    final filtered = _filtered(store);
 
     return AppScreen.nested(
       controller: _listCtrl,
@@ -417,13 +406,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: hPad),
-                  child: _viewTransition(
-                    _view == 'entries'
-                        ? _entriesBody(colors, store, filtered)
-                        : _view == 'cats'
-                        ? _categoriesBody(colors, store)
-                        : _projectsBody(colors, store),
-                  ),
+                  child: _viewTransition(_entriesBody(colors, store, filtered)),
                 ),
               ),
             ],
@@ -518,8 +501,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
           prefixIcon: Padding(
             padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
             child: Icon(
-              Icons.search,
-              size: DesignTokens.historySearchLeadingIcon,
+              AppIcons.search,
+              size: AppIconSize.chip,
               color: colors.textSecondary,
             ),
           ),
@@ -550,7 +533,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   minHeight: Spacing.tapCompact,
                 ),
                 icon: Icon(
-                  Icons.swap_vert,
+                  AppIcons.sort,
                   size: DesignTokens.historySearchTrailingIcon,
                   color: colors.textSecondary,
                 ),
@@ -565,8 +548,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     minHeight: Spacing.tapCompact,
                   ),
                   icon: Icon(
-                    Icons.close,
-                    size: DesignTokens.historySearchLeadingIcon,
+                    AppIcons.close,
+                    size: AppIconSize.chip,
                     color: colors.textSecondary,
                   ),
                 ),
@@ -636,8 +619,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
       HistoryMenuItem(
         value: c.id,
         label: c.name,
-        icon: c.iconData,
-        iconColor: c.colorValue,
+        iconWidget: CategoryIcon(
+          category: c,
+          size: DesignTokens.menuIcon,
+          color: c.colorValue,
+        ),
       ),
   ];
 
@@ -651,7 +637,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       HistoryMenuItem(
         value: m.value,
         label: m.label,
-        icon: menuPaymentIcon(m.value),
+        icon: renderPaymentIcon(m.value),
       ),
   ];
 
@@ -661,7 +647,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       HistoryMenuItem(
         value: p.id,
         label: p.name,
-        icon: p.iconData,
+        icon: renderIcon(p.iconData),
         iconColor: p.colorValue,
       ),
   ];
@@ -673,7 +659,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
       icon: menuBankAllIcon,
     ),
     for (final l in store.ledgers())
-      HistoryMenuItem(value: l.id, label: l.name, icon: l.iconData),
+      HistoryMenuItem(
+        value: l.id,
+        label: l.name,
+        iconWidget: AccountIcon.forLedger(l, size: DesignTokens.menuIcon),
+      ),
   ];
 
   String get _dateLabel {
@@ -987,8 +977,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
       active: active,
       leadingCalendar: leadingCalendar,
       trailingIcon: _openMenuKey == anchorKey
-          ? Icons.keyboard_arrow_up
-          : Icons.keyboard_arrow_down,
+          ? AppIcons.chevronUp
+          : AppIcons.chevronDown,
       onTap: () => _openMenu(
         anchorKey,
         items: items,
@@ -1282,7 +1272,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       );
     }
     return EmptyState(
-      icon: Icons.search_off,
+      icon: AppIcons.searchOff,
       message: 'Nothing found.',
       actionLabel: 'Clear filters',
       onAction: _clearAll,
@@ -1400,7 +1390,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ? Padding(
               padding: const EdgeInsets.only(left: Spacing.xs),
               child: Icon(
-                Icons.attach_file,
+                AppIcons.attachment,
                 size: 14,
                 color: colors.textSecondary,
               ),
@@ -1421,7 +1411,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             },
             backgroundColor: colors.expense,
             foregroundColor: colors.onAccent,
-            icon: Icons.delete_outline,
+            icon: AppIcons.delete,
             label: 'Delete',
           ),
         ],
@@ -1444,242 +1434,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  // ---------- categories ----------
-
-  Widget _categoriesBody(AppColors colors, ExpenseStore store) {
-    final month = store.monthly(DateTime.now()).byCategory;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: Spacing.xs),
-          child: SectionHeader(
-            'Categories & budgets',
-            trailing: TextButton.icon(
-              onPressed: () => _addCategoryDialog(context, store),
-              style: TextButton.styleFrom(
-                foregroundColor: colors.accent,
-                textStyle: AppType.body.copyWith(
-                  fontSize: DesignTokens.eventGroupHeaderNameSize,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('New'),
-            ),
-          ),
-        ),
-        const SizedBox(height: Spacing.sm),
-        Expanded(
-          child: store.categories.isEmpty
-              ? EmptyState(
-                  icon: Icons.category_outlined,
-                  message: 'No categories yet.',
-                  actionLabel: 'Add category',
-                  onAction: () => _addCategoryDialog(context, store),
-                )
-              : ReorderableListView.builder(
-                  buildDefaultDragHandles: false,
-                  padding: EdgeInsets.only(
-                    bottom: AppScreen.bottomInset(context),
-                  ),
-                  itemCount: store.categories.length,
-                  onReorderItem: (oldI, newI) async {
-                    await store.moveCategoryTo(store.categories[oldI].id, newI);
-                  },
-                  proxyDecorator: (child, index, animation) {
-                    return AnimatedBuilder(
-                      animation: animation,
-                      builder: (context, _) {
-                        final lift = Curves.easeOut.transform(animation.value);
-                        return Transform.scale(
-                          scale: 1 + 0.015 * lift,
-                          child: Material(
-                            color: Colors.transparent,
-                            child: child,
-                          ),
-                        );
-                      },
-                      child: child,
-                    );
-                  },
-                  itemBuilder: (context, i) {
-                    final c = store.categories[i];
-                    return _categoryCard(
-                      colors,
-                      store,
-                      c,
-                      spent: month[c.id] ?? 0,
-                      index: i,
-                    );
-                  },
-                ),
-        ),
-      ],
-    );
-  }
-
-  Widget _categoryCard(
-    AppColors colors,
-    ExpenseStore store,
-    Category category, {
-    required double spent,
-    required int index,
-  }) {
-    final amount = store.budgetFor(category.id);
-    final over = amount > 0 && spent > amount;
-    final budget = amount > 0 ? 'Budget ${money(amount)}' : 'No budget';
-    return Padding(
-      key: ValueKey(category.id),
-      padding: const EdgeInsets.only(bottom: Spacing.sm),
-      child: AppCard(
-        padding: EdgeInsets.zero,
-        child: InkWell(
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => CategoryEntriesScreen(category: category),
-            ),
-          ),
-          onLongPress: () => _customizeCategory(context, store, category),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Spacing.md,
-              Spacing.sm,
-              Spacing.xs,
-              Spacing.sm,
-            ),
-            child: Row(
-              children: [
-                CategoryTile(
-                  category: category,
-                  size: DesignTokens.eventGroupRowTile,
-                  iconSize: 18,
-                ),
-                const SizedBox(width: Spacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        category.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.body.copyWith(
-                          fontSize: DesignTokens.eventGroupHeaderNameSize,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${money(spent)} spent · $budget',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.caption.copyWith(
-                          fontSize: 12,
-                          color: over ? colors.expense : colors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                ReorderableDragStartListener(
-                  index: index,
-                  child: Padding(
-                    padding: const EdgeInsets.all(Spacing.md),
-                    child: Icon(
-                      Icons.drag_handle,
-                      size: 20,
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ---------- events ----------
-
-  Widget _projectsBody(AppColors colors, ExpenseStore store) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: Spacing.xs),
-          child: SectionHeader(
-            'Events',
-            trailing: TextButton.icon(
-              onPressed: () => _addProjectDialog(context, store),
-              style: TextButton.styleFrom(
-                foregroundColor: colors.accent,
-                textStyle: AppType.body.copyWith(
-                  fontSize: DesignTokens.eventGroupHeaderNameSize,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('New'),
-            ),
-          ),
-        ),
-        const SizedBox(height: Spacing.sm),
-        Expanded(
-          child: store.projects.isEmpty
-              ? EmptyState(
-                  icon: Icons.event_outlined,
-                  message: 'No events yet.',
-                  actionLabel: 'New event',
-                  onAction: () => _addProjectDialog(context, store),
-                )
-              : ListView.builder(
-                  padding: EdgeInsets.only(
-                    bottom: AppScreen.bottomInset(context),
-                  ),
-                  itemCount: store.projects.length,
-                  itemBuilder: (context, i) {
-                    final p = store.projects[i];
-                    final txns = store.projectTxns(p.id).toList()
-                      ..sort((a, b) => b.date.compareTo(a.date));
-                    return _eventCard(store, p, txns);
-                  },
-                ),
-        ),
-      ],
-    );
-  }
-
-  Widget _eventCard(ExpenseStore store, Project project, List<Txn> txns) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Spacing.md),
-      child: EventThreadCard(
-        key: ValueKey('events-${project.id}'),
-        store: store,
-        project: project,
-        txns: txns,
-        expanded: _expandedTabEvents.contains(project.id),
-        onToggle: () => _toggleTabEvent(project.id),
-        showMenu: true,
-        onEdit: () => _customizeProject(context, store, project),
-        onShare: () => shareEventReport(context, store, project),
-        onDelete: () =>
-            _confirmDeleteProject(context, store, project.id, project.name),
-      ),
-    );
-  }
-
   // ---------- shared motion ----------
 
-  /// A fresh view fades and rises into place when the tabs change. Keyed by
-  /// view, so it never keeps the outgoing list (and its ScrollController)
-  /// alive behind the new one.
+  /// The entries view fades and rises into place when it mounts.
   Widget _viewTransition(Widget child) {
     final duration = Motion.of(context, Motion.base);
     if (duration == Duration.zero) return child;
     return TweenAnimationBuilder<double>(
-      key: ValueKey(_view),
       tween: Tween(begin: 0, end: 1),
       duration: duration,
       curve: Motion.ease,
@@ -1696,29 +1457,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   // ---------- actions ----------
 
-  // The calendar action leaves the bar in prompt 3 and moves into the search
-  // field in prompt 6; keep the picker ready for that hookup.
-  // ignore: unused_element
-  Future<void> _pickDay(BuildContext context) async {
-    final picked = await showAppDatePicker(
-      context: context,
-      firstDate: DateTime(2020),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-      initialDate: _customFrom ?? DateTime.now(),
-    );
-    if (picked != null && mounted) {
-      setState(() {
-        _dateKey = 'custom';
-        _customFrom = picked;
-        _customTo = picked;
-        _customLabel = dayStr(picked);
-      });
-    }
-  }
-
-  Future<void> _addProjectDialog(BuildContext context, ExpenseStore store) =>
-      showNewEventSheet(context, store);
-
   Future<void> _customizeProject(
     BuildContext context,
     ExpenseStore store,
@@ -1731,104 +1469,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
     String id,
     String name,
   ) => confirmDeleteEvent(context, store, id, name);
-
-  /// Rename, budget, icon and colour for a category in the shared sheet, plus
-  /// the existing delete confirmation. Entries move to Other; Other itself
-  /// cannot be deleted.
-  Future<void> _customizeCategory(
-    BuildContext context,
-    ExpenseStore store,
-    Category c,
-  ) async {
-    final choice = await showFormSheet(
-      context,
-      title: 'Edit category',
-      namePlaceholder: 'Category name',
-      iconSet: FormIconSet.category,
-      cta: 'Save',
-      initialName: c.name,
-      initialIconType: kAccountIconTypeIcon,
-      initialIconValue: 'code:${c.icon}',
-      showBudgetField: true,
-      initialBudget: store.budgetFor(c.id),
-      showColorPicker: true,
-      initialColorValue: kColorChoices.contains(c.color) ? c.color : 0,
-      existingNames: store.categories
-          .where((other) => other.id != c.id)
-          .map((other) => other.name),
-      onDelete: c.id == 'other'
-          ? null
-          : () => unawaited(_confirmDeleteCategory(context, store, c)),
-    );
-    if (choice == null || choice.name.isEmpty || !context.mounted) return;
-    await store.updateCategory(
-      c.id,
-      name: choice.name,
-      icon: choice.iconCodePoint ?? c.icon,
-      color: choice.colorValue == 0 ? null : choice.colorValue,
-      budget: choice.budget,
-    );
-  }
-
-  Future<void> _confirmDeleteCategory(
-    BuildContext context,
-    ExpenseStore store,
-    Category c,
-  ) async {
-      final used = store.ledgerTransactions
-          .where((t) => t.categoryId == c.id)
-          .length;
-      final yes = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text('Delete "${c.name}"?'),
-          content: Text(
-            used == 0
-                ? 'It is not used anywhere.'
-                : '$used entr${used == 1 ? 'y moves' : 'ies move'} to Other.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Keep'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Delete'),
-            ),
-          ],
-        ),
-      );
-    if (yes == true && context.mounted) await store.deleteCategory(c.id);
-  }
-
-  Future<void> _addCategoryDialog(
-    BuildContext context,
-    ExpenseStore store,
-  ) async {
-    final choice = await showFormSheet(
-      context,
-      title: 'New category',
-      namePlaceholder: 'Category name',
-      iconSet: FormIconSet.category,
-      cta: 'Create',
-      showColorPicker: true,
-      existingNames: store.categories.map((c) => c.name),
-    );
-    if (choice == null || choice.name.isEmpty) return;
-    final id = await store.addCategory(choice.name.trim());
-    final isEmoji = choice.iconType == kAccountIconTypeEmoji &&
-        choice.iconValue.isNotEmpty;
-    if (isEmoji) {
-      await store.setCategoryEmoji(id, choice.iconValue);
-    }
-    final icon = choice.iconCodePoint;
-    if (!isEmoji && (icon != null || choice.colorValue != null)) {
-      await store.updateCategory(id, icon: icon, color: choice.colorValue);
-    } else if (choice.colorValue != null) {
-      await store.updateCategory(id, color: choice.colorValue);
-    }
-  }
 
   Future<void> _exportCsv(
     BuildContext context,

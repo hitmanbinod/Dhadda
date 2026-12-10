@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter/material.dart';
+import 'theme/app_icons.dart';
 
 import 'app_dates.dart';
 import 'format.dart';
@@ -415,7 +416,7 @@ class InsightData {
           name: c?.name ?? 'Other',
           current: entry.value,
           previous: previous,
-          icon: c?.icon ?? Icons.category.codePoint,
+          icon: c?.icon ?? AppIcons.category.codePoint,
           color: c?.color ?? 0xFF607D8B,
         ),
       );

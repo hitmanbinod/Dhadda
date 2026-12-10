@@ -3,13 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../models.dart';
 import '../store.dart';
+import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/form/form.dart';
-import '../widgets/menu_icons.dart';
 import '../widgets/page.dart';
-import '../widgets/popup_menu.dart';
 
 const _types = ['cash', 'bank', 'card', 'wallet', 'other'];
 
@@ -48,7 +47,7 @@ class AccountsScreen extends StatelessWidget {
                   IconButton(
                     tooltip: 'Back',
                     onPressed: () => Navigator.of(context).maybePop(),
-                    icon: Icon(Icons.arrow_back, color: colors.textPrimary),
+                    icon: Icon(AppIcons.back, color: colors.textPrimary),
                   ),
                   const SizedBox(width: Spacing.xs),
                   Expanded(
@@ -110,7 +109,7 @@ class AccountsScreen extends StatelessWidget {
                                 width: Sizes.minTap,
                                 height: Sizes.minTap,
                                 child: Icon(
-                                  Icons.drag_handle,
+                                  AppIcons.dragHandle,
                                   color: colors.textSecondary,
                                 ),
                               ),
@@ -141,12 +140,12 @@ class AccountsScreen extends StatelessWidget {
                                 IconButton(
                                   key: Key('account-delete-${a.id}'),
                                   tooltip: 'Delete',
-                                  icon: const Icon(Icons.delete_outline),
+                                  icon: const Icon(AppIcons.delete),
                                   onPressed: () => _delete(context, store, a),
                                 ),
                                 IconButton(
                                   tooltip: 'Archive',
-                                  icon: const Icon(Icons.archive_outlined),
+                                  icon: const Icon(AppIcons.archive),
                                   onPressed: lastActive
                                       ? () => _say(
                                           context,
@@ -156,7 +155,7 @@ class AccountsScreen extends StatelessWidget {
                                 ),
                                 IconButton(
                                   tooltip: 'Merge into another',
-                                  icon: const Icon(Icons.merge_type),
+                                  icon: const Icon(AppIcons.merge),
                                   onPressed: () => _merge(context, store, a),
                                 ),
                               ],
@@ -168,7 +167,7 @@ class AccountsScreen extends StatelessWidget {
                   const SizedBox(height: Spacing.md),
                   FilledButton.icon(
                     onPressed: () => _edit(context, store, null),
-                    icon: const Icon(Icons.add),
+                    icon: const Icon(AppIcons.add),
                     label: const Text('Add'),
                   ),
                   const SizedBox(height: Spacing.lg),
@@ -194,7 +193,7 @@ class AccountsScreen extends StatelessWidget {
                         label: '${a.name}, archived',
                         child: ListTile(
                           key: ValueKey('archived-${a.id}'),
-                          leading: Icon(Icons.archive_outlined,
+                          leading: Icon(AppIcons.archive,
                               color: colors.textSecondary),
                           title: Text(a.name),
                           subtitle: Text(
@@ -299,7 +298,7 @@ class AccountsScreen extends StatelessWidget {
       showColorPicker: true,
       initialColorValue: account?.color ?? 0,
       colorKeyPrefix: 'account-color',
-      useDefaultLabel: 'Use default',
+      useDefaultLabel: 'Use default colour',
       onUseDefault: () {},
     );
     if (choice == null || choice.name.isEmpty) return;
@@ -325,66 +324,33 @@ class AccountsScreen extends StatelessWidget {
       _say(context, 'There is no other active payment method to merge into.');
       return;
     }
-    String target = targets.first.id;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: Text('Merge ${source.name} into…'),
-          content: InkWell(
-            key: const Key('merge-target-picker'),
-            onTap: () async {
-              final picked = await showPopupChoice<String>(
-                context: ctx,
-                items: [
-                  for (final a in targets)
-                    PopupItem(
-                      icon: menuPaymentIcon(a.type),
-                      label: a.name,
-                      selected: a.id == target,
-                      onTap: () => Navigator.of(ctx).pop(a.id),
-                    ),
-                ],
-              );
-              if (picked != null) setD(() => target = picked);
-            },
-            child: Container(
-              height: 48,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.of(ctx).cardBorder),
+    final choice = await showFormSheet(
+      context,
+      title: 'Merge',
+      subtitle: source.name,
+      namePlaceholder: '',
+      iconSet: FormIconSet.none,
+      cta: 'Merge',
+      showNameField: false,
+      pickers: [
+        FormSheetPicker(
+          id: 'target',
+          label: 'Target method',
+          initialValue: targets.first.id,
+          fieldKey: const Key('merge-target-picker'),
+          options: [
+            for (final a in targets)
+              FormSheetPickerOption(
+                value: a.id,
+                label: a.name,
+                icon: renderPaymentIcon(a.type),
               ),
-              child: Row(
-                children: [
-                  Icon(
-                    menuPaymentIcon(
-                      targets.firstWhere((a) => a.id == target).type,
-                    ),
-                    size: 20,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(targets.firstWhere((a) => a.id == target).name),
-                  ),
-                  const Icon(Icons.keyboard_arrow_down, size: 18),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Merge'),
-            ),
           ],
         ),
-      ),
+      ],
     );
-    if (ok == true) await store.mergeAccount(source.id, target);
+    if (choice == null) return;
+    final target = choice.pickers['target'];
+    if (target != null) await store.mergeAccount(source.id, target);
   }
 }

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
+import 'app_icon.dart';
 
 /// Centred empty state: one quiet icon, one line, optional action.
 class EmptyState extends StatelessWidget {
@@ -34,16 +36,12 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: colors.accent.withValues(alpha: 0.08),
-                shape: BoxShape.circle,
-              ),
-              child:
-                  iconWidget ?? Icon(icon, size: 20, color: colors.textSecondary),
+            AppIconTile(
+              style: AppIconTiles.emptyState,
+              tint: colors.accent,
+              alwaysFilled: true,
+              child: iconWidget ??
+                  AppIcon(icon, size: AppIconSize.row, color: colors.textSecondary),
             ),
             const SizedBox(height: Spacing.md),
             Text(

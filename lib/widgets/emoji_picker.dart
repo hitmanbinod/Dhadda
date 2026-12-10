@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_spacing.dart';
-import '../theme/palette.dart';
-import '../theme/tokens.dart';
+import '../theme/icon_tokens.dart';
+import 'app_icon.dart';
 import 'picker_pager.dart';
 
 /// The four curated emoji pages used by the account editor and avatar sheet.
@@ -69,24 +69,14 @@ class EmojiPicker extends StatelessWidget {
             InkWell(
               key: ValueKey('account-emoji-$emoji'),
               onTap: () => onSelected(emoji),
-              child: Container(
-                width: AppSpacing.pickerTile,
-                height: AppSpacing.pickerTile,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  border: emoji == selected
-                      ? Border.all(
-                          color: AppColors.of(context).accent,
-                          width: Sizes.accountIconStroke,
-                        )
-                      : null,
-                  borderRadius: BorderRadius.circular(Radii.icon),
-                ),
+              child: AppIconTile(
+                style: AppIconObservedTiles.picker,
+                active: emoji == selected,
                 child: Text(
                   emoji,
                   maxLines: 1,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 26, height: 1),
+                  style: TextStyle(fontSize: AppIconLiterals.emojiFont, height: 1),
                 ),
               ),
             ),

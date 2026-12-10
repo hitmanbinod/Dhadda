@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -76,12 +77,12 @@ class _WebAccessScreenState extends State<WebAccessScreen> {
                     children: [
                       OutlinedButton.icon(
                         onPressed: _busy ? null : () => _act(() async { await _sync.pushAll(); await _sync.push(); }, 'Synced just now'),
-                        icon: const Icon(Icons.sync),
+                        icon: const Icon(AppIcons.sync),
                         label: const Text('Sync now'),
                       ),
                       OutlinedButton.icon(
                         onPressed: _busy ? null : () => _act(() async { await _sync.pull(); }, 'Synced just now'),
-                        icon: const Icon(Icons.download_outlined),
+                        icon: const Icon(AppIcons.download),
                         label: const Text('Pull now'),
                       ),
                     ],
@@ -107,7 +108,7 @@ class _WebAccessScreenState extends State<WebAccessScreen> {
                       setState(() => _link = link);
                       await Clipboard.setData(ClipboardData(text: link));
                     }, 'New link created'),
-                    icon: const Icon(Icons.link),
+                    icon: const Icon(AppIcons.link),
                     label: const Text('Create new link'),
                   ),
                   if (_link != null) ...[
@@ -132,7 +133,7 @@ class _WebAccessScreenState extends State<WebAccessScreen> {
                       setState(() => _link = link);
                       await Clipboard.setData(ClipboardData(text: link));
                     }, 'Link created and copied'),
-                    icon: const Icon(Icons.link),
+                    icon: const Icon(AppIcons.link),
                     label: const Text('Create link'),
                   ),
                   if (_link != null) ...[
@@ -154,7 +155,10 @@ class _WebAccessScreenState extends State<WebAccessScreen> {
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    title: const Text('Delete cloud copy', style: TextStyle(color: Colors.red)),
+                    title: Text(
+                      'Delete cloud copy',
+                      style: TextStyle(color: AppColors.of(context).expense),
+                    ),
                     subtitle: const Text('Keeps both devices\' local data.'),
                     onTap: _busy ? null : () => _act(_sync.deleteCloudCopy, 'Cloud copy deleted'),
                   ),

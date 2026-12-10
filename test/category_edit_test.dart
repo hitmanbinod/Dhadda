@@ -118,7 +118,7 @@ void main() {
     },
   );
 
-  testWidgets('edit sheet saves emoji, centres tabs and drops Cancel', (
+  testWidgets('edit sheet saves emoji and centres tabs beside Cancel', (
     tester,
   ) async {
     final store = await freshStore();
@@ -127,7 +127,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('category-health')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Cancel'), findsNothing);
+    expect(find.text('Cancel'), findsOneWidget);
     expect(find.byKey(const Key('form-sheet-delete')), findsOneWidget);
     expect(
       find.ancestor(

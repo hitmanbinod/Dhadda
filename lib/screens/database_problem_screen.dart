@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_icons.dart';
 
 import '../widgets/page.dart';
 
@@ -37,7 +38,7 @@ class DatabaseProblemScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Icon(
-                      Icons.warning_amber_rounded,
+                      AppIcons.warning,
                       size: 48,
                       color: theme.colorScheme.error,
                     ),

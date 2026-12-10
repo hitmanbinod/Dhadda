@@ -13,6 +13,9 @@ class HistoryMenuItem {
   final String value;
   final String label;
   final IconData? icon;
+
+  /// Full widget form for rows that need an emoji-aware or account glyph.
+  final Widget? iconWidget;
   final Color? iconColor;
   final bool dividerBefore;
 
@@ -20,6 +23,7 @@ class HistoryMenuItem {
     required this.value,
     required this.label,
     this.icon,
+    this.iconWidget,
     this.iconColor,
     this.dividerBefore = false,
   });
@@ -50,7 +54,8 @@ class HistoryMenuCard extends StatelessWidget {
     required this.onSelected,
   });
 
-  double get _maxHeight => itemHeight * maxVisibleItems + DesignTokens.menuPadding * 2;
+  double get _maxHeight =>
+      itemHeight * maxVisibleItems + DesignTokens.menuPadding * 2;
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +64,9 @@ class HistoryMenuCard extends StatelessWidget {
     // Icon-free menus (sort, compare, period) start labels at the 16dp
     // padding. Menus with any icon keep the slot on every row so all labels
     // share one left edge.
-    final hasIcons = items.any((item) => item.icon != null);
+    final hasIcons = items.any(
+      (item) => item.icon != null || item.iconWidget != null,
+    );
     return ClipRRect(
       borderRadius: BorderRadius.circular(DesignTokens.menuRadius),
       // Same bounds as AppPopupPanel: hug the widest row, clamped to screen.
@@ -97,6 +104,7 @@ class HistoryMenuCard extends StatelessWidget {
                         // no selected-row pill, only the accent label.
                         PopupMenuRow(
                           icon: item.icon,
+                          iconWidget: item.iconWidget,
                           iconColor: item.iconColor,
                           label: item.label,
                           selected: item.value == selected,
@@ -142,7 +150,8 @@ Future<String?> showHistoryMenu({
   left = left.clamp(edge, maxLeft).toDouble();
   const topGap = HistoryMenuCard.gap;
   var top = anchorRect.bottom + topGap;
-  final maxHeight = HistoryMenuCard.itemHeight * HistoryMenuCard.maxVisibleItems +
+  final maxHeight =
+      HistoryMenuCard.itemHeight * HistoryMenuCard.maxVisibleItems +
       DesignTokens.menuPadding * 2;
   if (top + maxHeight > screen.height - Spacing.xs) {
     top = (anchorRect.top - topGap - maxHeight).clamp(
