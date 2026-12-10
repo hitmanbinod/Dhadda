@@ -1343,3 +1343,32 @@
 - Not done: still below 120 fps because of the kept blur; History day
   sections still build all rows of a day at once (p99 ~17 ms).
 - Next: owner review; not pushed, not merged.
+
+## 2026-12-10 - Scroll symmetry, renderer per device
+
+- Branch `perf/scroll-smoothness` (on top of ab70749).
+- Scroll probe (`test/scroll_consistency_test.dart`, now an assertion test):
+  Home, History, Insights and Ledger matched in physics, collapse curve,
+  snap and fling. Differences found: History's melting header left a ~30%
+  strip that ignored taps; Insights alone pinned its pills; Insights used a
+  smaller collapsed title.
+- Owner chose "Pin like Insights" for History: History now uses `AppScreen`
+  (one `CustomScrollView`), search + pills in a `PinnedHeaderSliver`, summary
+  as a scrolling sliver, day groups in a lazy `SliverList`. Insights' title
+  override removed. `history_collapse_test.dart` rewritten for the pinned
+  layout.
+- Renderer A/B on the Redmi Note 13, blur kept (fps Home/History/Insights/
+  Ledger): Impeller Vulkan 46/52/51/56, Impeller GLES 46/52/49/58, Skia
+  91/109/107/91. Raster ~19-22 ms vs ~7 ms. Screenshots of all tabs differ
+  only in sub-pixel text edges.
+- Owner chose Skia on weak phones, Impeller on strong ones. Added
+  `lib/renderer_policy.dart` + `RendererPolicy.kt`: measure real frames,
+  save Skia when Impeller p75 raster > 12 ms, confirm or revert after one
+  Skia session, crash-safe fallback. Verified on the phone: launch 1
+  Impeller (p75 18.55 ms) saved Skia; launch 2 started on Skia and kept it.
+- 60 Hz lock tried via `preferredDisplayModeId`: HyperOS ignored it (display
+  stayed 120 Hz), so it was removed rather than shipped.
+- Gates: `flutter analyze --no-fatal-infos` 0 errors / 0 warnings (22
+  pre-existing infos); `flutter test` 915 passed.
+- Not done: app-size cleanup (dead web files, DEAD_CODE.md items), further
+  raster cuts. Not pushed, not merged.

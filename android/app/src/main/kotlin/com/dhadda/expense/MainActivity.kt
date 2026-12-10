@@ -38,6 +38,12 @@ class MainActivity : FlutterFragmentActivity() {
     private fun quickActionFrom(intent: Intent): String? =
         AppShortcuts.quickAction(intent) ?: intent.getStringExtra(QUICK_ACTION_EXTRA)
 
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        // Before super: the Flutter fragment reads its engine args from the intent.
+        RendererPolicy.applyTo(this, intent)
+        super.onCreate(savedInstanceState)
+    }
+
     override fun onPostResume() {
         super.onPostResume()
         registerScrollCapture()
@@ -100,6 +106,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        RendererPolicy.register(this, flutterEngine.dartExecutor.binaryMessenger)
         // Cold start: Flutter consumes this once via takeQuickAction.
         quickActionFrom(intent)?.let {
             pendingQuickAction = it

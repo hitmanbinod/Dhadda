@@ -1,16 +1,17 @@
 import 'package:expense/screens/history_screen.dart';
 import 'package:expense/store.dart';
+import 'package:expense/widgets/collapsing_top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The History search+filter block must hand its space to the entries as
-/// the list scrolls: fully laid out at rest, collapsed to zero height
-/// once the list has scrolled past the collapse distance. Paint is
-/// clipped, so the fading filters cannot ghost behind the rows.
+/// History scrolls like every other tab (one scroll under the shared
+/// collapsing bar), and its search + filter pills stay pinned under the bar
+/// exactly like Insights pins its tabs and pills. The summary and entries
+/// scroll beneath them.
 void main() {
-  testWidgets('search + filters collapse away as the list scrolls', (
+  testWidgets('search + filters stay pinned while the entries scroll', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(400, 780);
@@ -45,25 +46,32 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    double listTop() => tester.getTopLeft(find.byType(ListView).first).dy;
+    final filters = find.byKey(const Key('history-filter-bar'));
+    final bar = find.byKey(CollapsingTopBar.surfaceKey);
+    final restFilters = tester.getRect(filters);
+    // At rest the filters sit directly under the expanded 156dp bar.
+    expect(restFilters.top, closeTo(tester.getRect(bar).bottom, 0.5));
+    expect(tester.getRect(bar).height, 156);
 
-    final restTop = listTop();
-    // At rest the list starts below search + filters.
-    expect(restTop, greaterThan(200));
-
-    await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
     await tester.pumpAndSettle();
 
-    // Scrolled: the block has collapsed to nothing and the list now starts
-    // just under the view chips. The shared One UI bar stays pinned above
-    // them at its specified 56dp collapsed height.
-    final scrolledTop = listTop();
-    expect(scrolledTop, lessThan(130));
-    expect(scrolledTop, lessThan(restTop - 100));
+    // Scrolled: the bar has collapsed to 56dp and the filters are pinned
+    // right under it, full height and still tappable.
+    expect(tester.getRect(bar).height, 56);
+    final pinned = tester.getRect(filters);
+    expect(pinned.top, closeTo(56, 0.5));
+    expect(pinned.height, closeTo(restFilters.height, 0.5));
+    expect(
+      find.byKey(const Key('history-search')).hitTestable(),
+      findsOneWidget,
+    );
+    // The entries scrolled under the pinned filters.
+    expect(find.text('Entry 29'), findsNothing);
 
-    // Scrolling back restores the block.
-    await tester.drag(find.byType(ListView).first, const Offset(0, 500));
+    // Scrolling back restores the resting layout.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 800));
     await tester.pumpAndSettle();
-    expect(listTop(), restTop);
+    expect(tester.getRect(filters), restFilters);
   });
 }

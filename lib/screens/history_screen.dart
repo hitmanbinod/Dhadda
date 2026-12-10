@@ -338,56 +338,56 @@ class _HistoryScreenState extends State<HistoryScreen> {
     super.dispose();
   }
 
-  /// 0 (fully shown) to 1 (fully hidden) across the first ~220 px of
-  /// list scroll. Linear on purpose: the top area melts away steadily
-  /// with the finger, not in a snap.
-  double _collapseT() {
-    final off = _listCtrl.hasClients ? _listCtrl.offset : 0.0;
-    return (off / 220).clamp(0.0, 1.0);
-  }
-
   @override
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
     final colors = AppColors.of(context);
     final filtered = _filtered(store);
 
-    return AppScreen.nested(
-      controller: _listCtrl,
-      title: const TopBarTitle('History'),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _headerAction(
-            colors,
-            Icons.file_download_outlined,
-            'Export CSV',
-            filtered.isEmpty
-                ? null
-                : () => _exportCsv(context, store, filtered),
-          ),
-          AccountAvatarButton(
-            store: store,
-            onTap: widget.onOpenSettings,
-            tapSize: TopBarTokens.trailingLayoutTapTarget,
-          ),
-        ],
-      ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          // Local 20dp phone margin, centred and capped at 880dp, measured
-          // from the body width so the shell's NavigationRail does not shift
-          // the column on desktop.
-          final hPad = math.max(
-            Spacing.screen,
-            (constraints.maxWidth - kPageMaxWidth) / 2,
-          );
+    // Same scroll as every other tab: one CustomScrollView under the shared
+    // collapsing bar. Search and pills stay pinned under the bar, exactly
+    // like Insights pins its tabs and pills; the summary and the day groups
+    // scroll beneath them.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Local 20dp phone margin, centred and capped at 880dp, measured
+        // from the body width so the shell's NavigationRail does not shift
+        // the column on desktop.
+        final hPad = math.max(
+          Spacing.screen,
+          (constraints.maxWidth - kPageMaxWidth) / 2,
+        );
+        final days = filtered.isEmpty ? null : _dayGroups(store, filtered);
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        return AppScreen(
+          controller: _listCtrl,
+          title: const TopBarTitle('History'),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              _collapsible(
-                Column(
+              _headerAction(
+                colors,
+                Icons.file_download_outlined,
+                'Export CSV',
+                filtered.isEmpty
+                    ? null
+                    : () => _exportCsv(context, store, filtered),
+              ),
+              AccountAvatarButton(
+                store: store,
+                onTap: widget.onOpenSettings,
+                tapSize: TopBarTokens.trailingLayoutTapTarget,
+              ),
+            ],
+          ),
+          // The empty state fills the rest of the viewport itself.
+          bottomPadding: days != null,
+          slivers: [
+            PinnedHeaderSliver(
+              child: ColoredBox(
+                key: const Key('history-filter-bar'),
+                color: colors.background,
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Padding(
@@ -407,30 +407,51 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       ),
                       child: _pillRow(colors, store),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.only(
-                        top: DesignTokens.historySummaryTop,
-                        left: Spacing.screen,
-                        right: Spacing.screen,
-                      ),
-                      child: _summaryBar(colors, filtered),
-                    ),
-                    const SizedBox(height: Spacing.md),
+                    // Part of the summary's top gap, kept inside the pinned
+                    // block so rows never touch the pills while pinned.
+                    const SizedBox(height: _pinnedBottomGap),
                   ],
                 ),
               ),
-              Expanded(
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  top: DesignTokens.historySummaryTop - _pinnedBottomGap,
+                  left: Spacing.screen,
+                  right: Spacing.screen,
+                  bottom: Spacing.md,
+                ),
+                child: _summaryBar(colors, filtered),
+              ),
+            ),
+            if (days == null)
+              SliverFillRemaining(
+                hasScrollBody: false,
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: hPad),
-                  child: _viewTransition(_entriesBody(colors, store, filtered)),
+                  child: _viewTransition(_entriesEmpty(store)),
+                ),
+              )
+            else
+              _sliverTransition(
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(hPad, Spacing.xs, hPad, 0),
+                  sliver: SliverList.builder(
+                    itemCount: days.length,
+                    itemBuilder: (context, i) =>
+                        _daySection(colors, store, days[i]),
+                  ),
                 ),
               ),
-            ],
-          );
-        },
-      ),
+          ],
+        );
+      },
     );
   }
+
+  /// Gap between the pinned pills and the first scrolling content.
+  static const double _pinnedBottomGap = Spacing.sm;
 
   // ---------- header ----------
 
@@ -456,34 +477,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ? colors.textSecondary.withValues(alpha: 0.35)
             : colors.textSecondary,
       ),
-    );
-  }
-
-  /// Fades and shrinks a header block away as the list scrolls.
-  Widget _collapsible(Widget child) {
-    return AnimatedBuilder(
-      animation: _listCtrl,
-      child: child,
-      builder: (context, child) {
-        final t = _collapseT();
-        if (t <= 0) return child!;
-        return IgnorePointer(
-          ignoring: t > 0.5,
-          child: Opacity(
-            opacity: 1 - t,
-            // ClipRect matters: Align's heightFactor shrinks the box but
-            // the child keeps painting past it, which would ghost the
-            // header behind the list rows.
-            child: ClipRect(
-              child: Align(
-                alignment: Alignment.topCenter,
-                heightFactor: 1 - t,
-                child: child,
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 
@@ -1259,25 +1252,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return byDay.values.toList(growable: false);
   }
 
-  Widget _entriesBody(
-    AppColors colors,
-    ExpenseStore store,
-    List<Txn> filtered,
-  ) {
-    if (filtered.isEmpty) return _entriesEmpty(store);
-
-    final days = _dayGroups(store, filtered);
-    return ListView.builder(
-      key: const PageStorageKey('history-entries'),
-      padding: EdgeInsets.only(
-        top: Spacing.xs,
-        bottom: AppScreen.bottomInset(context),
-      ),
-      itemCount: days.length,
-      itemBuilder: (context, i) => _daySection(colors, store, days[i]),
-    );
-  }
-
   Widget _entriesEmpty(ExpenseStore store) {
     final filtering =
         _query.isNotEmpty ||
@@ -1462,6 +1436,26 @@ class _HistoryScreenState extends State<HistoryScreen> {
   // ---------- shared motion ----------
 
   /// The entries view fades and rises into place when it mounts.
+  /// [_viewTransition] for the entry list sliver: the same fade and 6dp rise
+  /// on first appearance.
+  Widget _sliverTransition(Widget sliver) {
+    final duration = Motion.of(context, Motion.base);
+    if (duration == Duration.zero) return sliver;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: duration,
+      curve: Motion.ease,
+      builder: (context, t, child) => SliverOpacity(
+        opacity: t,
+        sliver: SliverPadding(
+          padding: EdgeInsets.only(top: (1 - t) * 6),
+          sliver: child,
+        ),
+      ),
+      child: sliver,
+    );
+  }
+
   Widget _viewTransition(Widget child) {
     final duration = Motion.of(context, Motion.base);
     if (duration == Duration.zero) return child;

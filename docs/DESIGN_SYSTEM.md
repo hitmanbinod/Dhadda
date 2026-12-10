@@ -92,6 +92,12 @@ light mode (see `docs/glow-audit.md`).
   `BackdropFilter.grouped` under RootShell's `BackdropGroup`, so they share
   one screen read per frame (same pixels; about 1.4x the frame rate on a
   mid-range GPU). A new backdrop blur in the shell must also be grouped.
+- **One scroll everywhere.** Every main tab scrolls in one `AppScreen`
+  `CustomScrollView` under the shared collapsing bar, with the shared
+  `TopBarTokens.titleScaleAtCollapsed` (no per-tab override). Controls a
+  tab keeps in reach (Insights period tabs + pills, History search + pills)
+  pin under the bar on an opaque `background`; summaries and content scroll
+  beneath. `test/scroll_consistency_test.dart` checks all four tabs match.
 
 ## Icons
 

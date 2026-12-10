@@ -186,7 +186,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
         return AppScreen(
           controller: _scrollCtrl,
-          titleScaleAtCollapsed: 18 / TopBarTokens.titleFontSize,
           title: const TopBarTitle('Insights'),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,

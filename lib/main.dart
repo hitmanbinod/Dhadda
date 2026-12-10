@@ -38,6 +38,7 @@ import 'theme/palette.dart';
 import 'theme/tokens.dart';
 import 'theme/tokens.g.dart';
 import 'theme/typography.dart';
+import 'renderer_policy.dart';
 import 'version.dart';
 import 'widgets/floating_bottom_bar.dart';
 import 'widgets/profile_avatar.dart';
@@ -60,6 +61,8 @@ void main() {
       ),
     ),
   );
+  // Times real frames to pick Impeller or Skia for this device's GPU.
+  RendererPolicy.start();
 }
 
 /// Navigator key for the app's root navigator.

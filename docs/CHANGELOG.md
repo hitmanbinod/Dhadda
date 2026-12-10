@@ -3,6 +3,20 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Faster drawing on budget phones, one scroll everywhere
+
+On phones whose graphics chip is too slow for the frosted bars, the app now
+switches itself to a faster drawing engine after a few seconds of normal use.
+On the Redmi Note 13 this takes scrolling from about 50 to about 105 frames
+per second, with the same look. Fast phones keep the default engine.
+
+History now scrolls exactly like Home, Insights and Ledger. Its search field
+and filter pills stay pinned under the top bar, like the Insights pills, and
+the Spent / Income / Net summary scrolls away with the list. This removes a
+faded strip that used to stay at the top and ignore taps. Long months scroll
+more smoothly because History builds day groups only as they come on screen.
+Insights' collapsed title is now the same size as on the other tabs.
+
 ## Unreleased — Smoother scrolling
 
 Scrolling Home, History and Insights is about 25-40% smoother on mid-range

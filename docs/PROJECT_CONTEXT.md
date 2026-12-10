@@ -121,6 +121,25 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   entries, run on demand, not in the suite): `flutter test
   test_perf/ui_bench_test.dart` (whole app), `screen_bench_test.dart` (per
   tab), `fn_bench_test.dart` (per function).
+  **Renderer per device** (`lib/renderer_policy.dart`, Android
+  `RendererPolicy.kt`, channel `expense/renderer`): every install starts on
+  Impeller. After 60 warm-up frames it times 240 real frames; if the p75
+  raster time is above 12 ms it saves Skia, and from the next launch
+  `MainActivity.onCreate` starts the engine with `--enable-impeller=false`.
+  After one measured Skia session it keeps Skia only if p75 is at most 0.8x
+  Impeller's, then stops measuring for good. A Skia launch that never
+  reaches Dart reverts to Impeller at the next launch. A launcher
+  `enable-impeller` extra (benchmarks) overrides the saved choice. If a
+  future Flutter removes the Skia option the argument is ignored and the app
+  runs on Impeller. Measured on a Redmi Note 13 (Adreno 610), blur kept:
+  Impeller Vulkan 46-56 fps, Impeller GLES the same, Skia 91-110 fps;
+  screenshots of all tabs match to sub-pixel text edges. HyperOS ignores
+  `preferredDisplayModeId`, so the app does not try to lock 60 Hz.
+  **Scroll symmetry:** Home, History, Insights and Ledger all use one
+  `AppScreen` `CustomScrollView` (same physics, collapse curve, snap, fling,
+  overscroll and collapsed title); `test/scroll_consistency_test.dart`
+  enforces it. History pins search + pills in a `PinnedHeaderSliver` and
+  builds day groups lazily in a `SliverList`.
   On-device scroll benchmark (real frames, profile mode):
   `flutter run --profile -t integration_test/scroll_perf_test.dart -d <id>`
   prints `PERF app <tab> {fps, dropped, build_*, raster_*}` per tab. Profile
