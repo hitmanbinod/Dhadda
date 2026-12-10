@@ -1260,3 +1260,12 @@
   preserved.
 - Next: push to origin/feat/icon-consistency at the owner's request; do not
   merge.
+
+## 2026-12-10 - CLAUDE.md
+- Location: C:\Users\obino\Desktop\Dhadda; branch chore/claude-md (base 8eaa925).
+- Done: added root `CLAUDE.md` that imports `@AGENTS.md`, plus short "Icon
+  system" rules (render-time resolver, tokens source of truth, emoji-aware
+  glyph path, no raw `Colors.*`/hex in screens) and "Working agreements".
+  Every path it mentions was checked to exist; `sync_tokens.py --check` in sync.
+- Gates: docs-only change; no Flutter build run.
+- Next: owner review; not pushed, not merged.
