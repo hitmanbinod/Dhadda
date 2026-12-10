@@ -7,6 +7,7 @@ import '../format.dart';
 import '../insight_data.dart';
 import '../insight_layout.dart';
 import '../theme/app_icons.dart';
+import 'category_icon.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
@@ -642,12 +643,9 @@ class _ReportCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(
                     children: [
-                      Icon(
-                        renderIcon(d.categories
-                                .where((c) => c.id == m.id)
-                                .firstOrNull
-                                ?.iconData ??
-                            AppIcons.category),
+                      _categoryGlyph(
+                        d.categories,
+                        m.id,
                         size: 20,
                         color: Color(m.color),
                       ),
@@ -840,12 +838,9 @@ class _ReportCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Center(
-                          child: Icon(
-                            renderIcon(d.categories
-                                    .where((c) => c.id == t.categoryId)
-                                    .firstOrNull
-                                    ?.iconData ??
-                                AppIcons.category),
+                          child: _categoryGlyph(
+                            d.categories,
+                            t.categoryId,
                             size: 20,
                             color: DesignTokens.lightTextTwo,
                           ),
@@ -1561,4 +1556,17 @@ class _DonutPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _DonutPainter old) =>
       old.values != values || old.categories != categories;
+}
+
+Widget _categoryGlyph(
+  List<Category> categories,
+  String id, {
+  required double size,
+  required Color color,
+}) {
+  final category = categories.where((c) => c.id == id).firstOrNull;
+  if (category == null) {
+    return Icon(AppIcons.category, size: size, color: color);
+  }
+  return CategoryIcon(category: category, size: size, color: color);
 }

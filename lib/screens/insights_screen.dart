@@ -17,6 +17,7 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
+import '../widgets/account_icon.dart';
 import '../widgets/app_filter_chip.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_screen.dart';
@@ -333,7 +334,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   icon: menuBankAllIcon,
                 ),
                 for (final l in store.ledgers())
-                  HistoryMenuItem(value: l.id, label: l.name, icon: l.iconData),
+                  HistoryMenuItem(
+                    value: l.id,
+                    label: l.name,
+                    iconWidget: AccountIcon.forLedger(
+                      l,
+                      size: DesignTokens.menuIcon,
+                    ),
+                  ),
               ],
               selected: _filters.account,
               onSelected: (v) => _update((f) => f.copyWith(account: v)),
@@ -386,8 +394,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   HistoryMenuItem(
                     value: c.id,
                     label: c.name,
-                    icon: renderIcon(c.iconData),
-                    iconColor: c.colorValue,
+                    iconWidget: CategoryIcon(
+                      category: c,
+                      size: DesignTokens.menuIcon,
+                      color: c.colorValue,
+                    ),
                   ),
               ],
               selected: _filters.category,
@@ -1254,7 +1265,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
           ),
           const SizedBox(height: _Metrics.inside),
           _CaptionIfItFits(
-            text: 'Highest spend: ${_amount(highest.spend, hidden)} · '
+            text:
+                'Highest spend: ${_amount(highest.spend, hidden)} · '
                 '${appTrendMonthShort(highest.start)}',
             style: AppType.caption.copyWith(
               fontSize: _Metrics.captionSmall,
@@ -1453,7 +1465,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
         return _section(
           card,
           colors,
-          _rows(merchants.take(5).map((e) => (e.key, _amount(e.value, hidden)))),
+          _rows(
+            merchants.take(5).map((e) => (e.key, _amount(e.value, hidden))),
+          ),
         );
       case InsightCard.incomeSources:
         final sources = data.byIncomeSource.entries.toList()
@@ -1562,12 +1576,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
         return _section(
           card,
           colors,
-          _Card(
-            child: Text(
-              line,
-              style: AppType.body.copyWith(fontSize: 15),
-            ),
-          ),
+          _Card(child: Text(line, style: AppType.body.copyWith(fontSize: 15))),
         );
       case InsightCard.events:
         if (data.byEvent.isEmpty) return null;
@@ -2711,4 +2720,3 @@ class _SectionAction extends StatelessWidget {
     );
   }
 }
-

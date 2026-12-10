@@ -12,6 +12,7 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import '../widgets/account_icon.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/delete.dart';
 import '../widgets/form/form.dart';
@@ -23,11 +24,7 @@ import 'add_screen.dart';
 /// uses the existing Undo snackbar. Receipts are app-private files keyed by
 /// the entry id, so they are loaded here rather than stored on [Txn].
 class EntryDetailsScreen extends StatefulWidget {
-  const EntryDetailsScreen({
-    super.key,
-    required this.store,
-    required this.txn,
-  });
+  const EntryDetailsScreen({super.key, required this.store, required this.txn});
 
   final ExpenseStore store;
   final Txn txn;
@@ -70,11 +67,8 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
   Future<void> _openEditor() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => AddScreen(
-          onSaved: () {},
-          txn: _txn,
-          initialReceipts: _receipts,
-        ),
+        builder: (_) =>
+            AddScreen(onSaved: () {}, txn: _txn, initialReceipts: _receipts),
       ),
     );
     if (!mounted) return;
@@ -94,9 +88,8 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
   }
 
   void _soon() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Coming soon')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Coming soon')));
   }
 
   Future<void> _chooseSource({
@@ -350,11 +343,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
           minWidth: DesignTokens.menuDotsTap,
           minHeight: DesignTokens.menuDotsTap,
         ),
-        icon: Icon(
-          icon,
-          size: AppIconSize.nav,
-          color: colors.textPrimary,
-        ),
+        icon: Icon(icon, size: AppIconSize.nav, color: colors.textPrimary),
       ),
     );
   }
@@ -365,8 +354,11 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
       tint.withValues(alpha: DesignTokens.detailsHeroTintAlpha),
       colors.card,
     );
-    final heroGlyph =
-        glyphColorOnTile(tint, heroFill, Theme.of(context).brightness);
+    final heroGlyph = glyphColorOnTile(
+      tint,
+      heroFill,
+      Theme.of(context).brightness,
+    );
     final amountColor = _income ? colors.income : colors.expense;
     final digits = AppType.editorAmount.copyWith(
       fontSize: DesignTokens.detailsHeroAmountSize,
@@ -430,20 +422,26 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
   }
 
   /// The ledger this entry belongs to, with a fallback for unknown ids.
-  String _ledgerName(ExpenseStore store) {
+  Ledger _ledgerOf(ExpenseStore store) {
     for (final ledger in store.ledgers()) {
-      if (ledger.id == _txn.ledgerId) return ledger.name;
+      if (ledger.id == _txn.ledgerId) return ledger;
     }
-    return store.currentLedger.name;
+    return store.currentLedger;
   }
 
   Widget _detailsCard(AppColors colors, Category category) {
     final store = widget.store;
     final note = _txn.note;
+    final ledger = _ledgerOf(store);
+    final project = store.projectOf(_txn.projectId);
     return FormGroupCard(
       children: [
         FormRow(
-          icon: renderIcon(category.iconData),
+          iconWidget: CategoryIcon(
+            category: category,
+            size: DesignTokens.formRowIcon,
+            color: colors.textSecondary,
+          ),
           child: _valueRow('Category', category.name, colors),
         ),
         if (!_income && (_txn.merchant ?? '').isNotEmpty)
@@ -452,7 +450,9 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
             child: _valueRow('Merchant', _txn.merchant!, colors),
           ),
         FormRow(
-          icon: renderPaymentIcon(store.accountOf(_txn.effectiveAccountId).type),
+          icon: renderPaymentIcon(
+            store.accountOf(_txn.effectiveAccountId).type,
+          ),
           child: _valueRow(
             _income ? 'Received In' : 'Payment Method',
             store.accountName(_txn.effectiveAccountId),
@@ -460,16 +460,15 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
           ),
         ),
         FormRow(
-          icon: Icons.account_balance_outlined,
-          child: _valueRow('Account', _ledgerName(store), colors),
+          iconWidget: AccountIcon.forLedger(
+            ledger,
+            size: DesignTokens.formRowIcon,
+          ),
+          child: _valueRow('Account', ledger.name, colors),
         ),
         FormRow(
-          icon: AppIcons.event,
-          child: _valueRow(
-            'Event',
-            store.projectOf(_txn.projectId).name,
-            colors,
-          ),
+          icon: renderIcon(project.iconData),
+          child: _valueRow('Event', project.name, colors),
         ),
         FormRow(
           icon: AppIcons.note,
@@ -492,8 +491,9 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
   }) {
     final muted = value.isEmpty || value == 'No note' || value == 'No event';
     return Row(
-      crossAxisAlignment:
-          wrap ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      crossAxisAlignment: wrap
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       children: [
         Text(
           label,
@@ -574,8 +574,9 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
                       if (_receipts.isEmpty)
                         TextSpan(
                           text: ' optional',
-                          style: AppType.caption
-                              .copyWith(color: colors.textSecondary),
+                          style: AppType.caption.copyWith(
+                            color: colors.textSecondary,
+                          ),
                         ),
                     ],
                   ),
@@ -593,9 +594,8 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: _receipts.length,
-              separatorBuilder: (_, _) => const SizedBox(
-                width: DesignTokens.formReceiptThumbGap,
-              ),
+              separatorBuilder: (_, _) =>
+                  const SizedBox(width: DesignTokens.formReceiptThumbGap),
               itemBuilder: (context, i) => _thumb(colors, _receipts[i], i),
             ),
           ),

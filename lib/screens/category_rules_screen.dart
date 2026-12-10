@@ -6,7 +6,9 @@ import '../store.dart';
 import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import '../widgets/category_icon.dart';
 import '../widgets/form/form.dart';
 import '../widgets/menu_icons.dart';
 import '../widgets/page.dart';
@@ -33,10 +35,7 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
     final store = context.watch<ExpenseStore>();
     final colors = AppColors.of(context);
     final gutter = pageInsets(context, vertical: 0).left;
-    final matching = store.categoryRuleFor(
-      _test.text,
-      'expense',
-    );
+    final matching = store.categoryRuleFor(_test.text, 'expense');
 
     return Scaffold(
       body: SafeArea(
@@ -80,7 +79,9 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                 children: [
                   Text(
                     'First match wins',
-                    style: AppType.caption.copyWith(color: colors.textSecondary),
+                    style: AppType.caption.copyWith(
+                      color: colors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: Spacing.md),
                   if (store.categoryRules.isEmpty)
@@ -103,8 +104,9 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                           store.reorderCategoryRule(oldIndex, newIndex),
                       itemBuilder: (context, index) {
                         final rule = store.categoryRules[index];
-                        final orphaned =
-                            !store.categories.any((c) => c.id == rule.categoryId);
+                        final orphaned = !store.categories.any(
+                          (c) => c.id == rule.categoryId,
+                        );
                         final category = store.categoryOf(rule.categoryId);
                         return ListTile(
                           key: ValueKey(rule.id),
@@ -146,9 +148,9 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                                 onChanged: orphaned
                                     ? null
                                     : (v) => store.updateCategoryRule(
-                                          rule.id,
-                                          rule.copyWith(enabled: v),
-                                        ),
+                                        rule.id,
+                                        rule.copyWith(enabled: v),
+                                      ),
                               ),
                               IconButton(
                                 tooltip: 'Delete rule',
@@ -199,9 +201,7 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                     matching == null
                         ? 'No matching rule'
                         : 'Matches: ${store.categoryOf(matching.categoryId).name}',
-                    style: AppType.body.copyWith(
-                      color: colors.textSecondary,
-                    ),
+                    style: AppType.body.copyWith(color: colors.textSecondary),
                   ),
                   const SizedBox(height: Spacing.lg),
                   Text(
@@ -255,7 +255,11 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
               FormSheetPickerOption(
                 value: c.id,
                 label: c.name,
-                icon: renderIcon(c.iconData),
+                iconWidget: CategoryIcon(
+                  category: c,
+                  size: DesignTokens.menuIcon,
+                  color: c.colorValue,
+                ),
               ),
           ],
         ),

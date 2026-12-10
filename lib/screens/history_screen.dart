@@ -20,10 +20,12 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
+import '../widgets/account_icon.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_filter_chip.dart';
 import '../widgets/app_list_row.dart';
 import '../widgets/app_screen.dart';
+import '../widgets/category_icon.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/delete.dart';
 import '../widgets/empty_state.dart';
@@ -178,10 +180,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
   final Set<String> _collapsedDayEvents = <String>{};
 
   void _toggleDayEvent(String id) => setState(
-        () => _collapsedDayEvents.contains(id)
-            ? _collapsedDayEvents.remove(id)
-            : _collapsedDayEvents.add(id),
-      );
+    () => _collapsedDayEvents.contains(id)
+        ? _collapsedDayEvents.remove(id)
+        : _collapsedDayEvents.add(id),
+  );
 
   /// Anchors for the shared pill menu. Keys stay stable across rebuilds so an
   /// open menu can measure (and highlight) exactly the pill that spawned it.
@@ -404,9 +406,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: hPad),
-                  child: _viewTransition(
-                    _entriesBody(colors, store, filtered),
-                  ),
+                  child: _viewTransition(_entriesBody(colors, store, filtered)),
                 ),
               ),
             ],
@@ -619,8 +619,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
       HistoryMenuItem(
         value: c.id,
         label: c.name,
-        icon: renderIcon(c.iconData),
-        iconColor: c.colorValue,
+        iconWidget: CategoryIcon(
+          category: c,
+          size: DesignTokens.menuIcon,
+          color: c.colorValue,
+        ),
       ),
   ];
 
@@ -656,7 +659,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
       icon: menuBankAllIcon,
     ),
     for (final l in store.ledgers())
-      HistoryMenuItem(value: l.id, label: l.name, icon: l.iconData),
+      HistoryMenuItem(
+        value: l.id,
+        label: l.name,
+        iconWidget: AccountIcon.forLedger(l, size: DesignTokens.menuIcon),
+      ),
   ];
 
   String get _dateLabel {

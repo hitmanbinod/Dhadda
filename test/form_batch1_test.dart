@@ -118,7 +118,9 @@ void main() {
       expect(find.text('New event'), findsOneWidget);
       expectFooter(tester, 'Create');
       expect(find.byKey(const Key('form-sheet-note')), findsOneWidget);
-      expect(find.text('Icons'), findsOneWidget);
+      // Events have no emoji storage, so the tab pair is hidden entirely.
+      expect(find.text('Icons'), findsNothing);
+      expect(find.text('Emoji'), findsNothing);
       expect(find.byKey(const Key('form-preview-tile')), findsOneWidget);
       for (final value in kColorChoices) {
         expect(find.byKey(Key('category-color-$value')), findsOneWidget);
@@ -147,7 +149,8 @@ void main() {
             .text,
         'old note',
       );
-      expect(find.text('Icons'), findsOneWidget);
+      expect(find.text('Icons'), findsNothing);
+      expect(find.text('Emoji'), findsNothing);
       for (final value in kColorChoices) {
         expect(find.byKey(Key('category-color-$value')), findsOneWidget);
       }

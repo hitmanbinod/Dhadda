@@ -24,6 +24,7 @@ import '../widgets/app_card.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_list_row.dart';
 import '../widgets/app_screen.dart';
+import '../widgets/category_icon.dart';
 import '../widgets/category_tile.dart';
 import '../widgets/delete.dart';
 import '../widgets/empty_state.dart';
@@ -100,12 +101,17 @@ class _Slice {
   final Color color;
   final double value;
 
+  /// The real category, so the glyph can honour a stored emoji. Null for the
+  /// grouped "Others" tail.
+  final Category? category;
+
   const _Slice({
     required this.id,
     required this.name,
     required this.icon,
     required this.color,
     required this.value,
+    this.category,
   });
 }
 
@@ -120,10 +126,10 @@ class _HomeScreenState extends State<HomeScreen> {
   final Set<String> _expandedEvents = <String>{};
 
   void _toggleEvent(String id) => setState(
-        () => _expandedEvents.contains(id)
-            ? _expandedEvents.remove(id)
-            : _expandedEvents.add(id),
-      );
+    () => _expandedEvents.contains(id)
+        ? _expandedEvents.remove(id)
+        : _expandedEvents.add(id),
+  );
 
   /// Single source of truth for the shared collapsing top bar.
   final ScrollController _scrollCtrl = ScrollController();
@@ -207,6 +213,7 @@ class _HomeScreenState extends State<HomeScreen> {
           icon: renderIcon(store.categoryOf(e.key).iconData),
           color: store.categoryOf(e.key).colorValue,
           value: e.value,
+          category: store.categoryOf(e.key),
         ),
       if (others > 0)
         _Slice(
@@ -878,9 +885,7 @@ class _HomeScreenState extends State<HomeScreen> {
               width: DesignTokens.homeSectionsEyeTap,
               height: DesignTokens.homeSectionsEyeTap,
               child: Icon(
-                hidden
-                    ? AppIcons.visible
-                    : AppIcons.hidden,
+                hidden ? AppIcons.visible : AppIcons.hidden,
                 size: DesignTokens.homeSectionsEyeIcon,
                 color: colors.textSecondary,
               ),
@@ -1035,7 +1040,13 @@ class _HomeScreenState extends State<HomeScreen> {
       style: AppIconTiles.small,
       tint: slice.color,
       alwaysFilled: true,
-      child: AppIcon(slice.icon, size: size - 16, color: glyph),
+      child: slice.category == null
+          ? AppIcon(slice.icon, size: size - 16, color: glyph)
+          : CategoryIcon(
+              category: slice.category!,
+              size: size - 16,
+              color: glyph,
+            ),
     );
   }
 
