@@ -884,17 +884,9 @@ class _FormSheetState extends State<FormSheet> {
   IconData _iconFor(String value) {
     final code = int.tryParse(value.replaceFirst('code:', ''));
     if (code != null) {
-      for (final choice in kIconChoices) {
-        if (choice.codePoint == code) return renderIcon(choice);
-      }
-      for (final choice in kAccountIconChoices) {
-        if (choice.value.codePoint == code) return renderIcon(choice.value);
-      }
-      for (final page in kCategoryIconPages) {
-        for (final icon in page) {
-          if (icon.codePoint == code) return icon;
-        }
-      }
+      return renderIcon(
+        resolveStoredIcon(code, fallback: AppIcons.category),
+      );
     }
     return renderIcon(accountIconDataForKey(value) ?? AppIcons.category);
   }

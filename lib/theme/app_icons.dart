@@ -198,6 +198,15 @@ final Map<int, IconData> _legacyUpgrade = {
   Icons.celebration.codePoint: Icons.celebration_outlined,
 };
 
+final Map<int, IconData> _legacyUpgradeTargetByCode = {
+  for (final target in _legacyUpgrade.values) target.codePoint: target,
+};
+
+/// The upgraded glyph for [codePoint] when it is one of the legacy targets,
+/// else null. Used by the shared stored-icon resolver.
+IconData? legacyUpgradeTargetFor(int codePoint) =>
+    _legacyUpgradeTargetByCode[codePoint];
+
 /// Test hook: every glyph [upgradeLegacyIcon] can produce from a legacy code
 /// point, so picker coverage can be asserted without exposing the map.
 Set<IconData> get legacyUpgradeTargets => _legacyUpgrade.values.toSet();

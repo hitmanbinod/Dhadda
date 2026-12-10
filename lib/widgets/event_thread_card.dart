@@ -175,7 +175,6 @@ class _EventThreadCardState extends State<EventThreadCard> {
     final dark = Theme.of(context).colorScheme.brightness == Brightness.dark;
     final p = widget.project;
 
-    final hasIcon = p.icon != 0;
     final tint = p.color == 0 || p.color == kUnsetProjectColor
         ? colors.accent
         : p.colorValue;
@@ -231,9 +230,7 @@ class _EventThreadCardState extends State<EventThreadCard> {
                   colors,
                   p,
                   spent,
-                  icon: hasIcon
-                      ? renderIcon(p.iconData)
-                      : AppIcons.calendar,
+                  icon: renderIcon(p.iconData),
                   tint: tint,
                   iconColor: iconColor,
                 ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'groups.dart';
 import 'qr_cards.dart';
+import 'theme/app_icons.dart';
 
 export 'groups.dart';
 export 'qr_cards.dart';
@@ -95,33 +96,10 @@ class Category {
         type: json['type'] == 'income' ? 'income' : 'expense',
       );
 
-  /// Display icon: the stored pick wins, legacy ids fall back
-  /// to their original icon.
-  IconData get iconData {
-    for (final i in kIconChoices) {
-      if (i.codePoint == icon) return i;
-    }
-    // Income seeds use the existing account glyph tokens (including the star).
-    for (final choice in kAccountIconChoices) {
-      if (choice.value.codePoint == icon) return choice.value;
-    }
-    switch (id) {
-      case 'food':
-        return Icons.restaurant;
-      case 'travel':
-        return Icons.directions_bus;
-      case 'rent':
-        return Icons.home;
-      case 'shopping':
-        return Icons.shopping_bag;
-      case 'bills':
-        return Icons.receipt_long;
-      case 'health':
-        return Icons.favorite;
-      default:
-        return Icons.category;
-    }
-  }
+  /// Display icon: the stored code point resolved across every glyph set the
+  /// pickers can persist. The stored value is never rewritten.
+  IconData get iconData =>
+      resolveStoredIcon(icon, fallback: AppIcons.category);
 
   Color get colorValue => Color(color);
 }
@@ -419,6 +397,26 @@ final kAccountIconChoices = List<MapEntry<String, IconData>>.unmodifiable([
   ...kAccountIconPages[3],
 ]);
 
+/// Resolves a stored Material icon code point against every glyph set the app
+/// can persist: the original category/event set, the named account set, the
+/// four-page picker and the legacy upgrade targets. [fallback] is returned for
+/// zero or unknown code points. Pure: the stored code point is never changed.
+IconData resolveStoredIcon(int codePoint, {required IconData fallback}) {
+  if (codePoint <= 0) return fallback;
+  for (final icon in kIconChoices) {
+    if (icon.codePoint == codePoint) return icon;
+  }
+  for (final choice in kAccountIconChoices) {
+    if (choice.value.codePoint == codePoint) return choice.value;
+  }
+  for (final page in kCategoryIconPages) {
+    for (final icon in page) {
+      if (icon.codePoint == codePoint) return icon;
+    }
+  }
+  return legacyUpgradeTargetFor(codePoint) ?? fallback;
+}
+
 IconData? accountIconDataForKey(String key) {
   if (key == kAccountIconPersonal) return Icons.person_outline_rounded;
   if (key == kAccountIconBusiness) return Icons.work_outline_rounded;
@@ -594,16 +592,17 @@ class Ledger {
   /// Legacy Material icon for code that still needs an [IconData]. The shared
   /// account widget renders [iconType]/[iconValue] directly instead.
   IconData get iconData {
-    final resolved = accountIconDataForKey(effectiveIconValue);
-    if (resolved != null) return resolved;
-    if (icon != 0) {
-      for (final choice in kIconChoices) {
-        if (choice.codePoint == icon) return choice;
-      }
-    }
-    return id == kBusinessLedgerId
+    final fallback = id == kBusinessLedgerId
         ? Icons.work_outline_rounded
         : Icons.person_outline_rounded;
+    final value = effectiveIconValue;
+    if (value.startsWith('code:')) {
+      final code = int.tryParse(value.substring(5));
+      if (code != null) return resolveStoredIcon(code, fallback: fallback);
+    }
+    final resolved = accountIconDataForKey(value);
+    if (resolved != null) return resolved;
+    return resolveStoredIcon(icon, fallback: fallback);
   }
 
   @override
@@ -1038,12 +1037,8 @@ class Project {
   /// Event creation time in epoch milliseconds (persisted as `created`).
   int get createdAt => created;
 
-  IconData get iconData {
-    for (final i in kIconChoices) {
-      if (i.codePoint == icon) return i;
-    }
-    return Icons.event;
-  }
+  IconData get iconData =>
+      resolveStoredIcon(icon, fallback: AppIcons.calendar);
 
   Color get colorValue => Color(color);
 
