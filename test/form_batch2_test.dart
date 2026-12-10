@@ -126,6 +126,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(fields.at(1), '45');
     await tester.pumpAndSettle();
+    // The dialog opens on the current AM/PM; pick PM so 3:45 is always 15:45.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TimePickerDialog),
+        matching: find.text('PM'),
+      ),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
         of: find.byType(TimePickerDialog),

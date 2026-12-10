@@ -1396,3 +1396,10 @@
   "Lent more" picks day 15, which is a future date before the 15th. It fails
   the same way without these changes (date-dependent, pre-existing).
 - Installed dev and release. Not pushed, not merged.
+
+## 2026-12-11 - Time-of-day test fix
+
+- `test/form_batch2_test.dart` "Lent more" failed between midnight and noon:
+  `pickTime` typed 3:45 but kept the dialog's current AM/PM, saving 03:45.
+  (The earlier note blamed the date; the failing check was the hour.) The
+  helper now taps PM. All 5 tests in the file pass at 00:30.
