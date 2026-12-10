@@ -3,6 +3,30 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — One glyph per category, event and account
+
+Stored icons now resolve through one render-time resolver that covers the
+original category/event set, the named account set, the four-page picker and
+legacy upgrades. A category's chosen emoji is shown everywhere (Home's
+By-category slice, filter menus, entry details, rules and the share report),
+events use their own saved glyph, and account filter rows show the account's
+real icon or emoji. The stored code point, emoji string and colour are never
+rewritten; only what reaches the canvas changes. Unknown values fall back to
+`category_outlined` for categories and the calendar glyph for events.
+
+The event sheet no longer offers the Emoji tab, which could be picked and then
+silently dropped on save. On the Emoji tab, before an emoji is picked, the live
+preview keeps showing the currently selected icon instead of a wallet.
+
+Home's month-to-date line now reads "No spending this time last month" in the
+neutral text colour when last month's same span has no spending, instead of
+disappearing. The whole Amount card is now a tap target, and tapping it again
+after dismissing the keyboard with Back reopens the keyboard. Glyph-contrast
+results are cached with identical output. A five-run keyboard A/B against
+master measured 9.64% mean janky frames on this branch versus 10.71% on master,
+so the remaining keyboard-opening lag is pre-existing rather than caused by the
+icon work.
+
 ## Unreleased — Sidebar footer text fixed
 
 The footer at the bottom of the wide-layout sidebar now reads

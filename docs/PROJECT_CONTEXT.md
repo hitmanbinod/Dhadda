@@ -120,6 +120,24 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   entries, run on demand, not in the suite): `flutter test
   test_perf/ui_bench_test.dart` (whole app), `screen_bench_test.dart` (per
   tab), `fn_bench_test.dart` (per function).
+  Keyboard-open A/B on the Add screen (release, same signing, same temporary
+  package, cleared data, 5 runs each): this branch after the glyph-cache fix
+  averaged 9.64% janky frames vs 10.71% on master, 56 frames per run. The
+  remaining lag is pre-existing. Deferred, not scheduled:
+  `resizeToAvoidBottomInset: false` with bottom scroll padding and
+  ensure-visible for Merchant/Notes.
+- **Icon consistency** (Dec 2026): one `resolveStoredIcon` resolver in
+  `lib/models.dart` covers `kIconChoices`, `kAccountIconChoices`,
+  `kCategoryIconPages` and legacy upgrade targets; `Category.iconData`,
+  `Project.iconData`, `Ledger.iconData`, the sheet preview and the event card
+  all use it before `renderIcon`. Fallbacks are `category_outlined` and
+  `AppIcons.calendar`. Category glyphs go through `CategoryIcon` (emoji-aware)
+  on Home slices, filter menus, details, rules and the report; account filter
+  rows use `AccountIcon`. Stored code points, emoji strings and colours are
+  never rewritten. The event sheet hides Icons|Emoji (events have no emoji
+  storage) and the Emoji tab keeps the current icon in the preview until a pick.
+  `glyphColorOnTile` is memoised per (colour, tile, brightness) with a bounded
+  128-entry map and one tile-luminance computation per call.
 - **UI revamp** (Dec 2026, owner request, "refine current look", Android
   only): pass 1 covers Home plus shared press feedback, nav and top-bar
   materials (see `docs/DESIGN_SYSTEM.md`). History, Insights, Ledger, Add and
@@ -171,7 +189,9 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   `Topup.date` / `Loan.remindAt` timestamps. Category uses `Category.icon` /
   `Category.color` / `budget`, events use `Project.icon` / `Project.color`,
   payment methods use `Account.type` / `Account.color`; no new data fields are
-  stored.
+  stored. Event sheets hide the Icons|Emoji switch entirely (events have no
+  emoji storage); category and account sheets keep both, and the Emoji tab
+  keeps the current icon in the preview until an emoji is picked.
 - **Add / edit** (`add_screen.dart`): expense/income, amount, category grid
   (drag reorder), merchant suggestions (the "Add …" row is label-only, with no
   leading `+` icon), note, date/time, receipt photo, Account picker, Payment
@@ -194,7 +214,9 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   Note) and single-verb buttons (Create, Save, Done, Cancel); no examples,
   parenthetical hints or explanatory sentences. The shared creation sheet uses
   "Category name", "Event name" or "Account name"; the merchant field uses
-  "Merchant" and an "Add “text”" row.
+  "Merchant" and an "Add “text”" row. The whole Amount card is an opaque tap
+  target: it focuses the offscreen field, and a tap after an IME Back-dismiss
+  calls `TextInput.show` so the keyboard reopens.
 - **Settings** (`settings_screen.dart` → `menu_screen.dart`): avatar/name,
   theme/accent/Material You, AD/BS calendar, hide balance, one-handed mode,
   Edit Home, widget picker, currency, payment methods, category rules,

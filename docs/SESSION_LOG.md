@@ -1224,3 +1224,39 @@
   and `--release` pass; installed dev: yes (192.168.1.140:5555).
 - Next: pushed to origin/feat/icon-consistency at the owner's request; do not
   merge.
+
+## 2026-12-10 - Icon consistency fixes A-E and keyboard A/B
+- Location: C:\Users\obino\Desktop\Dhadda; branch feat/icon-consistency
+  (base fcb7fc7, tip aa4b28f).
+- Done (six commits): `60dbd3a` shared `resolveStoredIcon` across
+  kIconChoices, kAccountIconChoices, kCategoryIconPages and legacy targets,
+  used by Category/Project/Ledger, the sheet preview and the event card;
+  single fallbacks `category_outlined` / `AppIcons.calendar`. `eb98b6a`
+  emoji-aware `CategoryIcon` on Home slices, filter menus, details, rules and
+  the report; AccountIcon on account filter rows; event sheet hides the
+  Emoji tab; Emoji-tab preview keeps the current icon; screenshots under
+  `build/visual_checks/icon_consistency`. `02cc621` neutral "No spending this
+  time last month" row (hidden only with no current spend or on past months).
+  `8fb6d8e` removed a wall-clock flake from the loan top-up test found by the
+  gate. `2ee15d3` whole Amount card is an opaque tap target and re-shows the
+  IME after a Back dismiss. `aa4b28f` bounded glyph-colour cache and one
+  tile-luminance computation per call, with a cache-equality test.
+- Gates per commit: `flutter analyze --no-fatal-infos` 0 errors / 0 warnings
+  (22 pre-existing infos); full suite 893 (A), 899 (B), 903 (C), 904 (D), 905
+  (E); debug and release APKs build; `sync_tokens.py --check` in sync; secret
+  scan clean (no tracked keystore, key.properties, local.properties, .env or
+  token/credential file).
+- Keyboard A/B (release, same signing, temporary `.bench` package, cleared
+  data, open Add expense then tap Amount, 5 runs each, 56 frames per run):
+  branch mean 9.64% janky (median 8.93, p50 11-13ms, p90 15-21ms, p95 22-30ms,
+  p99 28-61ms) vs master mean 10.71% (median 8.93, p50 12ms, p90 16-23ms, p95
+  19-38ms, p99 30-48ms). Difference is within 10 points, so the lag is
+  pre-existing, not from the icon work. Deferred, not scheduled:
+  `resizeToAvoidBottomInset: false` with bottom scroll padding and
+  ensure-visible for Merchant/Notes.
+- Phone tap check after the D fix: 15/15 clean trials opened the keyboard both
+  fresh and after a Back dismiss; the remaining 5 were interrupted by an
+  incoming call and not counted. Debug and release builds installed with data
+  preserved.
+- Next: push to origin/feat/icon-consistency at the owner's request; do not
+  merge.

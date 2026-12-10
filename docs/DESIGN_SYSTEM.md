@@ -99,6 +99,22 @@ menu glyphs from `lib/widgets/menu_icons.dart`, nav icons from
 `assets/icons/nav_*.svg`. **Account icons must not use the accent colour** —
 keep them neutral and mark selection with accent tint/label only.
 
+Stored category/event/account code points resolve through
+`resolveStoredIcon` (`lib/models.dart`): the original category/event set, the
+named account set, the four-page picker, then legacy upgrade targets, followed
+by `renderIcon`. Fallbacks are `category_outlined` for categories and
+`AppIcons.calendar` for events. `CategoryIcon` is the single category glyph path
+and is emoji-aware; event headers use `Project.iconData`, account rows use
+`AccountIcon`. Stored values are never rewritten. `glyphColorOnTile` memoises
+per (saved colour, painted tile, brightness) in a bounded map and computes the
+tile luminance once per call, with identical output.
+
+The Amount card is one opaque tap target: tapping anywhere focuses the
+offscreen field, and tapping again after an IME Back-dismiss calls
+`TextInput.show`. Events have no Emoji tab in the shared sheet because they
+have no emoji storage; category and account sheets keep Icons|Emoji. On the
+Emoji tab before a pick, the preview keeps the selected icon.
+
 ## Component standards
 
 - `AppCard`: 20dp radius, 1dp border, no elevation.
