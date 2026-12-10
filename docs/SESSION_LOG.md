@@ -1175,3 +1175,29 @@
   light+dark, before/after); per-colour table in
   `docs/colour-contrast-audit.md` §7.
 - Next: stop for owner approval; Phase 6 (safe cleanup) not started.
+
+## 2026-12-10 - Phase 6 safe cleanup
+- Location: C:\Users\obino\Desktop\Dhadda; branch feat/icon-consistency
+- Done: Removed only audit-marked items re-verified with grep as zero
+  references outside tests: `menuAddIcon` (only the menu audit test used it;
+  test now uses `Icons.add`), `accountIconStrokeWidth()` (no lib/ caller; two
+  test assertions removed), the unread `FormSheetValue.iconData` getter,
+  History's dead categories/events views (`_categoriesBody`, `_categoryCard`,
+  `_projectsBody`, `_eventCard`, `_view`, `_expandedTabEvents`/
+  `_toggleTabEvent`, `_addProjectDialog`, `_addCategoryDialog`,
+  `_customizeCategory`, `_confirmDeleteCategory`, unused `_pickDay`) plus
+  `category_entries_screen.dart` (reachable only from `_categoryCard`) and
+  three now-unused imports, three unreferenced logo assets and six unused
+  AppIcons constants. No live glyph, colour, size or behaviour changed.
+- Brought in from elsewhere: none. Working tree was clean at start.
+- Gates: `python scripts/sync_tokens.py --check` passes (no token edit);
+  `flutter analyze --no-fatal-infos` 0 errors/0 warnings (22 pre-existing
+  infos); `flutter test` 773 passed; debug and release builds pass; installed
+  dev: yes (192.168.1.140:5555). 40 regression screenshots (10 screens x
+  light/dark x text 1.0/1.3 at 360dp) in `build/visual_checks/phase6`;
+  backup round trip, old-backup restore, emoji categories/accounts and both
+  avatar styles re-confirmed by their focused suites.
+- Open: the desktop sidebar footer literal in `lib/main.dart` (audit line 589,
+  now 578) is mojibake; raw bytes and candidate strings were reported and it
+  waits for the owner's choice. No guess was committed.
+- Next: owner approval; do not merge.

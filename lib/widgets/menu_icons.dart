@@ -7,7 +7,6 @@ const IconData menuBankAllIcon = Icons.account_balance;
 const IconData menuReceiptIcon = Icons.receipt_long_outlined;
 const IconData menuExpenseIcon = Icons.trending_down;
 const IconData menuIncomeIcon = Icons.trending_up;
-const IconData menuAddIcon = Icons.add;
 
 /// Payment glyphs. `ewallet` and the legacy `wallet` key share one icon: the
 /// app's account "all" glyph, which is already used in the account picker.

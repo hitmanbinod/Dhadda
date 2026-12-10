@@ -3,6 +3,18 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Safe cleanup of unreachable code
+
+No visible change. Removed code nothing could reach: History's old
+Categories/Events views (the tab bar for them was already gone), the
+category-entries screen only those views could open, a leftover stroke-width
+helper, an unused form getter, six unused icon constants and three unused logo
+files. Every item was re-checked to have zero references outside tests first.
+The app still builds and the full test suite passes. Backup export/import,
+old-backup restore, emoji categories and accounts, and both avatar styles were
+re-checked. One broken literal in the desktop sidebar footer is left untouched
+pending an owner decision.
+
 ## Unreleased — Readable category icons on every tile
 
 A category, event or account icon now stays readable on its own tinted tile.

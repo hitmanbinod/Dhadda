@@ -363,9 +363,9 @@ details-hero r20 literal were replaced by the canonical tokens above.
 - **All Accounts** is `Icons.layers_outlined` at weight **400** everywhere:
   `AccountIcon.all`, Home header, account switcher, account/FormSheet pickers
   (`kAccountIconPages`, `accountIconDataForKey('all')`). The weight-700 special
-  case and the 2.5dp stroke-width exception are removed;
-  `accountIconStrokeWidth()` is uniformly 1.75. `AppIcon` no longer has a
-  `heavy` parameter.
+  case and the 2.5dp stroke-width exception are removed. `AppIcon` no longer
+  has a `heavy` parameter. Phase 6 (2026-12-10) also deleted the leftover
+  `accountIconStrokeWidth()` helper itself, since nothing in `lib/` called it.
 - **Bank payment** keeps `Icons.account_balance_outlined` (`paymentIcon('bank')`).
   **Wallet payment** and the wallet **account** key keep
   `account_balance_wallet_outlined`.
@@ -423,4 +423,29 @@ The saved colour stays the tile tint everywhere; only the **glyph** may lift.
   glyph/tile pairs) and **13/20 change in light** (23 of 40). Every adjusted
   pair lands at 3.10-3.13:1. Full per-colour table in
   `docs/colour-contrast-audit.md` §7.
+
+### 13.8 Phase 6 cleanup (2026-12-10)
+
+Unreachable icon code removed after re-verifying zero references outside
+tests (evidence in `docs/DEAD_CODE.md` and the session log):
+
+- `menuAddIcon` (`lib/widgets/menu_icons.dart`) - only the menu audit test
+  referenced it; that test now uses `Icons.add`.
+- `accountIconStrokeWidth()` (`lib/models.dart`) - no `lib/` caller; its two
+  test assertions were removed with it.
+- `FormSheetValue.iconData` getter (`lib/widgets/form/form_sheet.dart`) - never
+  read; `iconCodePoint` stays (it is used by Add).
+- History's dead `_categoriesBody` / `_categoryCard` / `_projectsBody` /
+  `_eventCard` views, their `_view` switch, `_expandedTabEvents` /
+  `_toggleTabEvent`, `_addProjectDialog`, `_addCategoryDialog`,
+  `_customizeCategory`, `_confirmDeleteCategory` and the unused `_pickDay`
+  (`lib/screens/history_screen.dart`). `lib/screens/category_entries_screen.dart`
+  was reachable only from `_categoryCard` and was deleted with its import.
+- `assets/icon/dhadda-logo.svg`, `dhadda-logo-fg.svg`, `dhadda-logo.xml` -
+  undeclared, unreferenced assets.
+- Six unused `AppIcons` constants: `exportFile`, `budgetToday`, `barChart`,
+  `allItems`, `scheduledReminder`, `lockOpen`.
+
+No live glyph, colour, size or behaviour changed; the app builds and the full
+suite passes.
 

@@ -455,10 +455,6 @@ List<String> orderedAccountIconKeys(List<String> recent) {
   ];
 }
 
-/// Account icon stroke width. All glyphs, including All Accounts, are normal
-/// weight 400; this uniform value is kept for legacy callers and tests.
-double accountIconStrokeWidth(String key) => 1.75;
-
 /// Legacy code point for an icon key; 0 for emoji accounts.
 int accountIconCodePoint(String key) =>
     accountIconDataForKey(key)?.codePoint ?? 0;

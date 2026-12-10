@@ -138,9 +138,9 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   the event's canvas report PNG through the platform share sheet, restored
   from the pre-event-card implementation (`2afcd8f`). No inset panel, header
   band, divider or chevron remains.
-  Known issue (verified in code): the old Categories/Events views in this file
-  are unreachable — `_view` is only ever `'entries'`, so `_categoriesBody` and
-  `_projectsBody` are dead code.
+  The old Categories/Events views were unreachable (`_view` was only ever
+  `'entries'`) and were removed in Phase 6 together with the
+  `category_entries_screen.dart` they alone could open.
 - **Insights** (`insights_screen.dart`, `insight_data.dart`): pinned pill
   period tabs (Month / 3 months / Year / FY; other ranges in the Range pill)
   over pinned pill filters, 19 selectable cards (incl. "Top merchants", on by

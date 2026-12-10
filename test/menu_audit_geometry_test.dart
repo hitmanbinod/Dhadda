@@ -299,7 +299,7 @@ void main() {
       'Event picker dialog - all rows have icons',
       const [
         HistoryMenuItem(value: '', label: 'No event', icon: menuAllIcon),
-        HistoryMenuItem(value: 'new', label: 'Add new event', icon: menuAddIcon),
+        HistoryMenuItem(value: 'new', label: 'Add new event', icon: Icons.add),
       ],
       'new',
       true,

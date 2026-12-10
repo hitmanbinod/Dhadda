@@ -94,20 +94,6 @@ class FormSheetValue {
     return accountIconDataForKey(iconValue)?.codePoint;
   }
 
-  IconData get iconData {
-    if (iconType == kAccountIconTypeEmoji) return Icons.emoji_emotions_outlined;
-    final code = iconCodePoint;
-    if (code != null) {
-      for (final choice in kIconChoices) {
-        if (choice.codePoint == code) return choice;
-      }
-      for (final choice in kAccountIconChoices) {
-        if (choice.value.codePoint == code) return choice.value;
-      }
-    }
-    return accountIconDataForKey(iconValue) ??
-        Icons.account_balance_wallet_outlined;
-  }
 }
 
 /// The one shared bottom sheet used by every Batch 1 form. It resizes with

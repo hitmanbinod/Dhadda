@@ -32,7 +32,6 @@ class AppIcons {
   static const IconData deleteForever = Icons.delete_forever_outlined;
   static const IconData share = Icons.ios_share;
   static const IconData copy = Icons.copy_all_outlined;
-  static const IconData exportFile = Icons.file_download_outlined;
   static const IconData upload = Icons.upload_outlined;
   static const IconData download = Icons.download_outlined;
   static const IconData archive = Icons.archive_outlined;
@@ -47,9 +46,7 @@ class AppIcons {
   static const IconData arrowDown = Icons.arrow_downward;
   static const IconData compare = Icons.compare_arrows;
   static const IconData receipt = Icons.receipt_long_outlined;
-  static const IconData budgetToday = Icons.today_outlined;
   static const IconData pieChart = Icons.pie_chart_outline;
-  static const IconData barChart = Icons.bar_chart;
   static const IconData insightChart = Icons.insert_chart_outlined;
   static const IconData sparkle = Icons.auto_awesome_outlined;
   static const IconData loan = Icons.handshake_outlined;
@@ -64,9 +61,7 @@ class AppIcons {
   static const IconData person = Icons.person_outline_rounded;
   static const IconData group = Icons.groups_outlined;
   static const IconData category = Icons.category_outlined;
-  static const IconData allItems = Icons.grid_view_outlined;
   static const IconData reminder = Icons.notifications_none_outlined;
-  static const IconData scheduledReminder = Icons.alarm_outlined;
 
   // Media
   static const IconData camera = Icons.photo_camera_outlined;
@@ -77,7 +72,6 @@ class AppIcons {
 
   // Security, sync, settings
   static const IconData lock = Icons.lock_outline;
-  static const IconData lockOpen = Icons.lock_open_outlined;
   static const IconData fingerprint = Icons.fingerprint;
   static const IconData visible = Icons.visibility_outlined;
   static const IconData hidden = Icons.visibility_off_outlined;

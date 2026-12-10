@@ -17,7 +17,7 @@ targets a screen below.
 
 ## 1. Whole files with no live entry point
 
-### `lib/screens/category_entries_screen.dart` — `CategoryEntriesScreen` (:16)
+### `lib/screens/category_entries_screen.dart` — `CategoryEntriesScreen` (:16) — **removed in Phase 6 (2026-12-10)**
 - **Why unreachable:** its only importer and only push site are inside the dead
   History `_categoryCard` / `_categoriesBody` path (section 2).
 - **Evidence:** case-sensitive grep repo-wide gives three hits — the class and
@@ -124,6 +124,10 @@ targets a screen below.
   precache. `docs/CLEANUP_PLAN.md:84-87` recommends keeping and labelling them.
 
 ## 2. Dead members inside the live `lib/screens/history_screen.dart`
+
+**Status: removed in Phase 6 (2026-12-10).** The whole table below plus
+`_view` and the `_collapseT` guard was deleted, together with
+`category_entries_screen.dart` and the now-unused imports. Kept as history.
 
 **Root cause:** `_view` is declared and initialised to `'entries'` at `:165`
 (`// entries | cats | projects (views kept, not shown)`) and the only other
