@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_icons.dart';
 
 import '../models.dart';
@@ -11,14 +12,16 @@ import '../theme/typography.dart';
 const String kSpendComparisonLess = 'less than this time last month';
 const String kSpendComparisonMore = 'more than this time last month';
 const String kSpendComparisonSame = 'same as this time last month';
+const String kSpendComparisonNoBaseline = 'No spending this time last month';
 
 /// Month-to-date spending against the same span in the previous month.
 class SpendComparison {
- const SpendComparison({
+  const SpendComparison({
     required this.current,
     required this.previous,
     required this.percent,
     required this.direction,
+    this.hasBaseline = true,
   });
 
   final double current;
@@ -29,24 +32,26 @@ class SpendComparison {
 
   /// -1 less, 0 same, +1 more.
   final int direction;
+
+  /// False when last month's same span had no spending: the row then states
+  /// that neutrally instead of hiding.
+  final bool hasBaseline;
 }
 
 /// Compares day 1 through [now] inclusive with the same day span one month
 /// earlier. Returns null when there is no previous-month spending to compare
 /// (the Home line is hidden in that case).
-SpendComparison? monthToDateComparison(
-  Iterable<Txn> txns,
-  DateTime now,
-) {
+SpendComparison? monthToDateComparison(Iterable<Txn> txns, DateTime now) {
   final start = DateTime(now.year, now.month, 1).millisecondsSinceEpoch;
-  final end =
-      DateTime(now.year, now.month, now.day + 1).millisecondsSinceEpoch;
+  final end = DateTime(now.year, now.month, now.day + 1).millisecondsSinceEpoch;
   final previousMonthDays = DateTime(now.year, now.month, 0).day;
   final day = now.day > previousMonthDays ? previousMonthDays : now.day;
-  final prevStart =
-      DateTime(now.year, now.month - 1, 1).millisecondsSinceEpoch;
-  final prevEnd =
-      DateTime(now.year, now.month - 1, day + 1).millisecondsSinceEpoch;
+  final prevStart = DateTime(now.year, now.month - 1, 1).millisecondsSinceEpoch;
+  final prevEnd = DateTime(
+    now.year,
+    now.month - 1,
+    day + 1,
+  ).millisecondsSinceEpoch;
 
   var currentSpend = 0.0;
   var previousSpend = 0.0;
@@ -59,7 +64,18 @@ SpendComparison? monthToDateComparison(
       previousSpend += t.amount;
     }
   }
-  if (previousSpend <= 0) return null;
+  if (previousSpend <= 0) {
+    // No baseline: state it neutrally while there is current spending; with
+    // nothing on either side the row stays hidden.
+    if (currentSpend <= 0) return null;
+    return SpendComparison(
+      current: currentSpend,
+      previous: 0,
+      percent: 0,
+      direction: 0,
+      hasBaseline: false,
+    );
+  }
 
   final delta = currentSpend - previousSpend;
   final direction = delta.abs() < 0.005 ? 0 : (delta < 0 ? -1 : 1);
@@ -89,10 +105,26 @@ class SpendComparisonLine extends StatelessWidget {
       fontSize: 13,
       color: colors.textSecondary,
     );
-    final emphasized = muted.copyWith(
-      fontWeight: FontWeight.w700,
-      color: tint,
-    );
+    final emphasized = muted.copyWith(fontWeight: FontWeight.w700, color: tint);
+    if (!comparison.hasBaseline) {
+      return Semantics(
+        label: kSpendComparisonNoBaseline,
+        child: Row(
+          children: [
+            Icon(AppIcons.info, size: 14, color: colors.textSecondary),
+            const SizedBox(width: AppSpacing.labelToValue),
+            Expanded(
+              child: Text(
+                kSpendComparisonNoBaseline,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: muted,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Semantics(
       label: comparison.direction == 0
           ? kSpendComparisonSame
@@ -111,7 +143,10 @@ class SpendComparisonLine extends StatelessWidget {
                 children: comparison.direction == 0
                     ? [TextSpan(text: kSpendComparisonSame, style: muted)]
                     : [
-                        TextSpan(text: '${comparison.percent}%', style: emphasized),
+                        TextSpan(
+                          text: '${comparison.percent}%',
+                          style: emphasized,
+                        ),
                         TextSpan(text: ' ', style: muted),
                         TextSpan(
                           text: lower
