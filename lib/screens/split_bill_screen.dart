@@ -216,8 +216,22 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
     return null;
   }
 
+  /// Set on the first press so a quick double tap records one expense.
+  bool _saving = false;
+
   Future<void> _save() async {
-    if (_problem != null) return;
+    if (_problem != null || _saving) return;
+    _saving = true;
+    try {
+      await _write();
+    } catch (_) {
+      _saving = false;
+      rethrow;
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _write() async {
     final group = _group!;
     final editing = widget.editing;
     final shares = [
@@ -262,7 +276,6 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
         date: _date,
       );
     }
-    if (mounted) Navigator.of(context).pop();
   }
 
   Future<void> _pickGroup() async {

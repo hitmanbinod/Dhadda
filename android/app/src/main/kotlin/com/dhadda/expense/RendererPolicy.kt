@@ -12,7 +12,9 @@ import io.flutter.plugin.common.MethodChannel
  * times real frames while the user scrolls; on a GPU that cannot draw the
  * app's blur in time it saves "skia", and from the next launch the engine is
  * started with `--enable-impeller=false`. After a session on Skia the Dart
- * side compares both and may switch back for good.
+ * side compares both and may switch back for good. Two Skia launches in a row
+ * that never reach Dart also switch back for good (one can be a swipe-away or
+ * a system kill during cold start, so a single miss is forgiven).
  *
  * Only a launch argument: if a future Flutter drops the Skia option, the
  * argument is ignored and the app simply runs on Impeller.
@@ -22,9 +24,13 @@ object RendererPolicy {
     private const val KEY_RENDERER = "renderer"
     private const val KEY_DECIDED = "decided"
     private const val KEY_IMPELLER_MS = "impeller_raster_ms"
-    // Set when a launch starts on Skia, cleared once Dart is running. Still
-    // set at the next launch means Skia never got that far: go back for good.
+    // Counts consecutive launches that started on Skia and never reached Dart.
+    // Reset to 0 once Dart is running. One such launch can be the user swiping
+    // the app away or the system killing it during cold start, so only
+    // MAX_UNCONFIRMED in a row mean Skia itself cannot start: go back for good.
+    // Older builds stored this as a boolean; true counts as 1.
     private const val KEY_UNCONFIRMED = "skia_unconfirmed"
+    private const val MAX_UNCONFIRMED = 2
     // FlutterShellArgs.ARG_KEY_TOGGLE_IMPELLER
     private const val EXTRA_IMPELLER = "enable-impeller"
 
@@ -34,6 +40,14 @@ object RendererPolicy {
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** The saved count; reads a legacy boolean (true = 1) without a cast error. */
+    private fun unconfirmed(p: android.content.SharedPreferences): Int =
+        when (val v = p.all[KEY_UNCONFIRMED]) {
+            is Int -> v
+            is Boolean -> if (v) 1 else 0
+            else -> 0
+        }
 
     /** Call before super.onCreate so the Flutter fragment sees the extra. */
     fun applyTo(context: Context, intent: Intent) {
@@ -45,24 +59,25 @@ object RendererPolicy {
         val p = prefs(context)
         active = p.getString(KEY_RENDERER, "impeller") ?: "impeller"
         if (active != "skia") return
-        if (p.getBoolean(KEY_UNCONFIRMED, false)) {
+        val missed = unconfirmed(p)
+        if (missed >= MAX_UNCONFIRMED) {
             p.edit()
                 .putString(KEY_RENDERER, "impeller")
                 .putBoolean(KEY_DECIDED, true)
-                .putBoolean(KEY_UNCONFIRMED, false)
+                .remove(KEY_UNCONFIRMED)
                 .commit()
             active = "impeller"
             return
         }
-        p.edit().putBoolean(KEY_UNCONFIRMED, true).commit()
+        p.edit().putInt(KEY_UNCONFIRMED, missed + 1).commit()
         intent.putExtra(EXTRA_IMPELLER, false)
     }
 
     /** Also confirms that this launch's renderer reached Dart. */
     fun state(context: Context): Map<String, Any> {
         val p = prefs(context)
-        if (p.getBoolean(KEY_UNCONFIRMED, false)) {
-            p.edit().putBoolean(KEY_UNCONFIRMED, false).apply()
+        if (unconfirmed(p) != 0) {
+            p.edit().remove(KEY_UNCONFIRMED).apply()
         }
         return mapOf(
             "active" to active,

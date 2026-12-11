@@ -210,12 +210,17 @@ class ReceiptStore {
 
   /// Deletes files for entries that no longer exist (permanent delete, sync
   /// removal, undo/erase) plus stale incoming captures on app start.
+  ///
+  /// An empty [liveEntryIds] is far more likely a store that has not loaded
+  /// than a user with no entries, so no entry folder is deleted then; stale
+  /// incoming captures are still cleared.
   Future<int> cleanOrphans(Set<String> liveEntryIds) async {
     if (kIsWeb) return 0;
     await ensure();
     var removed = 0;
     for (final d in root.listSync().whereType<Directory>()) {
       if (d.path == incoming().path) continue;
+      if (liveEntryIds.isEmpty) continue;
       if (!liveEntryIds.contains(p.basename(d.path))) {
         await d.delete(recursive: true);
         _mark(p.basename(d.path), false);

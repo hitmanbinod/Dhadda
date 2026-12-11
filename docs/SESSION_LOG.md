@@ -1555,3 +1555,18 @@
   debug arm64 APK built. Not installed, pushed or merged.
 - Later: install of this build was refused by the phone (HyperOS prompt, INSTALL_FAILED_USER_RESTRICTED); the earlier .dev build is still on it.
 - Retry at 22:05: installed on the phone over the existing .dev app.
+
+## 2026-12-12 — Review fixes for the 23 merged commits
+
+- Fixed: double tap on Save recorded two payments or expenses (`_saving`
+  guard in Settle up and Split bill); orphan-receipt cleanup ran before the
+  store loaded (now waits for `loaded`, skips on `databaseProblem`, and
+  `cleanOrphans({})` deletes no entry folders); deleting a category or event
+  dropped `accountId` (now `copyWith`); `deleteLedger` did not bump revisions
+  of moved entries and loans; Undo of a ledger delete replaced Personal's
+  budgets (now removes only the keys the delete merged); Skia reverted to
+  Impeller after a single launch that never reached Dart (now two in a row,
+  `skia_unconfirmed` is an int, a legacy boolean counts as 1).
+- The Kotlin change has no unit test; the debug build compiles it.
+- Gates: analyze (no errors or warnings, 22 infos), token sync, full suite
+  972 passed 0 failed, debug arm64 APK built. Not installed, not pushed.

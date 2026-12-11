@@ -21,6 +21,22 @@ Releases + F-Droid only.
 - Fix: the ✕ beside a name did nothing while creating a group.
 - Fix: a second group could not be saved.
 
+## Unreleased — Review fixes
+
+- Fix: a quick double tap on Save recorded a group payment or group expense
+  twice.
+- Fix: the receipt cleanup at start-up could run before entries had loaded and
+  delete every receipt folder. It now waits for the load, and never deletes
+  entry folders when it is given no entries.
+- Fix: deleting a category or event dropped each entry's payment method, and
+  Undo could not bring it back.
+- Fix: deleting an account (book) did not mark its moved entries and loans as
+  changed for sync.
+- Fix: Undo of a deleted account replaced all of Personal's budgets; it now
+  removes only the budgets the delete had added.
+- A Skia launch that never reaches the app (swiped away, or killed during
+  start-up) no longer reverts the phone to Impeller by itself; two in a row do.
+
 ## Unreleased — Smooth keyboard, even spacing
 
 - The keyboard rises far more smoothly: the app no longer redraws every tab

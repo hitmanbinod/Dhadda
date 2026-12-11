@@ -136,8 +136,9 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   raster time is above 12 ms it saves Skia, and from the next launch
   `MainActivity.onCreate` starts the engine with `--enable-impeller=false`.
   After one measured Skia session it keeps Skia only if p75 is at most 0.8x
-  Impeller's, then stops measuring for good. A Skia launch that never
-  reaches Dart reverts to Impeller at the next launch. A launcher
+  Impeller's, then stops measuring for good. Two consecutive Skia
+  launches that never reach Dart revert to Impeller at the next launch (one
+  miss can be a swipe-away or a system kill, so it is forgiven). A launcher
   `enable-impeller` extra (benchmarks) overrides the saved choice. If a
   future Flutter removes the Skia option the argument is ignored and the app
   runs on Impeller. Measured on a Redmi Note 13 (Adreno 610), blur kept:

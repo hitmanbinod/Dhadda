@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:expense/data/app_db.dart';
 import 'package:expense/data/drift_domain_store.dart';
+import 'package:expense/models.dart';
 import 'package:expense/receipts.dart';
 import 'package:expense/store.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -125,7 +126,7 @@ void main() {
     await store.restoreLedger(
       ledger,
       index: 2,
-      personalBudgets: const {},
+      mergedBudgetKeys: const {},
       entryIds: {entry},
       loanIds: const {},
       wasCurrent: false,
@@ -203,6 +204,132 @@ void main() {
     await store.deleteCategoryRule(rule.id);
     store.restoreCategoryRule(rule, index: 0);
     expect(store.categoryRules.single.id, rule.id);
+  });
+
+  test('deleting a category keeps the entry payment method, also on Undo', () async {
+    final pay = await store.addAccount('Coop', 'bank');
+    final id = await store.addCategory('Pets');
+    final category = store.categories.firstWhere((c) => c.id == id);
+    final index = store.categories.indexOf(category);
+    await store.addTransaction(
+      type: 'expense',
+      amount: 100,
+      categoryId: id,
+      date: DateTime(2026, 12, 1),
+      mode: 'bank',
+      accountId: pay,
+      merchant: 'Cafe',
+      note: 'Lunch',
+    );
+    final entry = store.transactions.single.id;
+
+    expect(await store.deleteCategory(id), isTrue);
+    var t = store.transactions.single;
+    expect(t.categoryId, 'other');
+    expect(t.accountId, pay);
+    expect((t.mode, t.merchant, t.note), ('bank', 'Cafe', 'Lunch'));
+
+    await store.restoreCategory(category, index: index, entryIds: {entry});
+    t = store.transactions.single;
+    expect(t.categoryId, id);
+    expect(t.accountId, pay);
+  });
+
+  test('deleting an event keeps the entry payment method, also on Undo', () async {
+    final pay = await store.addAccount('Coop', 'bank');
+    final id = await store.addProject('Trip', '');
+    final project = store.projects.single;
+    await store.addTransaction(
+      type: 'expense',
+      amount: 100,
+      categoryId: 'food',
+      date: DateTime(2026, 12, 1),
+      mode: 'bank',
+      accountId: pay,
+      projectId: id,
+      merchant: 'Cafe',
+    );
+    final entry = store.transactions.single.id;
+
+    await store.deleteProject(id);
+    var t = store.transactions.single;
+    expect(t.projectId, '');
+    expect(t.accountId, pay);
+    expect(t.merchant, 'Cafe');
+
+    await store.restoreProject(project, index: 0, entryIds: {entry});
+    t = store.transactions.single;
+    expect(t.projectId, id);
+    expect(t.accountId, pay);
+  });
+
+  test('deleting an account raises the revision of what moved to Personal', () async {
+    final id = await store.addLedger('Shop');
+    final moved = await addEntry(ledger: id);
+    final stays = await addEntry();
+    await store.addLoan(
+      person: 'Ram',
+      amount: 20,
+      date: DateTime(2026, 12, 1),
+      ledgerId: id,
+    );
+    await store.addLoan(
+      person: 'Sita',
+      amount: 30,
+      date: DateTime(2026, 12, 1),
+    );
+    final movedLoan = store.loans.firstWhere((l) => l.person == 'Ram').id;
+    final staysLoan = store.loans.firstWhere((l) => l.person == 'Sita').id;
+    final before = await backend.loadRecordMeta();
+
+    expect(await store.deleteLedger(id), isTrue);
+    final after = await backend.loadRecordMeta();
+
+    expect(after['txn/$moved']!.rev, greaterThan(before['txn/$moved']!.rev));
+    expect(
+      after['loan/$movedLoan']!.rev,
+      greaterThan(before['loan/$movedLoan']!.rev),
+    );
+    expect(after['txn/$moved']!.by, 'phone');
+    // Only records that moved are bumped.
+    expect(after['txn/$stays']!.rev, before['txn/$stays']!.rev);
+    expect(after['loan/$staysLoan']!.rev, before['loan/$staysLoan']!.rev);
+    expect(store.transactions.firstWhere((t) => t.id == moved).ledgerId,
+        kPersonalLedgerId);
+  });
+
+  test('Undo of a deleted account keeps budgets set on Personal meanwhile', () async {
+    final food = store.categories[0].id;
+    final fuel = store.categories[1].id;
+    final shop = await store.addLedger('Shop');
+    final trip = await store.addLedger('Trip');
+    await store.setCurrentLedger(shop);
+    await store.setBudget(food, 100);
+    await store.setCurrentLedger(trip);
+    await store.setBudget(fuel, 200);
+    await store.setCurrentLedger(kPersonalLedgerId);
+
+    final shopBook = store.ledgerOf(shop);
+    final merged = store.budgetKeysMergedByDelete(shop);
+    expect(merged, {food});
+    expect(await store.deleteLedger(shop), isTrue);
+    expect(store.ledgerOf(kPersonalLedgerId).budgets, {food: 100});
+
+    // While the Undo prompt shows, another delete adds a Personal budget.
+    expect(await store.deleteLedger(trip), isTrue);
+    expect(store.ledgerOf(kPersonalLedgerId).budgets, {food: 100, fuel: 200});
+
+    await store.restoreLedger(
+      shopBook,
+      index: 2,
+      mergedBudgetKeys: merged,
+      entryIds: const {},
+      loanIds: const {},
+      wasCurrent: false,
+    );
+    // Only the key the delete added leaves Personal; the later one stays.
+    expect(store.ledgerOf(kPersonalLedgerId).budgets, {fuel: 200});
+    expect(store.ledgerOf(shop).budgets, {food: 100});
   });
 
   test('discarded receipts can be brought back, or are erased', () async {

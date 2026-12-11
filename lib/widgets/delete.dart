@@ -146,7 +146,8 @@ Future<void> deleteLedgerWithUndo(
 ) async {
   final ledger = store.ledgerOf(id);
   final index = store.ledgers().indexWhere((l) => l.id == id);
-  final personalBudgets = {...store.ledgerOf(kPersonalLedgerId).budgets};
+  // Undo removes only the budget keys the delete added to Personal.
+  final mergedBudgetKeys = store.budgetKeysMergedByDelete(id);
   final entries = {
     for (final t in store.transactions)
       if (t.ledgerId == id) t.id,
@@ -163,7 +164,7 @@ Future<void> deleteLedgerWithUndo(
     onUndo: () => store.restoreLedger(
       ledger,
       index: index,
-      personalBudgets: personalBudgets,
+      mergedBudgetKeys: mergedBudgetKeys,
       entryIds: entries,
       loanIds: loans,
       wasCurrent: wasCurrent,

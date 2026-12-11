@@ -142,6 +142,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
 
   final TextEditingController _topSearch = TextEditingController();
   bool _smsBootDone = false;
+  bool _receiptsCleaned = false;
   bool _smsBusy = false;
   bool _lockChecked = false;
   bool _locked = false;
@@ -175,8 +176,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     store.onLoansChanged = () => Reminders.refresh(store);
     Reminders.refresh(store);
     store.addListener(_maybeAutoSms);
+    store.addListener(_maybeCleanReceipts);
     _loanAdd.addListener(_onLedgerChanged);
-    _cleanReceipts(store);
+    _maybeCleanReceipts();
     WidgetsBinding.instance.addObserver(this);
     _initWidgets();
     _checkLock();
@@ -236,6 +238,18 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       case AppShortcutRoute.home:
         break;
     }
+  }
+
+  /// Runs the orphan-receipt cleanup once, after the store has loaded. Before
+  /// that, [ExpenseStore.transactions] is empty and every entry would look
+  /// deleted. Never runs while the database could not be opened.
+  void _maybeCleanReceipts() {
+    if (_receiptsCleaned) return;
+    final store = context.read<ExpenseStore>();
+    if (!store.loaded || store.databaseProblem.isNotEmpty) return;
+    _receiptsCleaned = true;
+    store.removeListener(_maybeCleanReceipts);
+    _cleanReceipts(store);
   }
 
   Future<void> _cleanReceipts(ExpenseStore store) async {
@@ -341,7 +355,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     _loanAdd.dispose();
     _topSearch.dispose();
     try {
-      context.read<ExpenseStore>().removeListener(_maybeAutoSms);
+      final store = context.read<ExpenseStore>();
+      store.removeListener(_maybeAutoSms);
+      store.removeListener(_maybeCleanReceipts);
     } catch (_) {}
     super.dispose();
   }

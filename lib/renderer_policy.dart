@@ -11,8 +11,8 @@ import 'package:flutter/services.dart';
 /// faster of the two is kept for good. Strong GPUs stay on Impeller.
 ///
 /// Nothing changes during a session: the renderer is fixed when the engine
-/// starts. If Skia ever fails to start, the native side goes back to
-/// Impeller by itself.
+/// starts. If Skia fails to start (two launches in a row never reach Dart),
+/// the native side goes back to Impeller by itself.
 class RendererPolicy {
   RendererPolicy._();
 

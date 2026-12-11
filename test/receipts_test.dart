@@ -58,6 +58,19 @@ void main() {
     expect(await store.incoming().list().isEmpty, isTrue);
   });
 
+  test('cleanOrphans with no live ids keeps entry folders', () async {
+    final a = incoming('one.jpg');
+    await store.attach('entry-1', [a.path]);
+    final b = incoming('two.jpg');
+    await store.attach('entry-2', [b.path]);
+    incoming('stale.jpg');
+    await store.cleanOrphans({});
+    // An empty set means the store has not loaded, not that all is deleted.
+    expect(await store.hasFor('entry-1'), isTrue);
+    expect(await store.hasFor('entry-2'), isTrue);
+    expect(await store.incoming().list().isEmpty, isTrue);
+  });
+
   test('usage counts files and clearAll empties the store', () async {
     final a = incoming('one.jpg');
     await store.attach('entry', [a.path]);

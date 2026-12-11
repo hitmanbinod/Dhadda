@@ -133,16 +133,25 @@ class _GroupSettleScreenState extends State<GroupSettleScreen> {
     return null;
   }
 
+  /// Set on the first press so a quick double tap records one payment.
+  bool _saving = false;
+
   Future<void> _save() async {
-    if (_problem != null) return;
-    await widget.store.addGroupSettlement(
-      groupId: widget.groupId,
-      fromMemberId: _from,
-      toMemberId: _to,
-      amount: parseAmount(_amount.text)!,
-      note: _note.text,
-      date: _date,
-    );
+    if (_problem != null || _saving) return;
+    _saving = true;
+    try {
+      await widget.store.addGroupSettlement(
+        groupId: widget.groupId,
+        fromMemberId: _from,
+        toMemberId: _to,
+        amount: parseAmount(_amount.text)!,
+        note: _note.text,
+        date: _date,
+      );
+    } catch (_) {
+      _saving = false;
+      rethrow;
+    }
     if (mounted) Navigator.of(context).pop();
   }
 

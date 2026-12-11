@@ -348,6 +348,58 @@ void main() {
     );
   });
 
+  testWidgets('a quick double tap on Settle up Save records one payment', (
+    tester,
+  ) async {
+    final store = await freshStore();
+    final id = await store.addGroup('Trip', memberNames: ['Ana']);
+    await store.addGroupExpense(
+      groupId: id,
+      title: 'Dinner',
+      total: 20,
+      paidByMemberId: kYouMemberId,
+      splitMethod: kSplitEqual,
+      shares: const [
+        GroupShare(id: 'a', memberId: kYouMemberId, amount: 10),
+        GroupShare(id: 'b', memberId: 'unused', amount: 10),
+      ],
+    );
+    await tester.pumpWidget(
+      shell(store, GroupDetailScreen(store: store, groupId: id)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('group-settle-up')));
+    await tester.pumpAndSettle();
+    final save = find.widgetWithText(FilledButton, 'Save');
+    // Two presses before the first save finishes, as a fast double tap does.
+    final press = tester.widget<FilledButton>(save).onPressed!;
+    press();
+    press();
+    await tester.pumpAndSettle();
+    expect(store.groups.single.settlements.length, 1);
+  });
+
+  testWidgets('a quick double tap on split bill Save records one expense', (
+    tester,
+  ) async {
+    final store = await freshStore();
+    final id = await store.addGroup('Trip', memberNames: ['Ana']);
+    await tester.pumpWidget(
+      shell(store, SplitBillScreen(store: store, groupId: id)),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('amount-input')), '10');
+    await tester.enterText(find.byKey(const Key('split-title')), 'Dinner');
+    await tester.pumpAndSettle();
+    final save = find.widgetWithText(FilledButton, 'Save');
+    // Two presses before the first save finishes, as a fast double tap does.
+    final press = tester.widget<FilledButton>(save).onPressed!;
+    press();
+    press();
+    await tester.pumpAndSettle();
+    expect(store.groups.single.expenses.length, 1);
+  });
+
   testWidgets('split by shares gives a couple two parts', (tester) async {
     final store = await freshStore();
     final id = await store.addGroup('Trip', memberNames: ['Ana']);

@@ -2018,11 +2018,14 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   /// Puts a custom book back and returns to it the entries and loans that
-  /// moved to Personal. [personalBudgets] is Personal's map before the delete.
+  /// moved to Personal. [mergedBudgetKeys] are the budget keys the delete
+  /// added to Personal (the deleted book's keys Personal did not already
+  /// have): only those leave Personal again, so a budget set on Personal while
+  /// the Undo prompt was showing is kept.
   Future<void> restoreLedger(
     Ledger ledger, {
     required int index,
-    required Map<String, double> personalBudgets,
+    required Set<String> mergedBudgetKeys,
     required Set<String> entryIds,
     required Set<String> loanIds,
     required bool wasCurrent,
@@ -2032,7 +2035,14 @@ class ExpenseStore extends ChangeNotifier {
     final prevUpdated = updatedAt;
     final next = [
       for (final l in _ledgers)
-        l.id == kPersonalLedgerId ? l.copyWith(budgets: personalBudgets) : l,
+        l.id == kPersonalLedgerId
+            ? l.copyWith(
+                budgets: {
+                  for (final e in l.budgets.entries)
+                    if (!mergedBudgetKeys.contains(e.key)) e.key: e.value,
+                },
+              )
+            : l,
     ];
     _insertAt(next, index, ledger);
     _ledgers = normalizeLedgers(next);
@@ -2555,6 +2565,17 @@ class ExpenseStore extends ChangeNotifier {
     return true;
   }
 
+  /// The budget keys deleting [id] adds to Personal: the book's keys that
+  /// Personal does not already have (Personal keeps its own value on a clash).
+  /// Read it before [deleteLedger] and pass it to [restoreLedger].
+  Set<String> budgetKeysMergedByDelete(String id) {
+    final personal = ledgerOf(kPersonalLedgerId).budgets;
+    return {
+      for (final k in ledgerOf(id).budgets.keys)
+        if (!personal.containsKey(k)) k,
+    };
+  }
+
   /// Deletes a custom ledger, moving its entries, loans and budgets to
   /// Personal. The two built-in books can never be deleted.
   Future<bool> deleteLedger(String id) async {
@@ -2570,23 +2591,47 @@ class ExpenseStore extends ChangeNotifier {
               ? l.copyWith(budgets: {...removed.budgets, ...l.budgets})
               : l,
     ]);
+    final movedTxns = <String>[];
     transactions = [
       for (final t in transactions)
-        t.ledgerId == id ? t.copyWith(ledgerId: kPersonalLedgerId) : t,
+        if (t.ledgerId == id)
+          () {
+            movedTxns.add(t.id);
+            return t.copyWith(ledgerId: kPersonalLedgerId);
+          }()
+        else
+          t,
     ];
+    final movedLoans = <Loan>[];
     loans = [
       for (final l in loans)
-        l.ledgerId == id ? l.copyWith(ledgerId: kPersonalLedgerId) : l,
+        if (l.ledgerId == id)
+          () {
+            final moved = l.copyWith(ledgerId: kPersonalLedgerId);
+            movedLoans.add(moved);
+            return moved;
+          }()
+        else
+          l,
     ];
     if (currentLedgerId == id) currentLedgerId = kPersonalLedgerId;
     _touch();
     await _persistDomain(before, prevUpdated, (d) async {
+      // Tombstone first: saveLedgers drops the ledger row wholesale, so a
+      // crash after it would otherwise leave the book gone with no record of
+      // the deletion. Moved entries and loans changed book: bump each one so
+      // a later sync keeps them in Personal.
+      await d.saveTombstone(_makeTomb(SyncType.ledger, id));
       await d.saveLedgers(_ledgers);
       await d.saveTransactions(transactions);
-      for (final l in loans) {
-        await d.upsertLoan(l);
+      for (final tid in movedTxns) {
+        final rm = _bumpRev(SyncType.txn, tid);
+        await d.saveRecordMeta(SyncType.txn, tid, rm.rev, rm.by);
       }
-      await d.saveTombstone(_makeTomb(SyncType.ledger, id));
+      for (final l in movedLoans) {
+        final lm = _bumpRev(SyncType.loan, l.id);
+        await d.upsertLoan(l, rev: lm.rev, by: lm.by);
+      }
     });
     notifyListeners();
     return true;
@@ -2801,28 +2846,11 @@ class ExpenseStore extends ChangeNotifier {
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     categories.removeWhere((c) => c.id == id);
-    final fixed = <Txn>[];
-    for (final t in transactions) {
-      if (t.categoryId == id) {
-        fixed.add(
-          Txn(
-            id: t.id,
-            type: t.type,
-            amount: t.amount,
-            categoryId: 'other',
-            date: t.date,
-            note: t.note,
-            mode: t.mode,
-            projectId: t.projectId,
-            ledgerId: t.ledgerId,
-            merchant: t.merchant,
-          ),
-        );
-      } else {
-        fixed.add(t);
-      }
-    }
-    transactions = fixed;
+    // copyWith keeps every other field, the payment method (accountId) included.
+    transactions = [
+      for (final t in transactions)
+        t.categoryId == id ? t.copyWith(categoryId: 'other') : t,
+    ];
     _sortTxns();
     _touch();
     await _persistDomain(before, prevUpdated, (d) async {
@@ -3313,27 +3341,11 @@ class ExpenseStore extends ChangeNotifier {
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     projects.removeWhere((e) => e.id == id);
-    final fixed = <Txn>[];
-    for (final t in transactions) {
-      if (t.projectId == id) {
-        fixed.add(
-          Txn(
-            id: t.id,
-            type: t.type,
-            amount: t.amount,
-            categoryId: t.categoryId,
-            date: t.date,
-            note: t.note,
-            mode: t.mode,
-            ledgerId: t.ledgerId,
-            merchant: t.merchant,
-          ),
-        );
-      } else {
-        fixed.add(t);
-      }
-    }
-    transactions = fixed;
+    // copyWith keeps every other field, the payment method (accountId) included.
+    transactions = [
+      for (final t in transactions)
+        t.projectId == id ? t.copyWith(projectId: '') : t,
+    ];
     _sortTxns();
     _touch();
     await _persistDomain(before, prevUpdated, (d) async {
