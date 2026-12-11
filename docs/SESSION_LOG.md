@@ -1553,3 +1553,4 @@
 - No schema change: types are a setting plus a `groupKinds` backup field.
 - Gates: analyze (no errors or warnings), token sync, full suite 964 passed,
   debug arm64 APK built. Not installed, pushed or merged.
+- Later: installed this build on the phone over the existing .dev app.
