@@ -17,6 +17,7 @@ import '../theme/haptics.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../theme/top_bar_tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
@@ -228,7 +229,7 @@ class _LentScreenState extends State<LentScreen> {
       _ => false,
     };
 
-    final control = _sectionControl(colors, hPad);
+    final control = _sectionControl(colors, hPad, first: !store.oneHanded);
     final chips = switch (_section) {
       'loans' => _filterChips(hPad),
       'groups' => _groupChips(hPad),
@@ -269,7 +270,7 @@ class _LentScreenState extends State<LentScreen> {
           if (groups.isNotEmpty)
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(hPad, Spacing.md, hPad, 0),
+                padding: EdgeInsets.fromLTRB(hPad, Spacing.block, hPad, 0),
                 child: _splitBillCard(store, colors),
               ),
             ),
@@ -364,7 +365,11 @@ class _LentScreenState extends State<LentScreen> {
     );
   }
 
-  Widget _sectionControl(AppColors colors, double hPad) {
+  Widget _sectionControl(
+    AppColors colors,
+    double hPad, {
+    required bool first,
+  }) {
     final index = switch (_section) {
       'loans' => 0,
       'groups' => 1,
@@ -373,7 +378,10 @@ class _LentScreenState extends State<LentScreen> {
     return Padding(
       padding: EdgeInsets.fromLTRB(
         hPad,
-        DesignTokens.lentTabsTop,
+        // Events has no summary above, so the tabs are the first thing.
+        _section == 'events' && first
+            ? TopBarTokens.titleToFirstSection
+            : DesignTokens.lentTabsTop,
         hPad,
         0,
       ),
@@ -420,7 +428,7 @@ class _LentScreenState extends State<LentScreen> {
     String? keyPrefix,
   }) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(hPad, Spacing.md, hPad, 0),
+      padding: EdgeInsets.fromLTRB(hPad, Spacing.block, hPad, 0),
       child: Row(
         children: [
           for (final label in labels) ...[
@@ -574,7 +582,7 @@ class _LentScreenState extends State<LentScreen> {
   Widget _groupList(ExpenseStore store, List<Group> groups, double hPad) {
     final colors = AppColors.of(context);
     return SliverPadding(
-      // 20dp between the controls above and the list, like every group gap.
+      // The page's block gap between the controls above and the list.
       padding: EdgeInsets.fromLTRB(hPad, _groupGap, hPad, 0),
       sliver: SliverToBoxAdapter(
         child: AppCard(
@@ -771,7 +779,7 @@ class _LentScreenState extends State<LentScreen> {
   Widget _loanList(ExpenseStore store, List<Loan> loans, double hPad) {
     final colors = AppColors.of(context);
     return SliverPadding(
-      // 20dp between the controls above and the list, like every group gap.
+      // The page's block gap between the controls above and the list.
       padding: EdgeInsets.fromLTRB(hPad, _groupGap, hPad, 0),
       sliver: SliverToBoxAdapter(
         child: AppCard(
@@ -792,13 +800,13 @@ class _LentScreenState extends State<LentScreen> {
 
   /// Events use History's event card: tap to expand the entries, three dots
   /// (or long-press) for Edit, Share and Delete. Cards start collapsed and sit
-  /// 12dp apart, the same rhythm as the rest of the page.
+  /// a block gap apart, the same rhythm as the rest of the page.
   Widget _eventList(ExpenseStore store, List<Project> projects, double hPad) {
     return SliverPadding(
       padding: EdgeInsets.fromLTRB(hPad, _groupGap, hPad, 0),
       sliver: SliverList.separated(
         itemCount: projects.length,
-        separatorBuilder: (_, _) => const SizedBox(height: Spacing.md),
+        separatorBuilder: (_, _) => const SizedBox(height: Spacing.block),
         itemBuilder: (context, i) {
           final p = projects[i];
           final txns = store.projectTxns(p.id).toList()

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_spacing.dart';
 import '../format.dart';
 import '../store.dart';
 import '../theme/palette.dart';
@@ -74,12 +75,12 @@ class _NewGroupScreenState extends State<NewGroupScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: Spacing.lg),
+            const SizedBox(height: Spacing.section),
             Text(
               'Members',
               style: AppType.caption.copyWith(color: colors.textSecondary),
             ),
-            const SizedBox(height: Spacing.sm),
+            const SizedBox(height: AppSpacing.headingToCard),
             GroupMembersCard(
               members: [
                 const GroupMember(id: kYouMemberId, name: kYouMemberName),

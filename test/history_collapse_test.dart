@@ -51,12 +51,12 @@ void main() {
     final searchIcon = find.byKey(const Key('history-search-icon'));
     final bar = find.byKey(CollapsingTopBar.surfaceKey);
     final restFilters = tester.getRect(filters);
-    // At rest the search row sits 12dp under the expanded 156dp bar, the
+    // At rest the search row sits 8dp under the expanded 156dp bar, the
     // pills right under it, and the bar shows Export instead of search.
     expect(tester.getRect(bar).height, 156);
     expect(
       tester.getRect(search).top - tester.getRect(bar).bottom,
-      closeTo(12, 0.5),
+      closeTo(8, 0.5),
     );
     expect(restFilters.top, closeTo(tester.getRect(search).bottom, 0.5));
     expect(find.byTooltip('Export CSV').hitTestable(), findsOneWidget);

@@ -333,13 +333,16 @@ class _HomeScreenState extends State<HomeScreen> {
           if (section == HomeSection.budgets && budgets.isEmpty) continue;
           if (section == HomeSection.events && monthEvents.isEmpty) continue;
 
-          // 24dp from the title block to the first section, 24dp between
-          // the remaining sections. The first gap is smaller because the
-          // bar already reserves 8dp below the fixed 48dp title row.
+          // The first gap is smaller because the bar already reserves 8dp
+          // below the fixed 48dp title row.
+          final titled =
+              section != HomeSection.balance && section != HomeSection.stats;
           gap(
             firstSection
                 ? TopBarTokens.titleToFirstSection
-                : AppSpacing.sectionGap,
+                : titled
+                ? Spacing.section
+                : Spacing.block,
           );
           firstSection = false;
 
@@ -410,6 +413,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     Column(
                       children: [
                         for (final e in monthEvents.entries) ...[
+                          if (e.key != monthEvents.keys.first)
+                            const SizedBox(height: Spacing.block),
                           EventThreadCard(
                             key: ValueKey('home-${e.key.id}'),
                             store: store,
@@ -418,7 +423,6 @@ class _HomeScreenState extends State<HomeScreen> {
                             expanded: _expandedEvents.contains(e.key.id),
                             onToggle: () => _toggleEvent(e.key.id),
                           ),
-                          const SizedBox(height: Spacing.sm),
                         ],
                       ],
                     ),
@@ -677,10 +681,7 @@ class _HomeScreenState extends State<HomeScreen> {
     height: height,
   );
 
-  Widget _moreMenu({
-    Key? buttonKey,
-    double height = TopBarTokens.actionTap,
-  }) {
+  Widget _moreMenu({Key? buttonKey, double height = TopBarTokens.actionTap}) {
     return HomeMoreMenu(
       buttonKey: buttonKey,
       height: height,

@@ -173,7 +173,7 @@ abstract final class DesignTokens {
   static const double historySearchHintSize = 15.0;
   static const double historySearchTrailingIcon = 20.0;
   static const double historySearchTap = 48.0;
-  static const double historyDayHeaderTop = 22.0;
+  static const double historyDayHeaderTop = 16.0;
   static const double historyDayLabelSize = 12.0;
   static const double historyDayLabelSpacing = 0.6;
   static const double historyDayNetSize = 13.0;
@@ -201,7 +201,7 @@ abstract final class DesignTokens {
   static const double lentTileFillAlpha = 0.12;
   static const double lentPillFillAlpha = 0.14;
   static const double lentPillLabelSize = 13.0;
-  static const double lentTabsTop = 20.0;
+  static const double lentTabsTop = 16.0;
   static const double lentCardGap = 12.0;
   static const double lentAvatar = 40.0;
   static const double lentProgressHeight = 4.0;

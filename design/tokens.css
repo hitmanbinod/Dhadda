@@ -169,7 +169,7 @@
   --history-search-hint-size:15px;
   --history-search-trailing-icon:20px;
   --history-search-tap:48px;
-  --history-day-header-top:22px;
+  --history-day-header-top:16px;
   --history-day-label-size:12px;
   --history-day-label-spacing:0.6px;
   --history-day-net-size:13px;
@@ -194,7 +194,7 @@
   --lent-tile-fill-alpha:0.12px;
   --lent-pill-fill-alpha:0.14px;
   --lent-pill-label-size:13px;
-  --lent-tabs-top:20px;
+  --lent-tabs-top:16px;
   --lent-card-gap:12px;
   --lent-avatar:40px;
   --lent-progress-height:4px;

@@ -242,7 +242,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('hero sits 24dp below the pinned pill row', (tester) async {
+  testWidgets('hero sits 16dp below the pinned pill row', (tester) async {
     final store = await readyStore();
     await pumpApp(
       tester,
@@ -253,9 +253,8 @@ void main() {
     final pillsBottom = tester.getBottomRight(pill('Range')).dy;
     final heroTop =
         tester.getTopLeft(find.byKey(const Key('insights-summary-card'))).dy;
-    // The shared chip is 36dp tall (the old pill was 34dp), so its bottom
-    // edge sits 2dp lower against the unchanged pinned row and content gap.
-    expect(heroTop - pillsBottom, 22);
+    // The page's block gap; the pinned row ends where the pills do.
+    expect(heroTop - pillsBottom, 16);
   });
 
   testWidgets('reduce motion removes the number cross-fades', (tester) async {

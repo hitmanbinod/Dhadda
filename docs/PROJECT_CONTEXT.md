@@ -282,6 +282,12 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   "Merchant" and an "Add “text”" row. The whole Amount card is an opaque tap
   target: it focuses the offscreen field, and a tap after an IME Back-dismiss
   calls `TextInput.show` so the keyboard reopens.
+- **Keyboard performance:** the shell and tabs must not rebuild while the
+  keyboard moves. `lib/widgets/keyboard_builder.dart` watches the view inset
+  and rebuilds only when the value a widget selects changes. The tabs keep the
+  full screen height under the resizing scaffold, and the nav capsule is not
+  drawn once the keyboard covers it. On-phone timing:
+  `integration_test/keyboard_perf_test.dart` (profile build).
 - **Settings** (`settings_screen.dart` → `menu_screen.dart`): avatar/name,
   theme/accent/Material You, AD/BS calendar, hide balance, one-handed mode,
   Edit Home, widget picker, currency, payment methods, category rules,

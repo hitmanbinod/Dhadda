@@ -13,6 +13,11 @@ abstract final class Spacing {
   static const double xl = AppSpacing.sectionGap;
   static const double xxl = AppSpacing.sectionGap + AppSpacing.popupEdge;
 
+  /// The page rhythm, the same on every tab: [block] between controls, cards
+  /// and day groups; [section] above a section that has its own title.
+  static const double block = lg;
+  static const double section = xl;
+
   /// Horizontal page margin on phones.
   static const double screen = AppSpacing.page;
 

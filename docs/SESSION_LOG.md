@@ -1482,3 +1482,27 @@
 - `dropKeyboard()` before the receipt viewer, gallery and camera.
 - Gates: analyze (infos only, none new), token sync, full suite 945 passed,
   debug arm64 APK built. Not checked on the phone. Not pushed or merged.
+
+## 2026-12-11 - Keyboard lag and one spacing rule
+
+- Branch `perf/scroll-smoothness`. Owner reported uneven gaps and a laggy
+  keyboard, and approved the restated plan.
+- Cause: the undo change (f878ae6) read `viewInsets` in `RootShell.build`, so
+  the shell and all four tabs rebuilt on every keyboard frame.
+- Fix: `KeyboardBuilder`; tabs keep full height under the scaffold; padding
+  reads moved off `MediaQuery`; nav capsule offstage once covered.
+- Redmi Note 13, 120 Hz, profile bench, 500 entries, Impeller, 5 cycles
+  (build avg / p90 ms, raster avg ms):
+  History search 17.2/37.0, 16.1 -> 1.6/3.1, 15.3;
+  Add amount 15.7/30.5, 5.0 -> 1.3/3.2, 4.6.
+  History raster (blur) is unchanged on Impeller. With the fix on Skia,
+  which this phone runs (no before figure): History search 1.0/1.9, 4.8;
+  Add amount 1.2/2.8, 2.9; raster p90 7.6 and 3.6 against an 8.3 ms frame.
+- Spacing: 16 between blocks, 24 above section titles, on the four tabs and
+  the widget picker, groups, split bill, new group, QR cards and Use on
+  computer.
+- Installed the debug (.dev) and the arm64 release build over the existing
+  apps (data kept).
+- Gates: analyze (infos only, none new), token sync, full suite (two tests
+  held the old gaps; updated and rerun), debug and release arm64
+  APKs built. Not pushed or merged.

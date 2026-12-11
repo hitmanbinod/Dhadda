@@ -186,9 +186,9 @@ class _BarContent extends StatelessWidget {
               right: TopBarTokens.horizontalPadding,
               bottom: bottomPadding,
               height: TopBarTokens.titleLineHeight,
-              child: MediaQuery(
-                data: MediaQuery.of(context)
-                    .copyWith(textScaler: TextScaler.linear(cappedScale)),
+              child: MediaQuery.withClampedTextScaling(
+                minScaleFactor: cappedScale,
+                maxScaleFactor: cappedScale,
                 child: DefaultTextStyle(
                   style: AppType.largeTitle.copyWith(
                     fontSize: TopBarTokens.titleFontSize,

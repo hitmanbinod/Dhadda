@@ -11,6 +11,14 @@ Everything is consistent and symmetrical, as in an Apple app. One kind of
 control means one shared widget with one size, spacing and position on every
 screen and in every state. A screen never restyles its own copy.
 
+- **Page rhythm**, every screen: 8dp from the title to the first thing;
+  `Spacing.block` 16dp between controls, cards and day groups;
+  `Spacing.section` 24dp above a section that has its own title, 12dp under
+  it. Forms keep their own field rhythm. `test/spacing_rhythm_test.dart`
+  measures it on the four tabs.
+- **Keyboard:** nothing above a screen may read `viewInsets` in `build`; use
+  `KeyboardBuilder` / `KeyboardSpacer` (`widgets/keyboard_builder.dart`).
+  `test/keyboard_rebuild_test.dart` enforces it.
 - **Header actions** (`TopBarAction`): bare 24dp glyph in `textPrimary`, 48dp
   target, 40dp circle (the avatar's size) only while pressed or open. Actions
   sit edge to edge, so centres are 48dp apart; the last one, or the avatar,
@@ -212,9 +220,8 @@ Emoji tab before a pick, the preview keeps the selected icon.
   live in the Range pill (active only while one of those is chosen). Ledger:
   two side-by-side total cards first, then the tabs, then the filter chips
   (owner preference: tabs stay below the totals), then the list. Spacing
-  rhythm: 12dp between related items (cards and cards, tabs and their chips,
-  event cards), 20dp between groups (totals to tabs, controls to the list or
-  empty card). Events use History's `EventThreadCard` with the long-press
+  follows the page rhythm: 16dp between totals, tabs, filter chips, the list
+  and event cards. Events use History's `EventThreadCard` with the long-press
   Edit / Share / Delete menu, collapsed by default. Total cards (muted label, 22/w700 amount in
   its meaning colour: `income` for money coming in (to receive, owed to you),
   `expense` for money going out (to pay back, you owe); tap filters, active

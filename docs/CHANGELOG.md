@@ -3,6 +3,14 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Smooth keyboard, even spacing
+
+- The keyboard rises far more smoothly: the app no longer redraws every tab
+  on each frame of its movement.
+- One spacing rule on every screen: 16dp between controls, cards and days,
+  24dp above a section title. History's summary bar now has equal space above
+  and below.
+
 ## Unreleased — Income icons and keyboard
 
 - Gift shows a gift box and Bonus a trophy; both drew the Other shapes.

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/palette.dart';
 import '../theme/top_bar_tokens.dart';
 import 'collapsing_top_bar.dart';
+import 'keyboard_builder.dart';
 import 'page.dart' show tabScrollBottomPadding;
 
 /// One scroll scaffold for the four main tabs (Home, History, Insights, Lent).
@@ -94,6 +95,12 @@ class AppScreen extends StatelessWidget {
           _bar(),
           ...slivers!,
           if (bottomPadding) bottomSliver(context),
+          // The tabs do not resize for the keyboard, so the end of the list
+          // gets the room the keyboard covers.
+          if (bottomPadding)
+            SliverToBoxAdapter(
+              child: KeyboardSpacer(covered: bottomInset(context)),
+            ),
         ],
       );
       view = onRefresh == null

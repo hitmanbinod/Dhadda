@@ -14,6 +14,7 @@ import '../theme/haptics.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../theme/top_bar_tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/account_icon.dart';
@@ -45,11 +46,11 @@ abstract final class _Metrics {
   static const double inside = 12;
   static const double insideWide = 16;
   static const double headingToCard = 12;
-  static const double sectionGap = 32;
-  static const double pillToContent = 16;
+  static const double columnGap = 32;
+  static const double pillToContent = Spacing.block;
   static const double bottomExtra = 24;
-  static const double pillRowHeight = 42;
-  static const double periodToPills = 12;
+  static const double pillRowHeight = AppFilterChip.height;
+  static const double periodToPills = Spacing.block;
   static const double display = 38;
   static const double body = 15;
   static const double bodySmall = 14;
@@ -179,7 +180,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
           );
           if (widget == null) continue;
           if (cards.isNotEmpty) {
-            cards.add(const SizedBox(height: _Metrics.sectionGap));
+            // The summary is the one card without a title of its own.
+            cards.add(
+              SizedBox(
+                height: setting.card == InsightCard.summary
+                    ? Spacing.block
+                    : Spacing.section,
+              ),
+            );
           }
           cards.add(_CardEntrance(index: cardIndex++, child: widget));
         }
@@ -191,10 +199,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               _shareButton(context, store, data),
-              AccountAvatarButton(
-                store: store,
-                onTap: widget.onOpenSettings,
-              ),
+              AccountAvatarButton(store: store, onTap: widget.onOpenSettings),
             ],
           ),
           slivers: [
@@ -203,6 +208,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               floating: true,
               delegate: _PinnedPillsDelegate(
                 height:
+                    TopBarTokens.titleToFirstSection +
                     DesignTokens.segmentedHeight +
                     _Metrics.periodToPills +
                     _Metrics.pillRowHeight,
@@ -212,6 +218,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      const SizedBox(height: TopBarTokens.titleToFirstSection),
                       _periodTabs(colors),
                       const SizedBox(height: _Metrics.periodToPills),
                       SizedBox(
@@ -220,10 +227,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
                           padding: const EdgeInsets.symmetric(
                             horizontal: _Metrics.side,
                           ),
-                          // Top-aligned, as before: the content gap below the
-                          // pills stays exactly where it was.
                           child: Align(
-                            alignment: Alignment.topLeft,
+                            alignment: Alignment.centerLeft,
                             child: _pillRow(colors, store),
                           ),
                         ),
@@ -241,7 +246,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   children: [
                     const SizedBox(height: _Metrics.pillToContent),
                     ...cards,
-                    const SizedBox(height: _Metrics.sectionGap),
+                    const SizedBox(height: Spacing.section),
                     _CardEntrance(
                       index: cardIndex,
                       child: _customizeRow(colors),
@@ -1024,7 +1029,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           return Row(
             children: [
               ring,
-              const SizedBox(width: _Metrics.sectionGap),
+              const SizedBox(width: _Metrics.columnGap),
               Expanded(child: legend),
             ],
           );

@@ -2,6 +2,7 @@
 // quiet Add button pinned at the bottom. Everything reuses the Ledger/form
 // surfaces and spacing; a card's image is only ever read from app storage.
 import 'package:flutter/material.dart';
+import '../theme/app_spacing.dart';
 import '../theme/app_icons.dart';
 
 import '../qr_cards.dart';
@@ -171,14 +172,14 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
                           children: [
                             _pinnedCard(pinned!),
                             if (others.isNotEmpty) ...[
-                              const SizedBox(height: Spacing.lg),
+                              const SizedBox(height: Spacing.section),
                               Text(
                                 'Other cards',
                                 style: AppType.caption.copyWith(
                                   color: colors.textSecondary,
                                 ),
                               ),
-                              const SizedBox(height: Spacing.sm),
+                              const SizedBox(height: AppSpacing.headingToCard),
                               _otherCards(others),
                             ],
                           ],

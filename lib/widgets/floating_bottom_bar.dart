@@ -41,11 +41,11 @@ class FloatingBottomBar extends StatelessWidget {
   });
 
   /// Full-width fade behind the bar. Transparent to taps.
-  static Widget scrim(AppColors colors, {double bottom = 0}) {
+  static Widget scrim(AppColors colors) {
     return Positioned(
       left: 0,
       right: 0,
-      bottom: bottom,
+      bottom: 0,
       height: DesignTokens.scrimHeight,
       child: IgnorePointer(
         child: DecoratedBox(
@@ -73,10 +73,9 @@ class FloatingBottomBar extends StatelessWidget {
     final border = dark
         ? colors.hairline.withValues(alpha: DesignTokens.navBorderAlpha)
         : colors.cardBorder;
-    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15);
 
-    return MediaQuery(
-      data: MediaQuery.of(context).copyWith(textScaler: scaler),
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
       child: Material(
         type: MaterialType.transparency,
         child: SizedBox(

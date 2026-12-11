@@ -11,13 +11,21 @@ const double kPageMargin = 16.0;
 const double _wideScrollPad = 90.0;
 const double _widePinnedPad = 8.0;
 
+/// The system's bottom inset, read from the view: the `MediaQuery` copy
+/// changes on every frame while the keyboard moves, which would rebuild each
+/// tab that asks.
+double _systemBottom(BuildContext context) {
+  final view = View.of(context);
+  return view.viewPadding.bottom / view.devicePixelRatio;
+}
+
 /// Bottom breathing room for tab scroll views. On phones the floating bar
 /// overlays the body, so clear its height, bottom margin, system inset and
 /// an extra gap above the last tappable row. Wide layouts keep the rail.
 double tabScrollBottomPadding(BuildContext context) {
   final wide = MediaQuery.widthOf(context) > 900;
   if (wide) return _wideScrollPad;
-  final systemBottom = MediaQuery.paddingOf(context).bottom;
+  final systemBottom = _systemBottom(context);
   return systemBottom +
       DesignTokens.navHeight +
       DesignTokens.navBottomMargin +
@@ -28,7 +36,7 @@ double tabScrollBottomPadding(BuildContext context) {
 /// floating bar, with its height, bottom margin and system inset cleared.
 double oneHandedBottomPadding(BuildContext context) {
   if (MediaQuery.widthOf(context) > 900) return _widePinnedPad;
-  final systemBottom = MediaQuery.paddingOf(context).bottom;
+  final systemBottom = _systemBottom(context);
   return systemBottom +
       DesignTokens.navHeight +
       DesignTokens.navBottomMargin +

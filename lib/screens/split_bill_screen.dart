@@ -308,13 +308,13 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: Spacing.md),
+            const SizedBox(height: Spacing.block),
             AmountField(
               controller: _amount,
               symbol: widget.store.currencySymbol,
               onChanged: (_) => setState(() {}),
             ),
-            const SizedBox(height: Spacing.md),
+            const SizedBox(height: Spacing.block),
             FormGroupCard(
               children: [
                 if (widget.groupId == null)
@@ -350,7 +350,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
               onChanged: (i) => setState(() => _method = _methods[i]),
             ),
             if (group != null) ...[
-              const SizedBox(height: Spacing.md),
+              const SizedBox(height: Spacing.block),
               AppCard.group(
                 dividerIndent: Spacing.lg,
                 children: [

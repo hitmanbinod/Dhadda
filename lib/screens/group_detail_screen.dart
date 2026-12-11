@@ -240,7 +240,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _balanceCard(group, transfers, colors),
-                  const SizedBox(height: Spacing.md),
+                  const SizedBox(height: Spacing.block),
                   _actions(group, colors),
                   const SizedBox(height: AppSpacing.sectionGap),
                   _heading('Activity', colors),
@@ -736,7 +736,7 @@ class _SettleUpScreenState extends State<_SettleUpScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: Spacing.md),
+            const SizedBox(height: Spacing.block),
             AmountField(
               controller: _amount,
               symbol: widget.store.currencySymbol,

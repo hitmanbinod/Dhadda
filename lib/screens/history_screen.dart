@@ -34,6 +34,7 @@ import '../widgets/event_actions.dart';
 import '../widgets/event_share.dart';
 import '../widgets/event_thread_card.dart';
 import '../widgets/history_filter_bar.dart';
+import '../widgets/keyboard_builder.dart';
 import '../widgets/menu_icons.dart';
 import '../widgets/page.dart' show kPageMaxWidth;
 import '../widgets/profile_avatar.dart';
@@ -390,7 +391,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.only(
-                    top: Spacing.md,
+                    top: TopBarTokens.titleToFirstSection,
                     left: hPad,
                     right: hPad,
                   ),
@@ -420,7 +421,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: Spacing.md),
+                      const SizedBox(height: Spacing.block),
                       // Full bleed: 20 dp at both screen edges, while the
                       // search field and list keep the page margin.
                       Padding(
@@ -442,7 +443,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     top: DesignTokens.historySummaryTop - _pinnedBottomGap,
                     left: Spacing.screen,
                     right: Spacing.screen,
-                    bottom: Spacing.md,
+                    // The first day header's own top is the whole gap below.
                   ),
                   child: _summaryBar(colors, filtered),
                 ),
@@ -450,15 +451,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
               if (days == null)
                 SliverFillRemaining(
                   hasScrollBody: false,
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: hPad),
+                  // Stays centred in what the keyboard leaves visible.
+                  child: KeyboardBuilder<double>(
+                    select: (height) => height,
+                    builder: (context, keyboard, child) => Padding(
+                      padding: EdgeInsets.fromLTRB(hPad, 0, hPad, keyboard),
+                      child: child,
+                    ),
                     child: _viewTransition(_entriesEmpty(store)),
                   ),
                 )
               else
                 _sliverTransition(
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(hPad, Spacing.xs, hPad, 0),
+                    padding: EdgeInsets.symmetric(horizontal: hPad),
                     sliver: SliverList.builder(
                       itemCount: days.length,
                       itemBuilder: (context, i) =>
@@ -479,7 +485,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
   // ---------- header ----------
 
   /// Scroll distance the search row takes to slide under the collapsed bar.
-  static const double _searchExtent = Spacing.md + DesignTokens.searchHeight;
+  static const double _searchExtent =
+      TopBarTokens.titleToFirstSection + DesignTokens.searchHeight;
 
   /// 0 while the search row is fully visible, 1 once it is under the bar.
   /// It starts only after the shared bar has finished collapsing.
@@ -1394,27 +1401,29 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: cards,
+      children: [
+        for (var i = 0; i < cards.length; i++) ...[
+          if (i > 0) const SizedBox(height: Spacing.sm),
+          cards[i],
+        ],
+      ],
     );
   }
 
   Widget _eventGroup(ExpenseStore store, (Project, List<Txn>) group) {
     final project = group.$1;
-    return Padding(
-      padding: const EdgeInsets.only(top: Spacing.sm),
-      child: EventThreadCard(
-        key: ValueKey('evt-${project.id}'),
-        store: store,
-        project: project,
-        txns: group.$2,
-        expanded: !_collapsedDayEvents.contains(project.id),
-        onToggle: () => _toggleDayEvent(project.id),
-        showMenu: true,
-        onEdit: () => _customizeProject(context, store, project),
-        onShare: () => shareEventReport(context, store, project),
-        onDelete: () =>
-            _confirmDeleteProject(context, store, project.id, project.name),
-      ),
+    return EventThreadCard(
+      key: ValueKey('evt-${project.id}'),
+      store: store,
+      project: project,
+      txns: group.$2,
+      expanded: !_collapsedDayEvents.contains(project.id),
+      onToggle: () => _toggleDayEvent(project.id),
+      showMenu: true,
+      onEdit: () => _customizeProject(context, store, project),
+      onShare: () => shareEventReport(context, store, project),
+      onDelete: () =>
+          _confirmDeleteProject(context, store, project.id, project.name),
     );
   }
 

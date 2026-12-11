@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
 import 'theme/app_icons.dart';
+
 import 'package:flutter/services.dart'
     show LogicalKeyboardKey, SystemUiOverlayStyle;
 import 'package:local_auth/local_auth.dart';
@@ -42,6 +44,7 @@ import 'renderer_policy.dart';
 import 'version.dart';
 import 'widgets/app_snack_bar.dart';
 import 'widgets/floating_bottom_bar.dart';
+import 'widgets/keyboard_builder.dart';
 import 'widgets/profile_avatar.dart';
 import 'widget_bridge.dart';
 
@@ -727,6 +730,13 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       ),
     ];
     final wide = MediaQuery.widthOf(context) > 900;
+    final height = MediaQuery.heightOf(context);
+    final theme = Theme.of(context);
+    // The nav capsule's top edge, from the bottom of the screen.
+    final navTop =
+        MediaQuery.viewPaddingOf(context).bottom +
+        DesignTokens.navBottomMargin +
+        DesignTokens.navHeight;
     // Every tab draws its own large title now (Settings is a pushed route),
     // so the shell only owns the navigation chrome.
 
@@ -767,112 +777,136 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         child: BackdropGroup(
           child: Stack(
             children: [
-              // Prompts float above the nav capsule, which is drawn over the
-              // scaffold and would otherwise hide them.
-              SnackBarInset(
-                bottom:
-                    wide || MediaQuery.viewInsetsOf(context).bottom > 0
-                    ? Spacing.lg
-                    : DesignTokens.navBottomMargin +
-                          DesignTokens.navHeight +
-                          Spacing.sm,
+              // The scaffold shrinks for the keyboard so prompts stay above it.
+              // The tabs keep the full height: resizing them would lay all
+              // four out again on every frame of the keyboard's movement.
+              KeyboardBuilder<bool>(
+                select: (height) => height > 0,
+                // Prompts float above the nav capsule, which is drawn over
+                // the scaffold and would otherwise hide them.
+                builder: (context, typing, child) => SnackBarInset(
+                  bottom: wide || typing
+                      ? Spacing.lg
+                      : DesignTokens.navBottomMargin +
+                            DesignTokens.navHeight +
+                            Spacing.sm,
+                  child: child!,
+                ),
                 child: Scaffold(
-                body: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                AnnotatedRegion<SystemUiOverlayStyle>(
-                  value:
-                      (Theme.of(context).brightness == Brightness.dark
-                              ? SystemUiOverlayStyle.light
-                              : SystemUiOverlayStyle.dark)
-                          .copyWith(statusBarColor: Colors.transparent),
-                  child: SafeArea(
-                    top: true,
-                    bottom: false,
-                    child: Row(
-                      children: [
-                        if (wide)
-                          SizedBox(
-                            width: 224,
-                            child: NavigationRail(
-                              extended: true,
-                              selectedIndex: _index,
-                              onDestinationSelected: _go,
-                              leading: _sidebarBrand(context),
-                              trailing: _sidebarFooter(context),
-                              destinations: [
-                                for (var i = 0; i < _railAssets.length; i++)
-                                  NavigationRailDestination(
-                                    icon: SvgPicture.asset(
-                                      _railAssets[i],
-                                      width: Sizes.navIcon,
-                                      height: Sizes.navIcon,
-                                      colorFilter: ColorFilter.mode(
-                                        colors.textSecondary,
-                                        BlendMode.srcIn,
+                  // The inset above changes the theme when typing starts
+                  // and ends; the tabs keep the unchanged one, so that does
+                  // not rebuild them.
+                  body: Theme(
+                    data: theme,
+                    child: OverflowBox(
+                      alignment: Alignment.topCenter,
+                      minHeight: height,
+                      maxHeight: height,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          AnnotatedRegion<SystemUiOverlayStyle>(
+                            value:
+                                (Theme.of(context).brightness == Brightness.dark
+                                        ? SystemUiOverlayStyle.light
+                                        : SystemUiOverlayStyle.dark)
+                                    .copyWith(
+                                      statusBarColor: Colors.transparent,
+                                    ),
+                            child: SafeArea(
+                              top: true,
+                              bottom: false,
+                              child: Row(
+                                children: [
+                                  if (wide)
+                                    SizedBox(
+                                      width: 224,
+                                      child: NavigationRail(
+                                        extended: true,
+                                        selectedIndex: _index,
+                                        onDestinationSelected: _go,
+                                        leading: _sidebarBrand(context),
+                                        trailing: _sidebarFooter(context),
+                                        destinations: [
+                                          for (
+                                            var i = 0;
+                                            i < _railAssets.length;
+                                            i++
+                                          )
+                                            NavigationRailDestination(
+                                              icon: SvgPicture.asset(
+                                                _railAssets[i],
+                                                width: Sizes.navIcon,
+                                                height: Sizes.navIcon,
+                                                colorFilter: ColorFilter.mode(
+                                                  colors.textSecondary,
+                                                  BlendMode.srcIn,
+                                                ),
+                                              ),
+                                              selectedIcon: SvgPicture.asset(
+                                                _railAssets[i],
+                                                width: Sizes.navIcon,
+                                                height: Sizes.navIcon,
+                                                colorFilter: ColorFilter.mode(
+                                                  colors.accent,
+                                                  BlendMode.srcIn,
+                                                ),
+                                              ),
+                                              label: Text(_railLabels[i]),
+                                            ),
+                                        ],
                                       ),
                                     ),
-                                    selectedIcon: SvgPicture.asset(
-                                      _railAssets[i],
-                                      width: Sizes.navIcon,
-                                      height: Sizes.navIcon,
-                                      colorFilter: ColorFilter.mode(
-                                        colors.accent,
-                                        BlendMode.srcIn,
-                                      ),
+                                  Expanded(
+                                    child: Column(
+                                      children: [
+                                        if (wide)
+                                          _topBar(context, store, colors),
+                                        Expanded(
+                                          child: IndexedStack(
+                                            index: _index,
+                                            children: pages,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    label: Text(_railLabels[i]),
                                   ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
-                        Expanded(
-                          child: Column(
-                            children: [
-                              if (wide) _topBar(context, store, colors),
-                              Expanded(
-                                child: IndexedStack(
-                                  index: _index,
-                                  children: pages,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                          // Inside the scaffold, so the fade stays under
+                          // prompts.
+                          if (!wide) FloatingBottomBar.scrim(colors),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-                    // Inside the scaffold, so the fade stays under prompts. It
-                    // stays at the screen edge when the keyboard shrinks the
-                    // body.
-                    if (!wide)
-                      FloatingBottomBar.scrim(
-                        colors,
-                        bottom: -MediaQuery.viewInsetsOf(context).bottom,
-                      ),
-                  ],
-                ),
-              ),
               ),
               if (!wide)
                 Positioned(
                   left: DesignTokens.navSideMargin,
                   right: DesignTokens.navSideMargin,
-                  bottom:
-                      MediaQuery.paddingOf(context).bottom +
-                      DesignTokens.navBottomMargin,
-                  child: FloatingBottomBar(
-                    selectedIndex: _index,
-                    onDestinationSelected: _go,
-                    onAdd: () {
-                      if (_index == 3) {
-                        _loanAdd.requestAdd();
-                      } else {
-                        _openAdd();
-                      }
-                    },
-                    showAdd: true,
+                  bottom: navTop - DesignTokens.navHeight,
+                  // Once the keyboard hides it completely, stop drawing it:
+                  // its blur is the costliest thing on screen while typing.
+                  child: KeyboardBuilder<bool>(
+                    select: (keyboard) => keyboard >= navTop,
+                    builder: (context, covered, child) =>
+                        Offstage(offstage: covered, child: child),
+                    child: FloatingBottomBar(
+                      selectedIndex: _index,
+                      onDestinationSelected: _go,
+                      onAdd: () {
+                        if (_index == 3) {
+                          _loanAdd.requestAdd();
+                        } else {
+                          _openAdd();
+                        }
+                      },
+                      showAdd: true,
+                    ),
                   ),
                 ),
             ],

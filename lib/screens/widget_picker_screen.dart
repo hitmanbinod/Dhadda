@@ -103,7 +103,7 @@ class _WidgetPickerScreenState extends State<WidgetPickerScreen> {
               const SizedBox(height: Spacing.md),
               if (!_supported)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: Spacing.md),
+                  padding: const EdgeInsets.only(bottom: Spacing.block),
                   child: AppCard(
                     child: Text(
                       _manualHint,
@@ -113,7 +113,7 @@ class _WidgetPickerScreenState extends State<WidgetPickerScreen> {
                 ),
               for (final entry in entries)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: Spacing.sm),
+                  padding: const EdgeInsets.only(bottom: Spacing.block),
                   child: AppCard(
                     padding: EdgeInsets.zero,
                     onTap: () => _pin(entry),
