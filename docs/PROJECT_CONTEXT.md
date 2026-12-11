@@ -59,7 +59,7 @@ Every entry has **both** fields. Home/History/Insights/Ledger filter by the
 active book; "All accounts" aggregates each record once. Reports by Account and
 by Payment are separate.
 
-### Tables (schema v11)
+### Tables (schema v12)
 
 `accounts`, `ledgers`, `receipts`, `categories`, `transactions`, `projects`,
 `loans`, `loan_topups`, `loan_repayments`, `groups`, `group_members`,
@@ -87,6 +87,8 @@ Group data never changes Home/History/Insights totals.
 - **v10→11:** `group_expenses.categoryId`, `group_expense_shares.weight`,
   `group_settlements.note` (all defaulted). The "You" member row is stored as
   `member_you@<groupId>` because `group_members.id` is unique table-wide.
+- **v11→12:** `groups.kind` (`trip`, `home`, `couple`, `other`; defaulted
+  to '').
 
 Extra Dart-side migrations in `lib/store.dart` move legacy SharedPreferences
 data into SQLite and seed/update account and icon fields. Snapshot format is
@@ -222,10 +224,12 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   join saved layouts with their default visibility.
 - **Ledger** (`lent_screen.dart`; formerly "Lent"): Loans (pending/settled,
   lend/borrow, top-ups, repayments, reminders), Groups (split bills equally,
-  by amounts, percent or share counts; group page = your balance, Add expense /
+  by amounts, percent or share counts; a group has a type that picks its
+  icon, new names can be tapped from other groups, creating one opens it, and
+  a group with nothing recorded counts as active; group page = your balance, Add expense /
   Settle up, then Expenses (by month, tap for details with Edit/Delete),
   Balances (totals, each member, suggested payments, share as text) and
-  Members; three dots: share, rename, delete with Undo; expenses carry a date
+  Members; three dots: share, edit, delete with Undo; expenses carry a date
   and an optional category icon; payments a date and note, plus "Show my QR"
   when you are being paid; one payer per expense),
   Events (project pots, shown with History's

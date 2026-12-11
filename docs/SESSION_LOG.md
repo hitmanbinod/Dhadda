@@ -1532,3 +1532,13 @@
   (`qr_cards_test` expected schema 10; updated and rerun, 5 passed), debug
   arm64 APK built. Not installed, pushed or merged.
 - Later: installed the debug (.dev) build on the phone over the existing app.
+
+## 2026-12-11 — Create group redesign
+
+- The owner saw no change: Create group and the group list had not been
+  touched. Added group types (schema v12), past-name chips, open-after-create,
+  and list rows with type icon and member names.
+- Fixed: `groupIsSettled` counted a group with no expenses as settled, so new
+  groups vanished from Active; the draft member ✕ had an empty handler.
+- Gates: analyze (22 infos), token sync, full suite 961 passed, debug arm64
+  APK built. Not installed, pushed or merged.

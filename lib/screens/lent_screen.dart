@@ -30,6 +30,7 @@ import '../widgets/event_actions.dart';
 import '../widgets/event_share.dart';
 import '../widgets/event_thread_card.dart';
 import '../widgets/form/form.dart';
+import '../widgets/group_widgets.dart';
 import '../widgets/page.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/segmented_tabs.dart';
@@ -606,7 +607,9 @@ class _LentScreenState extends State<LentScreen> {
     final net = groupNetForYou(group);
     final hidden = store.hideBalance;
     final settled = net.abs() <= kGroupEpsilon;
-    final text = settled
+    final text = groupIsNew(group)
+        ? 'No expenses'
+        : settled
         ? 'Settled'
         : hidden
         ? hiddenMoney()
@@ -634,7 +637,7 @@ class _LentScreenState extends State<LentScreen> {
               tint: colors.accent,
               alwaysFilled: true,
               child: AppIcon(
-                AppIcons.group,
+                groupKindIcon(group.kind),
                 size: DesignTokens.lentSummaryIcon,
                 color: colors.accent,
               ),
@@ -652,7 +655,7 @@ class _LentScreenState extends State<LentScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${group.members.length} members · ${hidden ? hiddenMoney() : money(group.totalExpenses)} total',
+                    groupMemberSummary(group),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppType.caption.copyWith(

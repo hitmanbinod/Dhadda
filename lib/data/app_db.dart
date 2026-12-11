@@ -181,6 +181,7 @@ class Groups extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
   IntColumn get createdAt => integer().withDefault(const Constant(0))();
+  TextColumn get kind => text().withDefault(const Constant(''))();
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -328,8 +329,9 @@ class AppDb extends _$AppDb {
   /// `type` column so expense and income sets stay separate; v9 adds the five
   /// local bill-group tables; v10 adds the phone-local QR cards table (no
   /// existing table or column is changed); v11 adds an expense's category,
-  /// a share's count and a payment's note, all with defaults.
-  static const dbSchemaVersion = 11;
+  /// a share's count and a payment's note; v12 adds a group's type. All
+  /// have defaults.
+  static const dbSchemaVersion = 12;
 
   @override
   int get schemaVersion => dbSchemaVersion;
@@ -513,6 +515,9 @@ class AppDb extends _$AppDb {
           groupExpenseShares.weight,
         ]);
         await _ensureColumns(m, groupSettlements, [groupSettlements.note]);
+      }
+      if (from < 12) {
+        await _ensureColumns(m, groups, [groups.kind]);
       }
     },
   );

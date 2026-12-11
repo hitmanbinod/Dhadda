@@ -9,8 +9,12 @@ Releases + F-Droid only.
   person's position, suggested payments) and Members.
 - Tap an expense to see everyone's share, then edit or delete it.
 - Expenses have a date and a category, and can be split by shares (2:1:1).
-- Rename or delete a group (with Undo), and share its summary as text.
+- Edit or delete a group (with Undo), and share its summary as text.
 - Payments have a date and a note, with "Show my QR" when you are being paid.
+- Create group has a type (Trip, Home, Couple, Other), one-tap names from
+  other groups, and opens the new group when done.
+- Fix: a new group was filed as Settled and hidden from Active.
+- Fix: the ✕ beside a name did nothing while creating a group.
 - Fix: a second group could not be saved.
 
 ## Unreleased — Smooth keyboard, even spacing

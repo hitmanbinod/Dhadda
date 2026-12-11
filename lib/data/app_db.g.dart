@@ -4845,8 +4845,18 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, GroupRow> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
   @override
-  List<GeneratedColumn> get $columns => [id, name, createdAt];
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, createdAt, kind];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -4878,6 +4888,12 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, GroupRow> {
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    }
     return context;
   }
 
@@ -4899,6 +4915,10 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, GroupRow> {
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
       )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
     );
   }
 
@@ -4912,10 +4932,12 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
   final String id;
   final String name;
   final int createdAt;
+  final String kind;
   const GroupRow({
     required this.id,
     required this.name,
     required this.createdAt,
+    required this.kind,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4923,6 +4945,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
     map['created_at'] = Variable<int>(createdAt);
+    map['kind'] = Variable<String>(kind);
     return map;
   }
 
@@ -4931,6 +4954,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
       id: Value(id),
       name: Value(name),
       createdAt: Value(createdAt),
+      kind: Value(kind),
     );
   }
 
@@ -4943,6 +4967,7 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
+      kind: serializer.fromJson<String>(json['kind']),
     );
   }
   @override
@@ -4952,19 +4977,23 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'createdAt': serializer.toJson<int>(createdAt),
+      'kind': serializer.toJson<String>(kind),
     };
   }
 
-  GroupRow copyWith({String? id, String? name, int? createdAt}) => GroupRow(
-    id: id ?? this.id,
-    name: name ?? this.name,
-    createdAt: createdAt ?? this.createdAt,
-  );
+  GroupRow copyWith({String? id, String? name, int? createdAt, String? kind}) =>
+      GroupRow(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        createdAt: createdAt ?? this.createdAt,
+        kind: kind ?? this.kind,
+      );
   GroupRow copyWithCompanion(GroupsCompanion data) {
     return GroupRow(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      kind: data.kind.present ? data.kind.value : this.kind,
     );
   }
 
@@ -4973,37 +5002,42 @@ class GroupRow extends DataClass implements Insertable<GroupRow> {
     return (StringBuffer('GroupRow(')
           ..write('id: $id, ')
           ..write('name: $name, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('kind: $kind')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, createdAt);
+  int get hashCode => Object.hash(id, name, createdAt, kind);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is GroupRow &&
           other.id == this.id &&
           other.name == this.name &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.kind == this.kind);
 }
 
 class GroupsCompanion extends UpdateCompanion<GroupRow> {
   final Value<String> id;
   final Value<String> name;
   final Value<int> createdAt;
+  final Value<String> kind;
   final Value<int> rowid;
   const GroupsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.kind = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   GroupsCompanion.insert({
     required String id,
     required String name,
     this.createdAt = const Value.absent(),
+    this.kind = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name);
@@ -5011,12 +5045,14 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
     Expression<String>? id,
     Expression<String>? name,
     Expression<int>? createdAt,
+    Expression<String>? kind,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (createdAt != null) 'created_at': createdAt,
+      if (kind != null) 'kind': kind,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5025,12 +5061,14 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
     Value<String>? id,
     Value<String>? name,
     Value<int>? createdAt,
+    Value<String>? kind,
     Value<int>? rowid,
   }) {
     return GroupsCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       createdAt: createdAt ?? this.createdAt,
+      kind: kind ?? this.kind,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5047,6 +5085,9 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -5059,6 +5100,7 @@ class GroupsCompanion extends UpdateCompanion<GroupRow> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('createdAt: $createdAt, ')
+          ..write('kind: $kind, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -10668,12 +10710,14 @@ typedef $$GroupsTableCreateCompanionBuilder = GroupsCompanion Function({
   required String id,
   required String name,
   Value<int> createdAt,
+  Value<String> kind,
   Value<int> rowid,
 });
 typedef $$GroupsTableUpdateCompanionBuilder = GroupsCompanion Function({
   Value<String> id,
   Value<String> name,
   Value<int> createdAt,
+  Value<String> kind,
   Value<int> rowid,
 });
 
@@ -10758,6 +10802,11 @@ class $$GroupsTableFilterComposer extends Composer<_$AppDb, $GroupsTable> {
 
   ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10859,6 +10908,11 @@ class $$GroupsTableOrderingComposer extends Composer<_$AppDb, $GroupsTable> {
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$GroupsTableAnnotationComposer extends Composer<_$AppDb, $GroupsTable> {
@@ -10877,6 +10931,9 @@ class $$GroupsTableAnnotationComposer extends Composer<_$AppDb, $GroupsTable> {
 
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
 
   Expression<T> groupMembersRefs<T extends Object>(
     Expression<T> Function($$GroupMembersTableAnnotationComposer a) f,
@@ -10989,11 +11046,13 @@ class $$GroupsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
+                Value<String> kind = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => GroupsCompanion(
                 id: id,
                 name: name,
                 createdAt: createdAt,
+                kind: kind,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -11001,11 +11060,13 @@ class $$GroupsTableTableManager
                 required String id,
                 required String name,
                 Value<int> createdAt = const Value.absent(),
+                Value<String> kind = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => GroupsCompanion.insert(
                 id: id,
                 name: name,
                 createdAt: createdAt,
+                kind: kind,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

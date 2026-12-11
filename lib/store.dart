@@ -3390,6 +3390,7 @@ class ExpenseStore extends ChangeNotifier {
   Future<String> addGroup(
     String name, {
     List<String> memberNames = const [],
+    String kind = '',
   }) async {
     final clean = name.trim();
     if (clean.isEmpty) return '';
@@ -3408,18 +3409,17 @@ class ExpenseStore extends ChangeNotifier {
       name: clean,
       createdAt: now,
       members: members,
+      kind: kind,
     );
     await _writeGroups([...groups, group]);
     return group.id;
   }
 
-  Future<void> updateGroupName(String id, String name) async {
+  /// Renames a group and, when [kind] is given, changes its type.
+  Future<void> updateGroup(String id, {required String name, String? kind}) {
     final clean = name.trim();
-    if (clean.isEmpty) return;
-    await _writeGroups([
-      for (final g in groups)
-        if (g.id == id) g.copyWith(name: clean) else g,
-    ]);
+    if (clean.isEmpty) return Future.value();
+    return _editGroup(id, (g) => g.copyWith(name: clean, kind: kind));
   }
 
   /// Removes a group with its expenses and payments.

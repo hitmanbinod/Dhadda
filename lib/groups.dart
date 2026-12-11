@@ -8,6 +8,14 @@ const kSplitExact = 'exact';
 const kSplitPercent = 'percent';
 const kSplitShares = 'shares';
 
+/// What a group is for. It only picks the group's icon; '' (groups made
+/// before types existed) draws the same as [kGroupOther].
+const kGroupTrip = 'trip';
+const kGroupHome = 'home';
+const kGroupCouple = 'couple';
+const kGroupOther = 'other';
+const kGroupKinds = [kGroupTrip, kGroupHome, kGroupCouple, kGroupOther];
+
 /// The app owner's member id. Pre-added to every group, never removable.
 const kYouMemberId = 'member_you';
 const kYouMemberName = 'You';
@@ -188,6 +196,9 @@ class Group {
   final List<GroupExpense> expenses;
   final List<GroupSettlement> settlements;
 
+  /// One of [kGroupKinds], or ''.
+  final String kind;
+
   const Group({
     required this.id,
     required this.name,
@@ -195,6 +206,7 @@ class Group {
     this.members = const [],
     this.expenses = const [],
     this.settlements = const [],
+    this.kind = '',
   });
 
   Group copyWith({
@@ -202,6 +214,7 @@ class Group {
     List<GroupMember>? members,
     List<GroupExpense>? expenses,
     List<GroupSettlement>? settlements,
+    String? kind,
   }) => Group(
     id: id,
     name: name ?? this.name,
@@ -209,6 +222,7 @@ class Group {
     members: members ?? this.members,
     expenses: expenses ?? this.expenses,
     settlements: settlements ?? this.settlements,
+    kind: kind ?? this.kind,
   );
 
   String memberName(String id) {
@@ -228,6 +242,7 @@ class Group {
     'members': [for (final m in members) m.toJson()],
     'expenses': [for (final e in expenses) e.toJson()],
     'settlements': [for (final s in settlements) s.toJson()],
+    if (kind.isNotEmpty) 'kind': kind,
   };
 
   factory Group.fromJson(Map<String, dynamic> json) => Group(
@@ -254,6 +269,7 @@ class Group {
               if (v is Map<String, dynamic>) GroupSettlement.fromJson(v),
           ]
         : const [],
+    kind: '${json['kind'] ?? ''}',
   );
 }
 
@@ -314,7 +330,12 @@ double? expenseEffectOnYou(GroupExpense e) {
   return paid - yours;
 }
 
+/// Nothing recorded yet: a new group, which is active rather than settled.
+bool groupIsNew(Group group) =>
+    group.expenses.isEmpty && group.settlements.isEmpty;
+
 bool groupIsSettled(Group group) =>
+    !groupIsNew(group) &&
     groupBalances(group).values.every((v) => v.abs() <= kGroupEpsilon);
 
 /// One transfer record: [from] pays [to] [amount].

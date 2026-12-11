@@ -12,7 +12,6 @@ import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_snack_bar.dart';
 import '../widgets/delete.dart';
-import '../widgets/form/form.dart';
 import '../widgets/group_members_card.dart';
 import '../widgets/group_widgets.dart';
 import '../widgets/popup_menu.dart';
@@ -23,6 +22,7 @@ import '../widgets/stat_strip.dart';
 import '../widgets/top_bar_action.dart';
 import 'group_expense_screen.dart';
 import 'group_settle_screen.dart';
+import 'new_group_screen.dart';
 import 'split_bill_screen.dart';
 
 /// Group page: where you stand, add an expense or settle up, then three tabs:
@@ -79,18 +79,8 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     );
   }
 
-  Future<void> _rename(Group group) async {
-    final result = await showFormSheet(
-      context,
-      title: 'Rename group',
-      namePlaceholder: 'Group name',
-      iconSet: FormIconSet.none,
-      cta: 'Save',
-      initialName: group.name,
-    );
-    if (result == null) return;
-    await widget.store.updateGroupName(group.id, result.name);
-  }
+  Future<void> _editGroup(Group group) =>
+      _push(NewGroupScreen(store: widget.store, editing: group));
 
   Future<void> _deleteGroup(Group group) async {
     final ok = await showDialog<bool>(
@@ -286,10 +276,10 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
                   onTap: () => shareGroupSummary(context, widget.store, group),
                 ),
                 PopupItem(
-                  itemKey: const Key('group-menu-rename'),
+                  itemKey: const Key('group-menu-edit'),
                   icon: AppIcons.edit,
-                  label: 'Rename',
-                  onTap: () => _rename(group),
+                  label: 'Edit group',
+                  onTap: () => _editGroup(group),
                 ),
                 PopupItem(
                   itemKey: const Key('group-menu-delete'),
@@ -351,6 +341,8 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
             child: Text(
               !settled
                   ? _amount(net.abs())
+                  : groupIsNew(group)
+                  ? 'No expenses yet'
                   : transfers.isEmpty
                   ? 'All settled up'
                   : 'You are settled up',

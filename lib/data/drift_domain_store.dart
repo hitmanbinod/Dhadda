@@ -314,6 +314,7 @@ class DriftDomainStore implements DomainStore {
     id: g.id,
     name: g.name,
     createdAt: g.createdAt,
+    kind: g.kind,
     members: [
       for (final m in members)
         if (m.groupId == g.id) GroupMember(id: _memberId(m.id), name: m.name),
@@ -383,6 +384,7 @@ class DriftDomainStore implements DomainStore {
               id: Value(g.id),
               name: Value(g.name),
               createdAt: Value(g.createdAt),
+              kind: Value(g.kind),
             ),
           );
       for (final m in g.members) {

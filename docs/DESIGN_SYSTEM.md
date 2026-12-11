@@ -237,6 +237,10 @@ Emoji tab before a pick, the preview keeps the selected icon.
   avatar), title, subtitle, a small label over the amount in `income` or
   `expense`. Totals use `StatStrip`; form rows use `GroupField` /
   `GroupTextField`. Deletes confirm, then offer Undo.
+- New / Edit group (`new_group_screen.dart`): name card with the type's 40dp
+  tile, four equal `ChoiceTile`s (Trip, Home, Couple, Other), then Members and
+  "Added before" `AppFilterChip`s. Group list rows show the type's icon and
+  member names. `GroupMembersCard`'s input shares the rows' 16dp edges.
 - Tab bar pill slides 300ms on `Cubic(0.77, 0, 0.175, 1)`; tabs press to 0.94.
 - Segmented controls (`segmented_tabs.dart`), avatars (`profile_avatar.dart`,
   `character_avatar.dart`, 16 canvas characters), floating bottom bar (blurred

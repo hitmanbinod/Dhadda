@@ -20,6 +20,28 @@ import 'category_tile.dart';
 String groupMemberLabel(Group group, String memberId) =>
     memberId == kYouMemberId ? kYouMemberName : group.memberName(memberId);
 
+/// The icon of a group's type.
+IconData groupKindIcon(String kind) => switch (kind) {
+  kGroupTrip => AppIcons.groupTrip,
+  kGroupHome => AppIcons.groupHome,
+  kGroupCouple => AppIcons.groupCouple,
+  _ => AppIcons.group,
+};
+
+String groupKindLabel(String kind) => switch (kind) {
+  kGroupTrip => 'Trip',
+  kGroupHome => 'Home',
+  kGroupCouple => 'Couple',
+  _ => 'Other',
+};
+
+/// "You, Anish, Bina +1": who is in a group, in one line.
+String groupMemberSummary(Group group, {int names = 3}) {
+  final shown = group.members.take(names).map((m) => m.name).join(', ');
+  final more = group.members.length - names;
+  return more > 0 ? '$shown +$more' : shown;
+}
+
 /// The category an expense was filed under, or null (none, or deleted since).
 Category? groupExpenseCategory(ExpenseStore store, GroupExpense e) {
   for (final c in store.categories) {

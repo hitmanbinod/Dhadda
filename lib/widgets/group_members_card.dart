@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_icons.dart';
 
 import '../models.dart';
@@ -17,11 +18,16 @@ class GroupMembersCard extends StatefulWidget {
     required this.members,
     required this.onAdd,
     required this.onRemove,
+    this.onTyped,
   });
 
   final List<GroupMember> members;
   final ValueChanged<String> onAdd;
   final ValueChanged<String> onRemove;
+
+  /// The name still in the input, so a form can keep one that was typed but
+  /// never added.
+  final ValueChanged<String>? onTyped;
 
   @override
   State<GroupMembersCard> createState() => _GroupMembersCardState();
@@ -41,6 +47,7 @@ class _GroupMembersCardState extends State<GroupMembersCard> {
     if (name.isEmpty) return;
     widget.onAdd(name);
     _input.clear();
+    widget.onTyped?.call('');
   }
 
   @override
@@ -52,7 +59,7 @@ class _GroupMembersCardState extends State<GroupMembersCard> {
         for (final member in widget.members) _row(member, colors),
         Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: Spacing.md,
+            horizontal: Spacing.lg,
             vertical: Spacing.xs,
           ),
           child: Row(
@@ -60,20 +67,29 @@ class _GroupMembersCardState extends State<GroupMembersCard> {
               Expanded(
                 child: SizedBox(
                   height: DesignTokens.formRowHeight - Spacing.sm,
-                  child: TextField(
-                    key: const Key('group-member-input'),
-                    controller: _input,
-                    textCapitalization: TextCapitalization.words,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _submit(),
-                    cursorColor: colors.accent,
-                    style: AppType.body.copyWith(color: colors.textPrimary),
-                    decoration: InputDecoration(
-                      hintText: 'Name',
-                      hintStyle:
-                          AppType.body.copyWith(color: colors.textSecondary),
-                      border: InputBorder.none,
-                      isDense: true,
+                  child: Center(
+                    child: TextField(
+                      key: const Key('group-member-input'),
+                      controller: _input,
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.done,
+                      onChanged: widget.onTyped,
+                      // Keeps the keyboard up for the next name.
+                      onEditingComplete: () {},
+                      onSubmitted: (_) => _submit(),
+                      cursorColor: colors.accent,
+                      style: AppType.body.copyWith(color: colors.textPrimary),
+                      decoration: InputDecoration(
+                        hintText: 'Name',
+                        hintStyle: AppType.body.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        isDense: true,
+                      ),
                     ),
                   ),
                 ),

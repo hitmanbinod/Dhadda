@@ -346,8 +346,10 @@ void main() {
           ),
         ],
       );
-      await backend.saveGroups([g]);
+      await backend.saveGroups([g.copyWith(kind: kGroupTrip)]);
       final loaded = (await backend.loadDomain()).groups.single;
+      expect(loaded.kind, kGroupTrip);
+      expect(Group.fromJson(loaded.toJson()).kind, kGroupTrip);
       expect(loaded.expenses.single.categoryId, 'travel');
       expect(
         loaded.expenses.single.shares.map((s) => s.weight),
@@ -406,6 +408,7 @@ void main() {
         await fresh.close();
 
         final raw = sqlite3.sqlite3.open(file.path);
+        raw.execute('ALTER TABLE groups DROP COLUMN kind');
         raw.execute('ALTER TABLE group_expenses DROP COLUMN category_id');
         raw.execute('ALTER TABLE group_expense_shares DROP COLUMN weight');
         raw.execute('ALTER TABLE group_settlements DROP COLUMN note');
@@ -414,6 +417,7 @@ void main() {
 
         final upgraded = AppDb(NativeDatabase(file));
         final g = (await DriftDomainStore(upgraded).loadDomain()).groups.single;
+        expect(g.kind, '');
         expect(g.expenses.single.title, 'Dinner');
         expect(g.expenses.single.categoryId, '');
         expect(g.expenses.single.shares.single.weight, 0);
@@ -481,7 +485,7 @@ void main() {
         raw.execute('PRAGMA user_version = 8');
         raw.close();
 
-        expect(AppDb.dbSchemaVersion, 11);
+        expect(AppDb.dbSchemaVersion, 12);
         final upgraded = AppDb(NativeDatabase(file));
         final data = await DriftDomainStore(upgraded).loadDomain();
         expect(data.transactions.single.note, 'keep me');

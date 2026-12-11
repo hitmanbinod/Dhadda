@@ -43,7 +43,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ana'), findsWidgets);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Save group'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Create group'));
     await tester.pumpAndSettle();
 
     expect(store.groups.length, 1);
@@ -51,6 +51,42 @@ void main() {
     expect(store.groups.single.members.length, 2);
     expect(store.groups.single.members.first.name, kYouMemberName);
     expect(store.groups.single.members.last.name, 'Ana');
+    expect(store.groups.single.kind, kGroupTrip);
+    // The new group opens instead of dropping back to the list.
+    expect(find.byType(GroupDetailScreen), findsOneWidget);
+    expect(find.byType(NewGroupScreen), findsNothing);
+  });
+
+  testWidgets('New group: type, remove, past names and a typed name', (
+    tester,
+  ) async {
+    final store = await freshStore();
+    await store.addGroup('Flat', memberNames: ['Dipa', 'Chet']);
+    await tester.pumpWidget(shell(store, NewGroupScreen(store: store)));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('new-group-name')), 'Pokhara');
+    await tester.tap(find.byKey(const Key('new-group-kind-home')));
+    await tester.enterText(find.byKey(const Key('group-member-input')), 'Typo');
+    await tester.tap(find.byKey(const Key('group-member-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove Typo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Typo'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('new-group-suggestion-Dipa')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('new-group-suggestion-Dipa')), findsNothing);
+    expect(find.text('Members · 2'), findsOneWidget);
+
+    // Typed but never added with +: it still joins.
+    await tester.enterText(find.byKey(const Key('group-member-input')), 'Bina');
+    await tester.tap(find.widgetWithText(FilledButton, 'Create group'));
+    await tester.pumpAndSettle();
+
+    final group = store.groups.last;
+    expect(group.kind, kGroupHome);
+    expect(group.members.map((m) => m.name), [kYouMemberName, 'Dipa', 'Bina']);
   });
 
   testWidgets('equal split saves shares that add back to the total', (
@@ -366,7 +402,20 @@ void main() {
     expect(store.groups.single.expenses.single.title, 'Dinner');
   });
 
-  testWidgets('a group can be renamed and deleted from its menu', (
+  testWidgets('a group with no expenses is listed as active', (tester) async {
+    final store = await freshStore();
+    await store.addGroup('Trip', memberNames: ['Ana']);
+    expect(groupIsSettled(store.groups.single), isFalse);
+    await tester.pumpWidget(shell(store, LentScreen(addRequest: null)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Groups'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trip'), findsOneWidget);
+    expect(find.text('No expenses'), findsOneWidget);
+    expect(find.text('You, Ana'), findsOneWidget);
+  });
+
+  testWidgets('a group can be edited and deleted from its menu', (
     tester,
   ) async {
     final store = await freshStore();
@@ -378,16 +427,15 @@ void main() {
 
     await tester.tap(find.byKey(const Key('group-menu')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('group-menu-rename')));
+    await tester.tap(find.byKey(const Key('group-menu-edit')));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const Key('form-sheet-name')),
-      'Pokhara',
-    );
+    await tester.enterText(find.byKey(const Key('new-group-name')), 'Pokhara');
+    await tester.tap(find.byKey(const Key('new-group-kind-couple')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
     expect(store.groups.single.name, 'Pokhara');
+    expect(store.groups.single.kind, kGroupCouple);
 
     await tester.tap(find.byKey(const Key('group-menu')));
     await tester.pumpAndSettle();
