@@ -38,6 +38,8 @@ import '../widgets/menu_icons.dart';
 import '../widgets/page.dart' show kPageMaxWidth;
 import '../widgets/profile_avatar.dart';
 import '../widgets/range_picker_dialog.dart';
+import '../widgets/stat_strip.dart';
+import '../widgets/top_bar_action.dart';
 
 /// "Today"/"Yesterday" for recent days, otherwise a short weekday + date.
 String _dayLabel(DateTime d) {
@@ -376,11 +378,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       ? null
                       : () => _exportCsv(context, store, filtered),
                 ),
-                AccountAvatarButton(
-                  store: store,
-                  onTap: widget.onOpenSettings,
-                  tapSize: TopBarTokens.trailingLayoutTapTarget,
-                ),
+                AccountAvatarButton(store: store, onTap: widget.onOpenSettings),
               ],
             ),
             // The empty state fills the rest of the viewport itself.
@@ -399,8 +397,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   child: ListenableBuilder(
                     listenable: _listCtrl,
                     builder: (context, child) {
+                      // Always the same wrappers: swapping them in and out
+                      // would remount the field and drop its keyboard.
                       final t = _searchCollapse;
-                      if (t == 0) return child!;
                       return Opacity(
                         opacity: (1 - t * 1.6).clamp(0.0, 1.0),
                         child: Transform.scale(
@@ -533,7 +532,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
         await _listCtrl.animateTo(0, duration: duration, curve: Motion.ease);
       }
     }
-    if (mounted) _searchFocus.requestFocus();
+    if (!mounted) return;
+    // The field may still hold focus with the keyboard dismissed, where
+    // requestFocus alone does nothing; requestKeyboard covers both.
+    final editable = _searchFocus.context
+        ?.findAncestorStateOfType<EditableTextState>();
+    if (editable == null) {
+      _searchFocus.requestFocus();
+    } else {
+      editable.requestKeyboard();
+    }
   }
 
   /// The export button while the search row is visible; it hands its slot
@@ -548,7 +556,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         final inRaw = ((t - 0.35) / 0.65).clamp(0.0, 1.0);
         final inT = Curves.easeOutCubic.transform(inRaw);
         return SizedBox.square(
-          dimension: TopBarTokens.trailingLayoutTapTarget,
+          dimension: TopBarTokens.actionTap,
           child: Stack(
             alignment: Alignment.center,
             children: [
@@ -561,11 +569,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       scale: 1 - 0.35 * out,
                       child: IgnorePointer(
                         ignoring: out > 0.5,
-                        child: _headerAction(
-                          colors,
-                          Icons.file_download_outlined,
-                          'Export CSV',
-                          onExport,
+                        child: TopBarAction(
+                          icon: Icons.file_download_outlined,
+                          tooltip: 'Export CSV',
+                          onPressed: onExport,
                         ),
                       ),
                     ),
@@ -580,25 +587,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       scale: 0.6 + 0.4 * inT,
                       child: IgnorePointer(
                         ignoring: inRaw < 0.5,
-                        child: IconButton(
+                        // Accent while a search is active, so a hidden
+                        // query is never forgotten.
+                        child: TopBarAction(
                           key: const Key('history-search-icon'),
+                          icon: AppIcons.search,
                           tooltip: 'Search',
                           onPressed: _revealSearch,
-                          iconSize: 22,
-                          style: IconButton.styleFrom(
-                            minimumSize: const Size(
-                              TopBarTokens.trailingLayoutTapTarget,
-                              TopBarTokens.trailingLayoutTapTarget,
-                            ),
-                          ),
-                          // Accent while a search is active, so a hidden
-                          // query is never forgotten.
-                          icon: Icon(
-                            AppIcons.search,
-                            color: _hasSearchText
-                                ? colors.accent
-                                : colors.textPrimary,
-                          ),
+                          color: _hasSearchText ? colors.accent : null,
                         ),
                       ),
                     ),
@@ -608,31 +604,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
         );
       },
-    );
-  }
-
-  Widget _headerAction(
-    AppColors colors,
-    IconData icon,
-    String tooltip,
-    VoidCallback? onPressed,
-  ) {
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      iconSize: 20,
-      style: IconButton.styleFrom(
-        minimumSize: const Size(
-          TopBarTokens.trailingLayoutTapTarget,
-          TopBarTokens.trailingLayoutTapTarget,
-        ),
-      ),
-      icon: Icon(
-        icon,
-        color: onPressed == null
-            ? colors.textSecondary.withValues(alpha: 0.35)
-            : colors.textSecondary,
-      ),
     );
   }
 
@@ -973,111 +944,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
     final net = income - spent;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: Radii.cardLargeRadius,
-        border: Border.all(
-          color: colors.textPrimary.withValues(
-            alpha: DesignTokens.historySummaryBorderAlpha,
-          ),
+    return StatStrip(
+      items: [
+        StatItem('Spent', spent, colors.expense),
+        StatItem('Income', income, colors.income),
+        StatItem(
+          'Net',
+          net.abs(),
+          net < 0 ? colors.expense : colors.income,
+          negative: net < 0,
         ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Row(
-        children: [
-          _summaryCell(colors, 'Spent', spent, colors.expense),
-          _summaryDivider(colors),
-          _summaryCell(colors, 'Income', income, colors.income),
-          _summaryDivider(colors),
-          _summaryCell(
-            colors,
-            'Net',
-            net.abs(),
-            net < 0 ? colors.expense : colors.income,
-            negative: net < 0,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _summaryCell(
-    AppColors colors,
-    String label,
-    double value,
-    Color color, {
-    bool negative = false,
-  }) {
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Spacing.lg,
-          vertical: DesignTokens.historySummaryPadV,
-        ),
-        child: Column(
-          children: [
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppType.caption.copyWith(
-                fontSize: DesignTokens.historySummaryLabelSize,
-                color: colors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: DesignTokens.historySummaryLabelGap),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: _summaryAmount(value, color, negative: negative),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _summaryDivider(AppColors colors) {
-    return Container(
-      width: 1,
-      height: DesignTokens.historySummaryDividerHeight,
-      color: colors.textPrimary.withValues(
-        alpha: DesignTokens.historySummaryDividerAlpha,
-      ),
-    );
-  }
-
-  /// Same grouped number as the rest of the app, with the symbol at 12/600 and
-  /// 85% opacity and a real minus sign in front of a negative Net.
-  Widget _summaryAmount(double value, Color color, {required bool negative}) {
-    final digitsStyle = AppType.statValue.copyWith(
-      fontSize: DesignTokens.historySummaryValueSize,
-      fontWeight: FontWeight.w700,
-      letterSpacing: DesignTokens.historySummaryValueSpacing,
-      color: color,
-    );
-    final symbolStyle = digitsStyle.copyWith(
-      fontSize: DesignTokens.historySummarySymbolSize,
-      fontWeight: FontWeight.w600,
-      letterSpacing: 0,
-      color: color.withValues(alpha: DesignTokens.historySummarySymbolAlpha),
-      fontFeatures: const <FontFeature>[],
-    );
-    final sign = negative ? '\u2212' : '';
-    return Semantics(
-      label: '$sign${money(value)}',
-      child: ExcludeSemantics(
-        child: RichText(
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          text: TextSpan(
-            children: [
-              TextSpan(text: '${displaySymbol()} ', style: symbolStyle),
-              TextSpan(text: '$sign${moneyNumber(value)}', style: digitsStyle),
-            ],
-          ),
-        ),
-      ),
+      ],
     );
   }
 

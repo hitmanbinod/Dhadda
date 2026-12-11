@@ -3,6 +3,16 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — One header on every tab
+
+- The buttons at the top of Home, History, Insights and Ledger are now the same
+  size, evenly spaced and lined up with the edge of the cards. They no longer
+  shrink when you scroll.
+- History's Spent / Income / Net bar is now the same as Home's, and a negative
+  net reads "−रू" like the rest of the app.
+- Tapping the search icon in History opens the keyboard, even if you had
+  closed it before.
+
 ## Unreleased — Cleaner History
 
 - Scrolling down History tucks the search bar under the top bar, where it

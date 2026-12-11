@@ -18,7 +18,6 @@ import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
-import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_filter_chip.dart';
@@ -34,6 +33,7 @@ import '../widgets/page.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/profile_avatar.dart';
+import '../widgets/top_bar_action.dart';
 
 /// One-shot request from the Lent launcher shortcut / shared Add button and
 /// the current Ledger segment (which decides what the + button does).
@@ -241,11 +241,9 @@ class _LentScreenState extends State<LentScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _moreMenu(),
-          const SizedBox(width: Spacing.xs),
           AccountAvatarButton(
             store: store,
             onTap: widget.onOpenSettings,
-            tapSize: TopBarTokens.trailingLayoutTapTarget,
           ),
         ],
       ),
@@ -354,12 +352,14 @@ class _LentScreenState extends State<LentScreen> {
         ),
     ];
     return AppPopupMenu(
-      buttonKey: const Key('ledger-more'),
-      tooltip: 'More',
       items: items,
-      // Keep the trailing bar's 56dp target so it still clears 48dp after
-      // the bar's 0.88 collapse scale, as every other trailing control does.
-      tapSize: TopBarTokens.trailingLayoutTapTarget,
+      buttonBuilder: (context, open, toggle) => TopBarAction(
+        key: const Key('ledger-more'),
+        icon: AppIcons.moreVertical,
+        tooltip: 'More',
+        onPressed: toggle,
+        open: open,
+      ),
     );
   }
 

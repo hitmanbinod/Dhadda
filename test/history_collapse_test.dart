@@ -95,5 +95,15 @@ void main() {
     expect(ctrl.offset, 0);
     expect(tester.getRect(filters), restFilters);
     expect(tester.widget<TextField>(search).focusNode!.hasFocus, isTrue);
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    // Dismissing the keyboard leaves the field focused; the icon must still
+    // bring the keyboard back.
+    tester.testTextInput.hide();
+    ctrl.jumpTo(400);
+    await tester.pumpAndSettle();
+    await tester.tap(searchIcon);
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
   });
 }

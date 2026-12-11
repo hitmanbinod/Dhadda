@@ -1,0 +1,108 @@
+// The header is one system: on every main tab the actions are the same size,
+// sit on the same two columns, end on the card edge, and do not move or
+// shrink when the bar collapses.
+import 'package:expense/main.dart';
+import 'package:expense/models.dart';
+import 'package:expense/store.dart';
+import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/top_bar_tokens.dart';
+import 'package:expense/widgets/profile_avatar.dart';
+import 'package:expense/widgets/top_bar_action.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../test_perf/ui_bench_test.dart' show synthetic;
+
+void main() {
+  testWidgets('header actions share one size and position on every tab', (
+    tester,
+  ) async {
+    const width = 412.0;
+    tester.view.physicalSize = const Size(width, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    SharedPreferences.setMockInitialValues({});
+    final store = ExpenseStore();
+    await tester.runAsync(store.load);
+    store.transactions = synthetic(store);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    store.loans = [
+      for (var i = 0; i < 40; i++)
+        Loan(
+          id: 'l$i',
+          person: 'Person $i',
+          lent: 1000.0 + i,
+          dateLent: now - i * 86400000,
+          ledgerId: store.currentLedgerId,
+        ),
+    ];
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ExpenseStore>.value(
+        value: store,
+        child: MaterialApp(
+          theme: AppTheme.build(const Color(0xFF009688), Brightness.light),
+          home: const RootShell(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // The last column is the one that ends on the 20dp card edge.
+    const lastColumn =
+        width - TopBarTokens.horizontalPadding - TopBarTokens.actionVisual / 2;
+    const firstColumn = lastColumn - TopBarTokens.actionTap;
+
+    List<double> actionColumns() {
+      final actions = find.byType(TopBarAction).hitTestable();
+      return [
+        for (var i = 0; i < actions.evaluate().length; i++)
+          tester.getCenter(actions.at(i)).dx,
+      ]..sort();
+    }
+
+    void expectGlyphSizes() {
+      final glyphs = find.descendant(
+        of: find.byType(TopBarAction).hitTestable(),
+        matching: find.byType(Icon),
+      );
+      for (final glyph in tester.widgetList<Icon>(glyphs)) {
+        expect(glyph.size, TopBarTokens.actionIcon);
+      }
+    }
+
+    for (final tab in const ['home', 'history', 'insights', 'ledger']) {
+      await tester.tap(find.byKey(Key('nav-$tab')));
+      await tester.pumpAndSettle();
+      for (final collapsed in [false, true]) {
+        if (collapsed) {
+          await tester.dragFrom(
+            const Offset(width / 2, 600),
+            const Offset(0, -500),
+          );
+          await tester.pumpAndSettle();
+        }
+        final where = '$tab collapsed=$collapsed';
+        // Home has two actions; the other tabs have one beside the avatar.
+        expect(
+          actionColumns(),
+          tab == 'home' ? [firstColumn, lastColumn] : [firstColumn],
+          reason: where,
+        );
+        expectGlyphSizes();
+        if (tab == 'home') continue;
+        final avatar = tester.getRect(
+          find
+              .descendant(
+                of: find.byType(AccountAvatarButton),
+                matching: find.byType(ProfileAvatar),
+              )
+              .hitTestable(),
+        );
+        expect(avatar.width, TopBarTokens.actionVisual, reason: where);
+        expect(avatar.center.dx, lastColumn, reason: where);
+      }
+    }
+  });
+}

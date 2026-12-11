@@ -1423,3 +1423,18 @@
 - Web PWA Events list: date span + total. PARITY rows updated.
 - Gates: analyze 0 errors / 0 warnings; tokens in sync; `flutter test` all
   passed (916 + 4 new); debug arm64 APK built. Not pushed, not merged.
+
+## 2026-12-11 - Header consistency, shared money bar, search keyboard
+
+- Branch `perf/scroll-smoothness`. Owner approved a mock (plain icons) and set
+  a standing rule: consistent and symmetrical everywhere (now in AGENTS.md and
+  DESIGN_SYSTEM.md "Consistency").
+- `TopBarAction` replaces five different header buttons (glyphs 18-26dp,
+  gaps 0/4/8, one filled circle). Avatar now ends on the 20dp card edge (was
+  28dp) and the trailing slot no longer scales to 0.88 on collapse.
+- `StatStrip` is used by Home and History; unused `history.summary*` tokens
+  removed. Negative Net reads "−रू".
+- Search icon: keyboard did not return when the field still had focus (now
+  `requestKeyboard`), and the field was remounted when its fade wrappers were
+  swapped in at the first scrolled pixel.
+- Gates: tokens in sync; `flutter test` all passed. Not pushed, not merged.

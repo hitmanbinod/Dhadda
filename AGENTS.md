@@ -43,6 +43,22 @@ no accounts, no ads. Product data stays on the device unless the user exports it
   For widget changes or when asked, also build `--release` and install
   `app-release.apk`.
 
+## Consistency and symmetry (owner's standing rule)
+
+The app must read as one system, to an Apple level of care. This applies to
+every screen and every change, not only the one being asked about.
+
+- The same kind of control has one shared widget, size, spacing and position
+  everywhere, in every state (at rest, scrolled, pressed, disabled, empty).
+  Header actions use `TopBarAction`; money bars use `StatStrip`.
+- Never copy or restyle a shared control inside a screen. If it does not fit,
+  change the shared widget so every screen moves together.
+- Keep it symmetrical: both sides of a screen end on the same 20dp edges, and
+  equal items get equal sizes and gaps.
+- Before finishing UI work, compare the changed element with its siblings on
+  the other screens and report any mismatch you find. Details and numbers are
+  in `docs/DESIGN_SYSTEM.md` under "Consistency".
+
 ## Do not touch / standing rules
 
 - `android/`, `lib/`, `pubspec.yaml`, Gradle files and the app ids

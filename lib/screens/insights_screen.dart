@@ -15,7 +15,6 @@ import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
-import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/account_icon.dart';
 import '../widgets/app_filter_chip.dart';
@@ -34,6 +33,7 @@ import '../widgets/profile_avatar.dart';
 import '../widgets/range_picker_dialog.dart';
 import '../widgets/section_header.dart';
 import '../widgets/segmented_tabs.dart';
+import '../widgets/top_bar_action.dart';
 
 /// One vertical rhythm for the whole page: 20 gutters, 12 title→card,
 /// 32 card→next title, 12/16 inside cards, 24 under the pinned pill row.
@@ -190,12 +190,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _shareButton(context, store, data, colors),
-              const SizedBox(width: Spacing.sm),
+              _shareButton(context, store, data),
               AccountAvatarButton(
                 store: store,
                 onTap: widget.onOpenSettings,
-                tapSize: TopBarTokens.trailingLayoutTapTarget,
               ),
             ],
           ),
@@ -1654,41 +1652,17 @@ class _InsightsScreenState extends State<InsightsScreen> {
     BuildContext context,
     ExpenseStore store,
     InsightData data,
-    AppColors colors,
   ) {
     return AppPopupMenu(
       tooltip: 'Share report',
       icon: AppIcons.share,
-      buttonBuilder: (context, open, toggle) {
-        return Tooltip(
-          message: 'Share report',
-          child: SizedBox(
-            width: 34,
-            height: 34,
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkResponse(
-                key: const Key('insights-share-button'),
-                radius: 17,
-                onTap: toggle,
-                child: Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: open ? colors.selectedFill : colors.surface2,
-                  ),
-                  child: Center(
-                    child: Icon(
-                      Icons.ios_share,
-                      size: 18,
-                      color: open ? colors.accent : colors.textPrimary,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
+      buttonBuilder: (context, open, toggle) => TopBarAction(
+        key: const Key('insights-share-button'),
+        icon: Icons.ios_share,
+        tooltip: 'Share report',
+        onPressed: toggle,
+        open: open,
+      ),
       items: [
         PopupItem(
           icon: Icons.image_outlined,

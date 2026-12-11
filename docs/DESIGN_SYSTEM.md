@@ -5,6 +5,22 @@ tokens are generated from `design/tokens.json` by
 `python3 scripts/sync_tokens.py` into `lib/theme/tokens.g.dart` and
 `design/tokens.css`. Visual references are in `design/reference/`.
 
+## Consistency (standing rule)
+
+Everything is consistent and symmetrical, as in an Apple app. One kind of
+control means one shared widget with one size, spacing and position on every
+screen and in every state. A screen never restyles its own copy.
+
+- **Header actions** (`TopBarAction`): bare 24dp glyph in `textPrimary`, 48dp
+  target, 40dp circle (the avatar's size) only while pressed or open. Actions
+  sit edge to edge, so centres are 48dp apart; the last one, or the avatar,
+  ends on the 20dp card edge. Nothing in the header scales on collapse.
+  `test/header_consistency_test.dart` enforces this on all four tabs.
+- **Money bars** (`StatStrip`): Home (Spent, Income, Lent out) and History
+  (Spent, Income, Net) are one card: 12dp label, 17/w600 value with a muted
+  symbol, 14dp vertical padding. A negative value reads "−रू 100".
+- **Edges:** page content, header and trailing controls share the 20dp gutter.
+
 ## Colours
 
 Roles are `AppColors extends ThemeExtension` in `lib/theme/palette.dart`:
@@ -69,7 +85,8 @@ light mode (see `docs/glow-audit.md`).
   icon gap 16, tap target 44.
 - `lib/theme/tokens.dart`: `Spacing` 4/8/12/16/24/40, `Radii` icon 10,
   chip 999, card 18, cardLarge/sheet 20/24, field 12, segmented 10,
-  `Sizes` min tap 48, icon tile 36, nav icon 22, account icon 26.
+  `Sizes` min tap 48, icon tile 36, nav icon 22, account icon 26 (pickers and
+  sheets; the header account glyph is `TopBarTokens.actionIcon` 24).
   Spacing is deliberately symmetrical; prefer 4dp increments.
 - `lib/theme/top_bar_tokens.dart`: collapsing bar expanded
   32+44+24+48+8 = **156dp**, collapsed 56dp, snap at 45% over 200ms.

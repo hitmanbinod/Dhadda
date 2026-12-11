@@ -144,6 +144,8 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   snapping to either end; tapping the icon scrolls to the top and focuses
   search (accent icon while a query is active). The pills pin in a
   `PinnedHeaderSliver`, and day groups build lazily in a `SliverList`.
+  **Header and money bars** are shared on every tab (`TopBarAction`,
+  `StatStrip`); see "Consistency" in `docs/DESIGN_SYSTEM.md`.
   **App size** (Dec 2026, arm64 release): APK 33.0 MB = Dart `libapp.so`
   10.3 MB (with `--split-debug-info`; 11.8 MB without), engine 11.5 MB,
   `flutter_zxing` 2.5 MB, sqlite3 1.7 MB, dex 1.4 MB, web UI 166 KB. Dart

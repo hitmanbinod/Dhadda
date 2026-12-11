@@ -5,13 +5,14 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../store.dart';
 import '../theme/palette.dart';
-import '../theme/tokens.dart' show Sizes, Spacing;
+import '../theme/top_bar_tokens.dart';
 import '../theme/tokens.g.dart' show DesignTokens;
 import 'account_icon.dart';
 import 'account_mode_icon.dart' show AccountMode, accountModeOf;
 import 'account_switcher_sheet.dart'
     show showAccountAddSheet, showAccountEditSheet;
 import 'popup_menu.dart';
+import 'top_bar_action.dart';
 
 /// The bare account glyph in Home's header. Tapping it opens the same
 /// [AppPopupMenu] card and animation as the 3-dots overflow menu.
@@ -26,7 +27,7 @@ class AccountPickerButton extends StatelessWidget {
     required this.store,
     this.semanticKey,
     this.keyed = false,
-    this.tapSize = Spacing.tapCompact,
+    this.height = TopBarTokens.actionTap,
   });
 
   final ExpenseStore store;
@@ -36,7 +37,7 @@ class AccountPickerButton extends StatelessWidget {
 
   /// Adds the stable `account-mode-*` test keys to the expanded glyph.
   final bool keyed;
-  final double tapSize;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -45,19 +46,20 @@ class AccountPickerButton extends StatelessWidget {
     final isAll = selection.isAll;
     final Ledger? ledger = isAll ? null : store.ledgerOf(selection.ledgerId!);
     final mode = isAll ? AccountMode.all : accountModeOf(selection.ledgerId);
-    final glyphKey =
-        keyed && mode != null ? Key('account-mode-${mode.name}') : null;
+    final glyphKey = keyed && mode != null
+        ? Key('account-mode-${mode.name}')
+        : null;
     final Widget glyph = isAll
         ? AccountIcon.all(
             key: glyphKey,
-            size: Sizes.accountIcon,
-            color: colors.textSecondary,
+            size: TopBarTokens.actionIcon,
+            color: colors.textPrimary,
           )
         : AccountIcon.forLedger(
             ledger!,
             key: glyphKey,
-            size: Sizes.accountIcon,
-            color: colors.textSecondary,
+            size: TopBarTokens.actionIcon,
+            color: colors.textPrimary,
           );
 
     return AppPopupMenu(
@@ -65,17 +67,11 @@ class AccountPickerButton extends StatelessWidget {
         key: semanticKey,
         button: true,
         label: 'Switch account',
-        child: SizedBox(
-          width: tapSize,
-          height: tapSize,
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(tapSize / 2),
-              onTap: toggle,
-              child: Center(child: glyph),
-            ),
-          ),
+        child: TopBarAction(
+          iconWidget: glyph,
+          onPressed: toggle,
+          open: open,
+          height: height,
         ),
       ),
       items: _items(context, store, colors, isAll, ledger),
@@ -89,15 +85,14 @@ class AccountPickerButton extends StatelessWidget {
     bool isAll,
     Ledger? activeLedger,
   ) {
-    bool selected(Ledger ledger) =>
-        !isAll && ledger.id == activeLedger?.id;
+    bool selected(Ledger ledger) => !isAll && ledger.id == activeLedger?.id;
 
     // Icons stay neutral even on the selected row; only its label is accented.
     Widget iconFor(Ledger ledger) => AccountIcon.forLedger(
-          ledger,
-          size: DesignTokens.menuIcon,
-          color: colors.textSecondary,
-        );
+      ledger,
+      size: DesignTokens.menuIcon,
+      color: colors.textSecondary,
+    );
 
     return [
       PopupItem(

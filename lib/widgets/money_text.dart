@@ -13,12 +13,16 @@ class MoneyText extends StatelessWidget {
   final String? symbol;
   final String? semanticsLabel;
 
+  /// Draws a minus sign ahead of the symbol; [value] stays a magnitude.
+  final bool negative;
+
   const MoneyText({
     super.key,
     required this.value,
     required this.digitsStyle,
     this.symbol,
     this.semanticsLabel,
+    this.negative = false,
   });
 
   @override
@@ -32,6 +36,7 @@ class MoneyText extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           text: TextSpan(
             children: [
+              if (negative) TextSpan(text: '\u2212', style: digitsStyle),
               TextSpan(
                 text: '${symbol ?? displaySymbol()} ',
                 style: digitsStyle.copyWith(
@@ -51,5 +56,4 @@ class MoneyText extends StatelessWidget {
       ),
     );
   }
-
 }

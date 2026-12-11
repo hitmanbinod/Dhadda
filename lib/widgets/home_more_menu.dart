@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_icons.dart';
 
+import '../theme/top_bar_tokens.dart';
 import 'popup_menu.dart';
+import 'top_bar_action.dart';
 
 /// Home's overflow menu. It is a thin adapter over [AppPopupMenu] so the
 /// Home 3-dots menu, the account picker and every other anchored menu share
@@ -15,14 +18,14 @@ class HomeMoreMenu extends StatefulWidget {
     required this.onLinkToPc,
     required this.onSettings,
     this.buttonKey,
-    this.tapSize,
+    this.height = TopBarTokens.actionTap,
   });
 
   /// Key for the visible button; the collapsed-bar copy stays unkeyed.
   final Key? buttonKey;
 
-  /// Defaults to the general 48dp target; Home's 44dp header passes 44.
-  final double? tapSize;
+  /// Home's 44dp header passes 44.
+  final double height;
 
   final VoidCallback onEditHome;
   final VoidCallback onSync;
@@ -38,8 +41,14 @@ class _HomeMoreMenuState extends State<HomeMoreMenu> {
   @override
   Widget build(BuildContext context) {
     return AppPopupMenu(
-      buttonKey: widget.buttonKey,
-      tapSize: widget.tapSize,
+      buttonBuilder: (context, open, toggle) => TopBarAction(
+        key: widget.buttonKey,
+        tooltip: 'More',
+        icon: AppIcons.moreVertical,
+        onPressed: toggle,
+        open: open,
+        height: widget.height,
+      ),
       items: [
         PopupItem(
           icon: AppIcons.customize,

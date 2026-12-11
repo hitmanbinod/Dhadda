@@ -36,6 +36,7 @@ import '../widgets/page.dart' show kPageMaxWidth;
 import '../widgets/profile_avatar.dart';
 import '../widgets/section_header.dart';
 import '../widgets/spend_comparison.dart';
+import '../widgets/stat_strip.dart';
 import '../sync/sms_scan.dart';
 import 'edit_home_screen.dart';
 
@@ -567,8 +568,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 store,
                 key: const Key('home-account-switch-collapsed'),
               ),
-              const SizedBox(width: Spacing.xs),
-              _moreMenu(tapSize: Spacing.tapCompact),
+              _moreMenu(),
             ],
           ),
           slivers: slivers,
@@ -654,34 +654,36 @@ class _HomeScreenState extends State<HomeScreen> {
             store,
             key: const Key('home-account-switch'),
             keyed: true,
+            height: Spacing.tapCompact,
           ),
-          const SizedBox(width: Spacing.sm),
           _moreMenu(
             buttonKey: const Key('home-more'),
-            tapSize: Spacing.tapCompact,
+            height: Spacing.tapCompact,
           ),
         ],
       ),
     );
   }
 
-  /// Bare 26dp account glyph in a 44x44 transparent tap area. The glyph and
-  /// the popup it opens both read the selected account's saved icon fields.
   Widget _accountSwitchButton(
     ExpenseStore store, {
     Key? key,
     bool keyed = false,
+    double height = TopBarTokens.actionTap,
   }) => AccountPickerButton(
     store: store,
     semanticKey: key,
     keyed: keyed,
-    tapSize: Spacing.tapCompact,
+    height: height,
   );
 
-  Widget _moreMenu({Key? buttonKey, double? tapSize}) {
+  Widget _moreMenu({
+    Key? buttonKey,
+    double height = TopBarTokens.actionTap,
+  }) {
     return HomeMoreMenu(
       buttonKey: buttonKey,
-      tapSize: tapSize,
+      height: height,
       onEditHome: _openEditHome,
       onSync: () {
         final open = widget.onOpenSync;
@@ -904,76 +906,13 @@ class _HomeScreenState extends State<HomeScreen> {
     required double lent,
     required bool masked,
   }) {
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: Row(
-        children: [
-          _statCell(colors, 'Spent', spend, colors.expense, masked: masked),
-          _statDivider(colors),
-          _statCell(colors, 'Income', income, colors.income, masked: masked),
-          _statDivider(colors),
-          _statCell(
-            colors,
-            'Lent out',
-            lent,
-            colors.textPrimary,
-            masked: masked,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _statCell(
-    AppColors colors,
-    String label,
-    double value,
-    Color color, {
-    required bool masked,
-  }) {
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Spacing.lg,
-          vertical: DesignTokens.homeSectionsStatsPadV,
-        ),
-        child: Column(
-          children: [
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppType.caption.copyWith(
-                fontSize: DesignTokens.homeSectionsStatsLabelSize,
-                color: colors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: DesignTokens.homeSectionsStatsLabelGap),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: masked
-                  ? Text(
-                      hiddenMoney(),
-                      maxLines: 1,
-                      style: AppType.statValue.copyWith(color: color),
-                    )
-                  : MoneyText(
-                      value: value,
-                      digitsStyle: AppType.statValue.copyWith(color: color),
-                      semanticsLabel: money(value),
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _statDivider(AppColors colors) {
-    return Container(
-      width: 1,
-      height: DesignTokens.homeSectionsStatsDividerHeight,
-      color: colors.hairline,
+    return StatStrip(
+      masked: masked,
+      items: [
+        StatItem('Spent', spend, colors.expense),
+        StatItem('Income', income, colors.income),
+        StatItem('Lent out', lent, colors.textPrimary),
+      ],
     );
   }
 

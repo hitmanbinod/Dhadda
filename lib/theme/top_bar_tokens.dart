@@ -63,18 +63,26 @@ abstract final class TopBarTokens {
   static const double maxTitleFontScale = 1.15;
 
   // --- trailing widgets ---------------------------------------------------
-  /// Scale is 1 - 0.12 * t, from the right-centre origin.
-  static const double trailingScaleAtCollapsed = 0.88;
 
   /// Minimum *visual* tap target at t = 1 after the 0.88 scale is applied.
   static const double minTapTarget = 48;
-
-  /// Unscaled tap target: 48 / 0.88, rounded up so the scaled target stays >= 48.
-  static const double trailingLayoutTapTarget = 56;
 
   // --- snap ----------------------------------------------------------------
   /// 45% of the 100dp collapse range.
   static const double snapThreshold = 45;
   static const Duration snapDuration = Duration(milliseconds: 200);
   static const Curve snapCurve = Curves.easeOutCubic;
+
+  /// Header actions (see `TopBarAction`): a 48dp target around a 40dp visual
+  /// circle with a 24dp glyph. 40dp is also the header avatar's diameter.
+  static const double actionTap = 48;
+  static const double actionVisual = 40;
+  static const double actionIcon = 24;
+
+  /// Target minus visual, per side. The bar pulls its trailing slot out by
+  /// this much so the avatar ends on the same edge as the cards.
+  static const double actionInset = (actionTap - actionVisual) / 2;
+
+  /// Height of the trailing slot, which fixes its vertical centre.
+  static const double trailingRowHeight = 56;
 }

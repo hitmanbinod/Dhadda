@@ -143,7 +143,6 @@ class _BarContent extends StatelessWidget {
                 TopBarTokens.titleBottomPaddingCollapsed) *
             t;
     final titleScale = 1 - (1 - titleScaleAtCollapsed) * t;
-    final trailingScale = 1 - (1 - TopBarTokens.trailingScaleAtCollapsed) * t;
 
     // Cap the system font scale for the title only, so very large
     // accessibility fonts can never clip or overflow the bar.
@@ -166,7 +165,9 @@ class _BarContent extends StatelessWidget {
             if (header != null)
               Positioned(
                 left: TopBarTokens.horizontalPadding,
-                right: TopBarTokens.horizontalPadding,
+                // The header's trailing actions end on the card edge too.
+                right:
+                    TopBarTokens.horizontalPadding - TopBarTokens.actionInset,
                 top: DesignTokens.homeHeaderTop,
                 height: TopBarTokens.headerHeight,
                 child: Opacity(
@@ -211,29 +212,24 @@ class _BarContent extends StatelessWidget {
               ),
             ),
             Positioned(
-              right: TopBarTokens.horizontalPadding,
+              right: TopBarTokens.horizontalPadding - TopBarTokens.actionInset,
               bottom: bottomPadding,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(
-                  minWidth: TopBarTokens.trailingLayoutTapTarget,
-                  minHeight: TopBarTokens.trailingLayoutTapTarget,
+                  minHeight: TopBarTokens.trailingRowHeight,
                 ),
-                child: Transform.scale(
-                  scale: trailingScale,
-                  alignment: Alignment.centerRight,
-                  child: header == null
-                      ? trailing
-                      : Opacity(
-                          opacity:
-                              ((t - DesignTokens.homeHeaderFadeEnd) /
-                                      (1 - DesignTokens.homeHeaderFadeEnd))
-                                  .clamp(0.0, 1.0),
-                          child: IgnorePointer(
-                            ignoring: t < DesignTokens.homeHeaderFadeEnd,
-                            child: trailing,
-                          ),
+                child: header == null
+                    ? trailing
+                    : Opacity(
+                        opacity:
+                            ((t - DesignTokens.homeHeaderFadeEnd) /
+                                    (1 - DesignTokens.homeHeaderFadeEnd))
+                                .clamp(0.0, 1.0),
+                        child: IgnorePointer(
+                          ignoring: t < DesignTokens.homeHeaderFadeEnd,
+                          child: trailing,
                         ),
-                ),
+                      ),
               ),
             ),
           ],
