@@ -1498,6 +1498,8 @@
   History raster (blur) is unchanged on Impeller. With the fix on Skia,
   which this phone runs (no before figure): History search 1.0/1.9, 4.8;
   Add amount 1.2/2.8, 2.9; raster p90 7.6 and 3.6 against an 8.3 ms frame.
+- Scroll bench afterwards (10k entries, Skia), fps Home/History/Insights/
+  Ledger 102/106/106/91; the earlier Skia run on this branch was 91/109/107/91.
 - Spacing: 16 between blocks, 24 above section titles, on the four tabs and
   the widget picker, groups, split bill, new group, QR cards and Use on
   computer.
