@@ -3,6 +3,14 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Income icons and keyboard
+
+- Gift shows a gift box and Bonus a trophy; both drew the Other shapes.
+- The Salary icon follows the display currency. An icon or emoji you chose
+  yourself stays.
+- Closing a receipt, or coming back from the gallery or camera, no longer
+  raises the keyboard.
+
 ## Unreleased — Undo for every delete
 
 - Deleting now shows a small Undo prompt above the navigation bar. It leaves

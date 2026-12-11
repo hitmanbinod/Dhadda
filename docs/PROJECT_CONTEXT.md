@@ -270,7 +270,10 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   offers `AppSnackBar.undo`; the store's `restore*` methods put back moved
   records too and give them a revision that outranks the tombstone. Receipt and
   QR image files are erased only when the prompt leaves without Undo. Erase
-  all data, Clear receipts and forgetting a linked computer have no Undo.
+  all data, Clear receipts and forgetting a linked computer have no Undo. Seed
+  categories draw through `categoryGlyph`: Gift, Bonus and a Salary that shows
+  the display currency, without rewriting the stored code point. The receipt
+  viewer, gallery and camera drop text focus so the keyboard stays down.
   Copy is minimal: plain name
   placeholders, one/two-word labels (Payment Method, Received In, Receipt,
   Note) and single-verb buttons (Create, Save, Done, Cancel); no examples,

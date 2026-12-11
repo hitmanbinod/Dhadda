@@ -9,6 +9,10 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 
+/// Forgets which field was being typed in. Closing a viewer or coming back
+/// from the camera would otherwise focus it again and raise the keyboard.
+void dropKeyboard() => FocusManager.instance.primaryFocus?.unfocus();
+
 /// Full-screen-ish viewer for one entry's receipt photos. Accepts both stored
 /// relative paths and freshly captured absolute paths, so it works before and
 /// after the entry is saved.
@@ -20,6 +24,7 @@ Future<void> showReceiptViewer(
 }) async {
   final resolved = paths.where((path) => path.isNotEmpty).toList();
   if (resolved.isEmpty) return;
+  dropKeyboard();
   final files = await _resolveFiles(resolved, store);
   if (files.isEmpty || !context.mounted) return;
 

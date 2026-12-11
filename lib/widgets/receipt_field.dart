@@ -99,6 +99,7 @@ class _ReceiptFieldState extends State<ReceiptField> {
   }
 
   Future<void> _add({required bool camera}) async {
+    dropKeyboard();
     setState(() => _busy = true);
     try {
       final added = await _pick(camera: camera);
@@ -161,6 +162,7 @@ class _ReceiptFieldState extends State<ReceiptField> {
 
   Future<void> _askAndReplace() async {
     if (_paths.isEmpty) return;
+    dropKeyboard();
     var index = 0;
     if (_paths.length > 1) {
       final picked = await showPopupChoice<int>(

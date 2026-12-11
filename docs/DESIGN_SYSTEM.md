@@ -32,6 +32,11 @@ screen and in every state. A screen never restyles its own copy.
   `widgets/delete.dart`. A `surface2` card with a trash glyph, "Name deleted"
   and Undo; 5 seconds, swipe sideways or down. `SnackBarInset` keeps it above
   the nav capsule or a pinned button.
+- **Seed category glyphs** (`categoryGlyph` in `widgets/category_icon.dart`):
+  Gift gift box, Bonus trophy, Salary the display currency (`SymbolGlyph` text
+  where Material has no glyph, e.g. रू and AED). Stored values never change.
+- **Keyboard:** anything that opens over a form and is not typing (viewer,
+  gallery, camera) calls `dropKeyboard()` first.
 - **Edges:** page content, header and trailing controls share the 20dp gutter.
 
 ## Colours

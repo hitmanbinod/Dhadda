@@ -9,6 +9,7 @@ import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
 import '../account_icon.dart';
 import '../app_icon.dart';
+import '../category_icon.dart';
 import '../picker_pager.dart';
 import '../segmented_tabs.dart';
 
@@ -151,10 +152,13 @@ class FormSheetField extends StatelessWidget {
 /// A single tappable icon choice. [key] doubles as the stable widget key
 /// suffix, so existing `account-icon-*` / `form-icon-*` tests keep working.
 class FormIconChoice {
-  const FormIconChoice({required this.key, required this.icon});
+  const FormIconChoice({required this.key, required this.icon, this.symbol});
 
   final String key;
   final IconData icon;
+
+  /// Drawn as text in place of [icon].
+  final String? symbol;
 }
 
 /// 6-column, 48dp icon cells, 12 per page, with the shared page dots. The
@@ -233,11 +237,17 @@ class FormIconGrid extends StatelessWidget {
           style: _formGridStyle(context),
           tint: tint,
           active: selected,
-          child: AppIcon(
-            choice.icon,
-            size: AppIconSize.account,
-            color: iconColor,
-          ),
+          child: choice.symbol != null
+              ? SymbolGlyph(
+                  choice.symbol!,
+                  size: AppIconSize.account,
+                  color: iconColor,
+                )
+              : AppIcon(
+                  choice.icon,
+                  size: AppIconSize.account,
+                  color: iconColor,
+                ),
         ),
       ),
     );
@@ -334,9 +344,13 @@ class FormPreviewTile extends StatelessWidget {
     required this.tint,
     this.accountKeyValue,
     this.iconType = kAccountIconTypeIcon,
+    this.symbol,
   });
 
   final IconData icon;
+
+  /// Drawn as text in place of [icon].
+  final String? symbol;
   final Color tint;
   final String? accountKeyValue;
   final String iconType;
@@ -358,7 +372,13 @@ class FormPreviewTile extends StatelessWidget {
       style: AppIconTiles.large,
       tint: tint,
       alwaysFilled: true,
-      child: accountKeyValue == null
+      child: symbol != null
+          ? SymbolGlyph(
+              symbol!,
+              size: AppIconObservedSize.formPreviewGlyph,
+              color: glyph,
+            )
+          : accountKeyValue == null
           ? AppIcon(
                 icon,
                 iconKey: const Key('form-preview-icon'),

@@ -630,6 +630,9 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
   /// recolour the category without changing its id (past entries keep it).
   Future<void> _editCategory(Category c, ExpenseStore store) async {
     final emoji = CategoryEmoji.of(c.id);
+    // The sheet opens on what the tile draws, which for a seed can differ from
+    // the stored code point.
+    final glyph = categoryGlyph(c);
     final choice = await _runSheet<FormSheetValue>(
       () => showFormSheet(
         context,
@@ -641,7 +644,8 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
         initialIconType: emoji == null
             ? kAccountIconTypeIcon
             : kAccountIconTypeEmoji,
-        initialIconValue: emoji ?? 'code:${c.icon}',
+        initialIconValue: emoji ?? 'code:${glyph.icon.codePoint}',
+        initialSymbol: glyph.symbol,
         showColorPicker: true,
         initialColorValue: kColorChoices.contains(c.color) ? c.color : 0,
         showBudgetField: true,
@@ -668,7 +672,10 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
     await store.updateCategory(
       c.id,
       name: name,
-      icon: isEmoji ? c.icon : choice.iconCodePoint ?? c.icon,
+      // Left as it opened, the stored code point stays.
+      icon: isEmoji || choice.iconCodePoint == glyph.icon.codePoint
+          ? c.icon
+          : choice.iconCodePoint ?? c.icon,
       color: choice.colorValue == 0 ? null : choice.colorValue,
       budget: choice.budget,
     );

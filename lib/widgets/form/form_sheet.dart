@@ -113,6 +113,7 @@ Future<FormSheetValue?> showFormSheet(
   List<String> recentEmoji = const [],
   String? initialIconType,
   String? initialIconValue,
+  String? initialSymbol,
   bool showColorPicker = false,
   int? initialColorValue,
   String colorKeyPrefix = 'category-color',
@@ -171,6 +172,7 @@ Future<FormSheetValue?> showFormSheet(
       recentEmoji: recentEmoji,
       initialIconType: initialIconType,
       initialIconValue: initialIconValue,
+      initialSymbol: initialSymbol,
       showColorPicker: showColorPicker,
       initialColorValue: initialColorValue,
       colorKeyPrefix: colorKeyPrefix,
@@ -228,6 +230,7 @@ class FormSheet extends StatefulWidget {
     this.recentEmoji = const [],
     this.initialIconType,
     this.initialIconValue,
+    this.initialSymbol,
     this.showColorPicker = false,
     this.initialColorValue,
     this.colorKeyPrefix = 'category-color',
@@ -283,6 +286,9 @@ class FormSheet extends StatefulWidget {
 
   final String? initialIconType;
   final String? initialIconValue;
+
+  /// Drawn as text in place of the initial icon.
+  final String? initialSymbol;
 
   final bool showColorPicker;
   final int? initialColorValue;
@@ -887,6 +893,9 @@ class _FormSheetState extends State<FormSheet> {
         ? _iconValue
         : 'code:${int.tryParse(_iconValue.replaceFirst('code:', '')) ?? kIconChoices.first.codePoint}';
     return FormPreviewTile(
+      symbol: !showEmoji && _iconValue == widget.initialIconValue
+          ? widget.initialSymbol
+          : null,
       icon: widget.iconSet == FormIconSet.none
           ? renderPaymentIcon(_paymentType)
           : _iconFor(value),
@@ -936,6 +945,9 @@ class _FormSheetState extends State<FormSheet> {
                 ? (accountIconDataForKey(key) ??
                       Icons.account_balance_wallet_outlined)
                 : _iconFor(key),
+            symbol: key == widget.initialIconValue
+                ? widget.initialSymbol
+                : null,
           ),
       ],
       selectedKey: _isEmoji ? '' : _iconValue,

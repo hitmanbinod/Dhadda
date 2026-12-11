@@ -1470,3 +1470,15 @@
 - Gates: analyze (infos only, none new); full suite 939 passed with that one
   failure, fixed and the affected files re-run (104 passed); debug arm64 APK
   built. Not checked on the phone. Not pushed or merged.
+
+## 2026-12-11 - Income icons, currency glyph, keyboard
+
+- Branch `perf/scroll-smoothness`. Owner approved a mock and chose the trophy
+  for Bonus.
+- Gift seeded `glyph('card_giftcard')` (the key is `gift`) and Bonus seeded
+  `Icons.star`, which no set holds. Both are mapped at render time.
+- `categoryGlyph` draws Salary in the display currency; the edit sheet shows
+  the same and keeps the stored code point when saved untouched.
+- `dropKeyboard()` before the receipt viewer, gallery and camera.
+- Gates: analyze (infos only, none new), token sync, full suite 945 passed,
+  debug arm64 APK built. Not checked on the phone. Not pushed or merged.

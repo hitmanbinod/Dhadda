@@ -98,8 +98,18 @@ class Category {
 
   /// Display icon: the stored code point resolved across every glyph set the
   /// pickers can persist. The stored value is never rewritten.
-  IconData get iconData =>
-      resolveStoredIcon(icon, fallback: AppIcons.category);
+  ///
+  /// The Gift and Bonus seeds store code points that resolve to the Other
+  /// shapes, so those two exact values are drawn as a gift and a trophy.
+  IconData get iconData {
+    if (id == 'income_gift' && icon == Icons.category.codePoint) {
+      return Icons.card_giftcard_outlined;
+    }
+    if (id == 'income_bonus' && icon == Icons.star.codePoint) {
+      return Icons.emoji_events_outlined;
+    }
+    return resolveStoredIcon(icon, fallback: AppIcons.category);
+  }
 
   Color get colorValue => Color(color);
 }
@@ -397,6 +407,16 @@ final kAccountIconChoices = List<MapEntry<String, IconData>>.unmodifiable([
   ...kAccountIconPages[3],
 ]);
 
+/// Glyphs a seed category is drawn with in place of its stored one. They are
+/// in no picker set, so the edit sheet needs them resolvable.
+const _kSeedGlyphs = <IconData>[
+  Icons.emoji_events_outlined,
+  Icons.attach_money,
+  Icons.euro,
+  Icons.currency_pound,
+  Icons.currency_yen,
+];
+
 /// Resolves a stored Material icon code point against every glyph set the app
 /// can persist: the original category/event set, the named account set, the
 /// four-page picker and the legacy upgrade targets. [fallback] is returned for
@@ -413,6 +433,9 @@ IconData resolveStoredIcon(int codePoint, {required IconData fallback}) {
     for (final icon in page) {
       if (icon.codePoint == codePoint) return icon;
     }
+  }
+  for (final icon in _kSeedGlyphs) {
+    if (icon.codePoint == codePoint) return icon;
   }
   return legacyUpgradeTargetFor(codePoint) ?? fallback;
 }
