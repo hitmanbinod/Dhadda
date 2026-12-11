@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../category_rules.dart';
 import '../format.dart';
 import '../receipts.dart';
 import '../store.dart';
+import 'app_snack_bar.dart';
 
 /// Long-press delete with a confirm step showing what goes away.
 Future<void> confirmDeleteTxn(
@@ -39,7 +43,7 @@ Future<void> deleteWithUndo(
   showDeletedSnack(store, txn, messenger);
 }
 
-/// Shows the Undo snackbar. When it closes without an undo, the deletion is
+/// Offers Undo for a deleted entry. Once the prompt is gone the deletion is
 /// final and the entry's receipts are removed (the cleanup is idempotent and
 /// a restored live entry's files are never touched).
 void showDeletedSnack(
@@ -48,24 +52,240 @@ void showDeletedSnack(
   ScaffoldMessengerState messenger,
 ) {
   final cat = store.categoryOf(txn.categoryId);
-  var undone = false;
-  final snack = SnackBar(
-    content: Text('Deleted ${txn.note.isEmpty ? cat.name : txn.note}'),
-    action: SnackBarAction(
-      label: 'Undo',
-      onPressed: () {
-        undone = true;
-        store.restoreTransaction(txn);
-      },
-    ),
+  AppSnackBar.undo(
+    messenger,
+    '${txn.note.isEmpty ? cat.name : txn.note} deleted',
+    onUndo: () => store.restoreTransaction(txn),
+    onExpire: () => _cleanDeletedReceipts(txn.id),
   );
-  messenger.showSnackBar(snack).closed.whenComplete(() {
-    if (!undone) _cleanDeletedReceipts(txn.id);
-  });
 }
 
 Future<void> _cleanDeletedReceipts(String id) async {
   try {
     await (await ReceiptStore.create()).removeEntry(id);
   } catch (_) {}
+}
+
+// Every other delete follows the same shape: remember what is about to go,
+// delete it, offer Undo. The messenger is read first, since the widget that
+// asked for the delete is often gone by the time it finishes.
+
+String _named(String name, String kind) =>
+    name.trim().isEmpty ? '$kind deleted' : '${name.trim()} deleted';
+
+Future<void> deleteCategoryWithUndo(
+  BuildContext context,
+  ExpenseStore store,
+  Category category, {
+  VoidCallback? onRestored,
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final index = store.categories.indexWhere((c) => c.id == category.id);
+  final entries = {
+    for (final t in store.transactions)
+      if (t.categoryId == category.id) t.id,
+  };
+  final emoji = store.categoryEmoji[category.id];
+  if (!await store.deleteCategory(category.id)) return;
+  AppSnackBar.undo(
+    messenger,
+    _named(category.name, 'Category'),
+    onUndo: () async {
+      await store.restoreCategory(
+        category,
+        index: index,
+        entryIds: entries,
+        emoji: emoji,
+      );
+      onRestored?.call();
+    },
+  );
+}
+
+Future<void> deleteEventWithUndo(
+  ScaffoldMessengerState messenger,
+  ExpenseStore store,
+  String id,
+) async {
+  final index = store.projects.indexWhere((p) => p.id == id);
+  if (index < 0) return;
+  final project = store.projects[index];
+  final entries = {
+    for (final t in store.transactions)
+      if (t.projectId == id) t.id,
+  };
+  await store.deleteProject(id);
+  AppSnackBar.undo(
+    messenger,
+    _named(project.name, 'Event'),
+    onUndo: () =>
+        store.restoreProject(project, index: index, entryIds: entries),
+  );
+}
+
+/// An "account" in the app: whose book an entry belongs to.
+Future<void> deleteLedgerWithUndo(
+  ScaffoldMessengerState messenger,
+  ExpenseStore store,
+  String id,
+) async {
+  final ledger = store.ledgerOf(id);
+  final index = store.ledgers().indexWhere((l) => l.id == id);
+  final personalBudgets = {...store.ledgerOf(kPersonalLedgerId).budgets};
+  final entries = {
+    for (final t in store.transactions)
+      if (t.ledgerId == id) t.id,
+  };
+  final loans = {
+    for (final l in store.loans)
+      if (l.ledgerId == id) l.id,
+  };
+  final wasCurrent = store.currentLedgerId == id;
+  if (!await store.deleteLedger(id)) return;
+  AppSnackBar.undo(
+    messenger,
+    _named(ledger.name, 'Account'),
+    onUndo: () => store.restoreLedger(
+      ledger,
+      index: index,
+      personalBudgets: personalBudgets,
+      entryIds: entries,
+      loanIds: loans,
+      wasCurrent: wasCurrent,
+    ),
+  );
+}
+
+/// A payment method. Returns false when it can no longer be deleted.
+Future<bool> deletePaymentWithUndo(
+  BuildContext context,
+  ExpenseStore store,
+  Account account,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final index = store.accounts.indexWhere((a) => a.id == account.id);
+  if (!await store.deleteAccount(account.id)) return false;
+  AppSnackBar.undo(
+    messenger,
+    _named(account.name, 'Payment method'),
+    onUndo: () => store.restoreAccount(account, index: index),
+  );
+  return true;
+}
+
+Future<void> deleteLoanWithUndo(
+  BuildContext context,
+  ExpenseStore store,
+  Loan loan,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final index = store.loans.indexWhere((l) => l.id == loan.id);
+  await store.deleteLoan(loan.id);
+  AppSnackBar.undo(
+    messenger,
+    loan.person.trim().isEmpty ? 'Loan deleted' : '${loan.person} loan deleted',
+    onUndo: () => store.restoreLoan(loan, index: index),
+  );
+}
+
+Future<void> deleteGroupExpenseWithUndo(
+  BuildContext context,
+  ExpenseStore store,
+  Group group,
+  GroupExpense expense,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final index = group.expenses.indexWhere((e) => e.id == expense.id);
+  await store.deleteGroupExpense(group.id, expense.id);
+  AppSnackBar.undo(
+    messenger,
+    _named(expense.title, 'Expense'),
+    onUndo: () =>
+        store.restoreGroupExpense(group.id, expense, index: index),
+  );
+}
+
+Future<void> deleteGroupPaymentWithUndo(
+  BuildContext context,
+  ExpenseStore store,
+  Group group,
+  GroupSettlement settlement,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final index = group.settlements.indexWhere((s) => s.id == settlement.id);
+  await store.deleteGroupSettlement(group.id, settlement.id);
+  AppSnackBar.undo(
+    messenger,
+    'Payment deleted',
+    onUndo: () =>
+        store.restoreGroupSettlement(group.id, settlement, index: index),
+  );
+}
+
+/// Returns false when the member has shares or payments and must stay.
+Future<bool> removeGroupMemberWithUndo(
+  BuildContext context,
+  ExpenseStore store,
+  Group group,
+  String memberId,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final index = group.members.indexWhere((m) => m.id == memberId);
+  if (index < 0) return false;
+  final member = group.members[index];
+  if (!await store.removeGroupMember(group.id, memberId)) return false;
+  AppSnackBar.undo(
+    messenger,
+    _named(member.name, 'Member'),
+    onUndo: () => store.restoreGroupMember(group.id, member, index: index),
+  );
+  return true;
+}
+
+Future<void> deleteQrCardWithUndo(
+  BuildContext context,
+  ExpenseStore store,
+  QrCard card,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final index = store.qrCards.indexWhere((c) => c.id == card.id);
+  await store.deleteQrCard(card.id, keepImage: true);
+  AppSnackBar.undo(
+    messenger,
+    _named(card.label, 'QR card'),
+    onUndo: () => store.restoreQrCard(card, index: index),
+    onExpire: () => unawaited(store.purgeQrImage(card.imagePath)),
+  );
+}
+
+Future<void> deleteCategoryRuleWithUndo(
+  BuildContext context,
+  ExpenseStore store,
+  CategoryRule rule,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final index = store.categoryRules.indexWhere((r) => r.id == rule.id);
+  await store.deleteCategoryRule(rule.id);
+  AppSnackBar.undo(
+    messenger,
+    'Rule deleted',
+    onUndo: () => store.restoreCategoryRule(rule, index: index),
+  );
+}
+
+void removeSmsSenderWithUndo(
+  BuildContext context,
+  ExpenseStore store,
+  String sender,
+) {
+  final before = [...store.smsSenders];
+  store.setSmsSenders([
+    for (final s in before)
+      if (s != sender) s,
+  ]);
+  AppSnackBar.undo(
+    ScaffoldMessenger.of(context),
+    '$sender removed',
+    onUndo: () => store.setSmsSenders(before),
+  );
 }

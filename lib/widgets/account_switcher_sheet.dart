@@ -16,6 +16,7 @@ import 'emoji_picker.dart';
 import 'form/form_sheet.dart';
 import 'picker_pager.dart';
 import 'segmented_tabs.dart';
+import 'delete.dart';
 
 /// Bottom-sheet account switcher opened from the account icon on Home.
 /// Lists the real books ([ExpenseStore.ledgers]) — never payment methods.
@@ -605,11 +606,14 @@ Future<void> showAccountEditSheet(
   );
   if (result == null || !context.mounted) return;
   if (result == 'delete') {
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final sheet = ModalRoute.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete account?'),
-        content: const Text('Cannot be undone'),
+        content: const Text('Entries move to Personal.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -626,7 +630,11 @@ Future<void> showAccountEditSheet(
         ],
       ),
     );
-    if (ok == true) await store.deleteLedger(ledger.id);
+    if (ok == true) {
+      // Close the switcher so the Undo prompt is not hidden behind it.
+      if (sheet is ModalBottomSheetRoute && sheet.isCurrent) navigator.pop();
+      await deleteLedgerWithUndo(messenger, store, ledger.id);
+    }
     return;
   }
   final value = iconType == kAccountIconTypeEmoji ? emoji : iconValue;

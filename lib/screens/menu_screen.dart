@@ -31,6 +31,7 @@ import 'edit_home_screen.dart';
 import 'sync_screen.dart';
 import 'use_on_computer_screen.dart';
 import 'widget_picker_screen.dart';
+import '../widgets/delete.dart';
 
 /// Menu tab: sync entry, appearance, security, currency, data, about.
 class MenuScreen extends StatefulWidget {
@@ -625,10 +626,8 @@ class _MenuScreenState extends State<MenuScreen> {
                               Chip(
                                 label: Text(s),
                                 deleteIcon: const Icon(AppIcons.close, size: 18),
-                                onDeleted: () => store.setSmsSenders([
-                                  for (final e in store.smsSenders)
-                                    if (e != s) e,
-                                ]),
+                                onDeleted: () =>
+                                    removeSmsSenderWithUndo(context, store, s),
                               ),
                           ],
                         ),

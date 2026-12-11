@@ -3,6 +3,18 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Undo for every delete
+
+- Deleting now shows a small Undo prompt above the navigation bar. It leaves
+  after 5 seconds, or swipe it away. (It was there before for entries, but
+  hidden behind the bar.)
+- Undo works for entries, categories, events, accounts, payment methods,
+  loans, group expenses, payments and members, QR cards, category rules, SMS
+  senders and receipt photos.
+- Deleting an account no longer drops the merchant name from its entries.
+- A new receipt appears once, at its final size.
+- The receipt menu goes straight to Gallery or Camera.
+
 ## Unreleased — Receipts and form colours
 
 - Receipts now show the whole photo, sharp and uncropped, in a row you can

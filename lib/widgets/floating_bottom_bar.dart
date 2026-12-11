@@ -41,11 +41,11 @@ class FloatingBottomBar extends StatelessWidget {
   });
 
   /// Full-width fade behind the bar. Transparent to taps.
-  static Widget scrim(AppColors colors) {
+  static Widget scrim(AppColors colors, {double bottom = 0}) {
     return Positioned(
       left: 0,
       right: 0,
-      bottom: 0,
+      bottom: bottom,
       height: DesignTokens.scrimHeight,
       child: IgnorePointer(
         child: DecoratedBox(

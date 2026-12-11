@@ -157,6 +157,49 @@ class ReceiptStore {
     }
   }
 
+  /// Takes stored receipts off their entry while Undo is still on offer. The
+  /// files wait in `incoming`, which the startup pass empties, so nothing is
+  /// left behind if the app closes first.
+  Future<({Future<void> Function() restore, Future<void> Function() purge})>
+      discard(Iterable<String> relativePaths) async {
+    final moved = <({String from, String to})>[];
+    final ids = <String>{};
+    if (!kIsWeb) {
+      await ensure();
+      for (final path in relativePaths) {
+        final from = p.join(root.path, path);
+        final to = p.join(
+          incoming().path,
+          'undo-${DateTime.now().microsecondsSinceEpoch}-${p.basename(path)}',
+        );
+        try {
+          await File(from).rename(to);
+        } catch (_) {
+          continue;
+        }
+        moved.add((from: from, to: to));
+        ids.add(p.split(path).first);
+      }
+      for (final id in ids) {
+        _mark(id, await hasFor(id));
+      }
+    }
+    return (
+      restore: () async {
+        for (final file in moved) {
+          try {
+            await File(file.from).parent.create(recursive: true);
+            await File(file.to).rename(file.from);
+          } catch (_) {}
+        }
+        for (final id in ids) {
+          _mark(id, await hasFor(id));
+        }
+      },
+      purge: () => cleanupCapturedPaths([for (final f in moved) f.to]),
+    );
+  }
+
   Future<void> removeEntry(String entryId) async {
     if (kIsWeb) return;
     try {
@@ -319,6 +362,9 @@ class ReceiptPreviewCache {
 
   /// Long edge in pixels: sharp at the 300dp preview height on a 3x screen.
   static const int targetPx = 1000;
+
+  /// An already decoded preview, so it can be drawn on the first frame.
+  static ReceiptPreview? peek(String path) => _cache[path];
 
   static Future<ReceiptPreview?> load(
     String path, {

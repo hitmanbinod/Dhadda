@@ -28,6 +28,10 @@ screen and in every state. A screen never restyles its own copy.
   gaps.
 - **Selection** never recolours a category icon; label and border take the
   accent.
+- **Undo prompt** (`AppSnackBar.undo`): every delete offers it through
+  `widgets/delete.dart`. A `surface2` card with a trash glyph, "Name deleted"
+  and Undo; 5 seconds, swipe sideways or down. `SnackBarInset` keeps it above
+  the nav capsule or a pinned button.
 - **Edges:** page content, header and trailing controls share the 20dp gutter.
 
 ## Colours

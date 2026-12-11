@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../theme/app_icons.dart';
 import 'package:image_picker/image_picker.dart';
@@ -5,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import '../receipts.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import 'app_snack_bar.dart';
 import 'popup_menu.dart';
 import 'receipt_preview.dart';
 import 'receipt_viewer.dart';
@@ -34,12 +37,21 @@ class _ReceiptFieldState extends State<ReceiptField> {
   late List<String> _paths;
   final List<String> _captured = [];
   bool _busy = false;
+  VoidCallback? _dismissUndo;
 
   @override
   void initState() {
     super.initState();
     _paths = [...widget.initial];
     _init();
+  }
+
+  @override
+  void dispose() {
+    // Undo has nowhere to put a photo back once the form is gone.
+    final dismiss = _dismissUndo;
+    if (dismiss != null) scheduleMicrotask(dismiss);
+    super.dispose();
   }
 
   Future<void> _init() async {
@@ -91,6 +103,10 @@ class _ReceiptFieldState extends State<ReceiptField> {
     try {
       final added = await _pick(camera: camera);
       if (added.isEmpty || !mounted) return;
+      for (final path in added) {
+        await ReceiptStrip.prepare(context, path, _store2);
+        if (!mounted) return;
+      }
       setState(() {
         _captured.addAll(added);
         _paths = [..._paths, ...added];
@@ -109,6 +125,8 @@ class _ReceiptFieldState extends State<ReceiptField> {
     try {
       final added = await _pick(camera: camera);
       if (added.isEmpty || !mounted) return;
+      await ReceiptStrip.prepare(context, added.first, _store2);
+      if (!mounted) return;
       final old = _paths[index];
       _captured.remove(old);
       setState(() => _paths = [..._paths]..[index] = added.first);
@@ -175,10 +193,38 @@ class _ReceiptFieldState extends State<ReceiptField> {
 
   void _removeAt(int index) {
     final removed = _paths[index];
+    _remove([..._paths]..removeAt(index), [removed], 'Receipt deleted');
+  }
+
+  void _removeAll() => _remove(const [], [..._paths], 'Receipt deleted');
+
+  /// Nothing is deleted from disk until the entry is saved, so Undo only has
+  /// to put the paths back.
+  void _remove(List<String> next, List<String> gone, String message) {
+    final before = _paths;
+    final capturedBefore = [..._captured];
     setState(() {
-      _paths = [..._paths]..removeAt(index);
-      _captured.remove(removed);
+      _paths = next;
+      _captured.removeWhere(gone.contains);
     });
+    _report();
+    _dismissUndo = AppSnackBar.undo(
+      ScaffoldMessenger.of(context),
+      message,
+      onUndo: () {
+        if (!mounted) return;
+        setState(() {
+          _paths = before;
+          _captured
+            ..clear()
+            ..addAll(capturedBefore);
+        });
+        _report();
+      },
+    );
+  }
+
+  void _report() {
     widget.onCapturedChanged?.call(List.of(_captured));
     widget.onChanged(_storedPaths());
   }
@@ -201,7 +247,12 @@ class _ReceiptFieldState extends State<ReceiptField> {
         ReceiptHeading(
           empty: _paths.isEmpty,
           menuKey: const Key('receipt-options'),
-          items: _menu(AppColors.of(context)),
+          items: receiptMenu(
+            AppColors.of(context),
+            onAdd: (camera) => _add(camera: camera),
+            onReplace: _askAndReplace,
+            onDelete: _removeAll,
+          ),
         ),
         const SizedBox(height: Spacing.md),
         if (_paths.isEmpty)
@@ -214,38 +265,10 @@ class _ReceiptFieldState extends State<ReceiptField> {
           ReceiptStrip(
             paths: _paths,
             store: _store2,
-            busy: _busy,
             onView: (i) => _view(_paths[i]),
             onRemove: _removeAt,
           ),
       ],
     );
   }
-
-  List<PopupItem> _menu(AppColors colors) => [
-    PopupItem(
-      icon: AppIcons.addPhoto,
-      label: 'Add receipt',
-      onTap: () => _chooseSource(run: (camera) => _add(camera: camera)),
-    ),
-    PopupItem(
-      icon: Icons.swap_horiz,
-      label: 'Replace receipt',
-      onTap: _askAndReplace,
-    ),
-    PopupItem(
-      icon: AppIcons.delete,
-      label: 'Delete receipt',
-      color: colors.expense,
-      dividerBefore: true,
-      onTap: () {
-        setState(() {
-          _captured.clear();
-          _paths = const [];
-        });
-        widget.onCapturedChanged?.call(const []);
-        widget.onChanged(const []);
-      },
-    ),
-  ];
 }

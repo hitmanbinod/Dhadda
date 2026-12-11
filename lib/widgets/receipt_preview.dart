@@ -71,6 +71,39 @@ class ReceiptHeading extends StatelessWidget {
   }
 }
 
+/// The three-dot menu: one tap to the gallery or the camera.
+List<PopupItem> receiptMenu(
+  AppColors colors, {
+  required ValueChanged<bool> onAdd,
+  required VoidCallback onReplace,
+  required VoidCallback onDelete,
+}) =>
+    [
+      PopupItem(
+        icon: AppIcons.image,
+        label: 'Add from gallery',
+        onTap: () => onAdd(false),
+      ),
+      PopupItem(
+        icon: AppIcons.camera,
+        label: 'Add from camera',
+        onTap: () => onAdd(true),
+      ),
+      PopupItem(
+        icon: Icons.swap_horiz,
+        label: 'Replace receipt',
+        dividerBefore: true,
+        onTap: onReplace,
+      ),
+      PopupItem(
+        icon: AppIcons.delete,
+        label: 'Delete receipt',
+        color: colors.expense,
+        dividerBefore: true,
+        onTap: onDelete,
+      ),
+    ];
+
 /// Gallery and Camera side by side, shown while there is no receipt.
 class ReceiptSources extends StatelessWidget {
   final Key galleryKey;
@@ -157,7 +190,6 @@ class ReceiptStrip extends StatefulWidget {
 
   /// Null until the store has opened; stored paths wait for it.
   final ReceiptStore? store;
-  final bool busy;
   final ValueChanged<int> onView;
   final ValueChanged<int> onRemove;
 
@@ -167,8 +199,19 @@ class ReceiptStrip extends StatefulWidget {
     required this.store,
     required this.onView,
     required this.onRemove,
-    this.busy = false,
   });
+
+  /// Decodes [path] ahead of showing it, so a new photo appears once, at its
+  /// final size. Call before adding it to [paths].
+  static Future<void> prepare(
+    BuildContext context,
+    String path,
+    ReceiptStore? store,
+  ) async {
+    final preview = await ReceiptPreviewCache.load(path, store: store);
+    if (preview == null || !context.mounted) return;
+    await precacheImage(MemoryImage(preview.bytes), context);
+  }
 
   /// Box for a photo of [width] x [height] pixels in a strip [maxWidth] wide.
   static Size sizeFor(int width, int height, double maxWidth) {
@@ -230,14 +273,24 @@ class _ReceiptStripState extends State<ReceiptStrip> {
     return FutureBuilder<ReceiptPreview?>(
       key: ValueKey(path),
       future: _preview(path),
+      initialData: ReceiptPreviewCache.peek(path),
       builder: (context, snap) {
         final preview = snap.data;
+        // Nothing is drawn until the photo's shape is known, so it never
+        // shows at one size and jumps to another.
+        final ready =
+            preview != null || snap.connectionState == ConnectionState.done;
         final size = ReceiptStrip.sizeFor(
           preview?.width ?? _pendingWidth,
           preview?.height ?? _pendingHeight,
           maxWidth,
         );
-        return SizedBox(
+        return Visibility(
+          visible: ready,
+          maintainSize: true,
+          maintainAnimation: true,
+          maintainState: true,
+          child: SizedBox(
           width: size.width,
           height: size.height,
           child: Stack(
@@ -278,22 +331,17 @@ class _ReceiptStripState extends State<ReceiptStrip> {
               ),
             ],
           ),
+          ),
         );
       },
     );
   }
 
   Widget _placeholder(AppColors colors) => Center(
-        child: widget.busy
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Icon(
-                AppIcons.image,
-                size: DesignTokens.formReceiptIconSize,
-                color: colors.textSecondary,
-              ),
+        child: Icon(
+          AppIcons.image,
+          size: DesignTokens.formReceiptIconSize,
+          color: colors.textSecondary,
+        ),
       );
 }

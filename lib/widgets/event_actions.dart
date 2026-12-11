@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../format.dart';
 import '../store.dart';
 import 'form/form.dart';
+import 'delete.dart';
 
 /// The app's one event create/edit/delete flow, shared by History and the
 /// Ledger tab. Behaviour is unchanged from the original History dialogs.
@@ -75,6 +76,7 @@ Future<void> confirmDeleteEvent(
   String id,
   String name,
 ) async {
+  final messenger = ScaffoldMessenger.of(context);
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -92,5 +94,5 @@ Future<void> confirmDeleteEvent(
       ],
     ),
   );
-  if (ok == true) await store.deleteProject(id);
+  if (ok == true) await deleteEventWithUndo(messenger, store, id);
 }

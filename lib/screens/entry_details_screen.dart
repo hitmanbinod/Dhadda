@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -11,6 +13,7 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/account_icon.dart';
+import '../widgets/app_snack_bar.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/delete.dart';
 import '../widgets/form/form.dart';
@@ -147,8 +150,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
       final added = await _capture(camera: camera);
       if (added.isEmpty || !mounted) return;
       final store = _receiptStore ?? await ReceiptStore.create();
-      await store.attach(_txn.id, added);
-      await _reload();
+      await _showAttached(store, await store.attach(_txn.id, added));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -158,6 +160,14 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _showAttached(ReceiptStore store, List<String> paths) async {
+    for (final path in paths) {
+      if (!mounted) return;
+      await ReceiptStrip.prepare(context, path, store);
+    }
+    await _reload();
   }
 
   Future<void> _replaceOne(int index, {required bool camera}) async {
@@ -172,8 +182,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
       } else {
         await store.removeOne(old);
       }
-      await store.attach(_txn.id, added);
-      await _reload();
+      await _showAttached(store, await store.attach(_txn.id, added));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -209,10 +218,25 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
       ),
     );
     if (ok != true) return;
-    final store = _receiptStore ?? await ReceiptStore.create();
-    await store.removeEntry(_txn.id);
+    await _discard([..._receipts]);
+  }
+
+  /// Takes photos off the entry and offers Undo; they are erased once it goes.
+  Future<void> _discard(List<String> paths) async {
     if (!mounted) return;
-    await _reload();
+    final messenger = ScaffoldMessenger.of(context);
+    final store = _receiptStore ?? await ReceiptStore.create();
+    final discarded = await store.discard(paths);
+    AppSnackBar.undo(
+      messenger,
+      'Receipt deleted',
+      onUndo: () async {
+        await discarded.restore();
+        if (mounted) await _reload();
+      },
+      onExpire: () => unawaited(discarded.purge()),
+    );
+    if (mounted) await _reload();
   }
 
   Future<void> _viewReceipt(int index) async {
@@ -517,36 +541,18 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
   }
 
   Widget _receiptSection(AppColors colors) {
-    final items = <PopupItem>[
-      PopupItem(
-        icon: AppIcons.addPhoto,
-        label: 'Add receipt',
-        onTap: () => _chooseSource(run: _addReceipt),
-      ),
-    ];
-    if (_receipts.isNotEmpty) {
-      items.addAll([
-        PopupItem(
-          icon: Icons.swap_horiz,
-          label: 'Replace receipt',
-          onTap: _askAndReplace,
-        ),
-        PopupItem(
-          icon: AppIcons.delete,
-          label: 'Delete receipt',
-          color: colors.expense,
-          dividerBefore: true,
-          onTap: _deleteReceipt,
-        ),
-      ]);
-    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ReceiptHeading(
           empty: _receipts.isEmpty,
           menuKey: const Key('entry-receipt-options'),
-          items: items,
+          items: receiptMenu(
+            colors,
+            onAdd: _addReceipt,
+            onReplace: _askAndReplace,
+            onDelete: _deleteReceipt,
+          ),
         ),
         const SizedBox(height: Spacing.md),
         if (_receipts.isEmpty)
@@ -559,7 +565,6 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
           ReceiptStrip(
             paths: _receipts,
             store: _receiptStore,
-            busy: _busy,
             onView: _viewReceipt,
             onRemove: _removeOne,
           ),
@@ -590,13 +595,6 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
 
   Future<void> _removeOne(int index) async {
     if (index < 0 || index >= _receipts.length) return;
-    final path = _receipts[index];
-    final store = _receiptStore ?? await ReceiptStore.create();
-    if (isCapturedReceiptPath(path)) {
-      await cleanupCapturedPaths([path]);
-    } else {
-      await store.removeOne(path);
-    }
-    await _reload();
+    await _discard([_receipts[index]]);
   }
 }

@@ -40,6 +40,7 @@ import 'theme/tokens.g.dart';
 import 'theme/typography.dart';
 import 'renderer_policy.dart';
 import 'version.dart';
+import 'widgets/app_snack_bar.dart';
 import 'widgets/floating_bottom_bar.dart';
 import 'widgets/profile_avatar.dart';
 import 'widget_bridge.dart';
@@ -766,8 +767,20 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         child: BackdropGroup(
           child: Stack(
             children: [
-              Scaffold(
-                body: AnnotatedRegion<SystemUiOverlayStyle>(
+              // Prompts float above the nav capsule, which is drawn over the
+              // scaffold and would otherwise hide them.
+              SnackBarInset(
+                bottom:
+                    wide || MediaQuery.viewInsetsOf(context).bottom > 0
+                    ? Spacing.lg
+                    : DesignTokens.navBottomMargin +
+                          DesignTokens.navHeight +
+                          Spacing.sm,
+                child: Scaffold(
+                body: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                AnnotatedRegion<SystemUiOverlayStyle>(
                   value:
                       (Theme.of(context).brightness == Brightness.dark
                               ? SystemUiOverlayStyle.light
@@ -830,8 +843,18 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
+                    // Inside the scaffold, so the fade stays under prompts. It
+                    // stays at the screen edge when the keyboard shrinks the
+                    // body.
+                    if (!wide)
+                      FloatingBottomBar.scrim(
+                        colors,
+                        bottom: -MediaQuery.viewInsetsOf(context).bottom,
+                      ),
+                  ],
+                ),
               ),
-              if (!wide) FloatingBottomBar.scrim(colors),
+              ),
               if (!wide)
                 Positioned(
                   left: DesignTokens.navSideMargin,

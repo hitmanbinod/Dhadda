@@ -1923,6 +1923,262 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---------- undo of deletes ----------
+  //
+  // Each restore puts back what the matching delete removed, including the
+  // records the delete moved elsewhere. Restored and moved records get a
+  // revision that outranks the tombstone, so a later sync keeps them.
+
+  static void _insertAt<T>(List<T> list, int index, T value) =>
+      list.insert(index.clamp(0, list.length), value);
+
+  /// [entryIds] are the entries the delete moved to "Other".
+  Future<void> restoreCategory(
+    Category category, {
+    required int index,
+    required Set<String> entryIds,
+    String? emoji,
+  }) async {
+    if (categories.any((c) => c.id == category.id)) return;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    _insertAt(categories, index, category);
+    final moved = <String>[];
+    transactions = [
+      for (final t in transactions)
+        if (entryIds.contains(t.id) && t.categoryId == 'other')
+          () {
+            moved.add(t.id);
+            return t.copyWith(categoryId: category.id);
+          }()
+        else
+          t,
+    ];
+    _sortTxns();
+    _touch();
+    await _persistDomain(before, prevUpdated, (d) async {
+      final rm = _reviveRev(SyncType.cat, category.id);
+      await d.saveCategories(categories);
+      await d.saveRecordMeta(SyncType.cat, category.id, rm.rev, rm.by);
+      await d.deleteTombstone(SyncType.cat, category.id);
+      await d.saveTransactions(transactions);
+      for (final id in moved) {
+        final tm = _bumpRev(SyncType.txn, id);
+        await d.saveRecordMeta(SyncType.txn, id, tm.rev, tm.by);
+      }
+    });
+    if (emoji != null) await setCategoryEmoji(category.id, emoji);
+    notifyListeners();
+  }
+
+  /// [entryIds] are the entries the delete untagged from the event.
+  Future<void> restoreProject(
+    Project project, {
+    required int index,
+    required Set<String> entryIds,
+  }) async {
+    if (projects.any((p) => p.id == project.id)) return;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    _insertAt(projects, index, project);
+    final moved = <String>[];
+    transactions = [
+      for (final t in transactions)
+        if (entryIds.contains(t.id) && t.projectId.isEmpty)
+          () {
+            moved.add(t.id);
+            return t.copyWith(projectId: project.id);
+          }()
+        else
+          t,
+    ];
+    _sortTxns();
+    _touch();
+    await _persistDomain(before, prevUpdated, (d) async {
+      final rm = _reviveRev(SyncType.proj, project.id);
+      await d.upsertProject(project, rev: rm.rev, by: rm.by);
+      await d.deleteTombstone(SyncType.proj, project.id);
+      await d.saveTransactions(transactions);
+      for (final id in moved) {
+        final tm = _bumpRev(SyncType.txn, id);
+        await d.saveRecordMeta(SyncType.txn, id, tm.rev, tm.by);
+      }
+    });
+    notifyListeners();
+  }
+
+  /// Puts a custom book back and returns to it the entries and loans that
+  /// moved to Personal. [personalBudgets] is Personal's map before the delete.
+  Future<void> restoreLedger(
+    Ledger ledger, {
+    required int index,
+    required Map<String, double> personalBudgets,
+    required Set<String> entryIds,
+    required Set<String> loanIds,
+    required bool wasCurrent,
+  }) async {
+    if (_ledgers.any((l) => l.id == ledger.id)) return;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    final next = [
+      for (final l in _ledgers)
+        l.id == kPersonalLedgerId ? l.copyWith(budgets: personalBudgets) : l,
+    ];
+    _insertAt(next, index, ledger);
+    _ledgers = normalizeLedgers(next);
+    final movedTxns = <String>[];
+    transactions = [
+      for (final t in transactions)
+        if (entryIds.contains(t.id) && t.ledgerId == kPersonalLedgerId)
+          () {
+            movedTxns.add(t.id);
+            return t.copyWith(ledgerId: ledger.id);
+          }()
+        else
+          t,
+    ];
+    final movedLoans = <Loan>[];
+    loans = [
+      for (final l in loans)
+        if (loanIds.contains(l.id) && l.ledgerId == kPersonalLedgerId)
+          () {
+            final back = l.copyWith(ledgerId: ledger.id);
+            movedLoans.add(back);
+            return back;
+          }()
+        else
+          l,
+    ];
+    if (wasCurrent) currentLedgerId = ledger.id;
+    _touch();
+    await _persistDomain(before, prevUpdated, (d) async {
+      final rm = _reviveRev(SyncType.ledger, ledger.id);
+      await d.saveLedgers(_ledgers);
+      await d.saveRecordMeta(SyncType.ledger, ledger.id, rm.rev, rm.by);
+      await d.deleteTombstone(SyncType.ledger, ledger.id);
+      await d.saveTransactions(transactions);
+      for (final id in movedTxns) {
+        final tm = _bumpRev(SyncType.txn, id);
+        await d.saveRecordMeta(SyncType.txn, id, tm.rev, tm.by);
+      }
+      for (final l in movedLoans) {
+        final lm = _bumpRev(SyncType.loan, l.id);
+        await d.upsertLoan(l, rev: lm.rev, by: lm.by);
+      }
+    });
+    notifyListeners();
+  }
+
+  /// Puts back a deleted payment account (it can only be deleted while no
+  /// entry uses it, so there is nothing else to move).
+  Future<void> restoreAccount(Account account, {required int index}) async {
+    if (accounts.any((a) => a.id == account.id)) return;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    final next = [...accounts];
+    _insertAt(next, index, account);
+    accounts = next;
+    _touch();
+    await _persistDomain(before, prevUpdated, (d) async {
+      final rm = _reviveRev(SyncType.acct, account.id);
+      await d.saveAccounts(next);
+      await d.saveRecordMeta(SyncType.acct, account.id, rm.rev, rm.by);
+      await d.deleteTombstone(SyncType.acct, account.id);
+    });
+    notifyListeners();
+  }
+
+  /// Puts back a loan with its top-ups and repayments.
+  Future<void> restoreLoan(Loan loan, {required int index}) async {
+    if (loans.any((l) => l.id == loan.id)) return;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    _insertAt(loans, index, loan);
+    _touch();
+    await _persistDomain(before, prevUpdated, (d) async {
+      final rm = _reviveRev(SyncType.loan, loan.id);
+      await d.upsertLoan(loan, rev: rm.rev, by: rm.by);
+      await d.deleteTombstone(SyncType.loan, loan.id);
+      for (final t in loan.topups) {
+        final m = _bumpRev(SyncType.topup, t.id);
+        await d.saveRecordMeta(SyncType.topup, t.id, m.rev, m.by);
+      }
+      for (final r in loan.repayments) {
+        final m = _bumpRev(SyncType.repay, r.id);
+        await d.saveRecordMeta(SyncType.repay, r.id, m.rev, m.by);
+      }
+    });
+    notifyListeners();
+    _loansChanged();
+  }
+
+  // Groups, QR cards and category rules are phone-local: no revisions.
+
+  Future<void> _editGroup(String id, Group Function(Group) edit) => _writeGroups([
+        for (final g in groups)
+          if (g.id == id) edit(g) else g,
+      ]);
+
+  Future<void> restoreGroupMember(
+    String groupId,
+    GroupMember member, {
+    required int index,
+  }) =>
+      _editGroup(groupId, (g) {
+        if (g.members.any((m) => m.id == member.id)) return g;
+        final next = [...g.members];
+        _insertAt(next, index, member);
+        return g.copyWith(members: next);
+      });
+
+  Future<void> restoreGroupExpense(
+    String groupId,
+    GroupExpense expense, {
+    required int index,
+  }) =>
+      _editGroup(groupId, (g) {
+        if (g.expenses.any((e) => e.id == expense.id)) return g;
+        final next = [...g.expenses];
+        _insertAt(next, index, expense);
+        return g.copyWith(expenses: next);
+      });
+
+  Future<void> restoreGroupSettlement(
+    String groupId,
+    GroupSettlement settlement, {
+    required int index,
+  }) =>
+      _editGroup(groupId, (g) {
+        if (g.settlements.any((s) => s.id == settlement.id)) return g;
+        final next = [...g.settlements];
+        _insertAt(next, index, settlement);
+        return g.copyWith(settlements: next);
+      });
+
+  Future<void> restoreQrCard(QrCard card, {required int index}) async {
+    if (qrCards.any((c) => c.id == card.id)) return;
+    final next = [
+      for (final c in qrCards)
+        card.isPinned ? c.copyWith(isPinned: false) : c,
+    ];
+    _insertAt(next, index, card);
+    await _writeQrCards(next);
+  }
+
+  /// Removes a deleted card's image once Undo is no longer offered.
+  Future<void> purgeQrImage(String imagePath) async {
+    if (qrCards.any((c) => c.imagePath == imagePath)) return;
+    final files = await QrCardStore.create();
+    await files.remove(imagePath);
+  }
+
+  void restoreCategoryRule(CategoryRule rule, {required int index}) {
+    if (categoryRules.any((r) => r.id == rule.id)) return;
+    final next = [...categoryRules];
+    _insertAt(next, index, rule);
+    _commitRules(next);
+  }
+
   // ---------- accounts (Round 3) ----------
 
   List<Account> get activeAccounts {
@@ -3353,7 +3609,9 @@ class ExpenseStore extends ChangeNotifier {
 
   /// Deleting the pinned card pins the next one, so a non-empty list always
   /// has exactly one pinned card.
-  Future<void> deleteQrCard(String id) async {
+  /// With [keepImage] the file stays until [purgeQrImage], so Undo can bring
+  /// the card back.
+  Future<void> deleteQrCard(String id, {bool keepImage = false}) async {
     final removed = qrCards.where((c) => c.id == id).toList();
     if (removed.isEmpty) return;
     final remaining = [
@@ -3366,6 +3624,7 @@ class ExpenseStore extends ChangeNotifier {
       remaining[0] = remaining[0].copyWith(isPinned: true);
     }
     await _writeQrCards(remaining);
+    if (keepImage) return;
     final files = await QrCardStore.create();
     for (final c in removed) {
       await files.remove(c.imagePath);

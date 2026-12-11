@@ -1452,3 +1452,21 @@
 - Gates: analyze (infos only, none new); tokens in sync; the affected test
   files passed (screenshot suites not run); debug arm64 APK built. No device
   attached, web amount colour not checked in a browser. Not pushed or merged.
+
+## 2026-12-11 - Undo for every delete, receipt menu
+
+- Branch `perf/scroll-smoothness`. Owner approved a mock and chose "every
+  delete".
+- Cause of the missing prompt: the shell's floating nav bar is drawn over the
+  scaffold, covering the snackbar; being an action snackbar it never timed out.
+- `AppSnackBar.undo` + `SnackBarInset`; helpers in `widgets/delete.dart`; new
+  `restore*` store methods; `ReceiptStore.discard`; `deleteQrCard(keepImage:)`.
+- Fixed on the way: `Txn.copyWith` dropped `merchant`, so deleting an account
+  erased merchant names on its entries.
+- Deleting an account from the switcher now closes the sheet first, so the
+  prompt is visible.
+- `AppSnackBar.show` replaces what is showing, so a message answering a tap
+  never waits behind the Undo prompt (found by the accounts test).
+- Gates: analyze (infos only, none new); full suite 939 passed with that one
+  failure, fixed and the affected files re-run (104 passed); debug arm64 APK
+  built. Not checked on the phone. Not pushed or merged.

@@ -9,6 +9,8 @@ import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/form/form.dart';
 import '../widgets/page.dart';
+import '../widgets/app_snack_bar.dart';
+import '../widgets/delete.dart';
 
 const _types = ['cash', 'bank', 'card', 'wallet', 'other'];
 
@@ -227,10 +229,8 @@ class AccountsScreen extends StatelessWidget {
     );
   }
 
-  void _say(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
-  }
+  void _say(BuildContext context, String message) =>
+      AppSnackBar.show(context, message);
 
   Future<void> _delete(
     BuildContext context,
@@ -271,7 +271,8 @@ class AccountsScreen extends StatelessWidget {
       ),
     );
     if (ok == true) {
-      final done = await store.deleteAccount(a.id);
+      if (!context.mounted) return;
+      final done = await deletePaymentWithUndo(context, store, a);
       if (!done && context.mounted) {
         _say(context, 'This payment method can no longer be deleted.');
       }

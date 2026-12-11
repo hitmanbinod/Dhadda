@@ -787,18 +787,23 @@ class Txn {
   bool get isExpense => type == 'expense';
   DateTime get dateTime => DateTime.fromMillisecondsSinceEpoch(date);
 
-  Txn copyWith({String? ledgerId, String? merchant}) => Txn(
+  Txn copyWith({
+    String? categoryId,
+    String? projectId,
+    String? ledgerId,
+    String? merchant,
+  }) => Txn(
         id: id,
         type: type,
         amount: amount,
-        categoryId: categoryId,
+        categoryId: categoryId ?? this.categoryId,
         date: date,
         note: note,
         mode: mode,
         accountId: accountId,
-        projectId: projectId,
+        projectId: projectId ?? this.projectId,
         ledgerId: ledgerId ?? this.ledgerId,
-        merchant: merchant,
+        merchant: merchant ?? this.merchant,
       );
 
   Map<String, dynamic> toJson() => {

@@ -21,6 +21,8 @@ import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/category_icon.dart';
+import '../widgets/app_snack_bar.dart';
+import '../widgets/delete.dart';
 import '../widgets/form/form.dart';
 import '../widgets/form/merchant_field.dart';
 import '../widgets/menu_icons.dart';
@@ -606,7 +608,14 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
 
   Future<void> _deleteCategory(Category c, ExpenseStore store) async {
     final wasSelected = _categoryId == c.id;
-    await store.deleteCategory(c.id);
+    await deleteCategoryWithUndo(
+      context,
+      store,
+      c,
+      onRestored: () {
+        if (mounted && wasSelected) setState(() => _categoryId = c.id);
+      },
+    );
     if (!mounted) return;
     setState(() {
       final left = _visibleCategories(store);
@@ -673,7 +682,9 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
     final visibleCats = _visibleCategories(store);
     _categoryId ??= visibleCats.isNotEmpty ? visibleCats.first.id : null;
 
-    return Scaffold(
+    return SnackBarInset(
+      bottom: PinnedSaveBar.snackInset(context),
+      child: Scaffold(
       backgroundColor: colors.background,
       body: FormScaffold(
         title: editing
@@ -775,6 +786,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
             const SizedBox(height: Spacing.md),
           ],
         ),
+      ),
       ),
     );
   }
@@ -1424,15 +1436,12 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
     final amount = parseAmount(_amount.text);
     if (amount == null) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a valid amount (numbers only)')),
-      );
+      AppSnackBar.show(context, 'Enter a valid amount (numbers only)');
       return;
     }
     if (_categoryId == null) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Pick a category')));
+      AppSnackBar.show(context, 'Pick a category');
       return;
     }
     if (widget.txn != null) {
@@ -1462,10 +1471,11 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
         );
     if (!ok) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text(
-              'Could not save — storage failed. Your entry was not added. '
-              'Please try again.')));
+      AppSnackBar.show(
+        context,
+        'Could not save — storage failed. Your entry was not added. '
+        'Please try again.',
+      );
       return;
     }
     if (_incomingReceipts.isNotEmpty) {
@@ -1500,12 +1510,11 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
     );
     if (!ok) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text(
-          'Could not save — storage failed. Your edit was not applied. '
-          'Please try again.',
-        ),
-      ));
+      AppSnackBar.show(
+        context,
+        'Could not save — storage failed. Your edit was not applied. '
+        'Please try again.',
+      );
       return;
     }
     // Photos are local-only: apply receipt changes only after the edit saved.

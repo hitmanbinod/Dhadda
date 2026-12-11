@@ -24,6 +24,16 @@ class PinnedSaveBar extends StatelessWidget {
     this.caption,
   });
 
+  /// Snackbar inset that lands a prompt just above the button. The scaffold
+  /// already clears the system inset, so that part is taken off.
+  static double snackInset(BuildContext context) {
+    final system = MediaQuery.viewPaddingOf(context).bottom;
+    return DesignTokens.formSaveHeight +
+        math.max(DesignTokens.formSaveBottomGap, system) -
+        system +
+        Spacing.sm;
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);

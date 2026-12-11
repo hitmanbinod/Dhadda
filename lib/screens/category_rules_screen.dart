@@ -12,6 +12,7 @@ import '../widgets/category_icon.dart';
 import '../widgets/form/form.dart';
 import '../widgets/menu_icons.dart';
 import '../widgets/page.dart';
+import '../widgets/delete.dart';
 
 /// Ordered note-contains -> category rules, stored per-device only.
 class CategoryRulesScreen extends StatefulWidget {
@@ -158,8 +159,11 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                                   AppIcons.delete,
                                   color: colors.expense,
                                 ),
-                                onPressed: () =>
-                                    store.deleteCategoryRule(rule.id),
+                                onPressed: () => deleteCategoryRuleWithUndo(
+                                  context,
+                                  store,
+                                  rule,
+                                ),
                               ),
                             ],
                           ),

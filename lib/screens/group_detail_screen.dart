@@ -18,6 +18,7 @@ import '../widgets/group_members_card.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/press_scale.dart';
 import 'split_bill_screen.dart';
+import '../widgets/delete.dart';
 
 /// Group page, in the order people ask: where do I stand, who owes whom,
 /// then add an expense or settle up, then everything that happened.
@@ -125,7 +126,8 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
       'Delete expense?',
       expense.title.isEmpty ? 'Group expense' : expense.title,
     )) {
-      await widget.store.deleteGroupExpense(group.id, expense.id);
+      if (!mounted) return;
+      await deleteGroupExpenseWithUndo(context, widget.store, group, expense);
     }
   }
 
@@ -149,7 +151,8 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
       '${_name(group, s.fromMemberId)} paid ${_name(group, s.toMemberId)} '
           '${money(s.amount)}',
     )) {
-      await widget.store.deleteGroupSettlement(group.id, s.id);
+      if (!mounted) return;
+      await deleteGroupPaymentWithUndo(context, widget.store, group, s);
     }
   }
 
@@ -274,8 +277,10 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
                     onAdd: (name) =>
                         widget.store.addGroupMember(group.id, name),
                     onRemove: (id) async {
-                      final removed = await widget.store.removeGroupMember(
-                        group.id,
+                      final removed = await removeGroupMemberWithUndo(
+                        context,
+                        widget.store,
+                        group,
                         id,
                       );
                       if (!removed && context.mounted) {

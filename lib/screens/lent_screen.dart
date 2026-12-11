@@ -34,6 +34,7 @@ import '../widgets/popup_menu.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/top_bar_action.dart';
+import '../widgets/delete.dart';
 
 /// One-shot request from the Lent launcher shortcut / shared Add button and
 /// the current Ledger segment (which decides what the + button does).
@@ -1036,7 +1037,8 @@ class _LentScreenState extends State<LentScreen> {
                               ),
                             ),
                           TextButton.icon(
-                            onPressed: () => store.deleteLoan(l.id),
+                            onPressed: () =>
+                                deleteLoanWithUndo(context, store, l),
                             icon: Icon(
                               AppIcons.delete,
                               color: colors.expense,

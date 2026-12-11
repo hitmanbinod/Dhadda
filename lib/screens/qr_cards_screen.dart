@@ -11,12 +11,12 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
-import '../widgets/app_snack_bar.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/qr_image.dart';
 import 'qr_card_editor_screen.dart';
 import 'qr_card_viewer_screen.dart';
+import '../widgets/delete.dart';
 
 class QrCardsScreen extends StatefulWidget {
   final ExpenseStore store;
@@ -91,8 +91,7 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
       ),
     );
     if (ok == true && mounted) {
-      await widget.store.deleteQrCard(card.id);
-      if (mounted) AppSnackBar.show(context, 'QR card deleted.');
+      await deleteQrCardWithUndo(context, widget.store, card);
     }
   }
 

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:expense/receipts.dart';
@@ -35,6 +36,28 @@ void main() {
     expect(roll.height, height);
   });
 
+  testWidgets('nothing is drawn until a photo\'s shape is known', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(const Color(0xFF009688), Brightness.dark),
+        home: Scaffold(
+          body: ReceiptStrip(
+            paths: const ['a.jpg'],
+            store: null,
+            onView: (_) {},
+            onRemove: (_) {},
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester.widget<Visibility>(find.byType(Visibility)).visible,
+      isFalse,
+    );
+  });
+
   testWidgets('every receipt has the shared delete badge', (tester) async {
     final removed = <int>[];
     await tester.pumpWidget(
@@ -42,7 +65,11 @@ void main() {
         theme: AppTheme.build(const Color(0xFF009688), Brightness.dark),
         home: Scaffold(
           body: ReceiptStrip(
-            paths: const ['a.jpg', 'b.jpg'],
+            // Missing files: the load ends, and a placeholder shows.
+            paths: [
+              for (final name in ['a', 'b'])
+                '${Directory.systemTemp.path}/dhadda-missing-$name.jpg',
+            ],
             store: null,
             onView: (_) {},
             onRemove: removed.add,
@@ -50,6 +77,11 @@ void main() {
         ),
       ),
     );
+
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pumpAndSettle();
 
     for (var i = 0; i < 2; i++) {
       expect(
