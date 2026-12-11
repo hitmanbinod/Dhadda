@@ -8,13 +8,99 @@ const kSplitExact = 'exact';
 const kSplitPercent = 'percent';
 const kSplitShares = 'shares';
 
-/// What a group is for. It only picks the group's icon; '' (groups made
-/// before types existed) draws the same as [kGroupOther].
+/// Built-in group type ids. A group stores the id of its type; '' (groups
+/// made before types existed) and a deleted type's id draw as [kGroupOther].
 const kGroupTrip = 'trip';
 const kGroupHome = 'home';
 const kGroupCouple = 'couple';
 const kGroupOther = 'other';
-const kGroupKinds = [kGroupTrip, kGroupHome, kGroupCouple, kGroupOther];
+
+/// A type of group, like a category for entries: the owner can add, edit,
+/// delete and reorder them. [kGroupOther] always stays.
+class GroupKind {
+  final String id;
+  final String name;
+
+  /// Material code point, or 0 for a built-in type's own icon.
+  final int icon;
+  final int color;
+
+  /// Drawn instead of the icon when not empty.
+  final String emoji;
+
+  const GroupKind({
+    required this.id,
+    required this.name,
+    required this.color,
+    this.icon = 0,
+    this.emoji = '',
+  });
+
+  GroupKind copyWith({String? name, int? icon, int? color, String? emoji}) =>
+      GroupKind(
+        id: id,
+        name: name ?? this.name,
+        icon: icon ?? this.icon,
+        color: color ?? this.color,
+        emoji: emoji ?? this.emoji,
+      );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'color': color,
+    if (icon != 0) 'icon': icon,
+    if (emoji.isNotEmpty) 'emoji': emoji,
+  };
+
+  factory GroupKind.fromJson(Map<String, dynamic> json) => GroupKind(
+    id: '${json['id'] ?? ''}',
+    name: '${json['name'] ?? ''}',
+    color: json['color'] is int ? json['color'] as int : 0xFF607D8B,
+    icon: json['icon'] is int ? json['icon'] as int : 0,
+    emoji: '${json['emoji'] ?? ''}',
+  );
+}
+
+const kOtherGroupKind = GroupKind(
+  id: kGroupOther,
+  name: 'Other',
+  color: 0xFF607D8B,
+);
+
+/// What a new install offers. Colours are from [kColorChoices].
+const kDefaultGroupKinds = [
+  GroupKind(id: kGroupTrip, name: 'Trip', color: 0xFF1565C0),
+  GroupKind(id: kGroupHome, name: 'Home', color: 0xFF2E7D32),
+  GroupKind(id: kGroupCouple, name: 'Couple', color: 0xFFC2185B),
+  GroupKind(id: 'family', name: 'Family', color: 0xFFEF6C00),
+  GroupKind(id: 'friends', name: 'Friends', color: 0xFF009688),
+  GroupKind(id: 'office', name: 'Office', color: 0xFF3949AB),
+  GroupKind(id: 'party', name: 'Party', color: 0xFF6A1B9A),
+  kOtherGroupKind,
+];
+
+/// Reads a stored list. Anything unreadable or empty gives [], which means
+/// the defaults; a stored list always keeps [kGroupOther].
+List<GroupKind> decodeGroupKinds(Object? raw) {
+  if (raw is String) {
+    try {
+      raw = jsonDecode(raw);
+    } catch (_) {
+      return [];
+    }
+  }
+  if (raw is! List) return [];
+  final seen = <String>{};
+  final kinds = [
+    for (final v in raw)
+      if (v is Map<String, dynamic>) GroupKind.fromJson(v),
+  ]..removeWhere((k) => k.id.isEmpty || k.name.isEmpty || !seen.add(k.id));
+  if (kinds.isNotEmpty && !seen.contains(kGroupOther)) {
+    kinds.add(kOtherGroupKind);
+  }
+  return kinds;
+}
 
 /// The app owner's member id. Pre-added to every group, never removable.
 const kYouMemberId = 'member_you';

@@ -11,7 +11,8 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
-import '../widgets/category_tile.dart';
+import '../widgets/category_grid.dart';
+import '../widgets/choice_grid.dart';
 import '../widgets/form/form.dart';
 import '../widgets/group_widgets.dart';
 import '../widgets/popup_menu.dart';
@@ -59,6 +60,11 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
   final Map<String, int> _weights = {};
   DateTime _date = DateTime.now();
   String _categoryId = '';
+  String? _deletedCategoryId;
+  final _categoryGrid = GlobalKey<ChoiceGridState>();
+
+  /// Sheets stacked over the form hide its pinned Save bar.
+  int _sheetDepth = 0;
 
   @override
   void initState() {
@@ -264,7 +270,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
       for (final g in widget.store.groups)
         PopupItem(
           itemKey: Key('split-group-${g.id}'),
-          icon: AppIcons.group,
+          icon: groupKindIcon(widget.store.groupKindOf(g.kind)),
           label: g.name,
           selected: g.id == _groupId,
           onTap: () => Navigator.of(context).pop(g.id),
@@ -308,81 +314,20 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
     if (day != null && mounted) setState(() => _date = day);
   }
 
-  Category? get _category {
-    for (final c in widget.store.categories) {
-      if (c.id == _categoryId) return c;
+  Future<FormSheetValue?> _runSheet(
+    Future<FormSheetValue?> Function() open,
+  ) async {
+    setState(() => _sheetDepth++);
+    try {
+      return await open();
+    } finally {
+      if (mounted) setState(() => _sheetDepth--);
     }
-    return null;
   }
 
-  /// A scrolling sheet: there are too many categories for a popup.
-  Future<void> _pickCategory() async {
-    final colors = AppColors.of(context);
-    final categories = widget.store.categoriesOf('expense');
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: colors.surface2,
-      barrierColor: SheetStyle.scrimOf(context),
-      shape: SheetStyle.shape(context),
-      builder: (sheet) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(sheet).height * 0.7,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: Spacing.md),
-              SheetStyle.handle(colors),
-              const SizedBox(height: Spacing.sm),
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    _categoryRow(sheet, colors, null),
-                    for (final c in categories) _categoryRow(sheet, colors, c),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (picked != null && mounted) setState(() => _categoryId = picked);
-  }
-
-  Widget _categoryRow(BuildContext sheet, AppColors colors, Category? c) {
-    final selected = (c?.id ?? '') == _categoryId;
-    return InkWell(
-      key: Key('split-category-${c?.id ?? 'none'}'),
-      onTap: () => Navigator.of(sheet).pop(c?.id ?? ''),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Spacing.screen,
-          vertical: Spacing.sm,
-        ),
-        child: Row(
-          children: [
-            c == null
-                ? groupIconTile(AppIcons.receipt, colors.accent)
-                : CategoryTile(category: c),
-            const SizedBox(width: Spacing.md),
-            Expanded(
-              child: Text(
-                c?.name ?? 'No category',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppType.body.copyWith(
-                  color: selected ? colors.accent : colors.textPrimary,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+  /// A group expense needs no category, so tapping the chosen one clears it.
+  void _tapCategory(String id) {
+    if (mounted) setState(() => _categoryId = id == _categoryId ? '' : id);
   }
 
   @override
@@ -399,6 +344,11 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
         title: widget.editing == null ? 'Add expense' : 'Edit expense',
         saveLabel: 'Save',
         onSave: problem == null ? _save : null,
+        saveBarVisible: _sheetDepth == 0,
+        onBack: () {
+          if (_categoryGrid.currentState?.exitEditing() ?? false) return;
+          Navigator.of(context).pop();
+        },
         saveCaption: problem == null
             ? null
             : Text(
@@ -428,7 +378,27 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
               symbol: widget.store.currencySymbol,
               onChanged: (_) => setState(() {}),
             ),
-            const SizedBox(height: Spacing.block),
+            const SizedBox(height: Spacing.xl),
+            CategoryGrid(
+              store: widget.store,
+              type: 'expense',
+              gridKey: _categoryGrid,
+              selectedId: _categoryId,
+              openOnSelected: widget.editing != null,
+              runSheet: _runSheet,
+              onSelect: _tapCategory,
+              onRemoved: (id) {
+                if (!mounted || _categoryId != id) return;
+                _deletedCategoryId = id;
+                setState(() => _categoryId = '');
+              },
+              onRestored: (id) {
+                if (mounted && _deletedCategoryId == id) {
+                  setState(() => _categoryId = id);
+                }
+              },
+            ),
+            const SizedBox(height: Spacing.xl),
             FormGroupCard(
               children: [
                 if (widget.groupId == null)
@@ -452,25 +422,10 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
                   onTap: _pickDate,
                   child: GroupField(label: 'Date', value: dayStr(_date)),
                 ),
-                FormRow(
-                  key: const Key('split-category'),
-                  icon: AppIcons.category,
-                  onTap: _pickCategory,
-                  child: GroupField(
-                    label: 'Category',
-                    value: _category?.name ?? 'None',
-                  ),
-                ),
               ],
             ),
             const SizedBox(height: AppSpacing.sectionGap),
-            Text(
-              'Split',
-              style: AppType.caption.copyWith(
-                fontWeight: FontWeight.w600,
-                color: colors.textSecondary,
-              ),
-            ),
+            const FormSectionTitle('Split'),
             const SizedBox(height: Spacing.md),
             SegmentedTabs(
               labels: const ['Equally', 'Exact', 'Percent', 'Shares'],

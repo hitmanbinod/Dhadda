@@ -14,26 +14,65 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import 'app_icon.dart';
+import 'category_icon.dart';
 import 'category_tile.dart';
 
 /// "You" for the owner, otherwise the member's name.
 String groupMemberLabel(Group group, String memberId) =>
     memberId == kYouMemberId ? kYouMemberName : group.memberName(memberId);
 
-/// The icon of a group's type.
-IconData groupKindIcon(String kind) => switch (kind) {
-  kGroupTrip => AppIcons.groupTrip,
-  kGroupHome => AppIcons.groupHome,
-  kGroupCouple => AppIcons.groupCouple,
-  _ => AppIcons.group,
-};
+/// What a group type draws when it has no emoji: the picked icon, or a
+/// built-in type's own.
+IconData groupKindIcon(GroupKind kind) {
+  final own = switch (kind.id) {
+    kGroupTrip => AppIcons.groupTrip,
+    kGroupHome => AppIcons.groupHome,
+    kGroupCouple => AppIcons.groupCouple,
+    'family' => AppIcons.groupFamily,
+    'friends' => AppIcons.group,
+    'office' => AppIcons.groupOffice,
+    'party' => AppIcons.groupParty,
+    kGroupOther => AppIcons.groupOther,
+    _ => AppIcons.group,
+  };
+  return kind.icon == 0
+      ? own
+      : renderIcon(resolveStoredIcon(kind.icon, fallback: own));
+}
 
-String groupKindLabel(String kind) => switch (kind) {
-  kGroupTrip => 'Trip',
-  kGroupHome => 'Home',
-  kGroupCouple => 'Couple',
-  _ => 'Other',
-};
+/// A group type's emoji or icon, on the shared emoji-aware path.
+Widget groupKindGlyph(GroupKind kind, double size, Color ink) =>
+    kind.emoji.isNotEmpty
+    ? EmojiGlyph(kind.emoji, size: size)
+    : AppIcon(groupKindIcon(kind), size: size, color: ink);
+
+/// A group type's 40dp tile, tinted by its own colour like a category's.
+class GroupKindTile extends StatelessWidget {
+  const GroupKindTile({super.key, required this.kind});
+
+  final GroupKind kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Color(kind.color);
+    final glyph = glyphColorOnTile(
+      color,
+      AppIconTile.fillOf(
+        context,
+        style: AppIconTiles.medium,
+        tint: color,
+        alwaysFilled: true,
+      ),
+      Theme.of(context).brightness,
+    );
+    return AppIconTile(
+      style: AppIconTiles.medium,
+      tint: color,
+      alwaysFilled: true,
+      child: groupKindGlyph(kind, AppIconSize.row, glyph),
+    );
+  }
+}
 
 /// "You, Anish, Bina +1": who is in a group, in one line.
 String groupMemberSummary(Group group, {int names = 3}) {

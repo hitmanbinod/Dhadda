@@ -237,10 +237,15 @@ Emoji tab before a pick, the preview keeps the selected icon.
   avatar), title, subtitle, a small label over the amount in `income` or
   `expense`. Totals use `StatStrip`; form rows use `GroupField` /
   `GroupTextField`. Deletes confirm, then offer Undo.
+- `ChoiceGrid` (`widgets/choice_grid.dart`) is the one picker for things the
+  owner can add to: a section title with "New", 4x2 tiles per page, long press
+  to edit and reorder. `CategoryGrid` (Add expense/income, group expense) and
+  `GroupKindGrid` (New / Edit group) wrap it with their sheets. Never copy it
+  into a screen. Form section headings use `FormSectionTitle`.
 - New / Edit group (`new_group_screen.dart`): name card with the type's 40dp
-  tile, four equal `ChoiceTile`s (Trip, Home, Couple, Other), then Members and
-  "Added before" `AppFilterChip`s. Group list rows show the type's icon and
-  member names. `GroupMembersCard`'s input shares the rows' 16dp edges.
+  tile, `GroupKindGrid`, then Members and "Added before" `AppFilterChip`s.
+  Group list rows show the type's `GroupKindTile` and member names.
+  `GroupMembersCard`'s input shares the rows' 16dp edges.
 - Tab bar pill slides 300ms on `Cubic(0.77, 0, 0.175, 1)`; tabs press to 0.94.
 - Segmented controls (`segmented_tabs.dart`), avatars (`profile_avatar.dart`,
   `character_avatar.dart`, 16 canvas characters), floating bottom bar (blurred

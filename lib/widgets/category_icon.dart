@@ -55,6 +55,34 @@ class SymbolGlyph extends StatelessWidget {
   }
 }
 
+/// An emoji drawn where an icon would sit.
+class EmojiGlyph extends StatelessWidget {
+  const EmojiGlyph(this.emoji, {super.key, required this.size});
+
+  final String emoji;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Center(
+        child: Text(
+          emoji,
+          maxLines: 1,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: size,
+            height: 1,
+            decoration: TextDecoration.none,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Category glyph used by the tiles: the chosen emoji when one was picked in
 /// Edit category, otherwise [categoryGlyph].
 class CategoryIcon extends StatelessWidget {
@@ -73,22 +101,7 @@ class CategoryIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final emoji = CategoryEmoji.of(category.id);
     if (emoji != null && emoji.isNotEmpty) {
-      return SizedBox(
-        width: size,
-        height: size,
-        child: Center(
-          child: Text(
-            emoji,
-            maxLines: 1,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: size,
-              height: 1,
-              decoration: TextDecoration.none,
-            ),
-          ),
-        ),
-      );
+      return EmojiGlyph(emoji, size: size);
     }
     final glyph = categoryGlyph(category);
     final symbol = glyph.symbol;

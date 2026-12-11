@@ -1543,3 +1543,13 @@
 - Gates: analyze (22 infos), token sync, full suite 961 passed, debug arm64
   APK built. Not installed, pushed or merged.
 - Later: installed this build on the phone over the existing .dev app.
+
+## 2026-12-11 — Editable group types
+
+- The owner found four fixed types too few. Types now work like categories,
+  and the group expense picks its category from the same grid.
+- Moved the category grid out of `add_screen.dart` into `ChoiceGrid` /
+  `CategoryGrid`; test keys and behaviour unchanged.
+- No schema change: types are a setting plus a `groupKinds` backup field.
+- Gates: analyze (no errors or warnings), token sync, full suite 964 passed,
+  debug arm64 APK built. Not installed, pushed or merged.

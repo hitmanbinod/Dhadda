@@ -4,14 +4,15 @@ import '../format.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
-import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_filter_chip.dart';
+import '../widgets/choice_grid.dart';
 import '../widgets/form/form.dart';
+import '../widgets/group_kind_grid.dart';
 import '../widgets/group_members_card.dart';
 import '../widgets/group_widgets.dart';
 import 'group_detail_screen.dart';
@@ -37,9 +38,14 @@ class _NewGroupScreenState extends State<NewGroupScreen> {
     text: widget.editing?.name ?? '',
   );
   late String _kind = switch (widget.editing) {
-    null => kGroupTrip,
-    final g => g.kind.isEmpty ? kGroupOther : g.kind,
+    null => widget.store.groupKinds.first.id,
+    // No type, or one since deleted, shows as Other.
+    final g => widget.store.groupKindOf(g.kind).id,
   };
+  final _kindGrid = GlobalKey<ChoiceGridState>();
+
+  /// Sheets stacked over the form hide its pinned Save bar.
+  int _sheetDepth = 0;
   final List<String> _extraNames = [];
 
   /// A member name still sitting in the input.
@@ -83,6 +89,17 @@ class _NewGroupScreenState extends State<NewGroupScreen> {
     ].take(_maxSuggestions).toList();
   }
 
+  Future<FormSheetValue?> _runSheet(
+    Future<FormSheetValue?> Function() open,
+  ) async {
+    setState(() => _sheetDepth++);
+    try {
+      return await open();
+    } finally {
+      if (mounted) setState(() => _sheetDepth--);
+    }
+  }
+
   Future<void> _save() async {
     if (!_canSave || _saving) return;
     _saving = true;
@@ -118,27 +135,30 @@ class _NewGroupScreenState extends State<NewGroupScreen> {
         title: _creating ? 'New group' : 'Edit group',
         saveLabel: _creating ? 'Create group' : 'Save',
         onSave: _canSave ? _save : null,
+        saveBarVisible: _sheetDepth == 0,
+        onBack: () {
+          if (_kindGrid.currentState?.exitEditing() ?? false) return;
+          Navigator.of(context).pop();
+        },
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: Spacing.sm),
             _nameCard(colors),
-            const SizedBox(height: Spacing.block),
-            Row(
-              children: [
-                for (final kind in kGroupKinds) ...[
-                  if (kind != kGroupKinds.first)
-                    const SizedBox(width: Spacing.sm),
-                  Expanded(child: _kindTile(kind, colors)),
-                ],
-              ],
+            const SizedBox(height: AppSpacing.sectionGap),
+            GroupKindGrid(
+              store: widget.store,
+              gridKey: _kindGrid,
+              selectedId: _kind,
+              openOnSelected: !_creating,
+              runSheet: _runSheet,
+              onSelect: (id) {
+                if (mounted) setState(() => _kind = id);
+              },
             ),
             if (_creating) ...[
               const SizedBox(height: AppSpacing.sectionGap),
-              Text(
-                'Members · $count',
-                style: AppType.title.copyWith(color: colors.textPrimary),
-              ),
+              FormSectionTitle('Members · $count'),
               const SizedBox(height: AppSpacing.headingToCard),
               GroupMembersCard(
                 members: [
@@ -189,7 +209,11 @@ class _NewGroupScreenState extends State<NewGroupScreen> {
         height: DesignTokens.formRowHeight + Spacing.sm,
         child: Row(
           children: [
-            groupIconTile(groupKindIcon(_kind), colors.accent),
+            ListenableBuilder(
+              listenable: widget.store,
+              builder: (context, _) =>
+                  GroupKindTile(kind: widget.store.groupKindOf(_kind)),
+            ),
             const SizedBox(width: Spacing.md),
             Expanded(
               child: GroupTextField(
@@ -201,32 +225,6 @@ class _NewGroupScreenState extends State<NewGroupScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _kindTile(String kind, AppColors colors) {
-    final selected = kind == _kind;
-    final ink = selected ? colors.accent : colors.textSecondary;
-    return ChoiceTile(
-      key: Key('new-group-kind-$kind'),
-      label: groupKindLabel(kind),
-      icon: groupKindIcon(kind),
-      selected: selected,
-      onTap: () => setState(() => _kind = kind),
-      padding: const EdgeInsets.symmetric(vertical: Spacing.md),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(groupKindIcon(kind), size: AppIconSize.row, color: ink),
-          const SizedBox(height: Spacing.xs),
-          Text(
-            groupKindLabel(kind),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppType.caption.copyWith(color: ink),
-          ),
-        ],
       ),
     );
   }

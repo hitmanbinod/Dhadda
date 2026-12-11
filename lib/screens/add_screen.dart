@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' hide Category;
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -12,23 +11,20 @@ import '../format.dart';
 import '../receipts.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
-import '../theme/haptics.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
-import '../theme/category_emoji.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_icon.dart';
-import '../widgets/category_icon.dart';
+import '../widgets/category_grid.dart';
+import '../widgets/choice_grid.dart';
 import '../widgets/app_snack_bar.dart';
-import '../widgets/delete.dart';
 import '../widgets/form/form.dart';
 import '../widgets/form/merchant_field.dart';
 import '../widgets/menu_icons.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/receipt_field.dart';
-import '../widgets/remove_badge.dart';
 
 /// 3-tap entry: amount + category + date. Everything else optional.
 class AddScreen extends StatefulWidget {
@@ -53,7 +49,7 @@ class AddScreen extends StatefulWidget {
   State<AddScreen> createState() => _AddScreenState();
 }
 
-class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
+class _AddScreenState extends State<AddScreen> {
   bool _isExpense = true;
   final _amount = TextEditingController();
   final _note = TextEditingController();
@@ -65,12 +61,17 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
   String _mode = 'cash';
   String _accountId = 'acct_cash';
   String _ledgerId = kPersonalLedgerId;
-  bool _reordering = false;
-  int _categoryPage = 0;
-  final PageController _categoryPager = PageController();
+  // One grid per type, so switching Expense/Income starts on a fresh one.
+  final _gridKeys = {
+    'expense': GlobalKey<ChoiceGridState>(),
+    'income': GlobalKey<ChoiceGridState>(),
+  };
   bool _categoryChosen = false;
   bool _categoryChanged = false;
   String? _suggestedCategoryId;
+
+  /// The selected category, if it was just deleted, so Undo selects it again.
+  String? _deletedSelection;
   final String _txnId = const Uuid().v4();
   List<String> _incomingReceipts = [];
   List<String> _storedReceipts = [];
@@ -80,30 +81,6 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
   /// last one closes.
   int _sheetDepth = 0;
   bool _merchantSelected = false;
-
-  // One drag layer above the pager. The flat order and the finger position in
-  // root coordinates are the only drag state; per-frame position lives in the
-  // notifier and is read only by the overlay's offset/transform.
-  List<String>? _dragOrder;
-  String? _dragId;
-  int _dragSlot = 0;
-  double _tileWidth = 0;
-  final GlobalKey _gridKey = GlobalKey();
-  OverlayEntry? _dragOverlay;
-  ValueNotifier<Offset>? _dragPosition;
-  List<Rect>? _cellRects; // current page cells, in root coordinates
-  int _cellPage = -1;
-  double _cellWidth = -1;
-  AnimationController? _dropController;
-  bool _dropping = false;
-
-  // Edge paging: 56dp zone, 400ms hold, one page per hold, 600ms re-arm.
-  int _dragEdge = 0; // -1 left, 1 right, 0 none
-  Timer? _edgeTimer;
-  Timer? _edgeRearmTimer;
-  bool _edgeCanPage = true;
-  int _extraPages = 0;
-  PointerRoute? _dragUpRoute;
 
   @override
   void initState() {
@@ -142,54 +119,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
     _amount.dispose();
     _note.dispose();
     _merchant.dispose();
-    _categoryPager.dispose();
-    _edgeTimer?.cancel();
-    _edgeRearmTimer?.cancel();
-    _dropController?.dispose();
-    if (_dragUpRoute != null) {
-      WidgetsBinding.instance.pointerRouter.removeGlobalRoute(_dragUpRoute!);
-      _dragUpRoute = null;
-    }
-    _dragOverlay?.remove();
-    _dragPosition?.dispose();
     super.dispose();
-  }
-
-  int get _categoryPageCount {
-    final store = context.read<ExpenseStore>();
-    final total = _visibleCategories(store).length;
-    return (total / 8).ceil().clamp(1, 9999) + _extraPages;
-  }
-
-  /// Ends edit mode and discards any temporary trailing page.
-  void _exitCategoryEdit() {
-    if (_dropping) return; // let the drop commit finish first
-    _edgeTimer?.cancel();
-    _edgeRearmTimer?.cancel();
-    if (_dragUpRoute != null) {
-      WidgetsBinding.instance.pointerRouter.removeGlobalRoute(_dragUpRoute!);
-      _dragUpRoute = null;
-    }
-    _dragOverlay?.remove();
-    _dragOverlay = null;
-    _dragPosition?.dispose();
-    _dragPosition = null;
-    if (!_reordering && _extraPages == 0) return;
-    final pages = _categoryPageCount - _extraPages;
-    setState(() {
-      _reordering = false;
-      _dragOrder = null;
-      _dragId = null;
-      _dragEdge = 0;
-      _extraPages = 0;
-      _cellRects = null;
-      _cellPage = -1;
-      if (_categoryPage >= pages) _categoryPage = pages - 1;
-    });
-    if (_categoryPager.hasClients &&
-        (_categoryPager.page ?? 0).round() != _categoryPage) {
-      _categoryPager.jumpToPage(_categoryPage);
-    }
   }
 
   /// Opens a modal sheet and keeps the pinned Save bar hidden for its whole
@@ -225,462 +155,6 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
   List<Category> _visibleCategories(ExpenseStore store) =>
       store.categoriesOf(_categoryType);
 
-  /// Icon above label: the same tile component as Payment Method. The icon and
-  /// its tint always keep the category's own colour, selected or not, since
-  /// that colour is how categories are told apart. Selection shows only in the
-  /// label and the tile border.
-  Widget _categoryContent(Category c, AppColors colors, bool selected) {
-    final saved = c.colorValue;
-    final iconColor = c.id == 'other'
-        ? colors.textSecondary
-        : glyphColorOnTile(
-            saved,
-            AppIconTile.fillOf(
-              context,
-              style: AppIconTiles.small,
-              tint: saved,
-              alwaysFilled: true,
-            ),
-            Theme.of(context).brightness,
-          );
-    // Long-press must never turn the label into selectable text (the yellow
-    // underline/handle), on the tile or on the dragged copy.
-    return SelectionContainer.disabled(
-      child: Column(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        AppIconTile(
-          style: AppIconTiles.small,
-          tint: iconColor,
-          alwaysFilled: true,
-          child: CategoryIcon(
-            category: c,
-            size: DesignTokens.formPaymentIconSize,
-            color: iconColor,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              c.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppType.caption.copyWith(
-                fontSize: DesignTokens.formAmountCaptionSize,
-                fontWeight: FontWeight.w600,
-                color: selected ? colors.accent : colors.textPrimary,
-                decoration: TextDecoration.none,
-              ),
-            ),
-          ),
-        ),
-      ],
-      ),
-    );
-  }
-
-  /// One 72dp / 16dp-radius tile, identical in normal and edit mode. Edit
-  /// mode only adds the red remove badge; a long press starts the drag in the
-  /// same gesture (see [_startDrag]).
-  Widget _categoryTile(
-    Category c,
-    AppColors colors,
-    ExpenseStore store, {
-    required bool editing,
-    required bool dragging,
-  }) {
-    final selected = _categoryId == c.id;
-    final tile = ChoiceTile(
-      key: ValueKey('category-${c.id}'),
-      label: c.name,
-      icon: renderIcon(c.iconData),
-      selected: selected,
-      radius: DesignTokens.formPaymentTileRadius,
-      padding: const EdgeInsets.all(Spacing.sm),
-      onTap: editing
-          ? () => unawaited(_editCategory(c, store))
-          : () => _selectCategory(c.id),
-      content: _categoryContent(c, colors, selected),
-    );
-    final body = SizedBox(
-      height: DesignTokens.formPaymentTileHeight,
-      child: Opacity(opacity: dragging ? 0.35 : 1, child: tile),
-    );
-    if (!editing) return body;
-    return Stack(
-      // Fill the slot in both modes; loose fit shrinks the tile to its
-      // intrinsic width as soon as the badge enters the Stack.
-      fit: StackFit.expand,
-      children: [
-        body,
-        RemoveBadge.positioned(
-          key: Key('category-remove-${c.id}'),
-          label: 'Delete ${c.name}',
-          onTap: () => _deleteCategory(c, store),
-        ),
-      ],
-    );
-  }
-
-  /// Keeps the scaled dragged tile inside the screen.
-  Offset _clampToScreen(Offset p) {
-    final size = MediaQuery.sizeOf(context);
-    final halfW = _tileWidth * 0.53;
-    final halfH = DesignTokens.formPaymentTileHeight * 0.53;
-    return Offset(
-      p.dx.clamp(halfW, size.width - halfW),
-      p.dy.clamp(halfH, size.height - halfH),
-    );
-  }
-
-  /// Nearest cell of the page currently shown, never the original page.
-  int _slotAt(Offset global) {
-    final rects = _cellRects;
-    if (rects == null || rects.isEmpty) return -1;
-    final total = _dragOrder?.length ?? rects.length;
-    if (total <= 0) return -1;
-    var best = 0;
-    var bestDistance = double.infinity;
-    for (var i = 0; i < rects.length; i++) {
-      final c = rects[i].center;
-      final dx = c.dx - global.dx;
-      final dy = c.dy - global.dy;
-      final d = dx * dx + dy * dy;
-      if (d < bestDistance) {
-        bestDistance = d;
-        best = i;
-      }
-    }
-    return (_categoryPage * 8 + best).clamp(0, total - 1);
-  }
-
-  Offset? _slotCenter(int slot) {
-    final rects = _cellRects;
-    if (rects == null || rects.isEmpty) return null;
-    final i = slot - _categoryPage * 8;
-    if (i < 0 || i >= rects.length) return null;
-    return rects[i].center;
-  }
-
-  void _startDrag(Offset position) {
-    if (_dragId != null || _dropping) return;
-    final order = _visibleCategories(context.read<ExpenseStore>())
-        .map((c) => c.id)
-        .toList();
-    final slot = _slotAt(position);
-    if (slot < 0 || slot >= order.length) return;
-    Haptics.selection();
-    _edgeTimer?.cancel();
-    _edgeRearmTimer?.cancel();
-    _dragPosition?.dispose();
-    _dragPosition = ValueNotifier<Offset>(_clampToScreen(position));
-    setState(() {
-      _reordering = true;
-      _dragId = order[slot];
-      _dragSlot = slot;
-      _dragOrder = List<String>.from(order);
-      _dragEdge = 0;
-      _edgeCanPage = true;
-      _extraPages = 0;
-    });
-    // The tile can move pages mid-drag; a global pointer route catches the
-    // drop regardless of which widget is under the finger.
-    if (_dragUpRoute != null) {
-      WidgetsBinding.instance.pointerRouter.removeGlobalRoute(_dragUpRoute!);
-    }
-    _dragUpRoute = (event) {
-      if (event is PointerUpEvent) _endDrag();
-    };
-    WidgetsBinding.instance.pointerRouter.addGlobalRoute(_dragUpRoute!);
-    _dragOverlay?.remove();
-    final id = _dragId!;
-    _dragOverlay = OverlayEntry(
-      builder: (context) {
-        final colors = AppColors.of(context);
-        final category = context
-            .read<ExpenseStore>()
-            .categories
-            .where((c) => c.id == id)
-            .firstOrNull;
-        if (category == null) return const SizedBox.shrink();
-        return ValueListenableBuilder<Offset>(
-          valueListenable: _dragPosition!,
-          builder: (context, at, _) {
-            final screen = MediaQuery.sizeOf(context);
-            final w = _tileWidth;
-            const h = DesignTokens.formPaymentTileHeight;
-            final left = at.dx.clamp(w * 0.53, screen.width - w * 0.53);
-            final top = at.dy.clamp(h * 0.53, screen.height - h * 0.53);
-            return Positioned(
-              left: left - w / 2,
-              top: top - h / 2,
-              child: IgnorePointer(
-                child: Transform.scale(
-                  scale: 1.06,
-                  child: Container(
-                    width: w,
-                    height: h,
-                    decoration: BoxDecoration(
-                      color: colors.card,
-                      borderRadius: BorderRadius.circular(
-                        DesignTokens.formPaymentTileRadius,
-                      ),
-                      border: Border.all(
-                        width: DesignTokens.formChoiceBorder,
-                        color: colors.cardBorder,
-                      ),
-                      boxShadow: [
-                        BoxShadow(color: colors.shadow, blurRadius: 8),
-                      ],
-                    ),
-                    child: _categoryContent(
-                      category,
-                      colors,
-                      _categoryId == category.id,
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-    Overlay.of(context, rootOverlay: true).insert(_dragOverlay!);
-  }
-
-  void _moveDrag(Offset global) {
-    _dragPosition?.value = _clampToScreen(global);
-    final order = _dragOrder;
-    if (order == null || _dragId == null) return;
-    final box = _gridKey.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null) return;
-    final local = box.globalToLocal(global);
-    const zone = 56.0;
-    var edge = 0;
-    if (local.dx <= zone) edge = -1;
-    if (local.dx >= box.size.width - zone) edge = 1;
-    if (edge != _dragEdge) {
-      _edgeTimer?.cancel();
-      _edgeRearmTimer?.cancel();
-      _dragEdge = edge;
-      _edgeCanPage = true;
-      if (edge != 0) {
-        _edgeTimer = Timer(
-          const Duration(milliseconds: 400),
-          () => _autoPage(edge),
-        );
-      }
-    }
-    final slot = _slotAt(global);
-    if (slot < 0 || slot == _dragSlot) return;
-    setState(() {
-      final moving = order.removeAt(_dragSlot);
-      order.insert(slot, moving);
-      _dragSlot = slot;
-    });
-    Haptics.selection();
-  }
-
-  /// One animated page scroll per 400ms hold, re-armed every 600ms while the
-  /// finger stays at the edge. The tile moves in the flat list at the same
-  /// time, so hit-testing always uses the page currently shown.
-  void _autoPage(int edge) {
-    final order = _dragOrder;
-    if (order == null || _dragId == null || !_edgeCanPage) return;
-    if (!_categoryPager.hasClients) return;
-    final total = order.length;
-    final pages = _categoryPageCount;
-    final next = _categoryPage + (edge > 0 ? 1 : -1);
-    if (next < 0) return;
-    final duration = Motion.of(context, Motion.base);
-    var target = 0;
-    if (edge > 0 && next >= pages) {
-      if (total - _categoryPage * 8 != 8) return;
-      setState(() => _extraPages = 1);
-      target = total - 1;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _categoryPager.hasClients) {
-          _categoryPager.animateToPage(
-            next,
-            duration: duration,
-            curve: Motion.ease,
-          );
-        }
-      });
-    } else {
-      if (next >= pages) return;
-      target = (edge > 0 ? next * 8 : next * 8 + 7).clamp(0, total - 1);
-      _categoryPager.animateToPage(
-        next,
-        duration: duration,
-        curve: Motion.ease,
-      );
-    }
-    setState(() {
-      final moving = order.removeAt(_dragSlot);
-      order.insert(target, moving);
-      _dragSlot = target;
-      _categoryPage = next;
-    });
-    Haptics.selection();
-    _edgeCanPage = false;
-    _edgeRearmTimer?.cancel();
-    _edgeRearmTimer = Timer(const Duration(milliseconds: 600), () {
-      _edgeCanPage = true;
-      if (_dragEdge == edge && _dragId != null) _autoPage(edge);
-    });
-  }
-
-  /// Animates the copy into its slot, then writes the order exactly once.
-  void _endDrag() {
-    if (_dragId == null || _dropping) return;
-    if (_dragUpRoute != null) {
-      WidgetsBinding.instance.pointerRouter.removeGlobalRoute(_dragUpRoute!);
-      _dragUpRoute = null;
-    }
-    _edgeTimer?.cancel();
-    _edgeRearmTimer?.cancel();
-    final order = _dragOrder;
-    final id = _dragId;
-    final slot = _dragSlot;
-    final from = _dragPosition?.value ?? Offset.zero;
-    final target = _slotCenter(slot) ?? from;
-    _dropping = true;
-    _dropController?.dispose();
-    _dropController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 200),
-    );
-    final anim = Tween<Offset>(begin: from, end: target).animate(
-      CurvedAnimation(parent: _dropController!, curve: Curves.easeOutBack),
-    );
-    anim.addListener(() {
-      if (_dragPosition != null) {
-        _dragPosition!.value = _clampToScreen(anim.value);
-      }
-    });
-    _dropController!.addStatusListener((status) {
-      if (status == AnimationStatus.completed) {
-        _dropController?.dispose();
-        _dropController = null;
-        _commitDrop(order, id, slot);
-      }
-    });
-    _dropController!.forward();
-  }
-
-  Future<void> _commitDrop(
-    List<String>? order,
-    String? id,
-    int slot,
-  ) async {
-    _dragOverlay?.remove();
-    _dragOverlay = null;
-    _dragPosition?.dispose();
-    _dragPosition = null;
-    _dropping = false;
-    _dragEdge = 0;
-    final pages = order == null ? 1 : (order.length / 8).ceil().clamp(1, 9999);
-    setState(() {
-      _dragId = null;
-      _dragOrder = null;
-      _dragEdge = 0;
-      _extraPages = 0;
-      _cellRects = null;
-      _cellPage = -1;
-      if (_categoryPage >= pages) _categoryPage = pages - 1;
-    });
-    if (_categoryPager.hasClients &&
-        (_categoryPager.page ?? 0).round() != _categoryPage) {
-      _categoryPager.jumpToPage(_categoryPage);
-    }
-    if (order == null || id == null) return;
-    await context.read<ExpenseStore>().moveCategoryTo(
-      id,
-      slot,
-      type: _categoryType,
-    );
-  }
-
-  Future<void> _deleteCategory(Category c, ExpenseStore store) async {
-    final wasSelected = _categoryId == c.id;
-    await deleteCategoryWithUndo(
-      context,
-      store,
-      c,
-      onRestored: () {
-        if (mounted && wasSelected) setState(() => _categoryId = c.id);
-      },
-    );
-    if (!mounted) return;
-    setState(() {
-      final left = _visibleCategories(store);
-      if (wasSelected) _categoryId = left.isNotEmpty ? left.first.id : null;
-      final pages = (left.length / 8).ceil().clamp(1, 9999);
-      _extraPages = 0;
-      if (_categoryPage >= pages) _categoryPage = pages - 1;
-    });
-  }
-
-  /// Tapping a tile body in edit mode reuses FormSheet to rename, re-icon and
-  /// recolour the category without changing its id (past entries keep it).
-  Future<void> _editCategory(Category c, ExpenseStore store) async {
-    final emoji = CategoryEmoji.of(c.id);
-    // The sheet opens on what the tile draws, which for a seed can differ from
-    // the stored code point.
-    final glyph = categoryGlyph(c);
-    final choice = await _runSheet<FormSheetValue>(
-      () => showFormSheet(
-        context,
-        title: 'Edit category',
-        namePlaceholder: 'Category name',
-        iconSet: FormIconSet.category,
-        cta: 'Save',
-        initialName: c.name,
-        initialIconType: emoji == null
-            ? kAccountIconTypeIcon
-            : kAccountIconTypeEmoji,
-        initialIconValue: emoji ?? 'code:${glyph.icon.codePoint}',
-        initialSymbol: glyph.symbol,
-        showColorPicker: true,
-        initialColorValue: kColorChoices.contains(c.color) ? c.color : 0,
-        showBudgetField: true,
-        initialBudget: store.budgetFor(c.id),
-        existingNames: _visibleCategories(store)
-            .where((other) => other.id != c.id)
-            .map((other) => other.name),
-        onDelete: () => unawaited(_deleteCategory(c, store)),
-      ),
-    );
-    if (choice == null || choice.name.isEmpty || !mounted) return;
-    final name = choice.name.trim();
-    final isEmoji = choice.iconType == kAccountIconTypeEmoji &&
-        choice.iconValue.isNotEmpty;
-    // Emoji live in settings; keep the icon code point as a fallback for
-    // screens that need an IconData.
-    if (isEmoji) {
-      await store.setCategoryEmoji(c.id, choice.iconValue);
-    } else {
-      await store.clearCategoryEmoji(c.id);
-    }
-    // The colour field writes only when a swatch was chosen; renaming a
-    // legacy category keeps its original colour exactly as before.
-    await store.updateCategory(
-      c.id,
-      name: name,
-      // Left as it opened, the stored code point stays.
-      icon: isEmoji || choice.iconCodePoint == glyph.icon.codePoint
-          ? c.icon
-          : choice.iconCodePoint ?? c.icon,
-      color: choice.colorValue == 0 ? null : choice.colorValue,
-      budget: choice.budget,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
@@ -702,8 +176,7 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
         saveBarKey: const Key('add-save'),
         saveBarVisible: _sheetDepth == 0,
         onBack: () {
-          if (_reordering || _extraPages > 0) {
-            _exitCategoryEdit();
+          if (_gridKeys[_categoryType]!.currentState?.exitEditing() ?? false) {
             return;
           }
           if (editing && _incomingReceipts.isNotEmpty) {
@@ -725,37 +198,12 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
                   await s.ensureIncomeCategories();
                 }
                 if (!mounted) return;
-                _edgeTimer?.cancel();
-                _edgeRearmTimer?.cancel();
-                _dropController?.stop();
-                _dropController?.dispose();
-                _dropController = null;
-                _dropping = false;
-                if (_dragUpRoute != null) {
-                  WidgetsBinding.instance.pointerRouter.removeGlobalRoute(
-                    _dragUpRoute!,
-                  );
-                  _dragUpRoute = null;
-                }
-                _dragOverlay?.remove();
-                _dragOverlay = null;
-                _dragPosition?.dispose();
-                _dragPosition = null;
                 setState(() {
                   _isExpense = i == 0;
                   _categoryId = null;
-                  _categoryPage = 0;
-                  _reordering = false;
-                  _dragOrder = null;
-                  _dragId = null;
-                  _dragEdge = 0;
-                  _extraPages = 0;
-                  _cellRects = null;
-                  _cellPage = -1;
                   _suggestedCategoryId = null;
                   _categoryChosen = false;
                 });
-                if (_categoryPager.hasClients) _categoryPager.jumpToPage(0);
               },
               // Expense / Income keep their meaning colours in both themes.
               selectedColor: _isExpense ? colors.expense : colors.income,
@@ -777,9 +225,9 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
               alignLeft: true,
             ),
             const SizedBox(height: Spacing.xl),
-            _categorySection(context, colors, store),
+            _categorySection(store),
             const SizedBox(height: Spacing.xl),
-            _sectionTitle(_isExpense ? 'Payment Method' : 'Received In'),
+            FormSectionTitle(_isExpense ? 'Payment Method' : 'Received In'),
             const SizedBox(height: Spacing.md),
             _paymentRow(colors, store),
             const SizedBox(height: Spacing.xl),
@@ -798,17 +246,6 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
     );
   }
 
-  Widget _sectionTitle(String title) => Semantics(
-        header: true,
-        child: Text(
-          title,
-          style: AppType.title.copyWith(
-            fontSize: DesignTokens.formTitleSize,
-            color: AppColors.of(context).textPrimary,
-          ),
-        ),
-      );
-
   void _selectCategory(String id) {
     setState(() {
       _categoryId = id;
@@ -818,167 +255,33 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
     });
   }
 
-  /// Four weight-1 columns, two rows per page, in this type's saved order.
-  /// The same tile is used in normal and edit mode; only the badge changes.
-  Widget _categorySection(
-    BuildContext context,
-    AppColors colors,
-    ExpenseStore store,
-  ) {
-    final visible = _visibleCategories(store);
-    final byId = {for (final c in visible) c.id: c};
-    final order = _dragOrder ?? visible.map((c) => c.id).toList();
-    final cats = [
-      for (final id in order)
-        if (byId[id] != null) byId[id]!,
-    ];
-    final pages = (cats.length / 8).ceil().clamp(1, 9999) + _extraPages;
-    if (_categoryPage >= pages) _categoryPage = pages - 1;
+  Widget _categorySection(ExpenseStore store) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            _sectionTitle('Category'),
-            const Spacer(),
-            TextButton.icon(
-              key: const Key('add-new-category'),
-              onPressed: () => _reordering
-                  ? _exitCategoryEdit()
-                  : _newCategory(context, store),
-              style: TextButton.styleFrom(
-                foregroundColor: colors.accent,
-                minimumSize: const Size(
-                  DesignTokens.formBackTap,
-                  DesignTokens.formBackTap,
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                textStyle: AppType.body.copyWith(
-                  fontSize: DesignTokens.formNewButtonSize,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              icon: Icon(
-                _reordering ? AppIcons.check : AppIcons.add,
-                size: DesignTokens.formNewIconSize,
-              ),
-              label: Text(_reordering ? 'Done' : 'New'),
-            ),
-          ],
+        CategoryGrid(
+          store: store,
+          type: _categoryType,
+          gridKey: _gridKeys[_categoryType],
+          selectedId: _categoryId,
+          runSheet: _runSheet<FormSheetValue>,
+          onSelect: (id) {
+            if (mounted) _selectCategory(id);
+          },
+          onRemoved: (id) {
+            if (!mounted || _categoryId != id) return;
+            final left = _visibleCategories(store);
+            setState(
+              () => _categoryId = left.isNotEmpty ? left.first.id : null,
+            );
+            _deletedSelection = id;
+          },
+          onRestored: (id) {
+            if (mounted && _deletedSelection == id) {
+              setState(() => _categoryId = id);
+            }
+          },
         ),
-        const SizedBox(height: Spacing.xs),
-        if (_reordering)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Spacing.sm),
-            child: Text(
-              'Drag to reorder',
-              style: AppType.caption.copyWith(color: colors.textSecondary),
-            ),
-          ),
-        // One long-press-then-drag layer above the pager. A plain horizontal
-        // swipe leaves this recogniser alone and still reaches the pager.
-        GestureDetector(
-          onLongPressStart: (d) => _startDrag(d.globalPosition),
-          onLongPressMoveUpdate: (d) => _moveDrag(d.globalPosition),
-          onLongPressEnd: (_) => _endDrag(),
-          child: Stack(
-            children: [
-              SizedBox(
-                key: _gridKey,
-                height: DesignTokens.formPaymentTileHeight * 2 + Spacing.sm,
-                child: PageView.builder(
-                  controller: _categoryPager,
-                  physics: _dragId != null
-                      ? const NeverScrollableScrollPhysics()
-                      : const AlwaysScrollableScrollPhysics(),
-                  clipBehavior: Clip.none,
-                  onPageChanged: (i) => setState(() => _categoryPage = i),
-                  itemCount: pages,
-                  itemBuilder: (context, page) {
-                    final count = (cats.length - page * 8).clamp(0, 8);
-                    return LayoutBuilder(
-                      builder: (context, box) {
-                        const gap = Spacing.sm;
-                        const height = DesignTokens.formPaymentTileHeight;
-                        final width = (box.maxWidth - gap * 3) / 4;
-                        if (page == _categoryPage) {
-                          _tileWidth = width;
-                          if (_cellPage != page || _cellWidth != width) {
-                            _cellPage = page;
-                            _cellWidth = width;
-                            WidgetsBinding.instance.addPostFrameCallback((_) {
-                              if (!mounted) return;
-                              final viewport =
-                                  _gridKey.currentContext?.findRenderObject()
-                                      as RenderBox?;
-                              if (viewport == null || !viewport.hasSize) return;
-                              final origin = viewport.localToGlobal(Offset.zero);
-                              _cellRects = [
-                                for (var j = 0; j < count; j++)
-                                  Rect.fromLTWH(
-                                    origin.dx + (j % 4) * (width + gap),
-                                    origin.dy + (j ~/ 4) * (height + gap),
-                                    width,
-                                    height,
-                                  ),
-                              ];
-                            });
-                          }
-                        }
-                        return Stack(
-                          children: [
-                            for (var j = 0; j < count; j++)
-                              AnimatedPositioned(
-                                key: ValueKey('slot-${cats[page * 8 + j].id}'),
-                                duration: const Duration(milliseconds: 200),
-                                curve: Curves.easeOutBack,
-                                left: (j % 4) * (width + gap),
-                                top: (j ~/ 4) * (height + gap),
-                                width: width,
-                                height: height,
-                                child: _categoryTile(
-                                  cats[page * 8 + j],
-                                  colors,
-                                  store,
-                                  editing: _reordering,
-                                  dragging: _dragId == cats[page * 8 + j].id,
-                                ),
-                              ),
-                          ],
-                        );
-                      },
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (pages > 1)
-          Padding(
-            padding: const EdgeInsets.only(top: Spacing.sm),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < pages; i++)
-                  AnimatedContainer(
-                    key: Key('category-dot-$i'),
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    width: i == _categoryPage ? 18 : 6,
-                    height: i == _categoryPage ? 8 : 6,
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: i == _categoryPage
-                          ? colors.accent
-                          : colors.textSecondary.withValues(alpha: 0.35),
-                    ),
-                  ),
-              ],
-            ),
-          ),
         if (_suggestedCategoryId != null)
           Padding(
             padding: const EdgeInsets.only(top: Spacing.xs),
@@ -1391,37 +694,6 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
   }
 
   /// Category created through the shared FormSheet, then selected in place.
-  Future<void> _newCategory(BuildContext context, ExpenseStore store) async {
-    final choice = await _runSheet<FormSheetValue>(
-      () => showFormSheet(
-        context,
-        title: 'New category',
-        namePlaceholder: 'Category name',
-        iconSet: FormIconSet.category,
-        cta: 'Create',
-        showColorPicker: true,
-        existingNames: _visibleCategories(store).map((c) => c.name),
-      ),
-    );
-    if (choice == null || choice.name.isEmpty || !mounted) return;
-    final trimmed = choice.name.trim();
-    final id = await store.addCategory(trimmed, type: _categoryType);
-    final isEmoji = choice.iconType == kAccountIconTypeEmoji &&
-        choice.iconValue.isNotEmpty;
-    if (isEmoji) {
-      // Keep the deterministic code point as a fallback, but show the emoji.
-      await store.setCategoryEmoji(id, choice.iconValue);
-    }
-    final icon = choice.iconCodePoint;
-    if (!isEmoji && (icon != null || choice.colorValue != null)) {
-      await store.updateCategory(id, icon: icon, color: choice.colorValue);
-    } else if (choice.colorValue != null) {
-      await store.updateCategory(id, color: choice.colorValue);
-    }
-    if (!mounted) return;
-    _selectCategory(id);
-  }
-
   void _onNoteChanged(String value) {
     if (_categoryChosen) {
       if (_suggestedCategoryId != null) {

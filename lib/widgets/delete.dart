@@ -102,6 +102,21 @@ Future<void> deleteCategoryWithUndo(
   );
 }
 
+void deleteGroupKindWithUndo(
+  BuildContext context,
+  ExpenseStore store,
+  GroupKind kind,
+) {
+  final messenger = ScaffoldMessenger.of(context);
+  final index = store.groupKinds.indexWhere((k) => k.id == kind.id);
+  if (!store.deleteGroupKind(kind.id)) return;
+  AppSnackBar.undo(
+    messenger,
+    _named(kind.name, 'Type'),
+    onUndo: () => store.restoreGroupKind(kind, index: index),
+  );
+}
+
 Future<void> deleteEventWithUndo(
   ScaffoldMessengerState messenger,
   ExpenseStore store,

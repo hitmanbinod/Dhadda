@@ -632,16 +632,7 @@ class _LentScreenState extends State<LentScreen> {
         padding: const EdgeInsets.all(Spacing.lg),
         child: Row(
           children: [
-            AppIconTile(
-              style: AppIconTiles.medium,
-              tint: colors.accent,
-              alwaysFilled: true,
-              child: AppIcon(
-                groupKindIcon(group.kind),
-                size: DesignTokens.lentSummaryIcon,
-                color: colors.accent,
-              ),
-            ),
+            GroupKindTile(kind: store.groupKindOf(group.kind)),
             const SizedBox(width: Spacing.md),
             Expanded(
               child: Column(

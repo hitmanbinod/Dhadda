@@ -108,6 +108,11 @@ class ExpenseStore extends ChangeNotifier {
   /// Phone-local bill groups. Never part of sync or expense analytics.
   List<Group> groups = [];
 
+  /// Empty until the owner changes the built-in types.
+  List<GroupKind> _groupKinds = [];
+  List<GroupKind> get groupKinds =>
+      _groupKinds.isEmpty ? kDefaultGroupKinds : _groupKinds;
+
   /// Phone-local QR cards. Never part of expense analytics.
   List<QrCard> qrCards = [];
 
@@ -1047,6 +1052,7 @@ class ExpenseStore extends ChangeNotifier {
           ? meta['category_rules_v1'] as String
           : null,
     );
+    _groupKinds = decodeGroupKinds(meta['group_kinds_v1']);
     categoryEmoji = {};
     if (meta['category_emoji_v1'] is String) {
       try {
@@ -1215,6 +1221,10 @@ class ExpenseStore extends ChangeNotifier {
         'calendarSystem': calendarSystem,
         'category_rules_v1': encodeCategoryRules(categoryRules),
         'category_emoji_v1': jsonEncode(categoryEmoji),
+        if (_groupKinds.isNotEmpty)
+          'group_kinds_v1': jsonEncode([
+            for (final k in _groupKinds) k.toJson(),
+          ]),
         'home_layout_v1': encodeHomeLayout(homeLayout),
         'insight_layout_v1': encodeInsightLayout(insightLayout),
         'insight_report_sections_v1': insightReportSections,
@@ -3415,6 +3425,89 @@ class ExpenseStore extends ChangeNotifier {
     return group.id;
   }
 
+  // ---------- group types ----------
+
+  /// The type a group stores, or Other when it has none or it was deleted.
+  GroupKind groupKindOf(String id) {
+    for (final k in groupKinds) {
+      if (k.id == id) return k;
+    }
+    return groupKinds.firstWhere(
+      (k) => k.id == kGroupOther,
+      orElse: () => kOtherGroupKind,
+    );
+  }
+
+  void _commitGroupKinds(List<GroupKind> kinds) {
+    _groupKinds = kinds;
+    _saveAll();
+    notifyListeners();
+  }
+
+  /// Returns the new type's id. Without a colour it takes the first unused one.
+  String addGroupKind(
+    String name, {
+    int icon = 0,
+    int? color,
+    String emoji = '',
+  }) {
+    final used = {for (final k in groupKinds) k.color};
+    final kind = GroupKind(
+      id: _uuid.v4(),
+      name: name.trim(),
+      icon: icon,
+      color:
+          color ??
+          kColorChoices.firstWhere(
+            (c) => !used.contains(c),
+            orElse: () =>
+                kColorChoices[groupKinds.length % kColorChoices.length],
+          ),
+      emoji: emoji,
+    );
+    // New types go before Other, which stays last unless moved.
+    final next = [...groupKinds];
+    final other = next.indexWhere((k) => k.id == kGroupOther);
+    next.insert(other == next.length - 1 ? other : next.length, kind);
+    _commitGroupKinds(next);
+    return kind.id;
+  }
+
+  void updateGroupKind(GroupKind kind) {
+    if (kind.name.trim().isEmpty) return;
+    _commitGroupKinds([
+      for (final k in groupKinds)
+        if (k.id == kind.id) kind else k,
+    ]);
+  }
+
+  /// Groups of a deleted type keep its id, so they draw as Other until an
+  /// Undo brings the type back.
+  bool deleteGroupKind(String id) {
+    if (id == kGroupOther || !groupKinds.any((k) => k.id == id)) return false;
+    _commitGroupKinds([
+      for (final k in groupKinds)
+        if (k.id != id) k,
+    ]);
+    return true;
+  }
+
+  void restoreGroupKind(GroupKind kind, {required int index}) {
+    if (groupKinds.any((k) => k.id == kind.id)) return;
+    final next = [...groupKinds];
+    _insertAt(next, index, kind);
+    _commitGroupKinds(next);
+  }
+
+  void moveGroupKind(String id, int index) {
+    final next = [...groupKinds];
+    final from = next.indexWhere((k) => k.id == id);
+    if (from < 0) return;
+    final kind = next.removeAt(from);
+    next.insert(index.clamp(0, next.length), kind);
+    _commitGroupKinds(next);
+  }
+
   /// Renames a group and, when [kind] is given, changes its type.
   Future<void> updateGroup(String id, {required String name, String? kind}) {
     final clean = name.trim();
@@ -3691,6 +3784,7 @@ class ExpenseStore extends ChangeNotifier {
     loans: List<Loan>.from(loans),
     projects: List<Project>.from(projects),
     groups: List<Group>.from(groups),
+    groupKinds: List<GroupKind>.from(_groupKinds),
     qrCards: List<QrCard>.from(qrCards),
     currentLedgerId: currentLedgerId,
   );
@@ -3857,6 +3951,8 @@ class ExpenseStore extends ChangeNotifier {
     projects = remote.projects;
     // Additive field: old backups carry no groups, so they restore empty.
     groups = remote.groups;
+    // Backups made before types could be edited carry none: keep these.
+    if (remote.groupKinds.isNotEmpty) _groupKinds = [...remote.groupKinds];
     // Additive field: old backups carry no QR cards, so they restore empty.
     qrCards = remote.qrCards;
     if (force) {

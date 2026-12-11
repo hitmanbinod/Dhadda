@@ -70,6 +70,10 @@ by Payment are separate.
 Groups, QR cards and receipts are phone-local: no `rev`/`revBy`, no sync.
 Group data never changes Home/History/Insights totals.
 
+Group types (name, icon or emoji, colour, order) are the setting
+`group_kinds_v1`, written only once changed; backups carry them as
+`groupKinds`. A group stores a type id; a deleted one draws as Other.
+
 ### Migrations (all idempotent and resumable)
 
 - **v1→2:** sync revisions on categories/transactions/projects/loans/topups/
@@ -225,12 +229,13 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
 - **Ledger** (`lent_screen.dart`; formerly "Lent"): Loans (pending/settled,
   lend/borrow, top-ups, repayments, reminders), Groups (split bills equally,
   by amounts, percent or share counts; a group has a type that picks its
-  icon, new names can be tapped from other groups, creating one opens it, and
+  icon, and types can be added, edited, deleted and reordered like categories;
+  new names can be tapped from other groups, creating one opens it, and
   a group with nothing recorded counts as active; group page = your balance, Add expense /
   Settle up, then Expenses (by month, tap for details with Edit/Delete),
   Balances (totals, each member, suggested payments, share as text) and
   Members; three dots: share, edit, delete with Undo; expenses carry a date
-  and an optional category icon; payments a date and note, plus "Show my QR"
+  and an optional category picked from the same grid as Add expense; payments a date and note, plus "Show my QR"
   when you are being paid; one payer per expense),
   Events (project pots, shown with History's
   `EventThreadCard`: tap to expand, three dots for Edit/Share/Delete). Three dots → QR cards.

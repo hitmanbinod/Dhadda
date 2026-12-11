@@ -11,8 +11,12 @@ Releases + F-Droid only.
 - Expenses have a date and a category, and can be split by shares (2:1:1).
 - Edit or delete a group (with Undo), and share its summary as text.
 - Payments have a date and a note, with "Show my QR" when you are being paid.
-- Create group has a type (Trip, Home, Couple, Other), one-tap names from
-  other groups, and opens the new group when done.
+- Create group has a type, one-tap names from other groups, and opens the new
+  group when done.
+- Group types work like categories: eight to start, add your own with an icon
+  or emoji and a colour, hold a tile to edit, delete or reorder.
+- A group expense picks its category from the same grid as Add expense, with
+  New to add one.
 - Fix: a new group was filed as Settled and hidden from Active.
 - Fix: the ✕ beside a name did nothing while creating a group.
 - Fix: a second group could not be saved.

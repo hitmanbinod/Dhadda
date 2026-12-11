@@ -1139,6 +1139,9 @@ class Snapshot {
   /// They travel in backups only, never in sync revisions.
   final List<Group> groups;
 
+  /// The owner's group types; empty while they are the built-in ones.
+  final List<GroupKind> groupKinds;
+
   /// Phone-local QR cards. Image bytes stay on the phone; only metadata and
   /// the file path travel in backups. Old backups decode to an empty list.
   final List<QrCard> qrCards;
@@ -1173,6 +1176,7 @@ class Snapshot {
     required this.loans,
     required this.projects,
     this.groups = const [],
+    this.groupKinds = const [],
     this.qrCards = const [],
     this.currentLedgerId = '',
   });
@@ -1203,6 +1207,8 @@ class Snapshot {
         'loans': loans.map((l) => l.toJson()).toList(),
         'projects': projects.map((p) => p.toJson()).toList(),
         'groups': groups.map((g) => g.toJson()).toList(),
+        if (groupKinds.isNotEmpty)
+          'groupKinds': groupKinds.map((k) => k.toJson()).toList(),
         'qrCards': qrCards.map((c) => c.toJson()).toList(),
         'currentLedgerId': currentLedgerId,
       };
@@ -1267,6 +1273,7 @@ class Snapshot {
       projects: listOf(json['projects'], Project.fromJson),
       // Missing in older exports, so old backups stay importable.
       groups: listOf(json['groups'], Group.fromJson),
+      groupKinds: decodeGroupKinds(json['groupKinds']),
       qrCards: listOf(json['qrCards'], QrCard.fromJson),
       currentLedgerId: '${json['currentLedgerId'] ?? ''}',
     );

@@ -63,6 +63,10 @@ class AppIcons {
   static const IconData groupTrip = Icons.flight_outlined;
   static const IconData groupHome = Icons.home_outlined;
   static const IconData groupCouple = Icons.favorite_border;
+  static const IconData groupFamily = Icons.family_restroom_outlined;
+  static const IconData groupOffice = Icons.work_outline_rounded;
+  static const IconData groupParty = Icons.celebration_outlined;
+  static const IconData groupOther = Icons.more_horiz;
   static const IconData category = Icons.category_outlined;
   static const IconData reminder = Icons.notifications_none_outlined;
 
