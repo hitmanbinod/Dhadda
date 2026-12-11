@@ -1542,3 +1542,4 @@
   groups vanished from Active; the draft member ✕ had an empty handler.
 - Gates: analyze (22 infos), token sync, full suite 961 passed, debug arm64
   APK built. Not installed, pushed or merged.
+- Later: installed this build on the phone over the existing .dev app.
