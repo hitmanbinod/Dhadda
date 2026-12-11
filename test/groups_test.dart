@@ -272,6 +272,28 @@ void main() {
     });
   });
 
+  group('sqlite persistence', () {
+    test('several groups save and reload, each with its own You', () async {
+      final db = AppDb(NativeDatabase.memory());
+      final backend = DriftDomainStore(db);
+      final second = Group(
+        id: 'g2',
+        name: 'Flat',
+        createdAt: 2000,
+        members: const [GroupMember(id: _you, name: kYouMemberName)],
+      );
+      await backend.saveGroups([_group(), second]);
+      // A second write replaces the rows without tripping over the first.
+      await backend.saveGroups([_group(), second]);
+      final groups = (await backend.loadDomain()).groups;
+      expect(groups.map((g) => g.id), unorderedEquals(['g1', 'g2']));
+      for (final g in groups) {
+        expect(g.members.where((m) => m.id == _you), hasLength(1));
+      }
+      await db.close();
+    });
+  });
+
   group('schema upgrade', () {
     test('v8 database upgrades to v9, creating group tables and keeping data',
         () async {

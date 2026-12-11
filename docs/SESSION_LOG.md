@@ -1508,3 +1508,13 @@
 - Gates: analyze (infos only, none new), token sync, full suite (two tests
   held the old gaps; updated and rerun), debug and release arm64
   APKs built. Not pushed or merged.
+
+## 2026-12-11 — Groups: second group failed to save
+
+- Every group stored "You" as `member_you`, and `group_members.id` is unique,
+  so saving a second group failed on SQLite. The row is now stored as
+  `member_you@<groupId>` and read back as `member_you`; no schema change.
+- Gates: analyze (22 infos), `test/groups_test.dart` (12 passed), debug arm64
+  APK built. No phone attached, so not installed. Not pushed or merged.
+- Next: group page redesign (balances, expense details, categories, shares),
+  waiting for the owner's approval of the mock.

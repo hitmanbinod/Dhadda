@@ -296,6 +296,14 @@ class DriftDomainStore implements DomainStore {
 
   // ---------- phone-local bill groups ----------
 
+  /// Every group holds the same "You" member id, but `group_members.id` is
+  /// unique across the table, so that one row is stored per group.
+  static String _memberRowId(String groupId, String memberId) =>
+      memberId == kYouMemberId ? '$kYouMemberId@$groupId' : memberId;
+
+  static String _memberId(String rowId) =>
+      rowId.startsWith('$kYouMemberId@') ? kYouMemberId : rowId;
+
   Group _toGroup(
     GroupRow g,
     List<GroupMemberRow> members,
@@ -308,7 +316,7 @@ class DriftDomainStore implements DomainStore {
     createdAt: g.createdAt,
     members: [
       for (final m in members)
-        if (m.groupId == g.id) GroupMember(id: m.id, name: m.name),
+        if (m.groupId == g.id) GroupMember(id: _memberId(m.id), name: m.name),
     ],
     expenses: [
       for (final e in expenses)
@@ -379,7 +387,7 @@ class DriftDomainStore implements DomainStore {
             .into(db.groupMembers)
             .insert(
               GroupMembersCompanion(
-                id: Value(m.id),
+                id: Value(_memberRowId(g.id, m.id)),
                 groupId: Value(g.id),
                 name: Value(m.name),
               ),

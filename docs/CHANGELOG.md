@@ -3,6 +3,10 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Groups
+
+- Fix: a second group could not be saved.
+
 ## Unreleased — Smooth keyboard, even spacing
 
 - The keyboard rises far more smoothly: the app no longer redraws every tab
