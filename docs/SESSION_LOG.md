@@ -1554,3 +1554,4 @@
 - Gates: analyze (no errors or warnings), token sync, full suite 964 passed,
   debug arm64 APK built. Not installed, pushed or merged.
 - Later: install of this build was refused by the phone (HyperOS prompt, INSTALL_FAILED_USER_RESTRICTED); the earlier .dev build is still on it.
+- Retry at 22:05: installed on the phone over the existing .dev app.
