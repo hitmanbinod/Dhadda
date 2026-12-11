@@ -306,46 +306,61 @@ class ReceiptCameraPermission {
   }
 }
 
-/// Small, decoded thumbnails live only in memory. Full-resolution pixels are
-/// never handed to the form: decoding and downsampling happen on a background
-/// isolate and the result is cached by path.
-class ReceiptThumbCache {
-  static final Map<String, Uint8List> _cache = {};
-  static const int _maxEntries = 64;
-  static const int _targetPx = 168; // ~84dp at 2x
+/// An uncropped, screen-sized copy of a receipt and its pixel size, so the
+/// preview can be laid out at the photo's own aspect ratio.
+typedef ReceiptPreview = ({Uint8List bytes, int width, int height});
 
-  static Future<Uint8List?> load(String path, {ReceiptStore? store}) async {
+/// Decoded previews live only in memory. Full-resolution pixels are never
+/// handed to the form: decoding and downsampling happen on a background
+/// isolate and the result is cached by path.
+class ReceiptPreviewCache {
+  static final Map<String, ReceiptPreview> _cache = {};
+  static const int _maxEntries = 24;
+
+  /// Long edge in pixels: sharp at the 300dp preview height on a 3x screen.
+  static const int targetPx = 1000;
+
+  static Future<ReceiptPreview?> load(
+    String path, {
+    ReceiptStore? store,
+  }) async {
     final cached = _cache[path];
     if (cached != null) return cached;
     final file = receiptFileFor(path, store);
     try {
       if (!await file.exists()) return null;
       final bytes = await file.readAsBytes();
-      final thumb = await compute(_decodeThumb, bytes);
-      if (thumb == null) return null;
+      final preview = await compute(decodeReceiptPreview, bytes);
+      if (preview == null) return null;
       if (_cache.length >= _maxEntries) _cache.remove(_cache.keys.first);
-      _cache[path] = thumb;
-      return thumb;
+      _cache[path] = preview;
+      return preview;
     } catch (_) {
       return null;
     }
   }
 }
 
-Uint8List? _decodeThumb(Uint8List bytes) {
+/// Downscales without cropping: the aspect ratio of the photo is kept.
+ReceiptPreview? decodeReceiptPreview(Uint8List bytes) {
   final decoded = _decodePhoto(bytes);
   if (decoded == null) return null;
-  img.Image output = decoded;
-  final longest = math.max(decoded.width, decoded.height);
-  if (longest > ReceiptThumbCache._targetPx) {
-    final scale = ReceiptThumbCache._targetPx / longest;
+  img.Image output = img.bakeOrientation(decoded);
+  final longest = math.max(output.width, output.height);
+  if (longest > ReceiptPreviewCache.targetPx) {
+    final scale = ReceiptPreviewCache.targetPx / longest;
     output = img.copyResize(
-      decoded,
-      width: (decoded.width * scale).round(),
-      height: (decoded.height * scale).round(),
+      output,
+      width: (output.width * scale).round(),
+      height: (output.height * scale).round(),
+      interpolation: img.Interpolation.average,
     );
   }
-  return Uint8List.fromList(img.encodeJpg(output, quality: 75));
+  return (
+    bytes: Uint8List.fromList(img.encodeJpg(output, quality: 85)),
+    width: output.width,
+    height: output.height,
+  );
 }
 
 String formatBytes(int bytes) {

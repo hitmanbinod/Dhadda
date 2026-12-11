@@ -19,6 +19,15 @@ screen and in every state. A screen never restyles its own copy.
 - **Money bars** (`StatStrip`): Home (Spent, Income, Lent out) and History
   (Spent, Income, Net) are one card: 12dp label, 17/w600 value with a muted
   symbol, 14dp vertical padding. A negative value reads "−रू 100".
+- **Delete badge** (`RemoveBadge`): 24dp `expense` disc, 12dp `onAccent`
+  cross, 1.5dp background ring, 4dp inside the top-right corner of the tile or
+  photo it deletes. Clearing a field or closing a window keeps a plain cross.
+- **Receipts** (`receipt_preview.dart`): one heading, source tiles and preview
+  strip on Add, Edit and Entry details. Photos are never cropped: 300dp high at
+  their own width (shorter only when wider than the screen), 12dp radius, 10dp
+  gaps.
+- **Selection** never recolours a category icon; label and border take the
+  accent.
 - **Edges:** page content, header and trailing controls share the 20dp gutter.
 
 ## Colours

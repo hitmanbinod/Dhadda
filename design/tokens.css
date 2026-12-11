@@ -242,11 +242,10 @@
   --form-receipt-icon-size:22px;
   --form-receipt-tap:48px;
   --form-receipt-top-row-height:56px;
-  --form-receipt-thumb-size:76px;
+  --form-receipt-preview-height:300px;
   --form-receipt-thumb-radius:12px;
   --form-receipt-thumb-gap:10px;
   --form-receipt-pad:14px;
-  --form-receipt-remove-size:22px;
   --form-merchant-pill-height:30px;
   --form-merchant-suggestion-height:44px;
   --form-merchant-badge-offset:-7px;

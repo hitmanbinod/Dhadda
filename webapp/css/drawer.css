@@ -41,12 +41,15 @@
   display: flex; align-items: baseline; justify-content: center;
   margin: 24px 0 12px; font-size: 64px; font-weight: 700; letter-spacing: -2.4px;
 }
+/* Spent or income colour from the start, zero included (as on the phone). */
+.dw-amount.expense { color: var(--spent); }
+.dw-amount.income { color: var(--income); }
 .dw-amount .cur { font-size: .5em; }
 .dw-amount input {
   width: 4.2ch; font-size: inherit; font-weight: inherit; letter-spacing: inherit;
   font-variant-numeric: tabular-nums; background: none; border: 0; outline: 0;
 }
-.dw-amount input::placeholder { color: rgba(255, 255, 255, .2); }
+.dw-amount input::placeholder { color: currentColor; opacity: 1; }
 .dw-when { text-align: center; font-size: 13px; color: var(--text-3); }
 .dw-change { margin-left: 8px; color: var(--accent); font-size: 12px; text-decoration: underline; }
 .dw-date-selects { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }

@@ -261,6 +261,11 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   dot and a light haptic are the only cues — there is no edge glow. A hold at
   the end of a full last page opens one temporary page; empty pages go on exit.
   Drop animates the copy into its slot, then writes the order once.
+  The amount takes the expense/income colour from zero. A selected category
+  keeps its icon colour; the label and border take the accent. Receipts (Add,
+  Edit, Entry details) share `receipt_preview.dart`: one heading with a right ⋯
+  menu once something is attached, and a sideways strip of uncropped previews
+  (300dp high, tap to zoom) that carry the shared `RemoveBadge`.
   Copy is minimal: plain name
   placeholders, one/two-word labels (Payment Method, Received In, Receipt,
   Note) and single-verb buttons (Create, Save, Done, Cancel); no examples,

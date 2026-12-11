@@ -3,6 +3,8 @@ import 'package:expense/screens/add_screen.dart';
 import 'package:expense/screens/entry_details_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/palette.dart';
+import 'package:expense/widgets/category_icon.dart';
 import 'package:expense/widgets/form/amount_field.dart';
 import 'package:expense/widgets/form/choice_tile.dart';
 import 'package:expense/widgets/form/form_sheet.dart';
@@ -62,7 +64,7 @@ void main() {
     expect(find.byKey(const Key('receipt-options')), findsNothing);
   });
 
-  testWidgets('exactly one receipt heading: thumbnails plus right menu', (
+  testWidgets('exactly one receipt heading: preview plus right menu', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -78,12 +80,64 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(rich('Receipt optional'), findsOneWidget);
+    // With a photo attached the heading drops "optional".
+    expect(rich('Receipt optional'), findsNothing);
+    expect(rich('Receipt'), findsOneWidget);
     expect(find.byKey(const Key('receipt-options')), findsOneWidget);
     expect(find.byKey(const Key('receipt-gallery')), findsNothing);
-    final heading = tester.getTopLeft(rich('Receipt optional')).dx;
+    expect(find.byKey(const Key('receipt-remove-0')), findsOneWidget);
+    final heading = tester.getTopLeft(rich('Receipt')).dx;
     final menu = tester.getTopLeft(find.byKey(const Key('receipt-options'))).dx;
     expect(menu, greaterThan(heading));
+  });
+
+  testWidgets('amount is spent or income coloured before typing', (
+    tester,
+  ) async {
+    final store = await freshStore();
+    await pumpAdd(tester, store);
+    final colors = AppColors.of(tester.element(find.byType(AmountField)));
+    Color? zero() => tester
+        .widget<Text>(
+          find.descendant(
+            of: find.byType(AmountField),
+            matching: find.text('0'),
+          ),
+        )
+        .style
+        ?.color;
+
+    expect(zero(), colors.expense);
+    await tester.tap(find.text('Income'));
+    await tester.pumpAndSettle();
+    expect(zero(), colors.income);
+  });
+
+  testWidgets('a selected category keeps its own icon colour', (tester) async {
+    final store = await freshStore();
+    await pumpAdd(tester, store);
+    final categories = store.categoriesOf('expense');
+    final picked = categories[1];
+    final tile = find.byKey(ValueKey('category-${picked.id}'));
+    Color? glyph() => tester
+        .widget<CategoryIcon>(
+          find.descendant(of: tile, matching: find.byType(CategoryIcon)),
+        )
+        .color;
+
+    final before = glyph();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<ChoiceTile>(tile).selected, isTrue);
+    expect(glyph(), before);
+    final label = tester.widget<Text>(
+      find.descendant(of: tile, matching: find.text(picked.name)),
+    );
+    expect(
+      label.style?.color,
+      AppColors.of(tester.element(tile)).accent,
+    );
   });
 
   testWidgets('merchant Add row commits, persists and selects', (tester) async {

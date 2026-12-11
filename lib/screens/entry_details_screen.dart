@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -17,6 +15,7 @@ import '../widgets/category_icon.dart';
 import '../widgets/delete.dart';
 import '../widgets/form/form.dart';
 import '../widgets/popup_menu.dart';
+import '../widgets/receipt_preview.dart';
 import '../widgets/receipt_viewer.dart';
 import 'add_screen.dart';
 
@@ -38,7 +37,6 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
   ReceiptStore? _receiptStore;
   List<String> _receipts = const [];
   bool _busy = false;
-  final Map<String, Future<Uint8List?>> _thumbFutures = {};
 
   @override
   void initState() {
@@ -174,7 +172,6 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
       } else {
         await store.removeOne(old);
       }
-      _thumbFutures.remove(old);
       await store.attach(_txn.id, added);
       await _reload();
     } catch (_) {
@@ -214,7 +211,6 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
     if (ok != true) return;
     final store = _receiptStore ?? await ReceiptStore.create();
     await store.removeEntry(_txn.id);
-    _thumbFutures.clear();
     if (!mounted) return;
     await _reload();
   }
@@ -547,204 +543,27 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            AppPopupMenu(
-              buttonKey: const Key('entry-receipt-options'),
-              tooltip: 'Receipt options',
-              icon: AppIcons.moreHorizontal,
-              iconSize: DesignTokens.detailsReceiptMoreIcon,
-              alignLeft: true,
-              items: items,
-            ),
-            const SizedBox(width: Spacing.sm),
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: RichText(
-                  text: TextSpan(
-                    children: [
-                      TextSpan(
-                        text: 'Receipt',
-                        style: AppType.title.copyWith(
-                          fontSize: DesignTokens.formTitleSize,
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                      if (_receipts.isEmpty)
-                        TextSpan(
-                          text: ' optional',
-                          style: AppType.caption.copyWith(
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
+        ReceiptHeading(
+          empty: _receipts.isEmpty,
+          menuKey: const Key('entry-receipt-options'),
+          items: items,
         ),
-        const SizedBox(height: Spacing.sm),
+        const SizedBox(height: Spacing.md),
         if (_receipts.isEmpty)
-          _emptyReceipt(colors)
+          ReceiptSources(
+            galleryKey: const Key('details-receipt-gallery'),
+            cameraKey: const Key('details-receipt-camera'),
+            onPick: _busy ? null : _addReceipt,
+          )
         else
-          SizedBox(
-            height: 84,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: _receipts.length,
-              separatorBuilder: (_, _) =>
-                  const SizedBox(width: DesignTokens.formReceiptThumbGap),
-              itemBuilder: (context, i) => _thumb(colors, _receipts[i], i),
-            ),
+          ReceiptStrip(
+            paths: _receipts,
+            store: _receiptStore,
+            busy: _busy,
+            onView: _viewReceipt,
+            onRemove: _removeOne,
           ),
       ],
-    );
-  }
-
-  Widget _emptyReceipt(AppColors colors) {
-    return Row(
-      children: [
-        Expanded(
-          child: _sourceTile(
-            colors,
-            'Gallery',
-            AppIcons.image,
-            false,
-            const Key('details-receipt-gallery'),
-          ),
-        ),
-        const SizedBox(width: Spacing.sm),
-        Expanded(
-          child: _sourceTile(
-            colors,
-            'Camera',
-            AppIcons.camera,
-            true,
-            const Key('details-receipt-camera'),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _sourceTile(
-    AppColors colors,
-    String label,
-    IconData icon,
-    bool camera,
-    Key key,
-  ) {
-    return SizedBox(
-      height: DesignTokens.formPaymentTileHeight,
-      child: ChoiceTile(
-        key: key,
-        label: label,
-        icon: icon,
-        selected: false,
-        radius: DesignTokens.formPaymentTileRadius,
-        padding: const EdgeInsets.symmetric(
-          horizontal: Spacing.xs,
-          vertical: Spacing.xs,
-        ),
-        onTap: _busy ? null : () => _addReceipt(camera),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: DesignTokens.formPaymentIconSize,
-              color: colors.textPrimary,
-            ),
-            const SizedBox(height: Spacing.sm),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppType.caption.copyWith(
-                fontWeight: FontWeight.w600,
-                color: colors.textPrimary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _thumb(AppColors colors, String path, int index) {
-    final future = _thumbFutures.putIfAbsent(
-      path,
-      () => ReceiptThumbCache.load(path, store: _receiptStore),
-    );
-    return SizedBox(
-      width: 84,
-      height: 84,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: GestureDetector(
-              onTap: () => _viewReceipt(index),
-              child: FutureBuilder<Uint8List?>(
-                future: future,
-                builder: (context, snap) {
-                  final radius = BorderRadius.circular(12);
-                  if (snap.hasData && snap.data != null) {
-                    return ClipRRect(
-                      borderRadius: radius,
-                      child: Image.memory(
-                        snap.data!,
-                        width: 84,
-                        height: 84,
-                        fit: BoxFit.cover,
-                        filterQuality: FilterQuality.low,
-                      ),
-                    );
-                  }
-                  return Container(
-                    decoration: BoxDecoration(
-                      color: colors.field,
-                      borderRadius: radius,
-                      border: Border.all(color: colors.cardBorder),
-                    ),
-                    child: Center(
-                      child: SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-          Positioned(
-            top: 0,
-            right: 0,
-            child: GestureDetector(
-              onTap: () => _removeOne(index),
-              child: Container(
-                width: DesignTokens.formReceiptRemoveSize,
-                height: DesignTokens.formReceiptRemoveSize,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? colors.shadow.withValues(alpha: 0.6)
-                      : colors.card.withValues(alpha: 0.95),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  AppIcons.close,
-                  size: DesignTokens.formReceiptRemoveSize - Spacing.sm,
-                  color: colors.expense,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -778,7 +597,6 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
     } else {
       await store.removeOne(path);
     }
-    _thumbFutures.remove(path);
     await _reload();
   }
 }

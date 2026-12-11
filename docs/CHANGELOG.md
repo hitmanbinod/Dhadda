@@ -3,6 +3,16 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Receipts and form colours
+
+- Receipts now show the whole photo, sharp and uncropped, in a row you can
+  swipe through. Tap one to zoom.
+- Deleting a receipt uses the same red cross as editing categories.
+- The amount is red for an expense and green for income as soon as the form
+  opens.
+- A selected category keeps its own icon colour; only its name and outline
+  take the accent colour.
+
 ## Unreleased — One header on every tab
 
 - The buttons at the top of Home, History, Insights and Ledger are now the same

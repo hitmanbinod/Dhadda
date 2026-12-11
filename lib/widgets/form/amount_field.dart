@@ -113,10 +113,11 @@ class _AmountFieldState extends State<AmountField> {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    // A semantic colour applies from the first frame, zero included. Without
+    // one, an empty amount stays muted and typed digits use the text colour.
     final typing = (widget.controller?.text ?? '').isNotEmpty;
-    final digits = typing
-        ? (widget.valueColor ?? colors.textPrimary)
-        : colors.textSecondary;
+    final digits = widget.valueColor ??
+        (typing ? colors.textPrimary : colors.textSecondary);
     final inputStyle = AppType.editorAmount.copyWith(
       fontSize: DesignTokens.formAmountInputSize,
       fontWeight: FontWeight.w700,
@@ -157,7 +158,9 @@ class _AmountFieldState extends State<AmountField> {
                 onSubmitted: widget.onSubmitted,
                 inputFormatters: widget.inputFormatters,
                 style: inputStyle,
-                hintStyle: inputStyle.copyWith(color: colors.textSecondary),
+                hintStyle: inputStyle.copyWith(
+                  color: widget.valueColor ?? colors.textSecondary,
+                ),
                 alignLeft: widget.alignLeft,
               ),
             ],

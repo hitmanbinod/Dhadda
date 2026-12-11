@@ -26,6 +26,7 @@ import '../widgets/form/merchant_field.dart';
 import '../widgets/menu_icons.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/receipt_field.dart';
+import '../widgets/remove_badge.dart';
 
 /// 3-tap entry: amount + category + date. Everything else optional.
 class AddScreen extends StatefulWidget {
@@ -222,13 +223,13 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
   List<Category> _visibleCategories(ExpenseStore store) =>
       store.categoriesOf(_categoryType);
 
-  /// Icon above label: the same tile component as Payment Method, with the
-  /// category's own icon colour kept exactly as before.
+  /// Icon above label: the same tile component as Payment Method. The icon and
+  /// its tint always keep the category's own colour, selected or not, since
+  /// that colour is how categories are told apart. Selection shows only in the
+  /// label and the tile border.
   Widget _categoryContent(Category c, AppColors colors, bool selected) {
     final saved = c.colorValue;
-    final iconColor = selected
-        ? colors.accent
-        : c.id == 'other'
+    final iconColor = c.id == 'other'
         ? colors.textSecondary
         : glyphColorOnTile(
             saved,
@@ -313,29 +314,10 @@ class _AddScreenState extends State<AddScreen> with TickerProviderStateMixin {
       fit: StackFit.expand,
       children: [
         body,
-        Positioned(
-          top: DesignTokens.formCategoryBadgeInset,
-          right: DesignTokens.formCategoryBadgeInset,
-          child: SizedBox(
-            width: DesignTokens.formCategoryBadgeSize,
-            height: DesignTokens.formCategoryBadgeSize,
-            child: InkWell(
-              key: Key('category-remove-${c.id}'),
-              onTap: () => _deleteCategory(c, store),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: colors.expense,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: colors.background, width: 1.5),
-                ),
-                child: Icon(
-                  AppIcons.close,
-                  size: AppIconLiterals.addBadgeClose,
-                  color: colors.onAccent,
-                ),
-              ),
-            ),
-          ),
+        RemoveBadge.positioned(
+          key: Key('category-remove-${c.id}'),
+          label: 'Delete ${c.name}',
+          onTap: () => _deleteCategory(c, store),
         ),
       ],
     );

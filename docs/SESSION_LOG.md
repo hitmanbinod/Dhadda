@@ -1438,3 +1438,17 @@
   `requestKeyboard`), and the field was remounted when its fade wrappers were
   swapped in at the first scrolled pixel.
 - Gates: tokens in sync; `flutter test` all passed. Not pushed, not merged.
+
+## 2026-12-11 - Receipt preview, delete badge, form colours
+
+- Branch `perf/scroll-smoothness`. Owner chose mock option A (sideways strip).
+- `AmountField` with a `valueColor` is coloured at zero; selected category
+  tiles keep the category colour.
+- `receipt_preview.dart` (`ReceiptHeading`, `ReceiptSources`, `ReceiptStrip`)
+  replaces the copies in `ReceiptField` and Entry details; `RemoveBadge` is
+  shared with category edit mode. Previews decode at 1000px (was 168px).
+- Edit used to start loading stored receipts before the store had opened, which
+  could leave a placeholder; the strip now waits for it.
+- Gates: analyze (infos only, none new); tokens in sync; the affected test
+  files passed (screenshot suites not run); debug arm64 APK built. No device
+  attached, web amount colour not checked in a browser. Not pushed or merged.

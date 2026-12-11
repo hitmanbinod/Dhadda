@@ -154,7 +154,7 @@
           '<button type="button" data-dw="type" data-type="expense"' + (form.type === 'expense' ? ' class="on expense"' : '') + '>Expense</button>' +
           '<button type="button" data-dw="type" data-type="income"' + (form.type === 'income' ? ' class="on income"' : '') + '>Income</button>' +
         '</div>' +
-        '<label class="dw-amount"><span class="cur">रू</span>' +
+        '<label class="dw-amount ' + (form.type === 'income' ? 'income' : 'expense') + '"><span class="cur">रू</span>' +
           '<input id="dw-amount" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(form.amount) + '"></label>' +
         '<div class="dw-when">' + (isToday(form.date) ? 'Today · ' : '') + S.formatBsDay(form.date) +
           '<button type="button" class="dw-change" data-dw="date-toggle">Change</button></div>' +

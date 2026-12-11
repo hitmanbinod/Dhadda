@@ -251,11 +251,10 @@ abstract final class DesignTokens {
   static const double formReceiptIconSize = 22.0;
   static const double formReceiptTap = 48.0;
   static const double formReceiptTopRowHeight = 56.0;
-  static const double formReceiptThumbSize = 76.0;
+  static const double formReceiptPreviewHeight = 300.0;
   static const double formReceiptThumbRadius = 12.0;
   static const double formReceiptThumbGap = 10.0;
   static const double formReceiptPad = 14.0;
-  static const double formReceiptRemoveSize = 22.0;
   static const double formMerchantPillHeight = 30.0;
   static const double formMerchantSuggestionHeight = 44.0;
   static const double formMerchantBadgeOffset = -7.0;
