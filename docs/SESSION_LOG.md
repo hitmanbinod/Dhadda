@@ -1531,3 +1531,4 @@
 - Gates: analyze (22 infos), token sync, full suite 958 passed and 1 failed
   (`qr_cards_test` expected schema 10; updated and rerun, 5 passed), debug
   arm64 APK built. Not installed, pushed or merged.
+- Later: installed the debug (.dev) build on the phone over the existing app.
