@@ -5,6 +5,12 @@ Releases + F-Droid only.
 
 ## Unreleased — Groups
 
+- The group page has three tabs: Expenses (by month), Balances (totals, each
+  person's position, suggested payments) and Members.
+- Tap an expense to see everyone's share, then edit or delete it.
+- Expenses have a date and a category, and can be split by shares (2:1:1).
+- Rename or delete a group (with Undo), and share its summary as text.
+- Payments have a date and a note, with "Show my QR" when you are being paid.
 - Fix: a second group could not be saved.
 
 ## Unreleased — Smooth keyboard, even spacing

@@ -231,6 +231,12 @@ Emoji tab before a pick, the preview keeps the selected icon.
   centred, ellipsis on narrow screens).
   Loan rows: avatar, name, "Lent Nov 20 · reminder Dec 28", repayment bar in
   the text column, amount due over "of total" / "to pay back".
+- Group page (`group_detail_screen.dart`): balance card, Add expense / Settle
+  up, then `SegmentedTabs` Expenses / Balances / Members. Rows are `GroupRow`
+  (`widgets/group_widgets.dart`): a 40dp tile (category, receipt, payment or
+  avatar), title, subtitle, a small label over the amount in `income` or
+  `expense`. Totals use `StatStrip`; form rows use `GroupField` /
+  `GroupTextField`. Deletes confirm, then offer Undo.
 - Tab bar pill slides 300ms on `Cubic(0.77, 0, 0.175, 1)`; tabs press to 0.94.
 - Segmented controls (`segmented_tabs.dart`), avatars (`profile_avatar.dart`,
   `character_avatar.dart`, 16 canvas characters), floating bottom bar (blurred

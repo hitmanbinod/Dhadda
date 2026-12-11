@@ -205,6 +205,7 @@ class GroupExpenses extends Table {
   TextColumn get paidByMemberId => text()();
   TextColumn get splitMethod => text()();
   IntColumn get createdAt => integer().withDefault(const Constant(0))();
+  TextColumn get categoryId => text().withDefault(const Constant(''))();
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -216,6 +217,7 @@ class GroupExpenseShares extends Table {
       text().references(GroupExpenses, #id, onDelete: KeyAction.cascade)();
   TextColumn get memberId => text()();
   RealColumn get shareAmount => real()();
+  IntColumn get weight => integer().withDefault(const Constant(0))();
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -229,6 +231,7 @@ class GroupSettlements extends Table {
   TextColumn get toMemberId => text()();
   RealColumn get amount => real()();
   IntColumn get createdAt => integer().withDefault(const Constant(0))();
+  TextColumn get note => text().withDefault(const Constant(''))();
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -324,8 +327,9 @@ class AppDb extends _$AppDb {
   /// optional `merchant` column on transactions; v8 adds the category
   /// `type` column so expense and income sets stay separate; v9 adds the five
   /// local bill-group tables; v10 adds the phone-local QR cards table (no
-  /// existing table or column is changed).
-  static const dbSchemaVersion = 10;
+  /// existing table or column is changed); v11 adds an expense's category,
+  /// a share's count and a payment's note, all with defaults.
+  static const dbSchemaVersion = 11;
 
   @override
   int get schemaVersion => dbSchemaVersion;
@@ -500,6 +504,15 @@ class AppDb extends _$AppDb {
         if (!tables.contains(qrCards.actualTableName)) {
           await m.createTable(qrCards);
         }
+      }
+      if (from < 11) {
+        // Group expense category, share count and payment note. Defaults
+        // keep every existing row valid.
+        await _ensureColumns(m, groupExpenses, [groupExpenses.categoryId]);
+        await _ensureColumns(m, groupExpenseShares, [
+          groupExpenseShares.weight,
+        ]);
+        await _ensureColumns(m, groupSettlements, [groupSettlements.note]);
       }
     },
   );

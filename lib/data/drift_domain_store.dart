@@ -328,6 +328,7 @@ class DriftDomainStore implements DomainStore {
             paidByMemberId: e.paidByMemberId,
             splitMethod: e.splitMethod,
             createdAt: e.createdAt,
+            categoryId: e.categoryId,
             shares: [
               for (final s in shares)
                 if (s.expenseId == e.id)
@@ -335,6 +336,7 @@ class DriftDomainStore implements DomainStore {
                     id: s.id,
                     memberId: s.memberId,
                     amount: s.shareAmount,
+                    weight: s.weight,
                   ),
             ],
           ),
@@ -348,6 +350,7 @@ class DriftDomainStore implements DomainStore {
             toMemberId: s.toMemberId,
             amount: s.amount,
             createdAt: s.createdAt,
+            note: s.note,
           ),
     ],
   );
@@ -405,6 +408,7 @@ class DriftDomainStore implements DomainStore {
                 paidByMemberId: Value(e.paidByMemberId),
                 splitMethod: Value(e.splitMethod),
                 createdAt: Value(e.createdAt),
+                categoryId: Value(e.categoryId),
               ),
             );
         for (final s in e.shares) {
@@ -416,6 +420,7 @@ class DriftDomainStore implements DomainStore {
                   expenseId: Value(e.id),
                   memberId: Value(s.memberId),
                   shareAmount: Value(s.amount),
+                  weight: Value(s.weight),
                 ),
               );
         }
@@ -431,6 +436,7 @@ class DriftDomainStore implements DomainStore {
                 toMemberId: Value(s.toMemberId),
                 amount: Value(s.amount),
                 createdAt: Value(s.createdAt),
+                note: Value(s.note),
               ),
             );
       }

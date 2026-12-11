@@ -242,8 +242,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('You are owed'), findsOneWidget);
-    expect(find.text('Ana owes you'), findsOneWidget);
     expect(find.text('you lent'), findsOneWidget);
+    await tester.tap(find.text('Balances'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ana owes you'), findsOneWidget);
+    expect(find.text('gets back'), findsOneWidget);
+    expect(find.text('owes'), findsOneWidget);
 
     await store.addGroupSettlement(
       groupId: id,
@@ -252,14 +256,19 @@ void main() {
       amount: 10,
     );
     await tester.pumpAndSettle();
-    // The page follows the store: the payment and the new balance show.
-    expect(find.text('Ana paid You'), findsOneWidget);
+    // The page follows the store: the new balance and the payment show.
     expect(find.text('All settled up'), findsOneWidget);
+    expect(find.text('Ana owes you'), findsNothing);
+    await tester.tap(find.text('Expenses'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ana paid You'), findsOneWidget);
 
     final paymentId = store.groups.single.settlements.single.id;
     await store.deleteGroupSettlement(id, paymentId);
     await tester.pumpAndSettle();
     expect(find.text('Ana paid You'), findsNothing);
+    await tester.tap(find.text('Balances'));
+    await tester.pumpAndSettle();
     expect(find.text('Ana owes you'), findsOneWidget);
   });
 
@@ -293,5 +302,99 @@ void main() {
       groupNetForYou(store.groups.single).abs() <= kGroupEpsilon,
       isTrue,
     );
+  });
+
+  testWidgets('split by shares gives a couple two parts', (tester) async {
+    final store = await freshStore();
+    final id = await store.addGroup('Trip', memberNames: ['Ana']);
+    final anaId = store.groups.single.members.last.id;
+    await tester.pumpWidget(
+      shell(store, SplitBillScreen(store: store, groupId: id)),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('amount-input')), '900');
+    tester.widget<SegmentedTabs>(find.byType(SegmentedTabs)).onChanged(3);
+    await tester.pumpAndSettle();
+    final plus = find.byKey(Key('split-plus-$anaId'));
+    await tester.ensureVisible(plus);
+    await tester.tap(plus);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    final expense = store.groups.single.expenses.single;
+    expect(expense.splitMethod, kSplitShares);
+    final byMember = {for (final s in expense.shares) s.memberId: s};
+    expect(byMember[kYouMemberId]!.amount, 300);
+    expect(byMember[anaId]!.amount, 600);
+    expect(byMember[anaId]!.weight, 2);
+  });
+
+  testWidgets('an expense opens its shares and can be deleted', (tester) async {
+    final store = await freshStore();
+    final id = await store.addGroup('Trip', memberNames: ['Ana']);
+    final anaId = store.groups.single.members.last.id;
+    final expenseId = await store.addGroupExpense(
+      groupId: id,
+      title: 'Dinner',
+      total: 20,
+      paidByMemberId: kYouMemberId,
+      splitMethod: kSplitEqual,
+      shares: [
+        const GroupShare(id: 'a', memberId: kYouMemberId, amount: 10),
+        GroupShare(id: 'b', memberId: anaId, amount: 10),
+      ],
+    );
+    await tester.pumpWidget(
+      shell(store, GroupDetailScreen(store: store, groupId: id)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('group-expense-$expenseId')));
+    await tester.pumpAndSettle();
+    expect(find.text('Split equally'), findsOneWidget);
+    expect(find.byKey(Key('expense-share-$anaId')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('group-expense-delete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(store.groups.single.expenses, isEmpty);
+    expect(find.text('Expense deleted'), findsNothing);
+    expect(find.text('Dinner deleted'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(store.groups.single.expenses.single.title, 'Dinner');
+  });
+
+  testWidgets('a group can be renamed and deleted from its menu', (
+    tester,
+  ) async {
+    final store = await freshStore();
+    final id = await store.addGroup('Trip', memberNames: ['Ana']);
+    await tester.pumpWidget(
+      shell(store, GroupDetailScreen(store: store, groupId: id)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('group-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('group-menu-rename')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('form-sheet-name')),
+      'Pokhara',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(store.groups.single.name, 'Pokhara');
+
+    await tester.tap(find.byKey(const Key('group-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('group-menu-delete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(store.groups, isEmpty);
   });
 }

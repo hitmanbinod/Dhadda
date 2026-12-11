@@ -272,7 +272,95 @@ void main() {
     });
   });
 
+  group('splits by shares', () {
+    test('paisa left over goes to the payer first', () {
+      final shares = splitByShares(100, {_you: 1, 'm2': 2, 'm3': 0}, _you);
+      expect(shares[_you], 33.34);
+      expect(shares['m2'], 66.66);
+      expect(shares.containsKey('m3'), isFalse);
+    });
+
+    test('no shares at all splits nothing', () {
+      expect(splitByShares(100, {_you: 0}, _you), isEmpty);
+    });
+  });
+
+  group('shared summary', () {
+    test('names the sender, never "You", and lists what to pay', () {
+      final g = _group().copyWith(
+        expenses: [
+          const GroupExpense(
+            id: 'e1',
+            title: 'Dinner',
+            total: 30,
+            paidByMemberId: _you,
+            splitMethod: kSplitEqual,
+            createdAt: 0,
+            shares: [
+              GroupShare(id: 's1', memberId: _you, amount: 15),
+              GroupShare(id: 's2', memberId: 'm2', amount: 15),
+            ],
+          ),
+        ],
+      );
+      final text = groupSummaryText(
+        g,
+        youName: 'Binod',
+        format: (v) => 'NPR ${v.toStringAsFixed(0)}',
+        date: (d) => '1 Jan',
+      );
+      expect(text, contains('Ana pays Binod: NPR 15'));
+      expect(text, contains('1 Jan, Dinner: NPR 30, paid by Binod'));
+      expect(text, isNot(contains('You')));
+    });
+  });
+
   group('sqlite persistence', () {
+    test('category, share count and payment note round-trip', () async {
+      final db = AppDb(NativeDatabase.memory());
+      final backend = DriftDomainStore(db);
+      final g = _group().copyWith(
+        expenses: [
+          const GroupExpense(
+            id: 'e1',
+            title: 'Taxi',
+            total: 30,
+            paidByMemberId: _you,
+            splitMethod: kSplitShares,
+            createdAt: 5,
+            categoryId: 'travel',
+            shares: [
+              GroupShare(id: 's1', memberId: _you, amount: 10, weight: 1),
+              GroupShare(id: 's2', memberId: 'm2', amount: 20, weight: 2),
+            ],
+          ),
+        ],
+        settlements: const [
+          GroupSettlement(
+            id: 'p1',
+            fromMemberId: 'm2',
+            toMemberId: _you,
+            amount: 20,
+            createdAt: 6,
+            note: 'eSewa',
+          ),
+        ],
+      );
+      await backend.saveGroups([g]);
+      final loaded = (await backend.loadDomain()).groups.single;
+      expect(loaded.expenses.single.categoryId, 'travel');
+      expect(
+        loaded.expenses.single.shares.map((s) => s.weight),
+        unorderedEquals([1, 2]),
+      );
+      expect(loaded.settlements.single.note, 'eSewa');
+      // Backups carry the same fields.
+      final decoded = Group.fromJson(loaded.toJson());
+      expect(decoded.expenses.single.categoryId, 'travel');
+      expect(decoded.settlements.single.note, 'eSewa');
+      await db.close();
+    });
+
     test('several groups save and reload, each with its own You', () async {
       final db = AppDb(NativeDatabase.memory());
       final backend = DriftDomainStore(db);
@@ -295,6 +383,53 @@ void main() {
   });
 
   group('schema upgrade', () {
+    test('v10 group rows gain the new columns and keep their data', () async {
+      final dir = await Directory.systemTemp.createTemp('dhadda-groups-');
+      final file = File('${dir.path}/app.sqlite');
+      try {
+        final fresh = AppDb(NativeDatabase(file));
+        await DriftDomainStore(fresh).saveGroups([
+          _group().copyWith(
+            expenses: const [
+              GroupExpense(
+                id: 'e1',
+                title: 'Dinner',
+                total: 30,
+                paidByMemberId: _you,
+                splitMethod: kSplitEqual,
+                createdAt: 5,
+                shares: [GroupShare(id: 's1', memberId: _you, amount: 30)],
+              ),
+            ],
+          ),
+        ]);
+        await fresh.close();
+
+        final raw = sqlite3.sqlite3.open(file.path);
+        raw.execute('ALTER TABLE group_expenses DROP COLUMN category_id');
+        raw.execute('ALTER TABLE group_expense_shares DROP COLUMN weight');
+        raw.execute('ALTER TABLE group_settlements DROP COLUMN note');
+        raw.execute('PRAGMA user_version = 10');
+        raw.close();
+
+        final upgraded = AppDb(NativeDatabase(file));
+        final g = (await DriftDomainStore(upgraded).loadDomain()).groups.single;
+        expect(g.expenses.single.title, 'Dinner');
+        expect(g.expenses.single.categoryId, '');
+        expect(g.expenses.single.shares.single.weight, 0);
+        await upgraded.close();
+      } finally {
+        for (var i = 0; i < 20; i++) {
+          try {
+            if (await dir.exists()) await dir.delete(recursive: true);
+            break;
+          } catch (_) {
+            await Future.delayed(const Duration(milliseconds: 100));
+          }
+        }
+      }
+    });
+
     test('v8 database upgrades to v9, creating group tables and keeping data',
         () async {
       final dir = await Directory.systemTemp.createTemp('dhadda-groups-');
@@ -346,7 +481,7 @@ void main() {
         raw.execute('PRAGMA user_version = 8');
         raw.close();
 
-        expect(AppDb.dbSchemaVersion, 10);
+        expect(AppDb.dbSchemaVersion, 11);
         final upgraded = AppDb(NativeDatabase(file));
         final data = await DriftDomainStore(upgraded).loadDomain();
         expect(data.transactions.single.note, 'keep me');

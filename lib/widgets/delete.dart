@@ -222,6 +222,21 @@ Future<void> deleteGroupPaymentWithUndo(
   );
 }
 
+Future<void> deleteGroupWithUndo(
+  BuildContext context,
+  ExpenseStore store,
+  Group group,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final index = store.groups.indexWhere((g) => g.id == group.id);
+  await store.deleteGroup(group.id);
+  AppSnackBar.undo(
+    messenger,
+    _named(group.name, 'Group'),
+    onUndo: () => store.restoreGroup(group, index: index),
+  );
+}
+
 /// Returns false when the member has shares or payments and must stay.
 Future<bool> removeGroupMemberWithUndo(
   BuildContext context,

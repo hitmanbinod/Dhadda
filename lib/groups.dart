@@ -6,6 +6,7 @@ import 'dart:convert';
 const kSplitEqual = 'equal';
 const kSplitExact = 'exact';
 const kSplitPercent = 'percent';
+const kSplitShares = 'shares';
 
 /// The app owner's member id. Pre-added to every group, never removable.
 const kYouMemberId = 'member_you';
@@ -36,22 +37,29 @@ class GroupShare {
   final String memberId;
   final double amount;
 
+  /// How many shares this member took in a [kSplitShares] expense (2 for a
+  /// couple, say). 0 for the other split methods.
+  final int weight;
+
   const GroupShare({
     required this.id,
     required this.memberId,
     required this.amount,
+    this.weight = 0,
   });
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'memberId': memberId,
     'amount': amount,
+    if (weight > 0) 'weight': weight,
   };
 
   factory GroupShare.fromJson(Map<String, dynamic> json) => GroupShare(
     id: '${json['id'] ?? ''}',
     memberId: '${json['memberId'] ?? ''}',
     amount: (json['amount'] is num) ? (json['amount'] as num).toDouble() : 0.0,
+    weight: (json['weight'] is num) ? (json['weight'] as num).toInt() : 0,
   );
 }
 
@@ -61,8 +69,14 @@ class GroupExpense {
   final double total;
   final String paidByMemberId;
   final String splitMethod;
+
+  /// When the money was spent (picked by the user; defaults to when added).
   final int createdAt;
   final List<GroupShare> shares;
+
+  /// An expense category id, or '' for none. Only chooses the row's icon:
+  /// group money never enters category totals.
+  final String categoryId;
 
   const GroupExpense({
     required this.id,
@@ -72,6 +86,7 @@ class GroupExpense {
     required this.splitMethod,
     required this.createdAt,
     this.shares = const [],
+    this.categoryId = '',
   });
 
   GroupExpense copyWith({
@@ -79,15 +94,18 @@ class GroupExpense {
     double? total,
     String? paidByMemberId,
     String? splitMethod,
+    int? createdAt,
     List<GroupShare>? shares,
+    String? categoryId,
   }) => GroupExpense(
     id: id,
     title: title ?? this.title,
     total: total ?? this.total,
     paidByMemberId: paidByMemberId ?? this.paidByMemberId,
     splitMethod: splitMethod ?? this.splitMethod,
-    createdAt: createdAt,
+    createdAt: createdAt ?? this.createdAt,
     shares: shares ?? this.shares,
+    categoryId: categoryId ?? this.categoryId,
   );
 
   Map<String, dynamic> toJson() => {
@@ -98,6 +116,7 @@ class GroupExpense {
     'splitMethod': splitMethod,
     'createdAt': createdAt,
     'shares': [for (final s in shares) s.toJson()],
+    if (categoryId.isNotEmpty) 'categoryId': categoryId,
   };
 
   factory GroupExpense.fromJson(Map<String, dynamic> json) => GroupExpense(
@@ -115,6 +134,7 @@ class GroupExpense {
               if (v is Map<String, dynamic>) GroupShare.fromJson(v),
           ]
         : const [],
+    categoryId: '${json['categoryId'] ?? ''}',
   );
 }
 
@@ -125,12 +145,16 @@ class GroupSettlement {
   final double amount;
   final int createdAt;
 
+  /// Optional, such as "eSewa" or "cash at lunch".
+  final String note;
+
   const GroupSettlement({
     required this.id,
     required this.fromMemberId,
     required this.toMemberId,
     required this.amount,
     required this.createdAt,
+    this.note = '',
   });
 
   Map<String, dynamic> toJson() => {
@@ -139,6 +163,7 @@ class GroupSettlement {
     'toMemberId': toMemberId,
     'amount': amount,
     'createdAt': createdAt,
+    if (note.isNotEmpty) 'note': note,
   };
 
   factory GroupSettlement.fromJson(Map<String, dynamic> json) => GroupSettlement(
@@ -149,6 +174,7 @@ class GroupSettlement {
     createdAt: (json['createdAt'] is num)
         ? (json['createdAt'] as num).toInt()
         : 0,
+    note: '${json['note'] ?? ''}',
   );
 }
 
@@ -367,6 +393,89 @@ Map<String, double> splitEqually(
     shares[payerId] = shares[payerId]! + residue;
   }
   return shares;
+}
+
+/// Split by share counts (2 for a couple, 1 for a single), in paisa units.
+/// Members with no share are left out; leftover paisa go to the payer first.
+Map<String, double> splitByShares(
+  double total,
+  Map<String, int> weights,
+  String payerId,
+) {
+  final taking = {
+    for (final e in weights.entries)
+      if (e.value > 0) e.key: e.value,
+  };
+  final sum = taking.values.fold<int>(0, (a, b) => a + b);
+  if (sum == 0) return <String, double>{};
+  final units = (total * 100).round();
+  final paisa = {
+    for (final e in taking.entries) e.key: units * e.value ~/ sum,
+  };
+  var remaining = units - paisa.values.fold<int>(0, (a, b) => a + b);
+  final order = <String>[
+    if (taking.containsKey(payerId)) payerId,
+    ...taking.keys.where((id) => id != payerId),
+  ];
+  for (final id in order) {
+    if (remaining <= 0) break;
+    paisa[id] = paisa[id]! + 1;
+    remaining--;
+  }
+  return {for (final e in paisa.entries) e.key: e.value / 100};
+}
+
+/// What one member paid out for the group's expenses.
+double paidByMember(Group group, String memberId) => group.expenses
+    .where((e) => e.paidByMemberId == memberId)
+    .fold<double>(0.0, (sum, e) => sum + e.total);
+
+/// What the group's expenses cost one member.
+double shareOfMember(Group group, String memberId) {
+  var sum = 0.0;
+  for (final e in group.expenses) {
+    for (final s in e.shares) {
+      if (s.memberId == memberId) sum += s.amount;
+    }
+  }
+  return sum;
+}
+
+/// The plain-text summary people send to friends who don't have the app.
+/// [youName] replaces "You", which would point at the reader once sent.
+String groupSummaryText(
+  Group group, {
+  required String youName,
+  required String Function(double) format,
+  required String Function(DateTime) date,
+}) {
+  String name(String id) =>
+      id == kYouMemberId ? youName : group.memberName(id);
+  final out = StringBuffer('${group.name}: group expenses')
+    ..write('\nTotal spent: ${format(group.totalExpenses)}');
+  final transfers = simplifyDebts(groupBalances(group));
+  if (transfers.isEmpty) {
+    out.write('\n\nAll settled up.');
+  } else {
+    out.write('\n\nTo settle up:');
+    for (final t in transfers) {
+      out.write('\n- ${name(t.from)} pays ${name(t.to)}: ${format(t.amount)}');
+    }
+  }
+  if (group.expenses.isNotEmpty) {
+    final newest = [...group.expenses]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    out.write('\n\nExpenses:');
+    for (final e in newest) {
+      final day = date(DateTime.fromMillisecondsSinceEpoch(e.createdAt));
+      out.write(
+        '\n- $day, ${e.title.isEmpty ? 'Expense' : e.title}: '
+        '${format(e.total)}, paid by ${name(e.paidByMemberId)}',
+      );
+    }
+  }
+  out.write('\n\nShared from Dhadda.');
+  return out.toString();
 }
 
 /// Decodes the nested group JSON used by backups and the prefs backend.

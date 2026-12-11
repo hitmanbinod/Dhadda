@@ -59,7 +59,7 @@ Every entry has **both** fields. Home/History/Insights/Ledger filter by the
 active book; "All accounts" aggregates each record once. Reports by Account and
 by Payment are separate.
 
-### Tables (schema v10)
+### Tables (schema v11)
 
 `accounts`, `ledgers`, `receipts`, `categories`, `transactions`, `projects`,
 `loans`, `loan_topups`, `loan_repayments`, `groups`, `group_members`,
@@ -84,6 +84,9 @@ Group data never changes Home/History/Insights totals.
 - **v7→8:** `categories.type` (old rows = expense).
 - **v8→9:** five split-bill group tables.
 - **v9→10:** `qr_cards`.
+- **v10→11:** `group_expenses.categoryId`, `group_expense_shares.weight`,
+  `group_settlements.note` (all defaulted). The "You" member row is stored as
+  `member_you@<groupId>` because `group_members.id` is unique table-wide.
 
 Extra Dart-side migrations in `lib/store.dart` move legacy SharedPreferences
 data into SQLite and seed/update account and icon fields. Snapshot format is
@@ -218,10 +221,14 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   Customize screen, masked PNG/A4 PDF share report. Cards added in an update
   join saved layouts with their default visibility.
 - **Ledger** (`lent_screen.dart`; formerly "Lent"): Loans (pending/settled,
-  lend/borrow, top-ups, repayments, reminders), Groups (split bills equal /
-  exact / percent, settle up; group page = balance headline + who-owes-whom
-  sentences, Add expense / Settle up, Activity of expenses with you lent /
-  you borrowed and deletable payments), Events (project pots, shown with History's
+  lend/borrow, top-ups, repayments, reminders), Groups (split bills equally,
+  by amounts, percent or share counts; group page = your balance, Add expense /
+  Settle up, then Expenses (by month, tap for details with Edit/Delete),
+  Balances (totals, each member, suggested payments, share as text) and
+  Members; three dots: share, rename, delete with Undo; expenses carry a date
+  and an optional category icon; payments a date and note, plus "Show my QR"
+  when you are being paid; one payer per expense),
+  Events (project pots, shown with History's
   `EventThreadCard`: tap to expand, three dots for Edit/Share/Delete). Three dots → QR cards.
   The + button follows the selected segment.
 - **Shared form sheet** (`lib/widgets/form/form_sheet.dart` +

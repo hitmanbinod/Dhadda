@@ -1,0 +1,264 @@
+// Pieces shared by the group screens: names, the expense tile, the list row
+// and sharing a group's summary as text.
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../app_dates.dart';
+import '../models.dart';
+import '../store.dart';
+import '../theme/app_icons.dart';
+import '../theme/icon_tokens.dart';
+import '../theme/palette.dart';
+import '../theme/tokens.dart';
+import '../theme/typography.dart';
+import 'app_icon.dart';
+import 'category_tile.dart';
+
+/// "You" for the owner, otherwise the member's name.
+String groupMemberLabel(Group group, String memberId) =>
+    memberId == kYouMemberId ? kYouMemberName : group.memberName(memberId);
+
+/// The category an expense was filed under, or null (none, or deleted since).
+Category? groupExpenseCategory(ExpenseStore store, GroupExpense e) {
+  for (final c in store.categories) {
+    if (c.id == e.categoryId) return c;
+  }
+  return null;
+}
+
+/// A tinted tile for rows that are not a category: receipts and payments.
+Widget groupIconTile(IconData icon, Color tone) => AppIconTile(
+  style: AppIconTiles.medium,
+  tint: tone,
+  alwaysFilled: true,
+  child: AppIcon(icon, size: AppIconSize.row, color: tone),
+);
+
+/// The category's own tile, or a receipt when the expense has none.
+Widget groupExpenseTile(ExpenseStore store, GroupExpense e, AppColors colors) {
+  final category = groupExpenseCategory(store, e);
+  return category == null
+      ? groupIconTile(AppIcons.receipt, colors.accent)
+      : CategoryTile(category: category);
+}
+
+/// Picks the day something happened, keeping the time of day so same-day
+/// items stay in the order they were entered.
+Future<DateTime?> pickGroupDate(BuildContext context, DateTime current) async {
+  final day = await showAppDatePicker(
+    context: context,
+    initialDate: current,
+    firstDate: DateTime(2020),
+    lastDate: DateTime.now().add(const Duration(days: 365)),
+  );
+  if (day == null) return null;
+  return DateTime(
+    day.year,
+    day.month,
+    day.day,
+    current.hour,
+    current.minute,
+    current.second,
+    current.millisecond,
+  );
+}
+
+/// "Label ............ Value ⌄" inside a form row: the label says what the
+/// value means.
+class GroupField extends StatelessWidget {
+  const GroupField({
+    super.key,
+    required this.label,
+    required this.value,
+    this.chevron = true,
+  });
+
+  final String label;
+  final String value;
+  final bool chevron;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Row(
+      children: [
+        Text(label, style: AppType.body.copyWith(color: colors.textSecondary)),
+        const SizedBox(width: Spacing.md),
+        Expanded(
+          child: Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.right,
+            style: AppType.body.copyWith(
+              fontWeight: FontWeight.w500,
+              color: colors.textPrimary,
+            ),
+          ),
+        ),
+        if (chevron) ...[
+          const SizedBox(width: Spacing.xs),
+          Icon(AppIcons.chevronDown, size: 20, color: colors.textSecondary),
+        ],
+      ],
+    );
+  }
+}
+
+/// A borderless one-line input inside a form row.
+class GroupTextField extends StatelessWidget {
+  const GroupTextField({
+    super.key,
+    required this.controller,
+    required this.hint,
+    this.onChanged,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return TextField(
+      controller: controller,
+      textCapitalization: TextCapitalization.sentences,
+      textInputAction: TextInputAction.done,
+      onChanged: onChanged,
+      cursorColor: colors.accent,
+      style: AppType.body.copyWith(color: colors.textPrimary),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: AppType.body.copyWith(color: colors.textSecondary),
+        filled: false,
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        isDense: true,
+      ),
+    );
+  }
+}
+
+/// Leading tile, title over subtitle, trailing value.
+class GroupRow extends StatelessWidget {
+  const GroupRow({
+    super.key,
+    required this.leading,
+    required this.title,
+    this.subtitle,
+    required this.trailing,
+    this.onTap,
+    this.titleLines = 1,
+  });
+
+  /// Where a divider starts so it lines up with the titles.
+  static const double dividerIndent = Spacing.lg + 40 + Spacing.md;
+
+  final Widget leading;
+  final String title;
+  final String? subtitle;
+  final Widget trailing;
+  final VoidCallback? onTap;
+
+  /// Payments read as a sentence, so a long name may need a second line.
+  final int titleLines;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Spacing.lg,
+          vertical: Spacing.md,
+        ),
+        child: Row(
+          children: [
+            leading,
+            const SizedBox(width: Spacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: titleLines,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.body.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.caption.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: Spacing.sm),
+            trailing,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Sends the group's balances and expenses as plain text, since friends do
+/// not have this data. Falls back to a copyable dialog where there is no
+/// share sheet.
+Future<void> shareGroupSummary(
+  BuildContext context,
+  ExpenseStore store,
+  Group group,
+) async {
+  final summary = groupSummaryText(
+    group,
+    youName: store.userName.trim().isEmpty ? 'Me' : store.userName.trim(),
+    format: (v) => '${store.currency} ${NumberFormat('#,##0.##').format(v)}',
+    date: appDayShort,
+  );
+  try {
+    await SharePlus.instance.share(ShareParams(text: summary));
+    return;
+  } catch (_) {
+    // Fall through to the text dialog.
+  }
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(group.name),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(child: SelectableText(summary)),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: summary));
+            if (ctx.mounted) Navigator.of(ctx).pop();
+          },
+          child: const Text('Copy & close'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: const Text('Close'),
+        ),
+      ],
+    ),
+  );
+}

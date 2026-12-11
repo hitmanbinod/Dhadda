@@ -11,13 +11,15 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
+import '../widgets/category_tile.dart';
 import '../widgets/form/form.dart';
+import '../widgets/group_widgets.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/segmented_tabs.dart';
 
 /// Add / edit a group expense, in the order people think about it: what it
-/// was, how much, who paid, then how to split it. Every member is listed with
+/// was, how much, who paid and when, then how to split it. Every member is listed with
 /// their share; a live line under the list says what is still unassigned.
 class SplitBillScreen extends StatefulWidget {
   final ExpenseStore store;
@@ -36,7 +38,12 @@ class SplitBillScreen extends StatefulWidget {
 }
 
 class _SplitBillScreenState extends State<SplitBillScreen> {
-  static const _methods = [kSplitEqual, kSplitExact, kSplitPercent];
+  static const _methods = [
+    kSplitEqual,
+    kSplitExact,
+    kSplitPercent,
+    kSplitShares,
+  ];
 
   late final TextEditingController _amount;
   late final TextEditingController _title;
@@ -48,14 +55,23 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
   final Map<String, TextEditingController> _inputs = {};
   String _method = kSplitEqual;
 
+  /// Share counts for a split by shares; a member not listed counts as one.
+  final Map<String, int> _weights = {};
+  DateTime _date = DateTime.now();
+  String _categoryId = '';
+
   @override
   void initState() {
     super.initState();
     final editing = widget.editing;
     // Keep the exact stored value: moneyNumber() rounds to whole units.
     _amount = TextEditingController(
-      text: editing == null ? '' : editing.total.toString(),
+      text: editing == null ? '' : _trimmed(editing.total),
     );
+    if (editing != null) {
+      _date = DateTime.fromMillisecondsSinceEpoch(editing.createdAt);
+      _categoryId = editing.categoryId;
+    }
     _title = TextEditingController(text: editing?.title ?? '');
     _groupId =
         widget.groupId ??
@@ -73,6 +89,14 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
     super.dispose();
   }
 
+  /// 900 rather than 900.0, and no floating-point tail on a percentage.
+  static String _trimmed(double v) =>
+      v.toStringAsFixed(6).replaceFirst(RegExp(r'\.?0+$'), '');
+
+  int _weight(String memberId) => _weights[memberId] ?? 1;
+
+  int get _units => _members.fold<int>(0, (a, m) => a + _weight(m.id));
+
   Group? get _group {
     for (final g in widget.store.groups) {
       if (g.id == _groupId) return g;
@@ -80,10 +104,8 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
     return null;
   }
 
-  TextEditingController _input(String memberId) => _inputs.putIfAbsent(
-    '$_method:$memberId',
-    () => TextEditingController(),
-  );
+  TextEditingController _input(String memberId) =>
+      _inputs.putIfAbsent('$_method:$memberId', () => TextEditingController());
 
   double _typed(String memberId) =>
       double.tryParse(_input(memberId).text.replaceAll(',', '')) ?? 0.0;
@@ -106,15 +128,25 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
       _method = _methods.contains(editing.splitMethod)
           ? editing.splitMethod
           : kSplitEqual;
+      if (_method == kSplitShares) {
+        _weights
+          ..clear()
+          ..addAll({for (final id in ids) id: 0})
+          ..addAll({
+            for (final share in editing.shares) share.memberId: share.weight,
+          });
+      }
       for (final share in editing.shares) {
         if (editing.splitMethod == kSplitExact) {
-          _input(share.memberId).text = share.amount.toString();
+          _input(share.memberId).text = _trimmed(share.amount);
         } else if (editing.splitMethod == kSplitPercent && editing.total > 0) {
-          _input(share.memberId).text =
-              (share.amount * 100 / editing.total).toString();
+          _input(share.memberId).text = _trimmed(
+            share.amount * 100 / editing.total,
+          );
         }
       }
     } else {
+      _weights.clear();
       _included
         ..clear()
         ..addAll(ids);
@@ -141,6 +173,10 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
           for (final m in _members)
             if (_typed(m.id) > 0) m.id: total * _typed(m.id) / 100,
         };
+      case kSplitShares:
+        return splitByShares(total, {
+          for (final m in _members) m.id: _weight(m.id),
+        }, _payerId);
       default:
         return splitEqually(total, _included.toList(), _payerId);
     }
@@ -166,6 +202,8 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
         if ((_percentSum - 100).abs() > kGroupEpsilon) {
           return 'Percentages must add up to 100';
         }
+      case kSplitShares:
+        if (_units == 0) return 'Give at least one share';
       default:
         if (_included.isEmpty) return 'Choose at least one member';
     }
@@ -190,6 +228,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
               '',
           memberId: entry.key,
           amount: entry.value,
+          weight: _method == kSplitShares ? _weight(entry.key) : 0,
         ),
     ];
     if (editing != null) {
@@ -201,6 +240,8 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
           paidByMemberId: _payerId,
           splitMethod: _method,
           shares: shares,
+          createdAt: _date.millisecondsSinceEpoch,
+          categoryId: _categoryId,
         ),
       );
     } else {
@@ -211,6 +252,8 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
         paidByMemberId: _payerId,
         splitMethod: _method,
         shares: shares,
+        categoryId: _categoryId,
+        date: _date,
       );
     }
     if (mounted) Navigator.of(context).pop();
@@ -260,6 +303,88 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
     if (picked != null && mounted) setState(() => _payerId = picked);
   }
 
+  Future<void> _pickDate() async {
+    final day = await pickGroupDate(context, _date);
+    if (day != null && mounted) setState(() => _date = day);
+  }
+
+  Category? get _category {
+    for (final c in widget.store.categories) {
+      if (c.id == _categoryId) return c;
+    }
+    return null;
+  }
+
+  /// A scrolling sheet: there are too many categories for a popup.
+  Future<void> _pickCategory() async {
+    final colors = AppColors.of(context);
+    final categories = widget.store.categoriesOf('expense');
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: colors.surface2,
+      barrierColor: SheetStyle.scrimOf(context),
+      shape: SheetStyle.shape(context),
+      builder: (sheet) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheet).height * 0.7,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: Spacing.md),
+              SheetStyle.handle(colors),
+              const SizedBox(height: Spacing.sm),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    _categoryRow(sheet, colors, null),
+                    for (final c in categories) _categoryRow(sheet, colors, c),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked != null && mounted) setState(() => _categoryId = picked);
+  }
+
+  Widget _categoryRow(BuildContext sheet, AppColors colors, Category? c) {
+    final selected = (c?.id ?? '') == _categoryId;
+    return InkWell(
+      key: Key('split-category-${c?.id ?? 'none'}'),
+      onTap: () => Navigator.of(sheet).pop(c?.id ?? ''),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Spacing.screen,
+          vertical: Spacing.sm,
+        ),
+        child: Row(
+          children: [
+            c == null
+                ? groupIconTile(AppIcons.receipt, colors.accent)
+                : CategoryTile(category: c),
+            const SizedBox(width: Spacing.md),
+            Expanded(
+              child: Text(
+                c?.name ?? 'No category',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppType.body.copyWith(
+                  color: selected ? colors.accent : colors.textPrimary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
@@ -288,22 +413,11 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
               children: [
                 FormRow(
                   icon: AppIcons.receipt,
-                  child: TextField(
+                  child: GroupTextField(
                     key: const Key('split-title'),
                     controller: _title,
-                    textCapitalization: TextCapitalization.sentences,
-                    textInputAction: TextInputAction.next,
+                    hint: 'Description',
                     onChanged: (_) => setState(() {}),
-                    cursorColor: colors.accent,
-                    style: AppType.body.copyWith(color: colors.textPrimary),
-                    decoration: InputDecoration(
-                      hintText: 'Description',
-                      hintStyle: AppType.body.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                      border: InputBorder.none,
-                      isDense: true,
-                    ),
                   ),
                 ),
               ],
@@ -321,17 +435,31 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
                   FormRow(
                     icon: AppIcons.group,
                     onTap: widget.store.groups.length > 1 ? _pickGroup : null,
-                    child: _labelled(
-                      colors,
-                      'Group',
-                      group?.name ?? 'No group',
+                    child: GroupField(
+                      label: 'Group',
+                      value: group?.name ?? 'No group',
                       chevron: widget.store.groups.length > 1,
                     ),
                   ),
                 FormRow(
                   icon: AppIcons.person,
                   onTap: group == null ? null : _pickPayer,
-                  child: _labelled(colors, 'Paid by', payer, chevron: true),
+                  child: GroupField(label: 'Paid by', value: payer),
+                ),
+                FormRow(
+                  key: const Key('split-date'),
+                  icon: AppIcons.calendar,
+                  onTap: _pickDate,
+                  child: GroupField(label: 'Date', value: dayStr(_date)),
+                ),
+                FormRow(
+                  key: const Key('split-category'),
+                  icon: AppIcons.category,
+                  onTap: _pickCategory,
+                  child: GroupField(
+                    label: 'Category',
+                    value: _category?.name ?? 'None',
+                  ),
                 ),
               ],
             ),
@@ -345,7 +473,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
             ),
             const SizedBox(height: Spacing.md),
             SegmentedTabs(
-              labels: const ['Equally', 'Exact', 'Percent'],
+              labels: const ['Equally', 'Exact', 'Percent', 'Shares'],
               selectedIndex: _methods.indexOf(_method),
               onChanged: (i) => setState(() => _method = _methods[i]),
             ),
@@ -365,44 +493,6 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  /// "Label ............ Value ⌄": the label says what the value means.
-  Widget _labelled(
-    AppColors colors,
-    String label,
-    String value, {
-    bool chevron = false,
-  }) {
-    return Row(
-      children: [
-        Text(
-          label,
-          style: AppType.body.copyWith(color: colors.textSecondary),
-        ),
-        const SizedBox(width: Spacing.md),
-        Expanded(
-          child: Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.right,
-            style: AppType.body.copyWith(
-              fontWeight: FontWeight.w500,
-              color: colors.textPrimary,
-            ),
-          ),
-        ),
-        if (chevron) ...[
-          const SizedBox(width: Spacing.xs),
-          Icon(
-            AppIcons.chevronDown,
-            size: 20,
-            color: colors.textSecondary,
-          ),
-        ],
-      ],
     );
   }
 
@@ -459,6 +549,67 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
       );
     }
 
+    if (_method == kSplitShares) {
+      final count = _weight(member.id);
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(
+          Spacing.lg,
+          Spacing.xs,
+          Spacing.xs,
+          Spacing.xs,
+        ),
+        child: Row(
+          children: [
+            avatar,
+            const SizedBox(width: Spacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  name,
+                  if (share != null && share > 0)
+                    Text(
+                      money(share),
+                      style: AppType.caption.copyWith(
+                        fontFeatures: AppType.tabular,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            IconButton(
+              key: Key('split-minus-${member.id}'),
+              tooltip: 'Fewer shares for ${member.name}',
+              onPressed: count == 0
+                  ? null
+                  : () => _setWeight(member, count - 1),
+              icon: const Icon(Icons.remove),
+              color: colors.accent,
+            ),
+            SizedBox(
+              width: 28,
+              child: Text(
+                '$count',
+                key: Key('split-count-${member.id}'),
+                textAlign: TextAlign.center,
+                style: amountStyle,
+              ),
+            ),
+            IconButton(
+              key: Key('split-plus-${member.id}'),
+              tooltip: 'More shares for ${member.name}',
+              onPressed: count >= 99
+                  ? null
+                  : () => _setWeight(member, count + 1),
+              icon: const Icon(AppIcons.add),
+              color: colors.accent,
+            ),
+          ],
+        ),
+      );
+    }
+
     final percent = _method == kSplitPercent;
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -490,6 +641,11 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
         ],
       ),
     );
+  }
+
+  void _setWeight(GroupMember member, int count) {
+    Haptics.selection();
+    setState(() => _weights[member.id] = count);
   }
 
   /// A filled field with its unit, so it reads as something to type into.
@@ -556,9 +712,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
           width: 1.5,
         ),
       ),
-      child: on
-          ? Icon(AppIcons.check, size: 16, color: colors.onAccent)
-          : null,
+      child: on ? Icon(AppIcons.check, size: 16, color: colors.onAccent) : null,
     );
   }
 
@@ -576,17 +730,31 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
         tone = done ? colors.income : colors.expense;
         text =
             '${money(sum)} of ${money(total)} · '
-            '${done ? 'all assigned' : left > 0 ? '${money(left)} left' : '${money(-left)} over'}';
+            '${done
+                ? 'all assigned'
+                : left > 0
+                ? '${money(left)} left'
+                : '${money(-left)} over'}';
       case kSplitPercent:
         final sum = _percentSum;
         final left = 100 - sum;
         final done = left.abs() <= kGroupEpsilon;
         tone = done ? colors.income : colors.expense;
-        String pct(double v) =>
-            v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+        String pct(double v) => v == v.roundToDouble()
+            ? v.toStringAsFixed(0)
+            : v.toStringAsFixed(1);
         text =
             '${pct(sum)}% of 100% · '
-            '${done ? 'all assigned' : left > 0 ? '${pct(left)}% left' : '${pct(-left)}% over'}';
+            '${done
+                ? 'all assigned'
+                : left > 0
+                ? '${pct(left)}% left'
+                : '${pct(-left)}% over'}';
+      case kSplitShares:
+        final n = _units;
+        if (n == 0) return const SizedBox.shrink();
+        text =
+            '${money(total / n)} per share · $n ${n == 1 ? 'share' : 'shares'}';
       default:
         final n = _included.length;
         if (n == 0) return const SizedBox.shrink();

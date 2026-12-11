@@ -2119,6 +2119,13 @@ class ExpenseStore extends ChangeNotifier {
           if (g.id == id) edit(g) else g,
       ]);
 
+  Future<void> restoreGroup(Group group, {required int index}) async {
+    if (groups.any((g) => g.id == group.id)) return;
+    final next = [...groups];
+    _insertAt(next, index, group);
+    await _writeGroups(next);
+  }
+
   Future<void> restoreGroupMember(
     String groupId,
     GroupMember member, {
@@ -3358,7 +3365,12 @@ class ExpenseStore extends ChangeNotifier {
   List<GroupShare> _shareIds(List<GroupShare> shares) => [
     for (final s in shares)
       if (s.id.isEmpty)
-        GroupShare(id: _uuid.v4(), memberId: s.memberId, amount: s.amount)
+        GroupShare(
+          id: _uuid.v4(),
+          memberId: s.memberId,
+          amount: s.amount,
+          weight: s.weight,
+        )
       else
         s,
   ];
@@ -3409,6 +3421,13 @@ class ExpenseStore extends ChangeNotifier {
         if (g.id == id) g.copyWith(name: clean) else g,
     ]);
   }
+
+  /// Removes a group with its expenses and payments.
+  Future<void> deleteGroup(String id) =>
+      _writeGroups([
+        for (final g in groups)
+          if (g.id != id) g,
+      ]);
 
   Future<void> addGroupMember(String groupId, String name) async {
     final clean = name.trim();
@@ -3468,6 +3487,8 @@ class ExpenseStore extends ChangeNotifier {
     required String paidByMemberId,
     required String splitMethod,
     required List<GroupShare> shares,
+    String categoryId = '',
+    DateTime? date,
   }) async {
     final expense = GroupExpense(
       id: _uuid.v4(),
@@ -3475,8 +3496,9 @@ class ExpenseStore extends ChangeNotifier {
       total: total,
       paidByMemberId: paidByMemberId,
       splitMethod: splitMethod,
-      createdAt: DateTime.now().millisecondsSinceEpoch,
+      createdAt: (date ?? DateTime.now()).millisecondsSinceEpoch,
       shares: _shareIds(shares),
+      categoryId: categoryId,
     );
     await _writeGroups([
       for (final g in groups)
@@ -3524,13 +3546,16 @@ class ExpenseStore extends ChangeNotifier {
     required String fromMemberId,
     required String toMemberId,
     required double amount,
+    String note = '',
+    DateTime? date,
   }) async {
     final settlement = GroupSettlement(
       id: _uuid.v4(),
       fromMemberId: fromMemberId,
       toMemberId: toMemberId,
       amount: amount,
-      createdAt: DateTime.now().millisecondsSinceEpoch,
+      createdAt: (date ?? DateTime.now()).millisecondsSinceEpoch,
+      note: note.trim(),
     );
     await _writeGroups([
       for (final g in groups)

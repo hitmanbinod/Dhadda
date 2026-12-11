@@ -5410,6 +5410,18 @@ class $GroupExpensesTable extends GroupExpenses
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -5419,6 +5431,7 @@ class $GroupExpensesTable extends GroupExpenses
     paidByMemberId,
     splitMethod,
     createdAt,
+    categoryId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5492,6 +5505,12 @@ class $GroupExpensesTable extends GroupExpenses
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
     return context;
   }
 
@@ -5529,6 +5548,10 @@ class $GroupExpensesTable extends GroupExpenses
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
       )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      )!,
     );
   }
 
@@ -5546,6 +5569,7 @@ class GroupExpenseRow extends DataClass implements Insertable<GroupExpenseRow> {
   final String paidByMemberId;
   final String splitMethod;
   final int createdAt;
+  final String categoryId;
   const GroupExpenseRow({
     required this.id,
     required this.groupId,
@@ -5554,6 +5578,7 @@ class GroupExpenseRow extends DataClass implements Insertable<GroupExpenseRow> {
     required this.paidByMemberId,
     required this.splitMethod,
     required this.createdAt,
+    required this.categoryId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5565,6 +5590,7 @@ class GroupExpenseRow extends DataClass implements Insertable<GroupExpenseRow> {
     map['paid_by_member_id'] = Variable<String>(paidByMemberId);
     map['split_method'] = Variable<String>(splitMethod);
     map['created_at'] = Variable<int>(createdAt);
+    map['category_id'] = Variable<String>(categoryId);
     return map;
   }
 
@@ -5577,6 +5603,7 @@ class GroupExpenseRow extends DataClass implements Insertable<GroupExpenseRow> {
       paidByMemberId: Value(paidByMemberId),
       splitMethod: Value(splitMethod),
       createdAt: Value(createdAt),
+      categoryId: Value(categoryId),
     );
   }
 
@@ -5593,6 +5620,7 @@ class GroupExpenseRow extends DataClass implements Insertable<GroupExpenseRow> {
       paidByMemberId: serializer.fromJson<String>(json['paidByMemberId']),
       splitMethod: serializer.fromJson<String>(json['splitMethod']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
+      categoryId: serializer.fromJson<String>(json['categoryId']),
     );
   }
   @override
@@ -5606,6 +5634,7 @@ class GroupExpenseRow extends DataClass implements Insertable<GroupExpenseRow> {
       'paidByMemberId': serializer.toJson<String>(paidByMemberId),
       'splitMethod': serializer.toJson<String>(splitMethod),
       'createdAt': serializer.toJson<int>(createdAt),
+      'categoryId': serializer.toJson<String>(categoryId),
     };
   }
 
@@ -5617,6 +5646,7 @@ class GroupExpenseRow extends DataClass implements Insertable<GroupExpenseRow> {
     String? paidByMemberId,
     String? splitMethod,
     int? createdAt,
+    String? categoryId,
   }) => GroupExpenseRow(
     id: id ?? this.id,
     groupId: groupId ?? this.groupId,
@@ -5625,6 +5655,7 @@ class GroupExpenseRow extends DataClass implements Insertable<GroupExpenseRow> {
     paidByMemberId: paidByMemberId ?? this.paidByMemberId,
     splitMethod: splitMethod ?? this.splitMethod,
     createdAt: createdAt ?? this.createdAt,
+    categoryId: categoryId ?? this.categoryId,
   );
   GroupExpenseRow copyWithCompanion(GroupExpensesCompanion data) {
     return GroupExpenseRow(
@@ -5641,6 +5672,9 @@ class GroupExpenseRow extends DataClass implements Insertable<GroupExpenseRow> {
           ? data.splitMethod.value
           : this.splitMethod,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
     );
   }
 
@@ -5653,7 +5687,8 @@ class GroupExpenseRow extends DataClass implements Insertable<GroupExpenseRow> {
           ..write('totalAmount: $totalAmount, ')
           ..write('paidByMemberId: $paidByMemberId, ')
           ..write('splitMethod: $splitMethod, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('categoryId: $categoryId')
           ..write(')'))
         .toString();
   }
@@ -5667,6 +5702,7 @@ class GroupExpenseRow extends DataClass implements Insertable<GroupExpenseRow> {
     paidByMemberId,
     splitMethod,
     createdAt,
+    categoryId,
   );
   @override
   bool operator ==(Object other) =>
@@ -5678,7 +5714,8 @@ class GroupExpenseRow extends DataClass implements Insertable<GroupExpenseRow> {
           other.totalAmount == this.totalAmount &&
           other.paidByMemberId == this.paidByMemberId &&
           other.splitMethod == this.splitMethod &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.categoryId == this.categoryId);
 }
 
 class GroupExpensesCompanion extends UpdateCompanion<GroupExpenseRow> {
@@ -5689,6 +5726,7 @@ class GroupExpensesCompanion extends UpdateCompanion<GroupExpenseRow> {
   final Value<String> paidByMemberId;
   final Value<String> splitMethod;
   final Value<int> createdAt;
+  final Value<String> categoryId;
   final Value<int> rowid;
   const GroupExpensesCompanion({
     this.id = const Value.absent(),
@@ -5698,6 +5736,7 @@ class GroupExpensesCompanion extends UpdateCompanion<GroupExpenseRow> {
     this.paidByMemberId = const Value.absent(),
     this.splitMethod = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.categoryId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   GroupExpensesCompanion.insert({
@@ -5708,6 +5747,7 @@ class GroupExpensesCompanion extends UpdateCompanion<GroupExpenseRow> {
     required String paidByMemberId,
     required String splitMethod,
     this.createdAt = const Value.absent(),
+    this.categoryId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        groupId = Value(groupId),
@@ -5723,6 +5763,7 @@ class GroupExpensesCompanion extends UpdateCompanion<GroupExpenseRow> {
     Expression<String>? paidByMemberId,
     Expression<String>? splitMethod,
     Expression<int>? createdAt,
+    Expression<String>? categoryId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5733,6 +5774,7 @@ class GroupExpensesCompanion extends UpdateCompanion<GroupExpenseRow> {
       if (paidByMemberId != null) 'paid_by_member_id': paidByMemberId,
       if (splitMethod != null) 'split_method': splitMethod,
       if (createdAt != null) 'created_at': createdAt,
+      if (categoryId != null) 'category_id': categoryId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5745,6 +5787,7 @@ class GroupExpensesCompanion extends UpdateCompanion<GroupExpenseRow> {
     Value<String>? paidByMemberId,
     Value<String>? splitMethod,
     Value<int>? createdAt,
+    Value<String>? categoryId,
     Value<int>? rowid,
   }) {
     return GroupExpensesCompanion(
@@ -5755,6 +5798,7 @@ class GroupExpensesCompanion extends UpdateCompanion<GroupExpenseRow> {
       paidByMemberId: paidByMemberId ?? this.paidByMemberId,
       splitMethod: splitMethod ?? this.splitMethod,
       createdAt: createdAt ?? this.createdAt,
+      categoryId: categoryId ?? this.categoryId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5783,6 +5827,9 @@ class GroupExpensesCompanion extends UpdateCompanion<GroupExpenseRow> {
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -5799,6 +5846,7 @@ class GroupExpensesCompanion extends UpdateCompanion<GroupExpenseRow> {
           ..write('paidByMemberId: $paidByMemberId, ')
           ..write('splitMethod: $splitMethod, ')
           ..write('createdAt: $createdAt, ')
+          ..write('categoryId: $categoryId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5856,8 +5904,24 @@ class $GroupExpenseSharesTable extends GroupExpenseShares
     type: DriftSqlType.double,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _weightMeta = const VerificationMeta('weight');
   @override
-  List<GeneratedColumn> get $columns => [id, expenseId, memberId, shareAmount];
+  late final GeneratedColumn<int> weight = GeneratedColumn<int>(
+    'weight',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    expenseId,
+    memberId,
+    shareAmount,
+    weight,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -5902,6 +5966,12 @@ class $GroupExpenseSharesTable extends GroupExpenseShares
     } else if (isInserting) {
       context.missing(_shareAmountMeta);
     }
+    if (data.containsKey('weight')) {
+      context.handle(
+        _weightMeta,
+        weight.isAcceptableOrUnknown(data['weight']!, _weightMeta),
+      );
+    }
     return context;
   }
 
@@ -5927,6 +5997,10 @@ class $GroupExpenseSharesTable extends GroupExpenseShares
         DriftSqlType.double,
         data['${effectivePrefix}share_amount'],
       )!,
+      weight: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}weight'],
+      )!,
     );
   }
 
@@ -5941,11 +6015,13 @@ class GroupShareRow extends DataClass implements Insertable<GroupShareRow> {
   final String expenseId;
   final String memberId;
   final double shareAmount;
+  final int weight;
   const GroupShareRow({
     required this.id,
     required this.expenseId,
     required this.memberId,
     required this.shareAmount,
+    required this.weight,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5954,6 +6030,7 @@ class GroupShareRow extends DataClass implements Insertable<GroupShareRow> {
     map['expense_id'] = Variable<String>(expenseId);
     map['member_id'] = Variable<String>(memberId);
     map['share_amount'] = Variable<double>(shareAmount);
+    map['weight'] = Variable<int>(weight);
     return map;
   }
 
@@ -5963,6 +6040,7 @@ class GroupShareRow extends DataClass implements Insertable<GroupShareRow> {
       expenseId: Value(expenseId),
       memberId: Value(memberId),
       shareAmount: Value(shareAmount),
+      weight: Value(weight),
     );
   }
 
@@ -5976,6 +6054,7 @@ class GroupShareRow extends DataClass implements Insertable<GroupShareRow> {
       expenseId: serializer.fromJson<String>(json['expenseId']),
       memberId: serializer.fromJson<String>(json['memberId']),
       shareAmount: serializer.fromJson<double>(json['shareAmount']),
+      weight: serializer.fromJson<int>(json['weight']),
     );
   }
   @override
@@ -5986,6 +6065,7 @@ class GroupShareRow extends DataClass implements Insertable<GroupShareRow> {
       'expenseId': serializer.toJson<String>(expenseId),
       'memberId': serializer.toJson<String>(memberId),
       'shareAmount': serializer.toJson<double>(shareAmount),
+      'weight': serializer.toJson<int>(weight),
     };
   }
 
@@ -5994,11 +6074,13 @@ class GroupShareRow extends DataClass implements Insertable<GroupShareRow> {
     String? expenseId,
     String? memberId,
     double? shareAmount,
+    int? weight,
   }) => GroupShareRow(
     id: id ?? this.id,
     expenseId: expenseId ?? this.expenseId,
     memberId: memberId ?? this.memberId,
     shareAmount: shareAmount ?? this.shareAmount,
+    weight: weight ?? this.weight,
   );
   GroupShareRow copyWithCompanion(GroupExpenseSharesCompanion data) {
     return GroupShareRow(
@@ -6008,6 +6090,7 @@ class GroupShareRow extends DataClass implements Insertable<GroupShareRow> {
       shareAmount: data.shareAmount.present
           ? data.shareAmount.value
           : this.shareAmount,
+      weight: data.weight.present ? data.weight.value : this.weight,
     );
   }
 
@@ -6017,13 +6100,14 @@ class GroupShareRow extends DataClass implements Insertable<GroupShareRow> {
           ..write('id: $id, ')
           ..write('expenseId: $expenseId, ')
           ..write('memberId: $memberId, ')
-          ..write('shareAmount: $shareAmount')
+          ..write('shareAmount: $shareAmount, ')
+          ..write('weight: $weight')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, expenseId, memberId, shareAmount);
+  int get hashCode => Object.hash(id, expenseId, memberId, shareAmount, weight);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -6031,7 +6115,8 @@ class GroupShareRow extends DataClass implements Insertable<GroupShareRow> {
           other.id == this.id &&
           other.expenseId == this.expenseId &&
           other.memberId == this.memberId &&
-          other.shareAmount == this.shareAmount);
+          other.shareAmount == this.shareAmount &&
+          other.weight == this.weight);
 }
 
 class GroupExpenseSharesCompanion extends UpdateCompanion<GroupShareRow> {
@@ -6039,12 +6124,14 @@ class GroupExpenseSharesCompanion extends UpdateCompanion<GroupShareRow> {
   final Value<String> expenseId;
   final Value<String> memberId;
   final Value<double> shareAmount;
+  final Value<int> weight;
   final Value<int> rowid;
   const GroupExpenseSharesCompanion({
     this.id = const Value.absent(),
     this.expenseId = const Value.absent(),
     this.memberId = const Value.absent(),
     this.shareAmount = const Value.absent(),
+    this.weight = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   GroupExpenseSharesCompanion.insert({
@@ -6052,6 +6139,7 @@ class GroupExpenseSharesCompanion extends UpdateCompanion<GroupShareRow> {
     required String expenseId,
     required String memberId,
     required double shareAmount,
+    this.weight = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        expenseId = Value(expenseId),
@@ -6062,6 +6150,7 @@ class GroupExpenseSharesCompanion extends UpdateCompanion<GroupShareRow> {
     Expression<String>? expenseId,
     Expression<String>? memberId,
     Expression<double>? shareAmount,
+    Expression<int>? weight,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -6069,6 +6158,7 @@ class GroupExpenseSharesCompanion extends UpdateCompanion<GroupShareRow> {
       if (expenseId != null) 'expense_id': expenseId,
       if (memberId != null) 'member_id': memberId,
       if (shareAmount != null) 'share_amount': shareAmount,
+      if (weight != null) 'weight': weight,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -6078,6 +6168,7 @@ class GroupExpenseSharesCompanion extends UpdateCompanion<GroupShareRow> {
     Value<String>? expenseId,
     Value<String>? memberId,
     Value<double>? shareAmount,
+    Value<int>? weight,
     Value<int>? rowid,
   }) {
     return GroupExpenseSharesCompanion(
@@ -6085,6 +6176,7 @@ class GroupExpenseSharesCompanion extends UpdateCompanion<GroupShareRow> {
       expenseId: expenseId ?? this.expenseId,
       memberId: memberId ?? this.memberId,
       shareAmount: shareAmount ?? this.shareAmount,
+      weight: weight ?? this.weight,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -6104,6 +6196,9 @@ class GroupExpenseSharesCompanion extends UpdateCompanion<GroupShareRow> {
     if (shareAmount.present) {
       map['share_amount'] = Variable<double>(shareAmount.value);
     }
+    if (weight.present) {
+      map['weight'] = Variable<int>(weight.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -6117,6 +6212,7 @@ class GroupExpenseSharesCompanion extends UpdateCompanion<GroupShareRow> {
           ..write('expenseId: $expenseId, ')
           ..write('memberId: $memberId, ')
           ..write('shareAmount: $shareAmount, ')
+          ..write('weight: $weight, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6195,6 +6291,16 @@ class $GroupSettlementsTable extends GroupSettlements
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -6203,6 +6309,7 @@ class $GroupSettlementsTable extends GroupSettlements
     toMemberId,
     amount,
     createdAt,
+    note,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -6265,6 +6372,12 @@ class $GroupSettlementsTable extends GroupSettlements
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
     return context;
   }
 
@@ -6298,6 +6411,10 @@ class $GroupSettlementsTable extends GroupSettlements
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
       )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      )!,
     );
   }
 
@@ -6315,6 +6432,7 @@ class GroupSettlementRow extends DataClass
   final String toMemberId;
   final double amount;
   final int createdAt;
+  final String note;
   const GroupSettlementRow({
     required this.id,
     required this.groupId,
@@ -6322,6 +6440,7 @@ class GroupSettlementRow extends DataClass
     required this.toMemberId,
     required this.amount,
     required this.createdAt,
+    required this.note,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6332,6 +6451,7 @@ class GroupSettlementRow extends DataClass
     map['to_member_id'] = Variable<String>(toMemberId);
     map['amount'] = Variable<double>(amount);
     map['created_at'] = Variable<int>(createdAt);
+    map['note'] = Variable<String>(note);
     return map;
   }
 
@@ -6343,6 +6463,7 @@ class GroupSettlementRow extends DataClass
       toMemberId: Value(toMemberId),
       amount: Value(amount),
       createdAt: Value(createdAt),
+      note: Value(note),
     );
   }
 
@@ -6358,6 +6479,7 @@ class GroupSettlementRow extends DataClass
       toMemberId: serializer.fromJson<String>(json['toMemberId']),
       amount: serializer.fromJson<double>(json['amount']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
+      note: serializer.fromJson<String>(json['note']),
     );
   }
   @override
@@ -6370,6 +6492,7 @@ class GroupSettlementRow extends DataClass
       'toMemberId': serializer.toJson<String>(toMemberId),
       'amount': serializer.toJson<double>(amount),
       'createdAt': serializer.toJson<int>(createdAt),
+      'note': serializer.toJson<String>(note),
     };
   }
 
@@ -6380,6 +6503,7 @@ class GroupSettlementRow extends DataClass
     String? toMemberId,
     double? amount,
     int? createdAt,
+    String? note,
   }) => GroupSettlementRow(
     id: id ?? this.id,
     groupId: groupId ?? this.groupId,
@@ -6387,6 +6511,7 @@ class GroupSettlementRow extends DataClass
     toMemberId: toMemberId ?? this.toMemberId,
     amount: amount ?? this.amount,
     createdAt: createdAt ?? this.createdAt,
+    note: note ?? this.note,
   );
   GroupSettlementRow copyWithCompanion(GroupSettlementsCompanion data) {
     return GroupSettlementRow(
@@ -6400,6 +6525,7 @@ class GroupSettlementRow extends DataClass
           : this.toMemberId,
       amount: data.amount.present ? data.amount.value : this.amount,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      note: data.note.present ? data.note.value : this.note,
     );
   }
 
@@ -6411,14 +6537,22 @@ class GroupSettlementRow extends DataClass
           ..write('fromMemberId: $fromMemberId, ')
           ..write('toMemberId: $toMemberId, ')
           ..write('amount: $amount, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('note: $note')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, groupId, fromMemberId, toMemberId, amount, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    groupId,
+    fromMemberId,
+    toMemberId,
+    amount,
+    createdAt,
+    note,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -6428,7 +6562,8 @@ class GroupSettlementRow extends DataClass
           other.fromMemberId == this.fromMemberId &&
           other.toMemberId == this.toMemberId &&
           other.amount == this.amount &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.note == this.note);
 }
 
 class GroupSettlementsCompanion extends UpdateCompanion<GroupSettlementRow> {
@@ -6438,6 +6573,7 @@ class GroupSettlementsCompanion extends UpdateCompanion<GroupSettlementRow> {
   final Value<String> toMemberId;
   final Value<double> amount;
   final Value<int> createdAt;
+  final Value<String> note;
   final Value<int> rowid;
   const GroupSettlementsCompanion({
     this.id = const Value.absent(),
@@ -6446,6 +6582,7 @@ class GroupSettlementsCompanion extends UpdateCompanion<GroupSettlementRow> {
     this.toMemberId = const Value.absent(),
     this.amount = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.note = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   GroupSettlementsCompanion.insert({
@@ -6455,6 +6592,7 @@ class GroupSettlementsCompanion extends UpdateCompanion<GroupSettlementRow> {
     required String toMemberId,
     required double amount,
     this.createdAt = const Value.absent(),
+    this.note = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        groupId = Value(groupId),
@@ -6468,6 +6606,7 @@ class GroupSettlementsCompanion extends UpdateCompanion<GroupSettlementRow> {
     Expression<String>? toMemberId,
     Expression<double>? amount,
     Expression<int>? createdAt,
+    Expression<String>? note,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -6477,6 +6616,7 @@ class GroupSettlementsCompanion extends UpdateCompanion<GroupSettlementRow> {
       if (toMemberId != null) 'to_member_id': toMemberId,
       if (amount != null) 'amount': amount,
       if (createdAt != null) 'created_at': createdAt,
+      if (note != null) 'note': note,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -6488,6 +6628,7 @@ class GroupSettlementsCompanion extends UpdateCompanion<GroupSettlementRow> {
     Value<String>? toMemberId,
     Value<double>? amount,
     Value<int>? createdAt,
+    Value<String>? note,
     Value<int>? rowid,
   }) {
     return GroupSettlementsCompanion(
@@ -6497,6 +6638,7 @@ class GroupSettlementsCompanion extends UpdateCompanion<GroupSettlementRow> {
       toMemberId: toMemberId ?? this.toMemberId,
       amount: amount ?? this.amount,
       createdAt: createdAt ?? this.createdAt,
+      note: note ?? this.note,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -6522,6 +6664,9 @@ class GroupSettlementsCompanion extends UpdateCompanion<GroupSettlementRow> {
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -6537,6 +6682,7 @@ class GroupSettlementsCompanion extends UpdateCompanion<GroupSettlementRow> {
           ..write('toMemberId: $toMemberId, ')
           ..write('amount: $amount, ')
           ..write('createdAt: $createdAt, ')
+          ..write('note: $note, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -11261,6 +11407,7 @@ typedef $$GroupExpensesTableCreateCompanionBuilder =
       required String paidByMemberId,
       required String splitMethod,
       Value<int> createdAt,
+      Value<String> categoryId,
       Value<int> rowid,
     });
 typedef $$GroupExpensesTableUpdateCompanionBuilder =
@@ -11272,6 +11419,7 @@ typedef $$GroupExpensesTableUpdateCompanionBuilder =
       Value<String> paidByMemberId,
       Value<String> splitMethod,
       Value<int> createdAt,
+      Value<String> categoryId,
       Value<int> rowid,
     });
 
@@ -11357,6 +11505,11 @@ class $$GroupExpensesTableFilterComposer
 
   ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11448,6 +11601,11 @@ class $$GroupExpensesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$GroupsTableOrderingComposer get groupId {
     final $$GroupsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -11504,6 +11662,11 @@ class $$GroupExpensesTableAnnotationComposer
 
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
 
   $$GroupsTableAnnotationComposer get groupId {
     final $$GroupsTableAnnotationComposer composer = $composerBuilder(
@@ -11590,6 +11753,7 @@ class $$GroupExpensesTableTableManager
                 Value<String> paidByMemberId = const Value.absent(),
                 Value<String> splitMethod = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
+                Value<String> categoryId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => GroupExpensesCompanion(
                 id: id,
@@ -11599,6 +11763,7 @@ class $$GroupExpensesTableTableManager
                 paidByMemberId: paidByMemberId,
                 splitMethod: splitMethod,
                 createdAt: createdAt,
+                categoryId: categoryId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -11610,6 +11775,7 @@ class $$GroupExpensesTableTableManager
                 required String paidByMemberId,
                 required String splitMethod,
                 Value<int> createdAt = const Value.absent(),
+                Value<String> categoryId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => GroupExpensesCompanion.insert(
                 id: id,
@@ -11619,6 +11785,7 @@ class $$GroupExpensesTableTableManager
                 paidByMemberId: paidByMemberId,
                 splitMethod: splitMethod,
                 createdAt: createdAt,
+                categoryId: categoryId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -11717,6 +11884,7 @@ typedef $$GroupExpenseSharesTableCreateCompanionBuilder =
       required String expenseId,
       required String memberId,
       required double shareAmount,
+      Value<int> weight,
       Value<int> rowid,
     });
 typedef $$GroupExpenseSharesTableUpdateCompanionBuilder =
@@ -11725,6 +11893,7 @@ typedef $$GroupExpenseSharesTableUpdateCompanionBuilder =
       Value<String> expenseId,
       Value<String> memberId,
       Value<double> shareAmount,
+      Value<int> weight,
       Value<int> rowid,
     });
 
@@ -11778,6 +11947,11 @@ class $$GroupExpenseSharesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get weight => $composableBuilder(
+    column: $table.weight,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$GroupExpensesTableFilterComposer get expenseId {
     final $$GroupExpensesTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -11826,6 +12000,11 @@ class $$GroupExpenseSharesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get weight => $composableBuilder(
+    column: $table.weight,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$GroupExpensesTableOrderingComposer get expenseId {
     final $$GroupExpensesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -11869,6 +12048,9 @@ class $$GroupExpenseSharesTableAnnotationComposer
     column: $table.shareAmount,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get weight =>
+      $composableBuilder(column: $table.weight, builder: (column) => column);
 
   $$GroupExpensesTableAnnotationComposer get expenseId {
     final $$GroupExpensesTableAnnotationComposer composer = $composerBuilder(
@@ -11931,12 +12113,14 @@ class $$GroupExpenseSharesTableTableManager
                 Value<String> expenseId = const Value.absent(),
                 Value<String> memberId = const Value.absent(),
                 Value<double> shareAmount = const Value.absent(),
+                Value<int> weight = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => GroupExpenseSharesCompanion(
                 id: id,
                 expenseId: expenseId,
                 memberId: memberId,
                 shareAmount: shareAmount,
+                weight: weight,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -11945,12 +12129,14 @@ class $$GroupExpenseSharesTableTableManager
                 required String expenseId,
                 required String memberId,
                 required double shareAmount,
+                Value<int> weight = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => GroupExpenseSharesCompanion.insert(
                 id: id,
                 expenseId: expenseId,
                 memberId: memberId,
                 shareAmount: shareAmount,
+                weight: weight,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -12026,6 +12212,7 @@ typedef $$GroupSettlementsTableCreateCompanionBuilder =
       required String toMemberId,
       required double amount,
       Value<int> createdAt,
+      Value<String> note,
       Value<int> rowid,
     });
 typedef $$GroupSettlementsTableUpdateCompanionBuilder =
@@ -12036,6 +12223,7 @@ typedef $$GroupSettlementsTableUpdateCompanionBuilder =
       Value<String> toMemberId,
       Value<double> amount,
       Value<int> createdAt,
+      Value<String> note,
       Value<int> rowid,
     });
 
@@ -12100,6 +12288,11 @@ class $$GroupSettlementsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$GroupsTableFilterComposer get groupId {
     final $$GroupsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -12158,6 +12351,11 @@ class $$GroupSettlementsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$GroupsTableOrderingComposer get groupId {
     final $$GroupsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -12209,6 +12407,9 @@ class $$GroupSettlementsTableAnnotationComposer
 
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
 
   $$GroupsTableAnnotationComposer get groupId {
     final $$GroupsTableAnnotationComposer composer = $composerBuilder(
@@ -12268,6 +12469,7 @@ class $$GroupSettlementsTableTableManager
                 Value<String> toMemberId = const Value.absent(),
                 Value<double> amount = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
+                Value<String> note = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => GroupSettlementsCompanion(
                 id: id,
@@ -12276,6 +12478,7 @@ class $$GroupSettlementsTableTableManager
                 toMemberId: toMemberId,
                 amount: amount,
                 createdAt: createdAt,
+                note: note,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -12286,6 +12489,7 @@ class $$GroupSettlementsTableTableManager
                 required String toMemberId,
                 required double amount,
                 Value<int> createdAt = const Value.absent(),
+                Value<String> note = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => GroupSettlementsCompanion.insert(
                 id: id,
@@ -12294,6 +12498,7 @@ class $$GroupSettlementsTableTableManager
                 toMemberId: toMemberId,
                 amount: amount,
                 createdAt: createdAt,
+                note: note,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

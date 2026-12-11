@@ -1518,3 +1518,16 @@
   APK built. No phone attached, so not installed. Not pushed or merged.
 - Next: group page redesign (balances, expense details, categories, shares),
   waiting for the owner's approval of the mock.
+
+## 2026-12-11 — Groups redesign
+
+- Built the approved mock: tabbed group page, expense details, rename/delete
+  group, text summary, date and category on expenses, split by shares, date and
+  note on payments, Show my QR. Schema v11 adds three defaulted columns.
+- Left out: multiple payers per expense, sync/invites, currency conversion,
+  receipt scanning, recurring bills.
+- `dart run build_runner build` also deletes `lib/theme/tokens.g.dart`;
+  restore it with `git restore` after regenerating the database code.
+- Gates: analyze (22 infos), token sync, full suite 958 passed and 1 failed
+  (`qr_cards_test` expected schema 10; updated and rerun, 5 passed), debug
+  arm64 APK built. Not installed, pushed or merged.
