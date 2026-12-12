@@ -150,7 +150,7 @@ void main() {
     final node = tester.getSemantics(
       find.byKey(ValueKey('event-card-$projectId')),
     );
-    tester.binding.pipelineOwner.semanticsOwner!.performAction(
+    tester.binding.renderViews.first.owner!.semanticsOwner!.performAction(
       node.id,
       SemanticsAction.longPress,
     );
