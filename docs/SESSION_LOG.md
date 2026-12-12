@@ -1700,3 +1700,20 @@
 - QR cards (`qr_cards_screen.dart`): long press opens a centred dialog
   (`showPopupChoice`), not an anchored menu, so it has no such fault; not changed.
 - Not tried on the phone: the flat alpha 0.9 for rows passing under the strip.
+
+## 2026-12-12 - Insights strip correction after phone review
+
+- Measured with rendered rects (`pinned_glass_strip_test`): Insights' header is
+  `floating` + `pinned`, so it keeps sliding to the viewport top. It is fully
+  pinned at offset `collapseRange + collapsedHeight` (156); the tuck distance is
+  `collapsedHeight` (56dp), where the period tabs sit behind the bar.
+- `PinnedGlassStrip.tuckedExtent`: pinned glass is a layer starting that far
+  down; unpinned is an opaque layer. The child sits in the same Stack slot in
+  both states. New `TuckFade` (+ `tuckFadeOpacity/Scale`, shared with History's
+  search row) fades and shrinks the tabs over the tuck, ignores taps and
+  excludes semantics at opacity 0; only that wrapper rebuilds per scroll pixel.
+- Insights can settle with the tabs half tucked: the shared bar snap acts only
+  below `collapseRange` (offset 100), and Insights has no snap of its own, so
+  any offset 100..156 is a resting state. History snaps its search row;
+  Insights was left as is, as asked.
+- `glass.plainAlpha` 0.9 to 0.94 (tokens.json, synced).

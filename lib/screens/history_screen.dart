@@ -408,9 +408,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       // would remount the field and drop its keyboard.
                       final t = _searchCollapse;
                       return Opacity(
-                        opacity: (1 - t * 1.6).clamp(0.0, 1.0),
+                        opacity: tuckFadeOpacity(t),
                         child: Transform.scale(
-                          scale: 1 - 0.06 * t,
+                          scale: tuckFadeScale(t),
                           alignment: Alignment.centerRight,
                           child: child,
                         ),

@@ -85,11 +85,7 @@ void main() {
       .position
       .pixels;
 
-  Future<void> run(
-    WidgetTester tester,
-    Widget screen,
-    double pinnedAt,
-  ) async {
+  Future<void> run(WidgetTester tester, Widget screen, double pinnedAt) async {
     final store = await readyStore();
     final ctrl = await pump(tester, screen, store);
 
@@ -142,6 +138,80 @@ void main() {
   testWidgets('Insights strip: opaque until pinned, then the bar glass', (
     tester,
   ) async {
-    await run(tester, const InsightsScreen(), TopBarTokens.collapseRange);
+    await run(
+      tester,
+      const InsightsScreen(),
+      TopBarTokens.collapseRange + TopBarTokens.collapsedHeight,
+    );
+  });
+
+  testWidgets('Insights: measured tuck, glass only below the bar, tabs fade', (
+    tester,
+  ) async {
+    final store = await readyStore();
+    final ctrl = await pump(tester, const InsightsScreen(), store);
+    final strip = find.byKey(const Key('insights-pill-row'));
+    final tabs = find.byKey(const Key('insights-period'));
+    const bar = TopBarTokens.collapsedHeight;
+
+    // Measured: the strip slides until its top is at the viewport top, so
+    // its first collapsedHeight dp are behind the bar.
+    ctrl.jumpTo(TopBarTokens.collapseRange + bar);
+    await tester.pumpAndSettle();
+    final top = tester.getRect(find.byType(PinnedGlassStrip)).top;
+    expect(top, closeTo(0, 0.01));
+    expect(tester.getRect(find.byType(PinnedGlassStrip)).top + bar, bar);
+
+    // Pinned: the glass fill starts exactly at the bar's bottom edge.
+    expect(tester.getRect(strip).top, closeTo(bar, 0.01));
+    expect(
+      tester.getRect(strip).bottom,
+      closeTo(tester.getRect(find.byType(PinnedGlassStrip)).bottom, 0.01),
+    );
+    expect(blurs, findsOneWidget);
+    expect(
+      tester
+          .getRect(
+            find.descendant(
+              of: find.byType(PinnedGlassStrip),
+              matching: find.byType(BackdropFilter),
+            ),
+          )
+          .top,
+      closeTo(bar, 0.01),
+      reason: 'no blur behind the tucked tabs',
+    );
+    // Tabs are hidden and take no taps.
+    expect(
+      tester
+          .widget<Opacity>(
+            find.ancestor(of: tabs, matching: find.byType(Opacity)).first,
+          )
+          .opacity,
+      0,
+    );
+    expect(tabs.hitTestable(), findsNothing);
+
+    // One step short of pinned: still opaque over the whole strip.
+    ctrl.jumpTo(TopBarTokens.collapseRange + bar - 4);
+    await tester.pumpAndSettle();
+    expect(blurs, findsNothing);
+    expect(
+      tester.getRect(strip),
+      tester.getRect(find.byType(PinnedGlassStrip)),
+    );
+
+    // Back at the top the tabs are fully shown and tappable.
+    ctrl.jumpTo(0);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<Opacity>(
+            find.ancestor(of: tabs, matching: find.byType(Opacity)).first,
+          )
+          .opacity,
+      1,
+    );
+    expect(tabs.hitTestable(), findsOneWidget);
   });
 }

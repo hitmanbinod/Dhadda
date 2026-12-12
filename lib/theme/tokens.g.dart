@@ -63,7 +63,7 @@ abstract final class DesignTokens {
   static const double navScrollPad = 24.0;
   static const double navPinnedPad = 12.0;
 
-  static const double glassPlainAlpha = 0.9;
+  static const double glassPlainAlpha = 0.94;
 
   static const double addSize = 64.0;
   static const double addIcon = 28.0;

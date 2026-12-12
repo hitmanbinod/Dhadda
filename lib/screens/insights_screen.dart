@@ -221,12 +221,23 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 child: PinnedGlassStrip(
                   fillKey: const Key('insights-pill-row'),
                   controller: _scrollCtrl,
-                  pinnedOffset: TopBarTokens.collapseRange,
+                  // The floating header keeps sliding until its top is at the
+                  // viewport top: its first collapsedHeight dp (the period
+                  // tabs) end up behind the bar. Measured in
+                  // pinned_glass_strip_test.
+                  pinnedOffset:
+                      TopBarTokens.collapseRange + TopBarTokens.collapsedHeight,
+                  tuckedExtent: TopBarTokens.collapsedHeight,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SizedBox(height: TopBarTokens.titleToFirstSection),
-                      _periodTabs(colors),
+                      TuckFade(
+                        controller: _scrollCtrl,
+                        start: TopBarTokens.collapseRange,
+                        extent: TopBarTokens.collapsedHeight,
+                        child: _periodTabs(colors),
+                      ),
                       const SizedBox(height: _Metrics.periodToPills),
                       SizedBox(
                         height: _Metrics.pillRowHeight,

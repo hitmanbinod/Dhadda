@@ -11,6 +11,10 @@ Releases + F-Droid only.
 - Long-pressing an event card's entry opens the Edit / Share / Delete menu at
   your finger instead of at the event header, and it no longer reaches under
   the status bar.
+- Insights: the pinned strip's glass covers only the part below the title
+  bar, the period tabs fade out as they slide under it (and take no taps
+  while hidden). Passing content behind the flat bars is quieter:
+  `glass.plainAlpha` 0.9 to 0.94.
 
 ## Unreleased — Speed (bars and renderer)
 

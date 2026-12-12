@@ -167,8 +167,8 @@ light mode (see `docs/glow-audit.md`).
 - **Glass goes flat while a list scrolls** (Dec 2026, perf). The blur costs
   about 3.5 ms of raster per frame, so both bars share one material,
   `GlassSurface` (`lib/widgets/glass_surface.dart`): while any vertical list
-  is moving it draws the same tint as a flat fill at `glass.plainAlpha` 0.9
-  (nav 0.72 and top bar 0.8 at rest) with no `BackdropFilter`; the swap is
+  is moving it draws the same tint as a flat fill at `glass.plainAlpha` 0.94
+  (nav 0.72 and top bar 0.8 at rest; raised from 0.9 so text passing under stays quiet) with no `BackdropFilter`; the swap is
   instant. When every list has stopped and `motion.glassGrace` 100 ms has
   passed, the blur fades back over `motion.glassRestore` 150 ms (blur sigma
   and fill opacity together); a new touch cancels the fade at once. Both are
@@ -187,7 +187,12 @@ light mode (see `docs/glow-audit.md`).
   `PinnedGlassStrip` (`lib/widgets/pinned_glass_strip.dart`), so bar and strip
   read as one surface. Until the strip pins nothing passes under it: opaque
   `background`, no `BackdropFilter`. From the pin offset (`collapseRange`;
-  `collapseRange + search row` on History) it takes the bar's own material
+  `collapseRange + search row` on History; Insights' floating header keeps
+  sliding until its top is at the viewport top, so it pins at
+  `collapseRange + collapsedHeight` and its first `collapsedHeight` dp, the
+  period tabs, sit behind the bar: `tuckedExtent` keeps the glass to the part
+  below the bar, one tint and one blur per pixel, and `TuckFade` fades the
+  tabs out as they tuck, like History's search row) it takes the bar's own material
   through `GlassSurface`: `materialBlur`, `materialAlpha` at rest, flat
   `glass.plainAlpha` while moving. The pinned state is read from the screen's
   scroll controller and the strip rebuilds only when it flips; the child never

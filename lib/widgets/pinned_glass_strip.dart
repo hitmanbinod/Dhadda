@@ -27,6 +27,7 @@ class PinnedGlassStrip extends StatefulWidget {
     required this.pinnedOffset,
     required this.child,
     this.fillKey,
+    this.tuckedExtent = 0,
   });
 
   /// The scroll controller of the list the strip pins in.
@@ -38,6 +39,13 @@ class PinnedGlassStrip extends StatefulWidget {
 
   /// Key of the fill box, so tests can measure the strip's rectangle.
   final Key? fillKey;
+
+  /// How much of the strip's top slides behind the collapsed bar once it is
+  /// pinned (Insights' floating header tucks its period tabs there). The
+  /// glass covers only the part below it, so every pixel gets exactly one
+  /// tint and one blur: the bar's own over the tucked part, the strip's over
+  /// the rest. Zero for a strip that stops at the bar's bottom edge.
+  final double tuckedExtent;
 
   final Widget child;
 
@@ -98,16 +106,90 @@ class _PinnedGlassStripState extends State<PinnedGlassStrip> {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return GlassSurface(
-      // The rectangle is pinned to the bar's bottom edge on whole pixels; a
-      // hard clip keeps its edge from anti-aliasing into a hairline.
-      clipBehavior: Clip.hardEdge,
-      blur: _pinned ? TopBarTokens.materialBlur : 0,
-      tint: colors.background,
-      glassAlpha: _pinned ? TopBarTokens.materialAlpha : 1,
-      plainAlpha: _pinned ? DesignTokens.glassPlainAlpha : 1,
-      fill: (color) => ColoredBox(key: widget.fillKey, color: color),
-      child: widget.child,
+    // The child sits at the same slot in the Stack in both states; only the
+    // layer under it changes, so its state (a pill row's scroll) survives.
+    return Stack(
+      fit: StackFit.passthrough,
+      clipBehavior: Clip.none,
+      children: [
+        if (_pinned)
+          Positioned(
+            top: widget.tuckedExtent,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: GlassSurface(
+              // Pinned on whole pixels: a hard clip keeps the edge from
+              // anti-aliasing into a hairline under the bar.
+              clipBehavior: Clip.hardEdge,
+              blur: TopBarTokens.materialBlur,
+              tint: colors.background,
+              glassAlpha: TopBarTokens.materialAlpha,
+              plainAlpha: DesignTokens.glassPlainAlpha,
+              fill: (color) => ColoredBox(key: widget.fillKey, color: color),
+              child: const SizedBox.expand(),
+            ),
+          )
+        else
+          Positioned.fill(
+            child: ColoredBox(key: widget.fillKey, color: colors.background),
+          ),
+        widget.child,
+      ],
+    );
+  }
+}
+
+/// Opacity of a control that slides under the collapsed bar, for a tuck
+/// progress [t] of 0 (fully shown) to 1 (fully under). Shared by History's
+/// search row and Insights' period tabs.
+double tuckFadeOpacity(double t) => (1 - t * 1.6).clamp(0.0, 1.0);
+
+/// The slight shrink that goes with [tuckFadeOpacity].
+double tuckFadeScale(double t) => 1 - 0.06 * t;
+
+/// Fades and shrinks [child] as the list scrolls it under the bar: progress
+/// is `(offset - start) / extent` of [controller]. Once invisible it takes no
+/// taps and has no semantics. Only this wrapper rebuilds per scroll pixel;
+/// [child] and the wrappers around it never change, so nothing remounts.
+class TuckFade extends StatelessWidget {
+  const TuckFade({
+    super.key,
+    required this.controller,
+    required this.start,
+    required this.extent,
+    required this.child,
+    this.alignment = Alignment.center,
+  });
+
+  final ScrollController controller;
+  final double start;
+  final double extent;
+  final Alignment alignment;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      child: child,
+      builder: (context, child) {
+        final t = controller.hasClients
+            ? ((controller.offset - start) / extent).clamp(0.0, 1.0)
+            : 0.0;
+        final hidden = tuckFadeOpacity(t) <= 0;
+        return Opacity(
+          opacity: tuckFadeOpacity(t),
+          child: Transform.scale(
+            scale: tuckFadeScale(t),
+            alignment: alignment,
+            child: IgnorePointer(
+              ignoring: hidden,
+              child: ExcludeSemantics(excluding: hidden, child: child),
+            ),
+          ),
+        );
+      },
     );
   }
 }
