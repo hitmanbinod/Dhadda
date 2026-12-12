@@ -1,6 +1,11 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/gestures.dart' show kPressTimeout;
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import '../theme/haptics.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -10,7 +15,7 @@ import 'category_tile.dart';
 
 /// Shared category row: a 36dp category tile, title/subtitle column and a
 /// right-aligned amount capped at 120dp. Sizes come from design tokens.
-class AppListRow extends StatelessWidget {
+class AppListRow extends StatefulWidget {
   final Category category;
   final String title;
   final String? subtitle;
@@ -23,6 +28,12 @@ class AppListRow extends StatelessWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
 
+  /// Long press opens the entry. With it set the row plays the icon hop: the
+  /// category tile eases down while held, then hops as the press fires and the
+  /// page opens [DesignTokens.motionHopOpenDelay] ms later (at once under
+  /// reduced motion).
+  final VoidCallback? onLongPress;
+
   const AppListRow({
     super.key,
     required this.category,
@@ -32,16 +43,170 @@ class AppListRow extends StatelessWidget {
     this.amountColor,
     this.trailing,
     this.onTap,
+    this.onLongPress,
   });
+
+  @override
+  State<AppListRow> createState() => _AppListRowState();
+}
+
+/// What the row looks like at one instant of the press: the tile's scale and
+/// tilt, and the accent tint's alpha factor (0..1 of [DesignTokens.motionPressTint]).
+class _Pose {
+  const _Pose(this.scale, this.angle, this.tint);
+  final double scale;
+  final double angle;
+  final double tint;
+  static const rest = _Pose(1, 0, 0);
+}
+
+enum _Phase { hold, hop }
+
+/// `motion.ease` from design/tokens.json.
+const Curve _ease = Cubic(0.2, 0.8, 0.2, 1);
+
+class _AppListRowState extends State<AppListRow>
+    with SingleTickerProviderStateMixin {
+  /// Created on the first press, so a list at rest has no controller.
+  AnimationController? _c;
+  final ValueNotifier<_Pose> _pose = ValueNotifier(_Pose.rest);
+  _Phase _phase = _Phase.hold;
+  Timer? _openTimer;
+  int _press = 0;
+  bool _hopping = false;
+
+  bool get _reduceMotion =>
+      Motion.of(context, Motion.base) == Duration.zero;
+
+  AnimationController _controller() => _c ??= AnimationController(vsync: this)
+    ..addListener(_update);
+
+  @override
+  void dispose() {
+    _openTimer?.cancel();
+    _c?.dispose();
+    _pose.dispose();
+    super.dispose();
+  }
+
+  static double _lerp(double a, double b, double t) => a + (b - a) * t;
+
+  void _update() {
+    final t = _c!.value;
+    if (_phase == _Phase.hold) {
+      // The tap recognizer reports the touch-down after its own 100ms
+      // deadline (the quiet start), so the timeline begins here: ease down
+      // over pressDuration, reaching the full 0.88 at 480ms.
+      final p = t;
+      final e = _ease.transform(p);
+      _pose.value = _Pose(_lerp(1, DesignTokens.motionPressScale, e), 0, e);
+      return;
+    }
+    // Hop: 0.88 -> 1.12 / -7deg, -> 0.98 / +3deg, -> 1.0 / 0deg.
+    const peak = DesignTokens.motionHopPeakAt;
+    const mid = DesignTokens.motionHopMidAt;
+    double scale;
+    double tilt;
+    if (t < peak) {
+      final e = _ease.transform(t / peak);
+      scale = _lerp(DesignTokens.motionPressScale, DesignTokens.motionHopPeakScale, e);
+      tilt = _lerp(0, DesignTokens.motionHopPeakTilt, e);
+    } else if (t < mid) {
+      final e = _ease.transform((t - peak) / (mid - peak));
+      scale = _lerp(DesignTokens.motionHopPeakScale, DesignTokens.motionHopMidScale, e);
+      tilt = _lerp(DesignTokens.motionHopPeakTilt, DesignTokens.motionHopMidTilt, e);
+    } else {
+      final e = _ease.transform((t - mid) / (1 - mid));
+      scale = _lerp(DesignTokens.motionHopMidScale, 1, e);
+      tilt = _lerp(DesignTokens.motionHopMidTilt, 0, e);
+    }
+    // The tint holds until the page opens, then fades while it covers the row.
+    final open = DesignTokens.motionHopOpenDelay / DesignTokens.motionHopDuration;
+    final tint = 1 - ((t - open) / (1 - open)).clamp(0.0, 1.0);
+    _pose.value = _Pose(scale, tilt * math.pi / 180, tint);
+  }
+
+  void _down(TapDownDetails _) {
+    if (widget.onLongPress == null || _hopping || _reduceMotion) return;
+    _phase = _Phase.hold;
+    assert(DesignTokens.motionPressDelay == kPressTimeout.inMilliseconds);
+    _controller()
+      ..duration = Duration(
+        milliseconds: DesignTokens.motionPressDuration.round(),
+      )
+      ..forward(from: 0);
+  }
+
+  /// Let go early, scroll, or start a swipe: ease back, open nothing. A long
+  /// press that is about to fire also cancels the tap, so it is checked a
+  /// microtask later.
+  void _cancel() {
+    scheduleMicrotask(() {
+      if (!mounted || _hopping) return;
+      _easeBack();
+    });
+  }
+
+  void _easeBack() {
+    final c = _c;
+    if (c == null || c.value == 0) return;
+    c.animateBack(
+      0,
+      duration: Duration(milliseconds: DesignTokens.motionPressRelease.round()),
+    );
+  }
+
+  void _tap() {
+    // A tap opens at once, as it always did. Any pending hop open is dropped
+    // so one gesture never pushes two pages.
+    _openTimer?.cancel();
+    _press++;
+    if (!_hopping) _easeBack();
+    widget.onTap?.call();
+  }
+
+  void _longPress() {
+    final open = widget.onLongPress;
+    if (open == null) return;
+    Haptics.tap();
+    if (_reduceMotion) {
+      open();
+      return;
+    }
+    final id = ++_press;
+    _hopping = true;
+    _phase = _Phase.hop;
+    _controller()
+      ..duration = Duration(milliseconds: DesignTokens.motionHopDuration.round())
+      ..forward(from: 0).whenComplete(() => _hopping = false);
+    _openTimer?.cancel();
+    _openTimer = Timer(
+      Duration(milliseconds: DesignTokens.motionHopOpenDelay.round()),
+      () {
+        if (!mounted || id != _press) return;
+        widget.onLongPress?.call();
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final content = Row(
       children: [
-        CategoryTile(
-          category: category,
-          size: AppIconTileSize.medium,
+        ValueListenableBuilder<_Pose>(
+          valueListenable: _pose,
+          child: CategoryTile(
+            category: widget.category,
+            size: AppIconTileSize.medium,
+          ),
+          builder: (context, pose, tile) => Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.identity()
+              ..rotateZ(pose.angle)
+              ..scaleByDouble(pose.scale, pose.scale, 1, 1),
+            child: tile,
+          ),
         ),
         SizedBox(width: DesignTokens.listGap),
         Expanded(
@@ -50,7 +215,7 @@ class AppListRow extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                title,
+                widget.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppType.body.copyWith(
@@ -59,9 +224,9 @@ class AppListRow extends StatelessWidget {
                   color: colors.textPrimary,
                 ),
               ),
-              if (subtitle != null)
+              if (widget.subtitle != null)
                 Text(
-                  subtitle!,
+                  widget.subtitle!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.caption.copyWith(
@@ -81,31 +246,52 @@ class AppListRow extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerRight,
             child: Text(
-              amount,
+              widget.amount,
               maxLines: 1,
               style: AppType.amount.copyWith(
-                color: amountColor ?? colors.textPrimary,
+                color: widget.amountColor ?? colors.textPrimary,
               ),
             ),
           ),
         ),
-        if (trailing != null) ...[
+        if (widget.trailing != null) ...[
           const SizedBox(width: Spacing.xs),
-          trailing!,
+          widget.trailing!,
         ],
       ],
     );
 
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.symmetric(
         vertical: DesignTokens.listPaddingV,
         horizontal: DesignTokens.listPaddingH,
       ),
       child: Material(
         type: MaterialType.transparency,
-        child: onTap == null
+        child: widget.onTap == null
             ? content
-            : InkWell(onTap: onTap, child: content),
+            : InkWell(
+                onTap: _tap,
+                // Only for the hold: the tile eases down and the row tints.
+                onTapDown: widget.onLongPress == null ? null : _down,
+                onTapCancel: widget.onLongPress == null ? null : _cancel,
+                child: content,
+              ),
+      ),
+    );
+    if (widget.onLongPress == null) return row;
+    return GestureDetector(
+      onLongPress: _longPress,
+      child: ValueListenableBuilder<_Pose>(
+        valueListenable: _pose,
+        child: row,
+        // The accent tint fades in under the row (full width, edge to edge).
+        builder: (context, pose, child) => ColoredBox(
+          color: colors.accent.withValues(
+            alpha: DesignTokens.motionPressTint * pose.tint,
+          ),
+          child: child,
+        ),
       ),
     );
   }

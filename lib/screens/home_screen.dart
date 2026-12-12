@@ -1772,21 +1772,19 @@ class _HomeScreenState extends State<HomeScreen>
       key: ValueKey('home-recent-${txn.id}'),
       // The delete itself fires REJECT.
       onDelete: () => deleteWithUndo(context, store, txn),
-      child: GestureDetector(
-        // AppListRow owns the tap; long press still opens the same sheet.
+      child: AppListRow(
+        category: c,
+        title: txn.note.isEmpty ? c.name : txn.note,
+        subtitle:
+            '${dayStr(txn.dateTime)} · ${c.name} · '
+            '${store.accountName(txn.effectiveAccountId)}',
+        amount:
+            '${txn.type == 'income' ? '+' : '\u2212'}'
+            '${money(txn.amount)}',
+        amountColor: txn.type == 'income' ? colors.income : colors.expense,
+        onTap: () => showEntryActions(context, store, txn),
+        // The same sheet; AppListRow plays the icon hop first.
         onLongPress: () => showEntryActions(context, store, txn),
-        child: AppListRow(
-          category: c,
-          title: txn.note.isEmpty ? c.name : txn.note,
-          subtitle:
-              '${dayStr(txn.dateTime)} · ${c.name} · '
-              '${store.accountName(txn.effectiveAccountId)}',
-          amount:
-              '${txn.type == 'income' ? '+' : '\u2212'}'
-              '${money(txn.amount)}',
-          amountColor: txn.type == 'income' ? colors.income : colors.expense,
-          onTap: () => showEntryActions(context, store, txn),
-        ),
       ),
     );
   }

@@ -1753,3 +1753,7 @@
   follow, rubber band, flick rules; tokens in `swipe`). Self-contained instead of
   driving `flutter_slidable`, whose drag handling cannot be configured this way;
   nothing in `lib/` uses the package now (left in pubspec).
+- Icon hop on long press, shared in `AppListRow` (the screens only pass
+  `onLongPress`). The app had no tick on this press, so one `Haptics.tap()` fires
+  at 500ms. Existing theme highlight (6% press) stays; the 7% accent tint draws
+  over it, after the 100ms quiet start.

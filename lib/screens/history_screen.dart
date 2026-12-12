@@ -1532,20 +1532,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
       key: ValueKey(txn.id),
       // The delete itself fires REJECT.
       onDelete: () => deleteWithUndo(context, store, txn),
-      child: GestureDetector(
-        // AppListRow owns the tap; long press still opens the same sheet.
+      child: AppListRow(
+        category: c,
+        title: title,
+        subtitle: subtitle,
+        amount:
+            '${txn.type == 'income' ? '+' : '\u2212'}'
+            '${money(txn.amount)}',
+        amountColor: txn.type == 'income' ? colors.income : colors.expense,
+        trailing: receiptMark,
+        onTap: () => showEntryActions(context, store, txn),
+        // The same sheet; AppListRow plays the icon hop first.
         onLongPress: () => showEntryActions(context, store, txn),
-        child: AppListRow(
-          category: c,
-          title: title,
-          subtitle: subtitle,
-          amount:
-              '${txn.type == 'income' ? '+' : '\u2212'}'
-              '${money(txn.amount)}',
-          amountColor: txn.type == 'income' ? colors.income : colors.expense,
-          trailing: receiptMark,
-          onTap: () => showEntryActions(context, store, txn),
-        ),
       ),
     );
   }

@@ -334,6 +334,19 @@ abstract final class DesignTokens {
   static const double motionLoadPulse = 1400.0;
   static const double motionLoadPulseLow = 0.55;
   static const double motionLoadFade = 150.0;
+  static const double motionPressDelay = 100.0;
+  static const double motionPressDuration = 380.0;
+  static const double motionPressRelease = 200.0;
+  static const double motionPressScale = 0.88;
+  static const double motionPressTint = 0.07;
+  static const double motionHopDuration = 300.0;
+  static const double motionHopOpenDelay = 150.0;
+  static const double motionHopPeakAt = 0.4;
+  static const double motionHopMidAt = 0.75;
+  static const double motionHopPeakScale = 1.12;
+  static const double motionHopPeakTilt = -7.0;
+  static const double motionHopMidScale = 0.98;
+  static const double motionHopMidTilt = 3.0;
   static const double motionGlassRestore = 150.0;
   static const double motionGlassGrace = 100.0;
 

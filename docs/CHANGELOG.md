@@ -5,6 +5,8 @@ Releases + F-Droid only.
 
 ## Unreleased — Pinned strip and event menu
 
+- Long-pressing an expense row in History or Home plays a short icon hop (the
+  category icon dips, then hops) before the details page opens.
 - Swipe-to-delete is narrower (56dp, trash icon only) and more resistant: a
   slanted scroll no longer slides a row, and a swipe follows the finger at
   about 60%. Same on History and Home.

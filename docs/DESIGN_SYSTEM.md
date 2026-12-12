@@ -287,6 +287,17 @@ Emoji tab before a pick, the preview keeps the selected icon.
   a row still opens its details. Numbers: `design/tokens.json` -> `swipe`
   (Dart only). Settle uses `Motion.fast` / `Motion.ease` and `Motion.of`.
   Screen readers get a "Delete" custom action on the row.
+- Icon hop on long press (`AppListRow.onLongPress`; expense rows in History and
+  Home's Recent list, not the entries inside `EventThreadCard`). Motion tokens
+  `press*` / `hop*`: nothing moves for the first 100ms (the tap recognizer's own
+  deadline); then only the category tile eases 1 -> 0.88 and the row fades in an
+  accent tint at 7% (100-480ms, `cubic(.2,.8,.2,1)`). At 500ms (the normal long
+  press) a light haptic tick fires and the tile hops 0.88 -> 1.12 / -7deg ->
+  0.98 / +3deg -> 1.0 over 300ms; the details page opens 150ms into the hop and
+  the tint fades while it covers the row. A release, scroll or swipe eases the
+  tile back in 200ms (a release is still a tap and opens the entry, as always);
+  nothing else about the row moves. Reduced motion: no animation, the page opens
+  at the long press. The controller is created on the first press only.
 - Popup cards (`popup_menu.dart`): content-hugging width, 20dp radius, 48dp
   rows, 16dp horizontal padding, 20dp icon, 12dp gap. **No tick, pill or
   pencil on the selected row** — accent label + flat accent tint marks it.
