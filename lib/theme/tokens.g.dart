@@ -299,4 +299,22 @@ abstract final class DesignTokens {
   static const double detailsSoonTagRadius = 8.0;
   static const double detailsSoonTagGap = 6.0;
 
+  static const double motionHeroCountUp = 600.0;
+  static const double motionRowHighlight = 1200.0;
+  static const double motionSpringStiffness = 450.0;
+  static const double motionSpringRatio = 0.55;
+  static const double motionSpringSettlePx = 0.5;
+  static const double motionPageEnter = 350.0;
+  static const double motionPageExit = 300.0;
+  static const double motionPageRise = 0.25;
+  static const double motionPageUnderOpacity = 0.9;
+  static const double motionRollDuration = 400.0;
+  static const double motionMeterFirstFill = 600.0;
+  static const double motionMeterEase = 300.0;
+  static const double motionStaggerStep = 40.0;
+  static const double motionStaggerDuration = 250.0;
+  static const double motionStaggerRise = 8.0;
+  static const double motionSavedCheckHold = 350.0;
+  static const double motionSelectionGap = 80.0;
+
 }

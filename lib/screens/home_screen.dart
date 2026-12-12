@@ -28,7 +28,8 @@ import '../widgets/category_icon.dart';
 import '../widgets/category_tile.dart';
 import '../widgets/delete.dart';
 import '../widgets/empty_state.dart';
-import '../widgets/money_text.dart';
+import '../widgets/meter_fill.dart';
+import '../widgets/rolling_amount.dart';
 import '../widgets/entry_actions.dart';
 import '../widgets/event_thread_card.dart';
 import '../widgets/home_more_menu.dart';
@@ -116,7 +117,12 @@ class _Slice {
   });
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+/// Tests: let Home's once-per-process entrance play again.
+@visibleForTesting
+void resetHomeEntranceForTest() => _HomeScreenState._entrancePlayed = false;
+
+class _HomeScreenState extends State<HomeScreen>
+    with SingleTickerProviderStateMixin {
   DateTime _month = appCalendar.periodOf(DateTime.now()).start;
   String? _spotlightId;
   String? _calendarId;
@@ -142,8 +148,63 @@ class _HomeScreenState extends State<HomeScreen> {
     widget.monthRequest?.addListener(_onMonthRequest);
   }
 
+  // Sections fade and rise in sequence the first time Home builds in this
+  // process, then never again. Skipped under reduced motion.
+  static const int _entranceSteps = 6;
+  static final Duration _entranceStagger = Duration(
+    milliseconds: DesignTokens.motionStaggerStep.round(),
+  );
+  static final Duration _entranceEach = Duration(
+    milliseconds: DesignTokens.motionStaggerDuration.round(),
+  );
+  static bool _entrancePlayed = false;
+  AnimationController? _entrance;
+  bool _entranceChecked = false;
+
+  void _maybeStartEntrance(BuildContext context) {
+    if (_entranceChecked) return;
+    _entranceChecked = true;
+    if (_entrancePlayed) return;
+    _entrancePlayed = true;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
+    _entrance = AnimationController(
+      vsync: this,
+      duration: _entranceEach + _entranceStagger * (_entranceSteps - 1),
+    )..forward();
+  }
+
+  /// Wraps section [step] of the entrance (capped at the sixth step).
+  Widget _enter(int step, Widget child) {
+    final c = _entrance;
+    if (c == null) return child;
+    final total = c.duration!.inMicroseconds;
+    final begin =
+        _entranceStagger.inMicroseconds * step.clamp(0, _entranceSteps - 1);
+    final t = c.drive(
+      CurveTween(
+        curve: Interval(
+          begin / total,
+          (begin + _entranceEach.inMicroseconds) / total,
+          curve: Curves.easeOutCubic,
+        ),
+      ),
+    );
+    return FadeTransition(
+      opacity: t,
+      child: AnimatedBuilder(
+        animation: t,
+        child: child,
+        builder: (context, child) => Transform.translate(
+          offset: Offset(0, DesignTokens.motionStaggerRise * (1 - t.value)),
+          child: child,
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
+    _entrance?.dispose();
     widget.monthRequest?.removeListener(_onMonthRequest);
     _scrollCtrl.dispose();
     super.dispose();
@@ -163,6 +224,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return const Center(child: CircularProgressIndicator());
     }
 
+    _maybeStartEntrance(context);
     final colors = AppColors.of(context);
     final now = DateTime.now();
     // Switching AD/BS re-anchors the pager on today's period in that system.
@@ -316,11 +378,12 @@ class _HomeScreenState extends State<HomeScreen> {
           slivers.add(SliverToBoxAdapter(child: SizedBox(height: height)));
         }
 
+        var entranceStep = 0;
         void cardSection(Widget child) {
           slivers.add(
             SliverPadding(
               padding: EdgeInsets.symmetric(horizontal: hPad),
-              sliver: SliverToBoxAdapter(child: child),
+              sliver: SliverToBoxAdapter(child: _enter(entranceStep++, child)),
             ),
           );
         }
@@ -836,7 +899,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               color: colors.textPrimary,
                             ),
                           )
-                        : MoneyText(
+                        : RollingAmount(
                             value: balance.abs(),
                             digitsStyle: AppType.heroAmount.copyWith(
                               color: balanceColor,
@@ -1252,11 +1315,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    CustomPaint(
-                      painter: _RingPainter(
-                        progress: ratio,
-                        color: barColor,
-                        track: colors.track,
+                    MeterFill(
+                      meterKey: 'home-today-ring',
+                      value: ratio,
+                      builder: (context, shown) => CustomPaint(
+                        painter: _RingPainter(
+                          progress: shown,
+                          color: barColor,
+                          track: colors.track,
+                        ),
                       ),
                     ),
                     Center(
@@ -1657,11 +1724,15 @@ class _HomeScreenState extends State<HomeScreen> {
             borderRadius: BorderRadius.circular(
               DesignTokens.homeSectionsBudgetBarRadius,
             ),
-            child: LinearProgressIndicator(
+            child: MeterFill(
+              meterKey: 'home-budget-${category.id}',
               value: ratio,
-              minHeight: DesignTokens.homeSectionsBudgetBarHeight,
-              backgroundColor: colors.track,
-              color: barColor,
+              builder: (context, shown) => LinearProgressIndicator(
+                value: shown,
+                minHeight: DesignTokens.homeSectionsBudgetBarHeight,
+                backgroundColor: colors.track,
+                color: barColor,
+              ),
             ),
           ),
         ],
@@ -1684,7 +1755,7 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           SlidableAction(
             onPressed: (_) {
-              Haptics.tap();
+              // The delete itself fires REJECT.
               deleteWithUndo(context, store, txn);
             },
             backgroundColor: colors.expense,

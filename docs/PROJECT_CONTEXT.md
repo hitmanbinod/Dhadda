@@ -318,6 +318,19 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   only show "Coming soon"; `lib/screens/web_access_screen.dart` is unreachable
   because cloud sync is disabled. Do not treat these as finished features.
 
+### Motion foundation (2026-12)
+
+Shared motion lives in `lib/theme/page_transition.dart` and
+`lib/widgets/{spring_pill,rolling_amount,meter_fill,saved_check}.dart`; the
+numbers are in `design/tokens.json` `motion` (generated as
+`DesignTokens.motion*`). Every segmented control and the nav bar use
+`SpringPillTrack`; every animated money figure uses `RollingAmount`; Home's
+meters use `MeterFill`; Add shows the saved check (`checkedId` on the grids)
+and fires `Haptics.confirm()`, deletes fire `Haptics.reject()` (platform
+CONFIRM/REJECT on Android 11+ via `MainActivity.kt`, `expense/haptics`).
+Home's stagger plays once per process. All of it honours "Remove animations".
+Rules and numbers: `docs/DESIGN_SYSTEM.md`.
+
 ## 6. Sync design
 
 - **Record-level v2 merge** (`lib/sync/sync_v2.dart`): each record carries
@@ -466,3 +479,4 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   and filter chips (branches `ui-refine` … `ledger-tab`).
 - 2026-11-29: repository cleanup — archive old experiments/docs, reorganise
   design references, rewrite documentation; no app behaviour changes.
+- 2026-12-12: motion foundation (page transition, spring pill, rolling amounts, meter fill-once, saved check, Home entrance, haptics vocabulary) on `feat/motion-foundation`.

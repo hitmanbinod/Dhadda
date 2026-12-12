@@ -11,6 +11,7 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'press_scale.dart';
+import 'spring_pill.dart';
 
 /// Phone-only floating bar: four tab items in a capsule plus a round Add
 /// button. Sizes, radii and colours come from tokens and theme roles.
@@ -22,8 +23,6 @@ class FloatingBottomBar extends StatelessWidget {
     'assets/icons/nav_ledger.svg',
   ];
   static const _labels = ['Home', 'History', 'Insights', 'Ledger'];
-  static const _slide = Duration(milliseconds: 300);
-  static const _slideCurve = Cubic(0.77, 0, 0.175, 1);
 
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
@@ -109,28 +108,12 @@ class FloatingBottomBar extends StatelessWidget {
                       ),
                       child: Stack(
                         children: [
-                          // One indicator that slides between tabs, so the
-                          // selection moves rather than blinking in place.
-                          AnimatedAlign(
-                            // On-screen movement: strong ease-in-out, 300ms.
-                            duration: Motion.of(context, _slide),
-                            curve: _slideCurve,
-                            alignment: Alignment(
-                              -1 + 2 * selectedIndex / (_labels.length - 1),
-                              0,
-                            ),
-                            child: FractionallySizedBox(
-                              widthFactor: 1 / _labels.length,
-                              heightFactor: 1,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: colors.selectedFill,
-                                  borderRadius: BorderRadius.circular(
-                                    DesignTokens.navItemRadius,
-                                  ),
-                                ),
-                              ),
-                            ),
+                          // One indicator that travels between tabs on a spring,
+                          // so the selection moves rather than blinking.
+                          SpringPillTrack(
+                            index: selectedIndex,
+                            count: _labels.length,
+                            pill: _pill(colors),
                           ),
                           Row(
                             children: [
@@ -156,6 +139,13 @@ class FloatingBottomBar extends StatelessWidget {
       ),
     );
   }
+
+  Widget _pill(AppColors colors) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: colors.selectedFill,
+      borderRadius: BorderRadius.circular(DesignTokens.navItemRadius),
+    ),
+  );
 
   Widget _item(
     BuildContext context,

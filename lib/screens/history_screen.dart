@@ -1455,7 +1455,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         children: [
           SlidableAction(
             onPressed: (_) {
-              Haptics.tap();
+              // The delete itself fires REJECT.
               deleteWithUndo(context, store, txn);
             },
             backgroundColor: colors.expense,

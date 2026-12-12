@@ -13,6 +13,7 @@ import '../theme/typography.dart';
 import 'app_icon.dart';
 import 'form/form.dart';
 import 'remove_badge.dart';
+import 'saved_check.dart';
 
 /// The heading of a form section, as in "Category".
 class FormSectionTitle extends StatelessWidget {
@@ -75,6 +76,7 @@ class ChoiceGrid extends StatefulWidget {
     required this.onDelete,
     required this.onReorder,
     this.openOnSelected = false,
+    this.checkedId,
   });
 
   final String title;
@@ -89,6 +91,9 @@ class ChoiceGrid extends StatefulWidget {
 
   /// Start on the page holding the selection, for forms that edit something.
   final bool openOnSelected;
+
+  /// The tile whose glyph shows a check mark (the saved moment), if any.
+  final String? checkedId;
 
   @override
   State<ChoiceGrid> createState() => ChoiceGridState();
@@ -230,7 +235,12 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
             style: AppIconTiles.small,
             tint: ink,
             alwaysFilled: true,
-            child: item.glyph(DesignTokens.formPaymentIconSize, ink),
+            child: SavedCheckSwap(
+              checked: widget.checkedId == item.id,
+              size: DesignTokens.formPaymentIconSize,
+              ink: ink,
+              child: item.glyph(DesignTokens.formPaymentIconSize, ink),
+            ),
           ),
           const SizedBox(height: 2),
           Flexible(

@@ -4,6 +4,7 @@ import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import 'spring_pill.dart';
 
 /// Segmented control: a full-width card track with one selected pill.
 /// Labels stay equal-width; five segments use the smaller label size.
@@ -78,6 +79,18 @@ class SegmentedTabs extends StatelessWidget {
     final tone = selectedColor ?? colors.accent;
     // The track already insets 3dp; 13dp here puts every label at 16dp.
     const labelInset = 13.0;
+    // One pill travels between segments on the shared spring.
+
+    Widget pill() => DecoratedBox(
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(
+          tone.withValues(alpha: selectedTintAlpha),
+          colors.card,
+        ),
+        borderRadius: pillRadius,
+        border: Border.all(color: tone.withValues(alpha: selectedBorderAlpha)),
+      ),
+    );
 
     return Padding(
       padding: padding,
@@ -89,60 +102,56 @@ class SegmentedTabs extends StatelessWidget {
           borderRadius: BorderRadius.circular(DesignTokens.segmentedRadius),
           border: Border.all(color: colors.cardBorder),
         ),
-        child: Row(
+        child: Stack(
           children: [
-            for (var i = 0; i < labels.length; i++)
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: i == selectedIndex,
-                  label: labels[i],
-                  child: Stack(
-                    children: [
-                      if (i == selectedIndex)
-                        Positioned.fill(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: Color.alphaBlend(
-                                tone.withValues(alpha: selectedTintAlpha),
-                                colors.card,
-                              ),
-                              borderRadius: pillRadius,
-                              border: Border.all(
-                                color: tone.withValues(
-                                  alpha: selectedBorderAlpha,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      InkWell(
-                        borderRadius: pillRadius,
-                        onTap: () {
-                          if (i == selectedIndex) return;
-                          Haptics.selection();
-                          onChanged(i);
-                        },
-                        child: centerLabels
-                            ? Center(
-                                child: ExcludeSemantics(
-                                  child: _label(i, labelSize, colors),
-                                ),
-                              )
-                            : Padding(
-                                padding: const EdgeInsets.only(left: labelInset),
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: ExcludeSemantics(
-                                    child: _label(i, labelSize, colors),
-                                  ),
-                                ),
-                              ),
-                      ),
-                    ],
-                  ),
-                ),
+            Positioned.fill(
+              child: SpringPillTrack(
+                index: selectedIndex,
+                count: labels.length,
+                pill: pill(),
               ),
+            ),
+            Row(
+              children: [
+                for (var i = 0; i < labels.length; i++)
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      selected: i == selectedIndex,
+                      label: labels[i],
+                      child: Stack(
+                        children: [
+                          InkWell(
+                            borderRadius: pillRadius,
+                            onTap: () {
+                              if (i == selectedIndex) return;
+                              Haptics.selection();
+                              onChanged(i);
+                            },
+                            child: centerLabels
+                                ? Center(
+                                    child: ExcludeSemantics(
+                                      child: _label(i, labelSize, colors),
+                                    ),
+                                  )
+                                : Padding(
+                                    padding: const EdgeInsets.only(
+                                      left: labelInset,
+                                    ),
+                                    child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: ExcludeSemantics(
+                                        child: _label(i, labelSize, colors),
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ],
         ),
       ),

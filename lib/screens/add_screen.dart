@@ -11,6 +11,7 @@ import '../format.dart';
 import '../receipts.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
+import '../theme/haptics.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -55,6 +56,10 @@ class _AddScreenState extends State<AddScreen> {
   final _note = TextEditingController();
   final _merchant = TextEditingController();
   String? _categoryId;
+
+  /// The category tile showing the saved check while the
+  /// screen holds, after the entry has been written.
+  String? _checkedId;
   String _projectId = '';
   DateTime _date = DateTime.now();
   TimeOfDay _time = TimeOfDay.now();
@@ -264,6 +269,7 @@ class _AddScreenState extends State<AddScreen> {
           type: _categoryType,
           gridKey: _gridKeys[_categoryType],
           selectedId: _categoryId,
+          checkedId: _checkedId,
           runSheet: _runSheet<FormSheetValue>,
           onSelect: (id) {
             if (mounted) _selectCategory(id);
@@ -711,7 +717,22 @@ class _AddScreenState extends State<AddScreen> {
     }
   }
 
+  /// After a successful write: the confirm haptic fires, the tile's glyph
+  /// cross-fades to a check and the screen holds briefly before it closes.
+  /// Under reduced motion the haptic still fires but nothing waits.
+  Future<void> _playSavedCheck() async {
+    Haptics.confirm();
+    if (_categoryId == null) return;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
+    setState(() => _checkedId = _categoryId);
+    await Future<void>.delayed(
+      Duration(milliseconds: DesignTokens.motionSavedCheckHold.round()),
+    );
+  }
+
   Future<void> _save() async {
+    // The check is on screen: this save already happened.
+    if (_checkedId != null) return;
     final amount = parseAmount(_amount.text);
     if (amount == null) {
       if (!mounted) return;
@@ -762,6 +783,8 @@ class _AddScreenState extends State<AddScreen> {
       await receipts.attach(_txnId, _incomingReceipts);
       _incomingReceipts = [];
     }
+    await _playSavedCheck();
+    if (!mounted) return;
     _amount.clear();
     _note.clear();
     _merchant.clear();
@@ -814,6 +837,7 @@ class _AddScreenState extends State<AddScreen> {
     } catch (_) {
       // A photo failure must never undo an otherwise successful edit.
     }
+    await _playSavedCheck();
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Saved')));

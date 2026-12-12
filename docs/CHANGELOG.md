@@ -3,6 +3,19 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Motion
+
+- Pages open and close with a smooth rise and fade; the page behind only dims.
+- The tab bar and every segmented control share one pill that glides to the
+  new choice with a small spring.
+- Home amounts roll to their new value instead of jumping, and meters fill
+  once the first time you see them.
+- Saving an entry shows a check on the chosen category, with a short buzz.
+  Deleting buzzes differently. Filter chips tick.
+- Home's sections fade in once when the app opens.
+- With Android's "Remove animations" on, all of this is instant (the buzz
+  stays).
+
 ## Unreleased — Groups
 
 - The group page has three tabs: Expenses (by month), Balances (totals, each

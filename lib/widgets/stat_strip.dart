@@ -6,7 +6,7 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'app_card.dart';
-import 'money_text.dart';
+import 'rolling_amount.dart';
 
 /// One column of a [StatStrip].
 class StatItem {
@@ -76,7 +76,7 @@ class StatStrip extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: masked
                   ? Text(hiddenMoney(), maxLines: 1, style: style)
-                  : MoneyText(
+                  : RollingAmount(
                       value: item.value,
                       digitsStyle: style,
                       negative: item.negative,

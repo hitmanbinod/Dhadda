@@ -33,6 +33,7 @@ class CategoryGrid extends StatelessWidget {
     this.gridKey,
     this.runSheet = _openPlain,
     this.openOnSelected = false,
+    this.checkedId,
   });
 
   final ExpenseStore store;
@@ -52,6 +53,9 @@ class CategoryGrid extends StatelessWidget {
   final SheetRunner runSheet;
   final bool openOnSelected;
 
+  /// The tile that shows the saved check.
+  final String? checkedId;
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -61,6 +65,7 @@ class CategoryGrid extends StatelessWidget {
         title: 'Category',
         keyPrefix: 'category',
         openOnSelected: openOnSelected,
+        checkedId: checkedId,
         items: [
           for (final c in store.categoriesOf(type))
             ChoiceGridItem(

@@ -107,6 +107,27 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         RendererPolicy.register(this, flutterEngine.dartExecutor.binaryMessenger)
+        // Haptics vocabulary: CONFIRM / REJECT exist from API 30; Dart falls
+        // back to impacts below that, so "unsupported" is a normal answer.
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "expense/haptics",
+        ).setMethodCallHandler { call, result ->
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                result.success(false)
+                return@setMethodCallHandler
+            }
+            val kind = when (call.method) {
+                "confirm" -> android.view.HapticFeedbackConstants.CONFIRM
+                "reject" -> android.view.HapticFeedbackConstants.REJECT
+                else -> null
+            }
+            if (kind == null) {
+                result.notImplemented()
+            } else {
+                result.success(window.decorView.performHapticFeedback(kind))
+            }
+        }
         // Cold start: Flutter consumes this once via takeQuickAction.
         quickActionFrom(intent)?.let {
             pendingQuickAction = it

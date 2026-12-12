@@ -1,5 +1,6 @@
 import 'package:expense/format.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/page_transition.dart';
 import 'package:expense/theme/palette.dart';
 import 'package:expense/theme/tokens.dart';
 import 'package:expense/theme/typography.dart';
@@ -67,7 +68,7 @@ void main() {
     expect(dark.navigationRailTheme.unselectedLabelTextStyle?.fontSize, 11);
     expect(
       dark.pageTransitionsTheme.builders[TargetPlatform.android],
-      isA<FadeForwardsPageTransitionsBuilder>(),
+      isA<AppPageTransitionsBuilder>(),
     );
   });
 

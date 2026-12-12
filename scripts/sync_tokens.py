@@ -125,6 +125,11 @@ def render_dart(data):
             name = group + key[0].upper() + key[1:]
             lines.append(f"  static const double {name} = {px(value)};")
         lines.append("")
+    for key, value in data["motion"].items():
+        if isinstance(value, (int, float)):
+            name = "motion" + key[0].upper() + key[1:]
+            lines.append(f"  static const double {name} = {px(value)};")
+    lines.append("")
     lines.append("}")
     lines.append("")
     return "\n".join(lines)

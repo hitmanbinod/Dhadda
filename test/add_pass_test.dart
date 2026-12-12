@@ -171,6 +171,8 @@ void main() {
         matching: find.byType(FilledButton),
       ),
     );
+    // Past the saved-check hold, then the close.
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
     expect(store.transactions.single.merchant, 'cof');
@@ -195,6 +197,8 @@ void main() {
         matching: find.byType(FilledButton),
       ),
     );
+    // Past the saved-check hold, then the close.
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
     expect(store.transactions.single.merchant, 'Corner Shop');

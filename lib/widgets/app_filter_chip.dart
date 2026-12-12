@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_icons.dart';
+import '../theme/haptics.dart';
 
 import '../theme/palette.dart';
 import '../theme/tokens.g.dart';
@@ -118,10 +119,19 @@ class AppFilterChip extends StatelessWidget {
       ],
     );
 
+    // A chip change ticks. Handlers that already tick are absorbed by
+    // Haptics.selection's 80 ms guard, never doubled.
+    final VoidCallback? tapped = onTap != null
+        ? () {
+            Haptics.selection();
+            onTap!();
+          }
+        : onTap;
+
     final Widget child = onClose == null
         ? InkWell(
             borderRadius: shape,
-            onTap: onTap,
+            onTap: tapped,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: paddingX),
               // Centred: a chip stretched to an equal share of a row keeps its
@@ -144,7 +154,7 @@ class AppFilterChip extends StatelessWidget {
             children: [
               InkWell(
                 borderRadius: shape,
-                onTap: onTap,
+                onTap: tapped,
                 child: Padding(
                   padding: const EdgeInsets.only(left: paddingX),
                   child: labelRow,

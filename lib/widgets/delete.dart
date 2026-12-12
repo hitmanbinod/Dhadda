@@ -6,7 +6,25 @@ import '../category_rules.dart';
 import '../format.dart';
 import '../receipts.dart';
 import '../store.dart';
+import '../theme/haptics.dart';
 import 'app_snack_bar.dart';
+
+/// Every delete in the app ends here: the Undo snackbar, plus the platform
+/// REJECT haptic so a removal feels different from a save.
+VoidCallback _deletedSnack(
+  ScaffoldMessengerState messenger,
+  String message, {
+  required FutureOr<void> Function() onUndo,
+  VoidCallback? onExpire,
+}) {
+  Haptics.reject();
+  return AppSnackBar.undo(
+    messenger,
+    message,
+    onUndo: onUndo,
+    onExpire: onExpire,
+  );
+}
 
 /// Long-press delete with a confirm step showing what goes away.
 Future<void> confirmDeleteTxn(
@@ -52,7 +70,7 @@ void showDeletedSnack(
   ScaffoldMessengerState messenger,
 ) {
   final cat = store.categoryOf(txn.categoryId);
-  AppSnackBar.undo(
+  _deletedSnack(
     messenger,
     '${txn.note.isEmpty ? cat.name : txn.note} deleted',
     onUndo: () => store.restoreTransaction(txn),
@@ -87,7 +105,7 @@ Future<void> deleteCategoryWithUndo(
   };
   final emoji = store.categoryEmoji[category.id];
   if (!await store.deleteCategory(category.id)) return;
-  AppSnackBar.undo(
+  _deletedSnack(
     messenger,
     _named(category.name, 'Category'),
     onUndo: () async {
@@ -110,7 +128,7 @@ void deleteGroupKindWithUndo(
   final messenger = ScaffoldMessenger.of(context);
   final index = store.groupKinds.indexWhere((k) => k.id == kind.id);
   if (!store.deleteGroupKind(kind.id)) return;
-  AppSnackBar.undo(
+  _deletedSnack(
     messenger,
     _named(kind.name, 'Type'),
     onUndo: () => store.restoreGroupKind(kind, index: index),
@@ -130,7 +148,7 @@ Future<void> deleteEventWithUndo(
       if (t.projectId == id) t.id,
   };
   await store.deleteProject(id);
-  AppSnackBar.undo(
+  _deletedSnack(
     messenger,
     _named(project.name, 'Event'),
     onUndo: () =>
@@ -158,7 +176,7 @@ Future<void> deleteLedgerWithUndo(
   };
   final wasCurrent = store.currentLedgerId == id;
   if (!await store.deleteLedger(id)) return;
-  AppSnackBar.undo(
+  _deletedSnack(
     messenger,
     _named(ledger.name, 'Account'),
     onUndo: () => store.restoreLedger(
@@ -181,7 +199,7 @@ Future<bool> deletePaymentWithUndo(
   final messenger = ScaffoldMessenger.of(context);
   final index = store.accounts.indexWhere((a) => a.id == account.id);
   if (!await store.deleteAccount(account.id)) return false;
-  AppSnackBar.undo(
+  _deletedSnack(
     messenger,
     _named(account.name, 'Payment method'),
     onUndo: () => store.restoreAccount(account, index: index),
@@ -197,7 +215,7 @@ Future<void> deleteLoanWithUndo(
   final messenger = ScaffoldMessenger.of(context);
   final index = store.loans.indexWhere((l) => l.id == loan.id);
   await store.deleteLoan(loan.id);
-  AppSnackBar.undo(
+  _deletedSnack(
     messenger,
     loan.person.trim().isEmpty ? 'Loan deleted' : '${loan.person} loan deleted',
     onUndo: () => store.restoreLoan(loan, index: index),
@@ -213,7 +231,7 @@ Future<void> deleteGroupExpenseWithUndo(
   final messenger = ScaffoldMessenger.of(context);
   final index = group.expenses.indexWhere((e) => e.id == expense.id);
   await store.deleteGroupExpense(group.id, expense.id);
-  AppSnackBar.undo(
+  _deletedSnack(
     messenger,
     _named(expense.title, 'Expense'),
     onUndo: () =>
@@ -230,7 +248,7 @@ Future<void> deleteGroupPaymentWithUndo(
   final messenger = ScaffoldMessenger.of(context);
   final index = group.settlements.indexWhere((s) => s.id == settlement.id);
   await store.deleteGroupSettlement(group.id, settlement.id);
-  AppSnackBar.undo(
+  _deletedSnack(
     messenger,
     'Payment deleted',
     onUndo: () =>
@@ -246,7 +264,7 @@ Future<void> deleteGroupWithUndo(
   final messenger = ScaffoldMessenger.of(context);
   final index = store.groups.indexWhere((g) => g.id == group.id);
   await store.deleteGroup(group.id);
-  AppSnackBar.undo(
+  _deletedSnack(
     messenger,
     _named(group.name, 'Group'),
     onUndo: () => store.restoreGroup(group, index: index),
@@ -265,7 +283,7 @@ Future<bool> removeGroupMemberWithUndo(
   if (index < 0) return false;
   final member = group.members[index];
   if (!await store.removeGroupMember(group.id, memberId)) return false;
-  AppSnackBar.undo(
+  _deletedSnack(
     messenger,
     _named(member.name, 'Member'),
     onUndo: () => store.restoreGroupMember(group.id, member, index: index),
@@ -281,7 +299,7 @@ Future<void> deleteQrCardWithUndo(
   final messenger = ScaffoldMessenger.of(context);
   final index = store.qrCards.indexWhere((c) => c.id == card.id);
   await store.deleteQrCard(card.id, keepImage: true);
-  AppSnackBar.undo(
+  _deletedSnack(
     messenger,
     _named(card.label, 'QR card'),
     onUndo: () => store.restoreQrCard(card, index: index),
@@ -297,7 +315,7 @@ Future<void> deleteCategoryRuleWithUndo(
   final messenger = ScaffoldMessenger.of(context);
   final index = store.categoryRules.indexWhere((r) => r.id == rule.id);
   await store.deleteCategoryRule(rule.id);
-  AppSnackBar.undo(
+  _deletedSnack(
     messenger,
     'Rule deleted',
     onUndo: () => store.restoreCategoryRule(rule, index: index),
@@ -314,7 +332,7 @@ void removeSmsSenderWithUndo(
     for (final s in before)
       if (s != sender) s,
   ]);
-  AppSnackBar.undo(
+  _deletedSnack(
     ScaffoldMessenger.of(context),
     '$sender removed',
     onUndo: () => store.setSmsSenders(before),

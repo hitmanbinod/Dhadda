@@ -1570,3 +1570,35 @@
 - The Kotlin change has no unit test; the debug build compiles it.
 - Gates: analyze (no errors or warnings, 22 infos), token sync, full suite
   972 passed 0 failed, debug arm64 APK built. Not installed, not pushed.
+
+## 2026-12-12 — Motion lab (mock, branch `mock/motion-lab`)
+
+- Throwaway mock of the seven motion ideas with Old/New switches (default New),
+  reachable from Settings in debug and profile builds only. Files: `lib/motion_lab.dart`,
+  `lib/screens/motion_lab_screen.dart`, `lib/theme/page_transition.dart`, and the
+  rolling, meter, spring-pill and saved-check widgets.
+- Built as profile arm64 and installed as `com.dhadda.expense.bench` only. Not pushed,
+  not merged, no CHANGELOG or PROJECT_CONTEXT change.
+- On-phone frame measurement was not done: a phone call was on screen.
+
+## 2026-12-12 — Motion foundation (branch `feat/motion-foundation`)
+
+- Built the seven approved motion items from the mock as the only behaviour:
+  page transition, spring pill (nav + every segmented control), rolling
+  amounts (Home hero, StatStrip), meter fill-once, saved check on Add, Home
+  entrance (once per process), haptics vocabulary. The Motion lab screen,
+  `MotionLabScope` and all Old/New switches are gone; constants are in
+  `design/tokens.json` `motion` (synced to `tokens.g.dart`).
+- Review fixes from the mock: `RollingAmount` is a `MoneyText` at rest and
+  rolls with the same one-line `RichText` pieces (the mock used `Text`, which
+  scaled with the system font and drew lower); spring tolerance 0.5 px (the
+  default kept scheduling frames for ~350 ms); tanh soft limit instead of the
+  0.04 clamp at the end tabs; count == 1 centres without NaN; predictive back
+  noted as a later idea in DESIGN_SYSTEM. Also fixed a lazy-initialiser bug
+  that made a first change not roll.
+- Reduce motion honoured everywhere (see DESIGN_SYSTEM).
+- Gates: analyze (0 errors/warnings, 22 infos as before), token sync, full
+  suite 989 passed, debug arm64 APK built.
+- NOT done: install on the phone and the `.bench` profile build and
+  measurement. adb listed no device (wireless debugging not advertising; the
+  phone answered ping but refused the saved port). Nothing was installed.
