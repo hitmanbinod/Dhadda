@@ -5,6 +5,8 @@ Releases + F-Droid only.
 
 ## Unreleased — Pinned strip and event menu
 
+- The amount on an entry's details page is exactly centred, with the currency
+  symbol at full size beside the number.
 - Long-pressing an expense row in History or Home plays a short icon hop (the
   category icon dips, then hops) before the details page opens.
 - Swipe-to-delete is narrower (56dp, trash icon only) and more resistant: a

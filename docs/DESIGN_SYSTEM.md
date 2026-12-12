@@ -298,6 +298,9 @@ Emoji tab before a pick, the preview keeps the selected icon.
   tile back in 200ms (a release is still a tap and opens the entry, as always);
   nothing else about the row moves. Reduced motion: no animation, the page opens
   at the long press. The controller is created on the first press only.
+- Entry details hero amount (`AmountDigits`, centred form): the symbol and the
+  number are one unit centred on the screen (within 1dp), the symbol at the same
+  size, weight, colour and baseline as the digits, `Spacing.xs` apart; no minus.
 - Popup cards (`popup_menu.dart`): content-hugging width, 20dp radius, 48dp
   rows, 16dp horizontal padding, 20dp icon, 12dp gap. **No tick, pill or
   pencil on the selected row** — accent label + flat accent tint marks it.

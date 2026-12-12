@@ -1757,3 +1757,6 @@
   `onLongPress`). The app had no tick on this press, so one `Haptics.tap()` fires
   at 500ms. Existing theme highlight (6% press) stays; the 7% accent tint draws
   over it, after the 100ms quiet start.
+- Details hero amount: `AmountDigits` centred form no longer hangs the symbol
+  with an invisible copy on the right; symbol and number are one centred unit at
+  the same size (it is the only user of the centred form, confirmed by grep).

@@ -328,8 +328,10 @@ class _AmountEditorState extends State<_AmountEditor> {
   }
 }
 
-/// Centres the digits on details screens: a visible symbol hangs to the left
-/// and an invisible symbol of the same width reserves space on the right.
+/// The amount on details screens: the symbol and the number are one centred
+/// unit (same size, weight, colour and baseline, [Spacing.xs] apart), so what
+/// is visible sits on the centre line. The left-aligned and editable forms keep
+/// the smaller, lighter symbol.
 class AmountDigits extends StatelessWidget {
   final String symbol;
   final TextEditingController? controller;
@@ -375,10 +377,13 @@ class AmountDigits extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final symbolStyle = style.copyWith(
-      fontSize: (style.fontSize ?? 16) * DesignTokens.formAmountSymbolScale,
-      fontWeight: FontWeight.w500,
-    );
+    final symbolStyle = alignLeft
+        ? style.copyWith(
+            fontSize:
+                (style.fontSize ?? 16) * DesignTokens.formAmountSymbolScale,
+            fontWeight: FontWeight.w500,
+          )
+        : style;
     return LayoutBuilder(
       builder: (context, constraints) {
         const gap = Spacing.xs;
@@ -392,46 +397,47 @@ class AmountDigits extends StatelessWidget {
         );
         final digitsRow = Row(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
+          crossAxisAlignment: alignLeft
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
           children: [
             Text(symbol, style: symbolStyle),
             const SizedBox(width: gap),
-            SizedBox(
-              width: fieldWidth,
-              child: value != null
-                  ? Text(
-                      value!,
-                      maxLines: 1,
-                      textAlign: alignLeft ? TextAlign.left : TextAlign.center,
-                      style: style.copyWith(fontFeatures: AppType.tabular),
-                    )
-                  : TextField(
-                      controller: controller,
-                      onChanged: onChanged,
-                      autofocus: autofocus,
-                      textInputAction: textInputAction,
-                      onSubmitted: onSubmitted,
-                      inputFormatters: inputFormatters,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      textAlign: alignLeft ? TextAlign.left : TextAlign.center,
-                      style: style,
-                      decoration: InputDecoration(
-                        hintText: hint,
-                        hintStyle: hintStyle ?? style,
-                        isDense: true,
-                        contentPadding: EdgeInsets.zero,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                      ),
-                    ),
-            ),
-            if (!alignLeft) ...[
-              const SizedBox(width: gap),
-              Opacity(opacity: 0, child: Text(symbol, style: symbolStyle)),
-            ],
+            // A read-only value is plain text at its own width (no slack, so
+            // nothing shifts the visible symbol and number off the centre).
+            if (value != null)
+              Text(
+                value!,
+                maxLines: 1,
+                style: style.copyWith(fontFeatures: AppType.tabular),
+              )
+            else
+              SizedBox(
+                width: fieldWidth,
+                child: TextField(
+                  controller: controller,
+                  onChanged: onChanged,
+                  autofocus: autofocus,
+                  textInputAction: textInputAction,
+                  onSubmitted: onSubmitted,
+                  inputFormatters: inputFormatters,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  textAlign: alignLeft ? TextAlign.left : TextAlign.center,
+                  style: style,
+                  decoration: InputDecoration(
+                    hintText: hint,
+                    hintStyle: hintStyle ?? style,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                  ),
+                ),
+              ),
           ],
         );
         return alignLeft
