@@ -10,12 +10,19 @@
 //   raster_*   raster-thread time per frame (ms); on Vulkan this includes
 //              waiting for a swapchain image, so read it with fps/dropped
 //
+// Production runs with accessibility off, so the test turns semantics off too
+// (testWidgets would otherwise switch them on and add work to every frame).
+//
+// Add --dart-define=PERF_DENSE=true for a dense seed: about 27 entries a day
+// over a year, plus an event card every 5th day, closer to a real ledger.
+//
 // Data stays in memory: the synthetic entries are never saved.
 // ignore_for_file: invalid_use_of_visible_for_testing_member, avoid_print
 import 'dart:convert';
 import 'dart:ui';
 
 import 'package:expense/main.dart';
+import 'package:expense/models.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +33,51 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../test_perf/ui_bench_test.dart' show synthetic;
+
+const _dense = bool.fromEnvironment('PERF_DENSE');
+
+/// About 27 entries a day for a year; every 5th day, part of the day's entries
+/// belong to an event (which also gets an event card in History).
+void _seedDense(ExpenseStore store) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day, 22);
+  final cats = store.categories.map((c) => c.id).toList();
+  const notes = ['momo', 'bus', 'tea', 'rent', 'groceries', 'fuel', 'movie'];
+  const modes = ['cash', 'bank', 'card', 'ewallet'];
+  final txns = <Txn>[];
+  final projects = <Project>[];
+  for (var day = 0; day < 365; day++) {
+    final base = today.subtract(Duration(days: day));
+    final eventId = day % 5 == 0 ? 'pe$day' : '';
+    if (eventId.isNotEmpty) {
+      projects.add(
+        Project(
+          id: eventId,
+          name: 'Event $day',
+          created: base.millisecondsSinceEpoch,
+        ),
+      );
+    }
+    for (var k = 0; k < 27; k++) {
+      final i = day * 27 + k;
+      txns.add(
+        Txn(
+          id: 'd$i',
+          type: i % 9 == 0 ? 'income' : 'expense',
+          amount: 50.0 + (i * 37) % 4000,
+          categoryId: cats[i % cats.length],
+          date: base.subtract(Duration(minutes: k * 30)).millisecondsSinceEpoch,
+          note: notes[i % notes.length],
+          mode: modes[i % modes.length],
+          projectId: eventId.isNotEmpty && k < 3 ? eventId : '',
+        ),
+      );
+    }
+  }
+  txns.sort((a, b) => b.date.compareTo(a.date));
+  store.transactions = txns;
+  store.projects = projects;
+}
 
 double _pct(List<double> sorted, double p) =>
     sorted.isEmpty ? 0 : sorted[((sorted.length - 1) * p).round()];
@@ -72,11 +124,17 @@ void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
 
-  testWidgets('scroll smoothness per tab', (tester) async {
+  testWidgets('scroll smoothness per tab', semanticsEnabled: false, (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     final store = ExpenseStore();
     await store.load();
-    store.transactions = synthetic(store);
+    if (_dense) {
+      _seedDense(store);
+    } else {
+      store.transactions = synthetic(store);
+    }
     final refreshHz = PlatformDispatcher.instance.displays.first.refreshRate;
 
     Future<void> mount(String variant) async {
@@ -132,7 +190,10 @@ void main() {
       );
       await tester.pump();
       SchedulerBinding.instance.removeTimingsCallback(collect);
-      print('PERF $variant $tab ${jsonEncode(_summary(frames, refreshHz))}');
+      print(
+        'PERF $variant${_dense ? '-dense' : ''} $tab '
+        '${jsonEncode(_summary(frames, refreshHz))}',
+      );
     }
 
     await mount('app');
