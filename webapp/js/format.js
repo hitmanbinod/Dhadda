@@ -4,6 +4,17 @@
 const CURRENCY_SYMBOL = 'रू';
 const MINUS = '−';
 
+/** Same rule as the phone: whole amounts have no decimals (900), every
+    other amount exactly two (99.50), decided on the value rounded to the paisa. */
+function groupedMoney(abs) {
+  const cents = Math.round(abs * 100 + 1e-6);
+  const whole = cents % 100 === 0;
+  return (cents / 100).toLocaleString('en-IN', {
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 2
+  });
+}
+
 /** Split a number into its sign, currency symbol and grouped digits. */
 function amountParts(n) {
   const value = Number(n) || 0;
@@ -11,7 +22,7 @@ function amountParts(n) {
   return {
     sign: negative ? MINUS : '',
     symbol: CURRENCY_SYMBOL,
-    number: Math.abs(value).toLocaleString('en-IN', { maximumFractionDigits: 0 }),
+    number: groupedMoney(Math.abs(value)),
     negative: negative
   };
 }

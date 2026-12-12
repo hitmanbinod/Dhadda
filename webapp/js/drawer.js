@@ -35,12 +35,12 @@
     }
   }
   /** Same rule as the phone's formatAmountInput (amount_field.dart): digits,
-      one decimal point, at most two decimals and 12 digits in all. */
+      one decimal point, at most two decimals and 12 whole digits. */
   function cleanAmount(raw) {
     var match = String(raw == null ? '' : raw).replace(/[^\d.]/g, '').match(/^(\d*)(?:\.(\d*))?/);
     var whole = match[1].slice(0, 12);
     var hasDot = match[2] !== undefined;
-    var fraction = (match[2] || '').slice(0, 2).slice(0, Math.max(0, 12 - whole.length));
+    var fraction = (match[2] || '').slice(0, 2);
     return hasDot ? whole + '.' + fraction : whole;
   }
   function parseAmount(raw) {
@@ -255,7 +255,10 @@
   }
 
   function save() {
-    var amount = parseAmount(document.getElementById('dw-amount').value);
+    var typed = document.getElementById('dw-amount').value;
+    // An untouched edit keeps the stored number exactly, even off the paisa grid.
+    var amount = view.existing && cleanAmount(view.existing.amount) === cleanAmount(typed)
+      ? view.existing.amount : parseAmount(typed);
     if (!amount) { document.getElementById('dw-amount').focus(); return; }
     var year = Number(document.getElementById('dw-year').value);
     var month = Number(document.getElementById('dw-month').value);
