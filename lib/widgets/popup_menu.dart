@@ -286,6 +286,10 @@ class AppPopupPanel extends StatelessWidget {
 /// the floating nav bar). If neither side fits, it is clamped inside
 /// [topLimit]..[bottomLimit] so it is never cut off. Horizontally it sits at
 /// the right screen gutter, or under the anchor's left edge for [alignLeft].
+///
+/// With [centerOnAnchor] (a long press at a point: [anchor] is that point as
+/// an empty rect) the panel is instead centred horizontally on the anchor and
+/// clamped to [edgeMargin] on both sides; the vertical rule is unchanged.
 @visibleForTesting
 class PopupMenuPlacement extends SingleChildLayoutDelegate {
   const PopupMenuPlacement({
@@ -295,6 +299,7 @@ class PopupMenuPlacement extends SingleChildLayoutDelegate {
     required this.bottomLimit,
     required this.edgeMargin,
     required this.alignLeft,
+    this.centerOnAnchor = false,
   });
 
   final Rect anchor;
@@ -303,6 +308,7 @@ class PopupMenuPlacement extends SingleChildLayoutDelegate {
   final double bottomLimit;
   final double edgeMargin;
   final bool alignLeft;
+  final bool centerOnAnchor;
 
   /// Whether a panel of [height] opens above its anchor.
   bool opensAbove(double height) {
@@ -324,6 +330,14 @@ class PopupMenuPlacement extends SingleChildLayoutDelegate {
         : anchor.bottom + gap;
     final maxTop = math.max(topLimit, bottomLimit - childSize.height);
     top = top.clamp(topLimit, maxTop);
+    if (centerOnAnchor) {
+      final maxLeft = math.max(
+        edgeMargin,
+        size.width - edgeMargin - childSize.width,
+      );
+      final centred = anchor.center.dx - childSize.width / 2;
+      return Offset(centred.clamp(edgeMargin, maxLeft), top);
+    }
     final left = alignLeft
         ? math.min(anchor.left, size.width - edgeMargin - childSize.width)
         : size.width - edgeMargin - childSize.width;
@@ -337,7 +351,8 @@ class PopupMenuPlacement extends SingleChildLayoutDelegate {
       old.topLimit != topLimit ||
       old.bottomLimit != bottomLimit ||
       old.edgeMargin != edgeMargin ||
-      old.alignLeft != alignLeft;
+      old.alignLeft != alignLeft ||
+      old.centerOnAnchor != centerOnAnchor;
 }
 
 /// A tiny handle that lets a parent open or close an [AppPopupMenu] without
@@ -345,12 +360,14 @@ class PopupMenuPlacement extends SingleChildLayoutDelegate {
 /// owns its overlay, dismissal and lifecycle; this only forwards the two
 /// actions while the menu is mounted.
 class AppPopupMenuController {
-  VoidCallback? _open;
+  void Function(Offset? globalPosition)? _open;
   VoidCallback? _close;
 
   bool get isAttached => _open != null;
 
-  void open() => _open?.call();
+  /// Opens the menu. With [globalPosition] (a long press) the panel is
+  /// anchored to that point instead of the menu's own button box.
+  void open({Offset? globalPosition}) => _open?.call(globalPosition);
   void close() => _close?.call();
 }
 
@@ -399,7 +416,7 @@ class AppPopupMenu extends StatefulWidget {
 class _AppPopupMenuState extends State<AppPopupMenu> {
   OverlayEntry? _entry;
   bool _open = false;
-  late final VoidCallback _openCallback = _openMenu;
+  late final void Function(Offset?) _openCallback = _openMenu;
   late final VoidCallback _closeCallback = _close;
 
   @override
@@ -445,17 +462,26 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
     if (mounted) setState(() => _open = false);
   }
 
-  void _openMenu() {
+  void _openMenu([Offset? point]) {
     if (_entry != null) return;
     final box = context.findRenderObject()! as RenderBox;
     final origin = box.localToGlobal(Offset.zero);
-    final anchor = origin & box.size;
+    final anchor = point == null
+        ? origin & box.size
+        : Rect.fromLTWH(point.dx, point.dy, 0, 0);
     final colors = AppColors.of(context);
     final media = MediaQuery.of(context);
+    final view = View.of(context);
     // The panel may never reach under the status bar or the floating nav
     // capsule. It opens 8dp below its anchor, or 8dp above it when the room
     // below is too short; the card itself hugs its widest row.
-    final topLimit = media.padding.top + widget.edgeMargin;
+    // Inside the screens MediaQuery's top padding is already consumed by the
+    // shell, so the real status bar inset comes from the view itself.
+    final statusBar = math.max(
+      media.padding.top,
+      view.viewPadding.top / view.devicePixelRatio,
+    );
+    final topLimit = statusBar + widget.edgeMargin;
     // Same clearance the tab lists keep for the nav capsule, minus their
     // extra breathing room: the menu may come right down to the capsule.
     final navReserve = math.max(
@@ -486,6 +512,7 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
                 bottomLimit: bottomLimit,
                 edgeMargin: widget.edgeMargin,
                 alignLeft: widget.alignLeft,
+                centerOnAnchor: point != null,
               ),
               child: AppPopupPanel(
                 items: [
@@ -524,7 +551,7 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
 
   @override
   Widget build(BuildContext context) {
-    final toggle = _open ? _close : _openMenu;
+    final toggle = _open ? _close : () => _openMenu();
     final builder = widget.buttonBuilder;
     if (builder != null) return builder(context, _open, toggle);
 

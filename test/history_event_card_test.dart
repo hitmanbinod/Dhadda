@@ -158,6 +158,9 @@ void main() {
     final (store, project, txns) = await seeded();
     await pumpHistory(tester, store);
 
+    final press = tester.getCenter(
+      find.byKey(ValueKey('event-title-${project.id}')),
+    );
     await tester.longPress(find.byKey(ValueKey('event-title-${project.id}')));
     await tester.pumpAndSettle();
     expect(find.text('Edit'), findsOneWidget);
@@ -178,21 +181,19 @@ void main() {
       expectedError,
     );
 
-    // Anchored 8dp below or above the header, never under the nav bar,
-    // its right edge 16dp from the screen.
-    final card = tester.getRect(
-      find.byKey(ValueKey('event-card-${project.id}')),
-    );
-    // The header (the menu's anchor) starts inside the card's 1dp border.
-    final headerTop = card.top;
-    final headerBottom = card.top + 64;
+    // Anchored 8dp below or above the finger, never under the nav bar,
+    // and at least 16dp from both screen edges.
     final panelRect = tester.getRect(find.byType(AppPopupPanel));
     expect(
-      (panelRect.top - headerBottom - 8).abs() < 1.5 ||
-          (headerTop - panelRect.bottom - 8).abs() < 1.5,
+      (panelRect.top - press.dy - 8).abs() < 1.5 ||
+          (press.dy - panelRect.bottom - 8).abs() < 1.5,
       isTrue,
     );
-    expect(tester.view.physicalSize.width - panelRect.right, closeTo(16, 1));
+    expect(panelRect.left, greaterThanOrEqualTo(16));
+    expect(
+      tester.view.physicalSize.width - panelRect.right,
+      greaterThanOrEqualTo(16),
+    );
 
     // Opening the menu never collapses the expanded card.
     expect(

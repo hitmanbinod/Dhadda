@@ -194,10 +194,13 @@ class _EventThreadCardState extends State<EventThreadCard> {
     return GestureDetector(
       // Long-press anywhere on the card opens the event menu. There is no
       // visible button: the header's right edge carries the event total.
-      onLongPress: widget.showMenu
-          ? () {
+      // The menu opens at the finger. A semantics long press has no position
+      // (Flutter reports the origin), so it falls back to the header anchor.
+      onLongPressStart: widget.showMenu
+          ? (details) {
               Haptics.tap();
-              _menu.open();
+              final at = details.globalPosition;
+              _menu.open(globalPosition: at == Offset.zero ? null : at);
             }
           : null,
       behavior: HitTestBehavior.opaque,
