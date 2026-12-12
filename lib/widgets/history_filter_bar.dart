@@ -136,29 +136,19 @@ Future<String?> showHistoryMenu({
   bool alignRight = false,
 }) {
   final screen = MediaQuery.sizeOf(context);
-  const edge = AppSpacing.popupEdge;
-  var left = anchorRect.left;
-  // Same 16dp gutter, 160dp minimum and screen-32 maximum as AppPopupPanel.
-  // The card itself hugs its widest row; when aligned right its edge stays
-  // 16dp in.
-  final alignToRight =
-      alignRight || left + HistoryMenuCard.minWidth > screen.width - edge;
-  if (alignToRight) left = anchorRect.right - HistoryMenuCard.minWidth;
-  final maxLeft = (screen.width - edge - HistoryMenuCard.minWidth)
-      .clamp(0.0, screen.width)
-      .toDouble();
-  left = left.clamp(edge, maxLeft).toDouble();
-  const topGap = HistoryMenuCard.gap;
-  var top = anchorRect.bottom + topGap;
-  final maxHeight =
-      HistoryMenuCard.itemHeight * HistoryMenuCard.maxVisibleItems +
-      DesignTokens.menuPadding * 2;
-  if (top + maxHeight > screen.height - Spacing.xs) {
-    top = (anchorRect.top - topGap - maxHeight).clamp(
-      Spacing.xs.toDouble(),
-      screen.height.toDouble(),
-    );
-  }
+  // The card hugs its widest row (160dp minimum, screen-32 maximum), so it is
+  // placed once its real size is known: the anchor's left edge when it fits,
+  // otherwise shifted left to stay popupEdge inside the right edge; with
+  // [alignRight] its right edge sits at that gutter. It opens 8dp below the
+  // anchor, or above it when there is no room below.
+  final placement = PopupMenuPlacement(
+    anchor: anchorRect,
+    gap: HistoryMenuCard.gap,
+    topLimit: Spacing.xs.toDouble(),
+    bottomLimit: screen.height - Spacing.xs,
+    edgeMargin: AppSpacing.popupEdge,
+    alignLeft: !alignRight,
+  );
 
   return showGeneralDialog<String>(
     context: context,
@@ -168,26 +158,16 @@ Future<String?> showHistoryMenu({
     transitionDuration: Duration.zero,
     pageBuilder: (ctx, _, _) => Stack(
       children: [
-        if (alignToRight)
-          Positioned(
-            right: edge,
-            top: top,
-            child: HistoryMenuCard(
-              items: items,
-              selected: selected,
-              onSelected: (value) => Navigator.of(ctx).pop(value),
-            ),
-          )
-        else
-          Positioned(
-            left: left,
-            top: top,
+        Positioned.fill(
+          child: CustomSingleChildLayout(
+            delegate: placement,
             child: HistoryMenuCard(
               items: items,
               selected: selected,
               onSelected: (value) => Navigator.of(ctx).pop(value),
             ),
           ),
+        ),
       ],
     ),
   );
