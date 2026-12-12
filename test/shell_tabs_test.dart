@@ -46,7 +46,7 @@ void main() {
     expect(tab<InsightsScreen>(), findsNothing);
     expect(tab<LentScreen>(), findsNothing);
 
-    var count = () => [
+    int count() => [
       tab<HistoryScreen>(),
       tab<InsightsScreen>(),
       tab<LentScreen>(),
