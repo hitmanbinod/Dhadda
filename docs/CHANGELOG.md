@@ -5,6 +5,11 @@ Releases + F-Droid only.
 
 ## Unreleased — Pinned strip and event menu
 
+- Filter menus in History and Insights are no longer cut off at the right edge
+  when an event name is long; the card shifts left to stay inside the screen.
+- New default accent "Ocean" (the wallpaper colour), first in the accent list.
+  Saved accents are unchanged. With Match wallpaper on, Settings shows the
+  wallpaper colour.
 - History and Insights: the pinned filter strip under the collapsed top bar
   now shares the bar's frosted material, so title bar and strip read as one
   surface (opaque and unblurred until it pins).

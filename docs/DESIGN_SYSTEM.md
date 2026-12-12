@@ -71,8 +71,12 @@ selected key has a 2dp accent ring with a 3dp gap. Keys are stored per category
 in settings (`lib/theme/category_palette.dart`), not as hex values: light uses
 the existing `kColorChoices` shades and dark uses the palette tokens (brown is
 derived from its token). Categories without a key keep their original colour.
-Preset accents (15, default teal `0xFF009688`) and avatar ring swatches are in
-`lib/store.dart`; Material You can seed the accent on Android 12+.
+Preset accents (16) and avatar ring swatches are in `lib/store.dart`; the
+default is "Ocean" `0xFF28638A` (`kDefaultAccent`, first in the picker; the
+owner's wallpaper colour), used for a fresh install, a missing setting and
+Erase all. A saved accent, including teal, is never replaced. Material You can
+seed the accent on Android 12+; while Match wallpaper is on, the Settings
+accent row shows the wallpaper colour and the label "Wallpaper".
 
 **Never invent a colour.** Use a role or an existing token. Phase 5 (2026-12-09)
 removed the last raw `Colors.green/red/white/black` and hardcoded hexes from
@@ -274,6 +278,11 @@ Emoji tab before a pick, the preview keeps the selected icon.
 - Popup cards (`popup_menu.dart`): content-hugging width, 20dp radius, 48dp
   rows, 16dp horizontal padding, 20dp icon, 12dp gap. **No tick, pill or
   pencil on the selected row** — accent label + flat accent tint marks it.
+  Filter menus (`showHistoryMenu`: History pills, sort, Insights) are placed
+  with `PopupMenuPlacement` once their real size is known: the anchor's left
+  edge when the card fits, otherwise shifted left to stay 16dp inside the right
+  edge (never past the left gutter); `alignRight` pins the right edge at that
+  gutter. 8dp gap below the anchor, or above it when there is no room below.
 - Pill filters (`app_filter_chip.dart`): 36dp tall, radius 18, 14dp horizontal
   padding, 13sp label, 14dp icon, 8dp gap, flat 10% accent tint, no shadow.
   Shared by History, Insights and Ledger.

@@ -1737,3 +1737,13 @@
   (was 1,479, noisy). Check it on a release build. Details in
   `docs/perf/phase1-gate.md`.
 - Production untouched (lastUpdateTime 2026-12-11 13:10:44). Nothing pushed.
+
+### 2026-12-12: Filter menu placement, Ocean accent, plain-bar preview
+
+- Filter menu (`showHistoryMenu`) now uses `PopupMenuPlacement`, so a card wider
+  than 160dp no longer runs past the right edge. Tests: `history_menu_placement_test.dart`.
+- Default accent `kDefaultAccent` = `0xFF28638A` ("Ocean"), first in the picker;
+  stored accents untouched. Settings accent row shows the wallpaper colour and
+  "Wallpaper" while Match wallpaper is on. Web pending (PARITY row added).
+- Preview only (own commit, revert alone): `--dart-define=PLAIN_TOP_BAR=true`
+  makes the top bar and pinned strip solid. Not a feature.
