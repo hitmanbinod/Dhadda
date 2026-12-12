@@ -299,3 +299,4 @@ PWA's older History is still pending the pill-filter + summary-bar port.
    `python3 scripts/sync_tokens.py --check` (and regenerate if needed).
 6. Update this table and set "Last synced Android commit" to the new HEAD.
 7. Run `flutter analyze --no-fatal-infos` and `flutter test`.
+| Swipe-to-delete (`SwipeToDelete`, `swipe.*` tokens, Dart only) and swiped rows clipped to the card's inner rounded edge (`AppCard`, `AppCardSegment`) | `lib/widgets/{swipe_to_delete,app_card}.dart`, `lib/screens/{history,home}_screen.dart`, `design/tokens.json` | same Flutter files; standalone `webapp/` PWA | web pending: owner chose mobile-first for the PennyWise programme (2026-12-11). Flutter web shares the widgets. `flutter_slidable` is no longer used by `lib/` (still in pubspec). |

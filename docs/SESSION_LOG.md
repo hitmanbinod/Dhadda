@@ -1747,3 +1747,9 @@
   "Wallpaper" while Match wallpaper is on. Web pending (PARITY row added).
 - Preview only (own commit, revert alone): `--dart-define=PLAIN_TOP_BAR=true`
   makes the top bar and pinned strip solid. Not a feature.
+- Swiped rows are clipped to the card's inner rounded edge (`AppCard`,
+  `AppCardSegment`); pixel test `swiped_row_corners_test.dart` at dpr 2.75.
+- New shared `SwipeToDelete` (56dp icon-only panel, 26dp / 2x claim, 0.62x
+  follow, rubber band, flick rules; tokens in `swipe`). Self-contained instead of
+  driving `flutter_slidable`, whose drag handling cannot be configured this way;
+  nothing in `lib/` uses the package now (left in pubspec).

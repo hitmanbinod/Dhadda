@@ -5,6 +5,10 @@ Releases + F-Droid only.
 
 ## Unreleased — Pinned strip and event menu
 
+- Swipe-to-delete is narrower (56dp, trash icon only) and more resistant: a
+  slanted scroll no longer slides a row, and a swipe follows the finger at
+  about 60%. Same on History and Home.
+- Swiped rows keep smooth, fully bordered card corners.
 - Filter menus in History and Insights are no longer cut off at the right edge
   when an event name is long; the card shifts left to stay inside the screen.
 - New default accent "Ocean" (the wallpaper colour), first in the accent list.

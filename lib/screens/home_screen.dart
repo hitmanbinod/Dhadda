@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:provider/provider.dart';
 
 import '../analytics.dart';
@@ -27,6 +26,7 @@ import '../widgets/app_screen.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/category_tile.dart';
 import '../widgets/delete.dart';
+import '../widgets/swipe_to_delete.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/loading_placeholder.dart';
 import '../widgets/meter_fill.dart';
@@ -1768,24 +1768,10 @@ class _HomeScreenState extends State<HomeScreen>
     Txn txn,
   ) {
     final c = store.categoryOf(txn.categoryId);
-    return Slidable(
+    return SwipeToDelete(
       key: ValueKey('home-recent-${txn.id}'),
-      endActionPane: ActionPane(
-        motion: const BehindMotion(),
-        extentRatio: 0.32,
-        children: [
-          SlidableAction(
-            onPressed: (_) {
-              // The delete itself fires REJECT.
-              deleteWithUndo(context, store, txn);
-            },
-            backgroundColor: colors.expense,
-            foregroundColor: colors.onAccent,
-            icon: AppIcons.delete,
-            label: 'Delete',
-          ),
-        ],
-      ),
+      // The delete itself fires REJECT.
+      onDelete: () => deleteWithUndo(context, store, txn),
       child: GestureDetector(
         // AppListRow owns the tap; long press still opens the same sheet.
         onLongPress: () => showEntryActions(context, store, txn),

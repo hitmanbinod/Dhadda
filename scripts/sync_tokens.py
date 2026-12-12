@@ -13,6 +13,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 TOKENS = ROOT / "design" / "tokens.json"
 CSS_OUT = ROOT / "design" / "tokens.css"
 DART_OUT = ROOT / "lib" / "theme" / "tokens.g.dart"
+# Metric groups that are not lengths (ratios, velocities): Dart only, no CSS.
+DART_ONLY_GROUPS = {"swipe"}
 
 
 def rgba(value: str) -> str:
@@ -53,6 +55,8 @@ def render_css(data):
     for i, value in enumerate(data["spacing"], 1):
         lines.append(f"  --s{i}:{value}px;")
     for group, values in data.get("metrics", {}).items():
+        if group in DART_ONLY_GROUPS:
+            continue
         for key, value in values.items():
             lines.append(f"  --{group}-{kebab(key)}:{value}px;")
     m = data["motion"]

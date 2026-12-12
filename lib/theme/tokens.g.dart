@@ -65,6 +65,16 @@ abstract final class DesignTokens {
 
   static const double glassPlainAlpha = 0.94;
 
+  static const double swipePanelWidth = 56.0;
+  static const double swipeClaimDistance = 26.0;
+  static const double swipeClaimRatio = 2.0;
+  static const double swipeFollowFactor = 0.62;
+  static const double swipeRubberFactor = 0.18;
+  static const double swipeOpenFraction = 0.6;
+  static const double swipeFlickOpenVelocity = 600.0;
+  static const double swipeFlickOpenMinFraction = 0.4;
+  static const double swipeFlickCloseVelocity = 150.0;
+
   static const double addSize = 64.0;
   static const double addIcon = 28.0;
 

@@ -275,6 +275,18 @@ Emoji tab before a pick, the preview keeps the selected icon.
 - Merchant field (`lib/widgets/form/merchant_field.dart`): the "Add …" row is
   label-only — no leading `+` icon or extra icon gap. It keeps the 44dp
   suggestion row height, 15sp accent label and the 16dp card content edge.
+- Swipe to delete (`lib/widgets/swipe_to_delete.dart`, History rows and Home's
+  Recent list; the one widget, screens style nothing): a fixed 56dp Delete panel
+  (trash icon only, `expense` / `onAccent`, full row height) revealed as the
+  row slides off it. The sideways drag is claimed only after 26dp of horizontal
+  travel that is at least 2x the vertical travel, so a slanted scroll never
+  moves a row. Once claimed the row starts from rest and follows at 0.62x; past
+  the panel it rubber-bands at 0.18x. Release opens past 60% of the panel, or
+  on a left flick over 600dp/s already past 40%; a right flick over 150dp/s
+  always closes. Dragging right, scrolling the list closes an open row; tapping
+  a row still opens its details. Numbers: `design/tokens.json` -> `swipe`
+  (Dart only). Settle uses `Motion.fast` / `Motion.ease` and `Motion.of`.
+  Screen readers get a "Delete" custom action on the row.
 - Popup cards (`popup_menu.dart`): content-hugging width, 20dp radius, 48dp
   rows, 16dp horizontal padding, 20dp icon, 12dp gap. **No tick, pill or
   pencil on the selected row** — accent label + flat accent tint marks it.

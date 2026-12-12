@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
-import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -29,6 +28,7 @@ import '../widgets/app_screen.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/delete.dart';
+import '../widgets/swipe_to_delete.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/entry_actions.dart';
 import '../widgets/event_actions.dart';
@@ -1528,24 +1528,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
           : const SizedBox.shrink(),
     );
 
-    return Slidable(
+    return SwipeToDelete(
       key: ValueKey(txn.id),
-      endActionPane: ActionPane(
-        motion: const BehindMotion(),
-        extentRatio: 0.32,
-        children: [
-          SlidableAction(
-            onPressed: (_) {
-              // The delete itself fires REJECT.
-              deleteWithUndo(context, store, txn);
-            },
-            backgroundColor: colors.expense,
-            foregroundColor: colors.onAccent,
-            icon: AppIcons.delete,
-            label: 'Delete',
-          ),
-        ],
-      ),
+      // The delete itself fires REJECT.
+      onDelete: () => deleteWithUndo(context, store, txn),
       child: GestureDetector(
         // AppListRow owns the tap; long press still opens the same sheet.
         onLongPress: () => showEntryActions(context, store, txn),
