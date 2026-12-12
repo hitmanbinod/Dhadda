@@ -266,9 +266,10 @@ void main() {
     final row = find.byKey(ValueKey('home-recent-${daal.id}'));
     await tester.ensureVisible(row);
     await tester.pumpAndSettle();
-    await tester.drag(row, const Offset(-260, 0));
+    // A real finger moves in steps; the swipe claims after 26dp sideways.
+    await tester.timedDrag(row, const Offset(-260, 0), const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete'));
+    await tester.tap(find.byTooltip('Delete'));
     await tester.pumpAndSettle();
     expect(store.transactions.any((t) => t.id == daal.id), isFalse);
 
