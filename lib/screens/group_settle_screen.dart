@@ -124,7 +124,7 @@ class _GroupSettleScreenState extends State<GroupSettleScreen> {
 
   String? get _problem {
     if (_from == _to) return 'Choose two different people';
-    if (parseAmount(_amount.text) == null) return 'Enter an amount above 0';
+    if (readAmount(_amount.text) == null) return 'Enter an amount above 0';
     return null;
   }
 
@@ -139,7 +139,7 @@ class _GroupSettleScreenState extends State<GroupSettleScreen> {
         groupId: widget.groupId,
         fromMemberId: _from,
         toMemberId: _to,
-        amount: parseAmount(_amount.text)!,
+        amount: readAmount(_amount.text)!,
         note: _note.text,
         date: _date,
       );

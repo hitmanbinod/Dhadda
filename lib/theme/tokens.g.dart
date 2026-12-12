@@ -232,10 +232,13 @@ abstract final class DesignTokens {
   static const double formBackTap = 48.0;
   static const double formTitleSize = 20.0;
   static const double formAmountPadding = 16.0;
-  static const double formAmountMinHeight = 96.0;
+  static const double formAmountBoxHeight = 60.0;
+  static const double formAmountFade = 22.0;
+  static const double formAmountAnswerSize = 15.0;
+  static const double formCalcKeyHeight = 44.0;
+  static const double formCalcKeyGap = 8.0;
   static const double formAmountCaptionSize = 13.0;
-  static const double formAmountSymbolScale = 0.62;
-  static const double formAmountInputSize = 44.0;
+  static const double formAmountInputSize = 28.0;
   static const double formChoiceBorder = 1.5;
   static const double formRowIcon = 20.0;
   static const double formRowGap = 12.0;
@@ -279,9 +282,7 @@ abstract final class DesignTokens {
   static const double formSheetNameRadius = 18.0;
   static const double formSheetSwitchHeight = 56.0;
   static const double formSheetCtaSize = 20.0;
-  static const double formAmountMaxInputSize = 40.0;
-  static const double formAmountMinInputSize = 24.0;
-  static const double formAmountSymbolGap = 6.0;
+  static const double formAmountMinInputSize = 20.0;
   static const double formMerchantBadgeSize = 32.0;
   static const double formDetailLabelWidth = 72.0;
   static const double formCategoryBadgeSize = 24.0;

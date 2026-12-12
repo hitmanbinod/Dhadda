@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import '../theme/app_icons.dart';
-import 'package:flutter/services.dart';
 
 import '../app_dates.dart';
 import '../format.dart';
@@ -91,7 +90,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
   String get _name => _person.text.trim();
 
   Future<void> _save() async {
-    final value = parseAmount(_amount.text);
+    final value = readAmount(_amount.text);
     if (_name.isEmpty || value == null) {
       setState(() => _error = 'Need a name and a valid amount');
       return;
@@ -206,9 +205,6 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
               symbol: store.currencySymbol,
               textInputAction: TextInputAction.next,
               onSubmitted: (_) => FocusScope.of(context).nextFocus(),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-              ],
             ),
             const SizedBox(height: Spacing.xl),
             Semantics(

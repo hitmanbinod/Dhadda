@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
@@ -227,10 +226,6 @@ class _AddScreenState extends State<AddScreen> {
                   defaultTargetPlatform != TargetPlatform.iOS,
               textInputAction: TextInputAction.next,
               onSubmitted: (_) => FocusScope.of(context).nextFocus(),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-              ],
-              alignLeft: true,
             ),
             const SizedBox(height: Spacing.xl),
             _categorySection(store),
@@ -739,7 +734,7 @@ class _AddScreenState extends State<AddScreen> {
     if (_checkedId != null) return;
     final unchanged =
         widget.txn != null && _amount.text == _initialAmountText;
-    final amount = unchanged ? widget.txn!.amount : parseAmount(_amount.text);
+    final amount = unchanged ? widget.txn!.amount : readAmount(_amount.text);
     if (amount == null) {
       if (!mounted) return;
       AppSnackBar.show(context, 'Enter a valid amount (numbers only)');

@@ -499,8 +499,8 @@ void main() {
     expect(amount.data, '123,456,789,012.99');
     expect(amount.softWrap, isFalse);
     expect(amount.maxLines, 1);
-    expect(amount.style!.fontSize, greaterThanOrEqualTo(24));
-    expect(amount.style!.fontSize, lessThanOrEqualTo(40));
+    expect(amount.style!.fontSize, greaterThanOrEqualTo(20));
+    expect(amount.style!.fontSize, lessThanOrEqualTo(28));
     expect(amount.textAlign, TextAlign.left);
     expect(tester.takeException(), isNull);
   });

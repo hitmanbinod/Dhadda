@@ -17,11 +17,16 @@ class PinnedSaveBar extends StatelessWidget {
   /// Optional caption shown 8 dp above the button (used for form errors).
   final Widget? caption;
 
+  /// Optional row directly above the caption and the button (the calculator
+  /// keys while an amount box has the focus).
+  final Widget? above;
+
   const PinnedSaveBar({
     super.key,
     required this.label,
     required this.onPressed,
     this.caption,
+    this.above,
   });
 
   /// Snackbar inset that lands a prompt just above the button. The scaffold
@@ -76,6 +81,11 @@ class PinnedSaveBar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (above != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Spacing.sm),
+                  child: above!,
+                ),
               if (caption != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: Spacing.sm),

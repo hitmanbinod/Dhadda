@@ -5,6 +5,8 @@ import '../../theme/palette.dart';
 import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
+import '../keyboard_builder.dart';
+import 'calculator_keys.dart';
 import 'pinned_save_bar.dart';
 
 /// Shell for full-screen forms: a quiet 56 dp app bar, a scrolling body and
@@ -43,6 +45,7 @@ class FormScaffold extends StatefulWidget {
 
 class _FormScaffoldState extends State<FormScaffold> {
   final ScrollController _controller = ScrollController();
+  final CalculatorHost _calculator = CalculatorHost();
   bool _scrolled = false;
 
   @override
@@ -55,6 +58,7 @@ class _FormScaffoldState extends State<FormScaffold> {
   void dispose() {
     _controller.removeListener(_onScroll);
     _controller.dispose();
+    _calculator.dispose();
     super.dispose();
   }
 
@@ -66,7 +70,9 @@ class _FormScaffoldState extends State<FormScaffold> {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return Column(
+    return CalculatorScope(
+      host: _calculator,
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Keep the back button and title clear of the status bar / cutout.
@@ -119,13 +125,27 @@ class _FormScaffoldState extends State<FormScaffold> {
           ),
         ),
         if (widget.saveBarVisible)
-          PinnedSaveBar(
-            key: widget.saveBarKey,
-            label: widget.saveLabel,
-            onPressed: widget.onSave,
-            caption: widget.saveCaption,
+          // The calculator keys show while an amount box has the focus and
+          // the keyboard is up; they go with either.
+          ListenableBuilder(
+            listenable: _calculator,
+            builder: (context, _) => KeyboardBuilder<bool>(
+              // The view's own inset: a Scaffold above strips it from
+              // MediaQuery.
+              select: (height) => height > 0,
+              builder: (context, keyboardUp, _) => PinnedSaveBar(
+                key: widget.saveBarKey,
+                label: widget.saveLabel,
+                onPressed: widget.onSave,
+                caption: widget.saveCaption,
+                above: _calculator.target != null && keyboardUp
+                    ? CalculatorKeys(host: _calculator)
+                    : null,
+              ),
+            ),
           ),
       ],
+      ),
     );
   }
 }

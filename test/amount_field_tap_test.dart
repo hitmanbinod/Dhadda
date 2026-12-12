@@ -1,5 +1,4 @@
 import 'package:expense/theme/app_theme.dart';
-import 'package:expense/widgets/app_card.dart';
 import 'package:expense/widgets/form/amount_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -21,7 +20,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('digits, caption and card padding all open the keyboard', (
+  testWidgets('digits, box and padding all open the keyboard', (
     tester,
   ) async {
     await pumpField(tester);
@@ -42,13 +41,13 @@ void main() {
 
     await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
     await tester.pump();
-    await tester.tap(find.text('Amount'));
+    await tester.tap(find.byKey(const Key('amount-box')));
     await tester.pump();
     expect(tester.testTextInput.isVisible, isTrue);
 
     await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
     await tester.pump();
-    final card = tester.getRect(find.byType(AppCard));
+    final card = tester.getRect(find.byKey(const Key('amount-box')));
     await tester.tapAt(Offset(card.right - 8, card.top + 8));
     await tester.pump();
     expect(tester.testTextInput.isVisible, isTrue);

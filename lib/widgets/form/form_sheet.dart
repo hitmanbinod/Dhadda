@@ -563,7 +563,7 @@ class _FormSheetState extends State<FormSheet> {
                     controller: _amount,
                     fieldKey:
                         widget.amountKey ?? const Key('form-sheet-amount'),
-                    prefixText: displaySymbol(),
+                    prefixText: '${displaySymbol()} ',
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
@@ -588,6 +588,7 @@ class _FormSheetState extends State<FormSheet> {
                     controller: _budget,
                     fieldKey:
                         widget.budgetKey ?? const Key('form-sheet-budget'),
+                    prefixText: '${displaySymbol()} ',
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),

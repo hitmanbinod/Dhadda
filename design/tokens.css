@@ -212,10 +212,13 @@
   --form-back-tap:48px;
   --form-title-size:20px;
   --form-amount-padding:16px;
-  --form-amount-min-height:96px;
+  --form-amount-box-height:60px;
+  --form-amount-fade:22px;
+  --form-amount-answer-size:15px;
+  --form-calc-key-height:44px;
+  --form-calc-key-gap:8px;
   --form-amount-caption-size:13px;
-  --form-amount-symbol-scale:0.62px;
-  --form-amount-input-size:44px;
+  --form-amount-input-size:28px;
   --form-choice-border:1.5px;
   --form-row-icon:20px;
   --form-row-gap:12px;
@@ -259,9 +262,7 @@
   --form-sheet-name-radius:18px;
   --form-sheet-switch-height:56px;
   --form-sheet-cta-size:20px;
-  --form-amount-max-input-size:40px;
-  --form-amount-min-input-size:24px;
-  --form-amount-symbol-gap:6px;
+  --form-amount-min-input-size:20px;
   --form-merchant-badge-size:32px;
   --form-detail-label-width:72px;
   --form-category-badge-size:24px;

@@ -170,7 +170,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
     if (editing != null && _amount.text == amountInputText(editing.total)) {
       return editing.total;
     }
-    return parseAmount(_amount.text);
+    return readAmount(_amount.text);
   }
 
   List<GroupMember> get _members => _group?.members ?? const <GroupMember>[];
@@ -640,14 +640,20 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
       child: Row(
         children: [
           if (!percent) ...[
-            Text(widget.store.currencySymbol, style: unitStyle),
+            // The symbol is the number's own colour and size.
+            Text(
+              widget.store.currencySymbol,
+              style: AppType.body.copyWith(color: colors.textPrimary),
+            ),
             const SizedBox(width: Spacing.xs),
           ],
           Expanded(
             child: TextField(
               key: Key('split-share-$memberId'),
               controller: _input(memberId),
-              textAlign: TextAlign.right,
+              // Money starts from the left after its symbol; a percentage
+              // keeps its number against the % sign at the right.
+              textAlign: percent ? TextAlign.right : TextAlign.left,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),

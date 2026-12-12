@@ -115,9 +115,10 @@ class FormSheetField extends StatelessWidget {
                     ),
                     decoration: InputDecoration(
                       prefixText: prefixText,
+                      // The symbol is drawn like the number: same colour.
                       prefixStyle: AppType.body.copyWith(
                         fontSize: 16,
-                        color: colors.textSecondary,
+                        color: colors.textPrimary,
                       ),
                       hintText: hint,
                       hintStyle: AppType.body.copyWith(
