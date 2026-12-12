@@ -1,11 +1,11 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 
 import '../theme/palette.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
+import 'glass_surface.dart';
+import 'scroll_activity.dart';
 
 /// The one shared top bar for every top-level tab.
 ///
@@ -152,12 +152,7 @@ class _BarContent extends StatelessWidget {
 
     // As the bar collapses it turns into a translucent material over the
     // content scrolling beneath it, instead of drawing a hard divider.
-    final bar = ColoredBox(
-      key: CollapsingTopBar.surfaceKey,
-      color: colors.background.withValues(
-        alpha: 1 - (1 - TopBarTokens.materialAlpha) * t,
-      ),
-      child: SizedBox(
+    final content = SizedBox(
         height: height,
         child: Stack(
           clipBehavior: Clip.none,
@@ -234,19 +229,17 @@ class _BarContent extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
-    if (t == 0) return bar;
-    // Grouped: shares one screen read with the nav capsule's blur through
-    // RootShell's BackdropGroup. Same pixels, much less GPU work per frame.
-    return ClipRect(
-      child: BackdropFilter.grouped(
-        filter: ImageFilter.blur(
-          sigmaX: TopBarTokens.materialBlur * t,
-          sigmaY: TopBarTokens.materialBlur * t,
-        ),
-        child: bar,
-      ),
+    // Blur shared with the nav capsule (RootShell's BackdropGroup) while the
+    // screen rests; a flat fill while a list scrolls. See GlassSurface.
+    return GlassSurface(
+      clipBehavior: t == 0 ? Clip.none : Clip.hardEdge,
+      blur: TopBarTokens.materialBlur * t,
+      tint: colors.background,
+      glassAlpha: 1 - (1 - TopBarTokens.materialAlpha) * t,
+      plainAlpha: 1 - (1 - DesignTokens.glassPlainAlpha) * t,
+      fill: (color) => ColoredBox(key: CollapsingTopBar.surfaceKey, color: color),
+      child: content,
     );
   }
 }
@@ -322,12 +315,16 @@ class _CollapsingTopBarHostState extends State<CollapsingTopBarHost> {
 
   @override
   Widget build(BuildContext context) {
-    return NotificationListener<ScrollEndNotification>(
-      onNotification: (_) {
-        _settle(context);
-        return false;
-      },
-      child: widget.child,
+    // The scope tells this tab's bar (and, through bubbling, the shell's nav
+    // capsule) when the list is moving, so they can drop the blur.
+    return ScrollActivityScope(
+      child: NotificationListener<ScrollEndNotification>(
+        onNotification: (_) {
+          _settle(context);
+          return false;
+        },
+        child: widget.child,
+      ),
     );
   }
 }

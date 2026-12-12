@@ -63,6 +63,8 @@ abstract final class DesignTokens {
   static const double navScrollPad = 24.0;
   static const double navPinnedPad = 12.0;
 
+  static const double glassPlainAlpha = 0.9;
+
   static const double addSize = 64.0;
   static const double addIcon = 28.0;
 
@@ -322,5 +324,7 @@ abstract final class DesignTokens {
   static const double motionLoadPulse = 1400.0;
   static const double motionLoadPulseLow = 0.55;
   static const double motionLoadFade = 150.0;
+  static const double motionGlassRestore = 150.0;
+  static const double motionGlassGrace = 100.0;
 
 }

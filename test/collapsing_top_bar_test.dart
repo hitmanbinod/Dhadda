@@ -1,6 +1,7 @@
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/top_bar_tokens.dart';
 import 'package:expense/widgets/collapsing_top_bar.dart';
+import 'package:expense/widgets/glass_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -57,8 +58,11 @@ void main() {
   double barAlpha(WidgetTester tester) =>
       tester.widget<ColoredBox>(barFinder().first).color.a;
 
-  Finder barBlur() =>
-      find.ancestor(of: barFinder(), matching: find.byType(BackdropFilter));
+  /// The blur is a layer of the bar's glass surface, under its fill.
+  Finder barBlur() => find.descendant(
+    of: find.ancestor(of: barFinder(), matching: find.byType(GlassSurface)),
+    matching: find.byType(BackdropFilter),
+  );
 
   double barHeight(WidgetTester tester) =>
       tester.getRect(barFinder().first).height;
@@ -84,6 +88,14 @@ void main() {
   Future<void> scrollTo(WidgetTester tester, double offset) async {
     controller.jumpTo(offset);
     await tester.pump();
+  }
+
+  /// A jump counts as scrolling: the bar is a flat fill for the grace period
+  /// and then fades its glass back. Reading the material waits for that.
+  Future<void> glassReturns(WidgetTester tester) async {
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(const Duration(milliseconds: 20));
   }
 
   testWidgets('rest: 156dp bar, 38sp bold title, opaque, no blur', (
@@ -124,6 +136,7 @@ void main() {
           0.01),
     );
     expect(titleScale(tester), closeTo(0.775, 0.01));
+    await glassReturns(tester);
     expect(
       barAlpha(tester),
       closeTo(1 - (1 - TopBarTokens.materialAlpha) / 2, 0.01),
@@ -139,6 +152,7 @@ void main() {
     await scrollTo(tester, TopBarTokens.collapseRange);
     expect(barHeight(tester), TopBarTokens.collapsedHeight);
     expect(TopBarTokens.titleFontSize * titleScale(tester), closeTo(20.9, 0.1));
+    await glassReturns(tester);
     expect(barAlpha(tester), closeTo(TopBarTokens.materialAlpha, 0.001));
     expect(barBlur(), findsOneWidget);
   });

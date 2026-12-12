@@ -45,6 +45,7 @@ import 'version.dart';
 import 'widgets/app_snack_bar.dart';
 import 'widgets/floating_bottom_bar.dart';
 import 'widgets/keyboard_builder.dart';
+import 'widgets/scroll_activity.dart';
 import 'widgets/profile_avatar.dart';
 import 'widget_bridge.dart';
 
@@ -869,7 +870,10 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         // One shared backdrop for the frosted top bar and nav capsule, so
         // both blurs read the screen once instead of twice per frame.
         child: BackdropGroup(
-          child: Stack(
+          // The open tab's scrolling reaches here too, so the nav capsule
+          // drops its blur while a list moves, like that tab's top bar.
+          child: ScrollActivityScope(
+            child: Stack(
             children: [
               // The scaffold shrinks for the keyboard so prompts stay above it.
               // The tabs keep the full height: resizing them would lay all
@@ -1004,6 +1008,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
                   ),
                 ),
             ],
+            ),
           ),
         ),
       ),

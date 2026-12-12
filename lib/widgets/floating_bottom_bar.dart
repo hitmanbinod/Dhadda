@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 import '../theme/app_icons.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -10,6 +8,7 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import 'glass_surface.dart';
 import 'press_scale.dart';
 import 'pill_track.dart';
 
@@ -85,27 +84,27 @@ class FloatingBottomBar extends StatelessWidget {
               Expanded(
                 // A translucent material: content scrolls under the capsule
                 // and stays faintly visible through the blur.
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(DesignTokens.navRadius),
-                  // Grouped with the top bar's blur (RootShell's
-                  // BackdropGroup): one screen read for both materials.
-                  child: BackdropFilter.grouped(
-                    filter: ImageFilter.blur(
-                      sigmaX: DesignTokens.navBlur,
-                      sigmaY: DesignTokens.navBlur,
+                // Blurred while the screen rests (grouped with the top bar's
+                // blur under RootShell's BackdropGroup), a flat fill while a
+                // list scrolls: see GlassSurface.
+                child: GlassSurface(
+                  radius: BorderRadius.circular(DesignTokens.navRadius),
+                  blur: DesignTokens.navBlur,
+                  tint: colors.surface2,
+                  glassAlpha: DesignTokens.navCapsuleFillAlpha,
+                  plainAlpha: DesignTokens.glassPlainAlpha,
+                  fill: (color) => DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(
+                        DesignTokens.navRadius,
+                      ),
+                      border: Border.all(color: border),
                     ),
-                    child: Container(
+                  ),
+                  child: Container(
                       height: DesignTokens.navHeight,
                       padding: const EdgeInsets.all(DesignTokens.navPadding),
-                      decoration: BoxDecoration(
-                        color: colors.surface2.withValues(
-                          alpha: DesignTokens.navCapsuleFillAlpha,
-                        ),
-                        borderRadius: BorderRadius.circular(
-                          DesignTokens.navRadius,
-                        ),
-                        border: Border.all(color: border),
-                      ),
                       child: Stack(
                         children: [
                           // One indicator that travels between tabs with the shared glide,
@@ -127,7 +126,6 @@ class FloatingBottomBar extends StatelessWidget {
                       ),
                     ),
                   ),
-                ),
               ),
               if (showAdd) ...[
                 const SizedBox(width: DesignTokens.navGap),
