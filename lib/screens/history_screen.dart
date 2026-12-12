@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:intl/intl.dart';
@@ -349,7 +350,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
     final colors = AppColors.of(context);
-    final filtered = _filtered(store);
+    final filtered = _view(store).filtered;
 
     // Same scroll as every other tab: one CustomScrollView under the shared
     // collapsing bar. Search and pills stay pinned under the bar, exactly
@@ -364,7 +365,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           Spacing.screen,
           (constraints.maxWidth - kPageMaxWidth) / 2,
         );
-        final days = filtered.isEmpty ? null : _dayGroups(store, filtered);
+        final days = filtered.isEmpty ? null : _view(store).days;
 
         return NotificationListener<ScrollEndNotification>(
           onNotification: (_) {
@@ -1191,6 +1192,46 @@ class _HistoryScreenState extends State<HistoryScreen> {
       ? store.accountIdForModeOrDefault(t.mode)
       : t.accountId;
 
+  /// The filtered list and its day groups, cached on everything they depend
+  /// on: the store's revision, every filter input and today's date (the
+  /// period windows are relative to it). Scrolling, collapsing the title and
+  /// other rebuilds reuse the same lists.
+  ({List<Txn> filtered, List<_DayGroup> days}) _view(ExpenseStore store) {
+    final now = DateTime.now();
+    final key = <Object?>[
+      store,
+      store.revision,
+      _query,
+      _type,
+      _cat,
+      _payment,
+      _paymentMethod,
+      _event,
+      _account,
+      _sort,
+      _dateKey,
+      _customFrom,
+      _customTo,
+      appCalendar.id,
+      now.year,
+      now.month,
+      now.day,
+    ];
+    final cached = _viewCache;
+    if (cached != null && listEquals(cached.key, key)) {
+      return (filtered: cached.filtered, days: cached.days);
+    }
+    historyFilterPasses++;
+    final filtered = _filtered(store);
+    final days = filtered.isEmpty
+        ? const <_DayGroup>[]
+        : _dayGroups(store, filtered);
+    _viewCache = (key: key, filtered: filtered, days: days);
+    return (filtered: filtered, days: days);
+  }
+
+  ({List<Object?> key, List<Txn> filtered, List<_DayGroup> days})? _viewCache;
+
   List<Txn> _filtered(ExpenseStore store) {
     final q = _query.toLowerCase();
     final inDateWindow = _dateWindow();
@@ -1569,6 +1610,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 }
+
+/// Counts full filter passes; tests use it to prove the cache is hit.
+@visibleForTesting
+int historyFilterPasses = 0;
 
 /// One day's rows in the entries list.
 class _DayGroup {

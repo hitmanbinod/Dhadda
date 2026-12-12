@@ -30,6 +30,19 @@ import 'widget_bridge.dart';
 /// via Drift on Android/desktop and in SharedPreferences JSON on Web; small
 /// settings stay in SharedPreferences everywhere (see docs/PERSISTENCE.md).
 class ExpenseStore extends ChangeNotifier {
+  int _revision = 0;
+
+  /// Bumps on every change that notifies listeners (entries, categories,
+  /// accounts, events, settings). Lets screens cache work derived from the
+  /// store and drop it exactly when the data could have changed.
+  int get revision => _revision;
+
+  @override
+  void notifyListeners() {
+    _revision++;
+    super.notifyListeners();
+  }
+
   static const _kCats = 'expense_cats_v1';
   static const _kTxns = 'expense_txns_v1';
   static const _kLoans = 'expense_loans_v1';
