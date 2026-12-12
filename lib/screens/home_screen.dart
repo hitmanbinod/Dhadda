@@ -30,6 +30,7 @@ import '../widgets/swipe_to_delete.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/loading_placeholder.dart';
 import '../widgets/meter_fill.dart';
+import '../widgets/money_text.dart';
 import '../widgets/rolling_amount.dart';
 import '../widgets/entry_actions.dart';
 import '../widgets/event_thread_card.dart';
@@ -911,24 +912,33 @@ class _HomeScreenState extends State<HomeScreen>
                   key: ValueKey('balance-${_month.year}-${_month.month}'),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: hidden
-                        ? Text(
-                            hiddenMoney(),
-                            maxLines: 1,
-                            style: AppType.heroAmount.copyWith(
-                              color: colors.textPrimary,
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        left: symbolOverhang(
+                          displaySymbol(),
+                          AppType.heroAmount.fontSize!,
+                        ),
+                      ),
+                      child: hidden
+                          ? Text(
+                              hiddenMoney(),
+                              maxLines: 1,
+                              style: AppType.heroAmount.copyWith(
+                                color: colors.textPrimary,
+                              ),
+                            )
+                          : RollingAmount(
+                              value: balance.abs(),
+                              digitsStyle: AppType.heroAmount.copyWith(
+                                color: balanceColor,
+                              ),
+                              // Colour alone carries the sign on screen; say
+                              // it.
+                              semanticsLabel:
+                                  'Balance ${balance < 0 ? 'minus ' : ''}'
+                                  '${money(balance.abs())}',
                             ),
-                          )
-                        : RollingAmount(
-                            value: balance.abs(),
-                            digitsStyle: AppType.heroAmount.copyWith(
-                              color: balanceColor,
-                            ),
-                            // Colour alone carries the sign on screen; say it.
-                            semanticsLabel:
-                                'Balance ${balance < 0 ? 'minus ' : ''}'
-                                '${money(balance.abs())}',
-                          ),
+                    ),
                   ),
                 ),
               ),

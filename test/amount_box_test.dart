@@ -169,6 +169,18 @@ void main() {
     await type(tester, '250+120+85');
     expect(boxText(tester), '250 + 120 + 85');
     expect(tester.widget<Text>(answer()).data, '= रू 455');
+    // The answer ends on the box's inner right edge, whatever its length.
+    for (final sum in ['250+120+85', '250+', '1250÷3']) {
+      await type(tester, sum);
+      expect(
+        tester.getRect(answer()).right,
+        closeTo(
+          tester.getRect(find.byKey(const Key('amount-box'))).right - 17,
+          1,
+        ),
+        reason: sum,
+      );
+    }
     await type(tester, '1250÷3');
     expect(tester.widget<Text>(answer()).data, '= रू 416.67');
     await type(tester, '250+');

@@ -42,7 +42,8 @@ class AmountExpressionFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     var formatted = formatAmountExpression(newValue.text);
-    if (newValue.text.length < oldValue.text.length &&
+    // Exactly one character less: a backspace, not the same sum pasted again.
+    if (newValue.text.length == oldValue.text.length - 1 &&
         formatted == oldValue.text &&
         formatted.isNotEmpty) {
       // A deletion that changed nothing (it only took a space): drop the
@@ -222,11 +223,7 @@ class _AmountFieldState extends State<AmountField> {
         return (text: 'Too large', color: colors.expense, ok: false);
       case CalcIssue.empty:
       case CalcIssue.unfinished:
-        return (
-          text: 'Finish the sum',
-          color: colors.textSecondary,
-          ok: false,
-        );
+        return (text: 'Finish the sum', color: colors.textSecondary, ok: false);
     }
   }
 
@@ -236,7 +233,8 @@ class _AmountFieldState extends State<AmountField> {
     final raw = _controller.text;
     final empty = raw.isEmpty;
     final digits =
-        widget.valueColor ?? (empty ? colors.textSecondary : colors.textPrimary);
+        widget.valueColor ??
+        (empty ? colors.textSecondary : colors.textPrimary);
     final style = AppType.editorAmount.copyWith(
       fontSize: DesignTokens.formAmountInputSize,
       fontWeight: FontWeight.w700,
@@ -259,44 +257,49 @@ class _AmountFieldState extends State<AmountField> {
         borderRadius: Radii.cardLargeRadius,
         border: Border.all(color: focused ? colors.accent : colors.cardBorder),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: ExcludeSemantics(
-              child: LayoutBuilder(
-                builder: (context, constraints) => _value(
-                  constraints.maxWidth,
-                  symbol,
-                  display,
-                  style,
-                  colors,
-                ),
-              ),
-            ),
-          ),
-          if (answer != null) ...[
-            const SizedBox(width: Spacing.sm),
-            Flexible(
-              child: Semantics(
-                liveRegion: true,
-                label: answer.text,
-                child: ExcludeSemantics(
-                  child: Text(
-                    answer.text,
-                    key: const Key('amount-answer'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.body.copyWith(
-                      fontSize: DesignTokens.formAmountAnswerSize,
-                      fontWeight: FontWeight.w600,
-                      color: answer.color,
-                    ),
+      child: LayoutBuilder(
+        builder: (context, inner) => Row(
+          children: [
+            Expanded(
+              child: ExcludeSemantics(
+                child: LayoutBuilder(
+                  builder: (context, constraints) => _value(
+                    constraints.maxWidth,
+                    symbol,
+                    display,
+                    style,
+                    colors,
                   ),
                 ),
               ),
             ),
+            if (answer != null) ...[
+              const SizedBox(width: Spacing.sm),
+              // Its own width, so it ends on the box's right edge and the sum
+              // gets all the rest of the line.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: inner.maxWidth * 0.45),
+                child: Semantics(
+                  liveRegion: true,
+                  label: answer.text,
+                  child: ExcludeSemantics(
+                    child: Text(
+                      answer.text,
+                      key: const Key('amount-answer'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.body.copyWith(
+                        fontSize: DesignTokens.formAmountAnswerSize,
+                        fontWeight: FontWeight.w600,
+                        color: answer.color,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
 
@@ -360,15 +363,21 @@ class _AmountFieldState extends State<AmountField> {
     TextStyle style,
     AppColors colors,
   ) {
-    const gap = Spacing.xs;
+    // One normal space in the number's style, as MoneyText draws it.
+    double gapAt(double s) {
+      final sized = style.copyWith(fontSize: s);
+      return _width('0 0', sized) - _width('00', sized);
+    }
+
     var size = DesignTokens.formAmountInputSize;
     double symbolWidth(double s) => _width(symbol, style.copyWith(fontSize: s));
     double textWidth(double s) => _width(display, style.copyWith(fontSize: s));
     while (size > DesignTokens.formAmountMinInputSize &&
-        symbolWidth(size) + gap + textWidth(size) > maxWidth) {
+        symbolWidth(size) + gapAt(size) + textWidth(size) > maxWidth) {
       size -= 1;
     }
     final sized = style.copyWith(fontSize: size);
+    final gap = gapAt(size);
     final room = maxWidth - symbolWidth(size) - gap;
     final overflow = textWidth(size) > room;
     final text = Text(
@@ -383,7 +392,7 @@ class _AmountFieldState extends State<AmountField> {
     return Row(
       children: [
         Text(symbol, maxLines: 1, style: sized),
-        const SizedBox(width: gap),
+        SizedBox(width: gap),
         Expanded(
           child: overflow
               ? CustomPaint(
@@ -418,9 +427,8 @@ class _LeftFade extends CustomPainter {
     canvas.drawRect(
       rect,
       Paint()
-        ..shader = LinearGradient(
-          colors: [color, color.withValues(alpha: 0)],
-        ).createShader(rect),
+        ..shader = LinearGradient(colors: [color, color.withValues(alpha: 0)])
+            .createShader(rect),
     );
   }
 

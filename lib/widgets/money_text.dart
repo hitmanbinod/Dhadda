@@ -3,6 +3,13 @@ import 'package:flutter/material.dart';
 import '../format.dart';
 import '../theme/typography.dart';
 
+/// How far the symbol's ink starts left of its own origin, as a space to add
+/// before it. The headline of Devanagari रू hangs out to the left (2.2dp on the
+/// Home balance, measured on a phone), so a large amount would miss the page
+/// edge or the centre line by that much. Other symbols have no overhang.
+double symbolOverhang(String symbol, double fontSize) =>
+    symbol.startsWith('रू') ? fontSize * 0.045 : 0;
+
 /// A money value: the currency symbol is drawn in the digits' own size,
 /// weight and colour on the same baseline, one space before the (tabular)
 /// number. [digitsStyle] owns size/weight/colour for the whole amount.

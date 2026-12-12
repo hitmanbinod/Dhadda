@@ -418,11 +418,19 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
         // number; it scales down when long.
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: MoneyText(
-            key: const Key('details-amount'),
-            value: _txn.amount,
-            digitsStyle: digits,
-            symbol: displaySymbol(widget.store.currencySymbol),
+          child: Padding(
+            padding: EdgeInsets.only(
+              left: symbolOverhang(
+                displaySymbol(widget.store.currencySymbol),
+                DesignTokens.detailsHeroAmountSize,
+              ),
+            ),
+            child: MoneyText(
+              key: const Key('details-amount'),
+              value: _txn.amount,
+              digitsStyle: digits,
+              symbol: displaySymbol(widget.store.currencySymbol),
+            ),
           ),
         ),
         const SizedBox(height: DesignTokens.detailsHeroCaptionGap),

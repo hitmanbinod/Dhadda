@@ -4,6 +4,7 @@ import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:expense/widgets/money_text.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -75,7 +76,9 @@ void main() {
             expect(amount, findsOneWidget, reason: e.key);
             expect(
               tester.getRect(amount).center.dx,
-              closeTo(width / 2, 1.0),
+              // The box sits right by half the symbol's overhang, so the ink
+              // (which starts left of the box) is what is centred.
+              closeTo(width / 2 + symbolOverhang(symbol, 48) / 2, 1.0),
               reason: '${e.key}: centred on the screen',
             );
             expect(
