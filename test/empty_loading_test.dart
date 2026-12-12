@@ -173,20 +173,24 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       await tester.pumpWidget(
         _wrap(
-          const Column(
-            children: [
+          Column(
+            children: const [
               Expanded(
                 child: EmptyStateFill(icon: Icons.add, message: 'Shows here.'),
               ),
-              SizedBox(height: 100),
+              SizedBox(key: Key('bar'), height: 100),
             ],
           ),
         ),
       );
-      final rect = tester.getRect(find.byType(EmptyState));
+      final state = tester.getRect(find.byType(EmptyState));
       final area = tester.getRect(find.byType(EmptyStateFill));
-      expect(rect.center.dy, closeTo(area.center.dy, 1));
-      expect(area.bottom, 700 + (tester.getTopLeft(find.byType(Scaffold)).dy));
+      final bar = tester.getRect(find.byKey(const Key('bar')));
+      // The fill area ends where the pinned bar starts.
+      expect(area.bottom, closeTo(bar.top, 0.01));
+      // Centred in the space above the bar, from the rendered rects.
+      expect(state.center.dy, closeTo((area.top + bar.top) / 2, 1));
+      expect(state.center.dx, closeTo(area.center.dx, 1));
     });
   });
 
