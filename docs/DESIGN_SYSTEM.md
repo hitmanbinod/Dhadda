@@ -122,15 +122,17 @@ light mode (see `docs/glow-audit.md`).
   motion is requested.
 - **Motion foundation** (Dec 2026). Numbers live in `design/tokens.json`
   under `motion` and reach Dart as `DesignTokens.motion*`; widgets never
-  hard-code them. The rules: big things glide (smooth, no overshoot); small
-  controls spring 10-15%; numbers never bounce; meters fill once; an earned
+  hard-code them. The rules: big things glide (smooth, no overshoot); selection
+  pills use the release glide (300 ms ease-in-out, no overshoot, the owner's
+  choice on 2026-12-12); other small controls (press, toggles) spring slightly;
+  numbers never bounce; meters fill once; an earned
   moment is a check plus a haptic, no confetti; a stagger runs once on first
   visit.
 
   | Item | Where | Behaviour |
   |---|---|---|
   | Page transition | `lib/theme/page_transition.dart` (`AppPageTransitionsBuilder`, all Material routes) | enters rising 25% of screen height while fading in, 350 ms push / 300 ms pop, critically damped shape, page below only dims to 0.9 and never moves |
-  | Spring pill | `lib/widgets/spring_pill.dart` (`SpringPillTrack`) | the one pill shared by the floating nav and every `SegmentedTabs`: mass 1, stiffness 450, damping ratio 0.55, 12.6% overshoot, restarts from the live position and velocity, rests within 0.5 px (about 330 ms, no invisible tail); overshoot past the first or last cell is compressed by a tanh soft limit (wall 0.04 cell) so it never leaves the track; one item is centred |
+  | Selection pill | `lib/widgets/pill_track.dart` (`PillTrack`) | the one pill shared by the floating nav and every `SegmentedTabs`: the release bottom nav's glide, 300 ms on a strong ease-in-out `Cubic(0.77, 0, 0.175, 1)` (`motion.pillSlide` and `motion.pillCurve*`), no overshoot, redirects from its current position when tapped mid-flight; chosen by the owner on 2026-12-12 after comparing it with a spring on the phone. One item is centred; the tab page content still swaps instantly |
   | Rolling amounts | `lib/widgets/rolling_amount.dart` | every animated money figure (Home hero, `StatStrip`). At rest it is a `MoneyText`; for 400 ms after a change only the differing characters roll (up when it grew, down when it shrank) in a row of the same one-line `RichText` pieces, so size and baseline never move |
   | Meters | `lib/widgets/meter_fill.dart` | first sight in a session fills 0 to value in 600 ms ease-out, later changes ease in 300 ms; a rebuild, scroll or tab return never replays |
   | Saved check | `lib/widgets/saved_check.dart`, `choice_grid` / `category_grid` `checkedId`, `add_screen.dart` | after a successful save the chosen tile's glyph cross-fades to a check and the screen holds 350 ms before closing |
@@ -141,7 +143,7 @@ light mode (see `docs/glow-audit.md`).
   amounts jump to the value, meters show their final fill, the Home stagger
   is skipped, the pill snaps, the page transition is none (zero duration),
   and the saved check appears without the hold. Haptics still fire.
-  Consistency: every segmented control and the nav bar use `SpringPillTrack`,
+  Consistency: every segmented control and the nav bar use `PillTrack`,
   and every animated money figure uses `RollingAmount`; never copy either
   into a screen.
   Later idea, not built: predictive back. Production does not set

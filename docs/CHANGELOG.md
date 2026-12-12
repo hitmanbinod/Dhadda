@@ -7,7 +7,7 @@ Releases + F-Droid only.
 
 - Pages open and close with a smooth rise and fade; the page behind only dims.
 - The tab bar and every segmented control share one pill that glides to the
-  new choice with a small spring.
+  new choice with the same smooth glide, no bounce.
 - Home amounts roll to their new value instead of jumping, and meters fill
   once the first time you see them.
 - Saving an entry shows a check on the chosen category, with a short buzz.

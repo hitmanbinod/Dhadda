@@ -1623,3 +1623,14 @@
   3.5%. Each jank is one 16.7 ms frame in about 35, so 1 frame = 2.9%: push and
   pop miss the 2% target by one dropped frame a run, against the mock's 1.9%
   and 1.1%. Not investigated further.
+
+## 2026-12-12 — Selection pills use the release glide
+
+- Owner change: every selection pill moves like the release build's bottom nav
+  (AnimatedAlign slide, 300 ms, `Cubic(0.77, 0, 0.175, 1)`, no overshoot), not
+  on the spring. `SpringPillTrack` became `PillTrack`
+  (`lib/widgets/pill_track.dart`); both the nav and `SegmentedTabs` use it, and
+  SegmentedTabs now glides where the release version jumped. The spring code and
+  tokens are gone; `motion.pillSlide` and `motion.pillCurve*` are the new tokens.
+  The other six motion items are unchanged. Tests, docs updated; profile build
+  and measurements skipped (the release glide is the production baseline).

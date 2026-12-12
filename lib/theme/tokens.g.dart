@@ -301,9 +301,11 @@ abstract final class DesignTokens {
 
   static const double motionHeroCountUp = 600.0;
   static const double motionRowHighlight = 1200.0;
-  static const double motionSpringStiffness = 450.0;
-  static const double motionSpringRatio = 0.55;
-  static const double motionSpringSettlePx = 0.5;
+  static const double motionPillSlide = 300.0;
+  static const double motionPillCurveX1 = 0.77;
+  static const double motionPillCurveY1 = 0.0;
+  static const double motionPillCurveX2 = 0.175;
+  static const double motionPillCurveY2 = 1.0;
   static const double motionPageEnter = 350.0;
   static const double motionPageExit = 300.0;
   static const double motionPageRise = 0.25;

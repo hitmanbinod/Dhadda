@@ -11,7 +11,7 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'press_scale.dart';
-import 'spring_pill.dart';
+import 'pill_track.dart';
 
 /// Phone-only floating bar: four tab items in a capsule plus a round Add
 /// button. Sizes, radii and colours come from tokens and theme roles.
@@ -108,9 +108,9 @@ class FloatingBottomBar extends StatelessWidget {
                       ),
                       child: Stack(
                         children: [
-                          // One indicator that travels between tabs on a spring,
+                          // One indicator that travels between tabs with the shared glide,
                           // so the selection moves rather than blinking.
-                          SpringPillTrack(
+                          PillTrack(
                             index: selectedIndex,
                             count: _labels.length,
                             pill: _pill(colors),

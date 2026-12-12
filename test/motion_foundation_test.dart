@@ -6,7 +6,7 @@ import 'package:expense/widgets/meter_fill.dart';
 import 'package:expense/widgets/money_text.dart';
 import 'package:expense/widgets/rolling_amount.dart';
 import 'package:expense/widgets/saved_check.dart';
-import 'package:expense/widgets/spring_pill.dart';
+import 'package:expense/widgets/pill_track.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -174,76 +174,57 @@ void main() {
     });
   });
 
-  group('SpringPillTrack', () {
-    Widget track(int index, {int count = 4}) => _wrap(
+  group('PillTrack', () {
+    Widget track(int index, {int count = 4, bool reduce = false}) => _wrap(
       SizedBox(
         width: 320,
         height: 48,
-        child: SpringPillTrack(
-          index: index,
-          count: count,
-          pill: const ColoredBox(color: Colors.transparent, child: SizedBox()),
-        ),
+        child: PillTrack(index: index, count: count, pill: const SizedBox()),
       ),
+      reduce: reduce,
     );
 
     double pillLeft(WidgetTester tester) => tester
         .getTopLeft(
           find.descendant(
-            of: find.byType(SpringPillTrack),
+            of: find.byType(PillTrack),
             matching: find.byType(FractionallySizedBox),
           ),
         )
         .dx;
 
-    testWidgets('settles within about 350 ms with no long tail', (
+    testWidgets('glides to the target in 300 ms with no overshoot', (
       tester,
     ) async {
       await tester.pumpWidget(track(0));
       final origin = pillLeft(tester);
       await tester.pumpWidget(track(1));
-      var ms = 0;
-      while (tester.binding.hasScheduledFrame && ms < 1000) {
-        await tester.pump(const Duration(milliseconds: 16));
-        ms += 16;
+      var prev = origin;
+      for (var ms = 0; ms < 300; ms += 10) {
+        await tester.pump(const Duration(milliseconds: 10));
+        final x = pillLeft(tester);
+        expect(x, greaterThanOrEqualTo(prev - 1e-9), reason: 'monotonic');
+        expect(x, lessThanOrEqualTo(origin + 80 + 1e-6), reason: 'no overshoot');
+        expect(x, greaterThanOrEqualTo(origin), reason: 'inside the track');
+        prev = x;
       }
-      expect(ms, inInclusiveRange(150, 380));
-      // Exactly one cell (80 px) from where it started.
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(tester.hasRunningAnimations, isFalse);
       expect(pillLeft(tester) - origin, closeTo(80, 0.01));
     });
 
-    testWidgets('end tabs never leave the track', (
+    testWidgets('a tap in mid-flight redirects from where the pill is', (
       tester,
     ) async {
       await tester.pumpWidget(track(0));
-      final left = pillLeft(tester);
       await tester.pumpWidget(track(3));
-      await tester.pumpAndSettle();
-      expect(pillLeft(tester), greaterThan(left));
-      // Hop back to the first tab and watch the whole trip.
+      await tester.pump(const Duration(milliseconds: 120));
+      final mid = pillLeft(tester);
       await tester.pumpWidget(track(0));
-      double minX = double.infinity;
-      for (var i = 0; i < 40; i++) {
-        await tester.pump(const Duration(milliseconds: 8));
-        final x = pillLeft(tester);
-        minX = x < minX ? x : minX;
-      }
-      // Never further out than the soft wall (0.04 of a cell = 3.2 px).
-      expect(minX, greaterThanOrEqualTo(left - 0.04 * 80 - 0.01));
-    });
-
-    test('softLimit is the identity inside and bounded outside', () {
-      expect(SpringPillTrack.softLimit(1.5, 3), 1.5);
-      expect(SpringPillTrack.softLimit(0, 3), 0);
-      expect(SpringPillTrack.softLimit(3, 3), 3);
-      expect(SpringPillTrack.softLimit(-5, 3), closeTo(-0.04, 1e-9));
-      expect(SpringPillTrack.softLimit(9, 3), closeTo(3.04, 1e-9));
-      // Monotonic and continuous at the edge.
-      expect(SpringPillTrack.softLimit(3.001, 3), closeTo(3.001, 1e-4));
-      expect(
-        SpringPillTrack.softLimit(3.05, 3),
-        greaterThan(SpringPillTrack.softLimit(3.02, 3)),
-      );
+      await tester.pump(const Duration(milliseconds: 1));
+      expect((pillLeft(tester) - mid).abs(), lessThan(5));
+      await tester.pumpAndSettle();
+      expect(pillLeft(tester), closeTo(0, 0.01));
     });
 
     testWidgets('one item is centred and never produces NaN', (tester) async {
@@ -251,7 +232,7 @@ void main() {
       expect(tester.takeException(), isNull);
       final rect = tester.getRect(
         find.descendant(
-          of: find.byType(SpringPillTrack),
+          of: find.byType(PillTrack),
           matching: find.byType(FractionallySizedBox),
         ),
       );
@@ -260,16 +241,8 @@ void main() {
     });
 
     testWidgets('reduced motion snaps', (tester) async {
-      Widget t(int i) => _wrap(
-        SizedBox(
-          width: 320,
-          height: 48,
-          child: SpringPillTrack(index: i, count: 4, pill: const SizedBox()),
-        ),
-        reduce: true,
-      );
-      await tester.pumpWidget(t(0));
-      await tester.pumpWidget(t(2));
+      await tester.pumpWidget(track(0, reduce: true));
+      await tester.pumpWidget(track(2, reduce: true));
       expect(tester.hasRunningAnimations, isFalse);
       expect(pillLeft(tester), closeTo(160, 0.01));
     });

@@ -53,8 +53,8 @@ offline model and feature set. Borrow ideas, never code or its Material 3
 Expressive look. Scope is "minimal but complete".
 
 **Motion rules.** Big things glide (no overshoot: page push/pop, sheets,
-cards, collapsing bar). Small controls spring slightly (10–15% overshoot:
-tab and segmented pills, press, toggles). Numbers never bounce: amounts roll,
+cards, collapsing bar). Selection pills glide like the release nav (300 ms ease-in-out, no overshoot);
+other small controls (press, toggles) spring slightly (10–15%). Numbers never bounce: amounts roll,
 meters fill once then ease. An earned moment gets a check and one haptic, no
 confetti. A screen's sections stagger in once on first visit only. Reduced
 motion means content simply appears.
@@ -66,7 +66,7 @@ phase 1 targets must be met.
 | Order | Phase | Content |
 |---|---|---|
 | 0 | Done | Benchmark vs PennyWise; review and fixes of the 23 commits (`1dd32c8`) |
-| 1 | Motion foundation (app-wide) | Done 2026-12-12 on `feat/motion-foundation`: shared page transition, spring pill, rolling amounts, meter fill-once, saved check, Home entrance stagger, haptics vocabulary. Still open: empty/skeleton widgets, the frame gate, the History/cold-start targets |
+| 1 | Motion foundation (app-wide) | Done 2026-12-12 on `feat/motion-foundation`: shared page transition, selection pill (release glide), rolling amounts, meter fill-once, saved check, Home entrance stagger, haptics vocabulary. Still open: empty/skeleton widgets, the frame gate, the History/cold-start targets |
 | 2 | Screen passes, one release each | Home (+ onboarding) → Add → History → Insights → Ledger → Settings and pushed screens ("Coming soon" resolved, grouped rows) |
 | 3 | Planning | Safe to spend, bills with reminders, BS-aware spending calendar, savings goals, period review |
 | 4 | Capture | Per-bank Nepali SMS parsers (TDD), bulk select in History, CSV import |

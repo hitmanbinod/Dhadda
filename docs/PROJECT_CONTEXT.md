@@ -321,10 +321,10 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
 ### Motion foundation (2026-12)
 
 Shared motion lives in `lib/theme/page_transition.dart` and
-`lib/widgets/{spring_pill,rolling_amount,meter_fill,saved_check}.dart`; the
+`lib/widgets/{pill_track,rolling_amount,meter_fill,saved_check}.dart`; the
 numbers are in `design/tokens.json` `motion` (generated as
 `DesignTokens.motion*`). Every segmented control and the nav bar use
-`SpringPillTrack`; every animated money figure uses `RollingAmount`; Home's
+`PillTrack`; every animated money figure uses `RollingAmount`; Home's
 meters use `MeterFill`; Add shows the saved check (`checkedId` on the grids)
 and fires `Haptics.confirm()`, deletes fire `Haptics.reject()` (platform
 CONFIRM/REJECT on Android 11+ via `MainActivity.kt`, `expense/haptics`).
@@ -479,4 +479,4 @@ Rules and numbers: `docs/DESIGN_SYSTEM.md`.
   and filter chips (branches `ui-refine` … `ledger-tab`).
 - 2026-11-29: repository cleanup — archive old experiments/docs, reorganise
   design references, rewrite documentation; no app behaviour changes.
-- 2026-12-12: motion foundation (page transition, spring pill, rolling amounts, meter fill-once, saved check, Home entrance, haptics vocabulary) on `feat/motion-foundation`.
+- 2026-12-12: motion foundation (page transition, selection pill glide, rolling amounts, meter fill-once, saved check, Home entrance, haptics vocabulary) on `feat/motion-foundation`.

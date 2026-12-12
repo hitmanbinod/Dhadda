@@ -4,7 +4,7 @@ import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
-import 'spring_pill.dart';
+import 'pill_track.dart';
 
 /// Segmented control: a full-width card track with one selected pill.
 /// Labels stay equal-width; five segments use the smaller label size.
@@ -79,7 +79,7 @@ class SegmentedTabs extends StatelessWidget {
     final tone = selectedColor ?? colors.accent;
     // The track already insets 3dp; 13dp here puts every label at 16dp.
     const labelInset = 13.0;
-    // One pill travels between segments on the shared spring.
+    // One pill travels between segments on the shared glide.
 
     Widget pill() => DecoratedBox(
       decoration: BoxDecoration(
@@ -105,7 +105,7 @@ class SegmentedTabs extends StatelessWidget {
         child: Stack(
           children: [
             Positioned.fill(
-              child: SpringPillTrack(
+              child: PillTrack(
                 index: selectedIndex,
                 count: labels.length,
                 pill: pill(),
