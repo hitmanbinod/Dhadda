@@ -38,6 +38,7 @@ import '../widgets/history_filter_bar.dart';
 import '../widgets/keyboard_builder.dart';
 import '../widgets/menu_icons.dart';
 import '../widgets/page.dart' show kPageMaxWidth;
+import '../widgets/pinned_glass_strip.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/range_picker_dialog.dart';
 import '../widgets/stat_strip.dart';
@@ -420,9 +421,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 ),
               ),
               PinnedHeaderSliver(
-                child: ColoredBox(
-                  key: const Key('history-filter-bar'),
-                  color: colors.background,
+                child: PinnedGlassStrip(
+                  fillKey: const Key('history-filter-bar'),
+                  controller: _listCtrl,
+                  pinnedOffset: TopBarTokens.collapseRange + _searchExtent,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

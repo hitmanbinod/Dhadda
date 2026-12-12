@@ -29,6 +29,7 @@ import '../widgets/history_filter_bar.dart';
 import '../widgets/insight_export.dart';
 import '../widgets/insight_report.dart';
 import '../widgets/page.dart' show kPageMaxWidth;
+import '../widgets/pinned_glass_strip.dart';
 import '../widgets/menu_icons.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/profile_avatar.dart';
@@ -217,9 +218,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     DesignTokens.segmentedHeight +
                     _Metrics.periodToPills +
                     _Metrics.pillRowHeight,
-                child: ColoredBox(
-                  key: const Key('insights-pill-row'),
-                  color: colors.background,
+                child: PinnedGlassStrip(
+                  fillKey: const Key('insights-pill-row'),
+                  controller: _scrollCtrl,
+                  pinnedOffset: TopBarTokens.collapseRange,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
