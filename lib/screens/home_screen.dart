@@ -170,7 +170,21 @@ class _HomeScreenState extends State<HomeScreen>
     _entrance = AnimationController(
       vsync: this,
       duration: _entranceEach + _entranceStagger * (_entranceSteps - 1),
-    )..forward();
+    )..forward().whenComplete(_dropEntrance);
+  }
+
+  /// Once the stagger has played, later builds get the plain sections.
+  void _dropEntrance() {
+    final c = _entrance;
+    if (c == null) return;
+    _entrance = null;
+    if (!mounted) {
+      c.dispose();
+      return;
+    }
+    setState(() {});
+    // Dispose after the rebuild has detached the transitions.
+    WidgetsBinding.instance.addPostFrameCallback((_) => c.dispose());
   }
 
   /// Wraps section [step] of the entrance (capped at the sixth step).

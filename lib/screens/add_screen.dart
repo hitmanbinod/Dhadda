@@ -722,6 +722,7 @@ class _AddScreenState extends State<AddScreen> {
   /// Under reduced motion the haptic still fires but nothing waits.
   Future<void> _playSavedCheck() async {
     Haptics.confirm();
+    if (!mounted) return;
     if (_categoryId == null) return;
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
     setState(() => _checkedId = _categoryId);
