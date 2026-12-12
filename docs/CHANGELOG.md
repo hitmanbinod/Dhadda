@@ -5,6 +5,9 @@ Releases + F-Droid only.
 
 ## Unreleased — Pinned strip and event menu
 
+- The currency symbol on Home and History (balance, Spent, Income, Net) is now
+  as big and as dark as the number; the three figures of a bar shrink together
+  when one is long.
 - The amount on an entry's details page is exactly centred, with the currency
   symbol at full size beside the number.
 - Long-pressing an expense row in History or Home plays a short icon hop (the

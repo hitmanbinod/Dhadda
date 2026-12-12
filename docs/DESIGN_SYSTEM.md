@@ -301,6 +301,12 @@ Emoji tab before a pick, the preview keeps the selected icon.
 - Entry details hero amount (`AmountDigits`, centred form): the symbol and the
   number are one unit centred on the screen (within 1dp), the symbol at the same
   size, weight, colour and baseline as the digits, `Spacing.xs` apart; no minus.
+- Money (`MoneyText`, `RollingAmount`, `StatStrip`): the currency symbol has the
+  digits' own size, weight, colour and baseline, one space before the number
+  (minus sign first). The cells of one `StatStrip` scale together: the widest
+  amount sets one shared font size (nothing scales while all fit), measured on
+  the target values so a roll never jitters. The Add screen's amount field keeps
+  its smaller symbol (`formAmountSymbolScale`).
 - Popup cards (`popup_menu.dart`): content-hugging width, 20dp radius, 48dp
   rows, 16dp horizontal padding, 20dp icon, 12dp gap. **No tick, pill or
   pencil on the selected row** — accent label + flat accent tint marks it.

@@ -1760,3 +1760,7 @@
 - Details hero amount: `AmountDigits` centred form no longer hangs the symbol
   with an invisible copy on the right; symbol and number are one centred unit at
   the same size (it is the only user of the centred form, confirmed by grep).
+- Money symbol: `MoneyText` / `RollingAmount` draw it like the digits; `StatStrip`
+  sizes all cells from the widest target amount. `history_rows_golden_test`
+  goldens contain the History strip and differ (test font is as wide as tall, so
+  the strip scales); NOT regenerated, needs the owner's go-ahead.

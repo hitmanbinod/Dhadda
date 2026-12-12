@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../format.dart';
-import '../theme/palette.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'money_text.dart';
@@ -108,14 +107,7 @@ class _RollingAmountState extends State<RollingAmount>
   }
 
   Widget _rolling(BuildContext context) {
-    final colors = AppColors.of(context);
     final style = widget.digitsStyle;
-    final symbolStyle = style.copyWith(
-      fontSize: (style.fontSize ?? 16) * 0.62,
-      fontWeight: FontWeight.w500,
-      color: colors.textSecondary,
-      fontFeatures: const <FontFeature>[],
-    );
     final numberStyle = style.copyWith(fontFeatures: AppType.tabular);
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -123,7 +115,7 @@ class _RollingAmountState extends State<RollingAmount>
       textBaseline: TextBaseline.alphabetic,
       children: [
         if (widget.negative) _glyph('\u2212', style),
-        _glyph('${widget.symbol ?? displaySymbol()} ', symbolStyle),
+        _glyph('${widget.symbol ?? displaySymbol()} ', style),
         ..._slots(numberStyle),
       ],
     );

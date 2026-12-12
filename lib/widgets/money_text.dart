@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../format.dart';
-import '../theme/palette.dart';
 import '../theme/typography.dart';
 
-/// A money value with the Quiet Ledger symbol treatment: the currency symbol
-/// is small, light and text-secondary; the digits stay bold and tabular.
-/// [digitsStyle] owns size/weight/colour for the number.
+/// A money value: the currency symbol is drawn in the digits' own size,
+/// weight and colour on the same baseline, one space before the (tabular)
+/// number. [digitsStyle] owns size/weight/colour for the whole amount.
 class MoneyText extends StatelessWidget {
   final double value;
   final TextStyle digitsStyle;
@@ -27,7 +26,6 @@ class MoneyText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
     return Semantics(
       label: semanticsLabel ?? '${displaySymbol(symbol)} ${moneyNumber(value)}',
       child: ExcludeSemantics(
@@ -39,12 +37,7 @@ class MoneyText extends StatelessWidget {
               if (negative) TextSpan(text: '\u2212', style: digitsStyle),
               TextSpan(
                 text: '${symbol ?? displaySymbol()} ',
-                style: digitsStyle.copyWith(
-                  fontSize: (digitsStyle.fontSize ?? 16) * 0.62,
-                  fontWeight: FontWeight.w500,
-                  color: colors.textSecondary,
-                  fontFeatures: const <FontFeature>[],
-                ),
+                style: digitsStyle,
               ),
               TextSpan(
                 text: moneyNumber(value),
