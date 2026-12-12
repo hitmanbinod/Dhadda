@@ -108,9 +108,23 @@ void main() {
               for (final s in spanStyles(tester, amount)) {
                 symbolSizes.add(s!.fontSize!);
               }
-              // Each amount fits inside its own cell.
+              // Each amount fits inside its own cell, or glides inside it.
               final cell = tester.getSize(amount).width;
-              expect(cell, lessThanOrEqualTo((width - 40 - 2) / 3 - 32 + 0.5));
+              final glides = find.ancestor(
+                of: amount,
+                matching: find.byKey(const Key('stat-glide')),
+              );
+              if (glides.evaluate().isEmpty) {
+                expect(
+                  cell,
+                  lessThanOrEqualTo((width - 40 - 2) / 3 - 32 + 0.5),
+                );
+              } else {
+                expect(
+                  tester.getSize(glides).width,
+                  lessThanOrEqualTo((width - 40 - 2) / 3 - 32 + 0.5),
+                );
+              }
             }
             expect(sizes.length, 1, reason: 'one shared font size: $sizes');
             expect(symbolSizes, sizes, reason: 'symbol is as big as digits');
@@ -119,6 +133,7 @@ void main() {
               expect(sizes.single, 17, reason: 'nothing scaled when it fits');
             } else {
               expect(sizes.single, lessThan(17));
+              expect(sizes.single, greaterThanOrEqualTo(17 * 0.82 - 0.01));
             }
           }
           // Masked form still works and stays one size.

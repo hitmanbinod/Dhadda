@@ -349,5 +349,16 @@ abstract final class DesignTokens {
   static const double motionHopMidTilt = 3.0;
   static const double motionGlassRestore = 150.0;
   static const double motionGlassGrace = 100.0;
+  static const double motionGlideMinScale = 0.82;
+  static const double motionGlideHoldStart = 900.0;
+  static const double motionGlideHoldEnd = 1100.0;
+  static const double motionGlideMsPerDp = 28.0;
+  static const double motionGlideMinMove = 900.0;
+  static const double motionGlideBackFactor = 0.7;
+  static const double motionGlideCurveX1 = 0.45;
+  static const double motionGlideCurveY1 = 0.0;
+  static const double motionGlideCurveX2 = 0.25;
+  static const double motionGlideCurveY2 = 1.0;
+  static const double motionGlideFade = 16.0;
 
 }

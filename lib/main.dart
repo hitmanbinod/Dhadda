@@ -828,7 +828,12 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     }
     final pages = [
       for (var i = 0; i < _tabCount; i++)
-        _built[i] ? _page(i) : const SizedBox.shrink(),
+        // A tab that is not showing runs no animations (the money bar glide
+        // waits for its tab to be selected).
+        TickerMode(
+          enabled: i == _index,
+          child: _built[i] ? _page(i) : const SizedBox.shrink(),
+        ),
     ];
     final wide = MediaQuery.widthOf(context) > 900;
     final height = MediaQuery.heightOf(context);
