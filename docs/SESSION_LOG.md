@@ -1724,3 +1724,16 @@
   between 100 and the end, clamps the end to `maxScrollExtent` (a short list
   uses its reachable end and, once there, does nothing, so it cannot loop).
   Tests: released at 110 -> 100, at 140 -> 156, short list, reduce motion.
+
+### 2026-12-12: Phase 1 frame gate and phone checks
+
+- Phone checks on `.dev`: History and Insights bars read as one surface at rest
+  and moving, Insights settles with its tabs fully hidden, and the event
+  long-press menu opens at the finger in the middle, near the bottom and at the
+  right edge.
+- Frame gate on `.bench`: History 0.2% (dense) and 1.8% (sparse) late frames,
+  page push 1.2%, pop 1.1%, tab hops 1.5%; all pass.
+- Cold start is not proven: 1,025 ms compiled (was 1,089), 1,713 ms as installed
+  (was 1,479, noisy). Check it on a release build. Details in
+  `docs/perf/phase1-gate.md`.
+- Production untouched (lastUpdateTime 2026-12-11 13:10:44). Nothing pushed.
