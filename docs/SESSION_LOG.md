@@ -1717,3 +1717,10 @@
   any offset 100..156 is a resting state. History snaps its search row;
   Insights was left as is, as asked.
 - `glass.plainAlpha` 0.9 to 0.94 (tokens.json, synced).
+- Follow-up: Insights now snaps too. `TuckSnap` (pinned_glass_strip.dart) is the
+  one implementation, extracted from History's `_settleSearch` and used by both
+  (0.5 threshold, `snapDuration`/`snapCurve`, jump under reduce motion,
+  post-frame deferral, `isScrollingNotifier` guard). It acts only strictly
+  between 100 and the end, clamps the end to `maxScrollExtent` (a short list
+  uses its reachable end and, once there, does nothing, so it cannot loop).
+  Tests: released at 110 -> 100, at 140 -> 156, short list, reduce motion.

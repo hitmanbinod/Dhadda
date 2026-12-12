@@ -370,7 +370,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
         return NotificationListener<ScrollEndNotification>(
           onNotification: (_) {
-            _settleSearch();
+            _searchSnap.settle();
             return false;
           },
           child: AppScreen(
@@ -490,34 +490,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   /// Like the shared bar's snap: a half-hidden search row settles fully
   /// open or fully under the bar once the drag or fling has ended.
-  bool _searchSnapScheduled = false;
-  void _settleSearch() {
-    if (!_listCtrl.hasClients || _searchSnapScheduled) return;
-    final t = _searchCollapse;
-    if (t <= 0 || t >= 1) return;
-    _searchSnapScheduled = true;
-    // Deferred a frame for the same reason as CollapsingTopBarHost: the end
-    // notification fires before the idle activity is installed.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _searchSnapScheduled = false;
-      if (!mounted || !_listCtrl.hasClients) return;
-      if (_listCtrl.position.isScrollingNotifier.value) return;
-      final t = _searchCollapse;
-      if (t <= 0 || t >= 1) return;
-      final target =
-          TopBarTokens.collapseRange + (t >= 0.5 ? _searchExtent : 0);
-      final duration = Motion.of(context, TopBarTokens.snapDuration);
-      if (duration == Duration.zero) {
-        _listCtrl.jumpTo(target);
-      } else {
-        _listCtrl.animateTo(
-          target,
-          duration: duration,
-          curve: TopBarTokens.snapCurve,
-        );
-      }
-    });
-  }
+  late final TuckSnap _searchSnap = TuckSnap(
+    state: this,
+    controller: _listCtrl,
+    start: TopBarTokens.collapseRange,
+    extent: _searchExtent,
+  );
 
   /// Tapping the bar's search icon brings the full search row back and
   /// focuses it.
@@ -1194,7 +1172,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
   /// on: the store's revision, every filter input and today's date (the
   /// period windows are relative to it). Scrolling, collapsing the title and
   /// other rebuilds reuse the same lists.
-  ({List<Txn> filtered, List<_DayGroup> days, List<_ListItem> items}) _view(ExpenseStore store) {
+  ({List<Txn> filtered, List<_DayGroup> days, List<_ListItem> items}) _view(
+    ExpenseStore store,
+  ) {
     final now = DateTime.now();
     final key = <Object?>[
       store,
@@ -1374,8 +1354,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget _emptyWrap(BuildContext context, Widget child) {
     return KeyboardBuilder<double>(
       select: (height) => height,
-      builder: (context, keyboard, child) =>
-          Padding(padding: EdgeInsets.only(bottom: keyboard), child: child),
+      builder: (context, keyboard, child) => Padding(
+        padding: EdgeInsets.only(bottom: keyboard),
+        child: child,
+      ),
       child: _viewTransition(child),
     );
   }
@@ -1396,7 +1378,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
           final first = i == 0 || items[i - 1] is! Txn;
           final last = i == items.length - 1 || items[i + 1] is! Txn;
           out.add(
-            _ListItem.row(item, first: first, last: last, gap: first && cards > 0),
+            _ListItem.row(
+              item,
+              first: first,
+              last: last,
+              gap: first && cards > 0,
+            ),
           );
           if (first) cards++;
         } else {

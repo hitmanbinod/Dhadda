@@ -14,7 +14,8 @@ Releases + F-Droid only.
 - Insights: the pinned strip's glass covers only the part below the title
   bar, the period tabs fade out as they slide under it (and take no taps
   while hidden). Passing content behind the flat bars is quieter:
-  `glass.plainAlpha` 0.9 to 0.94.
+  `glass.plainAlpha` 0.9 to 0.94. A drag that ends with the tabs half under
+  the bar now settles fully shown or fully hidden, like History's search row.
 
 ## Unreleased — Speed (bars and renderer)
 

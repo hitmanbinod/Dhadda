@@ -192,7 +192,8 @@ light mode (see `docs/glow-audit.md`).
   `collapseRange + collapsedHeight` and its first `collapsedHeight` dp, the
   period tabs, sit behind the bar: `tuckedExtent` keeps the glass to the part
   below the bar, one tint and one blur per pixel, and `TuckFade` fades the
-  tabs out as they tuck, like History's search row) it takes the bar's own material
+  tabs out as they tuck, like History's search row; a drag that ends half tucked settles to the
+  nearer end through the shared `TuckSnap`) it takes the bar's own material
   through `GlassSurface`: `materialBlur`, `materialAlpha` at rest, flat
   `glass.plainAlpha` while moving. The pinned state is read from the screen's
   scroll controller and the strip rebuilds only when it flips; the child never

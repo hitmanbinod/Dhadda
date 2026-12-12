@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../theme/palette.dart';
 import '../theme/top_bar_tokens.dart';
+import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import 'glass_surface.dart';
 
@@ -191,5 +194,62 @@ class TuckFade extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+/// Settles a control that is half under the collapsed bar: after a drag or
+/// fling ends with the list strictly between [start] and `start + extent`,
+/// it animates to the nearer end (jumps under reduced motion), like the
+/// shared bar's own snap. History's search row and Insights' period tabs
+/// share this.
+///
+/// Call [settle] from a `ScrollEndNotification`. The work is deferred a frame
+/// (the end notification fires before the idle activity is installed) and
+/// dropped if the user touched again. It never scrolls past the list's end:
+/// on a list too short to reach `start + extent` the reachable end is used,
+/// and a list already at an end is left alone, so it cannot loop.
+class TuckSnap {
+  TuckSnap({
+    required this.state,
+    required this.controller,
+    required this.start,
+    required this.extent,
+  });
+
+  final State state;
+  final ScrollController controller;
+  final double start;
+  final double extent;
+  bool _scheduled = false;
+
+  /// The offset the list would settle to now, or null if it should not move.
+  double? get _target {
+    if (!controller.hasClients) return null;
+    final offset = controller.offset;
+    final end = math.min(start + extent, controller.position.maxScrollExtent);
+    if (end <= start || offset <= start || offset >= end) return null;
+    return offset - start >= (end - start) / 2 ? end : start;
+  }
+
+  void settle() {
+    if (_scheduled || _target == null) return;
+    _scheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scheduled = false;
+      if (!state.mounted || !controller.hasClients) return;
+      if (controller.position.isScrollingNotifier.value) return;
+      final target = _target;
+      if (target == null) return;
+      final duration = Motion.of(state.context, TopBarTokens.snapDuration);
+      if (duration == Duration.zero) {
+        controller.jumpTo(target);
+      } else {
+        controller.animateTo(
+          target,
+          duration: duration,
+          curve: TopBarTokens.snapCurve,
+        );
+      }
+    });
   }
 }

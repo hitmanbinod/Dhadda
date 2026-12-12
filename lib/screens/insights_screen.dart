@@ -198,87 +198,105 @@ class _InsightsScreenState extends State<InsightsScreen> {
           cards.add(_CardEntrance(index: cardIndex++, child: widget));
         }
 
-        return AppScreen(
-          controller: _scrollCtrl,
-          title: const TopBarTitle('Insights'),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _shareButton(context, store, data),
-              AccountAvatarButton(store: store, onTap: widget.onOpenSettings),
-            ],
-          ),
-          slivers: [
-            SliverPersistentHeader(
-              pinned: true,
-              floating: true,
-              delegate: _PinnedPillsDelegate(
-                height:
-                    TopBarTokens.titleToFirstSection +
-                    DesignTokens.segmentedHeight +
-                    _Metrics.periodToPills +
-                    _Metrics.pillRowHeight,
-                child: PinnedGlassStrip(
-                  fillKey: const Key('insights-pill-row'),
-                  controller: _scrollCtrl,
-                  // The floating header keeps sliding until its top is at the
-                  // viewport top: its first collapsedHeight dp (the period
-                  // tabs) end up behind the bar. Measured in
-                  // pinned_glass_strip_test.
-                  pinnedOffset:
-                      TopBarTokens.collapseRange + TopBarTokens.collapsedHeight,
-                  tuckedExtent: TopBarTokens.collapsedHeight,
+        return NotificationListener<ScrollEndNotification>(
+          onNotification: (_) {
+            _tabsSnap.settle();
+            return false;
+          },
+          child: AppScreen(
+            controller: _scrollCtrl,
+            title: const TopBarTitle('Insights'),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _shareButton(context, store, data),
+                AccountAvatarButton(store: store, onTap: widget.onOpenSettings),
+              ],
+            ),
+            slivers: [
+              SliverPersistentHeader(
+                pinned: true,
+                floating: true,
+                delegate: _PinnedPillsDelegate(
+                  height:
+                      TopBarTokens.titleToFirstSection +
+                      DesignTokens.segmentedHeight +
+                      _Metrics.periodToPills +
+                      _Metrics.pillRowHeight,
+                  child: PinnedGlassStrip(
+                    fillKey: const Key('insights-pill-row'),
+                    controller: _scrollCtrl,
+                    // The floating header keeps sliding until its top is at the
+                    // viewport top: its first collapsedHeight dp (the period
+                    // tabs) end up behind the bar. Measured in
+                    // pinned_glass_strip_test.
+                    pinnedOffset:
+                        TopBarTokens.collapseRange +
+                        TopBarTokens.collapsedHeight,
+                    tuckedExtent: TopBarTokens.collapsedHeight,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(
+                          height: TopBarTokens.titleToFirstSection,
+                        ),
+                        TuckFade(
+                          controller: _scrollCtrl,
+                          start: TopBarTokens.collapseRange,
+                          extent: TopBarTokens.collapsedHeight,
+                          child: _periodTabs(colors),
+                        ),
+                        const SizedBox(height: _Metrics.periodToPills),
+                        SizedBox(
+                          height: _Metrics.pillRowHeight,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: _Metrics.side,
+                            ),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: _pillRow(colors, store),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 0),
+                sliver: SliverToBoxAdapter(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: TopBarTokens.titleToFirstSection),
-                      TuckFade(
-                        controller: _scrollCtrl,
-                        start: TopBarTokens.collapseRange,
-                        extent: TopBarTokens.collapsedHeight,
-                        child: _periodTabs(colors),
+                      const SizedBox(height: _Metrics.pillToContent),
+                      ...cards,
+                      const SizedBox(height: Spacing.section),
+                      _CardEntrance(
+                        index: cardIndex,
+                        child: _customizeRow(colors),
                       ),
-                      const SizedBox(height: _Metrics.periodToPills),
-                      SizedBox(
-                        height: _Metrics.pillRowHeight,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: _Metrics.side,
-                          ),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: _pillRow(colors, store),
-                          ),
-                        ),
-                      ),
+                      const SizedBox(height: _Metrics.bottomExtra),
                     ],
                   ),
                 ),
               ),
-            ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 0),
-              sliver: SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: _Metrics.pillToContent),
-                    ...cards,
-                    const SizedBox(height: Spacing.section),
-                    _CardEntrance(
-                      index: cardIndex,
-                      child: _customizeRow(colors),
-                    ),
-                    const SizedBox(height: _Metrics.bottomExtra),
-                  ],
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );
   }
+
+  /// The period tabs tuck under the bar over `collapsedHeight`; a drag that
+  /// ends halfway settles to the nearer end, as History's search row does.
+  late final TuckSnap _tabsSnap = TuckSnap(
+    state: this,
+    controller: _scrollCtrl,
+    start: TopBarTokens.collapseRange,
+    extent: TopBarTokens.collapsedHeight,
+  );
 
   // ---------------------------------------------------------------- pills
 

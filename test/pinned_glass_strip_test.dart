@@ -95,7 +95,8 @@ void main() {
 
     // Still short of the pin point.
     ctrl.jumpTo(pinnedAt - 10);
-    await tester.pumpAndSettle();
+    // Not settled: a jump into the tuck zone would snap to its end.
+    await tester.pump();
     expect(blurs, findsNothing);
 
     // Pinned and at rest: the bar's glass.
@@ -194,7 +195,7 @@ void main() {
 
     // One step short of pinned: still opaque over the whole strip.
     ctrl.jumpTo(TopBarTokens.collapseRange + bar - 4);
-    await tester.pumpAndSettle();
+    await tester.pump();
     expect(blurs, findsNothing);
     expect(
       tester.getRect(strip),
@@ -214,4 +215,155 @@ void main() {
     );
     expect(tabs.hitTestable(), findsOneWidget);
   });
+
+  /// Presses at the pin point, drags [by] up, holds still, and lets go.
+  Future<void> dragAndRelease(
+    WidgetTester tester,
+    ScrollController ctrl,
+    double by,
+  ) async {
+    ctrl.jumpTo(TopBarTokens.collapseRange);
+    await tester.pumpAndSettle();
+    final g = await tester.startGesture(const Offset(160, 500));
+    // The first move gets past the touch slop.
+    await g.moveBy(const Offset(0, -20));
+    await g.moveBy(Offset(0, -by));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(ctrl.offset, closeTo(TopBarTokens.collapseRange + by, 1));
+    await g.up();
+    await tester.pumpAndSettle();
+  }
+
+  double tabsOpacity(WidgetTester tester) => tester
+      .widget<Opacity>(
+        find
+            .ancestor(
+              of: find.byKey(const Key('insights-period')),
+              matching: find.byType(Opacity),
+            )
+            .first,
+      )
+      .opacity;
+
+  const full = TopBarTokens.collapseRange + TopBarTokens.collapsedHeight;
+
+  testWidgets('Insights: released at 110 settles at 100, tabs shown', (
+    tester,
+  ) async {
+    final ctrl = await pump(tester, const InsightsScreen(), await readyStore());
+    await dragAndRelease(tester, ctrl, 10);
+    expect(ctrl.offset, TopBarTokens.collapseRange);
+    expect(tabsOpacity(tester), 1);
+  });
+
+  testWidgets('Insights: released at 140 settles at 156, tabs hidden', (
+    tester,
+  ) async {
+    final ctrl = await pump(tester, const InsightsScreen(), await readyStore());
+    await dragAndRelease(tester, ctrl, 40);
+    expect(ctrl.offset, full);
+    expect(tabsOpacity(tester), 0);
+  });
+
+  group('TuckSnap', () {
+    Future<ScrollController> harness(
+      WidgetTester tester, {
+      required double content,
+      bool reduceMotion = false,
+    }) async {
+      tester.view.physicalSize = const Size(400, 600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final ctrl = ScrollController();
+      addTearDown(ctrl.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: const Size(400, 600),
+              disableAnimations: reduceMotion,
+            ),
+            child: _SnapHarness(controller: ctrl, content: content),
+          ),
+        ),
+      );
+      return ctrl;
+    }
+
+    Future<void> release(
+      WidgetTester tester,
+      ScrollController ctrl,
+      double offset,
+    ) async {
+      final g = await tester.startGesture(const Offset(200, 300));
+      await g.moveBy(const Offset(0, -20));
+      await g.moveBy(Offset(0, -offset));
+      await tester.pump(const Duration(milliseconds: 200));
+      await g.up();
+    }
+
+    testWidgets('a short list settles at its reachable end and stops', (
+      tester,
+    ) async {
+      // Scroll extent 130: the full tuck (156) cannot be reached.
+      final ctrl = await harness(tester, content: 600 + 130);
+      ctrl.jumpTo(TopBarTokens.collapseRange);
+      await tester.pump();
+      await release(tester, ctrl, 0);
+      await tester.pumpAndSettle();
+      expect(ctrl.position.maxScrollExtent, 130);
+      expect(ctrl.offset, 130);
+      // Nothing is left to do: no frames are scheduled.
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('reduce motion jumps', (tester) async {
+      final ctrl = await harness(
+        tester,
+        content: 600 + 400,
+        reduceMotion: true,
+      );
+      ctrl.jumpTo(TopBarTokens.collapseRange);
+      await tester.pump();
+      await release(tester, ctrl, 10);
+      await tester.pump();
+      await tester.pump();
+      expect(ctrl.offset, full);
+    });
+  });
+}
+
+class _SnapHarness extends StatefulWidget {
+  const _SnapHarness({required this.controller, required this.content});
+  final ScrollController controller;
+  final double content;
+
+  @override
+  State<_SnapHarness> createState() => _SnapHarnessState();
+}
+
+class _SnapHarnessState extends State<_SnapHarness> {
+  late final TuckSnap snap = TuckSnap(
+    state: this,
+    controller: widget.controller,
+    start: TopBarTokens.collapseRange,
+    extent: TopBarTokens.collapsedHeight,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollEndNotification>(
+      onNotification: (_) {
+        snap.settle();
+        return false;
+      },
+      child: SizedBox(
+        height: 600,
+        child: ListView(
+          controller: widget.controller,
+          children: [SizedBox(height: widget.content)],
+        ),
+      ),
+    );
+  }
 }
