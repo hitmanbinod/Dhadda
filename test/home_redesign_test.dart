@@ -290,8 +290,8 @@ void main() {
     await tester.pumpWidget(shell(store));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('No expenses this month yet.'), findsOneWidget);
-    expect(find.text('No entries yet.'), findsOneWidget);
+    expect(find.text('Your spending by category shows here.'), findsOneWidget);
+    expect(find.text('Your latest spending shows here.'), findsOneWidget);
   });
 
   testWidgets('home lays out at phone and desktop widths in both themes', (

@@ -164,7 +164,8 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
                       ? const Center(
                           child: EmptyState(
                             icon: AppIcons.qr,
-                            message: 'No QR cards yet.',
+                            title: 'No QR cards yet',
+                            message: 'Cards you add for payments show here.',
                           ),
                         )
                       : Column(

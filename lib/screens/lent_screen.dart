@@ -285,7 +285,10 @@ class _LentScreenState extends State<LentScreen> {
               hPad,
               icon: AppIcons.loan,
               iconWidget: _handshakeIcon(colors),
-              message: 'No loans here yet.',
+              title: 'No loans yet',
+              message: 'Money you lend or borrow shows here.',
+              actionLabel: 'Add loan',
+              onAction: () => _openLoanForm(context, store, borrowed: false),
             )
           else
             _loanList(store, loans, hPad)
@@ -294,7 +297,8 @@ class _LentScreenState extends State<LentScreen> {
             _emptySliver(
               hPad,
               icon: AppIcons.event,
-              message: 'No events yet.',
+              title: 'No events yet',
+              message: 'Events you create show here.',
             )
           else
             _eventList(store, projects, hPad)
@@ -303,7 +307,8 @@ class _LentScreenState extends State<LentScreen> {
             _emptySliver(
               hPad,
               icon: AppIcons.group,
-              message: 'No groups yet.',
+              title: 'No groups yet',
+              message: 'Groups you split costs in show here.',
               actionLabel: 'Create group',
               onAction: () => Navigator.of(context).push<void>(
                 MaterialPageRoute(
@@ -315,7 +320,8 @@ class _LentScreenState extends State<LentScreen> {
             _emptySliver(
               hPad,
               icon: AppIcons.group,
-              message: 'No groups here yet.',
+              title: 'No groups here',
+              message: 'Groups with this status show here.',
             )
           else
             _groupList(store, visibleGroups, hPad),
@@ -693,6 +699,7 @@ class _LentScreenState extends State<LentScreen> {
     required String message,
     String? actionLabel,
     VoidCallback? onAction,
+    String? title,
   }) {
     // Fill the rest of the viewport instead of a tall fixed-height box.
     return SliverFillRemaining(
@@ -705,6 +712,7 @@ class _LentScreenState extends State<LentScreen> {
             child: EmptyState(
               icon: icon,
               iconWidget: iconWidget,
+              title: title,
               message: message,
               actionLabel: actionLabel,
               onAction: onAction,

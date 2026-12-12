@@ -28,6 +28,7 @@ import '../widgets/category_icon.dart';
 import '../widgets/category_tile.dart';
 import '../widgets/delete.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/loading_placeholder.dart';
 import '../widgets/meter_fill.dart';
 import '../widgets/rolling_amount.dart';
 import '../widgets/entry_actions.dart';
@@ -234,10 +235,14 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
-    if (!store.loaded) {
-      return const Center(child: CircularProgressIndicator());
-    }
+    return LoadingGate(
+      loading: !store.loaded,
+      placeholder: (_) => const _HomeSkeleton(),
+      builder: (context) => _buildLoaded(context, store),
+    );
+  }
 
+  Widget _buildLoaded(BuildContext context, ExpenseStore store) {
     _maybeStartEntrance(context);
     final colors = AppColors.of(context);
     final now = DateTime.now();
@@ -536,7 +541,8 @@ class _HomeScreenState extends State<HomeScreen>
                       AppCard(
                         child: EmptyState(
                           icon: Icons.receipt_long_outlined,
-                          message: 'No entries yet.',
+                          title: 'No entries yet',
+                          message: 'Your latest spending shows here.',
                           actionLabel: 'Add expense',
                           onAction: widget.onAdd,
                         ),
@@ -1005,7 +1011,8 @@ class _HomeScreenState extends State<HomeScreen>
       return AppCard(
         child: EmptyState(
           icon: AppIcons.pieChart,
-          message: 'No expenses this month yet.',
+          title: 'No spending yet',
+          message: 'Your spending by category shows here.',
           padding: const EdgeInsets.symmetric(vertical: Spacing.lg),
         ),
       );
@@ -1903,4 +1910,60 @@ class _RingPainter extends CustomPainter {
       oldDelegate.progress != progress ||
       oldDelegate.color != color ||
       oldDelegate.track != track;
+}
+
+/// Home's loading placeholder: the same 20 dp edges and rhythm as the real
+/// screen (header row, month title, balance, stat strip, By category, Recent).
+class _HomeSkeleton extends StatelessWidget {
+  const _HomeSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        Spacing.screen,
+        top + AppSpacing.headerTop,
+        Spacing.screen,
+        0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(
+            height: AppSpacing.header,
+            child: Row(
+              children: [
+                LoadingBlock(
+                  width: DesignTokens.homeAvatar,
+                  height: DesignTokens.homeAvatar,
+                  radius: Radii.chip,
+                ),
+                SizedBox(width: DesignTokens.homeGap),
+                LoadingBlock(width: 120, height: 14, radius: Radii.icon),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.headerToTitle),
+          const LoadingBlock(width: 220, height: 32, radius: Radii.icon),
+          const SizedBox(height: AppSpacing.titleToFirstSection + 16),
+          const LoadingBlock(width: 64, height: 12, radius: Radii.icon),
+          const SizedBox(height: Spacing.sm),
+          const LoadingBlock(width: 160, height: 44, radius: Radii.icon),
+          const SizedBox(height: Spacing.lg),
+          const LoadingBlock(height: 76),
+          const SizedBox(height: AppSpacing.sectionGap),
+          const LoadingBlock(width: 140, height: 20, radius: Radii.icon),
+          const SizedBox(height: AppSpacing.headingToCard),
+          const LoadingBlock(height: 120, radius: Radii.cardLarge),
+          const SizedBox(height: AppSpacing.sectionGap),
+          const LoadingBlock(width: 100, height: 20, radius: Radii.icon),
+          const SizedBox(height: AppSpacing.headingToCard),
+          const LoadingBlock(height: 56),
+          const SizedBox(height: Spacing.sm),
+          const LoadingBlock(height: 56),
+        ],
+      ),
+    );
+  }
 }

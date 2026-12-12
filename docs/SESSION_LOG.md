@@ -1634,3 +1634,15 @@
   tokens are gone; `motion.pillSlide` and `motion.pillCurve*` are the new tokens.
   The other six motion items are unchanged. Tests, docs updated; profile build
   and measurements skipped (the release glide is the production baseline).
+
+## 2026-12-12 — Empty states and loading placeholder
+
+- One `EmptyState` in three kinds (first use, no matches, done) with an
+  optional title; new `LoadingGate`/`LoadingBlock` placeholder (200 ms delay,
+  1.4 s pulse to 0.55, 150 ms content fade only if it showed; none under
+  reduce motion) used by Home. The lock-check spinner in `main.dart` is now
+  the plain screen background. Timings are `motion.load*` tokens.
+- History and Insights got an `onAdd` callback wired to the shell's `_openAdd`.
+  Ledger loans gets "Add loan" through the existing `_openLoanForm`.
+  The "All settled" card lost its chevron (the card still opens Ledger).
+- Gates: see the final commit message and report; profile build not run.

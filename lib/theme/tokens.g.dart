@@ -318,5 +318,9 @@ abstract final class DesignTokens {
   static const double motionStaggerRise = 8.0;
   static const double motionSavedCheckHold = 350.0;
   static const double motionSelectionGap = 80.0;
+  static const double motionLoadDelay = 200.0;
+  static const double motionLoadPulse = 1400.0;
+  static const double motionLoadPulseLow = 0.55;
+  static const double motionLoadFade = 150.0;
 
 }

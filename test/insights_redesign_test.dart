@@ -210,7 +210,7 @@ void main() {
     await store.load();
     await pumpApp(tester, store, size: const Size(400, 1200));
 
-    expect(find.textContaining('Nothing here yet'), findsOneWidget);
+    expect(find.text('Add an entry to see where your money goes.'), findsOneWidget);
     expect(find.text('Money on loan'), findsNothing);
     expect(tester.takeException(), isNull);
   });

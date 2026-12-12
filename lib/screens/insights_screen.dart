@@ -10,6 +10,7 @@ import '../insight_layout.dart';
 import '../screens/edit_insights_screen.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
+import '../widgets/empty_state.dart';
 import '../theme/haptics.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
@@ -80,8 +81,12 @@ class InsightsScreen extends StatefulWidget {
   /// by amount. The shell owns navigation.
   final ValueChanged<InsightData>? onOpenLargest;
 
+  /// Opens the add flow (the shell's own add), for the empty summary card.
+  final VoidCallback? onAdd;
+
   const InsightsScreen({
     super.key,
+    this.onAdd,
     this.onOpenSettings,
     this.onOpenLent,
     this.onOpenAccount,
@@ -576,12 +581,13 @@ class _InsightsScreenState extends State<InsightsScreen> {
       case InsightCard.summary:
         if (data.txnCount == 0) {
           return _Card(
-            child: Text(
-              'Nothing here yet. Add an entry to see your insights.',
-              style: AppType.body.copyWith(
-                fontSize: _Metrics.bodySmall,
-                color: colors.textSecondary,
-              ),
+            child: EmptyState(
+              icon: AppIcons.pieChart,
+              title: 'No insights yet',
+              message: 'Add an entry to see where your money goes.',
+              actionLabel: widget.onAdd == null ? null : 'Add expense',
+              onAction: widget.onAdd,
+              padding: const EdgeInsets.symmetric(vertical: Spacing.md),
             ),
           );
         }
@@ -1302,24 +1308,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final content = _Card(
       onTap: widget.onOpenLent,
       child: settled
-          ? Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'All settled. Nothing to receive or return.',
-                    style: AppType.body.copyWith(
-                      fontSize: _Metrics.bodySmall,
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: _Metrics.inside),
-                Icon(
-                  AppIcons.chevronRight,
-                  size: 18,
-                  color: colors.textSecondary,
-                ),
-              ],
+          ? const EmptyState.done(
+              title: 'All settled',
+              message: 'Nothing to receive or return.',
+              padding: EdgeInsets.symmetric(vertical: Spacing.md),
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

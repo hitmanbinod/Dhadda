@@ -105,7 +105,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final message = find.text('No loans here yet.');
+    final message = find.text('Money you lend or borrow shows here.');
     expect(message, findsOneWidget);
     final scroll = tester.widget<CustomScrollView>(
       find.byType(CustomScrollView),

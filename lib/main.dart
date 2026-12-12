@@ -697,7 +697,8 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       );
     }
     if (!_lockChecked) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      // Normally instant: the plain screen background, no spinner.
+      return const Scaffold(body: SizedBox.expand());
     }
     final vault = _vault;
     if (_locked && vault != null) {
@@ -727,12 +728,14 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         monthRequest: _homeMonth,
       ),
       HistoryScreen(
+        onAdd: _openAdd,
         onOpenSync: _openSync,
         onOpenSettings: _openSettings,
         dayRequest: _historyDay,
         searchRequest: _historySearch,
       ),
       InsightsScreen(
+        onAdd: _openAdd,
         onOpenSettings: _openSettings,
         onOpenLent: () => _go(3),
         onOpenAccount: _openHistoryAccount,

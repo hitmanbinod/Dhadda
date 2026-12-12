@@ -309,6 +309,32 @@ Emoji tab before a pick, the preview keeps the selected icon.
 - One UI-style collapsing top bar: fade the trailing header by 50% collapse;
   four tabs share it.
 
+## Empty and loading states
+
+- **One `EmptyState`** (`lib/widgets/empty_state.dart`): the 40 dp icon tile,
+  an optional title (15 dp, semibold, text-primary), one caption line in
+  text-secondary and an optional `TextButton`. Without a title it is the old
+  icon + one line. Three kinds:
+  1. first use: title, a line saying what shows here, and the action that
+     fills it ("Add expense", "Add loan", "Create group");
+  2. no matches: "No matches" / "Try another period or filter." with "Clear
+     filters";
+  3. done (`EmptyState.done`): a check, title and line, no action ("All
+     settled" / "Nothing to receive or return.").
+- **Copy rules:** sentence case, no full stop on titles, one sentence ending
+  in a full stop on messages. Titles say what is missing ("No entries yet"),
+  messages say what will appear ("Every entry you add is listed here.").
+  Actions only where a flow already exists (History and Insights get the
+  shell's add through an `onAdd` callback).
+- **Loading placeholder** (`lib/widgets/loading_placeholder.dart`):
+  `LoadingGate` shows nothing for the first 200 ms, then quiet `LoadingBlock`s
+  (the palette `track` fill, existing radii) that pulse opacity 1 to 0.55 to 1
+  over 1.4 s, ease-in-out. When data arrives the content fades in over 150 ms
+  only if the placeholder had appeared; otherwise it just shows. Reduce
+  motion: static blocks, no fade. Timings are `motion.load*` tokens. Home
+  draws blocks in its own layout (20 dp edges). Action spinners (lock, scan,
+  sync, use on computer, insights export) stay as they are.
+
 ## Copy
 
 User-facing text is minimal and never carries icons, colours or spacing of its

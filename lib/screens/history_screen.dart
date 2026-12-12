@@ -152,8 +152,12 @@ class HistoryScreen extends StatefulWidget {
   /// Top-bar search typed on desktop; mirrored into this screen's filter.
   final HistorySearchRequest? searchRequest;
 
+  /// Opens the add flow (the shell's own add), for the first-use empty state.
+  final VoidCallback? onAdd;
+
   const HistoryScreen({
     super.key,
+    this.onAdd,
     this.onOpenSync,
     this.onOpenSettings,
     this.dayRequest,
@@ -1303,15 +1307,19 @@ class _HistoryScreenState extends State<HistoryScreen> {
         _account != 'all' ||
         _dateKey != 'month';
     if (store.ledgerTransactions.isEmpty && !filtering) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.receipt_long_outlined,
-        message: 'No entries',
-        padding: EdgeInsets.symmetric(vertical: Spacing.xxl),
+        title: 'No entries yet',
+        message: 'Every entry you add is listed here.',
+        actionLabel: widget.onAdd == null ? null : 'Add expense',
+        onAction: widget.onAdd,
+        padding: const EdgeInsets.symmetric(vertical: Spacing.xxl),
       );
     }
     return EmptyState(
       icon: AppIcons.searchOff,
-      message: 'Nothing found.',
+      title: 'No matches',
+      message: 'Try another period or filter.',
       actionLabel: 'Clear filters',
       onAction: _clearAll,
       padding: const EdgeInsets.symmetric(vertical: Spacing.xxl),

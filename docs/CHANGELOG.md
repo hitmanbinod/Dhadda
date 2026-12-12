@@ -3,6 +3,16 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Empty and loading states
+
+- Empty screens share one design: an icon, a short title, one line on what
+  will appear here, and the action that fills it.
+- History says "No matches" with Clear filters when filters hide everything,
+  and offers Add expense when there are no entries at all.
+- Insights shows a proper empty card, and "All settled" gets a check.
+- Home shows quiet placeholder blocks instead of a spinner, only if loading
+  takes more than a moment.
+
 ## Unreleased — Motion
 
 - Pages open and close with a smooth rise and fade; the page behind only dims.

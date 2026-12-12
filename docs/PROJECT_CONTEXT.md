@@ -331,6 +331,15 @@ CONFIRM/REJECT on Android 11+ via `MainActivity.kt`, `expense/haptics`).
 Home's stagger plays once per process. All of it honours "Remove animations".
 Rules and numbers: `docs/DESIGN_SYSTEM.md`.
 
+### Empty and loading states (2026-12)
+
+`EmptyState` (title, message, action; `EmptyState.done`) is the one empty
+design for Home, History, Insights, Ledger and QR cards. `LoadingGate` /
+`LoadingBlock` (`lib/widgets/loading_placeholder.dart`) draw Home's delayed,
+pulsing placeholder; timings are `motion.load*`. History and Insights take an
+`onAdd` callback that the shell wires to its own add flow. Rules in
+`docs/DESIGN_SYSTEM.md`.
+
 ## 6. Sync design
 
 - **Record-level v2 merge** (`lib/sync/sync_v2.dart`): each record carries
