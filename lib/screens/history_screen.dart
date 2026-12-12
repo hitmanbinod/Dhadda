@@ -459,11 +459,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 _sliverTransition(
                   SliverPadding(
                     padding: EdgeInsets.symmetric(horizontal: hPad),
-                    sliver: SliverList.builder(
-                      itemCount: days.length,
-                      itemBuilder: (context, i) =>
-                          _daySection(colors, store, days[i]),
-                    ),
+                    sliver: _entriesList(colors, store, _view(store).items),
                   ),
                 ),
             ],
@@ -1196,7 +1192,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   /// on: the store's revision, every filter input and today's date (the
   /// period windows are relative to it). Scrolling, collapsing the title and
   /// other rebuilds reuse the same lists.
-  ({List<Txn> filtered, List<_DayGroup> days}) _view(ExpenseStore store) {
+  ({List<Txn> filtered, List<_DayGroup> days, List<_ListItem> items}) _view(ExpenseStore store) {
     final now = DateTime.now();
     final key = <Object?>[
       store,
@@ -1219,18 +1215,29 @@ class _HistoryScreenState extends State<HistoryScreen> {
     ];
     final cached = _viewCache;
     if (cached != null && listEquals(cached.key, key)) {
-      return (filtered: cached.filtered, days: cached.days);
+      return (
+        filtered: cached.filtered,
+        days: cached.days,
+        items: cached.items,
+      );
     }
     historyFilterPasses++;
     final filtered = _filtered(store);
     final days = filtered.isEmpty
         ? const <_DayGroup>[]
         : _dayGroups(store, filtered);
-    _viewCache = (key: key, filtered: filtered, days: days);
-    return (filtered: filtered, days: days);
+    final items = _listItems(days);
+    _viewCache = (key: key, filtered: filtered, days: days, items: items);
+    return (filtered: filtered, days: days, items: items);
   }
 
-  ({List<Object?> key, List<Txn> filtered, List<_DayGroup> days})? _viewCache;
+  ({
+    List<Object?> key,
+    List<Txn> filtered,
+    List<_DayGroup> days,
+    List<_ListItem> items,
+  })?
+  _viewCache;
 
   List<Txn> _filtered(ExpenseStore store) {
     final q = _query.toLowerCase();
@@ -1371,95 +1378,127 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Widget _daySection(AppColors colors, ExpenseStore store, _DayGroup day) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          // The total's right edge lines up with the entry amounts in the
-          // card below (the list row's own side padding).
-          padding: const EdgeInsets.fromLTRB(
-            Spacing.xs,
-            DesignTokens.historyDayHeaderTop,
-            DesignTokens.listPaddingH,
-            Spacing.sm,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _dayLabel(day.date).toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.captionStrong.copyWith(
-                    fontSize: DesignTokens.historyDayLabelSize,
-                    letterSpacing: DesignTokens.historyDayLabelSpacing,
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ),
-              // A day that holds only events has no plain entries to total;
-              // each event card shows its own total instead of "+0".
-              if (day.items.any((item) => item is Txn)) ...[
-                const SizedBox(width: Spacing.md),
-                Text(
-                  () {
-                    final net = day.items.fold<double>(0, (sum, item) {
-                      if (item is! Txn) return sum;
-                      return sum +
-                          (item.isExpense ? -item.amount : item.amount);
-                    });
-                    final sign = net >= 0 ? '+' : '\u2212';
-                    return '$sign${money(net.abs())}';
-                  }(),
-                  key: ValueKey('history-day-total-${day.date}'),
-                  maxLines: 1,
-                  textAlign: TextAlign.right,
-                  style: AppType.caption.copyWith(
-                    fontSize: DesignTokens.historyDayNetSize,
-                    color: colors.textSecondary,
-                    fontFeatures: [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        _dayCards(colors, store, day),
-      ],
+  /// Flattens the day groups into one list item per day header, per plain
+  /// entry and per event card, so the list builds a row at a time. Plain
+  /// entries of one run share a grouped card (first/last carry its corners);
+  /// every event is its own card; cards of a day are 8dp apart.
+  List<_ListItem> _listItems(List<_DayGroup> days) {
+    final out = <_ListItem>[];
+    for (final day in days) {
+      out.add(_ListItem.header(day));
+      final items = day.items;
+      var cards = 0;
+      for (var i = 0; i < items.length; i++) {
+        final item = items[i];
+        if (item is Txn) {
+          final first = i == 0 || items[i - 1] is! Txn;
+          final last = i == items.length - 1 || items[i + 1] is! Txn;
+          out.add(
+            _ListItem.row(item, first: first, last: last, gap: first && cards > 0),
+          );
+          if (first) cards++;
+        } else {
+          out.add(
+            _ListItem.event(item as (Project, List<Txn>), gap: cards > 0),
+          );
+          cards++;
+        }
+      }
+    }
+    return out;
+  }
+
+  Widget _entriesList(
+    AppColors colors,
+    ExpenseStore store,
+    List<_ListItem> items,
+  ) {
+    final indexOfKey = <Key, int>{
+      for (var i = 0; i < items.length; i++) items[i].key: i,
+    };
+    return SliverList.builder(
+      itemCount: items.length,
+      findChildIndexCallback: (key) => indexOfKey[key],
+      itemBuilder: (context, i) {
+        final item = items[i];
+        final Widget child;
+        switch (item.kind) {
+          case _ListItemKind.header:
+            return KeyedSubtree(
+              key: item.key,
+              child: _dayHeader(colors, item.day!),
+            );
+          case _ListItemKind.row:
+            child = AppCardSegment(
+              first: item.first,
+              last: item.last,
+              child: _entryRow(colors, store, item.txn!),
+            );
+          case _ListItemKind.event:
+            child = _eventGroup(store, item.group!);
+        }
+        return KeyedSubtree(
+          key: item.key,
+          child: item.gap
+              ? Padding(
+                  padding: const EdgeInsets.only(top: Spacing.sm),
+                  child: child,
+                )
+              : child,
+        );
+      },
     );
   }
 
-  /// One day's rows. Plain entries share the day's grouped card; every event
-  /// is its own 16dp card (so it can have the History grid, its own header
-  /// menu and no internal divider lines).
-  Widget _dayCards(AppColors colors, ExpenseStore store, _DayGroup day) {
-    final cards = <Widget>[];
-    final rows = <Widget>[];
-    void flushRows() {
-      if (rows.isEmpty) return;
-      cards.add(AppCard.group(children: List<Widget>.of(rows)));
-      rows.clear();
-    }
-
-    for (final item in day.items) {
-      if (item is Txn) {
-        rows.add(_entryRow(colors, store, item));
-        continue;
-      }
-      flushRows();
-      cards.add(_eventGroup(store, item as (Project, List<Txn>)));
-    }
-    flushRows();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < cards.length; i++) ...[
-          if (i > 0) const SizedBox(height: Spacing.sm),
-          cards[i],
+  Widget _dayHeader(AppColors colors, _DayGroup day) {
+    return Padding(
+      // The total's right edge lines up with the entry amounts in the
+      // card below (the list row's own side padding).
+      padding: const EdgeInsets.fromLTRB(
+        Spacing.xs,
+        DesignTokens.historyDayHeaderTop,
+        DesignTokens.listPaddingH,
+        Spacing.sm,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              _dayLabel(day.date).toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.captionStrong.copyWith(
+                fontSize: DesignTokens.historyDayLabelSize,
+                letterSpacing: DesignTokens.historyDayLabelSpacing,
+                color: colors.textSecondary,
+              ),
+            ),
+          ),
+          // A day that holds only events has no plain entries to total;
+          // each event card shows its own total instead of "+0".
+          if (day.items.any((item) => item is Txn)) ...[
+            const SizedBox(width: Spacing.md),
+            Text(
+              () {
+                final net = day.items.fold<double>(0, (sum, item) {
+                  if (item is! Txn) return sum;
+                  return sum + (item.isExpense ? -item.amount : item.amount);
+                });
+                final sign = net >= 0 ? '+' : '\u2212';
+                return '$sign${money(net.abs())}';
+              }(),
+              key: ValueKey('history-day-total-${day.date}'),
+              maxLines: 1,
+              textAlign: TextAlign.right,
+              style: AppType.caption.copyWith(
+                fontSize: DesignTokens.historyDayNetSize,
+                color: colors.textSecondary,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 
@@ -1614,6 +1653,49 @@ class _HistoryScreenState extends State<HistoryScreen> {
 /// Counts full filter passes; tests use it to prove the cache is hit.
 @visibleForTesting
 int historyFilterPasses = 0;
+
+enum _ListItemKind { header, row, event }
+
+/// One sliver item of the entries list.
+class _ListItem {
+  final _ListItemKind kind;
+  final _DayGroup? day;
+  final Txn? txn;
+  final (Project, List<Txn>)? group;
+  final bool first;
+  final bool last;
+
+  /// An 8dp gap above, between two cards of one day.
+  final bool gap;
+  final Key key;
+
+  _ListItem.header(_DayGroup this.day)
+    : kind = _ListItemKind.header,
+      txn = null,
+      group = null,
+      first = false,
+      last = false,
+      gap = false,
+      key = ValueKey('hd-${day.date}');
+
+  _ListItem.row(
+    Txn this.txn, {
+    required this.first,
+    required this.last,
+    required this.gap,
+  }) : kind = _ListItemKind.row,
+       day = null,
+       group = null,
+       key = ValueKey('rw-${txn.id}');
+
+  _ListItem.event((Project, List<Txn>) this.group, {required this.gap})
+    : kind = _ListItemKind.event,
+      day = null,
+      txn = null,
+      first = false,
+      last = false,
+      key = ValueKey('ev-${group.$1.id}');
+}
 
 /// One day's rows in the entries list.
 class _DayGroup {

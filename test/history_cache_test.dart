@@ -97,4 +97,41 @@ void main() {
     expect(find.text('Zulu'), findsNothing);
     expect(find.text('Alpha'), findsOneWidget);
   });
+
+  testWidgets('one list item per row: a long day builds lazily', (tester) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final store = ExpenseStore();
+    await store.load();
+    await store.setOneHanded(false);
+    final now = DateTime.now();
+    final day = DateTime(now.year, now.month, now.day, 12);
+    for (var i = 0; i < 60; i++) {
+      await store.addTransaction(
+        type: 'expense',
+        amount: 10.0 + i,
+        categoryId: 'food',
+        date: day.subtract(Duration(minutes: i)),
+        note: 'Row $i',
+        mode: 'cash',
+      );
+    }
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ExpenseStore>.value(
+        value: store,
+        child: MaterialApp(
+          theme: AppTheme.build(const Color(0xFF009688), Brightness.light),
+          home: const Scaffold(body: HistoryScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Row 0'), findsOneWidget);
+    expect(find.text('Row 59'), findsNothing);
+    expect(find.textContaining('Row '), findsWidgets);
+    expect(find.byKey(ValueKey('history-day-total-${DateTime(now.year, now.month, now.day)}')), findsOneWidget);
+  });
 }

@@ -96,3 +96,147 @@ class AppCard extends StatelessWidget {
     return onTap == null ? card : PressScale(child: card);
   }
 }
+
+
+/// One row of an [AppCard.group] that is laid out as its own list item, so a
+/// long list builds one row per frame instead of one whole card. Stacked
+/// segments (first: true ... last: true) paint exactly what the single
+/// grouped card paints: the same rounded outline, border, fill, clip and
+/// hairline between rows. A lone segment (first and last) is the grouped card.
+class AppCardSegment extends StatelessWidget {
+  final Widget child;
+  final bool first;
+  final bool last;
+  final double dividerIndent;
+
+  const AppCardSegment({
+    super.key,
+    required this.child,
+    required this.first,
+    required this.last,
+    this.dividerIndent = 0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (first && last) {
+      return AppCard.group(dividerIndent: dividerIndent, children: [child]);
+    }
+    final colors = AppColors.of(context);
+    final inner = Padding(
+      // The 1dp outline: sides always, top on the first row, bottom on the last.
+      padding: EdgeInsets.fromLTRB(1, first ? 1 : 0, 1, last ? 1 : 0),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            child,
+            if (!last)
+              Divider(
+                height: 1,
+                thickness: 1,
+                indent: dividerIndent,
+                color: colors.hairline,
+              ),
+          ],
+        ),
+      ),
+    );
+    return CustomPaint(
+      painter: _SegmentPainter(
+        first: first,
+        last: last,
+        fill: colors.card,
+        border: colors.cardBorder,
+      ),
+      child: first || last
+          ? ClipPath(clipper: _SegmentClipper(first: first), child: inner)
+          : inner,
+    );
+  }
+}
+
+/// Height below the corner arc that the virtual full card extends past the
+/// segment, so the clipped-off part never shows the opposite corner.
+const double _segmentReach = 48;
+
+/// Paints this segment's slice of the full card with the card's own
+/// decoration code: the first and last segments draw a taller virtual card and
+/// keep only their part. Fills and side borders run 1dp past the bottom of
+/// every non-last segment (under the next one, same colour) so a fractional
+/// pixel boundary between two items can never show a seam.
+class _SegmentPainter extends CustomPainter {
+  final bool first;
+  final bool last;
+  final Color fill;
+  final Color border;
+
+  const _SegmentPainter({
+    required this.first,
+    required this.last,
+    required this.fill,
+    required this.border,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final side = BorderSide(color: border);
+    final BoxDecoration decoration;
+    if (first || last) {
+      decoration = BoxDecoration(
+        color: fill,
+        borderRadius: Radii.cardLargeRadius,
+        border: Border.fromBorderSide(side),
+      );
+    } else {
+      decoration = BoxDecoration(
+        color: fill,
+        border: Border(left: side, right: side),
+      );
+    }
+    final reach = first || last ? _segmentReach : 0.0;
+    final top = last ? -reach : 0.0;
+    final virtual = Size(size.width, size.height + reach);
+    final bottom = last ? size.height : size.height + 1;
+    final painter = decoration.createBoxPainter();
+    canvas.save();
+    // The outer edges are left unclipped (2dp slack): an anti-aliased clip
+    // there would thin the outline the single card draws in full.
+    canvas.clipRect(
+      Rect.fromLTRB(-2, first ? -2 : 0, size.width + 2, bottom + (last ? 2 : 0)),
+    );
+    painter.paint(
+      canvas,
+      Offset(0, top),
+      ImageConfiguration(size: first || last ? virtual : Size(size.width, size.height + 1)),
+    );
+    canvas.restore();
+    painter.dispose();
+  }
+
+  @override
+  bool shouldRepaint(_SegmentPainter old) =>
+      old.first != first ||
+      old.last != last ||
+      old.fill != fill ||
+      old.border != border;
+}
+
+/// The grouped card's clip: its outer rounded rectangle, cut to this segment.
+class _SegmentClipper extends CustomClipper<Path> {
+  final bool first;
+  const _SegmentClipper({required this.first});
+
+  @override
+  Path getClip(Size size) {
+    final rect = first
+        ? Rect.fromLTWH(0, 0, size.width, size.height + _segmentReach)
+        : Rect.fromLTWH(0, -_segmentReach, size.width, size.height + _segmentReach);
+    return Path()..addRRect(Radii.cardLargeRadius.toRRect(rect));
+  }
+
+  @override
+  bool shouldReclip(_SegmentClipper old) => old.first != first;
+}
