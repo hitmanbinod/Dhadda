@@ -1654,3 +1654,16 @@
   above the bottom edge. Added `EmptyStateFill` / `SliverEmptyStateFill`;
   Ledger's stretched card, History's own centring and QR cards' top placement
   now use them. Rule in DESIGN_SYSTEM "Empty and loading states".
+
+## 2026-12-12 — Phase 1 speed fixes
+
+- Lazy time zone init and post-frame reminder refresh; first frame builds only
+  the open tab (others one per frame); page widgets cached so hops rebuild no
+  hidden tab; only the active theme built at start (one `ColorScheme` per pair).
+- History: `ExpenseStore.revision` (bumped in `notifyListeners`) keys a cache of
+  the filtered list and day groups; one sliver item per row via the new shared
+  `AppCardSegment`. Goldens `history_rows_{light,dark}` were captured from the
+  old per-day list first and pass unchanged.
+- Perf harness: semantics off, `--dart-define=PERF_DENSE=true` seed.
+- Not touched: blur, renderer policy. Nothing was run on the phone; frame
+  numbers are for the reviewer.

@@ -66,7 +66,7 @@ phase 1 targets must be met.
 | Order | Phase | Content |
 |---|---|---|
 | 0 | Done | Benchmark vs PennyWise; review and fixes of the 23 commits (`1dd32c8`) |
-| 1 | Motion foundation (app-wide) | Done 2026-12-12 on `feat/motion-foundation`: shared page transition, selection pill (release glide), rolling amounts, meter fill-once, saved check, Home entrance stagger, haptics vocabulary. Empty states and the loading placeholder done 2026-12-12. Still open: the frame gate, the History/cold-start targets |
+| 1 | Motion foundation (app-wide) | Done 2026-12-12 on `feat/motion-foundation`: shared page transition, selection pill (release glide), rolling amounts, meter fill-once, saved check, Home entrance stagger, haptics vocabulary. Empty states and the loading placeholder done 2026-12-12. Speed fixes done 2026-12-12 (lazy time zones, first-frame tab and theme, tab-hop rebuild, History memo and per-row items; unmeasured on the phone). Still open: the frame gate, the blur and renderer decisions, the History/cold-start targets |
 | 2 | Screen passes, one release each | Home (+ onboarding) → Add → History → Insights → Ledger → Settings and pushed screens ("Coming soon" resolved, grouped rows) |
 | 3 | Planning | Safe to spend, bills with reminders, BS-aware spending calendar, savings goals, period review |
 | 4 | Capture | Per-bank Nepali SMS parsers (TDD), bulk select in History, CSV import |

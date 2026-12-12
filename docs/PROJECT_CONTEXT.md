@@ -121,7 +121,10 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   at weight 400); three dots → Home menu (Edit Home, Scan messages, Link to PC,
   Widgets).
 - **Performance** (Dec 2026): all four tabs stay mounted in an
-  `IndexedStack`, so every store change rebuilds every tab. The app root is a
+  `IndexedStack`. Only the open tab builds on the first frame; the others warm
+  up one per frame (`_warmNextTab`) and stay built. The page widgets are cached
+  in the shell, so a tab hop does not rebuild hidden tabs; each page watches the
+  store itself and rebuilds on store changes. The app root is a
   `Selector` over the four theme settings, so `MaterialApp` and the theme
   rebuild only when a theme setting changes. Keep per-build work
   O(entries) with no per-entry date/calendar setup: History builds its date
@@ -153,7 +156,9 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   icon that replaces Export CSV in the bar, frame by frame with the finger,
   snapping to either end; tapping the icon scrolls to the top and focuses
   search (accent icon while a query is active). The pills pin in a
-  `PinnedHeaderSliver`, and day groups build lazily in a `SliverList`.
+  `PinnedHeaderSliver`, and the list is one `SliverList` item per day header, per plain entry (an
+  `AppCardSegment` of the day's grouped card) and per event card. The filtered
+  list and day groups are cached on `ExpenseStore.revision` and the filters.
   **Header and money bars** are shared on every tab (`TopBarAction`,
   `StatStrip`); see "Consistency" in `docs/DESIGN_SYSTEM.md`.
   **App size** (Dec 2026, arm64 release): APK 33.0 MB = Dart `libapp.so`

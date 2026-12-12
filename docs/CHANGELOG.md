@@ -3,6 +3,18 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Speed (Phase 1 fixes)
+
+No visible change; the app does less work.
+
+- The time zone data loads only when a loan reminder needs it, and reminders
+  refresh after the first frame.
+- Only the open tab is built on the first frame; the other three follow one per
+  frame. A tab opened early builds at once. Tab hops no longer rebuild hidden tabs.
+- Only the theme in use is built at start-up.
+- History caches its filtered list and day groups, and builds one list item per
+  row instead of one per day, so a busy day no longer builds in a single frame.
+
 ## Unreleased — Empty and loading states
 
 - Empty screens share one design: an icon, a short title, one line on what
