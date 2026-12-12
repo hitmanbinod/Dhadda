@@ -4,7 +4,7 @@ import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/top_bar_tokens.dart';
 import 'package:expense/theme/tokens.g.dart';
-import 'package:expense/widgets/pinned_glass_strip.dart';
+import 'package:expense/widgets/pinned_strip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -55,7 +55,7 @@ void main() {
   }
 
   final blurs = find.descendant(
-    of: find.byType(PinnedGlassStrip),
+    of: find.byType(PinnedStrip),
     matching: find.byType(BackdropFilter),
   );
 
@@ -63,7 +63,7 @@ void main() {
   double nudgePills(WidgetTester tester) {
     final scrollable = find
         .descendant(
-          of: find.byType(PinnedGlassStrip),
+          of: find.byType(PinnedStrip),
           matching: find.byType(Scrollable),
         )
         .evaluate()
@@ -77,7 +77,7 @@ void main() {
   double pillOffset(WidgetTester tester) => tester
       .stateList<ScrollableState>(
         find.descendant(
-          of: find.byType(PinnedGlassStrip),
+          of: find.byType(PinnedStrip),
           matching: find.byType(Scrollable),
         ),
       )
@@ -159,22 +159,22 @@ void main() {
     // its first collapsedHeight dp are behind the bar.
     ctrl.jumpTo(TopBarTokens.collapseRange + bar);
     await tester.pumpAndSettle();
-    final top = tester.getRect(find.byType(PinnedGlassStrip)).top;
+    final top = tester.getRect(find.byType(PinnedStrip)).top;
     expect(top, closeTo(0, 0.01));
-    expect(tester.getRect(find.byType(PinnedGlassStrip)).top + bar, bar);
+    expect(tester.getRect(find.byType(PinnedStrip)).top + bar, bar);
 
     // Pinned: the glass fill starts exactly at the bar's bottom edge.
     expect(tester.getRect(strip).top, closeTo(bar, 0.01));
     expect(
       tester.getRect(strip).bottom,
-      closeTo(tester.getRect(find.byType(PinnedGlassStrip)).bottom, 0.01),
+      closeTo(tester.getRect(find.byType(PinnedStrip)).bottom, 0.01),
     );
     expect(blurs, findsOneWidget);
     expect(
       tester
           .getRect(
             find.descendant(
-              of: find.byType(PinnedGlassStrip),
+              of: find.byType(PinnedStrip),
               matching: find.byType(BackdropFilter),
             ),
           )
@@ -199,7 +199,7 @@ void main() {
     expect(blurs, findsNothing);
     expect(
       tester.getRect(strip),
-      tester.getRect(find.byType(PinnedGlassStrip)),
+      tester.getRect(find.byType(PinnedStrip)),
     );
 
     // Back at the top the tabs are fully shown and tappable.

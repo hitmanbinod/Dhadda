@@ -6,25 +6,20 @@ import 'package:flutter/scheduler.dart';
 import '../theme/palette.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/tokens.dart';
-import '../theme/tokens.g.dart';
-import 'glass_surface.dart';
 
 /// A control strip (filter pills, period tabs) that pins right under the
 /// collapsed top bar and reads as part of it: one continuous surface.
 ///
-/// Until the strip is pinned, nothing passes under it, so it is a plain
-/// opaque background with no blur at all. Once the list has scrolled to
-/// [pinnedOffset] it takes the collapsed bar's material through the same
-/// [GlassSurface]: `TopBarTokens.materialBlur` and `materialAlpha` at rest,
-/// the flat `glassPlainAlpha` fill while a list moves. The numbers are the
-/// bar's own, never copied.
+/// Its fill is the solid page background, like the collapsed bar above it: no
+/// blur, no transparency, at rest and while scrolling. Before the strip is
+/// pinned the fill fills the whole slot; once the list has scrolled to
+/// [pinnedOffset] it covers the part below [tuckedExtent].
 ///
-/// The child never changes parent when the state flips (the surface always
-/// wraps it; only the blur and alphas change), so a horizontal pill row keeps
-/// its scroll position. The widget rebuilds only when the pinned state flips,
-/// not on every scroll pixel.
-class PinnedGlassStrip extends StatefulWidget {
-  const PinnedGlassStrip({
+/// The child never changes parent when the state flips, so a horizontal pill
+/// row keeps its scroll position. The widget rebuilds only when the pinned
+/// state flips, not on every scroll pixel.
+class PinnedStrip extends StatefulWidget {
+  const PinnedStrip({
     super.key,
     required this.controller,
     required this.pinnedOffset,
@@ -45,18 +40,17 @@ class PinnedGlassStrip extends StatefulWidget {
 
   /// How much of the strip's top slides behind the collapsed bar once it is
   /// pinned (Insights' floating header tucks its period tabs there). The
-  /// glass covers only the part below it, so every pixel gets exactly one
-  /// tint and one blur: the bar's own over the tucked part, the strip's over
-  /// the rest. Zero for a strip that stops at the bar's bottom edge.
+  /// fill covers only the part below it. Zero for a strip that stops at the
+  /// bar's bottom edge.
   final double tuckedExtent;
 
   final Widget child;
 
   @override
-  State<PinnedGlassStrip> createState() => _PinnedGlassStripState();
+  State<PinnedStrip> createState() => _PinnedStripState();
 }
 
-class _PinnedGlassStripState extends State<PinnedGlassStrip> {
+class _PinnedStripState extends State<PinnedStrip> {
   bool _pinned = false;
   bool _checkQueued = false;
 
@@ -69,7 +63,7 @@ class _PinnedGlassStripState extends State<PinnedGlassStrip> {
   }
 
   @override
-  void didUpdateWidget(covariant PinnedGlassStrip old) {
+  void didUpdateWidget(covariant PinnedStrip old) {
     super.didUpdateWidget(old);
     if (old.controller != widget.controller) {
       old.controller.removeListener(_check);
@@ -121,18 +115,7 @@ class _PinnedGlassStripState extends State<PinnedGlassStrip> {
             left: 0,
             right: 0,
             bottom: 0,
-            child: GlassSurface(
-              plain: plainTopBar,
-              // Pinned on whole pixels: a hard clip keeps the edge from
-              // anti-aliasing into a hairline under the bar.
-              clipBehavior: Clip.hardEdge,
-              blur: TopBarTokens.materialBlur,
-              tint: colors.background,
-              glassAlpha: TopBarTokens.materialAlpha,
-              plainAlpha: DesignTokens.glassPlainAlpha,
-              fill: (color) => ColoredBox(key: widget.fillKey, color: color),
-              child: const SizedBox.expand(),
-            ),
+            child: ColoredBox(key: widget.fillKey, color: colors.background),
           )
         else
           Positioned.fill(

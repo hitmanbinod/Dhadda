@@ -33,10 +33,6 @@ abstract final class TopBarTokens {
   /// lower edge plus this 8dp gap.
   static const double titleToFirstSection = AppSpacing.titleToFirstSection;
 
-  /// Collapsed bar material: background at this opacity over a blur of
-  /// [materialBlur] sigma, both scaled by the collapse factor t. No divider.
-  static const double materialAlpha = 0.8;
-  static const double materialBlur = 20;
 
   // --- title --------------------------------------------------------------
   static const double titleFontSize = 38;

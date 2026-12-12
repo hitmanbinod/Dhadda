@@ -1,8 +1,6 @@
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/top_bar_tokens.dart';
-import 'package:expense/theme/tokens.g.dart';
 import 'package:expense/widgets/collapsing_top_bar.dart';
-import 'package:expense/widgets/glass_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -55,13 +53,13 @@ void main() {
 
   Finder barFinder() => find.byKey(CollapsingTopBar.surfaceKey);
 
-  /// Opacity of the bar's material: 1 at rest, materialAlpha collapsed.
+  /// Opacity of the bar's fill: always 1, the bar is solid.
   double barAlpha(WidgetTester tester) =>
       tester.widget<ColoredBox>(barFinder().first).color.a;
 
-  /// The blur is a layer of the bar's glass surface, under its fill.
+  /// The bar has no blur at all.
   Finder barBlur() => find.descendant(
-    of: find.ancestor(of: barFinder(), matching: find.byType(GlassSurface)),
+    of: find.byType(CollapsingTopBar),
     matching: find.byType(BackdropFilter),
   );
 
@@ -137,16 +135,10 @@ void main() {
           0.01),
     );
     expect(titleScale(tester), closeTo(0.775, 0.01));
-    // Read right after the jump, while the bar is a flat fill: the snap to
-    // the nearest end starts at once and would move the offset under a
-    // later reading, whatever the flat alpha is.
-    expect(
-      barAlpha(tester),
-      closeTo(1 - (1 - DesignTokens.glassPlainAlpha) / 2, 0.01),
-    );
+    expect(barAlpha(tester), 1);
   });
 
-  testWidgets('fully collapsed: 56dp bar, ~21sp title, blurred material', (
+  testWidgets('fully collapsed: 56dp bar, ~21sp title, solid', (
     tester,
   ) async {
     await tester.pumpWidget(harness(width: 360));
@@ -156,8 +148,8 @@ void main() {
     expect(barHeight(tester), TopBarTokens.collapsedHeight);
     expect(TopBarTokens.titleFontSize * titleScale(tester), closeTo(20.9, 0.1));
     await glassReturns(tester);
-    expect(barAlpha(tester), closeTo(TopBarTokens.materialAlpha, 0.001));
-    expect(barBlur(), findsOneWidget);
+    expect(barAlpha(tester), 1);
+    expect(barBlur(), findsNothing);
   });
 
   testWidgets('snaps to expanded below 45% and collapsed at/above it', (

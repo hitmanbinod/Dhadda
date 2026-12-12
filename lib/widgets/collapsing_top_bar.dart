@@ -4,7 +4,6 @@ import '../theme/palette.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
-import 'glass_surface.dart';
 import 'scroll_activity.dart';
 
 /// The one shared top bar for every top-level tab.
@@ -230,17 +229,23 @@ class _BarContent extends StatelessWidget {
           ],
         ),
     );
-    // Blur shared with the nav capsule (RootShell's BackdropGroup) while the
-    // screen rests; a flat fill while a list scrolls. See GlassSurface.
-    return GlassSurface(
-      plain: plainTopBar,
+    // Solid background at rest and while scrolling: nothing shows through,
+    // no blur. Only the bottom navigation capsule is glass.
+    return ClipRect(
       clipBehavior: t == 0 ? Clip.none : Clip.hardEdge,
-      blur: TopBarTokens.materialBlur * t,
-      tint: colors.background,
-      glassAlpha: 1 - (1 - TopBarTokens.materialAlpha) * t,
-      plainAlpha: 1 - (1 - DesignTokens.glassPlainAlpha) * t,
-      fill: (color) => ColoredBox(key: CollapsingTopBar.surfaceKey, color: color),
-      child: content,
+      child: Stack(
+        fit: StackFit.passthrough,
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: ColoredBox(
+              key: CollapsingTopBar.surfaceKey,
+              color: colors.background,
+            ),
+          ),
+          content,
+        ],
+      ),
     );
   }
 }

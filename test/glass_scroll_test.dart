@@ -87,7 +87,7 @@ void main() {
     tester,
   ) async {
     await start(tester);
-    expect(blurs(), findsNWidgets(2), reason: 'top bar and nav capsule');
+    expect(blurs(), findsOneWidget, reason: 'only the nav capsule is glass');
 
     final gesture = await tester.startGesture(const Offset(200, 300));
     await gesture.moveBy(const Offset(0, -40));
@@ -104,9 +104,9 @@ void main() {
     expect(blurs(), findsNothing);
     await tester.pump(grace);
     await tester.pump(const Duration(milliseconds: 30));
-    expect(blurs(), findsNWidgets(2), reason: 'fade has started');
+    expect(blurs(), findsOneWidget, reason: 'fade has started');
     await tester.pump(restore);
-    expect(blurs(), findsNWidgets(2));
+    expect(blurs(), findsOneWidget);
   });
 
   testWidgets('flat for the whole fling, glass after the last frame of it', (
@@ -118,7 +118,7 @@ void main() {
     expect(blurs(), findsNothing, reason: 'ballistic scroll still running');
     // Frames continue until the fling and the restore are done.
     await tester.pumpAndSettle();
-    expect(blurs(), findsNWidgets(2));
+    expect(blurs(), findsOneWidget);
   });
 
   testWidgets('a new touch during the restore fade goes flat again at once', (
@@ -132,7 +132,7 @@ void main() {
     await tester.pump();
     await tester.pump(grace);
     await tester.pump(const Duration(milliseconds: 60));
-    expect(blurs(), findsNWidgets(2), reason: 'mid-fade');
+    expect(blurs(), findsOneWidget, reason: 'mid-fade');
 
     final second = await tester.startGesture(const Offset(200, 300));
     await second.moveBy(const Offset(0, -40));
@@ -142,7 +142,7 @@ void main() {
     expect(blurs(), findsNothing, reason: 'the fade does not run while held');
     await second.up();
     await tester.pumpAndSettle();
-    expect(blurs(), findsNWidgets(2));
+    expect(blurs(), findsOneWidget);
   });
 
   testWidgets('a quick second fling inside the grace period never restores', (
@@ -161,7 +161,7 @@ void main() {
     expect(blurs(), findsNothing);
     await second.up();
     await tester.pumpAndSettle();
-    expect(blurs(), findsNWidgets(2));
+    expect(blurs(), findsOneWidget);
   });
 
   testWidgets('a horizontal chip row does not drop the glass', (tester) async {
@@ -171,22 +171,22 @@ void main() {
     );
     await gesture.moveBy(const Offset(-60, 0));
     await tester.pump();
-    expect(blurs(), findsNWidgets(2));
+    expect(blurs(), findsOneWidget);
     await gesture.up();
     await tester.pumpAndSettle();
-    expect(blurs(), findsNWidgets(2));
+    expect(blurs(), findsOneWidget);
   });
 
   testWidgets('reduce motion brings the glass back at once', (tester) async {
     await start(tester, reduceMotion: true);
-    expect(blurs(), findsNWidgets(2));
+    expect(blurs(), findsOneWidget);
     final gesture = await tester.startGesture(const Offset(200, 300));
     await gesture.moveBy(const Offset(0, -40));
     await tester.pump();
     expect(blurs(), findsNothing);
     await gesture.up();
     await tester.pumpAndSettle();
-    expect(blurs(), findsNWidgets(2), reason: 'no grace, no fade');
+    expect(blurs(), findsOneWidget, reason: 'no grace, no fade');
   });
 
   testWidgets('flat fill is the same tint, more opaque, and fades back', (
