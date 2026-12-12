@@ -2,11 +2,10 @@
 // and sharing a group's summary as text.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../app_dates.dart';
-import '../models.dart';
+import '../format.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
 import '../theme/icon_tokens.dart';
@@ -289,7 +288,7 @@ Future<void> shareGroupSummary(
   final summary = groupSummaryText(
     group,
     youName: store.userName.trim().isEmpty ? 'Me' : store.userName.trim(),
-    format: (v) => '${store.currency} ${NumberFormat('#,##0.##').format(v)}',
+    format: (v) => '${store.currency} ${moneyNumber(v)}',
     date: appDayShort,
   );
   try {

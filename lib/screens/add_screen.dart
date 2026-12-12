@@ -87,6 +87,10 @@ class _AddScreenState extends State<AddScreen> {
   int _sheetDepth = 0;
   bool _merchantSelected = false;
 
+  /// What the amount box was filled with when editing. Saving it unchanged
+  /// keeps the stored value exactly, even one that is not on the paisa grid.
+  String? _initialAmountText;
+
   @override
   void initState() {
     super.initState();
@@ -99,9 +103,8 @@ class _AddScreenState extends State<AddScreen> {
       return;
     }
     _isExpense = t.isExpense;
-    _amount.text = t.amount.toStringAsFixed(
-      t.amount.truncateToDouble() == t.amount ? 0 : 2,
-    );
+    _initialAmountText = amountInputText(t.amount);
+    _amount.text = _initialAmountText!;
     _note.text = t.note;
     _merchant.text = t.merchant ?? '';
     _merchantSelected = t.merchant != null && t.merchant!.trim().isNotEmpty;
@@ -734,7 +737,9 @@ class _AddScreenState extends State<AddScreen> {
   Future<void> _save() async {
     // The check is on screen: this save already happened.
     if (_checkedId != null) return;
-    final amount = parseAmount(_amount.text);
+    final unchanged =
+        widget.txn != null && _amount.text == _initialAmountText;
+    final amount = unchanged ? widget.txn!.amount : parseAmount(_amount.text);
     if (amount == null) {
       if (!mounted) return;
       AppSnackBar.show(context, 'Enter a valid amount (numbers only)');

@@ -17,6 +17,7 @@ import '../widgets/app_snack_bar.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/delete.dart';
 import '../widgets/form/form.dart';
+import '../widgets/money_text.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/receipt_preview.dart';
 import '../widgets/receipt_viewer.dart';
@@ -413,19 +414,15 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
           ),
         ),
         const SizedBox(height: DesignTokens.detailsHeroAmountGap),
-        Semantics(
-          label: money(_txn.amount, widget.store.currencySymbol),
-          child: ExcludeSemantics(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: AmountDigits(
-                symbol: displaySymbol(widget.store.currencySymbol),
-                value: _txn.amount.toStringAsFixed(
-                  _txn.amount.truncateToDouble() == _txn.amount ? 0 : 2,
-                ),
-                style: digits,
-              ),
-            ),
+        // The same amount widget as Home and the rows: symbol, one space,
+        // number; it scales down when long.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: MoneyText(
+            key: const Key('details-amount'),
+            value: _txn.amount,
+            digitsStyle: digits,
+            symbol: displaySymbol(widget.store.currencySymbol),
           ),
         ),
         const SizedBox(height: DesignTokens.detailsHeroCaptionGap),

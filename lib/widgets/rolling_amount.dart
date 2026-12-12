@@ -127,20 +127,29 @@ class _RollingAmountState extends State<RollingAmount>
     text: TextSpan(text: text, style: style),
   );
 
-  /// One entry per character of the new text, right-aligned against the old
-  /// text so a changed units digit rolls and the tens beside it stay put.
+  /// One entry per character of the new text. The whole part is aligned on
+  /// its right edge against the old text (a changed units digit rolls and the
+  /// tens beside it stay put); the decimals are aligned on the point. A change
+  /// between whole and decimal therefore rolls only the digits that differ.
   List<Widget> _slots(TextStyle style) {
     final to = _to.split('');
     final from = _from.split('');
+    final toDot = to.indexOf('.');
+    final fromDot = from.indexOf('.');
+    final toInt = toDot < 0 ? to.length : toDot;
+    final fromInt = fromDot < 0 ? from.length : fromDot;
+    String? before(int i) {
+      if (i < toInt) {
+        final j = fromInt - (toInt - i);
+        return j >= 0 ? from[j] : null;
+      }
+      // The point and the decimals: same distance from the point.
+      final j = fromInt + (i - toInt);
+      return j < from.length ? from[j] : null;
+    }
+
     return [
-      for (var i = 0; i < to.length; i++)
-        _slot(
-          style,
-          to[i],
-          (to.length - 1 - i) < from.length
-              ? from[from.length - 1 - (to.length - 1 - i)]
-              : null,
-        ),
+      for (var i = 0; i < to.length; i++) _slot(style, to[i], before(i)),
     ];
   }
 

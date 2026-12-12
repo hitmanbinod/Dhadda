@@ -2741,7 +2741,7 @@ class ExpenseStore extends ChangeNotifier {
       for (final l in _ledgers) {
         sum += _budgetInLedger(categoryId, l.id);
       }
-      return sum;
+      return roundMoney(sum);
     }
     return _budgetInLedger(categoryId, ledgerId ?? currentLedgerId);
   }
@@ -3189,7 +3189,7 @@ class ExpenseStore extends ChangeNotifier {
     for (final l in ledgerLoans) {
       if (!l.settled && !l.isBorrowed) sum += l.pending;
     }
-    return sum;
+    return roundMoney(sum);
   }
 
   /// Borrowed, still to return.
@@ -3198,7 +3198,7 @@ class ExpenseStore extends ChangeNotifier {
     for (final l in ledgerLoans) {
       if (!l.settled && l.isBorrowed) sum += l.pending;
     }
-    return sum;
+    return roundMoney(sum);
   }
 
   // ---------- aggregates ----------
@@ -3397,7 +3397,7 @@ class ExpenseStore extends ChangeNotifier {
     for (final t in ledgerTransactions) {
       if (t.projectId == id && t.isExpense) sum += t.amount;
     }
-    return sum;
+    return roundMoney(sum);
   }
 
   // ---------- phone-local bill groups ----------

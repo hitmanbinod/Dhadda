@@ -5,7 +5,6 @@ import 'package:expense/screens/entry_details_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/palette.dart';
-import 'package:expense/widgets/form/amount_field.dart';
 import 'package:expense/widgets/form/choice_tile.dart';
 import 'package:expense/widgets/segmented_tabs.dart';
 import 'package:flutter/material.dart';
@@ -258,7 +257,7 @@ void main() {
       expect(find.text('Payment Method'), findsOneWidget);
       expect(find.text('Merchant'), findsOneWidget);
       expect(find.text('Coffee House'), findsOneWidget);
-      expect(find.byType(AmountDigits), findsOneWidget);
+      expect(find.byKey(const Key('details-amount')), findsOneWidget);
       expect(find.textContaining('−'), findsNothing);
       expect(find.textContaining('+'), findsNothing);
       expect(tester.getTopLeft(find.byIcon(Icons.arrow_back)).dy, greaterThanOrEqualTo(24));

@@ -1228,7 +1228,7 @@ class _LentScreenState extends State<LentScreen> {
     final v = choice.amount;
     if (v <= 0) return;
     await store.addRepayment(l.id, v, DateTime.now(), choice.note.trim());
-    if (context.mounted && v >= l.pending - 0.005) {
+    if (context.mounted && moneyCents(v) >= moneyCents(l.pending)) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('${l.person} settled up!')));
     }

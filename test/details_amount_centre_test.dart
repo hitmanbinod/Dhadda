@@ -7,8 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The details hero: the symbol and the number are one centred unit, the
-/// symbol as large as the digits, on the same baseline.
+/// The details hero amount is the shared MoneyText: symbol, one space, number,
+/// one style, centred on the screen, scaled down when long.
 void main() {
   Future<ExpenseStore> store(String currency) async {
     SharedPreferences.setMockInitialValues({});
@@ -18,15 +18,22 @@ void main() {
     return s;
   }
 
-  const widths = [360.0, 393.0];
   const amounts = {
     '85': 85.0,
     '900': 900.0,
+    '99.5': 99.5,
     '123450.5': 123450.5,
     'long': 98765432109876.5,
   };
+  const labels = {
+    '85': '85',
+    '900': '900',
+    '99.5': '99.50',
+    '123450.5': '123,450.50',
+    'long': '98,765,432,109,876.50',
+  };
 
-  for (final width in widths) {
+  for (final width in [360.0, 393.0]) {
     for (final type in ['expense', 'income']) {
       for (final currency in ['NPR', 'AUD']) {
         testWidgets('amount is centred: $type $currency at $width', (
@@ -36,6 +43,7 @@ void main() {
           tester.view.devicePixelRatio = 1.0;
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
+          final handle = tester.ensureSemantics();
           final s = await store(currency);
           final symbol = ExpenseStore.currencySymbols[currency]!;
           for (final e in amounts.entries) {
@@ -54,40 +62,37 @@ void main() {
                     const Color(0xFF009688),
                     Brightness.light,
                   ),
-                  home: EntryDetailsScreen(store: s, txn: txn),
+                  home: EntryDetailsScreen(
+                    key: ValueKey(e.key),
+                    store: s,
+                    txn: txn,
+                  ),
                 ),
               ),
             );
             await tester.pumpAndSettle();
-
-            final sym = find.text(symbol).first;
-            final digits = find.byWidgetPredicate(
-              (w) =>
-                  w is Text &&
-                  w.data != null &&
-                  w.data != symbol &&
-                  RegExp(r'^\d+(\.\d+)?$').hasMatch(w.data!),
-            );
-            expect(digits, findsOneWidget, reason: e.key);
-            final visible = tester
-                .getRect(sym)
-                .expandToInclude(tester.getRect(digits));
+            final amount = find.byKey(const Key('details-amount'));
+            expect(amount, findsOneWidget, reason: e.key);
             expect(
-              visible.center.dx,
+              tester.getRect(amount).center.dx,
               closeTo(width / 2, 1.0),
-              reason: '${e.key}: symbol and number centred on the screen',
+              reason: '${e.key}: centred on the screen',
             );
-            final symStyle = tester.widget<Text>(sym).style!;
-            final numStyle = tester.widget<Text>(digits).style!;
-            expect(symStyle.fontSize, numStyle.fontSize);
-            expect(symStyle.fontWeight, numStyle.fontWeight);
-            expect(symStyle.color, numStyle.color);
-            // Same baseline: the boxes share a bottom edge for one style.
             expect(
-              tester.getRect(sym).bottom,
-              closeTo(tester.getRect(digits).bottom, 0.5),
+              find.bySemanticsLabel('$symbol ${labels[e.key]}'),
+              findsOneWidget,
+              reason: '${e.key}: the label reads the decimals',
+            );
+            final rich = tester.widget<RichText>(
+              find.descendant(of: amount, matching: find.byType(RichText)),
+            );
+            expect(
+              rich.text.toPlainText(),
+              '$symbol ${labels[e.key]}',
+              reason: '${e.key}: one space after the symbol',
             );
           }
+          handle.dispose();
         });
       }
     }

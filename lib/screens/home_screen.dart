@@ -1311,7 +1311,7 @@ class _HomeScreenState extends State<HomeScreen>
     final ratio = hasBudget
         ? (spendToday / dailyAllowance).clamp(0.0, 1.0)
         : 0.0;
-    final over = hasBudget && spendToday > dailyAllowance;
+    final over = hasBudget && moneyCents(spendToday) > moneyCents(dailyAllowance);
     final barColor = over ? colors.expense : colors.accent;
     final percent = hasBudget ? (spendToday / dailyAllowance * 100).round() : 0;
     final footnote = !hasBudget
@@ -1613,7 +1613,7 @@ class _HomeScreenState extends State<HomeScreen>
       );
     }
 
-    final over = budgetTotal > 0 && projected > budgetTotal;
+    final over = budgetTotal > 0 && moneyCents(projected) > moneyCents(budgetTotal);
     final delta = (projected - budgetTotal).abs();
     final active = appCalendar.periodOf(month);
     final daysLeft =
@@ -1666,7 +1666,7 @@ class _HomeScreenState extends State<HomeScreen>
     required bool masked,
   }) {
     final budget = store.budgetFor(category.id);
-    final over = used > budget;
+    final over = moneyCents(used) > moneyCents(budget);
     final ratio = budget <= 0 ? 0.0 : (used / budget).clamp(0.0, 1.0);
     final pct = budget <= 0 ? 0 : (used / budget * 100).round();
     final barColor = over ? colors.expense : category.colorValue;

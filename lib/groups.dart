@@ -3,6 +3,8 @@
 // app's expense totals, charts or sync revisions.
 import 'dart:convert';
 
+import 'money_math.dart';
+
 const kSplitEqual = 'equal';
 const kSplitExact = 'exact';
 const kSplitPercent = 'percent';
@@ -318,8 +320,7 @@ class Group {
     return '';
   }
 
-  double get totalExpenses =>
-      expenses.fold<double>(0.0, (sum, e) => sum + e.total);
+  double get totalExpenses => sumMoney(expenses.map((e) => e.total));
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -373,7 +374,8 @@ Map<String, double> groupBalances(Group group) {
     net[s.fromMemberId] = (net[s.fromMemberId] ?? 0.0) + s.amount;
     net[s.toMemberId] = (net[s.toMemberId] ?? 0.0) - s.amount;
   }
-  return net;
+  // Snap to the paisa so "settled" and "owes" compare exactly.
+  return {for (final e in net.entries) e.key: roundMoney(e.value)};
 }
 
 /// The app owner's balance in one group.
@@ -387,7 +389,7 @@ double groupsOwedToYou(Iterable<Group> groups) {
     final net = groupNetForYou(g);
     if (net > 0) sum += net;
   }
-  return sum;
+  return roundMoney(sum);
 }
 
 double groupsYouOwe(Iterable<Group> groups) {
@@ -396,7 +398,7 @@ double groupsYouOwe(Iterable<Group> groups) {
     final net = groupNetForYou(g);
     if (net < 0) sum -= net;
   }
-  return sum;
+  return roundMoney(sum);
 }
 
 /// What one expense means for the owner: positive = you lent that much (you
@@ -413,7 +415,7 @@ double? expenseEffectOnYou(GroupExpense e) {
     }
   }
   if (paid == 0 && !inShares) return null;
-  return paid - yours;
+  return roundMoney(paid - yours);
 }
 
 /// Nothing recorded yet: a new group, which is active rather than settled.
@@ -453,15 +455,17 @@ List<GroupTransfer> simplifyDebts(Map<String, double> balances) {
   while (debtors.isNotEmpty && creditors.isNotEmpty) {
     final from = debtors.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
     final to = creditors.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
-    final amount = debtors[from]! < creditors[to]! ? debtors[from]! : creditors[to]!;
+    final amount = roundMoney(
+      debtors[from]! < creditors[to]! ? debtors[from]! : creditors[to]!,
+    );
     out.add(GroupTransfer(from: from, to: to, amount: amount));
-    final dLeft = debtors[from]! - amount;
+    final dLeft = roundMoney(debtors[from]! - amount);
     if (dLeft <= kGroupEpsilon) {
       debtors.remove(from);
     } else {
       debtors[from] = dLeft;
     }
-    final cLeft = creditors[to]! - amount;
+    final cLeft = roundMoney(creditors[to]! - amount);
     if (cLeft <= kGroupEpsilon) {
       creditors.remove(to);
     } else {
@@ -481,25 +485,20 @@ Map<String, double> splitEqually(
 ) {
   if (memberIds.isEmpty) return <String, double>{};
   final n = memberIds.length;
-  final units = (total * 100).round();
+  final units = moneyCents(total);
   final base = units ~/ n;
   var remaining = units - base * n;
-  final shares = <String, double>{for (final id in memberIds) id: base / 100};
+  final cents = <String, int>{for (final id in memberIds) id: base};
   final order = <String>[
     if (memberIds.contains(payerId)) payerId,
     ...memberIds.where((id) => id != payerId),
   ];
   for (final id in order) {
     if (remaining <= 0) break;
-    shares[id] = shares[id]! + 0.01;
+    cents[id] = cents[id]! + 1;
     remaining--;
   }
-  final assigned = shares.values.fold<double>(0.0, (a, b) => a + b);
-  final residue = total - assigned;
-  if (residue != 0 && shares.containsKey(payerId)) {
-    shares[payerId] = shares[payerId]! + residue;
-  }
-  return shares;
+  return {for (final e in cents.entries) e.key: e.value / 100};
 }
 
 /// Split by share counts (2 for a couple, 1 for a single), in paisa units.
@@ -515,7 +514,7 @@ Map<String, double> splitByShares(
   };
   final sum = taking.values.fold<int>(0, (a, b) => a + b);
   if (sum == 0) return <String, double>{};
-  final units = (total * 100).round();
+  final units = moneyCents(total);
   final paisa = {
     for (final e in taking.entries) e.key: units * e.value ~/ sum,
   };
@@ -532,10 +531,52 @@ Map<String, double> splitByShares(
   return {for (final e in paisa.entries) e.key: e.value / 100};
 }
 
+/// Split by percentages, in paisa units. Each share is rounded down to the
+/// paisa and the leftover paisa go one each to the largest remainders (ties:
+/// the payer first, then the order given), so when the percentages add up to
+/// 100 the shares add up to [total] exactly.
+Map<String, double> splitByPercent(
+  double total,
+  Map<String, double> percents,
+  String payerId,
+) {
+  final taking = {
+    for (final e in percents.entries)
+      if (e.value > 0) e.key: e.value,
+  };
+  if (taking.isEmpty) return <String, double>{};
+  final units = moneyCents(total);
+  final exact = {for (final e in taking.entries) e.key: units * e.value / 100};
+  final paisa = {for (final e in exact.entries) e.key: (e.value + 1e-9).floor()};
+  final percentSum = taking.values.fold<double>(0, (a, b) => a + b);
+  if ((percentSum - 100).abs() < 0.005) {
+    var remaining = units - paisa.values.fold<int>(0, (a, b) => a + b);
+    final order = <String>[
+      if (taking.containsKey(payerId)) payerId,
+      ...taking.keys.where((id) => id != payerId),
+    ]..sort((a, b) {
+        final ra = exact[a]! - paisa[a]!;
+        final rb = exact[b]! - paisa[b]!;
+        return rb.compareTo(ra);
+      });
+    for (final id in order) {
+      if (remaining <= 0) break;
+      paisa[id] = paisa[id]! + 1;
+      remaining--;
+    }
+  } else {
+    for (final e in exact.entries) {
+      paisa[e.key] = e.value.round();
+    }
+  }
+  return {for (final e in paisa.entries) e.key: e.value / 100};
+}
+
 /// What one member paid out for the group's expenses.
 double paidByMember(Group group, String memberId) => group.expenses
     .where((e) => e.paidByMemberId == memberId)
-    .fold<double>(0.0, (sum, e) => sum + e.total);
+    .map((e) => e.total)
+    .fold<double>(0.0, (sum, v) => roundMoney(sum + v));
 
 /// What the group's expenses cost one member.
 double shareOfMember(Group group, String memberId) {
@@ -545,7 +586,7 @@ double shareOfMember(Group group, String memberId) {
       if (s.memberId == memberId) sum += s.amount;
     }
   }
-  return sum;
+  return roundMoney(sum);
 }
 
 /// The plain-text summary people send to friends who don't have the app.

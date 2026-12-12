@@ -2,9 +2,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'package:intl/intl.dart';
 import '../format.dart';
 import '../store.dart';
 
@@ -79,8 +79,7 @@ String _safeName(String s) =>
     s.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '-').trim().toLowerCase();
 
 String _money(ExpenseStore store, double v) {
-  final n = NumberFormat('#,##0.##').format(v);
-  return '${store.currency} $n';
+  return '${store.currency} ${moneyNumber(v)}';
 }
 
 String _textSummary(

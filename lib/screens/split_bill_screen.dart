@@ -70,9 +70,8 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
   void initState() {
     super.initState();
     final editing = widget.editing;
-    // Keep the exact stored value: moneyNumber() rounds to whole units.
     _amount = TextEditingController(
-      text: editing == null ? '' : _trimmed(editing.total),
+      text: editing == null ? '' : amountInputText(editing.total),
     );
     if (editing != null) {
       _date = DateTime.fromMillisecondsSinceEpoch(editing.createdAt);
@@ -113,8 +112,13 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
   TextEditingController _input(String memberId) =>
       _inputs.putIfAbsent('$_method:$memberId', () => TextEditingController());
 
-  double _typed(String memberId) =>
-      double.tryParse(_input(memberId).text.replaceAll(',', '')) ?? 0.0;
+  /// What was typed for a person: money in amount mode (paisa), a plain
+  /// number in percent mode.
+  double _typed(String memberId) {
+    final v =
+        double.tryParse(_input(memberId).text.replaceAll(',', '')) ?? 0.0;
+    return _method == kSplitPercent ? v : roundMoney(v);
+  }
 
   void _syncGroup({bool keepIncluded = false}) {
     final group = _group;
@@ -144,7 +148,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
       }
       for (final share in editing.shares) {
         if (editing.splitMethod == kSplitExact) {
-          _input(share.memberId).text = _trimmed(share.amount);
+          _input(share.memberId).text = amountInputText(share.amount);
         } else if (editing.splitMethod == kSplitPercent && editing.total > 0) {
           _input(share.memberId).text = _trimmed(
             share.amount * 100 / editing.total,
@@ -160,7 +164,14 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
     }
   }
 
-  double? get _total => parseAmount(_amount.text);
+  /// The typed total; an untouched prefill keeps the stored value exactly.
+  double? get _total {
+    final editing = widget.editing;
+    if (editing != null && _amount.text == amountInputText(editing.total)) {
+      return editing.total;
+    }
+    return parseAmount(_amount.text);
+  }
 
   List<GroupMember> get _members => _group?.members ?? const <GroupMember>[];
 
@@ -175,10 +186,9 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
             if (_typed(m.id) > 0) m.id: _typed(m.id),
         };
       case kSplitPercent:
-        return {
-          for (final m in _members)
-            if (_typed(m.id) > 0) m.id: total * _typed(m.id) / 100,
-        };
+        return splitByPercent(total, {
+          for (final m in _members) m.id: _typed(m.id),
+        }, _payerId);
       case kSplitShares:
         return splitByShares(total, {
           for (final m in _members) m.id: _weight(m.id),
@@ -189,7 +199,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
   }
 
   double get _percentSum =>
-      _members.fold<double>(0.0, (a, m) => a + _typed(m.id));
+      _members.fold<double>(0.0, (a, m) => roundMoney(a + _typed(m.id)));
 
   String? get _problem {
     if (_group == null) return 'Create a group first';
@@ -197,8 +207,8 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
     if (total == null) return 'Enter an amount above 0';
     switch (_method) {
       case kSplitExact:
-        final sum = _shares.values.fold<double>(0.0, (a, b) => a + b);
-        final left = total - sum;
+        final sum = sumMoney(_shares.values);
+        final left = roundMoney(total - sum);
         if (left.abs() > kGroupEpsilon) {
           return left > 0
               ? '${money(left)} still unassigned'
@@ -641,9 +651,11 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-              ],
+              // Money follows the shared amount rule (two decimals); a
+              // percentage may need more, so it keeps a plain number filter.
+              inputFormatters: percent
+                  ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))]
+                  : const [AmountInputFormatter()],
               onChanged: (_) => setState(() {}),
               cursorColor: colors.accent,
               style: AppType.body.copyWith(
@@ -692,8 +704,8 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
     Color tone = colors.textSecondary;
     switch (_method) {
       case kSplitExact:
-        final sum = shares.values.fold<double>(0.0, (a, b) => a + b);
-        final left = total - sum;
+        final sum = sumMoney(shares.values);
+        final left = roundMoney(total - sum);
         final done = left.abs() <= kGroupEpsilon;
         tone = done ? colors.income : colors.expense;
         text =
@@ -705,12 +717,10 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
                 : '${money(-left)} over'}';
       case kSplitPercent:
         final sum = _percentSum;
-        final left = 100 - sum;
+        final left = roundMoney(100 - sum);
         final done = left.abs() <= kGroupEpsilon;
         tone = done ? colors.income : colors.expense;
-        String pct(double v) => v == v.roundToDouble()
-            ? v.toStringAsFixed(0)
-            : v.toStringAsFixed(1);
+        String pct(double v) => moneyNumber(v);
         text =
             '${pct(sum)}% of 100% · '
             '${done

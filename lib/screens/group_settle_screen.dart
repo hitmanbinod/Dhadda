@@ -66,13 +66,8 @@ class _GroupSettleScreenState extends State<GroupSettleScreen> {
     super.dispose();
   }
 
-  /// "500" or "333.33": exact, never rounded to whole units.
-  static String _plain(double v) {
-    final cents = (v * 100).round();
-    return cents % 100 == 0
-        ? '${cents ~/ 100}'
-        : (cents / 100).toStringAsFixed(2);
-  }
+  /// "500" or "333.33": exact to the paisa, grouped like typed text.
+  static String _plain(double v) => amountInputText(v);
 
   String _name(String id) => groupMemberLabel(_group, id);
 

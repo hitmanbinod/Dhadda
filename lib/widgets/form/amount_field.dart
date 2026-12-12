@@ -8,29 +8,12 @@ import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
 
-/// Keeps at most 12 digits, one decimal point and two decimals, then groups
-/// the integer part with thousands separators. Safe to feed to [parseAmount].
-String formatAmountInput(String raw) {
-  final cleaned = raw.replaceAll(',', '');
-  final match = RegExp(r'(\d*)(?:\.(\d{0,2}))?').firstMatch(cleaned);
-  var whole = match?.group(1) ?? '';
-  var fraction = match?.group(2) ?? '';
-  if (whole.length > 12) whole = whole.substring(0, 12);
-  if (fraction.length > 2) fraction = fraction.substring(0, 2);
-  if (whole.length + fraction.length > 12) {
-    fraction = fraction.substring(0, 12 - whole.length);
-  }
-  final grouped = StringBuffer();
-  for (var i = 0; i < whole.length; i++) {
-    if (i > 0 && (whole.length - i) % 3 == 0) grouped.write(',');
-    grouped.write(whole[i]);
-  }
-  final result = grouped.toString();
-  return fraction.isEmpty ? result : '$result.$fraction';
-}
+export '../../format.dart' show formatAmountInput;
 
-class _AmountFormatter extends TextInputFormatter {
-  const _AmountFormatter();
+/// The one rule every amount input follows (see [formatAmountInput]); the
+/// caret stays at the end.
+class AmountInputFormatter extends TextInputFormatter {
+  const AmountInputFormatter();
 
   @override
   TextEditingValue formatEditUpdate(
@@ -302,7 +285,7 @@ class _AmountEditorState extends State<_AmountEditor> {
                   onSubmitted: widget.onSubmitted,
                   inputFormatters: [
                     ...?widget.inputFormatters,
-                    const _AmountFormatter(),
+                    const AmountInputFormatter(),
                   ],
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
@@ -323,126 +306,6 @@ class _AmountEditorState extends State<_AmountEditor> {
             ),
           ],
         );
-      },
-    );
-  }
-}
-
-/// The amount on details screens: the symbol and the number are one centred
-/// unit (same size, weight, colour and baseline, [Spacing.xs] apart), so what
-/// is visible sits on the centre line. The left-aligned and editable forms keep
-/// the smaller, lighter symbol.
-class AmountDigits extends StatelessWidget {
-  final String symbol;
-  final TextEditingController? controller;
-  final ValueChanged<String>? onChanged;
-  final bool autofocus;
-  final TextInputAction? textInputAction;
-  final ValueChanged<String>? onSubmitted;
-  final List<TextInputFormatter>? inputFormatters;
-  final TextStyle style;
-  final String hint;
-  final TextStyle? hintStyle;
-
-  /// Read-only value (details screens). When null the editable field is used.
-  final String? value;
-
-  /// Left-aligned on Add; details keep the centred digits.
-  final bool alignLeft;
-
-  const AmountDigits({
-    super.key,
-    required this.symbol,
-    this.controller,
-    this.onChanged,
-    this.autofocus = false,
-    this.textInputAction,
-    this.onSubmitted,
-    this.inputFormatters,
-    required this.style,
-    this.hint = '',
-    this.hintStyle,
-    this.value,
-    this.alignLeft = false,
-  });
-
-  static double _width(String text, TextStyle style) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: TextDirection.ltr,
-      maxLines: 1,
-    )..layout();
-    return painter.width;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final symbolStyle = alignLeft
-        ? style.copyWith(
-            fontSize:
-                (style.fontSize ?? 16) * DesignTokens.formAmountSymbolScale,
-            fontWeight: FontWeight.w500,
-          )
-        : style;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const gap = Spacing.xs;
-        final symbolWidth = _width(symbol, symbolStyle);
-        final digits = value ?? controller?.text ?? '';
-        final textStyle = digits.isEmpty ? (hintStyle ?? style) : style;
-        final natural = _width(digits.isEmpty ? hint : digits, textStyle) + 4;
-        final fieldWidth = natural.clamp(
-          24.0,
-          (constraints.maxWidth - 2 * (symbolWidth + gap)).clamp(24.0, 9999.0),
-        );
-        final digitsRow = Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: alignLeft
-              ? CrossAxisAlignment.center
-              : CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(symbol, style: symbolStyle),
-            const SizedBox(width: gap),
-            // A read-only value is plain text at its own width (no slack, so
-            // nothing shifts the visible symbol and number off the centre).
-            if (value != null)
-              Text(
-                value!,
-                maxLines: 1,
-                style: style.copyWith(fontFeatures: AppType.tabular),
-              )
-            else
-              SizedBox(
-                width: fieldWidth,
-                child: TextField(
-                  controller: controller,
-                  onChanged: onChanged,
-                  autofocus: autofocus,
-                  textInputAction: textInputAction,
-                  onSubmitted: onSubmitted,
-                  inputFormatters: inputFormatters,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  textAlign: alignLeft ? TextAlign.left : TextAlign.center,
-                  style: style,
-                  decoration: InputDecoration(
-                    hintText: hint,
-                    hintStyle: hintStyle ?? style,
-                    isDense: true,
-                    contentPadding: EdgeInsets.zero,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                  ),
-                ),
-              ),
-          ],
-        );
-        return alignLeft
-            ? Align(alignment: Alignment.centerLeft, child: digitsRow)
-            : Center(child: digitsRow);
       },
     );
   }

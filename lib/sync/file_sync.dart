@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../money_math.dart';
+
 /// Option 1: manual backup file. Works on Android / Windows / Web,
 /// uses only in-memory bytes (no dart:io) so Web builds keep compiling.
 class FileSync {
@@ -96,7 +98,7 @@ class FileSync {
     );
     for (final t in txns) {
       final base =
-          '${_csvField(t.dateTime.toIso8601String())},${_csvField(t.type)},${_csvField(t.amount)},${_csvField(categoryName(t.categoryId))},${_csvField(t.mode)},${_csvField(t.note)}';
+          '${_csvField(t.dateTime.toIso8601String())},${_csvField(t.type)},${_csvField(plainMoney(t.amount))},${_csvField(categoryName(t.categoryId))},${_csvField(t.mode)},${_csvField(t.note)}';
       buf.writeln(accountName == null ? base : '$base,${_csvField(accountName(t))}');
     }
     return buf.toString();

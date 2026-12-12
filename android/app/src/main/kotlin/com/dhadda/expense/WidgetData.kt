@@ -8,7 +8,25 @@ import java.text.NumberFormat
 import java.util.Calendar
 import java.util.Locale
 
-private val widgetNumberFormat: NumberFormat = NumberFormat.getNumberInstance(Locale.getDefault())
+private val widgetWholeFormat: NumberFormat = NumberFormat.getNumberInstance(Locale.getDefault()).apply {
+    minimumFractionDigits = 0
+    maximumFractionDigits = 0
+}
+private val widgetPaisaFormat: NumberFormat = NumberFormat.getNumberInstance(Locale.getDefault()).apply {
+    minimumFractionDigits = 2
+    maximumFractionDigits = 2
+}
+
+/**
+ * The grouped number, same rule as the app's money(): whole amounts have no
+ * decimals (900), every other amount exactly two (99.50), decided on the value
+ * rounded to the paisa. Sign is the caller's job, so zero never shows "-0".
+ */
+fun widgetNumber(value: Double): String {
+    val cents = Math.round(Math.abs(value) * 100.0 + 1e-6)
+    return if (cents % 100L == 0L) widgetWholeFormat.format(cents / 100L)
+    else widgetPaisaFormat.format(cents / 100.0)
+}
 
 /**
  * What the home-screen widgets show. Everything is read directly from the
@@ -47,21 +65,21 @@ data class WidgetData(
     /** Grouped currency, e.g. "रू 2,000". */
     fun amount(value: Double): String =
         if (hidden) "••••"
-        else "$symbol ${widgetNumberFormat.format(Math.round(value))}"
+        else "$symbol ${widgetNumber(value)}"
 
     /** Net balance keeps the sign before the symbol: "-रू 2,000". */
     fun signedAmount(value: Double): String {
         if (hidden) return "••••"
-        val sign = if (value < 0) "-" else ""
+        val sign = if (Math.round(value * 100.0) < 0L) "-" else ""
         return "$sign$symbol " +
-            widgetNumberFormat.format(Math.round(Math.abs(value)))
+            widgetNumber(value)
     }
 
     /** Net balance with an explicit sign, e.g. "+रू 1,200". */
     fun netAmount(value: Double): String {
         if (hidden) return "••••"
-        val sign = if (value < 0) "-" else "+"
-        return "$sign$symbol " + widgetNumberFormat.format(Math.round(Math.abs(value)))
+        val sign = if (Math.round(value * 100.0) < 0L) "-" else "+"
+        return "$sign$symbol " + widgetNumber(value)
     }
 }
 
@@ -243,8 +261,12 @@ object WidgetSnapshot {
                         null,
                     ).use { c ->
                         while (c.moveToNext()) {
-                            val pending = c.getDouble(1) + c.getDouble(2) - c.getDouble(3)
-                            if (pending <= 0.005) continue
+                            val pendingCents =
+                                Math.round(c.getDouble(1) * 100.0) +
+                                    Math.round(c.getDouble(2) * 100.0) -
+                                    Math.round(c.getDouble(3) * 100.0)
+                            if (pendingCents <= 0L) continue
+                            val pending = pendingCents / 100.0
                             val borrowed = c.getString(0) == "borrowed"
                             if (borrowed) ret += pending else receive += pending
                             val name = (c.getString(4) ?: "").trim()

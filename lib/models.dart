@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import 'groups.dart';
+import 'money_math.dart';
 import 'qr_cards.dart';
 import 'theme/app_icons.dart';
 
@@ -980,11 +981,11 @@ class Loan {
 
   bool get isBorrowed => kind == 'borrowed';
 
-  double get returned => repayments.fold(0, (sum, r) => sum + r.amount);
-  double get extraLent => topups.fold(0, (sum, t) => sum + t.amount);
-  double get totalLent => lent + extraLent;
-  double get pending => totalLent - returned;
-  bool get settled => pending <= 0.005;
+  double get returned => sumMoney(repayments.map((r) => r.amount));
+  double get extraLent => sumMoney(topups.map((t) => t.amount));
+  double get totalLent => sumMoney([lent, extraLent]);
+  double get pending => roundMoney(totalLent - returned);
+  bool get settled => moneyCents(pending) <= 0;
 
   Loan copyWith({String? ledgerId}) => Loan(
         id: id,

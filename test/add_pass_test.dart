@@ -258,10 +258,7 @@ void main() {
       shell(store, EntryDetailsScreen(store: store, txn: txn)),
     );
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<AmountDigits>(find.byType(AmountDigits)).alignLeft,
-      isFalse,
-    );
+    expect(find.byKey(const Key('details-amount')), findsOneWidget);
   });
 
   testWidgets('New category is a sheet and creates then selects', (
@@ -482,6 +479,7 @@ void main() {
   test('amount input groups digits, caps decimals and never scrolls', () {
     expect(formatAmountInput('1234567.891'), '1,234,567.89');
     expect(formatAmountInput('1234567890123'), '123,456,789,012');
+    expect(formatAmountInput('123456789012.99'), '123,456,789,012.99');
     expect(formatAmountInput('12.345'), '12.34');
   });
 
@@ -498,7 +496,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final amount = tester.widget<Text>(find.byKey(const Key('amount-value')));
-    expect(amount.data, '123,456,789,012');
+    expect(amount.data, '123,456,789,012.99');
     expect(amount.softWrap, isFalse);
     expect(amount.maxLines, 1);
     expect(amount.style!.fontSize, greaterThanOrEqualTo(24));

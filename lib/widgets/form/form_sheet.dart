@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../app_dates.dart';
 import '../../format.dart';
@@ -11,6 +10,7 @@ import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
 import '../emoji_picker.dart';
 import '../popup_menu.dart';
+import 'amount_field.dart';
 import 'form_sections.dart';
 import 'sheet_style.dart';
 
@@ -390,7 +390,7 @@ class _FormSheetState extends State<FormSheet> {
     _note = TextEditingController(text: widget.initialNote);
     _budget = TextEditingController(
       text: widget.initialBudget > 0
-          ? widget.initialBudget.toStringAsFixed(0)
+          ? plainMoney(widget.initialBudget)
           : '',
     );
     _type = widget.initialIconType ?? kAccountIconTypeIcon;
@@ -417,7 +417,7 @@ class _FormSheetState extends State<FormSheet> {
     _amount = TextEditingController(
       text: widget.initialAmount == null
           ? ''
-          : moneyNumber(widget.initialAmount!),
+          : amountInputText(widget.initialAmount!),
     );
     _dateTime = widget.initialDateTime;
     _time = _dateTime == null ? null : TimeOfDay.fromDateTime(_dateTime!);
@@ -465,6 +465,23 @@ class _FormSheetState extends State<FormSheet> {
     super.dispose();
   }
 
+  /// Saving a prefilled value unchanged keeps the stored number exactly.
+  double _amountValue() {
+    final initial = widget.initialAmount;
+    if (initial != null && _amount.text == amountInputText(initial)) {
+      return initial;
+    }
+    return parseAmount(_amount.text) ?? 0;
+  }
+
+  double _budgetValue() {
+    if (widget.initialBudget > 0 &&
+        _budget.text == plainMoney(widget.initialBudget)) {
+      return widget.initialBudget;
+    }
+    return parseAmount(_budget.text) ?? 0;
+  }
+
   void _submit() {
     final name = _name.text.trim();
     final nameOk = !widget.showNameField || _nameAvailable(name);
@@ -475,14 +492,10 @@ class _FormSheetState extends State<FormSheet> {
         iconType: _type,
         iconValue: _isEmoji ? _emoji : _iconValue,
         note: widget.showNoteField ? _note.text : '',
-        budget: widget.showBudgetField
-            ? (double.tryParse(_budget.text.trim().replaceAll(',', '')) ?? 0)
-                  .clamp(0, double.infinity)
-                  .toDouble()
-            : 0,
+        budget: widget.showBudgetField ? _budgetValue() : 0,
         type: widget.showTypePicker ? _paymentType : '',
         colorValue: widget.showColorPicker ? _colorValue : null,
-        amount: widget.showAmountField ? (parseAmount(_amount.text) ?? 0) : 0,
+        amount: widget.showAmountField ? _amountValue() : 0,
         dateTime: widget.showDateTimeRow ? _dateTime : null,
         switchValue: widget.showSwitchField ? _switch : true,
         pickers: Map<String, String>.from(_pickerValues),
@@ -554,9 +567,7 @@ class _FormSheetState extends State<FormSheet> {
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                    ],
+                    inputFormatters: const [AmountInputFormatter()],
                     textInputAction: TextInputAction.next,
                     onChanged: (_) => setState(() {}),
                   ),
@@ -580,9 +591,7 @@ class _FormSheetState extends State<FormSheet> {
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                    ],
+                    inputFormatters: const [AmountInputFormatter()],
                     onChanged: (_) => setState(() {}),
                   ),
                 ],
