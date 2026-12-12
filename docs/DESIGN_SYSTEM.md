@@ -168,41 +168,25 @@ light mode (see `docs/glow-audit.md`).
   `BackdropFilter.grouped` under RootShell's `BackdropGroup`, so they share
   one screen read per frame (same pixels; about 1.4x the frame rate on a
   mid-range GPU). A new backdrop blur in the shell must also be grouped.
-- **Glass goes flat while a list scrolls** (Dec 2026, perf). The blur costs
-  about 3.5 ms of raster per frame, so both bars share one material,
-  `GlassSurface` (`lib/widgets/glass_surface.dart`): while any vertical list
-  is moving it draws the same tint as a flat fill at `glass.plainAlpha` 0.94
-  (nav 0.72 and top bar 0.8 at rest; raised from 0.9 so text passing under stays quiet) with no `BackdropFilter`; the swap is
-  instant. When every list has stopped and `motion.glassGrace` 100 ms has
-  passed, the blur fades back over `motion.glassRestore` 150 ms (blur sigma
-  and fill opacity together); a new touch cancels the fade at once. Both are
-  zero under reduced motion. `ScrollActivityScope`
-  (`lib/widgets/scroll_activity.dart`) tracks the moving lists by their
-  scroll notifications as a set, so nested lists (History) stay active until
-  all have ended; horizontal lists (chip rows) are ignored. Scopes: one in
-  `CollapsingTopBarHost` (so each tab's bar follows its own list) and one
-  around the shell (the nav capsule follows the open tab). A bar outside any
-  scope keeps its glass. Layers: blur (a sibling under the content, so tab
-  and bar state is never remounted), fill, content, all in one clip; no
-  `RepaintBoundary` or `saveLayer` was added. A new frosted surface must use
-  `GlassSurface`. Programmatic scrolls (`jumpTo`, the snap) count as scrolling.
-- **The pinned strip is part of the bar.** The controls pinned under the
-  collapsed bar (History pills, Insights period tabs + pills) use the shared
-  `PinnedGlassStrip` (`lib/widgets/pinned_glass_strip.dart`), so bar and strip
-  read as one surface. Until the strip pins nothing passes under it: opaque
-  `background`, no `BackdropFilter`. From the pin offset (`collapseRange`;
-  `collapseRange + search row` on History; Insights' floating header keeps
-  sliding until its top is at the viewport top, so it pins at
-  `collapseRange + collapsedHeight` and its first `collapsedHeight` dp, the
-  period tabs, sit behind the bar: `tuckedExtent` keeps the glass to the part
-  below the bar, one tint and one blur per pixel, and `TuckFade` fades the
-  tabs out as they tuck, like History's search row; a drag that ends half tucked settles to the
-  nearer end through the shared `TuckSnap`) it takes the bar's own material
-  through `GlassSurface`: `materialBlur`, `materialAlpha` at rest, flat
-  `glass.plainAlpha` while moving. The pinned state is read from the screen's
-  scroll controller and the strip rebuilds only when it flips; the child never
-  changes parent, so the pill row keeps its scroll. The clip is hard-edged so
-  no hairline appears between bar and strip at fractional pixel ratios.
+- **Glass is only for the bottom navigation capsule** (Dec 2026). The collapsing
+  top bar and the pinned filter strip are the plain page background
+  (`colors.background`, alpha 1, no `BackdropFilter`) at rest, while collapsing
+  and while scrolling, in both themes, so nothing shows through. The capsule
+  keeps `GlassSurface` (`lib/widgets/glass_surface.dart`): a blur at rest
+  (`BackdropFilter.grouped` under RootShell's `BackdropGroup`) that turns into
+  a flat fill at `glass.plainAlpha` 0.94 while a list scrolls
+  (`ScrollActivityScope`, `motion.glassGrace` 100 ms, `motion.glassRestore`
+  150 ms; zero under reduced motion). A new frosted surface must use
+  `GlassSurface`.
+- **The pinned strip** (`PinnedStrip`, `lib/widgets/pinned_strip.dart`, formerly
+  `PinnedGlassStrip`): the controls pinned under the collapsed bar (History
+  pills, Insights period tabs + pills) are a solid background like the bar.
+  From the pin offset (`collapseRange`; `collapseRange + search row` on
+  History; Insights' floating header pins at `collapseRange + collapsedHeight`
+  and its first `collapsedHeight` dp sit behind the bar: `tuckedExtent` keeps
+  the fill to the part below the bar, and `TuckFade` fades the tabs out as
+  they tuck, like History's search row; a drag that ends half tucked settles
+  to the nearer end through the shared `TuckSnap`).
 - **One scroll everywhere.** Every main tab scrolls in one `AppScreen`
   `CustomScrollView` under the shared collapsing bar, with the shared
   `TopBarTokens.titleScaleAtCollapsed` (no per-tab override). Controls a
@@ -232,9 +216,9 @@ and is emoji-aware; event headers use `Project.iconData`, account rows use
 per (saved colour, painted tile, brightness) in a bounded map and computes the
 tile luminance once per call, with identical output.
 
-The Amount card is one opaque tap target: tapping anywhere focuses the
-offscreen field, and tapping again after an IME Back-dismiss calls
-`TextInput.show`. Events have no Emoji tab in the shared sheet because they
+The amount box (see "Amount box and calculator") is one opaque tap target:
+tapping anywhere focuses the offscreen field, and tapping again after an IME
+Back-dismiss calls `TextInput.show`. Events have no Emoji tab in the shared sheet because they
 have no emoji storage; category and account sheets keep Icons|Emoji. On the
 Emoji tab before a pick, the preview keeps the selected icon.
 
@@ -298,15 +282,64 @@ Emoji tab before a pick, the preview keeps the selected icon.
   tile back in 200ms (a release is still a tap and opens the entry, as always);
   nothing else about the row moves. Reduced motion: no animation, the page opens
   at the long press. The controller is created on the first press only.
-- Entry details hero amount (`AmountDigits`, centred form): the symbol and the
-  number are one unit centred on the screen (within 1dp), the symbol at the same
-  size, weight, colour and baseline as the digits, `Spacing.xs` apart; no minus.
+- Entry details hero amount: the shared `MoneyText` (symbol in the digits' style,
+  one space, number; minus sign none), centred on the screen and scaled down
+  when long. The same spacing as Home, the money bars and the rows.
 - Money (`MoneyText`, `RollingAmount`, `StatStrip`): the currency symbol has the
   digits' own size, weight, colour and baseline, one space before the number
-  (minus sign first). The cells of one `StatStrip` scale together: the widest
-  amount sets one shared font size (nothing scales while all fit), measured on
-  the target values so a roll never jitters. The Add screen's amount field keeps
-  its smaller symbol (`formAmountSymbolScale`).
+  (minus sign first). See "Decimals" for the number.
+- **Decimals.** One rule for showing (`money`, `moneyNumber` in `lib/format.dart`):
+  decided on the value rounded to the paisa, a whole amount has no decimals
+  (`रू 900`), every other amount exactly two (`रू 99.50`); 899.999999 shows as
+  900, 0.1 + 0.2 as 0.30, never `-0`. Used by every screen, the rolling amount,
+  exports (CSV through `plainMoney`: `12`, `99.50`), shared text and images and
+  the Android widgets (`WidgetData.kt`). Percentages, counts and chart ratios
+  are not money and keep their own rounding. One rule for typing
+  (`formatAmountInput`, `AmountInputFormatter`): digits and one dot, the dot
+  stays as soon as it is typed, at most two decimals, a second dot is
+  ignored (as is the dot of "Rs." in pasted text), a leading dot becomes `0.`,
+  leading zeros collapse, at most 12 whole digits, the whole part is grouped.
+  Commas are grouping marks and are dropped: a comma is never a decimal mark.
+  Sums and comparisons go through `lib/money_math.dart` (`moneyCents`,
+  `roundMoney`, `sameMoney`, `sumMoney`, `splitMoney`).
+- **Amount box and calculator** (`AmountField`, `calculator_keys.dart`,
+  `lib/calculator.dart`). One 60dp line (`form.amountBoxHeight`), 16dp side
+  padding, the card fill and a 1dp border (accent while focused), on the 20dp
+  page edges; no visible caption (the screen-reader label is "Amount"). Symbol
+  and number start from the left in one size (28dp, `form.amountInputSize`),
+  weight and colour, `Spacing.xs` apart; the colour is expense/income on Add,
+  text colour elsewhere, muted while empty. Long text shrinks to 20dp
+  (`form.amountMinInputSize`), then keeps its end in view under a 22dp fade of
+  the card colour at the left (a gradient, no ShaderMask). A sum such as
+  `250 + 120 × 2` is typed into the same line; × and ÷ bind first, the answer
+  is exact (BigInt fractions) and only the final answer is rounded to two
+  decimals, half up. The live answer sits at the right in 15dp (`= रू 455`,
+  accent); `Finish the sum` is muted; `Can't divide by 0`, `Must be above 0`
+  and `Too large` use the expense colour; it is a polite live region. The box
+  never changes height. While it has the focus and the keyboard is up, five
+  equal keys (+ − × ÷ =, 44dp, 8dp gaps) sit directly above Save (the
+  `PinnedSaveBar.above` slot, shown by `FormScaffold` through a
+  `CalculatorHost`); they never take focus; `=` replaces a valid sum with its
+  answer. Every reader of the box's text uses `readAmount`. The sheet amount,
+  Budget and the split screen's per-person fields use the number-only rule and
+  no calculator; the symbol there is in the number's colour. Money is typed
+  left-aligned after its symbol; a percentage keeps its number against `%`.
+- **Money bar glide** (`StatStrip`). The cells of one strip share one font size,
+  never below 0.82 of the normal size (`motion.glideMinScale`); nothing scales
+  while every amount fits. Only a cell that still does not fit glides: text
+  starts left-aligned, holds 900 ms, moves to its end (28 ms per dp of hidden
+  width, at least 900 ms, `Cubic(.45, 0, .25, 1)`), holds 1100 ms, returns in
+  0.7x the time and rests. It plays once when the strip becomes visible (a tab
+  is selected or a covering page pops: hidden tabs run no tickers), after the
+  number roll when the amount changes, and on tap. A 16dp card-coloured
+  gradient fades the edge that hides text. Reduced motion: no glide, the text
+  shrinks until everything fits. The hidden-balance form never glides. The
+  value row has the unscaled height and baseline at every scale.
+- **Pressed rows.** A pressed expense row (`AppListRow`, the entries of an event
+  card) paints no box of its own: the tap area is the whole row (outside the
+  padding), the pressed highlight is transparent, and the only fill is the
+  full-width 7% accent tint of the icon hop. Hover and keyboard focus keep the
+  theme tint, full width.
 - Popup cards (`popup_menu.dart`): content-hugging width, 20dp radius, 48dp
   rows, 16dp horizontal padding, 20dp icon, 12dp gap. **No tick, pill or
   pencil on the selected row** — accent label + flat accent tint marks it.

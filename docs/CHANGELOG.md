@@ -3,6 +3,25 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Decimals, calculator, glide
+
+- Amounts keep their decimals everywhere: type 99.50 and it stays 99.50
+  (the dot is kept, two decimals, `0.` for a leading dot). Whole amounts show
+  without decimals (`रू 900`), others with two (`रू 99.50`), in every list,
+  chart, export, shared image and home-screen widget. A comma is a grouping
+  mark, not a decimal point.
+- Totals, loans, group balances and splits are exact to the paisa:
+  33.33 + 33.33 + 33.34 settles a 100 loan; equal and percentage splits always
+  add up to the total.
+- The amount box is one line, left aligned, on all four amount screens, and
+  takes a sum (`250 + 120 × 2`) with + − × ÷ = keys above Save and a live
+  answer; Save uses the answer.
+- The money bar (Home, History, a group) glides a number that is too long to
+  fit, once, instead of shrinking it too far.
+- The top bar and the pinned strip are solid; only the bottom bar is glass.
+- A pressed expense row no longer shows a boxed fill.
+- The amount on the details page has a normal space after the symbol.
+
 ## Unreleased — Pinned strip and event menu
 
 - The currency symbol on Home and History (balance, Spent, Income, Net) is now

@@ -313,9 +313,23 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   Note) and single-verb buttons (Create, Save, Done, Cancel); no examples,
   parenthetical hints or explanatory sentences. The shared creation sheet uses
   "Category name", "Event name" or "Account name"; the merchant field uses
-  "Merchant" and an "Add “text”" row. The whole Amount card is an opaque tap
-  target: it focuses the offscreen field, and a tap after an IME Back-dismiss
-  calls `TextInput.show` so the keyboard reopens.
+  "Merchant" and an "Add “text”" row. The whole amount box (one 60dp line)
+  is an opaque tap target: it focuses the offscreen field, and a tap after an
+  IME Back-dismiss calls `TextInput.show` so the keyboard reopens.
+- **Amounts and decimals** (`lib/format.dart`, `lib/money_math.dart`,
+  `lib/calculator.dart`): amounts are stored as REAL/double and are never
+  migrated or rewritten. Whole amounts show without decimals, others with exactly
+  two, decided at the paisa (`money`, `moneyNumber`; CSV `plainMoney`). Typing:
+  one dot, two decimals, commas are grouping only (`formatAmountInput`).
+  Sums, loan settlement (`Loan.pending`/`settled`), group balances, splits
+  (equal / percent / shares give leftover paisa to the payer first, then the
+  list order; percent uses largest remainders) and budget comparisons work in
+  whole paisa (`moneyCents`, `roundMoney`, `sumMoney`). Editing an entry
+  prefills its exact value; saving it unchanged keeps the stored number even
+  if it is off the paisa grid. The amount box on Add, Lend/Borrow, Settle up and
+  Split bill also takes a sum (`250 + 120 × 2`); every reader of its text uses
+  `readAmount`; only the answer is stored. `parseAmount` stays strict (SMS,
+  import).
 - **Keyboard performance:** the shell and tabs must not rebuild while the
   keyboard moves. `lib/widgets/keyboard_builder.dart` watches the view inset
   and rebuilds only when the value a widget selects changes. The tabs keep the

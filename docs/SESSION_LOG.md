@@ -1764,3 +1764,31 @@
   sizes all cells from the widest target amount. `history_rows_golden_test`
   goldens contain the History strip and differ (test font is as wide as tall, so
   the strip scales); NOT regenerated, needs the owner's go-ahead.
+
+## 2026-12-13 - Decimals, money bar glide, amount box and calculator, solid bars
+
+Branch `feat/motion-foundation`, one session, separate commits:
+
+- **Decimals.** `formatAmountInput` kept dropping a trailing dot; now one typing
+  rule (`AmountInputFormatter`) feeds the amount box, the sheet amount and Budget
+  and the split amount fields (percent fields keep a plain number filter because a
+  percentage may need more than two decimals). `money`/`moneyNumber` follow one
+  display rule (whole plain, else two decimals, decided at the paisa; never `-0`).
+  New `lib/money_math.dart` (`moneyCents`, `roundMoney`, `sumMoney`, `splitMoney`,
+  `plainMoney`) is used for loans (`Loan.pending/settled`), group balances,
+  splits (`splitEqually` is now integer paisa, new `splitByPercent`), repaid and
+  over-budget comparisons, CSV, event/group share text, the rolling amount (aligned
+  on the decimal point) and the Android widgets (`WidgetData.kt`, untested on a
+  device). Web `format.js` and `drawer.js` follow the rule.
+- **Money bar glide**, tokens `motion.glide*`; `TickerMode` per shell tab so a hidden
+  tab never plays.
+- **Amount box + calculator** (`lib/calculator.dart`, `calculator_keys.dart`).
+- **Details amount** uses `MoneyText` (normal space). The centring/ink bearing
+  correction was NOT done: the app uses the device's system font (no bundled font,
+  fontTools not installed), so the real side bearings cannot be measured here.
+- **Top bar and pinned strip** are permanently solid; `PLAIN_TOP_BAR` switch removed,
+  `PinnedGlassStrip` renamed `PinnedStrip`.
+- **Pressed rows** paint no box (`AppListRow`, event card entries).
+- Known failing goldens, not refreshed (owner approval needed): `history_rows_golden_test`
+  (light, dark) and, because Budget now shows the currency symbol, `form_visuals_test`
+  "edit category" (light, dark).
