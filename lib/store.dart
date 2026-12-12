@@ -24,6 +24,11 @@ import 'sync/sync_v2.dart';
 import 'theme/category_emoji.dart';
 import 'widget_bridge.dart';
 
+/// Default accent for a fresh install, a missing setting and "Erase all":
+/// "Ocean", the colour Match wallpaper resolves to on the owner's phone
+/// (system_accent1_600). A saved accent is never replaced by this.
+const int kDefaultAccent = 0xFF28638A;
+
 /// Local-first store. No backend, no account, no cost.
 ///
 /// Domain data (transactions, categories, loans, projects) persists in SQLite
@@ -161,7 +166,7 @@ class ExpenseStore extends ChangeNotifier {
   String relayOrigin = '';
   String currency = 'NPR';
   String themeMode = 'system'; // system | light | dark
-  int accent = 0xFF009688;
+  int accent = kDefaultAccent;
   bool materialYou = false; // wallpaper colours (Android 12+)
   String userName = '';
 
@@ -1019,7 +1024,7 @@ class ExpenseStore extends ChangeNotifier {
     final tm = '${meta['themeMode'] ?? 'system'}';
     themeMode = (tm == 'light' || tm == 'dark') ? tm : 'system';
     final ac = meta['accent'];
-    accent = ac is int ? ac : 0xFF009688;
+    accent = ac is int ? ac : kDefaultAccent;
     materialYou = meta['materialYou'] == true;
     userName = '${meta['userName'] ?? ''}';
     avatarStyle = normalizeAvatarStyle('${meta['avatar_style_v1'] ?? ''}');
@@ -1328,6 +1333,7 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   static const accentChoices = [
+    kDefaultAccent, // Ocean (the owner's wallpaper colour)
     0xFF009688, // teal
     0xFF1565C0, // blue
     0xFF2E7D32, // green
@@ -1346,6 +1352,7 @@ class ExpenseStore extends ChangeNotifier {
   ];
 
   static const accentNames = {
+    kDefaultAccent: 'Ocean',
     0xFF009688: 'Teal',
     0xFF1565C0: 'Blue',
     0xFF2E7D32: 'Green',
@@ -1695,7 +1702,7 @@ class ExpenseStore extends ChangeNotifier {
     linkStatus = '';
     currency = 'NPR';
     themeMode = 'system';
-    accent = 0xFF009688;
+    accent = kDefaultAccent;
     relayOrigin = '';
     setDisplaySymbol('रू');
     // Before load() reseeds: prefs.clear() already dropped the migration

@@ -27,6 +27,58 @@ void main() {
         ),
       );
 
+  Future<void> pumpAccentRow(
+    WidgetTester tester, {
+    required bool matchWallpaper,
+  }) async {
+    tester.view.physicalSize = const Size(420, 3000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    final store = await readyStore();
+    store.materialYou = matchWallpaper;
+    store.dynamicSeedArgb = matchWallpaper ? 0xFF112233 : null;
+    final engine = LinkEngine(store);
+    addTearDown(engine.stop);
+    await tester.pumpWidget(shell(store, engine));
+    await tester.pumpAndSettle();
+  }
+
+  Color accentDot(WidgetTester tester) {
+    final row = find.ancestor(
+      of: find.text('Accent colour'),
+      matching: find.byType(SettingsRow),
+    );
+    final dot = find.descendant(
+      of: row,
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is Container &&
+            w.decoration is BoxDecoration &&
+            (w.decoration! as BoxDecoration).shape == BoxShape.circle,
+      ),
+    );
+    return ((tester.widget<Container>(dot.first)).decoration! as BoxDecoration)
+        .color!;
+  }
+
+  testWidgets('accent row shows the stored accent when Match wallpaper is off', (
+    tester,
+  ) async {
+    await pumpAccentRow(tester, matchWallpaper: false);
+    expect(find.text('Ocean'), findsOneWidget);
+    expect(find.text('Wallpaper'), findsNothing);
+    expect(accentDot(tester), const Color(kDefaultAccent));
+  });
+
+  testWidgets('accent row shows the wallpaper colour when Match wallpaper is on', (
+    tester,
+  ) async {
+    await pumpAccentRow(tester, matchWallpaper: true);
+    expect(find.text('Wallpaper'), findsOneWidget);
+    expect(find.text('Ocean'), findsNothing);
+    expect(accentDot(tester), const Color(0xFF112233));
+  });
+
   testWidgets('every section uses a titled card with badge rows', (tester) async {
     tester.view.physicalSize = const Size(420, 3000);
     tester.view.devicePixelRatio = 1.0;

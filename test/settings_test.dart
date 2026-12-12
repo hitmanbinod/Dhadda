@@ -64,6 +64,37 @@ void main() {
     expect(parseAmount('10.999'), isNull);
   });
 
+  test('default accent is Ocean, first in the picker and named', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = ExpenseStore();
+    await store.load();
+    expect(kDefaultAccent, 0xFF28638A);
+    expect(store.accent, kDefaultAccent);
+    expect(ExpenseStore.accentChoices.first, kDefaultAccent);
+    expect(ExpenseStore.accentName(kDefaultAccent), 'Ocean');
+    expect(ExpenseStore.accentChoices, contains(0xFF009688));
+    expect(ExpenseStore.accentName(0xFF009688), 'Teal');
+  });
+
+  test('a stored teal accent survives a load', () async {
+    SharedPreferences.setMockInitialValues({});
+    final a = ExpenseStore();
+    await a.load();
+    await a.setAccent(0xFF009688);
+    final b = ExpenseStore();
+    await b.load();
+    expect(b.accent, 0xFF009688);
+  });
+
+  test('erase all returns the accent to the new default', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = ExpenseStore();
+    await store.load();
+    await store.setAccent(0xFFC2185B);
+    await store.eraseAll();
+    expect(store.accent, kDefaultAccent);
+  });
+
   test('theme mode and accent persist; junk falls back', () async {
     SharedPreferences.setMockInitialValues({});
     final a = ExpenseStore();
@@ -142,7 +173,7 @@ void main() {
   });
 
   test('fifteen accent choices, username round-trips', () async {
-    expect(ExpenseStore.accentChoices.length, 15);
+    expect(ExpenseStore.accentChoices.length, 16);
     expect(ExpenseStore.accentName(0xFFB9784F), 'Copper');
     expect(ExpenseStore.accentName(0xFF98715B), 'Coffee');
     expect(ExpenseStore.accentName(0xFF789B91), 'Euca');

@@ -153,6 +153,10 @@ class _MenuScreenState extends State<MenuScreen> {
     final store = context.watch<ExpenseStore>();
     final vault = _vault;
     final colors = AppColors.of(context);
+    // With Match wallpaper on and a resolved seed, the app really uses the
+    // wallpaper colour; the row shows that, not the stored accent.
+    final wallpaperOn = store.materialYou && store.dynamicSeedArgb != null;
+    final shownAccent = wallpaperOn ? store.dynamicSeedArgb! : store.accent;
 
     return SwitchTheme(
       data: SwitchThemeData(
@@ -236,7 +240,7 @@ class _MenuScreenState extends State<MenuScreen> {
                       width: 14,
                       height: 14,
                       decoration: BoxDecoration(
-                        color: Color(store.accent),
+                        color: Color(shownAccent),
                         shape: BoxShape.circle,
                         border: Border.all(color: colors.cardBorder),
                       ),
@@ -245,7 +249,9 @@ class _MenuScreenState extends State<MenuScreen> {
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 104),
                       child: Text(
-                        ExpenseStore.accentName(store.accent),
+                        wallpaperOn
+                            ? 'Wallpaper'
+                            : ExpenseStore.accentName(store.accent),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppType.caption.copyWith(
