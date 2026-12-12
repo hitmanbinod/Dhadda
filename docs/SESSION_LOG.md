@@ -1681,3 +1681,22 @@
   untouched.
 - Not measured on the phone: the frame effect of A and the real-world feed of B
   (frame timestamps vs `Timeline.now` has a fallback if the clocks differ).
+
+## 2026-12-12 - Pinned glass strip and event menu at the finger
+
+- Fix 1: `PinnedGlassStrip` (`lib/widgets/pinned_glass_strip.dart`) replaces the
+  opaque `ColoredBox` of History (`history-filter-bar`) and Insights
+  (`insights-pill-row`). Wraps its child in `GlassSurface` with blur 0 and
+  alpha 1 until the scroll controller reaches the pin offset (History
+  `collapseRange + search extent`, Insights `collapseRange`), then the bar's
+  `materialBlur` / `materialAlpha` / `glassPlainAlpha`. Setstate only on the
+  flip. Hard clip to avoid a seam. Test: `pinned_glass_strip_test`.
+- Fix 2: `AppPopupMenuController.open({globalPosition})`, `PopupMenuPlacement
+  .centerOnAnchor`; the event card uses `onLongPressStart` (a semantics long
+  press reports `Offset.zero` and falls back to the header anchor). Top limit
+  uses `View.viewPadding`. `history_event_card_test` now asserts the finger
+  anchor (it asserted the header anchor before). Tests:
+  `event_menu_position_test`, `popup_menu_placement_test`.
+- QR cards (`qr_cards_screen.dart`): long press opens a centred dialog
+  (`showPopupChoice`), not an anchored menu, so it has no such fault; not changed.
+- Not tried on the phone: the flat alpha 0.9 for rows passing under the strip.

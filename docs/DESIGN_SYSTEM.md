@@ -182,6 +182,17 @@ light mode (see `docs/glow-audit.md`).
   and bar state is never remounted), fill, content, all in one clip; no
   `RepaintBoundary` or `saveLayer` was added. A new frosted surface must use
   `GlassSurface`. Programmatic scrolls (`jumpTo`, the snap) count as scrolling.
+- **The pinned strip is part of the bar.** The controls pinned under the
+  collapsed bar (History pills, Insights period tabs + pills) use the shared
+  `PinnedGlassStrip` (`lib/widgets/pinned_glass_strip.dart`), so bar and strip
+  read as one surface. Until the strip pins nothing passes under it: opaque
+  `background`, no `BackdropFilter`. From the pin offset (`collapseRange`;
+  `collapseRange + search row` on History) it takes the bar's own material
+  through `GlassSurface`: `materialBlur`, `materialAlpha` at rest, flat
+  `glass.plainAlpha` while moving. The pinned state is read from the screen's
+  scroll controller and the strip rebuilds only when it flips; the child never
+  changes parent, so the pill row keeps its scroll. The clip is hard-edged so
+  no hairline appears between bar and strip at fractional pixel ratios.
 - **One scroll everywhere.** Every main tab scrolls in one `AppScreen`
   `CustomScrollView` under the shared collapsing bar, with the shared
   `TopBarTokens.titleScaleAtCollapsed` (no per-tab override). Controls a
@@ -241,8 +252,14 @@ Emoji tab before a pick, the preview keeps the selected icon.
   the event total (15/w600, entry amount grid, 16dp gutter) and the subtitle
   the date span + count. There is no three-dot button: with `showMenu`
   (History, Ledger) a long-press opens Edit / Share / Delete anchored to the
-  header; Home passes `showMenu: false`. Anchored popups flip above their
-  anchor when the floating nav bar is in the way. History day totals are
+  press point (header anchor only for a semantics long press, which has no
+  position); Home passes `showMenu: false`. Anchored popups flip above their
+  anchor when the floating nav bar is in the way. A press-point menu
+  (`AppPopupMenuController.open(globalPosition:)`, `PopupMenuPlacement
+  .centerOnAnchor`) opens `menuGap` 8dp below the finger, or above it when
+  the room is short, centred on it and clamped to the 16dp edge margin. The
+  panel's top limit is the real status bar inset (`View.viewPadding`), since
+  screens consume `MediaQuery.padding.top`. History day totals are
   right-aligned on the entry amount edge (`listPaddingH`) and hidden on days
   that hold only events.
 - Merchant field (`lib/widgets/form/merchant_field.dart`): the "Add …" row is

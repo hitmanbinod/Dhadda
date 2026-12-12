@@ -3,6 +3,15 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Pinned strip and event menu
+
+- History and Insights: the pinned filter strip under the collapsed top bar
+  now shares the bar's frosted material, so title bar and strip read as one
+  surface (opaque and unblurred until it pins).
+- Long-pressing an event card's entry opens the Edit / Share / Delete menu at
+  your finger instead of at the event header, and it no longer reaches under
+  the status bar.
+
 ## Unreleased — Speed (bars and renderer)
 
 - The frosted nav capsule and top bar draw a flat fill (same tint, 90%
