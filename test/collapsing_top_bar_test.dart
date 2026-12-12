@@ -1,5 +1,6 @@
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/top_bar_tokens.dart';
+import 'package:expense/theme/tokens.g.dart';
 import 'package:expense/widgets/collapsing_top_bar.dart';
 import 'package:expense/widgets/glass_surface.dart';
 import 'package:flutter/material.dart';
@@ -136,10 +137,12 @@ void main() {
           0.01),
     );
     expect(titleScale(tester), closeTo(0.775, 0.01));
-    await glassReturns(tester);
+    // Read right after the jump, while the bar is a flat fill: the snap to
+    // the nearest end starts at once and would move the offset under a
+    // later reading, whatever the flat alpha is.
     expect(
       barAlpha(tester),
-      closeTo(1 - (1 - TopBarTokens.materialAlpha) / 2, 0.01),
+      closeTo(1 - (1 - DesignTokens.glassPlainAlpha) / 2, 0.01),
     );
   });
 
