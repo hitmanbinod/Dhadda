@@ -134,16 +134,28 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   test_perf/ui_bench_test.dart` (whole app), `screen_bench_test.dart` (per
   tab), `fn_bench_test.dart` (per function).
   **Renderer per device** (`lib/renderer_policy.dart`, Android
-  `RendererPolicy.kt`, channel `expense/renderer`): every install starts on
-  Impeller. After 60 warm-up frames it times 240 real frames; if the p75
-  raster time is above 12 ms it saves Skia, and from the next launch
-  `MainActivity.onCreate` starts the engine with `--enable-impeller=false`.
-  After one measured Skia session it keeps Skia only if p75 is at most 0.8x
-  Impeller's, then stops measuring for good. Two consecutive Skia
-  launches that never reach Dart revert to Impeller at the next launch (one
-  miss can be a swipe-away or a system kill, so it is forgiven). A launcher
-  `enable-impeller` extra (benchmarks) overrides the saved choice. If a
-  future Flutter removes the Skia option the argument is ignored and the app
+  `RendererPolicy.kt`, channel `expense/renderer`; policy version 2): every
+  install starts on Impeller. The app times the raster thread only for frames
+  of a moving vertical list or an animating route, and adds them across
+  launches to a 0.5 ms histogram plus a count of separate gestures (prefs
+  `hist`, `gestures`). With at least 600 such frames from 3 gestures the p75 is
+  compared with the display's frame period (`display.refreshRate`): over 1.2x
+  it saves Skia, under 1.0x it keeps Impeller for good, in between it keeps
+  measuring up to 2,000 frames and then splits the band at 1.1x. From the next
+  launch `MainActivity.onCreate` starts the engine with
+  `--enable-impeller=false` for Skia. After one measured Skia stretch (same
+  600/3 rule) it keeps Skia only if p75 is at most 0.8x Impeller's. A decision
+  stores `sdk` (`Build.VERSION.SDK_INT`) and re-opens only when that changes
+  (back to Impeller, counters reset), never on an app update, and never for
+  the `.bench` package. Migration to `policy_v` 2 is done in Dart
+  (`planMigration`, unit-tested): Skia decided stays Skia; Impeller decided
+  becomes undecided; undecided resets the counters; old keys stay readable.
+  Two consecutive Skia launches that never reach Dart revert to Impeller at
+  the next launch (one miss can be a swipe-away or a system kill, so it is
+  forgiven); that path is native and independent. A launcher
+  `enable-impeller` extra (benchmarks) overrides the saved choice and skips
+  measuring. If a future Flutter removes the Skia option the argument is
+  ignored and the app
   runs on Impeller. Measured on a Redmi Note 13 (Adreno 610), blur kept:
   Impeller Vulkan 46-56 fps, Impeller GLES the same, Skia 91-110 fps;
   screenshots of all tabs match to sub-pixel text edges. HyperOS ignores

@@ -1667,3 +1667,17 @@
 - Perf harness: semantics off, `--dart-define=PERF_DENSE=true` seed.
 - Not touched: blur, renderer policy. Nothing was run on the phone; frame
   numbers are for the reviewer.
+
+## 2026-12-12 - Phase 1: flat glass while scrolling, renderer policy v2
+
+- Part A: `ScrollActivityScope` + `GlassSurface` (nav capsule and collapsing top
+  bar). Flat 0.9 fill while a vertical list moves, blur back after 100 ms grace
+  with a 150 ms fade; tokens `glass.plainAlpha`, `motion.glassRestore/Grace`.
+  `collapsing_top_bar_test` now waits for the glass to return after `jumpTo`
+  and finds the blur under the bar's `GlassSurface`. New `glass_scroll_test`.
+- Part B: `RendererPolicy` v2 in Dart (histogram, gestures, refresh-period
+  thresholds, SDK re-open, `planMigration`); Kotlin only stores the new keys
+  (`policy_v`, `sdk`, `hist`, `gestures`) and reports them. Crash fallback
+  untouched.
+- Not measured on the phone: the frame effect of A and the real-world feed of B
+  (frame timestamps vs `Timeline.now` has a fallback if the clocks differ).

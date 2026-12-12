@@ -3,6 +3,17 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Speed (bars and renderer)
+
+- The frosted nav capsule and top bar draw a flat fill (same tint, 90%
+  opaque) while a list is scrolling and fade the blur back 100 ms after it
+  stops (150 ms fade, none under reduce motion). Tokens `glass.plainAlpha`,
+  `motion.glassRestore`, `motion.glassGrace`.
+- Renderer choice (Android) now looks only at frames of scrolling and page
+  motion, gathered over several launches (600 frames, 3 gestures), against
+  the screen's refresh period instead of a fixed 12 ms; it is re-checked only
+  when Android itself is updated. A phone already settled on Skia stays on Skia.
+
 ## Unreleased — Speed (Phase 1 fixes)
 
 No visible change; the app does less work.

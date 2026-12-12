@@ -164,6 +164,24 @@ light mode (see `docs/glow-audit.md`).
   `BackdropFilter.grouped` under RootShell's `BackdropGroup`, so they share
   one screen read per frame (same pixels; about 1.4x the frame rate on a
   mid-range GPU). A new backdrop blur in the shell must also be grouped.
+- **Glass goes flat while a list scrolls** (Dec 2026, perf). The blur costs
+  about 3.5 ms of raster per frame, so both bars share one material,
+  `GlassSurface` (`lib/widgets/glass_surface.dart`): while any vertical list
+  is moving it draws the same tint as a flat fill at `glass.plainAlpha` 0.9
+  (nav 0.72 and top bar 0.8 at rest) with no `BackdropFilter`; the swap is
+  instant. When every list has stopped and `motion.glassGrace` 100 ms has
+  passed, the blur fades back over `motion.glassRestore` 150 ms (blur sigma
+  and fill opacity together); a new touch cancels the fade at once. Both are
+  zero under reduced motion. `ScrollActivityScope`
+  (`lib/widgets/scroll_activity.dart`) tracks the moving lists by their
+  scroll notifications as a set, so nested lists (History) stay active until
+  all have ended; horizontal lists (chip rows) are ignored. Scopes: one in
+  `CollapsingTopBarHost` (so each tab's bar follows its own list) and one
+  around the shell (the nav capsule follows the open tab). A bar outside any
+  scope keeps its glass. Layers: blur (a sibling under the content, so tab
+  and bar state is never remounted), fill, content, all in one clip; no
+  `RepaintBoundary` or `saveLayer` was added. A new frosted surface must use
+  `GlassSurface`. Programmatic scrolls (`jumpTo`, the snap) count as scrolling.
 - **One scroll everywhere.** Every main tab scrolls in one `AppScreen`
   `CustomScrollView` under the shared collapsing bar, with the shared
   `TopBarTokens.titleScaleAtCollapsed` (no per-tab override). Controls a
