@@ -54,6 +54,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // Tabs built ahead (hidden, so their tickers are off) start their entrance
+    // timers after the first settle: let them run out.
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
   }
 
   Future<void> open(WidgetTester tester, String tab) async {

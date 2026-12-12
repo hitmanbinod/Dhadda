@@ -11,7 +11,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The pinned filter strip under the collapsed top bar is one surface with
-/// it: opaque while nothing passes under it, the bar's glass once pinned.
+/// it: the same solid background before and after it pins, never glass.
 void main() {
   Future<ExpenseStore> readyStore() async {
     SharedPreferences.setMockInitialValues({});
@@ -99,10 +99,10 @@ void main() {
     await tester.pump();
     expect(blurs, findsNothing);
 
-    // Pinned and at rest: the bar's glass.
+    // Pinned and at rest: solid like the bar.
     ctrl.jumpTo(pinnedAt);
     await tester.pumpAndSettle();
-    expect(blurs, findsOneWidget);
+    expect(blurs, findsNothing, reason: 'solid, never glass');
     expect(pillOffset(tester), pills, reason: 'pills keep their scroll');
 
     // A held drag is flat; settling brings the blur back.
@@ -114,7 +114,7 @@ void main() {
     expect(blurs, findsNothing, reason: 'still held down');
     await gesture.up();
     await tester.pumpAndSettle();
-    expect(blurs, findsOneWidget);
+    expect(blurs, findsNothing, reason: 'solid, never glass');
     expect(pillOffset(tester), pills);
 
     // Back to the top: opaque again, pills still where they were.
@@ -124,7 +124,7 @@ void main() {
     expect(pillOffset(tester), pills);
   }
 
-  testWidgets('History strip: opaque until pinned, then the bar glass', (
+  testWidgets('History strip: solid before and after it pins', (
     tester,
   ) async {
     await run(
@@ -136,7 +136,7 @@ void main() {
     );
   });
 
-  testWidgets('Insights strip: opaque until pinned, then the bar glass', (
+  testWidgets('Insights strip: solid before and after it pins', (
     tester,
   ) async {
     await run(
@@ -146,7 +146,7 @@ void main() {
     );
   });
 
-  testWidgets('Insights: measured tuck, glass only below the bar, tabs fade', (
+  testWidgets('Insights: measured tuck, fill only below the bar, tabs fade', (
     tester,
   ) async {
     final store = await readyStore();
@@ -169,18 +169,20 @@ void main() {
       tester.getRect(strip).bottom,
       closeTo(tester.getRect(find.byType(PinnedStrip)).bottom, 0.01),
     );
-    expect(blurs, findsOneWidget);
+    expect(blurs, findsNothing, reason: 'solid, never glass');
     expect(
       tester
           .getRect(
-            find.descendant(
-              of: find.byType(PinnedStrip),
-              matching: find.byType(BackdropFilter),
-            ),
+            find
+                .descendant(
+                  of: find.byType(PinnedStrip),
+                  matching: find.byType(ColoredBox),
+                )
+                .first,
           )
           .top,
       closeTo(bar, 0.01),
-      reason: 'no blur behind the tucked tabs',
+      reason: 'the fill starts at the bar, not behind the tucked tabs',
     );
     // Tabs are hidden and take no taps.
     expect(

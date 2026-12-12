@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../format.dart';
@@ -199,7 +197,7 @@ class _StatCellState extends State<_StatCell>
   );
 
   late final AnimationController _c = AnimationController(vsync: this);
-  Timer? _replay;
+  double _delayMs = 0;
   bool _tickers = true;
   double _moveMs = 0;
 
@@ -232,12 +230,10 @@ class _StatCellState extends State<_StatCell>
         old.glide && !old.masked && old.textWidth - old.viewWidth > 0.5;
     if (old.item.value != widget.item.value || oldOverflow != _overflows) {
       _reset();
+      // After the number has rolled to its new value (the wait is part of the
+      // same animation: no timer to leave pending).
       if (_overflows) {
-        // After the number has rolled to its new value.
-        _replay = Timer(
-          Duration(milliseconds: DesignTokens.motionRollDuration.round() + 60),
-          _play,
-        );
+        _play(delayMs: DesignTokens.motionRollDuration + 60);
       }
     } else if (!_overflows) {
       _reset();
@@ -246,26 +242,25 @@ class _StatCellState extends State<_StatCell>
 
   @override
   void dispose() {
-    _replay?.cancel();
     _c.dispose();
     super.dispose();
   }
 
   void _reset() {
-    _replay?.cancel();
-    _replay = null;
     _c.stop();
     _c.value = 0;
   }
 
   /// Plays the glide once: hold, move to the end, hold, return.
-  void _play() {
+  void _play({double delayMs = 0}) {
     if (!mounted || !_overflows || !_tickers) return;
+    _delayMs = delayMs;
     _moveMs = (_hidden * DesignTokens.motionGlideMsPerDp).clamp(
       DesignTokens.motionGlideMinMove,
       double.infinity,
     );
     final total =
+        _delayMs +
         DesignTokens.motionGlideHoldStart +
         _moveMs +
         DesignTokens.motionGlideHoldEnd +
@@ -279,11 +274,12 @@ class _StatCellState extends State<_StatCell>
     if (_moveMs <= 0) return 0;
     final back = _moveMs * DesignTokens.motionGlideBackFactor;
     final total =
+        _delayMs +
         DesignTokens.motionGlideHoldStart +
         _moveMs +
         DesignTokens.motionGlideHoldEnd +
         back;
-    final t = _c.value * total;
+    final t = _c.value * total - _delayMs;
     final out = DesignTokens.motionGlideHoldStart;
     if (t < out) return 0;
     if (t < out + _moveMs) return _curve.transform((t - out) / _moveMs);
@@ -325,7 +321,7 @@ class _StatCellState extends State<_StatCell>
         key: const Key('stat-glide'),
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
-        onTap: _play,
+        onTap: () => _play(),
         child: CustomPaint(
           foregroundPainter: _FadePainter(
             progress: _c,
@@ -351,7 +347,13 @@ class _StatCellState extends State<_StatCell>
         ),
       );
     } else {
-      row = Center(child: _value(style));
+      // Never clips or complains about a hair of float error.
+      row = OverflowBox(
+        alignment: Alignment.center,
+        minWidth: 0,
+        maxWidth: double.infinity,
+        child: _value(style),
+      );
     }
     return Padding(
       padding: const EdgeInsets.symmetric(
