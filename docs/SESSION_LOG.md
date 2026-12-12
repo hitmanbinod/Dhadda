@@ -1599,6 +1599,27 @@
 - Reduce motion honoured everywhere (see DESIGN_SYSTEM).
 - Gates: analyze (0 errors/warnings, 22 infos as before), token sync, full
   suite 989 passed, debug arm64 APK built.
-- NOT done: install on the phone and the `.bench` profile build and
-  measurement. adb listed no device (wireless debugging not advertising; the
-  phone answered ping but refused the saved port). Nothing was installed.
+- Install and measurement (done later, on `d440082`): debug arm64 installed over
+  `.dev` (lastUpdateTime 2026-12-12 12:58:05); profile arm64 installed as
+  `.bench` (12:59:50). Production `com.dhadda.expense` untouched
+  (lastUpdateTime 2026-12-11 13:10:44). `.bench` stayed on Skia
+  (`Pipeline=Skia (OpenGL)`, `dhadda_renderer.xml` renderer=skia, decided=true).
+- Method: `dumpsys SurfaceFlinger --latency` on the SurfaceView (BLAST) layer,
+  cleared before each tap, first burst only; jank = interval over 12.5 ms at
+  120 Hz; settle = first to last presented frame of the burst. Tab hop = Home
+  and History, 5 pairs (10 hops). Push = Settings > Edit Home, pop = back.
+  Push run 1 captured no frames, so an extra pair stands in for it.
+
+| Run | Tab hop settle / jank | Push settle / jank | Pop settle / jank |
+|---|---|---|---|
+| 1 | 276 ms 0.0% / 284 ms 3.0% | 342 ms 0.0% (extra) | 301 ms 2.9% (extra) |
+| 2 | 284 ms 0.0% / 292 ms 6.1% | 351 ms 5.0% | 301 ms 5.9% |
+| 3 | 284 ms 0.0% / 284 ms 0.0% | 351 ms 5.0% | 301 ms 2.9% |
+| 4 | 284 ms 0.0% / 284 ms 3.0% | 351 ms 2.5% | 301 ms 2.9% |
+| 5 | 284 ms 3.0% / 284 ms 0.0% | 351 ms 2.4% | 301 ms 2.9% |
+
+- Tab hop: settles 276-292 ms (mock Skia ~695 ms), mean jank 1.5% over 10 hops.
+  Push 342-351 ms (mock 351), mean jank 3.0%. Pop 301 ms (mock 303), mean jank
+  3.5%. Each jank is one 16.7 ms frame in about 35, so 1 frame = 2.9%: push and
+  pop miss the 2% target by one dropped frame a run, against the mock's 1.9%
+  and 1.1%. Not investigated further.
