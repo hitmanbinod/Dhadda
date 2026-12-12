@@ -41,8 +41,64 @@
   ideas; treat their branch/version references as historical and verify against
   code before acting on any item.
 - Items listed as "web pending" in `design/PARITY.md`.
+- The PennyWise benchmark programme below, agreed with the owner.
 - No other features are claimed: if something is not in the code or in those
   documents, it is not on the roadmap.
+
+## PennyWise benchmark programme (agreed 2026-12-11)
+
+Goal: match or beat PennyWise (`sarim2000/pennywiseai-tracker`, AGPL v3) on
+smoothness, polish and features while keeping Dhadda's own design language,
+offline model and feature set. Borrow ideas, never code or its Material 3
+Expressive look. Scope is "minimal but complete".
+
+**Motion rules.** Big things glide (no overshoot: page push/pop, sheets,
+cards, collapsing bar). Small controls spring slightly (10–15% overshoot:
+tab and segmented pills, press, toggles). Numbers never bounce: amounts roll,
+meters fill once then ease. An earned moment gets a check and one haptic, no
+confetti. A screen's sections stagger in once on first visit only. Reduced
+motion means content simply appears.
+
+**Smoothness gate** (profile `.bench` build on the Redmi Note 13, once per
+phase): no change may make a scenario worse than the baseline below, and the
+phase 1 targets must be met.
+
+| Order | Phase | Content |
+|---|---|---|
+| 0 | Done | Benchmark vs PennyWise; review and fixes of the 23 commits (`1dd32c8`) |
+| 1 | Motion foundation (app-wide) | Shared page transition, haptics vocabulary, rolling amounts, meter fill, saved check, empty/skeleton widgets, the frame gate |
+| 2 | Screen passes, one release each | Home (+ onboarding) → Add → History → Insights → Ledger → Settings and pushed screens ("Coming soon" resolved, grouped rows) |
+| 3 | Planning | Safe to spend, bills with reminders, BS-aware spending calendar, savings goals, period review |
+| 4 | Capture | Per-bank Nepali SMS parsers (TDD), bulk select in History, CSV import |
+| 5 | Engineering | Contrast and golden tests, migration test, Nepali localisation (needs owner OK for `flutter_localizations`) |
+| after 2 | Web | One parity sweep of `webapp/`; rows stay "web pending" until then |
+
+Every visible item gets a mock (HTML for layout, a `.dev` build for motion)
+and the owner's approval before it is built. One branch and release per
+phase. Out for good: on-device AI chat, paywall, webhooks, net worth and
+balances, iOS, PennyWise's look.
+
+### Benchmark baseline (2026-12-12)
+
+Method: `dumpsys SurfaceFlinger --latency` on each app's layer, identical adb
+swipes, 5 runs, 120 Hz throughout. Dhadda production 1.5.1 on Skia; PennyWise
+2.27.0 with almost no data. Jank = a frame interval over 12.5 ms.
+
+| Scenario | PennyWise jank | Dhadda jank |
+|---|---|---|
+| Home fling (down + up) | 9.7% | 4.3% |
+| Tab switches (four hops) | 9.1%, 50–300 ms pauses | 3.0% |
+| Add open | 18–21% (sheet + keyboard) | 3–5% |
+| Entry details open / back | not measurable | ~2% |
+| History fling (long list) | not comparable (empty list) | 8.0% |
+| Cold start to first frame | ~420 ms (lock cover) | 755–790 ms (1,439 first run) |
+
+PennyWise's smooth feel comes from motion design, not frame delivery. Phase 1
+targets from Dhadda's own gaps: History fling under 3% jank (a frame is missed
+each time new rows build), cold start under 500 ms, find the rare 42–67 ms
+stalls, and a shorter shared page transition (now ~450 ms to settle) that keeps
+jank under 3%. Keep what PennyWise lacks: tabs stay built (no switch hitch),
+and never open a sheet and the keyboard in the same moment.
 
 ## Branches (see `docs/SCAN_REPORT.md` for the full map)
 
