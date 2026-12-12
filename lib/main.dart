@@ -174,7 +174,10 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
           .catchError((_) {});
     }
     store.onLoansChanged = () => Reminders.refresh(store);
-    Reminders.refresh(store);
+    // Off the first frame: reminders are not visible and refresh does I/O.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Reminders.refresh(store);
+    });
     store.addListener(_maybeAutoSms);
     store.addListener(_maybeCleanReceipts);
     _loanAdd.addListener(_onLedgerChanged);

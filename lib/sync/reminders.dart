@@ -28,13 +28,26 @@ class Reminders {
     return id == 0 ? 1 : id;
   }
 
+  static bool _tzReady = false;
+  static Future<void>? _tzInit;
+
+  /// Loads the time zone database and the device zone. Lazy and one-time:
+  /// the database deserialise costs tens of ms, so it only runs when a
+  /// reminder is actually about to be scheduled (something uses `tz.local`).
+  static Future<void> _ensureTz() {
+    if (_tzReady) return Future<void>.value();
+    return _tzInit ??= () async {
+      tzdata.initializeTimeZones();
+      try {
+        final zone = await FlutterTimezone.getLocalTimezone();
+        tz.setLocalLocation(tz.getLocation(zone.identifier));
+      } catch (_) {}
+      _tzReady = true;
+    }();
+  }
+
   static Future<void> _ensure() async {
     if (_ready) return;
-    tzdata.initializeTimeZones();
-    try {
-      final zone = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(zone.identifier));
-    } catch (_) {}
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
     );
@@ -150,6 +163,11 @@ class Reminders {
             >()
             ?.requestNotificationsPermission();
       } catch (_) {}
+      // Only loans with a reminder time touch `tz.local`; with none, the
+      // time zone database is never loaded.
+      if (store.loans.any((l) => !l.settled && l.remindAt > 0)) {
+        await _ensureTz();
+      }
       final wanted = <int>{};
       final scheduled = <int>{};
       for (final l in store.loans) {
