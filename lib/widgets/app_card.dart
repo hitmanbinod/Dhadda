@@ -74,24 +74,37 @@ class AppCard extends StatelessWidget {
             ),
     );
 
+    final body = Material(
+      type: MaterialType.transparency,
+      child: onTap == null
+          ? content
+          : InkWell(
+              onTap: onTap,
+              hoverColor: colors.accent.withValues(alpha: 0.05),
+              focusColor: colors.accent.withValues(alpha: 0.10),
+              child: content,
+            ),
+    );
+    final cardRadius = radius ?? Radii.cardLargeRadius;
+    // Content is cut at the INNER edge of the border: the outline deflated by
+    // the border width, corners included. Clipping with the outer outline would
+    // let a swiped row or its action pane (which fill the area inside the
+    // border) meet the corner arc at a kink and paint over the border.
     final card = Container(
       decoration: BoxDecoration(
         color: color ?? colors.card,
-        borderRadius: radius ?? Radii.cardLargeRadius,
+        borderRadius: cardRadius,
         border: Border.all(color: colors.cardBorder),
       ),
-      clipBehavior: clipBehavior,
-      child: Material(
-        type: MaterialType.transparency,
-        child: onTap == null
-            ? content
-            : InkWell(
-                onTap: onTap,
-                hoverColor: colors.accent.withValues(alpha: 0.05),
-                focusColor: colors.accent.withValues(alpha: 0.10),
-                child: content,
+      child: clipBehavior == Clip.none
+          ? body
+          : ClipPath(
+              clipper: _InnerCardClipper(
+                cardRadius.resolve(Directionality.of(context)),
               ),
-      ),
+              clipBehavior: clipBehavior,
+              child: body,
+            ),
     );
     return onTap == null ? card : PressScale(child: card);
   }
@@ -151,9 +164,10 @@ class AppCardSegment extends StatelessWidget {
         fill: colors.card,
         border: colors.cardBorder,
       ),
-      child: first || last
-          ? ClipPath(clipper: _SegmentClipper(first: first), child: inner)
-          : inner,
+      child: ClipPath(
+        clipper: _SegmentClipper(first: first, last: last),
+        child: inner,
+      ),
     );
   }
 }
@@ -224,19 +238,58 @@ class _SegmentPainter extends CustomPainter {
       old.border != border;
 }
 
-/// The grouped card's clip: its outer rounded rectangle, cut to this segment.
-class _SegmentClipper extends CustomClipper<Path> {
-  final bool first;
-  const _SegmentClipper({required this.first});
+/// Width of the card outline; content is clipped inside it.
+const double _cardBorderWidth = 1;
+
+/// Clip of a bordered card's content: the content box is already inside the
+/// border, so the clip is its rounded rectangle with each corner radius
+/// reduced by the border width (outer radius minus 1), which is the border's
+/// own inner curve. Content meets the border in one smooth arc.
+class _InnerCardClipper extends CustomClipper<Path> {
+  final BorderRadius radius;
+  const _InnerCardClipper(this.radius);
 
   @override
   Path getClip(Size size) {
-    final rect = first
-        ? Rect.fromLTWH(0, 0, size.width, size.height + _segmentReach)
-        : Rect.fromLTWH(0, -_segmentReach, size.width, size.height + _segmentReach);
-    return Path()..addRRect(Radii.cardLargeRadius.toRRect(rect));
+    final outer = radius.toRRect(
+      Rect.fromLTWH(
+        -_cardBorderWidth,
+        -_cardBorderWidth,
+        size.width + 2 * _cardBorderWidth,
+        size.height + 2 * _cardBorderWidth,
+      ),
+    );
+    return Path()..addRRect(outer.deflate(_cardBorderWidth));
   }
 
   @override
-  bool shouldReclip(_SegmentClipper old) => old.first != first;
+  bool shouldReclip(_InnerCardClipper old) => old.radius != radius;
+}
+
+/// A segment's clip: the grouped card's INNER rounded rectangle (outline
+/// deflated by the border, corner radius minus the border), cut to this
+/// segment's slice. Middle rows get the straight inner rectangle, so a swiped row is
+/// cut at the inside of the side borders there too. The segment's box already
+/// includes the 1dp outline padding, so the virtual card is laid out around it.
+class _SegmentClipper extends CustomClipper<Path> {
+  final bool first;
+  final bool last;
+  const _SegmentClipper({required this.first, required this.last});
+
+  @override
+  Path getClip(Size size) {
+    final top = first ? 0.0 : -_segmentReach;
+    final bottom = last ? size.height : size.height + _segmentReach;
+    final outer = Radii.cardLargeRadius.toRRect(
+      Rect.fromLTRB(0, top, size.width, bottom),
+    );
+    // The virtual card reaches past this segment, so only its own corners and
+    // the straight inner sides remain; nothing is cut at the segment's own
+    // top or bottom (no fractional-pixel seam, no thinned divider).
+    return Path()..addRRect(outer.deflate(_cardBorderWidth));
+  }
+
+  @override
+  bool shouldReclip(_SegmentClipper old) =>
+      old.first != first || old.last != last;
 }
