@@ -147,6 +147,12 @@ class _ThemedAppState extends State<_ThemedApp> {
       title: 'Dhadda',
       debugShowCheckedModeBanner: false,
       navigatorKey: kRootNavigatorKey,
+      // The renderer policy times only frames of scrolling and route motion.
+      navigatorObservers: [RendererPolicy.routeObserver],
+      builder: (context, child) => NotificationListener<ScrollNotification>(
+        onNotification: RendererPolicy.onScroll,
+        child: child ?? const SizedBox.shrink(),
+      ),
       theme: !dark || _bothThemes
           ? AppTheme.build(widget.seed, Brightness.light)
           : null,
