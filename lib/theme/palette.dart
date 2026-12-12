@@ -93,16 +93,23 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Category swatches from the mock. Dark tones are darkened 25% in light.
   static const List<Color> categoryPalette = DesignTokens.category;
 
+  static final Map<(int, Brightness), ColorScheme> _schemes = {};
+
+  /// The seeded scheme, computed once per (seed, brightness): it costs a few
+  /// ms, and the theme and the roles both need it.
+  static ColorScheme schemeFor(Color seed, Brightness brightness) =>
+      _schemes[(seed.toARGB32(), brightness)] ??= ColorScheme.fromSeed(
+        seedColor: seed,
+        brightness: brightness,
+      );
+
   /// Builds the roles for [seed]. The accent comes from Material's tonal
   /// palette, which keeps a user-picked colour readable in both themes.
   factory AppColors.resolve({
     required Color seed,
     required Brightness brightness,
   }) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: seed,
-      brightness: brightness,
-    );
+    final scheme = schemeFor(seed, brightness);
     final base = brightness == Brightness.dark ? dark : light;
     return base.copyWith(accent: scheme.primary, onAccent: scheme.onPrimary);
   }

@@ -19,10 +19,7 @@ abstract final class AppTheme {
       _cache[(seed.toARGB32(), brightness)] ??= _build(seed, brightness);
 
   static ThemeData _build(Color seed, Brightness brightness) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: seed,
-      brightness: brightness,
-    );
+    final scheme = AppColors.schemeFor(seed, brightness);
     final colors = AppColors.resolve(seed: seed, brightness: brightness);
     final textTheme = AppType.textTheme(
       primary: colors.textPrimary,

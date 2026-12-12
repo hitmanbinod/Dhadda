@@ -99,22 +99,61 @@ class ExpenseApp extends StatelessWidget {
           final seed = (materialYou && dynamicSeedArgb != null)
               ? Color(dynamicSeedArgb)
               : Color(accent);
-          final mode = switch (themeMode) {
-            'light' => ThemeMode.light,
-            'dark' => ThemeMode.dark,
-            _ => ThemeMode.system,
-          };
-          return MaterialApp(
-            title: 'Dhadda',
-            debugShowCheckedModeBanner: false,
-            navigatorKey: kRootNavigatorKey,
-            theme: AppTheme.build(seed, Brightness.light),
-            darkTheme: AppTheme.build(seed, Brightness.dark),
-            themeMode: mode,
-            home: const RootShell(),
-          );
+          return _ThemedApp(seed: seed, themeMode: themeMode);
         },
       ),
+    );
+  }
+}
+
+/// The MaterialApp. Only the theme in use is built for the first frame; the
+/// other is built right after it, so switching modes still has both ready.
+class _ThemedApp extends StatefulWidget {
+  final Color seed;
+  final String themeMode;
+  const _ThemedApp({required this.seed, required this.themeMode});
+
+  @override
+  State<_ThemedApp> createState() => _ThemedAppState();
+}
+
+class _ThemedAppState extends State<_ThemedApp> {
+  bool _bothThemes = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _bothThemes = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mode = switch (widget.themeMode) {
+      'light' => ThemeMode.light,
+      'dark' => ThemeMode.dark,
+      _ => ThemeMode.system,
+    };
+    final dark = switch (mode) {
+      ThemeMode.dark => true,
+      ThemeMode.light => false,
+      ThemeMode.system =>
+        View.of(context).platformDispatcher.platformBrightness ==
+            Brightness.dark,
+    };
+    return MaterialApp(
+      title: 'Dhadda',
+      debugShowCheckedModeBanner: false,
+      navigatorKey: kRootNavigatorKey,
+      theme: !dark || _bothThemes
+          ? AppTheme.build(widget.seed, Brightness.light)
+          : null,
+      darkTheme: dark || _bothThemes
+          ? AppTheme.build(widget.seed, Brightness.dark)
+          : null,
+      themeMode: mode,
+      home: const RootShell(),
     );
   }
 }
