@@ -233,6 +233,7 @@ class _BarContent extends StatelessWidget {
     // Blur shared with the nav capsule (RootShell's BackdropGroup) while the
     // screen rests; a flat fill while a list scrolls. See GlassSurface.
     return GlassSurface(
+      plain: plainTopBar,
       clipBehavior: t == 0 ? Clip.none : Clip.hardEdge,
       blur: TopBarTokens.materialBlur * t,
       tint: colors.background,

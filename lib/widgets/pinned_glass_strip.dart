@@ -122,6 +122,7 @@ class _PinnedGlassStripState extends State<PinnedGlassStrip> {
             right: 0,
             bottom: 0,
             child: GlassSurface(
+              plain: plainTopBar,
               // Pinned on whole pixels: a hard clip keeps the edge from
               // anti-aliasing into a hairline under the bar.
               clipBehavior: Clip.hardEdge,

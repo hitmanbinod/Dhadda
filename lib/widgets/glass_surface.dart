@@ -6,6 +6,18 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import 'scroll_activity.dart';
 
+/// PREVIEW SWITCH, not a feature: `--dart-define=PLAIN_TOP_BAR=true` makes the
+/// collapsing top bar and the pinned filter strip a solid `colors.background`
+/// at all times (no blur, no alpha). The nav capsule never reads it.
+const bool kPlainTopBar = bool.fromEnvironment('PLAIN_TOP_BAR');
+
+/// Test-only override that forces the plain mode without a compile define.
+@visibleForTesting
+bool debugForcePlainTopBar = false;
+
+/// Whether the top bar and the pinned strip draw solid, not glass.
+bool get plainTopBar => kPlainTopBar || debugForcePlainTopBar;
+
 /// The one frosted material for the floating nav capsule and the collapsing
 /// top bar.
 ///
@@ -33,7 +45,11 @@ class GlassSurface extends StatefulWidget {
     required this.child,
     this.radius,
     this.clipBehavior = Clip.antiAlias,
+    this.plain = false,
   });
+
+  /// Preview switch: a solid, fully opaque fill with no blur, always.
+  final bool plain;
 
   /// Blur sigma at rest. Zero or less draws no blur at all.
   final double blur;
@@ -104,12 +120,14 @@ class _GlassSurfaceState extends State<GlassSurface>
       child: w.child,
       builder: (context, child) {
         final flat = _flat.value;
-        final alpha = lerpDouble(
-          w.glassAlpha,
-          w.plainAlpha > w.glassAlpha ? w.plainAlpha : w.glassAlpha,
-          flat,
-        )!;
-        final sigma = w.blur * (1 - flat);
+        final alpha = w.plain
+            ? 1.0
+            : lerpDouble(
+                w.glassAlpha,
+                w.plainAlpha > w.glassAlpha ? w.plainAlpha : w.glassAlpha,
+                flat,
+              )!;
+        final sigma = w.plain ? 0.0 : w.blur * (1 - flat);
         return Stack(
           fit: StackFit.passthrough,
           clipBehavior: Clip.none,
