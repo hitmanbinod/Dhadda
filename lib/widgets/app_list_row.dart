@@ -261,23 +261,29 @@ class _AppListRowState extends State<AppListRow>
       ],
     );
 
-    final row = Padding(
+    final padded = Padding(
       padding: const EdgeInsets.symmetric(
         vertical: DesignTokens.listPaddingV,
         horizontal: DesignTokens.listPaddingH,
       ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: widget.onTap == null
-            ? content
-            : InkWell(
-                onTap: _tap,
-                // Only for the hold: the tile eases down and the row tints.
-                onTapDown: widget.onLongPress == null ? null : _down,
-                onTapCancel: widget.onLongPress == null ? null : _cancel,
-                child: content,
-              ),
-      ),
+      child: content,
+    );
+    // The tap area is the whole row, padding included, and a press paints
+    // no box of its own: the only fill is the full-width accent tint of the
+    // hop (below). Hover and keyboard focus keep the theme's tint, which now
+    // spans the row edge to edge.
+    final row = Material(
+      type: MaterialType.transparency,
+      child: widget.onTap == null
+          ? padded
+          : InkWell(
+              onTap: _tap,
+              highlightColor: Colors.transparent,
+              // Only for the hold: the tile eases down and the row tints.
+              onTapDown: widget.onLongPress == null ? null : _down,
+              onTapCancel: widget.onLongPress == null ? null : _cancel,
+              child: padded,
+            ),
     );
     if (widget.onLongPress == null) return row;
     return GestureDetector(

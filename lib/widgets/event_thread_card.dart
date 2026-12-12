@@ -388,6 +388,8 @@ class _EventThreadCardState extends State<EventThreadCard> {
         '${appDayShort(t.dateTime)} · ${category.name} · ${_modeLabel(t.mode)}';
     return InkWell(
       onTap: () => showEntryActions(context, widget.store, t),
+      // No pressed box on an entry row.
+      highlightColor: Colors.transparent,
       child: SizedBox(
         height: _ThreadGrid.entryHeight,
         child: Padding(
