@@ -453,18 +453,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 ),
               ),
               if (days == null)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  // Stays centred in what the keyboard leaves visible.
-                  child: KeyboardBuilder<double>(
-                    select: (height) => height,
-                    builder: (context, keyboard, child) => Padding(
-                      padding: EdgeInsets.fromLTRB(hPad, 0, hPad, keyboard),
-                      child: child,
-                    ),
-                    child: _viewTransition(_entriesEmpty(store)),
-                  ),
-                )
+                _entriesEmpty(store, hPad)
               else
                 _sliverTransition(
                   SliverPadding(
@@ -1296,7 +1285,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return byDay.values.toList(growable: false);
   }
 
-  Widget _entriesEmpty(ExpenseStore store) {
+  /// The whole-list empty state, through the shared fill placement.
+  Widget _entriesEmpty(ExpenseStore store, double hPad) {
     final filtering =
         _query.isNotEmpty ||
         _type != 'all' ||
@@ -1307,22 +1297,36 @@ class _HistoryScreenState extends State<HistoryScreen> {
         _account != 'all' ||
         _dateKey != 'month';
     if (store.ledgerTransactions.isEmpty && !filtering) {
-      return EmptyState(
+      return SliverEmptyStateFill(
         icon: Icons.receipt_long_outlined,
         title: 'No entries yet',
         message: 'Every entry you add is listed here.',
         actionLabel: widget.onAdd == null ? null : 'Add expense',
         onAction: widget.onAdd,
-        padding: const EdgeInsets.symmetric(vertical: Spacing.xxl),
+        hPad: hPad,
+        bottomInset: AppScreen.bottomInset(context),
+        wrap: _emptyWrap,
       );
     }
-    return EmptyState(
+    return SliverEmptyStateFill(
       icon: AppIcons.searchOff,
       title: 'No matches',
       message: 'Try another period or filter.',
       actionLabel: 'Clear filters',
       onAction: _clearAll,
-      padding: const EdgeInsets.symmetric(vertical: Spacing.xxl),
+      hPad: hPad,
+      bottomInset: AppScreen.bottomInset(context),
+      wrap: _emptyWrap,
+    );
+  }
+
+  /// Fade-in, and stays centred in what the keyboard leaves visible.
+  Widget _emptyWrap(BuildContext context, Widget child) {
+    return KeyboardBuilder<double>(
+      select: (height) => height,
+      builder: (context, keyboard, child) =>
+          Padding(padding: EdgeInsets.only(bottom: keyboard), child: child),
+      child: _viewTransition(child),
     );
   }
 

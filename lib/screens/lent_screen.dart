@@ -701,25 +701,16 @@ class _LentScreenState extends State<LentScreen> {
     VoidCallback? onAction,
     String? title,
   }) {
-    // Fill the rest of the viewport instead of a tall fixed-height box.
-    return SliverFillRemaining(
-      hasScrollBody: false,
-      child: Center(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(hPad, _groupGap, hPad, 0)
-              .copyWith(bottom: AppScreen.bottomInset(context)),
-          child: AppCard(
-            child: EmptyState(
-              icon: icon,
-              iconWidget: iconWidget,
-              title: title,
-              message: message,
-              actionLabel: actionLabel,
-              onAction: onAction,
-            ),
-          ),
-        ),
-      ),
+    // Whole-list empty: no card, centred in the rest of the viewport.
+    return SliverEmptyStateFill(
+      icon: icon,
+      iconWidget: iconWidget,
+      title: title,
+      message: message,
+      actionLabel: actionLabel,
+      onAction: onAction,
+      hPad: hPad,
+      bottomInset: AppScreen.bottomInset(context),
     );
   }
 

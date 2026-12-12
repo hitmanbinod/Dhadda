@@ -65,8 +65,13 @@ class EmptyState extends StatelessWidget {
               style: AppIconTiles.emptyState,
               tint: colors.accent,
               alwaysFilled: true,
-              child: iconWidget ??
-                  AppIcon(icon, size: AppIconSize.row, color: colors.textSecondary),
+              child:
+                  iconWidget ??
+                  AppIcon(
+                    icon,
+                    size: AppIconSize.row,
+                    color: colors.textSecondary,
+                  ),
             ),
             const SizedBox(height: Spacing.md),
             if (title != null) ...[
@@ -92,6 +97,101 @@ class EmptyState extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Where a whole-list empty state sits: no card, centred vertically in the
+/// space left between the content above it and the bottom edge ([bottomInset]
+/// is the floating nav's inset on the tabs, 0 above a pinned button), with
+/// the page's horizontal edges. The ONE place this placement lives; screens
+/// pass content, never their own padding or card. Section empties (Home,
+/// Insights cards) keep a compact card and do not use this.
+class EmptyStateFill extends StatelessWidget {
+  const EmptyStateFill({
+    super.key,
+    required this.icon,
+    this.iconWidget,
+    this.title,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+    this.hPad = Spacing.screen,
+    this.bottomInset = 0,
+    this.wrap,
+  });
+
+  final IconData icon;
+  final Widget? iconWidget;
+  final String? title;
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+  final double hPad;
+  final double bottomInset;
+
+  /// Wraps the centred state, e.g. in a fade or keyboard-aware padding.
+  final Widget Function(BuildContext context, Widget child)? wrap;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = EmptyState(
+      icon: icon,
+      iconWidget: iconWidget,
+      title: title,
+      message: message,
+      actionLabel: actionLabel,
+      onAction: onAction,
+      padding: EdgeInsets.zero,
+    );
+    final child = wrap == null ? state : wrap!(context, state);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(hPad, 0, hPad, bottomInset),
+      child: Center(child: child),
+    );
+  }
+}
+
+/// [EmptyStateFill] as a sliver: fills the rest of the viewport.
+class SliverEmptyStateFill extends StatelessWidget {
+  const SliverEmptyStateFill({
+    super.key,
+    required this.icon,
+    this.iconWidget,
+    this.title,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+    this.hPad = Spacing.screen,
+    this.bottomInset = 0,
+    this.wrap,
+  });
+
+  final IconData icon;
+  final Widget? iconWidget;
+  final String? title;
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+  final double hPad;
+  final double bottomInset;
+  final Widget Function(BuildContext context, Widget child)? wrap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverFillRemaining(
+      hasScrollBody: false,
+      child: EmptyStateFill(
+        icon: icon,
+        iconWidget: iconWidget,
+        title: title,
+        message: message,
+        actionLabel: actionLabel,
+        onAction: onAction,
+        hPad: hPad,
+        bottomInset: bottomInset,
+        wrap: wrap,
       ),
     );
   }

@@ -326,6 +326,17 @@ Emoji tab before a pick, the preview keeps the selected icon.
   messages say what will appear ("Every entry you add is listed here.").
   Actions only where a flow already exists (History and Insights get the
   shell's add through an `onAdd` callback).
+- **Placement (one rule).** Section empties, where the empty state is one part
+  of a page with other content (Home "By category" and "Recent", Insights
+  summary and "All settled"), keep their compact `AppCard`. Whole-list empties
+  use no card and fill the list area: History (both kinds), Ledger loans,
+  groups and events, and QR cards. They sit centred vertically in the space
+  between the content above (header, chips, strip) and the bottom edge, with
+  the page's 20 dp sides. That placement lives only in `EmptyStateFill` (box)
+  and `SliverEmptyStateFill` (`SliverFillRemaining`) in
+  `lib/widgets/empty_state.dart`; the bottom edge is `AppScreen.bottomInset`
+  on the tabs and 0 above QR cards' pinned Add button. Screens pass content
+  and never their own padding or card.
 - **Loading placeholder** (`lib/widgets/loading_placeholder.dart`):
   `LoadingGate` shows nothing for the first 200 ms, then quiet `LoadingBlock`s
   (the palette `track` fill, existing radii) that pulse opacity 1 to 0.55 to 1

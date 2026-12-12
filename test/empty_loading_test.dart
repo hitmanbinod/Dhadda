@@ -1,6 +1,7 @@
 import 'package:expense/screens/history_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/widgets/app_card.dart';
 import 'package:expense/widgets/empty_state.dart';
 import 'package:expense/widgets/loading_placeholder.dart';
 import 'package:flutter/material.dart';
@@ -132,6 +133,60 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpWidget(gate(false, reduce: true));
       expect(contentOpacity(tester), 1);
+    });
+  });
+
+  group('EmptyStateFill', () {
+    testWidgets('sliver fill centres in the remaining space with no card', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpWidget(
+        _wrap(
+          const CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(child: SizedBox(height: 200)),
+              SliverEmptyStateFill(
+                icon: Icons.add,
+                title: 'Nothing',
+                message: 'Shows here.',
+                hPad: 20,
+                bottomInset: 100,
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(find.byType(Card), findsNothing);
+      expect(find.byType(AppCard), findsNothing);
+      final state = tester.getRect(find.byType(EmptyState));
+      // Remaining space: below the 200 header, above the 100 inset.
+      expect(state.center.dy, closeTo((200 + (800 - 100)) / 2, 1));
+      expect(state.center.dx, closeTo(200, 1));
+    });
+
+    testWidgets('box fill centres above a pinned bar', (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpWidget(
+        _wrap(
+          const Column(
+            children: [
+              Expanded(
+                child: EmptyStateFill(icon: Icons.add, message: 'Shows here.'),
+              ),
+              SizedBox(height: 100),
+            ],
+          ),
+        ),
+      );
+      final rect = tester.getRect(find.byType(EmptyState));
+      final area = tester.getRect(find.byType(EmptyStateFill));
+      expect(rect.center.dy, closeTo(area.center.dy, 1));
+      expect(area.bottom, 700 + (tester.getTopLeft(find.byType(Scaffold)).dy));
     });
   });
 

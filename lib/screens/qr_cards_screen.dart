@@ -156,19 +156,18 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
               ),
               Container(height: 1, color: colors.hairline),
               Expanded(
-                child: SingleChildScrollView(
+                child: cards.isEmpty
+                    // Centred in the space above the pinned Add button.
+                    ? const EmptyStateFill(
+                        icon: AppIcons.qr,
+                        title: 'No QR cards yet',
+                        message: 'Cards you add for payments show here.',
+                      )
+                    : SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(
                     horizontal: Spacing.screen,
                   ).copyWith(top: Spacing.sm, bottom: Spacing.xl),
-                  child: cards.isEmpty
-                      ? const Center(
-                          child: EmptyState(
-                            icon: AppIcons.qr,
-                            title: 'No QR cards yet',
-                            message: 'Cards you add for payments show here.',
-                          ),
-                        )
-                      : Column(
+                  child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             _pinnedCard(pinned!),

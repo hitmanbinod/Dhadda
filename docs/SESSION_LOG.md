@@ -1646,3 +1646,11 @@
   Ledger loans gets "Add loan" through the existing `_openLoanForm`.
   The "All settled" card lost its chevron (the card still opens Ledger).
 - Gates: see the final commit message and report; profile build not run.
+
+## 2026-12-12 — One placement for empty states
+
+- Owner rule: section empties keep the compact card; whole-list empties (History,
+  Ledger loans/groups/events, QR cards) use no card and centre in the space
+  above the bottom edge. Added `EmptyStateFill` / `SliverEmptyStateFill`;
+  Ledger's stretched card, History's own centring and QR cards' top placement
+  now use them. Rule in DESIGN_SYSTEM "Empty and loading states".
