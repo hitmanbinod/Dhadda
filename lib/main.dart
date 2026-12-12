@@ -446,6 +446,59 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
 
   void _go(int i) => setState(() => _index = i);
 
+  static const _tabCount = 4;
+  final List<bool> _built = [true, false, false, false];
+  bool _warmPending = false;
+
+  /// The page widgets are created once and reused. The same instance lets
+  /// Flutter skip a hidden tab when the shell rebuilds (a tab hop, a store
+  /// change): every page watches the store itself, so none needs the shell
+  /// to rebuild it.
+  final List<Widget?> _pageCache = List<Widget?>.filled(_tabCount, null);
+
+  Widget _page(int i) => _pageCache[i] ??= switch (i) {
+    0 => HomeScreen(
+      onAdd: _openAdd,
+      onSync: () => _link.syncNow(),
+      onOpenSync: _openSync,
+      onOpenSettings: _openSettings,
+      onLinkToPc: () => _openSync(autoStart: true),
+      onSeeAll: () => _go(1),
+      onOpenDay: _openHistoryDay,
+      monthRequest: _homeMonth,
+    ),
+    1 => HistoryScreen(
+      onAdd: _openAdd,
+      onOpenSync: _openSync,
+      onOpenSettings: _openSettings,
+      dayRequest: _historyDay,
+      searchRequest: _historySearch,
+    ),
+    2 => InsightsScreen(
+      onAdd: _openAdd,
+      onOpenSettings: _openSettings,
+      onOpenLent: () => _go(3),
+      onOpenAccount: _openHistoryAccount,
+      onOpenCategory: _openHistoryCategory,
+      onOpenLargest: _openHistoryLargest,
+    ),
+    _ => LentScreen(
+      onOpenSettings: _openSettings,
+      addRequest: _loanAdd,
+      onOpenQrCards: _openQrCards,
+    ),
+  };
+
+  /// Builds the next hidden tab, one per frame, so the first frame lays out
+  /// one tab instead of four.
+  void _warmNextTab() {
+    _warmPending = false;
+    if (!mounted) return;
+    final next = _built.indexOf(false);
+    if (next < 0) return;
+    setState(() => _built[next] = true);
+  }
+
   /// The Ledger segment decides whether the shared + button is available.
   void _onLedgerChanged() {
     if (mounted) setState(() {});
@@ -719,37 +772,17 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       );
     }
 
+    // Only the open tab is built on the first frame; the others follow one per
+    // frame (see _warmNextTab) and then stay built. A tab opened before its
+    // turn is built at once.
+    _built[_index] = true;
+    if (_built.contains(false) && !_warmPending) {
+      _warmPending = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _warmNextTab());
+    }
     final pages = [
-      HomeScreen(
-        onAdd: _openAdd,
-        onSync: () => _link.syncNow(),
-        onOpenSync: _openSync,
-        onOpenSettings: _openSettings,
-        onLinkToPc: () => _openSync(autoStart: true),
-        onSeeAll: () => _go(1),
-        onOpenDay: _openHistoryDay,
-        monthRequest: _homeMonth,
-      ),
-      HistoryScreen(
-        onAdd: _openAdd,
-        onOpenSync: _openSync,
-        onOpenSettings: _openSettings,
-        dayRequest: _historyDay,
-        searchRequest: _historySearch,
-      ),
-      InsightsScreen(
-        onAdd: _openAdd,
-        onOpenSettings: _openSettings,
-        onOpenLent: () => _go(3),
-        onOpenAccount: _openHistoryAccount,
-        onOpenCategory: _openHistoryCategory,
-        onOpenLargest: _openHistoryLargest,
-      ),
-      LentScreen(
-        onOpenSettings: _openSettings,
-        addRequest: _loanAdd,
-        onOpenQrCards: _openQrCards,
-      ),
+      for (var i = 0; i < _tabCount; i++)
+        _built[i] ? _page(i) : const SizedBox.shrink(),
     ];
     final wide = MediaQuery.widthOf(context) > 900;
     final height = MediaQuery.heightOf(context);
