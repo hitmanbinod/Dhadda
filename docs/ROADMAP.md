@@ -67,7 +67,7 @@ phase 1 targets must be met.
 |---|---|---|
 | 0 | Done | Benchmark vs PennyWise; review and fixes of the 23 commits (`1dd32c8`) |
 | 1 | Motion foundation (app-wide) | Done 2026-12-12 on `feat/motion-foundation`: shared page transition, selection pill (release glide), rolling amounts, meter fill-once, saved check, Home entrance stagger, haptics vocabulary. Empty states and the loading placeholder done 2026-12-12. Speed fixes done 2026-12-12 (lazy time zones, first-frame tab and theme, tab-hop rebuild, History memo and per-row items; unmeasured on the phone). Bars flat while scrolling (title bar and pinned filters as one surface) and renderer policy v2 done 2026-12-12. Frame gate passed 2026-12-12 for History, pages and tabs (`docs/perf/phase1-gate.md`). Still open: cold start on a release build (target ~550-600 ms), and the owner's final look on `.dev` |
-| 2 | Screen passes, one release each | Home (+ onboarding) → Add → History → Insights → Ledger → Settings and pushed screens ("Coming soon" resolved, grouped rows) |
+| 2 | Screen passes, three releases (owner, 2026-12-13) | Home (+ onboarding) and Add → History and Insights → Ledger and Settings and pushed screens ("Coming soon" resolved, grouped rows) |
 | 3 | Planning | Safe to spend, bills with reminders, BS-aware spending calendar, savings goals, period review |
 | 4 | Capture | Per-bank Nepali SMS parsers (TDD), bulk select in History, CSV import |
 | 5 | Engineering | Contrast and golden tests, migration test, Nepali localisation (needs owner OK for `flutter_localizations`) |

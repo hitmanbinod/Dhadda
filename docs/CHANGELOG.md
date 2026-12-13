@@ -20,7 +20,11 @@ Releases + F-Droid only.
   fit, once, instead of shrinking it too far.
 - The top bar and the pinned strip are solid; only the bottom bar is glass.
 - A pressed expense row no longer shows a boxed fill.
-- The amount on the details page has a normal space after the symbol.
+- The amount on the details page has a normal space after the symbol and sits
+  on the centre line; Home's balance starts on the page edge (the रू headline
+  overhang is allowed for).
+- A sum's answer sits at the box's right edge; pasting the same sum again no
+  longer drops its last digit.
 
 ## Unreleased — Pinned strip and event menu
 

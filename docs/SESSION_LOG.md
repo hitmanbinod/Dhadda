@@ -1792,3 +1792,14 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Known failing goldens, not refreshed (owner approval needed): `history_rows_golden_test`
   (light, dark) and, because Budget now shows the currency symbol, `form_visuals_test`
   "edit category" (light, dark).
+- **Opus review and phone test** (`.dev`, Redmi Note 13, wireless adb): decimals typed
+  on the real keyboard, sums (455, 416.67, 24.50, 2,640.25, the keyboard's own minus),
+  "Finish the sum", the solid bars, the pressed row and the edge tap all pass.
+  Fixed in `2560f98`: the answer was centred instead of at the right edge (the
+  `Flexible` took half the line), the gap after the symbol is now a normal space,
+  `symbolOverhang` (0.045 em for रू, measured on the phone) puts the details amount
+  0.4dp from centre and Home's balance ink on the 20dp edge, and the expression
+  formatter no longer treats a re-pasted sum as a backspace.
+- Goldens refreshed with the owner's approval (`73cb26f`). Not yet checked on the
+  phone: saving a decimal entry, Lend/Settle/Split, the glide (needs large totals),
+  home-screen widgets, the frame gate.
