@@ -1,4 +1,46 @@
-# Android <-> Web design parity
+# Android <-> Web parity
+
+The computer dashboard (`webapp/`, served by the phone over Wi-Fi) must stay
+consistent with the phone app. **Rule (owner, 2026-12-13):** every phone
+feature or UI change that could be used on the computer gets a row here in the
+same task, so it can be brought to the web. The phone is the only source of
+data; the web reads and writes it live and stores nothing.
+
+Status: **done** (web has it), **web pending** (planned or not yet built),
+**phone only** (needs the phone itself; reason given).
+
+## Feature parity
+
+| Phone feature | Web status | Notes |
+|---|---|---|
+| Home: month, balance, money bar, by category, recent, payment, lent out | done | Dashboard refinement in progress (2026-12-13) |
+| Home: Edit Home (section order and visibility) | done | Follows the phone's layout |
+| Calendar AD/BS follows the phone | web pending | Home follows; History and Insights always use BS (being fixed) |
+| Theme (Light/Dark/Auto) follows the phone | web pending | Web is dark only (being fixed) |
+| Accent colour follows the phone, Ocean default | web pending | Accent syncs; default is still the old red (being fixed) |
+| Category, account and event icons and emoji | web pending | Web has 8 hand-drawn copies; phone will serve its own glyphs |
+| Add, edit, delete entry | done | Drawer |
+| Duplicate entry | web pending | Approved 2026-12-13 |
+| Select several entries: change category, move to event, delete | web pending | Approved 2026-12-13 |
+| History search and filters (category, payment, account, period, sort) | web pending | Web has search and a chip row only |
+| Categories: create, edit, re-order, archive | web pending | Approved 2026-12-13 |
+| Events: create, edit, archive | web pending | Approved 2026-12-13 |
+| Insights periods (Month, 3 months, 6 months, Year) | done | |
+| Insights: category drill-down with trend | web pending | Approved 2026-12-13 |
+| Edit Insights (card order) | web pending | |
+| Ledger: lent and borrowed loans, settle | done | Read-only list plus Settle |
+| Ledger: add loan, repayment, top-up, reminder | web pending | Approved 2026-12-13 |
+| Groups, group expense, split bill, settle up | web pending | Approved 2026-12-13 |
+| Accounts: switch | done | |
+| Accounts: add, edit; payment methods: merge | web pending | Approved 2026-12-13 (add, edit) |
+| Auto-category rules | web pending | |
+| Export CSV to the computer | web pending | Approved 2026-12-13 |
+| Amount calculator (sums in the amount box) | web pending | Phone 1.6.0 |
+| Scan, receipts photos, QR cards | phone only | Need the camera and phone storage |
+| PIN lock, home-screen widgets, SMS import | phone only | Phone features |
+| Backup, import, sync and web-access settings | phone only | Must be done on the phone (source of truth) |
+
+## History
 
 **Prompt 2 sync (branch `sync`):** the new PWA lives in `webapp/` (copy of
 web-v2 plus manifest/service worker), served from Cloudflare Pages

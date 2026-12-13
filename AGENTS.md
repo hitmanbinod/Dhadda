@@ -76,6 +76,9 @@ every screen and every change, not only the one being asked about.
 - Android leads, web follows: an Android UI change must also update the web UI,
   `design/tokens.json` (then `python3 scripts/sync_tokens.py`) and
   `design/PARITY.md` in the same task, or mark the row "web pending" with a reason.
+- Every phone feature that could be used on the computer gets a row in the
+  "Feature parity" table of `design/PARITY.md` in the same task. The web must
+  always stay consistent with the app.
 
 ## Quick commands
 
