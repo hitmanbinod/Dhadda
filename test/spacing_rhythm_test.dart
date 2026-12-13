@@ -143,7 +143,8 @@ void main() {
     await pumpShell(tester);
     final gaps = aboveTitles(tester);
     expect(gaps, isNotEmpty);
-    expect(gaps, everyElement(Spacing.section));
+    // Layout sums can land a float ulp off a whole number.
+    expect(gaps, everyElement(closeTo(Spacing.section, 0.001)));
   });
 
   testWidgets('Insights: title, pills and cards', (tester) async {
