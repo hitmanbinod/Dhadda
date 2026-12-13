@@ -180,8 +180,8 @@ refuses to replace an app signed by a different key.
   building. The tool also prunes `build/web/assets/assets/webapp/` — the web
   compiler embeds the old committed bundle (it is a declared APK asset), and
   copying that back would nest bundles forever.
-- **GitHub Pages:** built only by CI with `--base-href /<repo>/`. Never copy a
-  Pages build into `assets/webapp/` (the tool rejects non-root `<base href>`).
+- **GitHub Pages:** no longer published (owner, 2026-12-13): computers use the
+  phone-hosted `webapp/` UI. CI only checks that the Flutter web build compiles.
 - LAN protocol and Show-on-PC behavior are untouched by all of this; only how the
   bundle gets built and checked changed.
 
