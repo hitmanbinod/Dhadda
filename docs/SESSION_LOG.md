@@ -1803,3 +1803,19 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Goldens refreshed with the owner's approval (`73cb26f`). Not yet checked on the
   phone: saving a decimal entry, Lend/Settle/Split, the glide (needs large totals),
   home-screen widgets, the frame gate.
+
+## 2026-12-13 - Release 1.6.0 (Phase 1)
+
+- Owner approved the release. Secret scan clean (keystore and `key.properties`
+  ignored, none tracked). Version `1.6.0+9`, fastlane changelog `9.txt`.
+- analyze 0 errors / 0 warnings / 22 infos; tokens in sync; full `flutter test` passed
+  after one float-tolerance fix (`e125d8c`).
+- Signed release built locally (`--split-debug-info=build/symbols`, all ABIs, 83.7 MB),
+  signer CN=Dhadda SHA-256 9759a356…d387. CI cannot sign (no Actions secrets) and has
+  failed on master since 2026-12-03 (golden pixel differences on Linux), so the GitHub
+  release was created by hand with `SHA256SUMS`.
+- Pushed `master` (fast-forward to `e125d8c`), `feat/motion-foundation` and tag `v1.6.0`;
+  release https://github.com/hitmanbinod/Dhadda/releases/tag/v1.6.0.
+- Installed over production with `adb install -r` (data kept; signature accepted).
+  Cold start on the release build not yet measured: the owner was on a call.
+- Follow-ups: CI goldens on Linux, CI signing secrets, F-Droid metadata for 1.6.0.
