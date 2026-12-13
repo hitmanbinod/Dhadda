@@ -3,8 +3,16 @@
 // repository merge path, so validation and derived totals stay consistent.
 import 'dart:convert';
 
+import 'package:flutter/material.dart' show Icons;
+
+import '../data/domain_store.dart' show RecordMeta;
 import '../home_layout.dart';
+import '../models.dart';
 import '../store.dart';
+import '../theme/app_icons.dart';
+import '../theme/category_emoji.dart';
+import '../widgets/account_icon.dart' show singleAccountEmoji;
+import '../widgets/category_icon.dart' show categoryGlyph;
 import 'lan_server.dart';
 import 'sync_v2.dart';
 
@@ -33,18 +41,26 @@ class ExpenseLanDataStore implements LanDataStore {
     'balance': 'summary', 'categories': 'category', 'recent': 'recent',
   };
 
+  /// The accent the phone actually shows: the wallpaper seed while Match
+  /// wallpaper is on and resolved (same rule as the app's theme), else the
+  /// stored accent.
+  int get _shownAccent => (store.materialYou && store.dynamicSeedArgb != null)
+      ? store.dynamicSeedArgb!
+      : store.accent;
+
   String get _accentHex =>
-      '#${(store.accent & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+      '#${(_shownAccent & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
   String get _onAccent {
-    final r = ((store.accent >> 16) & 0xFF) / 255;
-    final g = ((store.accent >> 8) & 0xFF) / 255;
-    final b = (store.accent & 0xFF) / 255;
+    final a = _shownAccent;
+    final r = ((a >> 16) & 0xFF) / 255;
+    final g = ((a >> 8) & 0xFF) / 255;
+    final b = (a & 0xFF) / 255;
     return (0.2126 * r + 0.7152 * g + 0.0722 * b) >= 0.5 ? '#1A0D11' : '#F5F7F6';
   }
 
   Map<String, dynamic> get _accentValue => {
-        'name': ExpenseStore.accentName(store.accent),
+        'name': ExpenseStore.accentName(_shownAccent),
         'hex': _accentHex,
         'onAccent': _onAccent,
       };
@@ -99,53 +115,322 @@ class ExpenseLanDataStore implements LanDataStore {
     }
   }
 
-  @override
-  List<Map<String, dynamic>> rows() {
-    final decoded = jsonDecode(store.exportSnapshotV2());
-    final list = (decoded['records'] as List? ?? const []);
-    final out = <Map<String, dynamic>>[];
-    for (final e in list) {
-      if (e is! Map<String, dynamic>) continue;
-      final type = '${e['t'] ?? ''}';
-      final id = '${e['id'] ?? ''}';
-      if (type.isEmpty || id.isEmpty) continue;
-      final row = <String, dynamic>{
-        't': type,
-        'id': id,
-        'ua': e['rev'] ?? 0,
-        'device_id': '${e['by'] ?? ''}',
-        'd': e['dead'] == true ? 1 : 0,
-        'data': e['d'] is Map<String, dynamic> ? e['d'] : <String, dynamic>{},
+  /// Glyph code points the web draws chrome with, from the phone's own
+  /// [AppIcons] so the two never drift. Static, so computed once.
+  static final Map<String, int> _uiGlyphs = {
+    'add': AppIcons.add.codePoint,
+    'search': AppIcons.search.codePoint,
+    'close': AppIcons.close.codePoint,
+    'delete': AppIcons.delete.codePoint,
+    'edit': AppIcons.edit.codePoint,
+    'back': AppIcons.back.codePoint,
+    'chevronLeft': AppIcons.chevronLeft.codePoint,
+    'chevronRight': AppIcons.chevronRight.codePoint,
+    'chevronDown': AppIcons.chevronDown.codePoint,
+    'chevronUp': AppIcons.chevronUp.codePoint,
+    'check': AppIcons.check.codePoint,
+    'sync': AppIcons.sync.codePoint,
+    'refresh': AppIcons.refresh.codePoint,
+    'visible': AppIcons.visible.codePoint,
+    'hidden': AppIcons.hidden.codePoint,
+    'calendar': AppIcons.calendar.codePoint,
+    'filter': AppIcons.filter.codePoint,
+    'moreVertical': AppIcons.moreVertical.codePoint,
+    'moreHorizontal': AppIcons.moreHorizontal.codePoint,
+    'income': AppIcons.income.codePoint,
+    'expense': AppIcons.expense.codePoint,
+    'theme': AppIcons.theme.codePoint,
+    'computer': AppIcons.computer.codePoint,
+    'lock': AppIcons.lock.codePoint,
+    'accountAll': accountIconDataForKey(kAccountIconAll)!.codePoint,
+  };
+
+  /// The phone bar's nav icons are its own SVG assets, not font glyphs; the
+  /// server serves them at these paths.
+  static const _navSvgs = {
+    'home': '/icons/nav_home.svg',
+    'history': '/icons/nav_history.svg',
+    'insights': '/icons/nav_insights.svg',
+    'ledger': '/icons/nav_ledger.svg',
+    'lent': '/icons/nav_lent.svg',
+  };
+
+  /// What the phone draws for each category, account and event, resolved by
+  /// the app's own resolvers so the web never re-implements them. `cp` is a
+  /// MaterialIcons code point, `emoji` replaces it when the phone shows an
+  /// emoji, `symbol` is a currency text glyph (Salary), `color` is ARGB.
+  String get _glyphs {
+    final categories = <String, dynamic>{};
+    for (final c in store.categories) {
+      final emoji = CategoryEmoji.of(c.id);
+      if (emoji != null && emoji.isNotEmpty) {
+        categories[c.id] = {'emoji': emoji, 'color': c.color};
+        continue;
+      }
+      final g = categoryGlyph(c);
+      final icon = renderIcon(g.icon);
+      categories[c.id] = {
+        'cp': icon.codePoint,
+        if (g.symbol != null) 'symbol': g.symbol,
+        'color': c.color,
       };
-      final parent = '${e['parent'] ?? ''}';
-      if (parent.isNotEmpty) row['parent'] = parent;
-      out.add(row);
     }
-    final values = {
-      'userName': store.userName,
-      'currency': store.currency,
-      'calendarSystem': store.calendarSystem,
-      'homeLayout': _webHomeLayout,
-      'accent': _accentValue,
-      'accounts': _accounts,
-      // The web client stores scalar settings rows in meta as-is; encode the
-      // profile object so it arrives without touching the pairing renderer.
-      'avatar': jsonEncode(store.avatarSettingsValue()),
-    };
+    final accounts = <String, dynamic>{};
+    for (final l in store.ledgers()) {
+      final value =
+          l.iconValue.isEmpty ? defaultAccountIconValue(l.id) : l.iconValue;
+      final emoji = l.iconType == kAccountIconTypeEmoji
+          ? singleAccountEmoji(value)
+          : '';
+      accounts[l.id] = emoji.isNotEmpty
+          ? {'emoji': emoji}
+          : {
+              'cp': (accountIconDataForKey(value) ??
+                      Icons.account_balance_wallet_outlined)
+                  .codePoint,
+            };
+    }
+    final events = <String, dynamic>{};
+    for (final p in store.projects) {
+      events[p.id] = {'cp': renderIcon(p.iconData).codePoint, 'color': p.color};
+    }
+    return jsonEncode({
+      'categories': categories,
+      'accounts': accounts,
+      'events': events,
+      'ui': {..._uiGlyphs, 'nav': _navSvgs},
+    });
+  }
+
+  /// The settings the web mirrors. The accent is the colour the phone shows:
+  /// the wallpaper seed while Match wallpaper is on and resolved.
+  Map<String, dynamic> _settingsValues() => {
+        'userName': store.userName,
+        'currency': store.currency,
+        'calendarSystem': store.calendarSystem,
+        'homeLayout': _webHomeLayout,
+        'accent': _accentValue,
+        'themeMode': store.themeMode,
+        'accounts': _accounts,
+        // The web client stores scalar settings rows in meta as-is; encode the
+        // profile object so it arrives without touching the pairing renderer.
+        'avatar': jsonEncode(store.avatarSettingsValue()),
+        'glyphs': _glyphs,
+      };
+
+  List<Map<String, dynamic>> _settingsRows(Map<String, dynamic> values) => [
+        for (final entry in values.entries)
+          {
+            't': 'settings',
+            'id': entry.key,
+            'ua': _settingsUa,
+            'device_id': store.deviceId,
+            'd': 0,
+            'data': {'value': entry.value},
+          },
+      ];
+
+  /// Current settings values. Stamps a new revision when the fingerprint
+  /// moved (strictly increasing, so two quick changes never tie).
+  Map<String, dynamic> _stampSettings() {
+    final values = _settingsValues();
     final fingerprint = values.toString();
     if (fingerprint != _settingsFingerprint) {
       _settingsFingerprint = fingerprint;
-      _settingsUa = DateTime.now().millisecondsSinceEpoch;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      _settingsUa = now > _settingsUa ? now : _settingsUa + 1;
     }
-    for (final entry in values.entries) {
-      out.add({
-        't': 'settings',
-        'id': entry.key,
-        'ua': _settingsUa,
-        'device_id': store.deviceId,
-        'd': 0,
-        'data': {'value': entry.value},
-      });
+    return values;
+  }
+
+  static Map<String, dynamic> _row(SyncRecord r) {
+    final row = <String, dynamic>{
+      't': r.type,
+      'id': r.id,
+      'ua': r.rev,
+      'device_id': r.by,
+      'd': r.dead ? 1 : 0,
+      'data': r.data ?? <String, dynamic>{},
+    };
+    if (r.parent.isNotEmpty) row['parent'] = r.parent;
+    return row;
+  }
+
+  @override
+  List<Map<String, dynamic>> rows() {
+    final out = <Map<String, dynamic>>[
+      for (final r in store.allV2Records())
+        if (r.type.isNotEmpty && r.id.isNotEmpty) _row(r),
+    ];
+    out.addAll(_settingsRows(_stampSettings()));
+    return out;
+  }
+
+  /// Current rows for just the records [incoming] names (used to resolve a
+  /// push from the computer without building the whole ledger).
+  @override
+  List<Map<String, dynamic>> rowsFor(List<Map<String, dynamic>> incoming) {
+    final keys = <String>{};
+    final settingIds = <String>{};
+    for (final r in incoming) {
+      final type = '${r['t'] ?? ''}';
+      final id = '${r['id'] ?? ''}';
+      if (type == 'settings') {
+        settingIds.add(id);
+      } else if (type.isNotEmpty && id.isNotEmpty) {
+        keys.add('$type/$id');
+      }
+    }
+    final out = <Map<String, dynamic>>[
+      for (final r in store.v2RecordsFor(keys)) _row(r),
+    ];
+    final tombs = store.tombstoneEntries;
+    for (final k in keys) {
+      final t = tombs[k];
+      if (t != null) {
+        out.add(_row(SyncRecord(
+            type: t.type, id: t.id, rev: t.rev, by: t.by, dead: true)));
+      }
+    }
+    if (settingIds.isNotEmpty) {
+      out.addAll(_settingsRows(_stampSettings())
+          .where((r) => settingIds.contains(r['id'])));
+    }
+    return out;
+  }
+
+  // ---------------- incremental changes ----------------
+  //
+  // The host asks for "what changed since last time". Records carry a revision
+  // that every edit bumps, so a pass of integer compares over the revision
+  // index finds them; only those records are then built and encoded. The
+  // three ordered types (categories, accounts, ledgers) hold their list
+  // position in the record data and an account reorder does not bump a
+  // revision, so those few are compared by content instead.
+
+  Map<String, RecordMeta> _sentRevs = {};
+  Map<String, int> _sentTombs = {};
+  Map<String, String> _sentOrdered = {};
+  String _sentSettings = '';
+  bool _baseline = false;
+
+  static bool _isOrdered(String key) =>
+      key.startsWith('${SyncType.cat}/') ||
+      key.startsWith('${SyncType.acct}/') ||
+      key.startsWith('${SyncType.ledger}/');
+
+  static String _orderedSig(SyncRecord r) =>
+      '${r.rev}|${r.by}|${jsonEncode(r.data)}';
+
+  /// Records the current state as already delivered (a computer that
+  /// connects pulls a full snapshot first).
+  void markAllSent() {
+    store.trackRecordChanges(true);
+    _sentRevs = Map.of(store.recordRevisions);
+    _sentTombs = {
+      for (final e in store.tombstoneEntries.entries) e.key: e.value.rev,
+    };
+    _sentOrdered = {
+      for (final r in store.orderedV2Records()) r.key: _orderedSig(r),
+    };
+    _stampSettings();
+    _sentSettings = _settingsFingerprint;
+    _baseline = true;
+  }
+
+  /// Forgets the baseline; the next [takeChangedRows] sends everything.
+  void resetSent() {
+    _sentRevs = {};
+    _sentTombs = {};
+    _sentOrdered = {};
+    _sentSettings = '';
+    _baseline = false;
+  }
+
+  /// Rows that changed since the previous call (or since [markAllSent]).
+  /// Cost is proportional to the changes plus an integer-compare pass over
+  /// the revision index; nothing is re-encoded for unchanged records.
+  List<Map<String, dynamic>> takeChangedRows() {
+    if (!_baseline) {
+      final all = rows();
+      markAllSent();
+      return all;
+    }
+    final out = <Map<String, dynamic>>[];
+
+    // 1+2. Live records and deletions, by revision. The store journals which
+    // keys were written since the last call, so this is O(changes); when it
+    // cannot say (a wholesale replace such as a sync merge) every key is
+    // checked once, with integer compares only.
+    final revs = store.recordRevisions;
+    final tombs = store.tombstoneEntries;
+    final dirty = store.drainChangedRecordKeys();
+    final changedKeys = <String>[];
+    final deletions = <SyncRecord>[];
+
+    void check(String key) {
+      final cur = revs[key];
+      if (cur != null) {
+        final prev = _sentRevs[key];
+        if (!identical(prev, cur)) {
+          _sentRevs[key] = cur;
+          final same = prev != null && prev.rev == cur.rev && prev.by == cur.by;
+          if (!same && !_isOrdered(key)) changedKeys.add(key);
+        }
+      } else {
+        _sentRevs.remove(key);
+      }
+      final t = tombs[key];
+      if (t != null) {
+        if (_sentTombs[key] != t.rev) {
+          _sentTombs[key] = t.rev;
+          deletions.add(SyncRecord(
+              type: t.type, id: t.id, rev: t.rev, by: t.by, dead: true));
+        }
+      } else {
+        _sentTombs.remove(key);
+      }
+    }
+
+    if (dirty != null) {
+      dirty.forEach(check);
+    } else {
+      revs.forEach((key, _) => check(key));
+      tombs.forEach((key, _) => check(key));
+      if (_sentRevs.length != revs.length) {
+        _sentRevs.removeWhere((k, _) => !revs.containsKey(k));
+      }
+      if (_sentTombs.length != tombs.length) {
+        _sentTombs.removeWhere((k, _) => !tombs.containsKey(k));
+      }
+    }
+    if (changedKeys.isNotEmpty) {
+      for (final r in store.v2RecordsFor(changedKeys)) {
+        out.add(_row(r));
+      }
+    }
+    for (final r in deletions) {
+      out.add(_row(r));
+    }
+
+    // 3. Ordered types, by content.
+    final seen = <String>{};
+    for (final r in store.orderedV2Records()) {
+      seen.add(r.key);
+      final sig = _orderedSig(r);
+      if (_sentOrdered[r.key] == sig) continue;
+      _sentOrdered[r.key] = sig;
+      out.add(_row(r));
+    }
+    if (_sentOrdered.length != seen.length) {
+      _sentOrdered.removeWhere((k, _) => !seen.contains(k));
+    }
+
+    // 4. Settings, only when a value actually changed.
+    final values = _stampSettings();
+    if (_settingsFingerprint != _sentSettings) {
+      _sentSettings = _settingsFingerprint;
+      out.addAll(_settingsRows(values));
     }
     return out;
   }

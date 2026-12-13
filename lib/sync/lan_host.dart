@@ -1,7 +1,6 @@
 // Owning controller for phone-hosted LAN sync. Survives screen navigation and
 // is the seam Phase 7's foreground service will talk to.
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -35,9 +34,6 @@ class LanHostController extends ChangeNotifier {
 
   /// Coalesces a burst of store notifications into one broadcast.
   Timer? _broadcastTimer;
-
-  /// Last broadcast rows by `type/id`, encoded; only rows that differ are sent.
-  Map<String, String> _lastSent = const {};
 
   bool get running => _server != null;
   bool get starting => _starting;
@@ -121,7 +117,9 @@ class LanHostController extends ChangeNotifier {
       await prepare();
       final data = ExpenseLanDataStore(store);
       _data = data;
-      _lastSent = const {};
+      // A computer pulls a full snapshot when it connects; only changes after
+      // this point need broadcasting.
+      data.markAllSent();
       final server = LanServer(
         data: data,
         trust: _trust,
@@ -170,16 +168,10 @@ class LanHostController extends ChangeNotifier {
     }
     if (!server.hasLiveConnections) return;
     // The web client merges rows by revision, so rows it already has are
-    // skipped there anyway: send only rows that changed since last time.
-    final changed = <Map<String, dynamic>>[];
-    final next = <String, String>{};
-    for (final row in data.rows()) {
-      final key = '${row['t']}/${row['id']}';
-      final encoded = jsonEncode(row);
-      next[key] = encoded;
-      if (_lastSent[key] != encoded) changed.add(row);
-    }
-    _lastSent = next;
+    // skipped there anyway: send only the records whose revision moved. The
+    // adapter finds them from the revision index, so the cost follows the
+    // number of changes, not the size of the ledger.
+    final changed = data.takeChangedRows();
     if (changed.isNotEmpty) unawaited(server.notifyRowsChanged(changed));
   }
 
@@ -189,7 +181,6 @@ class LanHostController extends ChangeNotifier {
     _broadcastTimer?.cancel();
     _broadcastTimer = null;
     _data = null;
-    _lastSent = const {};
     if (_foregroundStarted) {
       _foregroundStarted = false;
       await LanForeground.stop();
@@ -198,6 +189,7 @@ class LanHostController extends ChangeNotifier {
     if (store != null) {
       try {
         store.removeListener(_onStoreChanged);
+        store.trackRecordChanges(false);
       } catch (_) {}
     }
     final server = _server;

@@ -21,6 +21,11 @@ void configureLanAssetLoader(LanAssetLoader loader) => _appAssetLoader = loader;
 /// The phone's single source of truth. Phase 3 adapts ExpenseStore to this.
 abstract class LanDataStore {
   List<Map<String, dynamic>> rows();
+
+  /// The current rows for the records [incoming] touches. Used to resolve a
+  /// push without building every row; the default is the full set.
+  List<Map<String, dynamic>> rowsFor(List<Map<String, dynamic>> incoming) =>
+      rows();
   Future<void> applyRows(List<Map<String, dynamic>> rows);
 }
 
@@ -121,6 +126,9 @@ class MemoryLanDataStore implements LanDataStore {
   @override
   List<Map<String, dynamic>> rows() =>
       _rows.map((r) => Map<String, dynamic>.from(r)).toList(growable: false);
+  @override
+  List<Map<String, dynamic>> rowsFor(List<Map<String, dynamic>> incoming) =>
+      rows();
   @override
   Future<void> applyRows(List<Map<String, dynamic>> incoming) async {
     for (final r in incoming) {
@@ -483,6 +491,7 @@ class LanServer {
         'Content-Security-Policy',
         "default-src 'self'; script-src 'self'; "
         "style-src 'self' 'unsafe-inline'; "
+        "font-src 'self'; "
         "connect-src 'self' ws:; img-src 'self' data:");
     res.headers.set('X-Content-Type-Options', 'nosniff');
     res.headers.set('Referrer-Policy', 'no-referrer');
@@ -576,6 +585,7 @@ class LanServer {
         await _api(req, path);
         return;
       }
+      if (req.method == 'GET' && await _phoneAsset(req, path)) return;
       await _static(req, path);
     } catch (e) {
       _text(req.response, HttpStatus.internalServerError,
@@ -926,7 +936,7 @@ class LanServer {
             .toList();
         // Apply LWW through the repository path; the adapter performs the
         // same `(ua, device_id)` resolution as CloudSync.resolveWinner.
-        final accepted = _resolve(rows, data.rows());
+        final accepted = _resolve(rows, data.rowsFor(rows));
         await data.applyRows(accepted);
         _json(req.response, 200,
             await _encrypt(opened.session, lanDirPhoneToPc, {'ok': true}));
@@ -947,8 +957,14 @@ class LanServer {
     List<Map<String, dynamic>> current,
   ) {
     final winners = <String, Map<String, dynamic>>{};
+    final touched = <String>{
+      for (final r in incoming) '${r['t']}/${r['id']}',
+    };
     for (final r in [...current, ...incoming]) {
       final key = '${r['t']}/${r['id']}';
+      // Only records the computer pushed can have changed; the rest of the
+      // ledger is not re-applied or re-broadcast.
+      if (!touched.contains(key)) continue;
       final prev = winners[key];
       if (prev == null) {
         winners[key] = r;
@@ -1025,6 +1041,42 @@ class LanServer {
     '.webmanifest': 'application/manifest+json',
     '.md': 'text/plain; charset=utf-8',
   };
+
+  /// The phone's own glyph assets, so the computer draws exactly the icons
+  /// the phone does. Public like the static bundle: font and nav SVGs only,
+  /// never user data. Returns true when the request was answered.
+  static final RegExp _navSvg =
+      RegExp(r'^/icons/nav_(?:home|history|insights|ledger|lent)\.svg$');
+
+  Future<bool> _phoneAsset(HttpRequest req, String path) async {
+    final String key;
+    final String type;
+    if (path == '/fonts/MaterialIcons-Regular.otf') {
+      key = 'fonts/MaterialIcons-Regular.otf';
+      type = 'font/otf';
+    } else if (_navSvg.hasMatch(path)) {
+      key = 'assets$path';
+      type = 'image/svg+xml';
+    } else {
+      return false;
+    }
+    final loader = options.assetLoader ?? _defaultAssetLoader;
+    Uint8List? bytes;
+    try {
+      bytes = await loader(key);
+    } catch (_) {}
+    if (bytes == null) {
+      _text(req.response, 404, 'asset not bundled in this build');
+      await req.response.close();
+      return true;
+    }
+    _headers(req.response);
+    req.response.headers.set('Cache-Control', 'public, max-age=31536000');
+    req.response.headers.contentType = ContentType.parse(type);
+    req.response.add(bytes);
+    await req.response.close();
+    return true;
+  }
 
   Future<void> _static(HttpRequest req, String path) async {
     var name = path == '/' ? 'index.html' : path.replaceFirst(RegExp(r'^/'), '');

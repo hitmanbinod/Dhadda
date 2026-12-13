@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection' show UnmodifiableMapView;
 import 'dart:convert';
 
 import 'package:dynamic_color/dynamic_color.dart';
@@ -17,6 +18,7 @@ import 'merchants.dart';
 import 'receipts.dart';
 import 'data/db_recovery.dart';
 import 'data/domain_store.dart';
+import 'data/tracked_map.dart';
 import 'data/drift_domain_store.dart';
 import 'data/prefs_domain_store.dart';
 import 'data/test_env.dart';
@@ -95,11 +97,32 @@ class ExpenseStore extends ChangeNotifier {
   bool _ownsDomain = false;
 
   /// Per-record sync revisions, keyed "type/id" (see sync_v2 types).
-  /// Absent entries mean rev 0 (pre-v2 baseline).
-  Map<String, RecordMeta> _revs = {};
+  /// Absent entries mean rev 0 (pre-v2 baseline). Backed by a journalling map
+  /// so the LAN host can ask which records changed without scanning them all.
+  final TrackedMap<RecordMeta> _revsMap = TrackedMap<RecordMeta>();
+  Map<String, RecordMeta> get _revs => _revsMap;
+  set _revs(Map<String, RecordMeta> v) => _revsMap.replace(v);
 
   /// Deletion records, keyed "type/id". Never garbage-collected in Phase 4.
-  Map<String, TombEntry> _tombs = {};
+  final TrackedMap<TombEntry> _tombsMap = TrackedMap<TombEntry>();
+  Map<String, TombEntry> get _tombs => _tombsMap;
+  set _tombs(Map<String, TombEntry> v) => _tombsMap.replace(v);
+
+  /// Starts or stops journalling record changes for [drainChangedRecordKeys].
+  void trackRecordChanges(bool on) {
+    _revsMap.tracking = on;
+    _tombsMap.tracking = on;
+  }
+
+  /// 'type/id' keys written or removed (revisions or tombstones) since the
+  /// last call, or null when unknown (wholesale replace, journal overflow):
+  /// the caller must then look at every record.
+  Set<String>? drainChangedRecordKeys() {
+    final a = _revsMap.drainChanged();
+    final b = _tombsMap.drainChanged();
+    if (a == null || b == null) return null;
+    return a..addAll(b);
+  }
 
   bool _v2ready = false;
 
@@ -4273,7 +4296,10 @@ class ExpenseStore extends ChangeNotifier {
 
   /// This device's full state as v2 records (live + tombstones outsourced
   /// to the caller for message counts).
-  List<SyncRecord> _localV2Records() {
+  /// Categories, accounts and ledgers. Their list position is part of the
+  /// record data and some reorders do not bump a revision, so the LAN host
+  /// rebuilds these (tens of items) instead of trusting revisions.
+  List<SyncRecord> orderedV2Records() {
     final out = <SyncRecord>[];
     for (var i = 0; i < categories.length; i++) {
       final c = categories[i];
@@ -4315,6 +4341,11 @@ class ExpenseStore extends ChangeNotifier {
         ),
       );
     }
+    return out;
+  }
+
+  List<SyncRecord> _localV2Records() {
+    final out = orderedV2Records();
     for (final t in transactions) {
       final m = _metaFor(SyncType.txn, t.id);
       out.add(
@@ -4393,6 +4424,102 @@ class ExpenseStore extends ChangeNotifier {
       exportedAt: DateTime.now().toUtc().toIso8601String(),
       records: records,
     ).encode();
+  }
+
+  /// Read-only view of every live record's revision, keyed 'type/id'. Cheap
+  /// (no copy): the LAN host compares it with what it last sent.
+  Map<String, RecordMeta> get recordRevisions => UnmodifiableMapView(_revs);
+
+  /// Read-only view of every tombstone, keyed 'type/id'.
+  Map<String, TombEntry> get tombstoneEntries => UnmodifiableMapView(_tombs);
+
+  /// Every record (live then tombstones) as v2 records, without the JSON
+  /// envelope round trip of [exportSnapshotV2].
+  List<SyncRecord> allV2Records() {
+    final records = _localV2Records();
+    for (final t in _tombs.values) {
+      records.add(
+        SyncRecord(type: t.type, id: t.id, rev: t.rev, by: t.by, dead: true),
+      );
+    }
+    return records;
+  }
+
+  /// Live records for the given 'type/id' keys only. Keys that no longer
+  /// exist are skipped (the caller reads those from [tombstoneEntries]).
+  /// Cost is proportional to the keys asked for, plus one pass over the
+  /// transaction list when transactions are among them.
+  List<SyncRecord> v2RecordsFor(Iterable<String> keys) {
+    final wanted = <String, Set<String>>{};
+    for (final k in keys) {
+      final i = k.indexOf('/');
+      if (i <= 0) continue;
+      (wanted[k.substring(0, i)] ??= <String>{}).add(k.substring(i + 1));
+    }
+    final out = <SyncRecord>[];
+    SyncRecord rec(String type, String id, Map<String, dynamic> data,
+        {String parent = ''}) {
+      final m = _metaFor(type, id);
+      return SyncRecord(
+        type: type,
+        id: id,
+        rev: m.rev,
+        by: m.by,
+        parent: parent,
+        data: data,
+      );
+    }
+
+    final txnIds = wanted[SyncType.txn];
+    if (txnIds != null && txnIds.isNotEmpty) {
+      var left = txnIds.length;
+      for (final t in transactions) {
+        if (txnIds.contains(t.id)) {
+          out.add(rec(SyncType.txn, t.id, t.toJson()));
+          if (--left == 0) break;
+        }
+      }
+    }
+    final projIds = wanted[SyncType.proj];
+    if (projIds != null) {
+      for (final p in projects) {
+        if (projIds.contains(p.id)) {
+          out.add(rec(SyncType.proj, p.id, p.toJson()));
+        }
+      }
+    }
+    final loanIds = wanted[SyncType.loan];
+    final topupIds = wanted[SyncType.topup];
+    final repayIds = wanted[SyncType.repay];
+    if (loanIds != null || topupIds != null || repayIds != null) {
+      for (final l in loans) {
+        if (loanIds != null && loanIds.contains(l.id)) {
+          out.add(rec(SyncType.loan, l.id, _loanContent(l)));
+        }
+        if (topupIds != null) {
+          for (final t in l.topups) {
+            if (topupIds.contains(t.id)) {
+              out.add(rec(SyncType.topup, t.id, t.toJson(), parent: l.id));
+            }
+          }
+        }
+        if (repayIds != null) {
+          for (final r in l.repayments) {
+            if (repayIds.contains(r.id)) {
+              out.add(rec(SyncType.repay, r.id, r.toJson(), parent: l.id));
+            }
+          }
+        }
+      }
+    }
+    if (wanted.containsKey(SyncType.cat) ||
+        wanted.containsKey(SyncType.acct) ||
+        wanted.containsKey(SyncType.ledger)) {
+      for (final r in orderedV2Records()) {
+        if (wanted[r.type]?.contains(r.id) ?? false) out.add(r);
+      }
+    }
+    return out;
   }
 
   /// Converts v1 content to baseline rev-0 records for compat merging.
