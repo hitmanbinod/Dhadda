@@ -42,3 +42,20 @@ First launch kept `skia` + `decided` and recorded `policy_v=2`, `sdk=35`.
 Trap for later runs: the in-memory test app never calls `RendererPolicy.start`, so
 two launches of it leave `skia_unconfirmed=2` and the next real launch would fall
 back to Impeller. Reset that key in `.bench` before measuring the real app.
+
+## Re-check after the decimals batch (2026-12-13)
+
+Code at `79dc88f` (decimals, calculator, money bar glide, solid top bar and
+pinned strip, pressed rows). Same method: `.bench` profile build of the
+in-memory app (`d27ev`, 9,855 entries, 73 events), Skia, wireless adb,
+History All time, 8 down and 8 up flings.
+
+| Scenario | Before (`78967f3`) | Now |
+|---|---|---|
+| History dense fling | 0.23% (4 of 1,764 frames) | 0.45% (9 of 2,016) |
+
+No frame over 25 ms. The difference is a few single late frames, within noise,
+and far under the 3% target. The solid bars do not change scrolling: the blur
+already went flat while a list moved. The money bar glide was seen on the phone:
+History's Net (−रू 515,043.50) glided once to its end and back; Home's totals fit
+and stayed still.
