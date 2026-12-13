@@ -193,7 +193,7 @@
 }
 .pair-cell.is-filled {
   border-color: var(--accent-30);
-  color: var(--accent);
+  color: var(--accent-fg);
 }
 
 .pair-toggle {
@@ -258,7 +258,7 @@
   place-items: center;
   border-radius: var(--r-tile);
   background: var(--accent-08);
-  color: var(--accent);
+  color: var(--accent-fg);
 }
 .pair-device-icon svg { width: 20px; height: 20px; }
 .pair-device-text { flex: 1; min-width: 0; }
@@ -293,7 +293,7 @@
   font-weight: 600;
   color: var(--text-3);
 }
-.pair-tabs button.on { background: var(--accent-14); color: var(--accent); }
+.pair-tabs button.on { background: var(--accent-14); color: var(--accent-fg); }
 
 .qr-image {
   width: 232px;

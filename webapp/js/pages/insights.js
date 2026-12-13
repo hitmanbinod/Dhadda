@@ -1,10 +1,10 @@
-/* Insights — period control, breakdown, trend and top days, following the
-   phone screen in design/UI_TABS_GUIDE.md. Uses real expense_*_v1 data. */
+/* Insights - period control, breakdown, trend and top days, following the
+   phone screen in design/UI_TABS_GUIDE.md. Dates follow the shared calendar. */
 (function () {
   'use strict';
 
   var S = window.DhaddaStats;
-  var B = window.BsDate;
+  var Cal = window.DhaddaCal;
   var PERIODS = [
     { id: 'month', label: 'Month', months: 1, caption: 'Spent this month' },
     { id: '3months', label: '3 months', months: 3, caption: 'Spent in the last 3 months' },
@@ -23,11 +23,9 @@
   function period() { return PERIODS.find(function (p) { return p.id === state.period; }) || PERIODS[0]; }
   function bounds(back) {
     var months = period().months;
-    var target = S.shiftBs(B.todayBs().year, B.todayBs().month, -months * (back || 0));
-    return S.bsRange(target.year, target.month, months);
-  }
-  function txnsIn(data, from, to) {
-    return data.txns.filter(function (t) { return t.date >= from && t.date < to; });
+    var today = Cal.todayCursor();
+    var target = Cal.shift(today.year, today.month, -months * (back || 0));
+    return Cal.bounds(target.year, target.month, months);
   }
 
   function summaryHtml(a, previous, from, to) {
@@ -43,18 +41,19 @@
       '</div></section>';
   }
 
-  function trendHtml(data, from, to) {
-    var months = period().months;
+  /* The last six months, always: months without entries are empty bars, so
+     one busy month never fills the chart. */
+  var TREND_MONTHS = 6;
+  function trendHtml() {
     var max = 1;
     var buckets = [];
-    for (var i = months - 1; i >= 0; i--) {
-      var m = S.shiftBs(B.todayBs().year, B.todayBs().month, -i);
-      var range = S.bsRange(m.year, m.month, 1);
-      var rows = txnsIn(data, range[0], range[1]);
-      var spend = rows.filter(function (t) { return t.type === 'expense'; }).reduce(function (s, t) { return s + (t.amount || 0); }, 0);
-      var income = rows.filter(function (t) { return t.type === 'income'; }).reduce(function (s, t) { return s + (t.amount || 0); }, 0);
-      max = Math.max(max, spend, income);
-      buckets.push({ label: B.monthName(m.month), spend: spend, income: income });
+    var today = Cal.todayCursor();
+    for (var i = TREND_MONTHS - 1; i >= 0; i--) {
+      var m = Cal.shift(today.year, today.month, -i);
+      var range = Cal.bounds(m.year, m.month, 1);
+      var a = S.analytics(range[0], range[1], null);
+      max = Math.max(max, a.spend, a.income);
+      buckets.push({ label: Cal.monthShort(m.month), spend: a.spend, income: a.income });
     }
     var slot = 800 / buckets.length;
     var bars = buckets.map(function (bucket, index) {
@@ -64,32 +63,34 @@
       return '<rect x="' + (x + slot * 0.18).toFixed(1) + '" y="' + (240 - spendHeight).toFixed(1) +
         '" width="' + (slot * 0.28).toFixed(1) + '" height="' + spendHeight.toFixed(1) + '" rx="4" fill="var(--spent)"/>' +
         '<rect x="' + (x + slot * 0.52).toFixed(1) + '" y="' + (240 - incomeHeight).toFixed(1) +
-        '" width="' + (slot * 0.28).toFixed(1) + '" height="' + incomeHeight.toFixed(1) + '" rx="4" fill="var(--income)"/>' +
-        '<text x="' + (x + slot / 2).toFixed(1) + '" y="239" text-anchor="middle" class="bar-label">' + esc(bucket.label) + '</text>';
+        '" width="' + (slot * 0.28).toFixed(1) + '" height="' + incomeHeight.toFixed(1) + '" rx="4" fill="var(--income)"/>';
+    }).join('');
+    var labels = buckets.map(function (bucket, index) {
+      return '<span class="xl" style="left:' + ((index + 0.5) * slot / 8).toFixed(2) + '%">' + esc(bucket.label) + '</span>';
     }).join('');
     var grid = [0.5, 0.75].map(function (fraction) {
       return '<span class="yl" style="top:' + (100 - fraction * 91.6).toFixed(2) + '%">' + num(max * fraction) + '</span>';
     }).join('');
     return '<section class="card pad span-8"><div class="ch"><h2>Monthly rhythm</h2>' +
       '<div class="leg"><span><i class="spent"></i>Spent</span><span><i class="income"></i>Earned</span></div></div>' +
-      '<div class="plot">' + grid + '<svg class="cv" viewBox="0 0 800 240" preserveAspectRatio="none" aria-label="Spending and income by month">' +
-      bars + '</svg></div></section>';
+      '<div class="plot">' + grid + '<svg class="cv" viewBox="0 0 800 240" preserveAspectRatio="none" aria-label="Spending and income, last six months">' +
+      bars + '</svg>' + labels + '</div></section>';
   }
 
   function categoryHtml(data, a) {
     var slices = Object.keys(a.byCat).map(function (id) {
-      return { id: id, value: a.byCat[id], cat: S.catOf(data.cats, id) };
+      return { id: id, value: a.byCat[id], cat: S.catOf(id) };
     }).sort(function (x, y) { return y.value - x.value; }).slice(0, 6);
     if (!slices.length) {
       return '<section class="card pad span-4"><div class="ch"><h2>Where it went</h2></div><div class="empty">No spending</div></section>';
     }
     var total = slices.reduce(function (sum, item) { return sum + item.value; }, 0);
     var split = slices.map(function (item) {
-      return '<i style="flex:' + item.value + ';background:' + S.colorOf(item.cat) + '"></i>';
+      return '<i style="flex:' + item.value + ';background:' + S.colorOf('categories', item.id, item.cat) + '"></i>';
     }).join('');
     var rows = slices.map(function (item) {
-      return '<div class="row"><span class="tile" style="--c:' + S.colorOf(item.cat) + '">' +
-        icon(S.iconOf(item.cat), 18) + '</span><div class="t"><b>' + esc(item.cat.name) + '</b></div>' +
+      return '<div class="row">' + glyphTile('categories', item.id, item.cat) +
+        '<div class="t"><b>' + esc(item.cat.name) + '</b></div>' +
         '<span class="p n">' + Math.round(item.value / total * 100) + '%</span>' +
         '<span class="v n">' + money(item.value) + '</span></div>';
     }).join('');
@@ -97,21 +98,23 @@
       '<div class="split">' + split + '</div>' + rows + '</section>';
   }
 
-  function topDaysHtml(data, from, to) {
+  function topDaysHtml(a) {
     var byDay = {};
-    txnsIn(data, from, to).forEach(function (t) {
+    a.rows.forEach(function (t) {
       if (t.type !== 'expense') return;
-      byDay[t.date] = (byDay[t.date] || 0) + (t.amount || 0);
+      var key = Cal.dayKey(t.date);
+      var slot = byDay[key] || (byDay[key] = { date: t.date, value: 0 });
+      slot.value += t.amount || 0;
     });
-    var days = Object.keys(byDay).map(function (ms) { return { date: Number(ms), value: byDay[ms] }; })
-      .sort(function (a, b) { return b.value - a.value; }).slice(0, 5);
+    var days = Object.keys(byDay).map(function (key) { return byDay[key]; })
+      .sort(function (x, y) { return y.value - x.value; }).slice(0, 5);
     if (!days.length) {
       return '<section class="card pad span-4"><div class="ch"><h2>Top days</h2></div><div class="empty">No spending</div></section>';
     }
     return '<section class="card pad span-4"><div class="ch"><h2>Top days</h2></div>' +
       days.map(function (day) {
-        var bs = B.adToBs(new Date(day.date));
-        return '<div class="row"><div class="t"><b>' + bs.day + ' ' + B.monthName(bs.month) + '</b></div>' +
+        var p = Cal.parts(day.date);
+        return '<div class="row"><div class="t"><b>' + p.day + ' ' + Cal.monthShort(p.month) + '</b></div>' +
           '<span class="v n">' + money(day.value) + '</span></div>';
       }).join('') + '</section>';
   }
@@ -125,10 +128,14 @@
   function renderInsights(screen) {
     bind(screen);
     var data = S.load();
+    if (!data.loaded) {
+      screen.innerHTML = '<div class="page"><div class="head"><h1>Insights</h1></div><div class="g"><section class="card pad span-12"><div class="skeleton" style="height:200px"></div></section></div></div>';
+      return;
+    }
     var range = bounds(0);
     var previousRange = bounds(1);
-    var a = S.analytics(data, range[0], range[1], null);
-    var previous = S.analytics(data, previousRange[0], previousRange[1], null);
+    var a = S.analytics(range[0], range[1], null);
+    var previous = S.analytics(previousRange[0], previousRange[1], null);
     screen.innerHTML = '<div class="page">' +
       '<div class="head"><h1>Insights</h1></div>' +
       '<div class="seg page-tabs">' + PERIODS.map(function (p) {
@@ -136,8 +143,8 @@
           (p.id === state.period ? ' class="on"' : '') + '>' + p.label + '</button>';
       }).join('') + '</div>' +
       '<div class="g">' + summaryHtml(a, previous, range[0], range[1]) +
-        trendHtml(data, range[0], range[1]) + categoryHtml(data, a) +
-        topDaysHtml(data, range[0], range[1]) + loansHtml(a) + '</div></div>';
+        trendHtml() + categoryHtml(data, a) +
+        topDaysHtml(a) + loansHtml(a) + '</div></div>';
   }
 
   function bind(screen) {

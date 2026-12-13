@@ -21,10 +21,12 @@ let pollTimer = null;
 let reconnectTimer = null;
 let reconnectDelay = 1000;
 let pendingQr = null;
+let rowsVersion = 0;
+let outputCache = null;
 
 const groupOf = t => ({
   cat: 'categories', txn: 'transactions', proj: 'projects',
-  loan: 'loans', settings: 'settings',
+  loan: 'loans', settings: 'settings', topup: 'loans', repay: 'loans',
 }[t] || null);
 const outboundType = t => ({
   categories: 'cat', entries: 'txn', events: 'proj',
@@ -117,10 +119,14 @@ function ingest(rowsIn) {
     rows.set(key, { ...r, ua, _deleted: r.d === 1 });
     changed = true;
   }
-  if (changed) hooks.onData?.();
+  if (changed) {
+    rowsVersion++;
+    hooks.onData?.();
+  }
 }
 
 function buildOutput() {
+  if (outputCache && outputCache.version === rowsVersion) return outputCache.out;
   const out = { categories: [], transactions: [], loans: [], projects: [], settings: [] };
   const loanChildren = [];
   for (const r of rows.values()) {
@@ -135,12 +141,14 @@ function buildOutput() {
     if (r.t === 'settings') out.settings.push({ id: r.id, value: item.value });
     else out[g].push(item);
   }
+  const loansById = new Map(out.loans.map(l => [l.id, l]));
   for (const child of loanChildren) {
-    const loan = out.loans.find(l => l.id === child.parent);
+    const loan = loansById.get(child.parent);
     if (!loan) continue;
     const bucket = child.kind === 'topup' ? 'topups' : 'repayments';
     (loan[bucket] ||= []).push(child);
   }
+  outputCache = { version: rowsVersion, out };
   return out;
 }
 
@@ -380,6 +388,7 @@ async function setLocal(t, id, data, deleted = 0) {
     t: type, id, ua, d: deleted, data, device_id: session.deviceId || 'web',
     _deleted: !!deleted, _outbox: true,
   });
+  rowsVersion++;
   await push();
 }
 async function forget() {
@@ -387,6 +396,7 @@ async function forget() {
   await idbDel(TRUST_KEY);
   endSession('Disconnected');
   rows = new Map();
+  rowsVersion++;
   hooks.onData?.();
 }
 function downloadBackup() {

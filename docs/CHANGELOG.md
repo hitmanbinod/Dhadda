@@ -3,6 +3,20 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased
+
+- Computer dashboard: the web now draws the phone's own icons and emoji (font
+  and glyph codes served by the phone), follows its theme (light, dark,
+  system), accent and AD/BS calendar on every page, and uses colours generated
+  from `design/tokens.json`. The Lent tab is named Ledger.
+- Computer dashboard layout: Home rows of 2/3 + 1/3 with lists that fill their
+  card, History with compact filters and a side panel (totals, entry details),
+  Insights always shows the last 6 months, a proper empty Ledger.
+- Computer dashboard speed: History draws 200 rows at a time, stats are
+  computed once per data change, live changes render once per frame, and a
+  50 000-entry ledger stays smooth. Loan repayments and top-ups now count on
+  the web (they were dropped before).
+
 ## 1.6.0 — 2026-12-13 (Phase 1: motion and speed)
 
 Everything below down to "Review fixes" ships in this release: decimals

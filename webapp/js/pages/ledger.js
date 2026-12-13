@@ -1,10 +1,10 @@
-/* Lent — people and loans, following the phone screen in
-   design/UI_TABS_GUIDE.md. Reads only real expense_loans_v1 data. */
+/* Ledger - people and loans (lent and borrowed), following the phone's
+   Ledger tab. Dates follow the shared calendar. */
 (function () {
   'use strict';
 
   var S = window.DhaddaStats;
-  var B = window.BsDate;
+  var Cal = window.DhaddaCal;
   var state = { direction: 'lent', status: 'pending', open: null };
 
   function esc(value) {
@@ -36,15 +36,15 @@
   }
   function reminder(loan) {
     if (!loan.remindAt) return 'No reminder';
-    return 'Reminder ' + S.formatBsDay(loan.remindAt) + ' · ' +
+    return 'Reminder ' + Cal.shortDate(loan.remindAt) + ' · ' +
       new Date(loan.remindAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   }
 
   function loanRowHtml(loan) {
     var pending = S.loanPending(loan);
-    var bs = B.adToBs(new Date(loan.dateLent || Date.now()));
+    var when = Cal.parts(loan.dateLent || Date.now());
     return '<div class="row loan-row"><div class="t"><b>' + esc(loan.note || (loan.kind === 'borrowed' ? 'Borrowed' : 'Lent')) + '</b>' +
-      '<small>' + bs.day + ' ' + B.monthName(bs.month) + ' · ' + esc(reminder(loan)) + '</small></div>' +
+      '<small>' + when.day + ' ' + Cal.monthShort(when.month) + ' · ' + esc(reminder(loan)) + '</small></div>' +
       '<span class="v n">' + money(pending) + '</span>' +
       '<button type="button" class="btn ghost settle" data-settle="' + esc(loan.id) + '">Settle</button></div>';
   }
@@ -52,8 +52,15 @@
   function peopleHtml(data) {
     var rows = loans(data);
     if (!rows.length) {
-      var empty = state.direction === 'lent' ? 'No loans here yet.' : 'No borrowed money here yet.';
-      return '<div class="empty">' + empty + '</div>';
+      var any = data.loans.some(function (loan) { return (loan.kind || 'lent') === state.direction; });
+      var lent = state.direction === 'lent';
+      if (any) {
+        return '<div class="empty-state"><h2>' + (state.status === 'settled' ? 'Nothing settled yet' : 'All settled') + '</h2>' +
+          '<p>Change the filter above to see the other loans.</p></div>';
+      }
+      return '<div class="empty-state"><h2>' + (lent ? 'Nobody owes you' : 'You owe nobody') + '</h2>' +
+        '<p>' + (lent ? 'Money you lend shows up here, with repayments as they come in.'
+          : 'Money you borrow shows up here, with what you have paid back.') + '</p></div>';
     }
     return people(rows).map(function (group) {
       var total = group.loans.reduce(function (sum, loan) {
@@ -81,7 +88,7 @@
     bind(screen);
     var data = S.load();
     screen.innerHTML = '<div class="page">' +
-      '<div class="head"><h1>Lent</h1></div>' +
+      '<div class="head"><h1>Ledger</h1></div>' +
       '<div class="seg page-tabs">' +
         '<button type="button" data-direction="lent"' + (state.direction === 'lent' ? ' class="on"' : '') + '>Lent</button>' +
         '<button type="button" data-direction="borrowed"' + (state.direction === 'borrowed' ? ' class="on"' : '') + '>Borrowed</button>' +
@@ -115,5 +122,5 @@
     });
   }
 
-  window.dhaddaRouter.register('lent', renderLent);
+  window.dhaddaRouter.register('ledger', renderLent);
 })();

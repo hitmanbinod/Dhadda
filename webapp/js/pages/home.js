@@ -4,7 +4,7 @@
   'use strict';
 
   var S = window.DhaddaStats;
-  var B = window.BsDate;
+  var Cal = window.DhaddaCal;
   var L = window.dhaddaHomeLayout;
   var PERIODS = [
     { id: 'month', label: 'Month', months: 1 },
@@ -12,20 +12,11 @@
     { id: '6months', label: '6 months', months: 6 },
     { id: 'year', label: 'Year', months: 12 }
   ];
-  var AD_MONTH_NAMES = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
-  ];
-  var AD_MONTH_SHORT = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-  ];
-  // calendar follows the phone's `calendarSystem` setting until the user
-  // switches it here; cursor is a {year, month, day} in the active calendar.
+  // The calendar (AD/BS) is shared by every page (js/calendar.js); cursor is
+  // a {year, month, day} in the active calendar.
   var state = {
-    period: 'month', account: null, calendar: 'bs', cursor: B.todayBs(),
-    calendarTouched: false, monthPopOpen: false,
-    editMode: false, draft: null, drag: null
+    period: 'month', account: null, calSystem: null, cursor: Cal.todayCursor(),
+    monthPopOpen: false, editMode: false, draft: null, drag: null
   };
 
   function esc(value) {
@@ -37,54 +28,29 @@
   function num(value) { return Math.round(Math.abs(value || 0)).toLocaleString('en-IN'); }
   function period() { return PERIODS.find(function (p) { return p.id === state.period; }) || PERIODS[0]; }
 
-  function useBs() { return state.calendar === 'bs'; }
-  function todayCursor() {
-    if (useBs()) return B.todayBs();
-    var now = new Date();
-    return { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
-  }
-  function monthName(month) { return useBs() ? B.monthName(month) : AD_MONTH_NAMES[month - 1]; }
-  function daysInMonth(year, month) {
-    return useBs() ? B.daysInBsMonth(year, month) : new Date(year, month, 0).getDate();
-  }
-  function firstYear() { return useBs() ? B.BS_FIRST_YEAR : 2013; }
-  function lastYear() { return useBs() ? B.BS_LAST_YEAR : new Date().getFullYear() + 3; }
-  function shiftMonth(year, month, delta) { return S.shiftBs(year, month, delta); }
-  function bounds(year, month, months) {
-    if (useBs()) return S.bsRange(year, month, months);
-    return [
-      new Date(year, month - 1 - (months - 1), 1).getTime(),
-      new Date(year, month, 1).getTime(),
-    ];
-  }
-  function dayOfAd(ms) { return useBs() ? B.adToBs(new Date(ms)).day : new Date(ms).getDate(); }
-  function shortDate(ms) {
-    if (useBs()) return S.formatBsDay(ms);
-    var d = new Date(ms);
-    return B.weekdayShort(d) + ' ' + d.getDate() + ' ' + AD_MONTH_SHORT[d.getMonth()];
-  }
+  function useBs() { return Cal.isBs(); }
+  function todayCursor() { return Cal.todayCursor(); }
+  function monthName(month) { return Cal.monthName(month); }
+  function daysInMonth(year, month) { return Cal.daysInMonth(year, month); }
+  function firstYear() { return Cal.firstYear(); }
+  function lastYear() { return Cal.lastYear(); }
+  function shiftMonth(year, month, delta) { return Cal.shift(year, month, delta); }
+  function bounds(year, month, months) { return Cal.bounds(year, month, months); }
+  function dayOfAd(ms) { return Cal.parts(ms).day; }
+  function shortDate(ms) { return Cal.shortDate(ms); }
+  /* Follow the shared calendar: a switch (here or from the phone) moves the
+     cursor to today in the new calendar. */
   function syncCalendar() {
-    var mode = S.load().meta.calendarSystem === 'bs' ? 'bs' : 'ad';
-    if (state.calendarTouched) {
-      // Keep the local choice until the phone echoes it back through sync.
-      if (mode === state.calendar) state.calendarTouched = false;
-      return;
-    }
-    if (state.calendar !== mode) {
-      state.calendar = mode;
-      state.cursor = todayCursor();
-    }
+    if (state.calSystem === Cal.system()) return;
+    state.cursor = todayCursor();
+    state.calSystem = Cal.system();
   }
   function isCurrentMonth() {
     var today = todayCursor();
     return state.cursor.year === today.year && state.cursor.month === today.month;
   }
   function range() { return bounds(state.cursor.year, state.cursor.month, period().months); }
-  function txnsIn(data, from, to) {
-    return data.txns.filter(function (t) {
-      return t.date >= from && t.date < to && (!state.account || t.ledgerId === state.account);
-    });
-  }
+  function txnsIn(data, from, to) { return S.txnsIn(from, to, state.account); }
   function loansIn(data) {
     return data.loans.filter(function (l) { return !state.account || l.ledgerId === state.account; });
   }
@@ -129,6 +95,11 @@
     if (Number(daySelect.value) > count) daySelect.value = String(count);
   }
 
+  /* The phone's icon for an account (or the "all accounts" glyph). */
+  function acctIcon(id, size) {
+    return id ? glyphHtml('accounts', id, size) : icon('bank', size);
+  }
+
   function headerHtml(data) {
     if (state.editMode) {
       return '<div class="head edit-head"><div><h1>Edit home</h1>' +
@@ -136,7 +107,7 @@
         '<div class="ctl"><button type="button" class="btn reset" data-act="layout-reset">Reset</button>' +
         '<button type="button" class="btn p" data-act="layout-done">Done</button></div></div>';
     }
-    var accounts = S.accounts(data);
+    var accounts = S.accounts();
     var popover = accounts.map(function (acc) {
       var id = acc.id || '';
       var active = acc.id === state.account;
@@ -144,7 +115,7 @@
       // picker — no check mark.
       return '<button type="button" class="acct-row' + (active ? ' on' : '') +
         '" data-account="' + esc(id) + '">' +
-        icon('bank', 16) + '<span>' + esc(acc.name) + '</span></button>';
+        acctIcon(acc.id, 18) + '<span>' + esc(acc.name) + '</span></button>';
     }).join('') + '<button type="button" class="acct-row add" data-act="add-account">' +
       esc('Add account') + '</button>';
 
@@ -157,12 +128,12 @@
       '</h1>' +
       '<div class="ctl">' +
         '<div class="acct-wrap"><button type="button" class="bank-btn" data-act="account-toggle" aria-label="Switch account">' +
-          icon('bank', 20) + '</button><div class="acct-pop" hidden>' + popover + '</div></div>' +
+          acctIcon(state.account, 20) + '</button><div class="acct-pop" hidden>' + popover + '</div></div>' +
         '<div class="seg" id="home-period">' + PERIODS.map(function (p) {
           return '<button type="button" data-period="' + p.id + '"' +
             (p.id === state.period ? ' class="on"' : '') + '>' + p.label + '</button>';
         }).join('') + '</div>' +
-        '<button type="button" class="edit-pill" data-act="edit-home">' + icon('grid', 18) + 'Edit home</button>' +
+        '<button type="button" class="edit-pill" data-act="edit-home">' + icon('edit', 18) + 'Edit home</button>' +
       '</div>' +
     '</div>';
   }
@@ -193,7 +164,7 @@
     if (months === 1) {
       var days = daysInMonth(state.cursor.year, state.cursor.month);
       var values = Array(days).fill(0);
-      txnsIn(data, from, to).forEach(function (t) {
+      a.rows.forEach(function (t) {
         if (t.type === 'expense') values[dayOfAd(t.date) - 1] += t.amount || 0;
       });
       var cum = [], running = 0;
@@ -231,9 +202,7 @@
       for (var i = months - 1; i >= 0; i--) {
         var m = shiftMonth(state.cursor.year, state.cursor.month, -i);
         var r = bounds(m.year, m.month, 1);
-        var sum = txnsIn(data, r[0], r[1]).reduce(function (total, t) {
-          return total + (t.type === 'expense' ? (t.amount || 0) : 0);
-        }, 0);
+        var sum = S.analytics(r[0], r[1], state.account).spend;
         buckets.push({ label: monthName(m.month), value: sum });
       }
       var top = Math.max.apply(null, buckets.map(function (b) { return b.value; }).concat([1]));
@@ -263,37 +232,43 @@
 
   function categoryHtml(data, a, from, to) {
     var slices = Object.keys(a.byCat).map(function (id) {
-      return { id: id, value: a.byCat[id], cat: S.catOf(data.cats, id) };
-    }).sort(function (x, y) { return y.value - x.value; }).slice(0, 6);
+      return { id: id, value: a.byCat[id], cat: S.catOf(id) };
+    }).sort(function (x, y) { return y.value - x.value; });
     if (!slices.length) {
-      return '<div class="ch"><h2>By category</h2></div><div class="empty">No expenses this month</div>';
+      return '<div class="ch"><h2>By category</h2></div><div class="empty">No expenses in this period</div>';
     }
     var total = slices.reduce(function (sum, item) { return sum + item.value; }, 0);
     var split = slices.map(function (item) {
-      return '<i style="flex:' + item.value + ';background:' + S.colorOf(item.cat) + '"></i>';
+      return '<i style="flex:' + item.value + ';background:' + S.colorOf('categories', item.id, item.cat) + '"></i>';
     }).join('');
-    var rows = slices.map(function (item) {
-      return '<div class="row cat-row"><span class="tile" style="--c:' + S.colorOf(item.cat) + '">' +
-        icon(S.iconOf(item.cat), 18) + '</span><div class="t"><b>' + esc(item.cat.name) + '</b></div>' +
+    // Every category is rendered; fitLists() keeps as many rows as the card
+    // is tall, so the card is never half empty.
+    var rows = slices.slice(0, 40).map(function (item) {
+      return '<div class="row cat-row">' + glyphTile('categories', item.id, item.cat, 30) +
+        '<div class="t"><b>' + esc(item.cat.name) + '</b></div>' +
         '<span class="p n">' + Math.round(item.value / total * 100) + '%</span>' +
         '<span class="v n">' + money(item.value) + '</span></div>';
     }).join('');
     return '<div class="ch"><h2>By category</h2></div>' +
-      '<div class="split">' + split + '</div><div class="cat-list">' + rows + '</div>';
+      '<div class="split">' + split + '</div><div class="fit" data-fit="6"><div class="fit-in cat-list">' + rows + '</div></div>';
   }
 
   function recentHtml(data, from, to) {
-    var recent = txnsIn(data, from, to).slice().sort(function (x, y) { return y.date - x.date; }).slice(0, 5);
+    var recent = txnsIn(data, from, to).slice(0, 30);
     var rows = recent.length ? recent.map(function (t) {
-      var cat = S.catOf(data.cats, t.categoryId);
-      return '<div class="row" data-act="entry" data-txn="' + esc(t.id) + '">' +
-        '<span class="tile" style="--c:' + S.colorOf(cat) + '">' + icon(S.iconOf(cat), 18) + '</span>' +
-        '<div class="t"><b>' + esc(t.note || cat.name) + '</b><small>' +
-          esc(shortDate(t.date) + ' · ' + (S.MODE_LABEL[t.mode] || 'Cash')) + '</small></div>' +
+      var cat = S.catOf(t.categoryId);
+      var title = t.note || cat.name;
+      return '<div class="row recent-row" data-act="entry" data-txn="' + esc(t.id) + '">' +
+        glyphTile('categories', cat.id, cat) +
+        '<div class="t"><b>' + esc(title) + '</b>' +
+          (t.note ? '<small>' + esc(cat.name) + '</small>' : '') + '</div>' +
+        '<span class="c-pay">' + esc(S.MODE_LABEL[t.mode] || 'Cash') + '</span>' +
+        '<span class="c-date">' + esc(shortDate(t.date)) + '</span>' +
         '<span class="v n">' + (t.type === 'income' ? money(t.amount, { sign: true }) : money(-t.amount)) + '</span></div>';
     }).join('') : '<div class="empty">No entries yet.</div>';
     return '<div class="ch"><h2>Recent</h2>' +
-      '<button type="button" class="link" data-act="see-all">See all</button></div>' + rows;
+      '<button type="button" class="link" data-act="see-all">See all</button></div>' +
+      '<div class="fit" data-fit="5"><div class="fit-in">' + rows + '</div></div>';
   }
 
   function paymentHtml(a) {
@@ -309,22 +284,30 @@
     return '<div class="ch"><h2>Payment</h2></div>' + rows;
   }
 
-  function lentHtml(data) {
-    var loans = loansIn(data).filter(function (l) {
+  function pendingLoans(data) {
+    return loansIn(data).filter(function (l) {
       return (l.kind || 'lent') === 'lent' && S.loanPending(l) > 0;
     });
-    if (!loans.length) {
-      return '<div class="ch"><h2>Lent out</h2></div><div class="empty">No loans here yet.</div>';
-    }
-    var people = loans.map(function (l) {
+  }
+
+  /* One quiet line when nobody owes anything; the full card otherwise. */
+  function lentLineHtml() {
+    return '<div class="lent-line"><span>Lent out</span><span class="lent-none">Nobody owes you</span>' +
+      '<button type="button" class="link" data-act="open-lent">Open</button></div>';
+  }
+
+  function lentHtml(data) {
+    var loans = pendingLoans(data);
+    if (!loans.length) return lentLineHtml();
+    var people = loans.slice(0, 3).map(function (l) {
       var reminder = l.remindAt
         ? 'Reminder ' + shortDate(l.remindAt) + ' · ' +
           new Date(l.remindAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
         : 'No reminder';
       return '<div class="person"><div class="pa">' + esc((l.person || '?').slice(0, 2).toUpperCase()) + '</div>' +
-        '<div class="pn"><b>' + esc(l.person) + '</b><small>' + esc(reminder) + '</small></div></div>' +
-        '<div class="owe"><div><div class="kl">To receive</div><div class="kv n">' + money(S.loanPending(l)) + '</div></div>' +
-        '<button type="button" class="btn ghost settle" data-act="settle" data-loan="' + esc(l.id) + '">Settle</button></div>';
+        '<div class="pn"><b>' + esc(l.person) + '</b><small>' + esc(reminder) + '</small></div>' +
+        '<div class="owe"><div class="kv n">' + money(S.loanPending(l)) + '</div>' +
+        '<button type="button" class="btn ghost settle" data-act="settle" data-loan="' + esc(l.id) + '">Settle</button></div></div>';
     }).join('<div class="person-sep"></div>');
     return '<div class="ch"><h2>Lent out</h2>' +
       '<button type="button" class="link" data-act="open-lent">Open</button></div>' + people;
@@ -349,6 +332,7 @@
       return '<section class="' + cls + '" data-card="' + id + '" style="' + style + '">' +
         cardInner(id, data, a, bounds, people) + '</section>';
     }
+    // edit mode: every card is its own draggable tile
     var sizes = L.SPANS[id].map(function (value) {
       return '<button type="button" data-edit="size" data-id="' + id + '" class="' +
         (value === span ? 'on' : '') + '">' + L.sizeLabel(value) + '</button>';
@@ -376,13 +360,34 @@
       }).join('') + '</div></div>';
   }
 
+  /* Payment and Lent out share one column: Lent out is a single line under
+     Payment while nobody owes anything, and a full card below it otherwise. */
+  function stackHtml(row, lentRow, data, a, bounds, people) {
+    var span = 'grid-column:span ' + row.span;
+    if (!people) {
+      return '<section class="card pad" data-card="payment" style="' + span + '">' +
+        paymentHtml(a) + lentLineHtml() + '</section>';
+    }
+    return '<div class="stack" style="' + span + '">' +
+      '<section class="card pad" data-card="payment">' + paymentHtml(a) + '</section>' +
+      '<section class="card pad" data-card="lent">' + lentHtml(data) + '</section></div>';
+  }
+
   function gridHtml(data, a, bounds, people) {
     var layout = state.editMode ? state.draft : L.getLayout();
     var visible = layout.filter(function (row) { return !row.hidden; });
     var html = '';
+    var lentRow = visible.filter(function (row) { return row.id === 'lent'; })[0];
+    var paymentRow = visible.filter(function (row) { return row.id === 'payment'; })[0];
+    var merged = !state.editMode && lentRow && paymentRow;
     visible.forEach(function (row, index) {
       if (state.drag && state.drag.targetIndex === index) {
         html += '<div class="slot" style="grid-column:span ' + row.span + '">Drop here</div>';
+      }
+      if (merged && row.id === 'lent') return;
+      if (merged && row.id === 'payment') {
+        html += stackHtml(row, lentRow, data, a, bounds, people);
+        return;
       }
       html += cardHtml(row, data, a, bounds, people);
     });
@@ -492,16 +497,7 @@
         state.monthPopOpen = false;
         renderHome(screen);
       } else if (action === 'cal-ad' || action === 'cal-bs') {
-        var mode = action === 'cal-bs' ? 'bs' : 'ad';
-        if (state.calendar !== mode) {
-          state.calendar = mode;
-          state.cursor = todayCursor();
-          state.calendarTouched = true;
-          var sync = window.DhaddaSync;
-          if (sync && typeof sync.setLocal === 'function') {
-            sync.setLocal('settings', 'calendarSystem', { value: mode });
-          }
-        }
+        Cal.setSystem(action === 'cal-bs' ? 'bs' : 'ad');
         state.monthPopOpen = true;
         renderHome(screen);
       } else if (action === 'account-toggle') {
@@ -533,7 +529,7 @@
       } else if (action === 'see-all') {
         window.dhaddaRouter.navigate('history');
       } else if (action === 'open-lent') {
-        window.dhaddaRouter.navigate('lent');
+        window.dhaddaRouter.navigate('ledger');
       } else if (action === 'entry') {
         window.dispatchEvent(new CustomEvent('dhadda:entry-details', { detail: { id: target.getAttribute('data-txn') } }));
       } else if (action === 'settle') {
@@ -630,22 +626,48 @@
     });
   }
 
+  /* Show as many rows as the list box is tall. The box takes the height the
+     grid row gives it (see .fit in home.css); rows are a fixed height, so the
+     count is one division and no row is ever cut in half. */
+  var fitObserver = null;
+  function fitList(box) {
+    var inner = box.firstChild;
+    if (!inner || !inner.children.length) return;
+    var narrow = window.matchMedia('(max-width: 999px)').matches;
+    var rows = inner.children;
+    var rowHeight = rows[0].offsetHeight || 58;
+    var count = narrow ? Number(box.getAttribute('data-fit')) : Math.floor(box.clientHeight / rowHeight);
+    count = Math.max(1, count);
+    for (var i = 0; i < rows.length; i++) rows[i].hidden = i >= count;
+  }
+  function fitLists(screen) {
+    if (fitObserver) fitObserver.disconnect();
+    var boxes = screen.querySelectorAll('.fit');
+    if (!boxes.length) return;
+    if (typeof ResizeObserver === 'function') {
+      fitObserver = new ResizeObserver(function () {
+        Array.prototype.forEach.call(screen.querySelectorAll('.fit'), fitList);
+      });
+      Array.prototype.forEach.call(boxes, function (box) { fitObserver.observe(box); });
+    }
+    Array.prototype.forEach.call(boxes, fitList);
+  }
+
   function renderHome(screen) {
     bind(screen);
     syncCalendar();
     if (state.editMode && !state.draft) state.draft = L.getLayout();
     var data = S.load();
     if (!data.loaded) {
-      screen.innerHTML = '<div class="home-page">' + skeletonHtml() + '</div>';
+      screen.innerHTML = '<div class="home-page"><div class="g">' + skeletonHtml() + '</div></div>';
       return;
     }
     var bounds = range();
-    var a = S.analytics(data, bounds[0], bounds[1], state.account);
-    var people = loansIn(data).filter(function (l) {
-      return (l.kind || 'lent') === 'lent' && S.loanPending(l) > 0;
-    }).length;
+    var a = S.analytics(bounds[0], bounds[1], state.account);
+    var people = pendingLoans(data).length;
     screen.innerHTML = '<div class="home-page">' + headerHtml(data) +
       gridHtml(data, a, bounds, people) + '</div>';
+    fitLists(screen);
   }
 
   window.dhaddaHome = {

@@ -8,7 +8,7 @@
     { id: 'home', label: 'Home', icon: 'home' },
     { id: 'history', label: 'History', icon: 'history' },
     { id: 'insights', label: 'Insights', icon: 'insights' },
-    { id: 'lent', label: 'Lent', icon: 'lent' }
+    { id: 'ledger', label: 'Ledger', icon: 'ledger' }
   ];
   var AVATAR = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
     '<circle cx="12" cy="8" r="4"/><path d="M4.5 21c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5z"/></svg>';
@@ -21,10 +21,7 @@
     });
   }
 
-  function meta() {
-    try { return JSON.parse(localStorage.getItem('expense_meta_v1') || '{}') || {}; }
-    catch (err) { return {}; }
-  }
+  function meta() { return window.DhaddaStats.load().meta || {}; }
 
   /* daypartFor() in lib/format.dart: night 21-04, morning 05-11,
      afternoon 12-16, evening 17-20. "Binod" is the app's default name. */
@@ -35,36 +32,10 @@
     return 'Good ' + part + ', ' + (meta().userName || 'Binod');
   }
 
-  function accentHex(value) {
-    if (typeof value === 'number') {
-      return '#' + (value & 0xFFFFFF).toString(16).padStart(6, '0').toUpperCase();
-    }
-    if (typeof value === 'string') {
-      var hex = value.trim().replace(/^#/, '');
-      if (/^[0-9a-f]{6}$/i.test(hex)) return '#' + hex.toUpperCase();
-    }
-    return null;
-  }
-
-  function luminance(hex) {
-    var r = parseInt(hex.slice(1, 3), 16) / 255;
-    var g = parseInt(hex.slice(3, 5), 16) / 255;
-    var b = parseInt(hex.slice(5, 7), 16) / 255;
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  }
-
-  function applyAccent() {
-    var hex = accentHex(meta().accent);
-    if (!hex) return;
-    var root = document.documentElement;
-    root.style.setProperty('--accent', hex);
-    root.style.setProperty('--on-accent', luminance(hex) >= 0.5 ? '#1A0D11' : '#F5F7F6');
-  }
-
   function tabsHtml() {
     return ROUTES.map(function (route) {
       return '<button type="button" data-route="' + route.id + '" aria-label="' + route.label + '">' +
-        icon(route.icon, 22) + '<span>' + route.label + '</span></button>';
+        navIcon(route.icon, 22) + '<span>' + route.label + '</span></button>';
     }).join('');
   }
 
@@ -102,7 +73,6 @@
   async function mount(skipPair) {
     var app = document.getElementById('app');
     if (!app) return;
-    applyAccent();
     if (!mount.__wired) {
       document.addEventListener('keydown', function (event) {
         var target = event.target;
@@ -145,10 +115,9 @@
       var sync = window.dhaddaSync;
       if (typeof sync === 'function') sync();
     });
-    Array.prototype.forEach.call(document.querySelectorAll('.tabs button[data-route]'), function (button) {
-      button.addEventListener('click', function () {
-        window.dhaddaRouter.navigate(button.getAttribute('data-route'));
-      });
+    document.querySelector('.tabs').addEventListener('click', function (event) {
+      var button = event.target.closest('button[data-route]');
+      if (button) window.dhaddaRouter.navigate(button.getAttribute('data-route'));
     });
 
     if (!mount.__routerStarted) {
@@ -158,10 +127,25 @@
     updateActive();
   }
 
+  /* Glyphs, name and tabs arrive with the phone's data; redraw the bar's
+     parts that depend on them. */
+  function refreshChrome() {
+    var tabs = document.querySelector('.tabs');
+    if (!tabs) return;
+    tabs.innerHTML = tabsHtml();
+    updateActive();
+    var sync = document.getElementById('sync-btn');
+    if (sync) sync.innerHTML = icon('sync', 20) + '<i class="dot" aria-hidden="true"></i>';
+    var search = document.getElementById('search-btn');
+    if (search) search.innerHTML = icon('search', 20);
+    var hello = document.getElementById('greeting');
+    if (hello) hello.textContent = greeting();
+  }
+
   window.dhaddaShell = {
+    refreshChrome: refreshChrome,
     setSyncState: setSyncState,
     focusSearch: focusSearch,
-    applyAccent: applyAccent,
     greeting: greeting
   };
 

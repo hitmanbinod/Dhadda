@@ -6,8 +6,8 @@
   var KEY = 'dhadda.homeLayout.v1';
   var IDS = ['summary', 'pace', 'category', 'recent', 'payment', 'lent'];
   var SPANS = {
-    summary: [12], pace: [8, 12], category: [4, 6], recent: [4, 5, 6],
-    payment: [3, 4, 6], lent: [3, 4, 6]
+    summary: [12], pace: [8, 12], category: [4, 6], recent: [6, 8, 12],
+    payment: [4, 6], lent: [4, 6]
   };
   var TITLES = {
     summary: 'Summary', pace: 'Spending pace', category: 'By category',
@@ -19,15 +19,15 @@
     category: 'List',
     recent: 'List',
     payment: 'Bank, cash, card, e-wallet',
-    lent: 'To receive / To return'
+    lent: 'One line, or a card when people owe you'
   };
   /* Order and spans from design/Main.dc.html. */
   var DEFAULT = [
     { id: 'summary', span: 12, hidden: false },
     { id: 'pace', span: 8, hidden: false },
     { id: 'category', span: 4, hidden: false },
-    { id: 'recent', span: 5, hidden: false },
-    { id: 'payment', span: 3, hidden: false },
+    { id: 'recent', span: 8, hidden: false },
+    { id: 'payment', span: 4, hidden: false },
     { id: 'lent', span: 4, hidden: false }
   ];
 

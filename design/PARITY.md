@@ -13,16 +13,16 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 
 | Phone feature | Web status | Notes |
 |---|---|---|
-| Home: month, balance, money bar, by category, recent, payment, lent out | done | Dashboard refinement in progress (2026-12-13) |
+| Home: month, balance, money bar, by category, recent, payment, lent out | done | Rows 2/3 + 1/3; lists fill their card; Lent out is one line until someone owes |
 | Home: Edit Home (section order and visibility) | done | Follows the phone's layout |
-| Calendar AD/BS follows the phone | web pending | Home follows; History and Insights always use BS (being fixed) |
-| Theme (Light/Dark/Auto) follows the phone | web pending | Web is dark only (being fixed) |
-| Accent colour follows the phone, Ocean default | web pending | Accent syncs; default is still the old red (being fixed) |
-| Category, account and event icons and emoji | web pending | Web has 8 hand-drawn copies; phone will serve its own glyphs |
+| Calendar AD/BS follows the phone | done | One shared calendar on Home, History, Insights, Ledger; switching on Home applies everywhere |
+| Theme (Light/Dark/Auto) follows the phone | done | Live; tokens generated from `design/tokens.json` by `scripts/sync_tokens.py` |
+| Accent colour follows the phone, Ocean default | done | Default Ocean `#28638A` before pairing |
+| Category, account and event icons and emoji | done | Drawn from the phone's `glyphs` setting and icon font; no copies on the web |
 | Add, edit, delete entry | done | Drawer |
 | Duplicate entry | web pending | Approved 2026-12-13 |
 | Select several entries: change category, move to event, delete | web pending | Approved 2026-12-13 |
-| History search and filters (category, payment, account, period, sort) | web pending | Web has search and a chip row only |
+| History search and filters (category, payment, account, period, sort) | done (sort web pending) | Search plus four compact menus; list is newest first |
 | Categories: create, edit, re-order, archive | web pending | Approved 2026-12-13 |
 | Events: create, edit, archive | web pending | Approved 2026-12-13 |
 | Insights periods (Month, 3 months, 6 months, Year) | done | |

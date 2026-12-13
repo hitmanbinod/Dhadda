@@ -1,70 +1,93 @@
-/* Small shared data/aggregation helpers for the standalone web UI.
-   Reads the real expense_*_v1 localStorage keys written by the phone sync;
-   no sample data is generated. Analytics mirrors app.js analytics() and
-   loanPending() from docs/WEB_RECON.md. */
+/* The computer's in-memory copy of the phone's data, plus the aggregation
+   helpers every page shares. Nothing is stored in the browser: pairing.js
+   hands each snapshot to setData(). Everything derived (sorted entries,
+   category lookup, range totals) is computed once per data version. */
 (function () {
   'use strict';
 
-  var KEYS = {
-    cats: 'expense_cats_v1', txns: 'expense_txns_v1', loans: 'expense_loans_v1',
-    projects: 'expense_projects_v1', meta: 'expense_meta_v1'
-  };
-
-  /* lib/models.dart defaultCategories() — used only when storage is empty. */
-  var DEFAULT_CATS = [
-    { id: 'food', name: 'Food', color: 0xFFEF6C00 },
-    { id: 'travel', name: 'Travel', color: 0xFF1565C0 },
-    { id: 'fuel', name: 'Fuel', color: 0xFF795548 },
-    { id: 'rent', name: 'Rent', color: 0xFF6A1B9A },
-    { id: 'shopping', name: 'Shopping', color: 0xFFC2185B },
-    { id: 'bills', name: 'Bills', color: 0xFF00838F },
-    { id: 'health', name: 'Health', color: 0xFF2E7D32 },
-    { id: 'other', name: 'Other', color: 0xFF607D8B }
-  ];
-
-  var CAT_ICON = {
-    food: 'food', travel: 'travel', fuel: 'fuel', rent: 'rent',
-    shopping: 'shopping', bills: 'bills', health: 'health', other: 'other'
-  };
-  var CODEPOINT_ICON = {
-    58763: 'bills', 58765: 'shopping', 0xe1d4: 'insights', 0xe2dc: 'rent', 0xe8b0: 'other'
-  };
   var MODE_LABEL = { bank: 'Bank', cash: 'Cash', card: 'Card', ewallet: 'E-wallet' };
-  var BUILTIN_LEDGER = { ledger_personal: 'Personal', ledger_business: 'Business' };
+  var EMPTY_GLYPHS = { categories: {}, accounts: {}, events: {}, ui: {}, nav: {} };
 
-  function read(key) {
-    try {
-      var raw = localStorage.getItem(key);
-      return raw == null ? null : JSON.parse(raw);
-    } catch (err) { return undefined; }
+  var store = {
+    version: 0, loaded: false, txns: [], cats: [], loans: [], projects: [],
+    meta: {}, ledgers: [], glyphs: EMPTY_GLYPHS
+  };
+  var memo = { version: -1 };
+
+  function parseJson(value) {
+    if (value && typeof value === 'object') return value;
+    try { return JSON.parse(value); } catch (err) { return null; }
   }
 
-  function load() {
-    var rawTxns = read(KEYS.txns);
-    var txns = read(KEYS.txns), cats = read(KEYS.cats), loans = read(KEYS.loans);
-    var meta = read(KEYS.meta);
-    return {
-      txns: Array.isArray(txns) ? txns : [],
-      cats: Array.isArray(cats) && cats.length ? cats : DEFAULT_CATS,
-      loans: Array.isArray(loans) ? loans : [],
-      meta: meta && typeof meta === 'object' ? meta : {},
-      loaded: rawTxns !== undefined
+  /* One snapshot from DhaddaSync.getAll(): {categories, transactions, loans,
+     projects, settings:[{id, value}]}. */
+  function setData(out) {
+    var meta = {}, ledgers = [], glyphs = EMPTY_GLYPHS;
+    (out.settings || []).forEach(function (row) {
+      if (row.id === 'glyphs') {
+        var parsed = parseJson(row.value);
+        if (parsed) {
+          glyphs = {
+            categories: parsed.categories || {}, accounts: parsed.accounts || {},
+            events: parsed.events || {}, ui: parsed.ui || {}, nav: (parsed.ui && parsed.ui.nav) || {}
+          };
+        }
+      } else if (row.id === 'accounts') {
+        ledgers = Array.isArray(row.value) ? row.value : [];
+      } else meta[row.id] = row.value;
+    });
+    store = {
+      version: store.version + 1, loaded: true,
+      txns: out.transactions || [], cats: out.categories || [],
+      loans: out.loans || [], projects: out.projects || [],
+      meta: meta, ledgers: ledgers, glyphs: glyphs
     };
   }
 
-  function colorOf(cat) {
-    if (!cat) return '#607D8B';
-    if (typeof cat.color === 'string') return cat.color;
-    return '#' + ((cat.color >>> 0) & 0xFFFFFF).toString(16).padStart(6, '0').toUpperCase();
+  /* The drawer edits entries locally before the phone echoes them back. */
+  function setTxns(rows) {
+    store = Object.assign({}, store, { txns: rows, version: store.version + 1 });
   }
 
-  function iconOf(cat) {
-    if (!cat) return 'other';
-    return CAT_ICON[cat.id] || CODEPOINT_ICON[cat.icon] || 'other';
+  function load() { return store; }
+
+  /* ---- memoised per data version ---- */
+  function derived() {
+    if (memo.version === store.version) return memo;
+    var sorted = store.txns.slice().sort(function (a, b) { return b.date - a.date; });
+    var catById = Object.create(null);
+    store.cats.forEach(function (c) { catById[c.id] = c; });
+    memo = {
+      version: store.version, sorted: sorted, catById: catById,
+      other: catById.other || { id: 'other', name: 'Other', color: 0xFF607D8B, type: 'expense' },
+      ranges: Object.create(null), keys: null
+    };
+    return memo;
   }
 
-  function catOf(cats, id) {
-    return cats.find(function (c) { return c.id === id; }) || cats[cats.length - 1] || DEFAULT_CATS[7];
+  function catOf(id) {
+    var d = derived();
+    return d.catById[id] || d.other;
+  }
+
+  /* Index range [start, end) of the newest-first list with from <= date < to. */
+  function bounds(from, to) {
+    var sorted = derived().sorted;
+    function firstBelow(limit) {
+      var lo = 0, hi = sorted.length;
+      while (lo < hi) {
+        var mid = (lo + hi) >> 1;
+        if (sorted[mid].date < limit) hi = mid; else lo = mid + 1;
+      }
+      return lo;
+    }
+    return [firstBelow(to), firstBelow(from)];
+  }
+
+  function txnsIn(from, to, ledgerId) {
+    var range = bounds(from, to);
+    var rows = derived().sorted.slice(range[0], range[1]);
+    return ledgerId ? rows.filter(function (t) { return t.ledgerId === ledgerId; }) : rows;
   }
 
   function loanPending(loan) {
@@ -73,29 +96,18 @@
     return (loan.lent || 0) + topups - repaid;
   }
 
-  function shiftBs(year, month, delta) {
-    var index = year * 12 + (month - 1) + delta;
-    return { year: Math.floor(index / 12), month: ((index % 12) + 12) % 12 + 1 };
-  }
-
-  /* [from, to) epoch ms for a BS month or the N BS months ending with it. */
-  function bsRange(year, month, months) {
-    var count = months || 1;
-    var start = window.BsDate.bsMonthStartAd(shiftBs(year, month, -(count - 1)).year,
-      shiftBs(year, month, -(count - 1)).month).getTime();
-    var next = shiftBs(year, month, 1);
-    var end = window.BsDate.bsMonthStartAd(next.year, next.month).getTime();
-    return [start, end];
-  }
-
-  function analytics(data, from, to, ledgerId) {
+  function analytics(from, to, ledgerId) {
+    var d = derived();
+    var key = from + '|' + to + '|' + (ledgerId || '');
+    if (d.ranges[key]) return d.ranges[key];
     var result = {
       spend: 0, income: 0, balance: 0, byCat: {}, byMode: {},
-      toReceive: 0, toReturn: 0, count: 0, incomeCount: 0
+      toReceive: 0, toReturn: 0, count: 0, incomeCount: 0, rows: []
     };
-    data.txns.forEach(function (t) {
-      if (t.date < from || t.date >= to) return;
-      if (ledgerId && t.ledgerId !== ledgerId) return;
+    var rows = txnsIn(from, to, ledgerId);
+    result.rows = rows;
+    for (var i = 0; i < rows.length; i++) {
+      var t = rows[i];
       result.count++;
       if (t.type === 'income') {
         result.income += t.amount || 0;
@@ -107,49 +119,65 @@
         var mode = t.mode || 'cash';
         result.byMode[mode] = (result.byMode[mode] || 0) + (t.amount || 0);
       }
-    });
-    data.loans.forEach(function (l) {
+    }
+    store.loans.forEach(function (l) {
       if (ledgerId && l.ledgerId !== ledgerId) return;
       var pending = loanPending(l);
       if ((l.kind || 'lent') === 'lent') result.toReceive += pending;
       else result.toReturn += pending;
     });
     result.balance = result.income - result.spend;
+    d.ranges[key] = result;
     return result;
   }
 
-  function accounts(data) {
-    var stored = [];
-    try {
-      var rows = JSON.parse(localStorage.getItem('dhadda.accounts.v1') || '[]');
-      if (Array.isArray(rows)) stored = rows;
-    } catch (err) { /* fall back to ids seen in transactions */ }
-    var names = {};
-    stored.forEach(function (row) {
-      if (row && row.id) names[row.id] = row.name || row.id;
-    });
-    var ids = Object.keys(names);
-    data.txns.concat(data.loans).forEach(function (row) {
-      if (row.ledgerId && ids.indexOf(row.ledgerId) < 0) ids.push(row.ledgerId);
-    });
-    return [{ id: null, name: 'All accounts' }].concat(ids.map(function (id) {
-      return { id: id, name: names[id] || BUILTIN_LEDGER[id] || id };
-    }));
+  /* Lower-cased "note category payment type" per entry, built once per data
+     version so typing in the History search is a string scan. */
+  function searchKeys() {
+    var d = derived();
+    if (d.keys) return d.keys;
+    var keys = new Array(d.sorted.length);
+    for (var i = 0; i < d.sorted.length; i++) {
+      var t = d.sorted[i];
+      var cat = d.catById[t.categoryId] || d.other;
+      keys[i] = ((t.note || '') + ' ' + cat.name + ' ' + (MODE_LABEL[t.mode] || t.mode || '') + ' ' + (t.type || '')).toLowerCase();
+    }
+    d.keys = keys;
+    return keys;
   }
 
+  function accounts() {
+    var list = store.ledgers.slice().sort(function (a, b) { return (a.sortOrder || 0) - (b.sortOrder || 0); });
+    return [{ id: null, name: 'All accounts' }].concat(list.map(function (l) {
+      return { id: l.id, name: l.name || l.id };
+    }));
+  }
+  function ledgerName(id) {
+    var found = store.ledgers.filter(function (l) { return l.id === id; })[0];
+    return found ? found.name : (id || 'All accounts');
+  }
+
+  function hex(argb) {
+    return '#' + ((argb >>> 0) & 0xFFFFFF).toString(16).padStart(6, '0').toUpperCase();
+  }
+  /* The tile colour the phone shows (glyphs), else the stored colour. */
+  function colorOf(kind, id, record) {
+    var g = store.glyphs[kind] && store.glyphs[kind][id];
+    var argb = g && typeof g.color === 'number' ? g.color : (record && record.color);
+    return typeof argb === 'number' ? hex(argb) : '#607D8B';
+  }
+
+  /* Drawer shows the BS day it edits; kept for it. */
   function formatBsDay(ms) {
     var bs = window.BsDate.adToBs(new Date(ms));
     return window.BsDate.weekdayShort(new Date(ms)) + ' ' + bs.day + ' ' + window.BsDate.monthName(bs.month);
   }
 
-  function monthTitle(year, month) {
-    return window.BsDate.monthName(month) + ' ' + year;
-  }
-
   window.DhaddaStats = {
-    KEYS: KEYS, DEFAULT_CATS: DEFAULT_CATS, MODE_LABEL: MODE_LABEL,
-    load: load, colorOf: colorOf, iconOf: iconOf, catOf: catOf,
-    loanPending: loanPending, shiftBs: shiftBs, bsRange: bsRange,
-    analytics: analytics, accounts: accounts, formatBsDay: formatBsDay, monthTitle: monthTitle
+    MODE_LABEL: MODE_LABEL, setData: setData, setTxns: setTxns, load: load,
+    derived: derived, catOf: catOf, bounds: bounds, txnsIn: txnsIn,
+    loanPending: loanPending, analytics: analytics, searchKeys: searchKeys,
+    accounts: accounts, ledgerName: ledgerName, colorOf: colorOf, hex: hex,
+    formatBsDay: formatBsDay
   };
 })();

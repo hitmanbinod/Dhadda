@@ -1,0 +1,30 @@
+/* The phone's own icon font, served by the phone at /fonts/ and drawn from
+   code points it sends in the 'glyphs' setting (js/icons.js). */
+@font-face {
+  font-family: "MaterialIcons";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("/fonts/MaterialIcons-Regular.otf") format("opentype");
+}
+.mi {
+  display: inline-block;
+  font-family: "MaterialIcons";
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+}
+.emo, .sym { line-height: 1; font-style: normal; }
+.sym { font-weight: 600; }
+/* Nav icons are the phone's stroke SVGs, tinted by the surrounding text colour. */
+.nav-ico {
+  display: block;
+  background: currentColor;
+  -webkit-mask: var(--m) center / contain no-repeat;
+  mask: var(--m) center / contain no-repeat;
+}

@@ -34,7 +34,25 @@ export const concat = (...parts) => {
   return out;
 };
 export const hex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+// Table lookup keeps a multi-megabyte snapshot (tens of thousands of rows)
+// off the slow regex + parseInt path; anything unusual falls back to it.
+const HEX_VAL = new Int8Array(128).fill(-1);
+for (let i = 0; i < 10; i++) HEX_VAL[48 + i] = i;
+for (let i = 0; i < 6; i++) { HEX_VAL[65 + i] = 10 + i; HEX_VAL[97 + i] = 10 + i; }
+function unhexFast(s) {
+  if (s.length % 2) return null;
+  const out = new Uint8Array(s.length >> 1);
+  for (let i = 0, j = 0; j < out.length; i += 2, j++) {
+    const a = s.charCodeAt(i), b = s.charCodeAt(i + 1);
+    const hi = a < 128 ? HEX_VAL[a] : -1, lo = b < 128 ? HEX_VAL[b] : -1;
+    if (hi < 0 || lo < 0) return null;
+    out[j] = (hi << 4) | lo;
+  }
+  return out;
+}
 export const unhex = s => {
+  const fast = unhexFast(String(s));
+  if (fast) return fast;
   const t = String(s).replace(/[\s:-]/g, '');
   if (t.length % 2) throw new Error('odd hex length');
   const out = new Uint8Array(t.length / 2);

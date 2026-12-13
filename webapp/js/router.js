@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var ROUTES = ['home', 'history', 'insights', 'lent'];
+  var ROUTES = ['home', 'history', 'insights', 'ledger'];
   var renderers = {};
   var current = null;
 

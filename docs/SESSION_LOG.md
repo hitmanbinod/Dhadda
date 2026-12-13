@@ -1819,3 +1819,16 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Installed over production with `adb install -r` (data kept; signature accepted).
   Cold start on the release build not yet measured: the owner was on a call.
 - Follow-ups: CI goldens on Linux, CI signing secrets, F-Droid metadata for 1.6.0.
+
+## 2026-12-13 - Computer dashboard: shared look, layout and scale (web only)
+
+- `tool/web_dev_server.dart` runs the real LanServer on loopback with fake data
+  (`WEB_DEV_ENTRIES`, default 2000; 50 000 works) and serves `webapp/` from disk,
+  so the web can be built and checked without a phone. `.claude/launch.json`
+  entry `web-dev` (port 8791). Never point it at a real phone.
+- `scripts/sync_tokens.py` now also writes `webapp/css/tokens.css` (dark, light,
+  system). Web-only extras (fills, AA text-3, aliases) live in that script.
+- Web reads everything from memory (`js/stats.js`); the localStorage mirror is gone.
+  `lan-sync.js` fix: repayments and top-ups were never attached to loans.
+- Not done here: multi-select, categories/events editing, loan actions, accounts
+  edit, drill-down, CSV export (next batch).

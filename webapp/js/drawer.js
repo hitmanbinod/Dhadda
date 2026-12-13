@@ -7,7 +7,6 @@
 
   var S = window.DhaddaStats;
   var B = window.BsDate;
-  var KEYS = S.KEYS;
   var MODES = ['Cash', 'Bank', 'Card', 'E-wallet'];
   var MODE_ID = { Cash: 'cash', Bank: 'bank', Card: 'card', 'E-wallet': 'ewallet' };
   var view = { mode: null, id: null, opener: null, form: null, existing: null, openedAt: 0 };
@@ -19,14 +18,6 @@
     });
   }
   function money(value, options) { return window.money(value, options); }
-  function read(key) {
-    try { return JSON.parse(localStorage.getItem(key) || 'null'); }
-    catch (err) { return null; }
-  }
-  function write(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); }
-    catch (err) { /* storage is optional in demo/preview */ }
-  }
   /** Mirror a local edit to the phone over LAN sync (no-op when unpaired). */
   function pushSync(type, id, data, deleted) {
     var sync = window.DhaddaSync;
@@ -67,20 +58,16 @@
     if (changes.mode !== existing.mode) entry.accountId = '';
     return entry;
   }
-  function txns() { var rows = read(KEYS.txns); return Array.isArray(rows) ? rows : []; }
+  function txns() { return S.load().txns; }
   function currentData() {
-    return { txns: txns(), cats: S.load().cats, projects: read(KEYS.projects) || [], meta: S.load().meta };
+    return { txns: txns(), cats: S.load().cats, projects: S.load().projects, meta: S.load().meta };
   }
   function isToday(ms) {
     var now = new Date();
     var date = new Date(ms);
     return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
   }
-  function ledgerName(id) {
-    var list = S.accounts({ txns: txns(), loans: read(KEYS.loans) || [] });
-    var found = list.find(function (acc) { return acc.id === id; });
-    return found ? found.name : (id || 'All accounts');
-  }
+  function ledgerName(id) { return S.ledgerName(id); }
 
   function ensureDom() {
     if (panel) return;
@@ -138,8 +125,8 @@
     var chips = data.cats.map(function (cat) {
       var active = cat.id === form.catId;
       return '<button type="button" class="chip' + (active ? ' on' : '') + '" data-dw="cat" data-cat="' + esc(cat.id) +
-        '" style="--c:' + S.colorOf(cat) + '">' +
-        '<span class="tile" style="--c:' + S.colorOf(cat) + '">' + icon(S.iconOf(cat), 13) + '</span>' +
+        '" style="--c:' + S.colorOf('categories', cat.id, cat) + '">' +
+        glyphTile('categories', cat.id, cat, 22) +
         esc(cat.name) + '</button>';
     }).join('');
     var modes = MODES.map(function (label) {
@@ -167,7 +154,7 @@
   }
 
   function detailsHtml(data, entry) {
-    var cat = S.catOf(data.cats, entry.categoryId);
+    var cat = S.catOf(entry.categoryId);
     var event = data.projects.find(function (p) { return p.id === entry.projectId; });
     var rows = [
       ['Category', cat.name],
@@ -181,7 +168,7 @@
     }).join('');
     return headerHtml('Details', true) +
       '<div class="dw-body">' +
-        '<div class="dw-big"><span class="tile" style="--c:' + S.colorOf(cat) + '">' + icon(S.iconOf(cat), 28) + '</span>' +
+        '<div class="dw-big">' + glyphTile('categories', cat.id, cat, 52) +
           '<div><small>' + (entry.type === 'income' ? 'Income' : 'Expense') + ' · ' + S.formatBsDay(entry.date) + '</small>' +
           '<b class="n">' + (entry.type === 'income' ? money(entry.amount, { sign: true }) : money(-entry.amount)) + '</b></div></div>' +
         '<div class="dw-kv">' + rows + '</div>' +
@@ -250,7 +237,7 @@
   }
 
   function refresh() {
-    if (window.dhaddaHome) window.dhaddaHome.render(document.getElementById('screen'));
+    if (window.dhaddaRouter) window.dhaddaRouter.render();
     window.dispatchEvent(new CustomEvent('dhadda:data-changed'));
   }
 
@@ -263,7 +250,7 @@
     var year = Number(document.getElementById('dw-year').value);
     var month = Number(document.getElementById('dw-month').value);
     var day = Number(document.getElementById('dw-day').value);
-    var rows = txns();
+    var rows = txns().slice();
     var existing = view.existing;
     var date = withTimeOf(B.bsToAd({ year: year, month: month, day: day }).getTime(),
       existing ? existing.date : view.openedAt);
@@ -282,17 +269,20 @@
     }, changes);
     if (existing) rows = rows.map(function (row) { return row.id === entry.id ? entry : row; });
     else rows.push(entry);
-    write(KEYS.txns, rows);
+    S.setTxns(rows);
     pushSync('txn', entry.id, entry, 0);
     close();
     refresh();
   }
 
-  function remove() {
-    write(KEYS.txns, txns().filter(function (row) { return row.id !== view.id; }));
-    pushSync('txn', view.id, {}, 1);
-    close();
+  function removeEntry(id) {
+    S.setTxns(txns().filter(function (row) { return row.id !== id; }));
+    pushSync('txn', id, {}, 1);
     refresh();
+  }
+  function remove() {
+    removeEntry(view.id);
+    close();
   }
 
   function onClick(event) {
@@ -377,6 +367,7 @@
 
   window.dhaddaDrawer = {
     openAdd: openAdd, openDetails: openDetails, close: close,
+    openEdit: function (id) { open('add', id); }, deleteEntry: removeEntry,
     // Pure helpers, exposed for tests.
     cleanAmount: cleanAmount, parseAmount: parseAmount, withTimeOf: withTimeOf, mergeEdit: mergeEdit
   };

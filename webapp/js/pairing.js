@@ -45,58 +45,36 @@
     window.dhaddaShell.setSyncState(state);
   }
 
-  function readMeta() {
-    try { return JSON.parse(localStorage.getItem('expense_meta_v1') || '{}') || {}; }
-    catch (err) { return {}; }
-  }
-
+  /* Hand the phone's snapshot to the in-memory store; nothing is written to
+     the browser. Layout and look settings are applied from the same snapshot. */
   function applySettings() {
     if (!sync) return Promise.resolve();
     window.__dhaddaApplyingRemote = true;
     return sync.getAll().then(function (data) {
-      // Pages read the real expense_*_v1 keys; lan-sync keeps rows in memory.
-      // Mirror the phone snapshot there so every page sees live changes.
-      var groups = {
-        expense_cats_v1: data.categories,
-        expense_txns_v1: data.transactions,
-        expense_loans_v1: data.loans,
-        expense_projects_v1: data.projects,
-      };
-      Object.keys(groups).forEach(function (key) {
-        if (Array.isArray(groups[key])) {
-          try { localStorage.setItem(key, JSON.stringify(groups[key])); } catch (err) {}
-        }
-      });
-      var meta = readMeta();
-      (data.settings || []).forEach(function (row) {
-        if (row.value !== null && typeof row.value !== 'object') meta[row.id] = row.value;
-      });
-      try { localStorage.setItem('expense_meta_v1', JSON.stringify(meta)); } catch (err) {}
-      (data.settings || []).forEach(function (row) {
-        var value = row.value;
-        if (row.id === 'accent' && value && /^#[0-9a-f]{6}$/i.test(value.hex || '')) {
-          document.documentElement.style.setProperty('--accent', value.hex);
-          document.documentElement.style.setProperty('--on-accent', value.onAccent || '#1A0D11');
-          var meta = readMeta();
-          meta.accent = value.hex;
-          meta.onAccent = value.onAccent;
-          meta.accentName = value.name;
-          try { localStorage.setItem('expense_meta_v1', JSON.stringify(meta)); } catch (err) {}
-        } else if (row.id === 'homeLayout' && window.dhaddaHomeLayout) {
-          var layout = typeof value === 'string' ? JSON.parse(value) : value;
-          window.dhaddaHomeLayout.setLayout(layout);
-        } else if (row.id === 'accounts') {
-          try { localStorage.setItem('dhadda.accounts.v1', JSON.stringify(value || [])); } catch (err) {}
-        }
-      });
+      window.DhaddaStats.setData(data);
+      var meta = window.DhaddaStats.load().meta;
+      window.dhaddaTheme.apply(meta);
+      window.DhaddaCal.applyMeta(meta);
+      var layout = meta.homeLayout;
+      if (layout && window.dhaddaHomeLayout) {
+        window.dhaddaHomeLayout.setLayout(typeof layout === 'string' ? JSON.parse(layout) : layout);
+      }
     }).catch(function () {}).then(function () {
       window.__dhaddaApplyingRemote = false;
     });
   }
 
+  /* Several WebSocket frames can land in one frame; render once. */
+  var dataPending = false;
   function onData() {
-    applySettings().then(function () {
-      if (window.dhaddaRouter) window.dhaddaRouter.render();
+    if (dataPending) return;
+    dataPending = true;
+    requestAnimationFrame(function () {
+      dataPending = false;
+      applySettings().then(function () {
+        if (window.dhaddaShell) window.dhaddaShell.refreshChrome();
+        if (window.dhaddaRouter) window.dhaddaRouter.render();
+      });
     });
   }
 
@@ -296,7 +274,7 @@
           window.dhaddaSync = forceSync;
           showCode('success');
           setState('live');
-          window.dispatchEvent(new CustomEvent('dhadda:paired'));
+          applySettings().then(function () { window.dispatchEvent(new CustomEvent('dhadda:paired')); });
         }).catch(function (error) {
           stopQrPoll();
           var msg = String((error && error.message) || '');
@@ -341,7 +319,7 @@
       window.dhaddaSync = forceSync;
       showCode('success');
       setState('live');
-      window.dispatchEvent(new CustomEvent('dhadda:paired'));
+      applySettings().then(function () { window.dispatchEvent(new CustomEvent('dhadda:paired')); });
     }).catch(function (error) {
       var status = error && error.status;
       var message = String((error && error.message) || '');
