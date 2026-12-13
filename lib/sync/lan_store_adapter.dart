@@ -3,7 +3,7 @@
 // repository merge path, so validation and derived totals stay consistent.
 import 'dart:convert';
 
-import 'package:flutter/material.dart' show Icons;
+import 'package:flutter/material.dart' show Brightness, Color, Icons;
 
 import '../data/domain_store.dart' show RecordMeta;
 import '../home_layout.dart';
@@ -11,6 +11,7 @@ import '../models.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
 import '../theme/category_emoji.dart';
+import '../theme/palette.dart' show AppColors;
 import '../widgets/account_icon.dart' show singleAccountEmoji;
 import '../widgets/category_icon.dart' show categoryGlyph;
 import 'lan_server.dart';
@@ -32,8 +33,17 @@ class ExpenseLanDataStore implements LanDataStore {
   static const _webOrder = ['summary', 'pace', 'category', 'recent', 'payment', 'lent'];
   static const _webSpans = {
     'summary': 12, 'pace': 8, 'category': 4,
-    'recent': 5, 'payment': 3, 'lent': 4,
+    'recent': 8, 'payment': 4, 'lent': 4,
   };
+
+  /// The spans each card accepts on the web's 12-column grid (mirrors SPANS in
+  /// webapp/js/home-layout.js). The phone has no spans, so the owner's last
+  /// choice from the web's Edit Home is remembered here and echoed back.
+  static const _validSpans = {
+    'summary': [12], 'pace': [8, 12], 'category': [4, 6],
+    'recent': [6, 8, 12], 'payment': [4, 6], 'lent': [4, 6],
+  };
+  final Map<String, int> _spanChoice = {};
   static const _toPhone = {
     'summary': 'balance', 'category': 'categories', 'recent': 'recent',
   };
@@ -59,10 +69,29 @@ class ExpenseLanDataStore implements LanDataStore {
     return (0.2126 * r + 0.7152 * g + 0.0722 * b) >= 0.5 ? '#1A0D11' : '#F5F7F6';
   }
 
+  static String _hex(Color c) =>
+      '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+
+  /// The accent-driven roles the phone renders in [brightness], from the same
+  /// scheme its theme is built with (`AppColors.schemeFor`). The phone draws
+  /// the Add button, selected nav item, bars and links with `primary` and
+  /// the text on them with `onPrimary`.
+  Map<String, String> _accentRoles(Brightness brightness) {
+    final scheme = AppColors.schemeFor(Color(_shownAccent), brightness);
+    return {
+      'primary': _hex(scheme.primary),
+      'onPrimary': _hex(scheme.onPrimary),
+      'primaryContainer': _hex(scheme.primaryContainer),
+      'onPrimaryContainer': _hex(scheme.onPrimaryContainer),
+    };
+  }
+
   Map<String, dynamic> get _accentValue => {
         'name': ExpenseStore.accentName(_shownAccent),
         'hex': _accentHex,
         'onAccent': _onAccent,
+        'light': _accentRoles(Brightness.light),
+        'dark': _accentRoles(Brightness.dark),
       };
 
   String get _webHomeLayout {
@@ -71,7 +100,7 @@ class ExpenseLanDataStore implements LanDataStore {
       final phoneId = _toPhone[id];
       return {
         'id': id,
-        'span': _webSpans[id],
+        'span': _spanChoice[id] ?? _webSpans[id],
         'hidden': phoneId == null ? false : visible[phoneId] != true,
       };
     }).toList());
@@ -99,7 +128,12 @@ class ExpenseLanDataStore implements LanDataStore {
       for (final row in rows) {
         if (row is! Map<String, dynamic>) continue;
         final id = '${row['id'] ?? ''}';
-        if (id.isNotEmpty) hidden[id] = row['hidden'] == true;
+        if (id.isEmpty) continue;
+        hidden[id] = row['hidden'] == true;
+        final span = (row['span'] as num?)?.toInt();
+        if (span != null && (_validSpans[id]?.contains(span) ?? false)) {
+          _spanChoice[id] = span;
+        }
       }
       final next = store.homeLayout.map((setting) {
         final webId = _toWeb[setting.section.id];
@@ -257,13 +291,20 @@ class ExpenseLanDataStore implements LanDataStore {
   }
 
   @override
-  List<Map<String, dynamic>> rows() {
-    final out = <Map<String, dynamic>>[
-      for (final r in store.allV2Records())
-        if (r.type.isNotEmpty && r.id.isNotEmpty) _row(r),
-    ];
-    out.addAll(_settingsRows(_stampSettings()));
-    return out;
+  List<Map<String, dynamic>> rows() =>
+      [for (final chunk in rowChunks(1 << 30)) ...chunk];
+
+  /// [rows] in slices of about [size], built lazily (the server yields to the
+  /// event loop between slices so a 50,000-entry ledger never stalls the UI).
+  @override
+  Iterable<List<Map<String, dynamic>>> rowChunks(int size) sync* {
+    for (final chunk in store.allV2RecordChunks(size)) {
+      yield [
+        for (final r in chunk)
+          if (r.type.isNotEmpty && r.id.isNotEmpty) _row(r),
+      ];
+    }
+    yield _settingsRows(_stampSettings());
   }
 
   /// Current rows for just the records [incoming] names (used to resolve a

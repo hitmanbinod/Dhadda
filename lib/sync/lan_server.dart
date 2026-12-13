@@ -5,10 +5,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:math' show Random;
 import 'dart:typed_data';
 
 import 'lan_crypto.dart';
+import 'lan_seal.dart';
 
 /// Supplied by the app (rootBundle.load) at startup; tests inject their own.
 typedef LanAssetLoader = Future<Uint8List> Function(String name);
@@ -26,6 +28,10 @@ abstract class LanDataStore {
   /// push without building every row; the default is the full set.
   List<Map<String, dynamic>> rowsFor(List<Map<String, dynamic>> incoming) =>
       rows();
+
+  /// [rows] in slices of about [size], built lazily so the server can let the
+  /// event loop run between slices. The default builds everything at once.
+  Iterable<List<Map<String, dynamic>>> rowChunks(int size) => [rows()];
   Future<void> applyRows(List<Map<String, dynamic>> rows);
 }
 
@@ -129,6 +135,8 @@ class MemoryLanDataStore implements LanDataStore {
   @override
   List<Map<String, dynamic>> rowsFor(List<Map<String, dynamic>> incoming) =>
       rows();
+  @override
+  Iterable<List<Map<String, dynamic>>> rowChunks(int size) => [rows()];
   @override
   Future<void> applyRows(List<Map<String, dynamic>> incoming) async {
     for (final r in incoming) {
@@ -403,16 +411,27 @@ class LanServer {
 
   /// Broadcast rows changed on the phone to every connected computer.
   Future<void> notifyRowsChanged(List<Map<String, dynamic>> rows) async {
-    for (final s in _sessions.values.toList(growable: false)) {
+    final sessions = _sessions.values.toList(growable: false);
+    if (sessions.isEmpty) return;
+    // Encoded once for every computer. A big change set (a peer merge can
+    // touch thousands of rows) is sliced and sealed off the UI isolate.
+    final pieces = rows.length > lanSliceRows
+        ? await encodeRowPieces('changed', [
+            for (var i = 0; i < rows.length; i += lanRowChunk)
+              rows.sublist(i, math.min(rows.length, i + lanRowChunk)),
+          ])
+        : [Uint8List.fromList(utf8.encode(jsonEncode({'changed': rows})))];
+    for (final s in sessions) {
       final n = ++s.phoneCounter;
-      final sealed = await LanCrypto.seal(
+      final body = await sealFrame(
         key: s.key,
-        nonceBytes: LanCrypto.nonce(lanDirPhoneToPc, n),
-        aadBytes: LanCrypto.aad(s.sid, lanDirPhoneToPc, n),
-        plaintext: utf8.encode(jsonEncode({'changed': rows})),
+        nonce: LanCrypto.nonce(lanDirPhoneToPc, n),
+        aad: LanCrypto.aad(s.sid, lanDirPhoneToPc, n),
+        n: n,
+        pieces: pieces,
       );
       try {
-        s.socket?.add(jsonEncode({'n': n, 'ct': LanCrypto.hex(sealed)}));
+        s.socket?.addUtf8Text(body);
       } catch (_) {}
     }
   }
@@ -920,8 +939,26 @@ class LanServer {
     if (path == '/api/snapshot') {
       try {
         final opened = await _open(raw);
-        _json(req.response, 200,
-            await _encrypt(opened.session, lanDirPhoneToPc, {'rows': data.rows()}));
+        // Rows are built and JSON-encoded in small slices; sealing and hex
+        // run on a background isolate, so the UI isolate never stalls.
+        final session = opened.session;
+        final pieces = await encodeRowPieces(
+            'rows', data.rowChunks(lanRowChunk));
+        final n = ++session.phoneCounter;
+        final body = await sealFrame(
+          key: session.key,
+          nonce: LanCrypto.nonce(lanDirPhoneToPc, n),
+          aad: LanCrypto.aad(session.sid, lanDirPhoneToPc, n),
+          n: n,
+          pieces: pieces,
+        );
+        _headers(req.response, noStore: true);
+        req.response.statusCode = 200;
+        req.response.headers.contentType = ContentType.json;
+        // An explicit length keeps dart:io from gzipping ~27 MB of hex on the
+        // UI isolate (hex of ciphertext barely compresses anyway).
+        req.response.contentLength = body.length;
+        req.response.add(body);
       } on FormatException catch (_) {
         _json(req.response, 403, {'error': 'bad frame'});
       }
@@ -1071,11 +1108,42 @@ class LanServer {
       return true;
     }
     _headers(req.response);
-    req.response.headers.set('Cache-Control', 'public, max-age=31536000');
     req.response.headers.contentType = ContentType.parse(type);
+    if (await _revalidate(req, key, bytes)) return true;
     req.response.add(bytes);
     await req.response.close();
     return true;
+  }
+
+  /// Content hashes of bundled files. The bundle cannot change while the app
+  /// runs, and a new app build starts a new process, so a hash computed once
+  /// per name is always current.
+  final Map<String, String> _etags = {};
+
+  static String _fnv(Uint8List bytes) {
+    var h = 0xcbf29ce484222325;
+    for (final b in bytes) {
+      h = ((h ^ b) * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF;
+    }
+    return h.toUnsigned(64).toRadixString(16);
+  }
+
+  /// Bundle files must never be served stale after an app update, so they are
+  /// cacheable but always revalidated (`no-cache` + content-hash ETag): the
+  /// browser asks each time and gets a cheap 304 when nothing changed.
+  /// Returns true when a 304 was sent.
+  Future<bool> _revalidate(HttpRequest req, String key, Uint8List bytes) async {
+    final tag = '"${_etags[key] ??= '${_fnv(bytes)}-${bytes.length}'}"';
+    final res = req.response;
+    res.headers.set('Cache-Control', 'no-cache');
+    res.headers.set('ETag', tag);
+    final sent = req.headers.value('if-none-match');
+    if (sent != null && sent.split(',').any((t) => t.trim() == tag)) {
+      res.statusCode = HttpStatus.notModified;
+      await res.close();
+      return true;
+    }
+    return false;
   }
 
   Future<void> _static(HttpRequest req, String path) async {
@@ -1084,7 +1152,11 @@ class LanServer {
     final loader = options.assetLoader ?? _defaultAssetLoader;
     var bytes = await loader('webapp/$name');
     final ext = name.contains('.') ? name.substring(name.lastIndexOf('.')) : '';
-    bytes ??= await loader('webapp/index.html'); // SPA fallback; ext stays .html
+    var key = 'webapp/$name';
+    if (bytes == null) {
+      key = 'webapp/index.html'; // SPA fallback; ext stays .html
+      bytes = await loader(key);
+    }
     if (bytes == null) {
       _text(req.response, 404, 'app not bundled in this build');
       await req.response.close();
@@ -1093,6 +1165,7 @@ class LanServer {
     _headers(req.response);
     req.response.headers.contentType =
         ContentType.parse(_mime[ext] ?? 'application/octet-stream');
+    if (await _revalidate(req, key, bytes)) return;
     final compressible = const ['.html', '.js', '.css', '.json', '.svg', '.md']
         .contains(ext);
     final gzipOk = (req.headers.value('accept-encoding') ?? '')

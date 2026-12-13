@@ -388,6 +388,13 @@ class _FakeStore implements LanDataStore {
   @override
   List<Map<String, dynamic>> rows() => _rows.values.toList(growable: false);
   @override
+  Iterable<List<Map<String, dynamic>>> rowChunks(int size) sync* {
+    final all = rows();
+    for (var i = 0; i < all.length; i += size) {
+      yield all.sublist(i, i + size > all.length ? all.length : i + size);
+    }
+  }
+  @override
   List<Map<String, dynamic>> rowsFor(List<Map<String, dynamic>> incoming) => [
     for (final r in incoming)
       if (_rows['${r['t']}/${r['id']}'] != null) _rows['${r['t']}/${r['id']}']!,

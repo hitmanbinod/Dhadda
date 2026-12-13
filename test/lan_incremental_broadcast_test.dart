@@ -361,11 +361,13 @@ void main() {
       return req.close();
     }
 
-    test('the icon font is public with a long cache and a font CSP', () async {
+    test('the icon font is public, revalidated, with a font CSP', () async {
       final res = await get('/fonts/MaterialIcons-Regular.otf');
       expect(res.statusCode, 200);
       expect(res.headers.contentType?.mimeType, 'font/otf');
-      expect(res.headers.value('cache-control'), contains('max-age=31536000'));
+      // Not versioned per build, so it revalidates instead of caching forever.
+      expect(res.headers.value('cache-control'), 'no-cache');
+      expect(res.headers.value('etag'), isNotNull);
       expect(res.headers.value('content-security-policy'),
           contains("font-src 'self'"));
       final bytes = await res.fold<List<int>>([], (a, b) => a..addAll(b));

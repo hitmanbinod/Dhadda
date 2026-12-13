@@ -57,8 +57,13 @@ class LanCrypto {
     ]);
   }
 
-  static Uint8List concat(List<List<int>> parts) =>
-      Uint8List.fromList(parts.expand((p) => p).toList());
+  static Uint8List concat(List<List<int>> parts) {
+    final b = BytesBuilder(copy: false);
+    for (final p in parts) {
+      b.add(p);
+    }
+    return b.takeBytes();
+  }
 
   static Future<Uint8List> sha256(List<int> data) async =>
       Uint8List.fromList((await _sha256.hash(data)).bytes);

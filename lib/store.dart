@@ -4344,9 +4344,19 @@ class ExpenseStore extends ChangeNotifier {
     return out;
   }
 
-  List<SyncRecord> _localV2Records() {
-    final out = orderedV2Records();
-    for (final t in transactions) {
+  List<SyncRecord> _localV2Records() =>
+      [for (final c in _localV2RecordChunks(1 << 30)) ...c];
+
+  /// The same records as [_localV2Records], in slices of about [size], built
+  /// lazily so a caller can yield to the event loop between slices. The
+  /// transaction, project and loan lists are copied up front (pointers only),
+  /// so edits made between slices cannot break the iteration.
+  Iterable<List<SyncRecord>> _localV2RecordChunks(int size) sync* {
+    var out = orderedV2Records();
+    final txns = List<Txn>.of(transactions);
+    final projs = List<Project>.of(projects);
+    final loanList = List<Loan>.of(loans);
+    for (final t in txns) {
       final m = _metaFor(SyncType.txn, t.id);
       out.add(
         SyncRecord(
@@ -4357,8 +4367,12 @@ class ExpenseStore extends ChangeNotifier {
           data: t.toJson(),
         ),
       );
+      if (out.length >= size) {
+        yield out;
+        out = [];
+      }
     }
-    for (final p in projects) {
+    for (final p in projs) {
       final m = _metaFor(SyncType.proj, p.id);
       out.add(
         SyncRecord(
@@ -4370,7 +4384,7 @@ class ExpenseStore extends ChangeNotifier {
         ),
       );
     }
-    for (final l in loans) {
+    for (final l in loanList) {
       final m = _metaFor(SyncType.loan, l.id);
       out.add(
         SyncRecord(
@@ -4408,7 +4422,7 @@ class ExpenseStore extends ChangeNotifier {
         );
       }
     }
-    return out;
+    if (out.isNotEmpty) yield out;
   }
 
   String exportSnapshotV2() {
@@ -4435,14 +4449,24 @@ class ExpenseStore extends ChangeNotifier {
 
   /// Every record (live then tombstones) as v2 records, without the JSON
   /// envelope round trip of [exportSnapshotV2].
-  List<SyncRecord> allV2Records() {
-    final records = _localV2Records();
-    for (final t in _tombs.values) {
-      records.add(
+  List<SyncRecord> allV2Records() =>
+      [for (final c in allV2RecordChunks(1 << 30)) ...c];
+
+  /// [allV2Records] in lazily built slices of about [size] records; see
+  /// [_localV2RecordChunks].
+  Iterable<List<SyncRecord>> allV2RecordChunks(int size) sync* {
+    yield* _localV2RecordChunks(size);
+    var out = <SyncRecord>[];
+    for (final t in List<TombEntry>.of(_tombs.values)) {
+      out.add(
         SyncRecord(type: t.type, id: t.id, rev: t.rev, by: t.by, dead: true),
       );
+      if (out.length >= size) {
+        yield out;
+        out = [];
+      }
     }
-    return records;
+    if (out.isNotEmpty) yield out;
   }
 
   /// Live records for the given 'type/id' keys only. Keys that no longer

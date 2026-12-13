@@ -249,6 +249,106 @@ void main() {
     await socket.close();
   });
 
+  test('large snapshot and large broadcast are sealed off-isolate and decrypt',
+      () async {
+    await data.applyRows([
+      for (var i = 0; i < 3000; i++)
+        {
+          't': 'txn',
+          'id': 'txn-$i',
+          'ua': 100 + i,
+          'd': 0,
+          'device_id': 'phone',
+          'data': {'amount': i, 'note': 'Chai and snacks number $i with padding'},
+        },
+    ]);
+    final p = await codePair();
+    final sid = p['sid'] as String;
+    final key = LanCrypto.unhex(p['sessionKey'] as String);
+    final socket = await WebSocket.connect(
+        'ws://127.0.0.1:${Uri.parse(server.baseUrl!).port}/api/events?sid=$sid');
+    final frames = <dynamic>[];
+    socket.listen(frames.add);
+
+    final snap = await client.envelope(
+        '/api/snapshot', sid, key, 1, {'get': 'rows'});
+    expect(snap.headers['content-encoding'], isNull);
+    final body = await openReply(snap, sid, key);
+    expect((body['rows'] as List).length, 3000);
+    expect((body['rows'] as List).last['data']['note'],
+        'Chai and snacks number 2999 with padding');
+
+    await server.notifyRowsChanged([
+      for (var i = 0; i < 2500; i++)
+        {'t': 'txn', 'id': 'b-$i', 'ua': i, 'd': 0, 'data': {'note': 'x $i'}},
+    ]);
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    expect(frames, hasLength(1));
+    final frame = jsonDecode('${frames.single}') as Map<String, dynamic>;
+    final fn = (frame['n'] as num).toInt();
+    final plain = await LanCrypto.open(
+      key: key,
+      nonceBytes: LanCrypto.nonce(lanDirPhoneToPc, fn),
+      aadBytes: LanCrypto.aad(sid, lanDirPhoneToPc, fn),
+      sealed: LanCrypto.unhex(frame['ct'] as String),
+    );
+    final changed = jsonDecode(utf8.decode(plain)) as Map<String, dynamic>;
+    expect((changed['changed'] as List).length, 2500);
+    await socket.close();
+  });
+
+  test('bundle files revalidate (no-cache + ETag, 304); nothing is immutable',
+      () async {
+    await server.stop();
+    server = LanServer(
+      data: data,
+      options: LanServerOptions(
+        port: 0,
+        allowLoopback: true,
+        assetLoader: (name) async {
+          if (name == 'webapp/index.html') {
+            return Uint8List.fromList(utf8.encode('<html>v1</html>'));
+          }
+          if (name == 'webapp/js/app.js') {
+            return Uint8List.fromList(utf8.encode('console.log(1);'));
+          }
+          if (name == 'fonts/MaterialIcons-Regular.otf' ||
+              name == 'assets/icons/nav_home.svg') {
+            return Uint8List.fromList([1, 2, 3, 4]);
+          }
+          return null;
+        },
+      ),
+    );
+    await server.start();
+    final base = server.baseUrl!;
+    final http = HttpClient();
+    Future<HttpClientResponse> get(String path, {String? etag}) async {
+      final req = await http.getUrl(Uri.parse('$base$path'));
+      if (etag != null) req.headers.set('if-none-match', etag);
+      final res = await req.close();
+      await res.drain<void>();
+      return res;
+    }
+
+    for (final path in const [
+      '/',
+      '/js/app.js',
+      '/fonts/MaterialIcons-Regular.otf',
+      '/icons/nav_home.svg',
+    ]) {
+      final res = await get(path);
+      expect(res.statusCode, 200, reason: path);
+      expect(res.headers.value('cache-control'), 'no-cache', reason: path);
+      final etag = res.headers.value('etag');
+      expect(etag, isNotNull, reason: path);
+      final again = await get(path, etag: etag);
+      expect(again.statusCode, 304, reason: path);
+      expect((await get(path, etag: '"other"')).statusCode, 200);
+    }
+    http.close(force: true);
+  });
+
   test('wrong-code lockout after five attempts', () async {
     final code = server.newCode();
     final epcPriv = _bytes(32);

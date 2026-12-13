@@ -5,6 +5,7 @@ Releases + F-Droid only.
 
 ## Unreleased
 
+- Computer dashboard: connecting no longer freezes the phone with a large ledger (snapshots and big updates are built in slices and sealed on a background thread), the web uses the phone's exact accent colours for light and dark, Edit Home sizes persist, and the web files are re-checked after every app update.
 - Computer dashboard: the web now draws the phone's own icons and emoji (font
   and glyph codes served by the phone), follows its theme (light, dark,
   system), accent and AD/BS calendar on every page, and uses colours generated
