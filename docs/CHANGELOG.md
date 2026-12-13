@@ -3,7 +3,14 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
-## Unreleased — Decimals, calculator, glide
+## 1.6.0 — 2026-12-13 (Phase 1: motion and speed)
+
+Everything below down to "Review fixes" ships in this release: decimals
+everywhere, a calculator in the amount box, smoother scrolling (History long
+lists 7.8% → under 0.5% late frames), solid top bars, the new swipe-to-delete
+and long-press, empty and loading states, and app-wide motion.
+
+## Decimals, calculator, glide
 
 - Amounts keep their decimals everywhere: type 99.50 and it stays 99.50
   (the dot is kept, two decimals, `0.` for a leading dot). Whole amounts show

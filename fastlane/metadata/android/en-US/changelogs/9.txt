@@ -1,0 +1,5 @@
+- Decimals everywhere: type 99.50 and it stays 99.50; totals and loans are exact to the paisa
+- Calculator in the amount box: + - x / with a live answer
+- Smoother scrolling and app-wide motion
+- Solid top bars, a narrower swipe-to-delete, long-press opens details
+- Money bars glide long numbers; the currency symbol matches the number
