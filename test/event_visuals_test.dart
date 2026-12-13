@@ -152,7 +152,9 @@ void main() {
     final trek = store.projectOf(trekId);
     final png = await tester.runAsync(() => buildEventCardForTest(store, trek));
     expect(png, isNotNull);
-    expect(png!.length, greaterThan(10000));
+    // A real card, not an empty image. The size varies by platform (9.9 KB on
+    // Linux CI, more on Windows), so the bar is well under both.
+    expect(png!.length, greaterThan(5000));
     write('event_card.png', png);
   });
 }

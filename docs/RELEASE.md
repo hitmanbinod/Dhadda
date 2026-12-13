@@ -195,6 +195,10 @@ refuses to replace an app signed by a different key.
   analyze in both build jobs so committed `.g.dart` files stay canonical.
 - Permissions are least-privilege per job (`contents: read` default; Pages job
   adds `pages/id-token: write`; only the `release` job gets `contents: write`).
+- Golden images are recorded on Windows. The Linux jobs skip the golden
+  comparison (`test/flutter_test_config.dart`; Linux draws text edges 1-8%
+  differently) and a `goldens` job on `windows-latest` compares them. Set
+  `DHADDA_STRICT_GOLDENS=1` to force the comparison elsewhere.
 - Releases happen only on `v*` tags: signed APK (maintainer secrets, fail-closed
   without them) + `SHA256SUMS`, attached via the `release` job. Non-tag APKs are
   unsigned dev artifacts for testing, never published.
