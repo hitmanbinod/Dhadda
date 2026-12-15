@@ -1910,3 +1910,17 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Web dates now read as on the phone (`calendar.js` mirrors `app_dates.dart`:
   `dayShort`, `shortDate`, `longDate`, `dayHead`, `dayRange`); event spans and
   Insights top days use them. Checked on the harness in AD and BS.
+
+## 2026-12-15 - Computer dashboard: category and payment tiles, payment methods management
+
+- Web only plus two glyph keys in the phone's `glyphs` setting. Shared tile (`tiles.js`)
+  in the Add drawer and History > Categories; payment tiles in the drawer; Payment
+  methods panel rebuilt as the phone's list with Add / Edit / Delete / Archive /
+  Unarchive / re-order / Merge; filter row fits at 1000-1239px.
+- Harness (1440 dark and light, 1024, 820; 50,000 entries): drawer opens in ~8 ms,
+  Categories tab ~12 ms cold and ~3 ms warm, payment list ~12 ms. `WEB_DEV_LOG` showed the
+  exact `cat` / `acct` / `txn` records for create, re-order, add, edit, archive, unarchive,
+  delete (after the Undo toast) and an entry saved on Bank (`accountId` acct_bank, mode bank).
+- Tests: `node test/web/*.mjs` (new `tiles.test.mjs`), `lan_*_test.dart`, `accounts_test.dart`
+  (new payment-method write test and a glyphs assertion). `sync_tokens.py --check` passes.
+- Not built: no APK. Not pushed.

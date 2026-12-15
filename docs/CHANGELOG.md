@@ -5,6 +5,13 @@ Releases + F-Droid only.
 
 ## Unreleased
 
+- Computer web: categories and payment methods now look like the phone. The Add
+  drawer shows the phone's category tiles (all of the chosen type, "+ New", Edit /
+  Delete menu, drag to re-order) and four equal payment tiles titled "Payment
+  Method" / "Received In". History > Categories shows the same tiles with counts and
+  totals. Payment methods (profile menu) is the phone's list with Add, Edit, Delete,
+  Archive, Unarchive and drag re-order. History's five filters fit one row at 1024px.
+  The phone now also sends the payment-method and archive/merge/drag glyphs.
 - Computer dashboard gets six more phone features: History sort (Newest, Oldest,
   Highest, Lowest amount); Customize insights (re-order and show or hide cards,
   Reset to default; the phone now sends and takes this list); Payment methods

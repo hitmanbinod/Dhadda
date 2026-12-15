@@ -484,6 +484,15 @@ Web Ledger (2026-12-15): Home's KPI card (`.kpi.eq`, four cells), History's tool
 look, table rows (`.lg-row`) and sticky side panel (`#hist-side`); one shared
 toast (`js/toast.js`, `.dh-toast`) for Undo messages.
 
+Web choice tile (2026-12-15): `js/tiles.js` + `css/tiles.css` are the phone's
+`ChoiceGrid` / `ChoiceTile` once, used by the Add drawer (categories, payment
+tiles) and History > Categories; sizes are the generated `--tile-*` tokens
+(`--tile-h` 72, `--tile-r` 16, `--tile-border` 1.5, `--tile-gap` 8, `--tile-icon` 32,
+`--tile-icon-alpha` 14%) from `metrics.form` and `web.tile` in `design/tokens.json`.
+Selected = accent outline + accent label; a category's icon colour never
+changes with selection, a payment tile's icon follows its label. Section titles
+use `.ct-head` (20px title, accent "+ New"). Never copy the tile markup in a page.
+
 `design/PARITY.md` lists each screen and marks "web pending" where the
 standalone PWA (`webapp/`) has an older presentation. Flutter-web shares the
 same Dart widgets as Android. Warning: the PWA loads hand-written
