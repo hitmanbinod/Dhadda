@@ -391,6 +391,12 @@ List<Map<String, dynamic>> _seed(
       'accountAll': 0xf157,
       'sparkle': 0xeea9,
       'restart': 0xe531,
+      // The Add drawer's Details rows (lan_store_adapter.dart).
+      'time': 0xe556, // schedule
+      'merchant': 0xf3ef, // storefront_outlined
+      'ledger': 0xee32, // account_balance_outlined
+      'event': 0xf02f, // event_outlined
+      'note': 0xf231, // notes_outlined
       'nav': {
         'home': '/icons/nav_home.svg',
         'history': '/icons/nav_history.svg',
