@@ -145,8 +145,9 @@
   }
   /* Thin progress bar: lent in the income colour, borrowed in the expense colour. */
   function barHtml(row, attrs) {
-    var color = row.kind === 'borrowed' ? 'var(--spent)' : 'var(--income)';
-    return '<span class="lg-bar"' + (attrs || ' aria-hidden="true"') + '><i style="width:' + repaidPct(row).toFixed(1) + '%;background:' + color + '"></i></span>';
+    // As on the phone: one income-coloured bar, hidden once settled.
+    if (row.settled) return '';
+    return '<span class="lg-bar"' + (attrs || ' aria-hidden="true"') + '><i style="width:' + repaidPct(row).toFixed(1) + '%;background:var(--income)"></i></span>';
   }
   function leftColor(row) {
     return row.settled ? 'var(--text-3)' : row.kind === 'borrowed' ? 'var(--spent)' : 'var(--income)';

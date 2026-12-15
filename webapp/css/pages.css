@@ -116,14 +116,14 @@
 .lg-cat { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2) !important; }
 .lg-cat i { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px; }
 .dw-panel .side-kv, .dw-panel .lg-left, .dw-panel .lg-hd { font-size: 14px; }
-.lg-compact { display: none; }
+.lg-row .t .lg-compact { display: none; }
 /* Under 1240px the Type and Since columns fold into the person's second line. */
 @media (max-width: 1239px) {
   .lg-row { gap: 12px; }
   .lg-loan, .lg-colhead:not(.lg-ev-cols) { grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) 92px; }
   .lg-loan .lg-type, .lg-loan .lg-since,
   .lg-colhead:not(.lg-ev-cols) > :nth-child(3), .lg-colhead:not(.lg-ev-cols) > :nth-child(4) { display: none; }
-  .lg-compact { display: block; }
+  .lg-row .t .lg-compact { display: block; }
 }
 @media (max-width: 999px) {
   .lg-loan, .lg-colhead:not(.lg-ev-cols) { grid-template-columns: 44px minmax(0, 1fr) 104px; }
