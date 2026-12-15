@@ -114,8 +114,7 @@
     }
     return '<section class="card pad span-4"><div class="ch"><h2>Top days</h2></div>' +
       days.map(function (day) {
-        var p = Cal.parts(day.date);
-        return '<div class="row"><div class="t"><b>' + p.day + ' ' + Cal.monthShort(p.month) + '</b></div>' +
+        return '<div class="row"><div class="t"><b>' + Cal.dayShort(day.date) + '</b></div>' +
           '<span class="v n">' + money(day.value) + '</span></div>';
       }).join('') + '</section>';
   }

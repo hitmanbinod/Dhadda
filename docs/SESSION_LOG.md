@@ -1891,3 +1891,6 @@ Branch `feat/motion-foundation`, one session, separate commits:
   events, dates and totals. `.dev` sharing stopped and the port forward removed.
 - Noted, not changed: web dates read day-first ("12 – 14 Nov") where the phone
   reads "Nov 12 – 14"; Home's Lent out card said "1 people" (fixed: "1 person").
+- Web dates now read as on the phone (`calendar.js` mirrors `app_dates.dart`:
+  `dayShort`, `shortDate`, `longDate`, `dayHead`, `dayRange`); event spans and
+  Insights top days use them. Checked on the harness in AD and BS.

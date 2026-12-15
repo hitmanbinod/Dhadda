@@ -21,6 +21,7 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | Theme (Light/Dark/Auto) follows the phone | done | Live; tokens generated from `design/tokens.json` by `scripts/sync_tokens.py` |
 | Accent colour follows the phone, Ocean default | done | Default Ocean `#28638A` before pairing |
 | Category, account and event icons and emoji | done | Drawn from the phone's `glyphs` setting and icon font; no copies on the web |
+| Date formats as on the phone | done | `webapp/js/calendar.js` mirrors `lib/app_dates.dart`: AD month-first ("Tue, Dec 15", "Dec 15, 2026", "Nov 12 – 14"), BS day-first, History headers Today/Yesterday (2026-12-15) |
 | Add, edit, delete entry | done | Drawer; its date follows the shared AD/BS calendar |
 | Duplicate entry | done | Row menu and details: opens a new entry filled in from the source, dated now (the phone has no Duplicate; this follows its Repeat chips) |
 | Select several entries: change category, move to event, delete | done | Web only: the phone has no multi-select. Checkbox per row (Shift selects a range), bar with count and total; one push for any number of entries |

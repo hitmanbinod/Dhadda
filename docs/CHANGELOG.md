@@ -5,6 +5,10 @@ Releases + F-Droid only.
 
 ## Unreleased
 
+- Computer dashboard dates read as on the phone: AD month-first ("Tue, Dec 15",
+  "Dec 15, 2026", event spans "Nov 12 – 14"), BS day-first; History day
+  headers say Today and Yesterday. Home's lent card says "1 person".
+
 - Computer dashboard Ledger now matches the phone: totals for To receive, To pay
   back, Net and Reminders; tabs Loans, Groups and Events; Pending, Settled and
   All; a Lent/Borrowed menu and a people search; each loan with its progress and a

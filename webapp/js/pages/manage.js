@@ -75,12 +75,7 @@
 
   function spanLabel(stat) {
     if (!stat || !stat.n) return '';
-    var from = Cal.parts(stat.min), to = Cal.parts(stat.max);
-    if (from.year === to.year && from.month === to.month) {
-      if (from.day === to.day) return from.day + ' ' + Cal.monthShort(to.month);
-      return from.day + ' – ' + to.day + ' ' + Cal.monthShort(to.month);
-    }
-    return from.day + ' ' + Cal.monthShort(from.month) + ' – ' + to.day + ' ' + Cal.monthShort(to.month);
+    return Cal.dayRange(stat.min, stat.max);
   }
 
   /* ---------- editor ---------- */

@@ -81,7 +81,7 @@
 
   /* ---------- rows ---------- */
 
-  function dayLabel(ms) { return Cal.longDate(ms); }
+  function dayLabel(ms) { return Cal.dayHead(ms); }
 
   function rowHtml(t) {
     var cat = S.catOf(t.categoryId);

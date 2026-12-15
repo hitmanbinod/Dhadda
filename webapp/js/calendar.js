@@ -88,13 +88,47 @@
     var p = parts(ms);
     return p.year * 10000 + p.month * 100 + p.day;
   }
-  /* "Sat 13 Dec" */
-  function shortDate(ms) {
+  /* Dates read as on the phone (lib/app_dates.dart): AD month-first,
+     BS day-first. */
+  /* AD "Dec 13", BS "28 Mangsir" (phone appDayShort). */
+  function dayShort(ms) {
     var p = parts(ms);
-    return B.weekdayShort(new Date(ms)) + ' ' + p.day + ' ' + monthShort(p.month);
+    return isBs() ? p.day + ' ' + monthShort(p.month) : monthShort(p.month) + ' ' + p.day;
   }
-  /* "Sat 13 Dec 2026" */
-  function longDate(ms) { return shortDate(ms) + ' ' + parts(ms).year; }
+  /* AD "Sat, Dec 13", BS "Sat 28 Mangsir" (phone appDayHead, same year). */
+  function shortDate(ms) {
+    var wd = B.weekdayShort(new Date(ms));
+    return isBs() ? wd + ' ' + dayShort(ms) : wd + ', ' + dayShort(ms);
+  }
+  /* AD "Dec 13, 2026", BS "Sat 28 Mangsir 2083" (phone appDayStr). */
+  function longDate(ms) {
+    var y = parts(ms).year;
+    return isBs() ? shortDate(ms) + ' ' + y : dayShort(ms) + ', ' + y;
+  }
+  /* History day header (phone dayLabel): Today, Yesterday, the short date
+     this year, else the long one. */
+  function dayHead(ms) {
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    var d = new Date(ms);
+    var day = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    if (day === today) return 'Today';
+    if (day === new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).getTime()) return 'Yesterday';
+    if (isBs()) return longDate(ms);
+    return d.getFullYear() === now.getFullYear() ? shortDate(ms) : longDate(ms);
+  }
+  /* Span of two days (phone appDayRange): AD "Nov 14 – 16" or
+     "Oct 27 – Nov 3"; BS "4 – 6 Mangsir". */
+  function dayRange(a, b) {
+    var lo = Math.min(a, b), hi = Math.max(a, b);
+    var f = parts(lo), t = parts(hi);
+    if (f.year === t.year && f.month === t.month) {
+      if (f.day === t.day) return dayShort(lo);
+      return isBs() ? f.day + ' – ' + t.day + ' ' + monthShort(t.month)
+        : monthShort(f.month) + ' ' + f.day + ' – ' + t.day;
+    }
+    return dayShort(lo) + ' – ' + dayShort(hi);
+  }
   function monthTitle(year, month) { return monthName(month) + ' ' + year; }
 
   window.DhaddaCal = {
@@ -102,6 +136,7 @@
     todayCursor: todayCursor, monthName: monthName, monthShort: monthShort,
     daysInMonth: daysInMonth, firstYear: firstYear, lastYear: lastYear,
     shift: shift, monthStart: monthStart, bounds: bounds, parts: parts,
-    dayKey: dayKey, shortDate: shortDate, longDate: longDate, monthTitle: monthTitle
+    dayKey: dayKey, dayShort: dayShort, shortDate: shortDate, longDate: longDate,
+    dayHead: dayHead, dayRange: dayRange, monthTitle: monthTitle
   };
 })();
