@@ -14,6 +14,8 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | Phone feature | Web status | Notes |
 |---|---|---|
 | Home: month, balance, money bar, by category, recent, payment, lent out | done | Rows 2/3 + 1/3; lists fill their card; Lent out is one line until someone owes |
+| Home: balance colour (no minus sign) and "N% less/more than this time last month" | done | Same rule and glyphs as `lib/widgets/spend_comparison.dart` (2026-12-15) |
+| Currency symbol (रू, ₹, $ …) follows the phone | done | Phone sends `currencySymbol`; amount fields read "रू 0" like the phone |
 | Home: Edit Home (section order and visibility) | done | Follows the phone's layout; card widths now persist on the phone (`home_spans_v1`) |
 | Calendar AD/BS follows the phone | done | One shared calendar on Home, History, Insights, Ledger; switching on Home applies everywhere |
 | Theme (Light/Dark/Auto) follows the phone | done | Live; tokens generated from `design/tokens.json` by `scripts/sync_tokens.py` |
@@ -29,6 +31,8 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | Insights: category drill-down with trend | done | Side panel: total, share, month by month, newest 100 entries |
 | Edit Insights (card order) | web pending | |
 | Ledger: lent and borrowed loans, settle | done | Read-only list plus Settle |
+| Ledger layout as on the phone | web pending | Phone: To receive / To pay back cards, tabs Loans · Groups · Events, lent and borrowed in one list with "of रू N" progress. Web: Lent/Borrowed toggle, Events under History (found in the 2026-12-15 phone test) |
+| Delete a loan | web pending | Phone has delete with undo (`deleteLoanWithUndo`); web has none |
 | Ledger: add loan, repayment, top-up, settle, reminder | done | Slide-over panels with the phone's fields; repayments and top-ups are their own records |
 | Groups, group expense, split bill, settle up | phone only | Groups are phone-local and never sync (`Store.groups` is outside the record sync) |
 | Accounts: switch | done | |

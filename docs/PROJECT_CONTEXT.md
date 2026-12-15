@@ -395,10 +395,17 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
 - LAN traffic is plain HTTP on a trusted home network (see `docs/SECURITY_LAN.md`).
 - **LAN broadcasts** (`lan_host.dart`): a store change does nothing while no
   computer has a live event socket (a computer pulls a full snapshot when it
-  connects). Otherwise bursts are coalesced (150 ms) and only rows whose
-  encoded content changed since the last broadcast are sent; the web merges
-  rows by revision, so the result is identical. One adapter per server keeps
-  settings-row revisions stable.
+  connects). Otherwise bursts are coalesced (150 ms) and only changed records
+  are sent: the store journals changed record keys (`lib/data/tracked_map.dart`),
+  so the cost follows the change, not the ledger size (about 0.5 ms per change
+  at 50 000 entries). Snapshots and large updates are built in 500-row slices
+  and sealed on a background isolate (`lan_seal.dart`). One adapter per server
+  keeps settings-row revisions stable.
+- **The web follows the phone:** the adapter sends `glyphs` (resolved icon code
+  points, emoji, colours, picker lists, chrome glyphs; the font is served at
+  `/fonts/MaterialIcons-Regular.otf`), `themeMode`, per-theme accent roles,
+  `calendarSystem` and `currencySymbol`. The web never re-implements these.
+  Dev harness without a phone: `dart run tool/web_dev_server.dart`.
 - **Web edits keep the whole record:** the PWA drawer (`webapp/js/drawer.js`)
   copies the stored entry and replaces only the fields it shows (type, amount,
   category, date, note, Payment). Merchant, `accountId`, `ledgerId`,
@@ -451,8 +458,8 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
   implemented; the code contradicts it. Trust this file instead.
 - `docs/DESIGN_STATUS.md` and `design/PARITY.md` contain older branch/HEAD
   references and several "web pending" rows.
-- Three token CSS files exist with different values; the PWA uses the
-  hand-written `webapp/css/tokens.css`.
+- `webapp/css/tokens.css` is generated from `design/tokens.json` by
+  `scripts/sync_tokens.py` (dark, light, system); do not edit it by hand.
 - Full `flutter test` after Batch 1 and the cleanup was **722 passed, 0 failed**;
   after Batch 2 it is **740 passed, 4 failed** — the four failures are
   pre-existing date-rollover assertions in `history_redesign_test.dart` and

@@ -1847,3 +1847,25 @@ Branch `feat/motion-foundation`, one session, separate commits:
   History kept a stale page after visiting Ledger, hidden tabs never redrew.
 - Not done: Groups on the web (phone-local), payment-method merge, Edit Insights.
 - Bulk of 1,000 entries at 50,000: about 450 ms to the phone, no freeze.
+
+## 2026-12-15 - Computer dashboard: review fixes and phone test (.dev)
+
+- Review fixes (Opus): currency symbol from the phone (`currencySymbol`),
+  add-entry categories by type, Home balance colour and comparison line with
+  the phone's arrow/info glyphs (`glyphs.ui`). Full `flutter test`: 1231 passed.
+- Phone test on `.dev` 1.6.0 (owner chose test data), Redmi Note 13 over
+  wireless adb, browser pane through a local proxy that rewrites Host and
+  tunnels the WebSocket (scratchpad, not in the repo):
+  - computer to phone: add entry, bulk category change, delete, add loan all
+    appeared on the phone at once;
+  - phone to computer: theme switch arrived live in about 1.8 s both ways
+    (includes the adb tap);
+  - trusted reconnect worked without a code; `.dev` serving stopped after the
+    test and its wake lock released.
+- Left in `.dev` test data: a loan "Web Test रू 500" (the web cannot delete loans).
+- Found, not fixed (PARITY rows added): the web Ledger layout differs from the
+  phone (cards, Loans/Groups/Events tabs); no loan delete on the web; every
+  History checkbox is labelled only "Select entry".
+- Phone frame timing during sync was not measured on the device (Android's
+  gfxinfo does not see Flutter frames); the 50 000-entry numbers come from
+  tests on the PC.

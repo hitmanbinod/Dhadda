@@ -5,6 +5,11 @@ Releases + F-Droid only.
 
 ## Unreleased
 
+- Computer dashboard matches the phone more closely: the phone's currency
+  symbol everywhere (it was always रू), "रू 0" with the phone's space in the
+  amount fields, add-entry lists only the chosen type's categories (one
+  "Other"), the Home balance has no minus sign (colour carries it, green when
+  positive), and the phone's "N% less than this time last month" line.
 - Computer dashboard writes: select several entries (change category, move to
   event, delete), row menu with Edit, Duplicate, Delete, Categories and Events
   editors with drag re-order, Add loan, Repayment, Top up and Settle, Add and
