@@ -480,6 +480,10 @@ accent can come from the user's preset or from the Android wallpaper.
 
 ## Web mirroring
 
+Web Ledger (2026-12-15): Home's KPI card (`.kpi.eq`, four cells), History's toolbar
+look, table rows (`.lg-row`) and sticky side panel (`#hist-side`); one shared
+toast (`js/toast.js`, `.dh-toast`) for Undo messages.
+
 `design/PARITY.md` lists each screen and marks "web pending" where the
 standalone PWA (`webapp/`) has an older presentation. Flutter-web shares the
 same Dart widgets as Android. Warning: the PWA loads hand-written

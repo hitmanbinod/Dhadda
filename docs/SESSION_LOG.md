@@ -1869,3 +1869,16 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Phone frame timing during sync was not measured on the device (Android's
   gfxinfo does not see Flutter frames); the 50 000-entry numbers come from
   tests on the PC.
+
+## 2026-12-15 - Computer dashboard: Ledger as on the phone
+
+- `webapp/js/pages/ledger.js` rewritten: four totals (Home's KPI card), tabs
+  Loans / Groups / Events, one toolbar row, loan table with sticky details panel
+  (slide-over under 1000 px), Delete with Undo (`js/toast.js`, a small shared
+  toast). One row per loan, as the phone (it does not group by person).
+- Events moved from History to Ledger; `manage.js` keeps the event editor and
+  exposes it (`attachEvents`, `editEvent`); History keeps Entries and Categories.
+- Harness checks (1440 and 1024, dark and light): Undo sent nothing, the toast
+  ending sent exactly `{"t":"loan","id":...,"d":1,"data":{}}`, page-hide sends
+  a pending delete, Repayment, Top up and Settle still write their records.
+- No Dart changed; no APK built.

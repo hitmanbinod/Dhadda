@@ -1,5 +1,5 @@
-/* History > Categories and Events: the lists, and the editor beside them (a
-   slide-over on a narrow window). Fields, rules and the records written follow
+/* History > Categories, and the event editor used by Ledger > Events: the
+   category list, and the editor beside them (a slide-over on a narrow window). Fields, rules and the records written follow
    the phone's own sheets (lib/widgets/category_grid.dart, event_actions.dart,
    Store.addCategory / updateCategory / moveCategoryTo / deleteCategory and
    the project methods). The phone has no archive for either: deleting a
@@ -10,6 +10,7 @@
   var S = window.DhaddaStats;
   var Cal = window.DhaddaCal;
   var ed = null;     // the open editor: {kind, record, type, name, pk, confirm}
+  var host = null;   // Ledger > Events: {sideHtml()} draws the panel when no editor is open
   var drag = null;   // {id, type}
   var memo = { version: -1 };
 
@@ -82,21 +83,6 @@
     return from.day + ' ' + Cal.monthShort(from.month) + ' – ' + to.day + ' ' + Cal.monthShort(to.month);
   }
 
-  function eventsHtml() {
-    var data = S.load();
-    if (!data.projects.length) return '<div class="empty-state"><h2>No events yet</h2><p>Create one with New event.</p></div>';
-    var c0 = counts();
-    return data.projects.map(function (p) {
-      var stat = c0.byProj[p.id] || { n: 0, spent: 0, earned: 0 };
-      var amount = stat.spent === 0 && stat.earned > 0 ? money(stat.earned, { sign: true }) : money(-stat.spent);
-      var span = spanLabel(stat);
-      return '<div class="row mg-row' + (ed && ed.record && ed.record.id === p.id ? ' on' : '') + '" tabindex="0" data-event="' + esc(p.id) + '">' +
-        glyphTile('events', p.id, p) +
-        '<div class="t"><b>' + esc(p.name) + '</b><small>' + esc(span ? span + ' · ' + entriesLabel(stat.n) : entriesLabel(stat.n)) + '</small></div>' +
-        '<span class="v n">' + amount + '</span></div>';
-    }).join('');
-  }
-
   /* ---------- editor ---------- */
 
   function nameTaken() {
@@ -146,34 +132,39 @@
       '<button type="button" class="ib" data-mg="close" aria-label="Close editor">' + icon('close', 18) + '</button></div>' + editorBody();
   }
 
-  function emptySideHtml(view) {
-    return '<div class="ch"><h2>' + (view === 'events' ? 'Events' : 'Categories') + '</h2></div>' +
-      '<p class="side-hint" style="margin-top:0">' + (view === 'events'
-        ? 'Select an event to rename it, change its icon and colour, or delete it.'
-        : 'Select a category to edit it. Drag the handle to re-order; Expense and Income keep their own order.') + '</p>';
+  function emptySideHtml() {
+    return '<div class="ch"><h2>Categories</h2></div>' +
+      '<p class="side-hint" style="margin-top:0">Select a category to edit it. Drag the handle to re-order; Expense and Income keep their own order.</p>';
   }
 
   var screenRef = null;
+
+  /* What the side panel shows when no editor is open. */
+  function emptySide() {
+    return host ? host.sideHtml() : emptySideHtml();
+  }
 
   function paintEditor() {
     if (!screenRef) return;
     var side = screenRef.querySelector('#hist-side');
     if (isWide() && side) {
       if (window.dhaddaPanel.isOpen()) window.dhaddaPanel.close();
-      side.innerHTML = ed ? sideHtml() : emptySideHtml(ed ? ed.kind + 's' : currentView());
+      side.innerHTML = ed ? sideHtml() : emptySide();
     } else if (ed) {
       var open = window.dhaddaPanel.isOpen();
       if (open) window.dhaddaPanel.setBody(editorBody());
     }
   }
-  function currentView() { return window.dhaddaHistory && window.dhaddaHistory.state.view; }
+  function currentView() {
+    return host ? 'events' : window.dhaddaHistory && window.dhaddaHistory.state.view;
+  }
 
-  function openEditor(kind, record, type) {
+  function openEditor(kind, record, type, confirm) {
     var G = window.dhaddaPick;
     ed = {
       kind: kind, record: record || null, type: type || (record && record.type) || 'expense',
       name: record ? record.name : '', note: record && record.note ? record.note : '',
-      pk: G.start(kind, record), confirm: false
+      pk: G.start(kind, record), confirm: !!confirm
     };
     if (isWide() && screenRef && screenRef.querySelector('#hist-side')) {
       paintEditor();
@@ -202,7 +193,7 @@
     if (window.dhaddaPanel.isOpen()) window.dhaddaPanel.close();
     if (screenRef) {
       var side = screenRef.querySelector('#hist-side');
-      if (side) side.innerHTML = emptySideHtml(currentView());
+      if (side) side.innerHTML = emptySide();
     }
     markActive();
   }
@@ -479,30 +470,48 @@
     screen.addEventListener('dragend', function () { clearMarks(); drag = null; });
   }
 
-  /* Called by History for the Categories and Events tabs. */
+  /* Called by History for the Categories tab. */
   function render(screen, view) {
     screenRef = screen;
+    host = null;
     bind(screen);
     var tools = screen.querySelector('#mg-tools');
     var results = screen.querySelector('#hist-results');
     if (tools) {
-      tools.innerHTML = '<span class="mg-count">' + (view === 'events'
-        ? plural(S.load().projects.length, 'event', 'events') : plural(S.load().cats.length, 'category', 'categories')) + '</span>' +
-        '<button type="button" class="btn ghost mg-new" data-mg="new">' + icon('plus', 18) + (view === 'events' ? 'New event' : 'New category') + '</button>';
+      tools.innerHTML = '<span class="mg-count">' + plural(S.load().cats.length, 'category', 'categories') + '</span>' +
+        '<button type="button" class="btn ghost mg-new" data-mg="new">' + icon('plus', 18) + 'New category</button>';
     }
-    if (results) results.innerHTML = view === 'events' ? eventsHtml() : categoriesHtml();
-    // an editor left open for the other tab, or for a record that is gone, closes
-    if (ed && ((view === 'events') !== (ed.kind === 'event') ||
-        (ed.record && !(ed.kind === 'event' ? S.load().projects : S.load().cats).some(function (r) { return r.id === ed.record.id; })))) {
+    if (results) results.innerHTML = categoriesHtml();
+    // an editor left open for another list, or for a record that is gone, closes
+    if (ed && (ed.kind === 'event' || (ed.record && !S.load().cats.some(function (r) { return r.id === ed.record.id; })))) {
       ed = null;
     }
     var side = screen.querySelector('#hist-side');
-    if (side && isWide()) side.innerHTML = ed ? sideHtml() : emptySideHtml(view);
+    if (side && isWide()) side.innerHTML = ed ? sideHtml() : emptySideHtml();
+  }
+
+  /* Ledger > Events uses the event editor: the page keeps its own list and
+     side panel (#hist-side) and hands over how that panel looks when no editor
+     is open. data-mg="new" in the page opens a new event. */
+  function attachEvents(screen, options) {
+    screenRef = screen;
+    host = options;
+    bind(screen);
+    if (ed && (ed.kind !== 'event' ||
+        (ed.record && !S.load().projects.some(function (r) { return r.id === ed.record.id; })))) {
+      ed = null;
+    }
+  }
+  function editEvent(id, confirm) {
+    var ev = S.load().projects.filter(function (p) { return p.id === id; })[0];
+    if (ev) openEditor('event', ev, null, confirm);
   }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
   window.dhaddaManage = {
-    render: render, close: closeEditor,
+    render: render, close: closeEditor, attachEvents: attachEvents, editEvent: editEvent,
+    isEditing: function () { return !!ed; }, eventStats: function () { return counts().byProj; },
+    spanLabel: spanLabel, entriesLabel: entriesLabel,
     // pure helpers, exposed for tests
     movedList: movedList, dropIndex: dropIndex
   };

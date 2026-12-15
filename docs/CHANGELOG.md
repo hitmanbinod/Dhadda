@@ -5,6 +5,12 @@ Releases + F-Droid only.
 
 ## Unreleased
 
+- Computer dashboard Ledger now matches the phone: totals for To receive, To pay
+  back, Net and Reminders; tabs Loans, Groups and Events; Pending, Settled and
+  All; a Lent/Borrowed menu and a people search; each loan with its progress and a
+  side panel with its history and Repayment, Top up, Settle and Delete. Deleting a
+  loan shows an Undo toast first, as on the phone. Events moved from History to
+  Ledger.
 - Computer dashboard matches the phone more closely: the phone's currency
   symbol everywhere (it was always रू), "रू 0" with the phone's space in the
   amount fields, add-entry lists only the chosen type's categories (one

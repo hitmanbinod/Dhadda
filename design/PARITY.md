@@ -26,13 +26,13 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | Select several entries: change category, move to event, delete | done | Web only: the phone has no multi-select. Checkbox per row (Shift selects a range), bar with count and total; one push for any number of entries |
 | History search and filters (category, payment, account, period, sort) | done (sort web pending) | Search plus four compact menus; list is newest first |
 | Categories: create, edit, re-order, delete | done | Phone has no archive: delete moves entries to Other. Drag order per type, saved as `sortOrder`; icons, emoji and 12 colours are the phone's |
-| Events: create, edit, delete | done | Phone has no archive/close: delete leaves entries untagged |
+| Events: create, edit, delete | done | Phone has no archive/close: delete leaves entries untagged. Now the Events tab of Ledger (as on the phone), no longer in History: table with dates, entries and spent, side panel with by-category bar and entries, Edit/Delete use the same editor (2026-12-15) |
 | Insights periods (Month, 3 months, 6 months, Year) | done | |
 | Insights: category drill-down with trend | done | Side panel: total, share, month by month, newest 100 entries |
 | Edit Insights (card order) | web pending | |
 | Ledger: lent and borrowed loans, settle | done | Read-only list plus Settle |
-| Ledger layout as on the phone | web pending | Phone: To receive / To pay back cards, tabs Loans · Groups · Events, lent and borrowed in one list with "of रू N" progress. Web: Lent/Borrowed toggle, Events under History (found in the 2026-12-15 phone test) |
-| Delete a loan | web pending | Phone has delete with undo (`deleteLoanWithUndo`); web has none |
+| Ledger layout as on the phone | done | Four totals (To receive, To pay back, Net, Reminders), tabs Loans · Groups · Events, Pending/Settled/All, Lent and borrowed menu, people search; one row per loan, newest first, with "रू X of Y" progress and a details panel (2026-12-15). Differences: dashboard table, borrowed progress bar uses the expense colour (phone draws every bar in the income colour), no reminder change or loan edit on the web (the phone has no edit either). Groups tab only says groups stay on the phone |
+| Delete a loan | done | Like `deleteLoanWithUndo`: gone at once, "<Person> loan deleted · Undo" toast for 5 s, the delete (loan tombstone only; repayments and top-ups live inside the loan on the phone) is sent when the toast ends; Undo sends nothing; closing the page sends it |
 | Ledger: add loan, repayment, top-up, settle, reminder | done | Slide-over panels with the phone's fields; repayments and top-ups are their own records |
 | Groups, group expense, split bill, settle up | phone only | Groups are phone-local and never sync (`Store.groups` is outside the record sync) |
 | Accounts: switch | done | |

@@ -81,8 +81,6 @@
 .pk-sw.on { border-color: var(--text); }
 
 /* ---------- loans and slide-over forms ---------- */
-.loan-acts { display: flex; gap: 8px; flex: 0 0 auto; }
-.loan-row .v { margin-right: 4px; }
 .ln-line { margin: 12px 0 0; font-size: 14px; color: var(--text-2); }
 #ln-person, #ac-name { margin-top: 0; }
 .ln-people { margin-top: 10px; }

@@ -406,6 +406,9 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
   `/fonts/MaterialIcons-Regular.otf`), `themeMode`, per-theme accent roles,
   `calendarSystem` and `currencySymbol`. The web never re-implements these.
   Dev harness without a phone: `dart run tool/web_dev_server.dart`.
+- **Web Ledger:** `webapp/js/pages/ledger.js` (Loans, Groups, Events tabs; loan
+  delete is held 5 s for Undo and then sent as a loan tombstone, as
+  `Store.deleteLoan`). Events live here, not in History.
 - **Web edits keep the whole record:** the PWA drawer (`webapp/js/drawer.js`)
   copies the stored entry and replaces only the fields it shows (type, amount,
   category, date, note, Payment). Merchant, `accountId`, `ledgerId`,

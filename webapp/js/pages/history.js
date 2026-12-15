@@ -1,4 +1,4 @@
-/* History - Entries / Categories / Events, following the phone screen in
+/* History - Entries / Categories, following the phone screen in
    design/UI_TABS_GUIDE.md. On a wide screen the entry list sits beside a
    sticky panel: totals for the current filter, or the clicked entry's
    details. A long list is drawn 200 rows at a time as you scroll. */
@@ -8,7 +8,7 @@
   var S = window.DhaddaStats;
   var Cal = window.DhaddaCal;
   var CHUNK = 200;
-  var VIEWS = [{ id: 'entries', label: 'Entries' }, { id: 'categories', label: 'Categories' }, { id: 'events', label: 'Events' }];
+  var VIEWS = [{ id: 'entries', label: 'Entries' }, { id: 'categories', label: 'Categories' }];
   var PERIODS = [
     { id: 'all', label: 'All time' }, { id: 'month', label: 'This month' },
     { id: 'last', label: 'Last month' }, { id: '3months', label: 'Last 3 months' },
