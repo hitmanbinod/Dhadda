@@ -6,7 +6,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart' show Brightness, Color, IconData, Icons;
 
 import '../data/domain_store.dart' show RecordMeta;
+import '../category_rules.dart';
 import '../home_layout.dart';
+import '../insight_layout.dart';
 import '../models.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
@@ -189,6 +191,8 @@ class ExpenseLanDataStore implements LanDataStore {
     'arrowUp': AppIcons.arrowUp.codePoint,
     'arrowDown': AppIcons.arrowDown.codePoint,
     'info': AppIcons.info.codePoint,
+    'sparkle': AppIcons.sparkle.codePoint,
+    'restart': AppIcons.restart.codePoint,
   };
 
   /// The phone bar's nav icons are its own SVG assets, not font glyphs; the
@@ -284,6 +288,10 @@ class ExpenseLanDataStore implements LanDataStore {
         'currencySymbol': store.currencySymbol,
         'calendarSystem': store.calendarSystem,
         'homeLayout': _webHomeLayout,
+        // Customize insights: the phone's whole list, [{id, visible}] in order.
+        'insightLayout': encodeInsightLayout(store.insightLayout),
+        // Auto-category rules, in order (first match wins).
+        'categoryRules': encodeCategoryRules(store.categoryRules),
         'accent': _accentValue,
         'themeMode': store.themeMode,
         'accounts': _accounts,
@@ -517,6 +525,38 @@ class ExpenseLanDataStore implements LanDataStore {
     return out;
   }
 
+  /// Customize insights from the computer: a JSON list of {id, visible}. The
+  /// store normalises it (unknown ids dropped, missing cards appended with
+  /// their defaults); a value with no known card is ignored.
+  Future<void> _applyInsightLayout(dynamic value) async {
+    if (value is! String) return;
+    try {
+      final list = jsonDecode(value);
+      if (list is! List) return;
+      final known = [
+        for (final item in list)
+          if (item is Map && insightCardFromId('${item['id']}') != null) item,
+      ];
+      if (known.isEmpty) return;
+      await store.setInsightLayout(decodeInsightLayout(jsonEncode(known)));
+    } catch (_) {}
+  }
+
+  /// Auto-category rules from the computer: the whole ordered list. Each rule
+  /// is cleaned as the phone's Add rule does (text normalised, at least two
+  /// characters, a category, a known type); bad ones are dropped.
+  Future<void> _applyCategoryRules(dynamic value) async {
+    if (value is! String) return;
+    try {
+      final list = jsonDecode(value);
+      if (list is! List) return;
+      await store.setCategoryRules(sanitizeCategoryRules([
+        for (final item in list)
+          if (item is Map) CategoryRule.fromJson(Map<String, dynamic>.from(item)),
+      ]));
+    } catch (_) {}
+  }
+
   /// The computer sends a category's emoji as `{categoryId: emoji}`; an empty
   /// string clears it, as the phone's Edit category does when an icon is
   /// chosen instead. Unknown categories are ignored.
@@ -539,10 +579,16 @@ class ExpenseLanDataStore implements LanDataStore {
     final spans = <String, int>{};
     final emojiChoices = <dynamic>[];
     final settings = <Map<String, dynamic>>[];
+    dynamic insights;
+    dynamic rules;
     for (final row in incoming) {
       if (row['t'] != 'settings') continue;
       final value = (row['data'] as Map?)?['value'];
-      if (row['id'] == 'categoryEmoji') {
+      if (row['id'] == 'insightLayout') {
+        insights = value;
+      } else if (row['id'] == 'categoryRules') {
+        rules = value;
+      } else if (row['id'] == 'categoryEmoji') {
         // After the records: a new category is created in the same push.
         emojiChoices.add(value);
       } else if (row['id'] == 'homeLayout') {
@@ -555,6 +601,8 @@ class ExpenseLanDataStore implements LanDataStore {
       }
     }
     if (spans.isNotEmpty) await store.setHomeSpans({...store.homeSpans, ...spans});
+    if (insights != null) await _applyInsightLayout(insights);
+    if (rules != null) await _applyCategoryRules(rules);
     if (settings.isNotEmpty) await store.applyCloudRows(settings);
     final records = <SyncRecord>[];
     for (final r in incoming) {

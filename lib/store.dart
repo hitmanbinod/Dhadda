@@ -1649,6 +1649,14 @@ class ExpenseStore extends ChangeNotifier {
     ]);
   }
 
+  /// Replaces the whole rule list (the computer's Auto-category rules page
+  /// sends it ordered); the caller has cleaned it with
+  /// [sanitizeCategoryRules].
+  Future<void> setCategoryRules(List<CategoryRule> rules) async {
+    if (listEquals(rules, categoryRules)) return;
+    _commitRules(rules);
+  }
+
   Future<void> deleteCategoryRule(String id) async {
     _commitRules([
       for (final r in categoryRules)

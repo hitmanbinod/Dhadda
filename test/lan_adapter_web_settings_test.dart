@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:expense/models.dart';
+import 'package:expense/category_rules.dart';
+import 'package:expense/insight_layout.dart';
 import 'package:expense/store.dart';
 import 'package:expense/sync/lan_store_adapter.dart';
 import 'package:expense/theme/app_icons.dart';
@@ -240,5 +242,97 @@ void main() {
       },
     ]);
     expect(store.categoryEmoji, isEmpty);
+  });
+
+  Map<String, dynamic> settingRow(String id, Object value) => {
+        't': 'settings',
+        'id': id,
+        'ua': DateTime.now().millisecondsSinceEpoch + 50000,
+        'device_id': 'web',
+        'd': 0,
+        'data': {'value': value},
+      };
+
+  test('Customize insights goes out as the phone list and comes back', () async {
+    expect(_value(data.rows(), 'insightLayout'),
+        encodeInsightLayout(store.insightLayout));
+    final out = jsonDecode(_value(data.rows(), 'insightLayout') as String) as List;
+    expect(out.length, InsightCard.values.length);
+    expect(out.first, {'id': 'summary', 'visible': true});
+
+    // The computer re-orders four cards and hides one; the phone-only cards
+    // it did not name keep their place after them (normalize appends them).
+    await data.applyRows([
+      settingRow(
+        'insightLayout',
+        jsonEncode([
+          {'id': 'loans', 'visible': true},
+          {'id': 'no_such_card', 'visible': true},
+          {'id': 'summary', 'visible': false},
+          {'id': 'rhythm', 'visible': true},
+          {'id': 'whereItWent', 'visible': true},
+        ]),
+      ),
+    ]);
+    final ids = [for (final s in store.insightLayout) s.card.id];
+    expect(ids.take(4), ['loans', 'summary', 'rhythm', 'whereItWent']);
+    expect(ids.length, InsightCard.values.length);
+    expect(store.insightLayout[1].visible, isFalse);
+    // Back out, in the new order.
+    final back = jsonDecode(_value(data.rows(), 'insightLayout') as String) as List;
+    expect([for (final r in back) r['id']].take(4),
+        ['loans', 'summary', 'rhythm', 'whereItWent']);
+    expect(back[1]['visible'], isFalse);
+
+    // Nothing usable (not a list, no known card): ignored, not reset.
+    await data.applyRows([settingRow('insightLayout', 'not json')]);
+    await data.applyRows([
+      settingRow('insightLayout', jsonEncode([{'id': 'nope', 'visible': true}])),
+    ]);
+    expect([for (final s in store.insightLayout) s.card.id].first, 'loans');
+
+    // Reset to default from the computer sends the phone's own default list.
+    await data.applyRows([
+      settingRow('insightLayout', encodeInsightLayout(defaultInsightLayout())),
+    ]);
+    expect(store.insightLayout, defaultInsightLayout());
+  });
+
+  test('Auto-category rules go out in order and the computer\'s list is cleaned',
+      () async {
+    await store.addCategoryRule(text: 'Coffee  Shop', categoryId: 'food');
+    await store.addCategoryRule(
+        text: 'bus', categoryId: 'travel', type: 'expense');
+    final out = jsonDecode(_value(data.rows(), 'categoryRules') as String) as List;
+    expect([for (final r in out) r['text']], ['coffee shop', 'bus']);
+    expect(out[1]['type'], 'expense');
+
+    final first = store.categoryRules.first.id;
+    await data.applyRows([
+      settingRow(
+        'categoryRules',
+        jsonEncode([
+          {'id': 'w1', 'text': '  Uber  ', 'categoryId': 'travel', 'type': 'income', 'enabled': true},
+          {'id': 'w2', 'text': 'x', 'categoryId': 'food'}, // too short
+          {'id': 'w3', 'text': 'rent', 'categoryId': ''}, // no category
+          {'id': 'w1', 'text': 'dup id', 'categoryId': 'food'}, // repeated id
+          {'id': first, 'text': 'tea', 'categoryId': 'food', 'type': 'bogus', 'enabled': false},
+        ]),
+      ),
+    ]);
+    expect([for (final r in store.categoryRules) r.text], ['uber', 'tea']);
+    expect(store.categoryRules[0].type, CategoryRuleType.income);
+    expect(store.categoryRules[1].type, CategoryRuleType.any);
+    expect(store.categoryRules[1].enabled, isFalse);
+    // The phone's own matcher uses the list the computer sent.
+    expect(store.categoryRuleFor('Uber ride', 'income')?.categoryId, 'travel');
+    expect(store.categoryRuleFor('Uber ride', 'expense'), isNull);
+
+    // Garbage is ignored.
+    await data.applyRows([settingRow('categoryRules', '{"a":1}')]);
+    expect(store.categoryRules.length, 2);
+    // An empty list clears the rules.
+    await data.applyRows([settingRow('categoryRules', '[]')]);
+    expect(store.categoryRules, isEmpty);
   });
 }

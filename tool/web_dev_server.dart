@@ -315,6 +315,25 @@ List<Map<String, dynamic>> _seed(
       }),
     );
   }
+  // The phone's four payment methods (Account records).
+  var methodOrder = 0;
+  for (final m in const [
+    ['acct_cash', 'Cash', 'cash'],
+    ['acct_bank', 'Bank', 'bank'],
+    ['acct_card', 'Card', 'card'],
+    ['acct_ewallet', 'E-wallet', 'wallet'],
+  ]) {
+    rows.add(
+      _row('acct', m[0], {
+        'id': m[0],
+        'name': m[1],
+        'type': m[2],
+        'color': 0,
+        'sortOrder': methodOrder++,
+        'archived': false,
+      }),
+    );
+  }
   final glyphs = <String, dynamic>{
     'categories': {
       for (final c in _cats)
@@ -359,6 +378,8 @@ List<Map<String, dynamic>> _seed(
       'computer': 0xf151,
       'lock': 0xe3b1,
       'accountAll': 0xf157,
+      'sparkle': 0xeea9,
+      'restart': 0xe531,
       'nav': {
         'home': '/icons/nav_home.svg',
         'history': '/icons/nav_history.svg',
@@ -392,6 +413,22 @@ List<Map<String, dynamic>> _seed(
     ]),
     'accent': {'name': 'Ocean', 'hex': _hex(0xFF28638A), 'onAccent': '#F5F7F6'},
     'themeMode': mode,
+    // Customize insights: the phone's whole list in its order (default).
+    'insightLayout': jsonEncode([
+      for (final (i, id) in const [
+        'summary', 'cashFlow', 'whereItWent', 'trend', 'movers', 'rhythm',
+        'loans', 'largest', 'howYouPay', 'topNotes', 'topMerchants', 'weekday',
+        'incomeSources', 'personalBusiness', 'noSpend', 'recurring',
+        'biggestDay', 'loanAgeing', 'events',
+      ].indexed)
+        {'id': id, 'visible': i <= 7 || id == 'topMerchants'},
+    ]),
+    // Auto-category rules (first match wins).
+    'categoryRules': jsonEncode([
+      {'id': 'r1', 'text': 'coffee', 'categoryId': 'coffee', 'type': 'any', 'enabled': true},
+      {'id': 'r2', 'text': 'bus', 'categoryId': 'travel', 'type': 'expense', 'enabled': true},
+      {'id': 'r3', 'text': 'rent', 'categoryId': 'rent', 'type': 'expense', 'enabled': false},
+    ]),
     'accounts': ledgers,
     'avatar': jsonEncode({'type': 'initials'}),
     'glyphs': jsonEncode(glyphs),

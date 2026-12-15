@@ -104,4 +104,86 @@ void main() {
     expect(led.name, 'Savings');
     expect(led.iconType, 'emoji');
   });
+
+  test('Merge from the computer ends as the phone\'s mergeAccount', () async {
+    // Entries on Cash: one with its method set, one old entry without (it
+    // counts as the payment's own method), and one on Bank that must stay.
+    await store.addTransaction(
+        type: 'expense', amount: 10, categoryId: 'food', date: DateTime(2026, 11, 1),
+        accountId: 'acct_cash');
+    await store.addTransaction(
+        type: 'expense', amount: 20, categoryId: 'food', date: DateTime(2026, 11, 2),
+        mode: 'cash');
+    await store.addTransaction(
+        type: 'expense', amount: 30, categoryId: 'food', date: DateTime(2026, 11, 3),
+        accountId: 'acct_bank');
+    final before = [for (final t in store.transactions) t.toJson()];
+
+    // The phone's own merge, on a copy of the same data.
+    SharedPreferences.setMockInitialValues({});
+    final phone = ExpenseStore();
+    await phone.load();
+    phone.deviceId = 'phone';
+    await ExpenseLanDataStore(phone).applyRows([
+      for (final t in before) _row('txn', t['id'] as String, t),
+    ]);
+    await phone.mergeAccount('acct_cash', 'acct_bank');
+
+    // What webapp/js/paymethods.js writes: each entry of the merged method
+    // with the target's id and payment, and the method saved archived.
+    Map<String, dynamic> moved(Map<String, dynamic> t) {
+      final onCash = '${t['accountId']}'.isEmpty
+          ? t['mode'] == 'cash'
+          : t['accountId'] == 'acct_cash';
+      return onCash ? {...t, 'accountId': 'acct_bank', 'mode': 'bank'} : t;
+    }
+    final cash = store.accountOf('acct_cash');
+    await data.applyRows([
+      for (final t in before)
+        if (moved(t)['accountId'] != t['accountId'])
+          _row('txn', t['id'] as String, moved(t)),
+      _row('acct', 'acct_cash', {...cash.toJson(), 'archived': true}),
+    ]);
+
+    expect([for (final t in store.transactions) t.toJson()],
+        [for (final t in phone.transactions) t.toJson()]);
+    expect(store.accountOf('acct_cash').archived, isTrue);
+    expect(store.accountOf('acct_cash').name, phone.accountOf('acct_cash').name);
+    expect(store.activeAccounts.map((a) => a.id),
+        phone.activeAccounts.map((a) => a.id));
+    expect(store.accountEntryCount('acct_cash'), 0);
+    expect(store.accountEntryCount('acct_bank'), 3);
+  });
+
+  test('a reminder set on the computer reschedules on the phone', () async {
+    var changed = 0;
+    store.onLoansChanged = () => changed++;
+    final when = DateTime.now().add(const Duration(days: 2)).millisecondsSinceEpoch;
+    Map<String, dynamic> loan(int remindAt) => {
+          'id': 'ln9', 'person': 'Sita', 'kind': 'lent', 'lent': 500,
+          'dateLent': 1000, 'dueDate': null, 'note': '', 'remindAt': remindAt,
+          'ledgerId': 'ledger_personal',
+        };
+    await data.applyRows([_row('loan', 'ln9', loan(0))]);
+    final afterAdd = changed;
+    expect(afterAdd, greaterThan(0));
+
+    // Change on the computer: the phone's loan hook fires (it rebuilds every
+    // OS reminder from the store, Reminders.refresh) and remindAt matches what
+    // the phone's own setReminderAt writes.
+    await data.applyRows([_row('loan', 'ln9', loan(when))]);
+    expect(changed, greaterThan(afterAdd));
+    expect(store.loans.single.remindAt, when);
+
+    final afterSet = changed;
+    await data.applyRows([_row('loan', 'ln9', loan(0))]);
+    expect(changed, greaterThan(afterSet));
+    expect(store.loans.single.remindAt, 0);
+
+    // The same loan changed on the phone itself ends in the same state.
+    await store.setReminderAt('ln9', DateTime.fromMillisecondsSinceEpoch(when));
+    expect(store.loans.single.remindAt, when);
+    expect(store.loans.single.person, 'Sita');
+    expect(store.loans.single.lent, 500);
+  });
 }

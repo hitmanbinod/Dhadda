@@ -112,6 +112,22 @@ List<CategoryRule> decodeCategoryRules(String? raw) {
 String encodeCategoryRules(Iterable<CategoryRule> rules) =>
     jsonEncode([for (final rule in rules) rule.toJson()]);
 
+/// A rule list from outside (the computer's page) cleaned as the phone's own
+/// Add rule does: text normalised and at least two characters, a category,
+/// a unique id (a blank id is dropped). The order is kept.
+List<CategoryRule> sanitizeCategoryRules(Iterable<CategoryRule> rules) {
+  final seen = <String>{};
+  final out = <CategoryRule>[];
+  for (final r in rules) {
+    final text = normalizeRuleText(r.text);
+    if (r.id.isEmpty || text.length < 2 || r.categoryId.isEmpty) continue;
+    if (!seen.add(r.id)) continue;
+    out.add(r.copyWith(text: text));
+    if (out.length >= 500) break;
+  }
+  return out;
+}
+
 /// Moves one row using ReorderableListView's onReorderItem indices.
 List<CategoryRule> moveCategoryRule(
   List<CategoryRule> rules,
