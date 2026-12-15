@@ -160,6 +160,7 @@ light mode (see `docs/glow-audit.md`).
   velocity, releases past the touch slop, and is off under reduced motion.
   List rows get a flat, instant `textPrimary` 6% highlight; there is still no
   ripple (`NoSplash`).
+- **Floating glass pill.** `lib/widgets/floating_glass_pill.dart` is the one frosted capsule (nav radius, blur, fill, border) plus the bottom scrim. The tab bar and Link to PC's "Stop linking" both use it, at the tab bar's bottom offset.
 - **Materials, not dividers.** The floating nav capsule is a blurred
   translucent layer (`nav.blur` 20, fill alpha 0.72) over a lighter scrim
   (stop 0.95). The collapsing top bar fades from opaque to

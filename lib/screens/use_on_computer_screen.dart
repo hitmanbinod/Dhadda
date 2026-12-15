@@ -1,4 +1,4 @@
-// Link to PC: one purpose, plain words, a pinned Stop while linking.
+// Link to PC: one purpose, plain words, a floating Stop pill while linking.
 // Class and file names keep the old UseOnComputer name; only text changed.
 // Only presentation changes here; host, pairing and sync logic are untouched.
 import 'dart:async';
@@ -11,11 +11,13 @@ import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../app_dates.dart';
 import '../store.dart';
 import '../sync/lan_crypto.dart';
 import '../sync/lan_host.dart';
 import '../sync/lan_server.dart';
 import '../sync/link_sync.dart';
+import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
@@ -23,7 +25,8 @@ import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import '../widgets/page.dart';
 import '../widgets/settings_row.dart';
-import '../widgets/tonal_pill_button.dart';
+import '../widgets/floating_glass_pill.dart';
+import '../widgets/press_scale.dart';
 import 'scan_screen.dart';
 import 'sync_screen.dart';
 
@@ -68,6 +71,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
   Timer? _tick;
   Timer? _approvalTick;
   int _ticks = 0;
+  DateTime? _renewedFor;
   final Set<String> _shownApprovals = {};
 
   @override
@@ -84,6 +88,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
       if (!mounted) return;
       setState(() {});
       _maybeShowApproval();
+      _renewExpiredCode();
       _ticks++;
       // Keep the shown address in step with the network: if the host started
       // on mobile data and Wi-Fi comes up later (or the other way around),
@@ -98,6 +103,18 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
     _approvalTick = Timer.periodic(const Duration(milliseconds: 200), (_) {
       if (mounted) _maybeShowApproval();
     });
+  }
+
+  /// A pairing code that ran out while the page is open is replaced at once,
+  /// so it never sits at 0:00. Once per code (keyed on its issue time), so a
+  /// host that cannot issue one is not asked again every tick.
+  void _renewExpiredCode() {
+    final host = widget.host;
+    final at = host.codeAt;
+    if (!mounted || !host.running || at == null || at == _renewedFor) return;
+    if (DateTime.now().difference(at).inSeconds < _pairingSeconds) return;
+    _renewedFor = at;
+    host.newCode();
   }
 
   @override
@@ -228,49 +245,19 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final gutter = pageInsets(context, vertical: 0).left;
     return AnimatedBuilder(
       animation: widget.host,
       builder: (context, _) {
         final host = widget.host;
         return Scaffold(
           backgroundColor: colors.background,
+          appBar: AppBar(
+            toolbarHeight: 48,
+            title: Text('Link to PC', style: AppType.title),
+          ),
           body: SafeArea(
             bottom: false,
-            child: Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    gutter - Spacing.sm,
-                    Spacing.sm,
-                    gutter,
-                    0,
-                  ),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        tooltip: 'Back',
-                        onPressed: () => Navigator.of(context).maybePop(),
-                        icon: Icon(AppIcons.back, color: colors.textPrimary),
-                      ),
-                      const SizedBox(width: Spacing.xs),
-                      Expanded(
-                        child: Text(
-                          'Link to PC',
-                          style: AppType.largeTitle.copyWith(
-                            color: colors.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: host.running ? _active(host, colors) : _idle(colors),
-                ),
-                if (host.running) _stopBar(host, colors),
-              ],
-            ),
+            child: host.running ? _active(host, colors) : _idle(colors),
           ),
         );
       },
@@ -389,89 +376,110 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
         ? 0
         : DateTime.now().difference(host.codeAt!).inSeconds;
     final left = (_pairingSeconds - elapsed).clamp(0, _pairingSeconds);
-    return ListView(
-      padding: pageInsets(context),
-      children: [
-        _statusChip(host, colors),
-        const SizedBox(height: Spacing.block),
-        _addressCard(host, colors),
-        const SizedBox(height: Spacing.block),
-        _codeCard(host, colors, left),
-        const SizedBox(height: Spacing.block),
-        SettingsCard(
-          children: [
-            SettingsRow(
-              icon: AppIcons.qrScan,
-              title: 'Scan the PC’s QR instead',
-              trailing: const SettingsChevron(),
-              onTap: _scanQr,
+    // The Stop pill sits where the tab bar sits on Home.
+    final pillBottom =
+        MediaQuery.viewPaddingOf(context).bottom + DesignTokens.navBottomMargin;
+    return BackdropGroup(
+      child: Stack(
+        children: [
+          ListView(
+            padding: pageInsets(context).copyWith(
+              bottom: pillBottom + DesignTokens.navHeight + Spacing.lg,
             ),
-          ],
-        ),
-        const SettingsSectionTitle('Linked PCs'),
-        _devicesCard(host, colors),
-      ],
-    );
-  }
-
-  /// Pinned like the form save bar: 56dp pill, 20dp sides, 16dp above and
-  /// below, never under the system inset.
-  Widget _stopBar(LanHostController host, AppColors colors) {
-    final system = MediaQuery.paddingOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        DesignTokens.formSaveSideMargin,
-        DesignTokens.formSaveTopGap,
-        DesignTokens.formSaveSideMargin,
-        system > DesignTokens.formSaveBottomGap
-            ? system
-            : DesignTokens.formSaveBottomGap,
-      ),
-      child: SizedBox(
-        height: DesignTokens.formSaveHeight,
-        child: OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            foregroundColor: colors.expense,
-            side: BorderSide(color: colors.expense.withValues(alpha: 0.4)),
-            shape: const StadiumBorder(),
-          ),
-          onPressed: () => host.stop(),
-          icon: const Icon(Icons.stop_circle_outlined, size: 18),
-          label: Text('Stop linking', style: AppType.button),
-        ),
-      ),
-    );
-  }
-
-  Widget _statusChip(LanHostController host, AppColors colors) => Align(
-        alignment: Alignment.centerLeft,
-        child: Container(
-          height: 30,
-          padding: const EdgeInsets.symmetric(
-              horizontal: Spacing.md, vertical: Spacing.xs),
-          decoration: BoxDecoration(
-            color: colors.income.withValues(alpha: 0.12),
-            borderRadius: Radii.chipRadius,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(
-                  color: colors.income,
-                  borderRadius: Radii.chipRadius,
+              _statusLine(host, colors),
+              const SizedBox(height: Spacing.block),
+              _addressCard(host, colors),
+              const SizedBox(height: Spacing.block),
+              _codeCard(host, colors, left),
+              const SizedBox(height: Spacing.block),
+              AppCard(
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
+                onTap: _scanQr,
+                child: SizedBox(
+                  height: 56,
+                  child: Row(
+                    children: [
+                      Icon(AppIcons.qrScan, color: colors.textSecondary),
+                      const SizedBox(width: Spacing.md),
+                      Expanded(
+                        child: Text('Scan the PC’s QR', style: AppType.body),
+                      ),
+                      Icon(AppIcons.chevronRight, color: colors.textSecondary),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(width: Spacing.sm),
-              Text(
-                'Ready on ${linkNetworkLabel(host.networkName)}',
-                style: AppType.caption.copyWith(color: colors.income),
-              ),
+              const SettingsSectionTitle('Linked PCs'),
+              _devicesCard(host, colors),
             ],
           ),
+          FloatingGlassPill.scrim(colors),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: pillBottom,
+            child: Center(child: _stopPill(host, colors)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Floating frosted pill in the Home tab bar's material and position.
+  Widget _stopPill(LanHostController host, AppColors colors) {
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
+      child: Material(
+        type: MaterialType.transparency,
+        child: FloatingGlassPill(
+          child: PressScale(
+            pressedScale: 0.94,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(DesignTokens.navRadius),
+              highlightColor: Colors.transparent,
+              onTap: () {
+                Haptics.tap();
+                host.stop();
+              },
+              child: SizedBox(
+                height: DesignTokens.navHeight,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Spacing.xl),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.stop_circle_outlined,
+                          size: 20, color: colors.expense),
+                      const SizedBox(width: Spacing.sm),
+                      Text('Stop linking',
+                          style:
+                              AppType.button.copyWith(color: colors.expense)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
+      ),
+    );
+  }
+
+  Widget _statusLine(LanHostController host, AppColors colors) => Row(
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration:
+                BoxDecoration(color: colors.income, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: Spacing.sm),
+          Text(
+            'Ready on ${linkNetworkLabel(host.networkName)}',
+            style: AppType.caption.copyWith(color: colors.income),
+          ),
+        ],
       );
 
   Widget _addressCard(LanHostController host, AppColors colors) {
@@ -481,104 +489,60 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('1 · On your PC, open',
+          Text('Open on your PC',
               style: AppType.caption.copyWith(color: colors.textSecondary)),
           const SizedBox(height: Spacing.xs),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              shown,
-              maxLines: 1,
-              style: AppType.statValue.copyWith(
-                fontSize: 20,
-                height: 28 / 20,
-                letterSpacing: -0.3,
-                color: colors.textPrimary,
-              ),
-            ),
-          ),
-          const SizedBox(height: Spacing.md),
           Row(
             children: [
               Expanded(
-                child: TonalPillButton(
-                  icon: AppIcons.copy,
-                  label: 'Copy',
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: url));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Address copied')));
-                  },
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    shown,
+                    maxLines: 1,
+                    style: AppType.statValue.copyWith(
+                      fontSize: 20,
+                      height: 28 / 20,
+                      letterSpacing: -0.3,
+                      color: colors.textPrimary,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(width: Spacing.sm),
-              Expanded(
-                child: TonalPillButton(
-                  icon: AppIcons.share,
-                  label: 'Share',
-                  onPressed: () =>
-                      SharePlus.instance.share(ShareParams(text: url)),
-                ),
+              IconButton(
+                tooltip: 'Copy address',
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: url));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Address copied')));
+                },
+                icon: const Icon(AppIcons.copy),
+                color: colors.textSecondary,
               ),
-              const SizedBox(width: Spacing.sm),
-              Expanded(
-                child: TonalPillButton(
-                  icon: AppIcons.qr,
-                  label: 'QR',
-                  onPressed: () => _showQrSheet(url, shown),
-                ),
+              IconButton(
+                tooltip: 'Share address',
+                onPressed: () =>
+                    SharePlus.instance.share(ShareParams(text: url)),
+                icon: const Icon(AppIcons.share),
+                color: colors.textSecondary,
               ),
             ],
+          ),
+          const SizedBox(height: Spacing.sm),
+          Center(
+            child: Container(
+              width: 132,
+              height: 132,
+              padding: const EdgeInsets.all(Spacing.md),
+              decoration: BoxDecoration(
+                color: DesignTokens.lightSurface,
+                borderRadius: Radii.cardLargeRadius,
+              ),
+              child: QrImageView(data: url, size: 108),
+            ),
           ),
         ],
-      ),
-    );
-  }
-
-  Future<void> _showQrSheet(String url, String shown) {
-    final colors = AppColors.of(context);
-    return showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: colors.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet)),
-      ),
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(Spacing.xl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Open on your PC', style: AppType.title),
-              const SizedBox(height: Spacing.lg),
-              Center(
-                child: Container(
-                  padding: const EdgeInsets.all(Spacing.lg),
-                  decoration: BoxDecoration(
-                    color: DesignTokens.lightSurface,
-                    borderRadius: Radii.cardLargeRadius,
-                  ),
-                  child: QrImageView(data: url, size: 200),
-                ),
-              ),
-              const SizedBox(height: Spacing.lg),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  shown,
-                  maxLines: 1,
-                  style: AppType.statValue.copyWith(
-                    fontSize: 20,
-                    height: 28 / 20,
-                    color: colors.textPrimary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -588,57 +552,65 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
     final minutes = left ~/ 60;
     final seconds = (left % 60).toString().padLeft(2, '0');
     return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Row(
         children: [
-          Text('2 · Enter this code',
-              style: AppType.caption.copyWith(color: colors.textSecondary)),
-          const SizedBox(height: Spacing.xs),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              shown,
-              maxLines: 1,
-              style: AppType.statValue.copyWith(
-                fontSize: 36,
-                height: 44 / 36,
-                letterSpacing: 2,
-                color: colors.textPrimary,
-              ),
-            ),
-          ),
-          const SizedBox(height: Spacing.md),
-          ClipRRect(
-            borderRadius: Radii.chipRadius,
-            child: LinearProgressIndicator(
-              value: left / _pairingSeconds,
-              minHeight: 3,
-              backgroundColor: colors.cardBorder.withValues(alpha: 0.4),
-              color: colors.accent,
-            ),
-          ),
-          const SizedBox(height: Spacing.xs),
-          Row(
-            children: [
-              Expanded(
-                child: Text('Expires in $minutes:$seconds',
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Pairing code',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style:
                         AppType.caption.copyWith(color: colors.textSecondary)),
-              ),
-              TextButton(
-                style: TextButton.styleFrom(
-                  foregroundColor: colors.accent,
-                  minimumSize: const Size(0, Spacing.tapCompact),
+                const SizedBox(height: Spacing.xs),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    shown,
+                    maxLines: 1,
+                    style: AppType.statValue.copyWith(
+                      fontSize: 34,
+                      height: 42 / 34,
+                      letterSpacing: 2,
+                      color: colors.textPrimary,
+                    ),
+                  ),
                 ),
-                onPressed: () => host.newCode(),
-                child: Text('New code',
-                    style: AppType.caption.copyWith(
-                        color: colors.accent, fontWeight: FontWeight.w600)),
-              ),
-            ],
+                const SizedBox(height: Spacing.xs),
+                Text('New code in $minutes:$seconds',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        AppType.caption.copyWith(color: colors.textSecondary)),
+              ],
+            ),
+          ),
+          const SizedBox(width: Spacing.md),
+          SizedBox(
+            width: 46,
+            height: 46,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox.expand(
+                  child: CircularProgressIndicator(
+                    value: left / _pairingSeconds,
+                    backgroundColor: colors.cardBorder.withValues(alpha: 0.25),
+                    color: colors.accent,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Get a new code',
+                  onPressed: () => host.newCode(),
+                  icon: Icon(AppIcons.refresh, size: 18, color: colors.accent),
+                  padding: EdgeInsets.zero,
+                  constraints:
+                      const BoxConstraints.tightFor(width: 46, height: 46),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -650,43 +622,50 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
     final trusted = host.trusted;
     final rows = <Widget>[];
     for (final d in trusted) {
-      rows.add(_deviceRow(
+      rows.add(_pcRow(
         colors: colors,
         name: d.label,
-        detail: '${_browserLabel(d.label)} · ${_trustLabel(d)}',
-        onRemove: () => _confirmRemove(
-            title: 'Remove ${d.label}?',
-            confirm: 'Remove',
-            remove: () => host.forget(d.id)),
-        tooltip: 'Remove ${d.label}',
+        detail: _trustLabel(d),
+        trailing: IconButton(
+          tooltip: 'Remove ${d.label}',
+          onPressed: () => _confirmRemove(
+              title: 'Remove ${d.label}?',
+              confirm: 'Remove',
+              remove: () => host.forget(d.id)),
+          icon: Icon(AppIcons.delete, color: colors.textSecondary),
+        ),
       ));
     }
     for (final s in connected) {
       if (trusted.any((d) => d.id == s.deviceId)) continue;
-      rows.add(_deviceRow(
+      rows.add(_pcRow(
         colors: colors,
         name: 'This PC',
         detail: 'This session only',
-        onRemove: () => _confirmRemove(
-            title: 'Remove This PC?',
-            confirm: 'Remove',
-            remove: () => host.disconnect(s.sid)),
-        tooltip: 'Disconnect this PC',
+        trailing: IconButton(
+          tooltip: 'Disconnect this PC',
+          onPressed: () => _confirmRemove(
+              title: 'Remove This PC?',
+              confirm: 'Remove',
+              remove: () => host.disconnect(s.sid)),
+          icon: Icon(AppIcons.delete, color: colors.textSecondary),
+        ),
       ));
     }
     if (rows.isEmpty) {
       rows.add(Padding(
-        padding: const EdgeInsets.symmetric(
-            horizontal: Spacing.lg, vertical: Spacing.lg),
+        padding: const EdgeInsets.all(Spacing.lg),
         child: Text('No PCs linked yet',
             style: AppType.body.copyWith(color: colors.textSecondary)),
       ));
     }
     if (trusted.isNotEmpty) {
-      rows.add(SettingsRow(
+      rows.add(_pcRow(
+        colors: colors,
         icon: AppIcons.deleteForever,
-        destructive: true,
-        title: 'Forget all PCs',
+        iconColor: colors.expense,
+        name: 'Forget all PCs',
+        nameColor: colors.expense,
         onTap: () => _confirmRemove(
             title: 'Forget all PCs?',
             message: 'Every PC will need the pairing code again.',
@@ -694,33 +673,90 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
             remove: () => host.forgetAll()),
       ));
     }
-    return SettingsCard(children: rows);
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            rows[i],
+            if (i != rows.length - 1)
+              Divider(
+                height: 1,
+                thickness: 1,
+                // Inset to where the row text starts.
+                indent: Spacing.lg + _pcIcon + Spacing.md,
+                endIndent: Spacing.lg,
+                color: colors.hairline,
+              ),
+          ],
+        ],
+      ),
+    );
   }
 
-  Widget _deviceRow({
+  static const double _pcIcon = 24;
+
+  /// One Linked PCs row: bare 24dp icon, text, optional trailing control.
+  Widget _pcRow({
     required AppColors colors,
     required String name,
-    required String detail,
-    required VoidCallback onRemove,
-    required String tooltip,
-  }) =>
-      SettingsRow(
-        icon: AppIcons.computer,
-        title: name,
-        subtitle: detail,
-        trailing: IconButton(
-          tooltip: tooltip,
-          onPressed: onRemove,
-          icon: Icon(AppIcons.delete, color: colors.expense),
+    String? detail,
+    IconData icon = AppIcons.computer,
+    Color? iconColor,
+    Color? nameColor,
+    Widget? trailing,
+    VoidCallback? onTap,
+  }) {
+    final body = Padding(
+      padding: EdgeInsets.only(
+        left: Spacing.lg,
+        right: trailing == null ? Spacing.lg : Spacing.xs,
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Row(
+          children: [
+            Icon(icon, size: _pcIcon, color: iconColor ?? colors.textSecondary),
+            const SizedBox(width: Spacing.md),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.body
+                            .copyWith(color: nameColor ?? colors.textPrimary)),
+                    if (detail != null)
+                      Text(detail,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppType.caption
+                              .copyWith(color: colors.textSecondary)),
+                  ],
+                ),
+              ),
+            ),
+            ?trailing,
+          ],
         ),
-      );
+      ),
+    );
+    if (onTap == null) return body;
+    return Semantics(button: true, child: InkWell(onTap: onTap, child: body));
+  }
 
-  String _browserLabel(String label) =>
-      label.contains(' on ') ? label.split(' on ').first : label;
-
+  /// "Trusted · until Jan 14" for a 30-day trust, else session only. The
+  /// date makes two "Chrome on Windows" entries tell apart.
   String _trustLabel(LanTrustedDevice device) {
     final days = device.trustedUntil.difference(device.pairedAt).inDays;
-    return days >= 29 ? 'Trusted for 30 days' : 'This session only';
+    return days >= 29
+        ? 'Trusted · until ${appDayShort(device.trustedUntil)}'
+        : 'This session only';
   }
 
   Future<void> _confirmRemove({

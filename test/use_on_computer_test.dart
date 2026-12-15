@@ -108,6 +108,21 @@ class _FakeHost extends LanHostController {
       ];
 }
 
+/// A running host whose code expired two minutes ago; newCode refreshes it.
+class _ExpiringHost extends _FakeHost {
+  DateTime _at = DateTime.now().subtract(const Duration(seconds: 130));
+  int renewals = 0;
+  @override
+  DateTime? get codeAt => _at;
+  @override
+  String newCode() {
+    renewals++;
+    _at = DateTime.now();
+    notifyListeners();
+    return '654321';
+  }
+}
+
 void linkTests() {
   test('network label never shows a raw interface name', () {
     expect(linkNetworkLabel(''), 'Wi-Fi');
@@ -141,11 +156,42 @@ void linkTests() {
     expect(find.text('Link to PC'), findsOneWidget);
     expect(find.text('Ready on Wi-Fi'), findsOneWidget);
     expect(find.text('192.168.1.20:8765'), findsOneWidget);
+    expect(find.textContaining('http://'), findsNothing);
+    expect(find.text('Pairing code'), findsOneWidget);
+    expect(find.text('Scan the PC’s QR'), findsOneWidget);
     expect(find.text('Linked PCs'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Forget all PCs'), 100,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('Forget all PCs'), findsOneWidget);
     expect(find.text('Chrome on Windows'), findsOneWidget);
+    expect(find.text('Trusted · until Jan 31'), findsOneWidget);
     expect(find.text('Stop linking'), findsOneWidget);
+  });
+
+  testWidgets('an expired pairing code is replaced once, not left at 0:00',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final store = await readyStore();
+    final host = _ExpiringHost();
+    addTearDown(host.dispose);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ExpenseStore>.value(
+        value: store,
+        child: MaterialApp(
+          theme: AppTheme.build(const Color(0xFF009688), Brightness.dark),
+          home: UseOnComputerScreen(host: host),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(host.renewals, 0);
+    await tester.pump(const Duration(seconds: 1));
+    expect(host.renewals, 1);
+    // The fresh code is not renewed again on later ticks.
+    await tester.pump(const Duration(seconds: 3));
+    expect(host.renewals, 1);
+    expect(find.text('New code in 0:00'), findsNothing);
   });
 }

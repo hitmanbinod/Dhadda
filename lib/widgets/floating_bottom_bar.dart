@@ -8,7 +8,7 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
-import 'glass_surface.dart';
+import 'floating_glass_pill.dart';
 import 'press_scale.dart';
 import 'pill_track.dart';
 
@@ -39,38 +39,12 @@ class FloatingBottomBar extends StatelessWidget {
   });
 
   /// Full-width fade behind the bar. Transparent to taps.
-  static Widget scrim(AppColors colors) {
-    return Positioned(
-      left: 0,
-      right: 0,
-      bottom: 0,
-      height: DesignTokens.scrimHeight,
-      child: IgnorePointer(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              stops: const [0, DesignTokens.scrimStop],
-              colors: [
-                colors.background.withValues(alpha: 0),
-                colors.background,
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  static Widget scrim(AppColors colors) => FloatingGlassPill.scrim(colors);
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final duration = Motion.of(context, Motion.base);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final border = dark
-        ? colors.hairline.withValues(alpha: DesignTokens.navBorderAlpha)
-        : colors.cardBorder;
 
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.15,
@@ -82,26 +56,7 @@ class FloatingBottomBar extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
-                // A translucent material: content scrolls under the capsule
-                // and stays faintly visible through the blur.
-                // Blurred while the screen rests (grouped with the top bar's
-                // blur under RootShell's BackdropGroup), a flat fill while a
-                // list scrolls: see GlassSurface.
-                child: GlassSurface(
-                  radius: BorderRadius.circular(DesignTokens.navRadius),
-                  blur: DesignTokens.navBlur,
-                  tint: colors.surface2,
-                  glassAlpha: DesignTokens.navCapsuleFillAlpha,
-                  plainAlpha: DesignTokens.glassPlainAlpha,
-                  fill: (color) => DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(
-                        DesignTokens.navRadius,
-                      ),
-                      border: Border.all(color: border),
-                    ),
-                  ),
+                child: FloatingGlassPill(
                   child: Container(
                       height: DesignTokens.navHeight,
                       padding: const EdgeInsets.all(DesignTokens.navPadding),

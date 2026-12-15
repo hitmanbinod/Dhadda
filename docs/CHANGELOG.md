@@ -13,10 +13,12 @@ Releases + F-Droid only.
   switcher, Home header, account pickers and icon grids, and on the PC. Stored account
   icons are unchanged.
 - Link to PC (was "Use on computer"): the menu row, screen, notification and web
-  pairing page now say PC. The page is redesigned: a scrolling header like Payment
-  methods, Copy / Share / QR under the address (no "http://"), a code card with a
-  time bar and New code, "Linked PCs" with Forget all PCs, and a pinned Stop linking
-  button. The Linked PCs list is no longer clipped. The scanner is full screen with a
+  pairing page now say PC. The page keeps its compact header: a quiet "Ready on Wi-Fi"
+  line, an address card (no "http://", copy and share, a small QR), a pairing code card
+  with a countdown ring that fetches a new code by itself when it reaches 0:00, one
+  scan row, and "Linked PCs" (bare icons, "Trusted · until <date>", quiet delete,
+  Forget all PCs). Stop linking is a floating frosted pill at the tab bar's position,
+  built from the shared `FloatingGlassPill`. The scanner is full screen with a
   framed square, a hint panel, "That’s not a Dhadda code" for a wrong QR, and Enter
   code in a sheet (sync scans only). The network reads Wi-Fi or Hotspot, never wlan0.
   No own Light button: the camera package's torch button stays, top right.

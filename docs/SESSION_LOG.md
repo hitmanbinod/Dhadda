@@ -1945,3 +1945,10 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - New own-drawn `assets/icons/account_all.svg` (tray + two lines) replaces `layers_outlined` for `kAccountIconAll`: `AccountAllGlyph` in `account_icon.dart` (used by `AccountIcon`, the form icon grid and the switcher grid). Key and stored data unchanged; `accountIconDataForKey` still returns the old IconData for IconData-only callers (form preview fallback, `code:` handling).
 - Web: `glyphs.ui.accountAll` is now `/icons/account_all.svg` (lan_server allow-list, web_dev_server map); `icons.js` masks string glyphs like nav icons; `glyphs.accounts[id].svg` for a ledger whose key is `all`; `pickers.js` draws the `all` choice as the SVG. `bank` icon alias is only the Home fallback for All Accounts, so it moved too.
 - Tests: `account_mode_icon_test.dart` (SVG asserted), `lan_adapter_web_settings_test.dart`, `node test/web/*.mjs`. No Android widget uses an all-accounts drawable. Not built, not pushed, not seen on a device.
+
+## 2026-12-15 - Link to PC: refined original layout
+
+- `use_on_computer_screen.dart` back to the compact original layout, refined: AppBar title, quiet "Ready on Wi-Fi" line, address card (no http://, copy/share icons, 132dp QR), pairing code card with ring and "New code in m:ss", one 56dp scan row, "Linked PCs" with bare icons, "Trusted · until <date>" (`appDayShort`), grey delete, Forget all PCs.
+- Pairing code auto-renews once when the countdown hits 0 while the page is open (`_renewExpiredCode`).
+- New shared `widgets/floating_glass_pill.dart` (pill + scrim) extracted from `FloatingBottomBar` (look unchanged); Stop linking is a floating pill using it. `tonal_pill_button.dart` kept (scan_screen).
+- Tests: `use_on_computer_test.dart` (incl. auto-renew), final_qa, glass_scroll, navigation_redesign, one_handed, solid_top_bar, keyboard_rebuild; `flutter analyze --no-fatal-infos` 22 infos (none new). Not built, not seen on a device.
