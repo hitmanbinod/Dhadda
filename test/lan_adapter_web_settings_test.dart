@@ -207,6 +207,21 @@ void main() {
     final out = File('.dart_tool/web_dev_pick.json');
     out.parent.createSync(recursive: true);
     out.writeAsStringSync(jsonEncode(pick));
+    // Payment tiles draw the phone's renderPaymentIcon per method type.
+    final payment = jsonDecode(_value(data.rows(), 'glyphs') as String)['payment']
+        as Map<String, dynamic>;
+    for (final t in ['cash', 'bank', 'card', 'wallet', 'other']) {
+      expect(payment[t], renderPaymentIcon(t).codePoint);
+    }
+    final ui = jsonDecode(_value(data.rows(), 'glyphs') as String)['ui']
+        as Map<String, dynamic>;
+    expect(ui['archive'], AppIcons.archive.codePoint);
+    expect(ui['merge'], AppIcons.merge.codePoint);
+    expect(ui['dragHandle'], AppIcons.dragHandle.codePoint);
+    File('.dart_tool/web_dev_payment.json').writeAsStringSync(jsonEncode({
+      'payment': payment,
+      'ui': {for (final k in ['archive', 'merge', 'dragHandle']) k: ui[k]},
+    }));
   });
 
   test('a category emoji sent by the computer is stored like the phone does',

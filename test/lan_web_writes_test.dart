@@ -155,6 +155,56 @@ void main() {
     expect(store.accountEntryCount('acct_bank'), 3);
   });
 
+  test('payment methods: add, edit, archive, unarchive, reorder, delete', () async {
+    // What webapp/js/paymethods.js writes for each action.
+    final n = store.accounts.length;
+    await data.applyRows([
+      _row('acct', 'pm_web', {
+        'id': 'pm_web', 'name': 'eSewa', 'type': 'wallet', 'color': 0xFF009688,
+        'sortOrder': n, 'archived': false,
+      }),
+    ]);
+    var web = store.accountOf('pm_web');
+    expect(web.name, 'eSewa');
+    expect(web.type, 'wallet');
+    expect(web.color, 0xFF009688);
+    expect(store.activeAccounts.last.id, 'pm_web');
+
+    // Edit: name, kind and colour.
+    await data.applyRows([
+      _row('acct', 'pm_web', {...web.toJson(), 'name': 'Khalti', 'type': 'card', 'color': 0}),
+    ]);
+    web = store.accountOf('pm_web');
+    expect((web.name, web.type, web.color), ('Khalti', 'card', 0));
+
+    // Reorder: drag the new method to the front. Active ones are numbered
+    // first, archived ones after them, as Store.reorderAccounts does.
+    final order = [for (final a in store.activeAccounts) a.id]
+      ..remove('pm_web')
+      ..insert(0, 'pm_web');
+    await data.applyRows([
+      for (var i = 0; i < order.length; i++)
+        _row('acct', order[i], {...store.accountOf(order[i]).toJson(), 'sortOrder': i}),
+    ]);
+    expect([for (final a in store.activeAccounts) a.id], order);
+
+    // Archive, then unarchive.
+    await data.applyRows([
+      _row('acct', 'pm_web', {...store.accountOf('pm_web').toJson(), 'archived': true}),
+    ]);
+    expect(store.activeAccounts.any((a) => a.id == 'pm_web'), isFalse);
+    expect(store.accountOf('pm_web').archived, isTrue);
+    await data.applyRows([
+      _row('acct', 'pm_web', {...store.accountOf('pm_web').toJson(), 'archived': false}),
+    ]);
+    expect(store.activeAccounts.any((a) => a.id == 'pm_web'), isTrue);
+
+    // Delete (no entries): a tombstone, as Store.deleteAccount writes.
+    await data.applyRows([_row('acct', 'pm_web', {}, d: 1)]);
+    expect(store.accounts.any((a) => a.id == 'pm_web'), isFalse);
+    expect(store.activeAccounts.length, n);
+  });
+
   test('a reminder set on the computer reschedules on the phone', () async {
     var changed = 0;
     store.onLoansChanged = () => changed++;

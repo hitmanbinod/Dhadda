@@ -167,6 +167,9 @@ class ExpenseLanDataStore implements LanDataStore {
     'search': AppIcons.search.codePoint,
     'close': AppIcons.close.codePoint,
     'delete': AppIcons.delete.codePoint,
+    'archive': AppIcons.archive.codePoint,
+    'merge': AppIcons.merge.codePoint,
+    'dragHandle': AppIcons.dragHandle.codePoint,
     'edit': AppIcons.edit.codePoint,
     'back': AppIcons.back.codePoint,
     'chevronLeft': AppIcons.chevronLeft.codePoint,
@@ -248,6 +251,12 @@ class ExpenseLanDataStore implements LanDataStore {
       'categories': categories,
       'accounts': accounts,
       'events': events,
+      // The glyph each payment-method type draws (renderPaymentIcon), for the
+      // computer's payment tiles and list.
+      'payment': {
+        for (final t in const ['cash', 'bank', 'card', 'wallet', 'other'])
+          t: renderPaymentIcon(t).codePoint,
+      },
       'ui': {..._uiGlyphs, 'nav': _navSvgs},
       'pick': pickerChoices,
     });

@@ -352,11 +352,22 @@ List<Map<String, dynamic>> _seed(
     'events': {
       for (final e in _events) e[0] as String: {'cp': e[3], 'color': e[2]},
     },
+    // renderPaymentIcon per method type (test/lan_adapter_web_settings_test.dart).
+    'payment': {
+      'cash': 62054,
+      'bank': 60978,
+      'card': 61327,
+      'wallet': 60979,
+      'other': 60981,
+    },
     'ui': {
       'add': 0xe047,
       'search': 0xe567,
       'close': 0xe16a,
       'delete': 0xe1bb,
+      'archive': 61058,
+      'merge': 58335,
+      'dragHandle': 57862,
       'edit': 0xf00d,
       'back': 0xe092,
       'chevronLeft': 0xe15e,
