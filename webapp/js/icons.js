@@ -58,6 +58,16 @@
     return cp(g.cp, size);
   }
 
+  /* A payment method's glyph (Cash, Bank, Card, E-wallet, ...): the phone's
+     renderPaymentIcon per method type, sent in glyphs.payment. */
+  function payment(type, size, name) {
+    var map = glyphs().payment || {};
+    var code = map[type === 'ewallet' ? 'wallet' : type];
+    if (typeof code === 'number') return cp(code, size);
+    return '<span class="sym" style="font-size:' + Math.round(size * 0.8) + 'px">' +
+      (name || '?').trim().charAt(0).toUpperCase() + '</span>';
+  }
+
   /* A tinted tile for a category / event / account, size in px (36 default). */
   function tile(kind, id, record, box) {
     box = box || 36;
@@ -71,4 +81,5 @@
   window.navIcon = navIcon;
   window.glyphTile = tile;
   window.glyphHtml = glyph;
+  window.paymentGlyph = payment;
 })();

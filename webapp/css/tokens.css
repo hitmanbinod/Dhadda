@@ -45,6 +45,20 @@
   --s5:24px;
   --s6:32px;
   --s7:48px;
+  --tile-h:72px;
+  --tile-r:16px;
+  --tile-border:1.5px;
+  --tile-gap:8px;
+  --tile-pad:8px;
+  --tile-pad-pay:4px;
+  --tile-icon:32px;
+  --tile-icon-r:10px;
+  --tile-icon-alpha:14%;
+  --tile-glyph:24px;
+  --tile-label:13px;
+  --tile-label-pay:12px;
+  --tile-title:20px;
+  --tile-new:15px;
 }
 [data-theme="light"]{
   color-scheme:light;

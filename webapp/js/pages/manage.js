@@ -11,7 +11,8 @@
   var Cal = window.DhaddaCal;
   var ed = null;     // the open editor: {kind, record, type, name, pk, confirm}
   var host = null;   // Ledger > Events: {sideHtml()} draws the panel when no editor is open
-  var drag = null;   // {id, type}
+  var after = null;  // an editor opened from the Add drawer: called with the saved id, or null
+  var lastSaved = '';
   var memo = { version: -1 };
 
   function esc(value) {
@@ -46,31 +47,31 @@
 
   /* ---------- lists ---------- */
 
-  function categoryRow(c, c0) {
-    var stat = c0.byCat[c.id] || { n: 0, spent: 0, earned: 0 };
+  /* Categories as the phone's tiles (js/tiles.js, shared with the Add
+     drawer): Expense and Income sections, each with its count and "+ New",
+     "N entries . money" under the name. Stats are the memoised per-version
+     counts, so a tile costs a few string joins. */
+  function tileSub(c, stat) {
+    if (!stat || !stat.n) return '0';
     var income = c.type === 'income';
-    var amount = income ? stat.earned : stat.spent;
-    var fixed = c.id === 'other';
-    return '<div class="row mg-row' + (ed && ed.record && ed.record.id === c.id ? ' on' : '') + '" tabindex="0" data-cat="' + esc(c.id) +
-      '" data-type="' + (income ? 'income' : 'expense') + '"' + (fixed ? '' : ' draggable="true"') + '>' +
-      (fixed ? '<span class="grip mg-grip off" aria-hidden="true"></span>'
-        : '<span class="grip mg-grip" aria-hidden="true" title="Drag to re-order">' + icon('grip', 18) + '</span>') +
-      glyphTile('categories', c.id, c) +
-      '<div class="t"><b>' + esc(c.name) + '</b><small>' + entriesLabel(stat.n) + '</small></div>' +
-      '<span class="v n">' + (stat.n ? money(income ? amount : -amount, income ? { sign: true } : undefined) : '') + '</span></div>';
+    return stat.n.toLocaleString('en-IN') + ' \u00b7 ' + money(income ? stat.earned : stat.spent);
   }
 
   function categoriesHtml() {
     var data = S.load();
     var c0 = counts();
-    var sections = ['expense', 'income'].map(function (type) {
+    var T = window.dhaddaTiles;
+    var selected = ed && ed.record ? ed.record.id : '';
+    return ['expense', 'income'].map(function (type) {
       var list = data.cats.filter(function (c) { return (c.type === 'income') === (type === 'income'); });
-      if (!list.length) return '';
-      return '<div class="day-head"><span>' + (type === 'income' ? 'Income' : 'Expense') + '</span><span class="n net">' +
-        list.length + '</span></div><div class="mg-list" data-type="' + type + '">' +
-        list.map(function (c) { return categoryRow(c, c0); }).join('') + '</div>';
+      var items = list.map(function (c) {
+        return T.categoryItem(c, { selected: c.id === selected, sub: tileSub(c, c0.byCat[c.id]) });
+      });
+      return '<section class="mg-sec" data-type="' + type + '">' +
+        T.titleHtml(type === 'income' ? 'Income' : 'Expense', 'data-mg="new" data-type="' + type + '"', list.length) +
+        (items.length ? T.gridHtml(items, { kind: 'cat', menu: true, drag: true, pressed: false, label: type === 'income' ? 'Income categories' : 'Expense categories' })
+          : '<div class="le-empty">No ' + type + ' categories yet</div>') + '</section>';
     }).join('');
-    return sections || '<div class="empty-state"><h2>No categories yet</h2><p>Create one with New category.</p></div>';
   }
 
   function spanLabel(stat) {
@@ -129,7 +130,7 @@
 
   function emptySideHtml() {
     return '<div class="ch"><h2>Categories</h2></div>' +
-      '<p class="side-hint" style="margin-top:0">Select a category to edit it. Drag the handle to re-order; Expense and Income keep their own order.</p>';
+      '<p class="side-hint" style="margin-top:0">Select a category to edit it. Drag a tile to re-order; Expense and Income keep their own order.</p>';
   }
 
   var screenRef = null;
@@ -139,10 +140,17 @@
     return host ? host.sideHtml() : emptySideHtml();
   }
 
+  /* The side panel beside the list, or null when the editor is in the slide-over
+     (a narrow window, or opened from the Add drawer). */
+  function sideEl() {
+    if (!screenRef || (ed && ed.panel) || !isWide()) return null;
+    return screenRef.querySelector('#hist-side');
+  }
+
   function paintEditor() {
-    if (!screenRef) return;
-    var side = screenRef.querySelector('#hist-side');
-    if (isWide() && side) {
+    if (!screenRef && !(ed && ed.panel)) return;
+    var side = sideEl();
+    if (side) {
       if (window.dhaddaPanel.isOpen()) window.dhaddaPanel.close();
       side.innerHTML = ed ? sideHtml() : emptySide();
     } else if (ed) {
@@ -154,14 +162,14 @@
     return host ? 'events' : window.dhaddaHistory && window.dhaddaHistory.state.view;
   }
 
-  function openEditor(kind, record, type, confirm) {
+  function openEditor(kind, record, type, confirm, inPanel) {
     var G = window.dhaddaPick;
     ed = {
       kind: kind, record: record || null, type: type || (record && record.type) || 'expense',
       name: record ? record.name : '', note: record && record.note ? record.note : '',
-      pk: G.start(kind, record), confirm: !!confirm
+      pk: G.start(kind, record), confirm: !!confirm, panel: !!inPanel
     };
-    if (isWide() && screenRef && screenRef.querySelector('#hist-side')) {
+    if (sideEl()) {
       paintEditor();
       markActive();
       var field = screenRef.querySelector('#mg-name');
@@ -170,7 +178,14 @@
       window.dhaddaPanel.open({
         title: editorTitle(), html: editorBody(), focus: '#mg-name',
         onAction: function (act, el) { handle(act, el); },
-        onInput: onInput, onClose: function () { ed = null; markActive(); }
+        onInput: onInput,
+        onClose: function () {
+          ed = null;
+          markActive();
+          var done = after;
+          after = null;
+          if (done) done(null);
+        }
       });
       var panelEl = window.dhaddaPanel.el();
       if (!panelEl.__mgBound) {
@@ -199,10 +214,12 @@
       var id = row.getAttribute('data-cat') || row.getAttribute('data-event');
       row.classList.toggle('on', !!(ed && ed.record && ed.record.id === id));
     });
+    var grid = screenRef.querySelector('.mg-sec');
+    if (grid) window.dhaddaTiles.select(screenRef.querySelector('#hist-results'), ed && ed.record ? ed.record.id : '');
   }
 
   function refreshEditorBits() {
-    var root = isWide() ? screenRef && screenRef.querySelector('#hist-side') : window.dhaddaPanel.el();
+    var root = sideEl() || window.dhaddaPanel.el();
     if (!root || !ed) return;
     var hint = root.querySelector('#mg-hint');
     if (hint) hint.textContent = nameTaken() ? 'This name is already used.' : '';
@@ -219,7 +236,7 @@
   }
 
   function rerenderPicker() {
-    var root = isWide() ? screenRef.querySelector('#hist-side') : window.dhaddaPanel.el();
+    var root = sideEl() || window.dhaddaPanel.el();
     if (root) window.dhaddaPick.refresh(root, ed.pk);
   }
 
@@ -266,6 +283,7 @@
         : { cp: pk.icon === pk.startIcon && old.cp != null ? old.cp : pk.cp, symbol: pk.icon === pk.startIcon ? old.symbol : undefined, color: record.color };
       id = c.id;
     }
+    lastSaved = id;
     S.setGlyph('categories', id, glyph);
     return W.commit(rows);
   }
@@ -371,12 +389,22 @@
     if (act === 'save') {
       if (!canSave()) return;
       var done = ed.kind === 'event' ? saveEvent() : saveCategory();
+      var then = after;
+      after = null;
       closeEditor();
+      if (then) { var saved = lastSaved; return Promise.resolve(done).then(function () { then(saved); }); }
       return done;
     }
     if (act === 'delete') { ed.confirm = true; paintEditor(); return; }
     if (act === 'delete-no') { ed.confirm = false; paintEditor(); return; }
-    if (act === 'delete-yes') { var d = deleteCurrent(); closeEditor(); return d; }
+    if (act === 'delete-yes') {
+      var d = deleteCurrent();
+      var gone = after;
+      after = null;
+      closeEditor();
+      if (gone) return Promise.resolve(d).then(function () { gone(null); });
+      return d;
+    }
     if (G.click(el, ed.pk)) rerenderPicker();
   }
 
@@ -389,80 +417,52 @@
         var act = mg.getAttribute('data-mg');
         if (act === 'new') {
           var kind = currentView() === 'events' ? 'event' : 'category';
-          openEditor(kind, null, 'expense');
+          openEditor(kind, null, mg.getAttribute('data-type') || 'expense');
         } else handle(act, mg);
         return;
       }
       var pn = event.target.closest('[data-pn]');
       if (pn && screen.contains(pn) && ed) { handle(pn.getAttribute('data-pn'), pn); return; }
-      var row = event.target.closest('[data-cat],[data-event]');
+      var row = event.target.closest('[data-event]');
       if (!row || !screen.contains(row) || !row.classList.contains('mg-row')) return;
-      var data = S.load();
-      if (row.hasAttribute('data-cat')) {
-        var cat = data.cats.filter(function (c) { return c.id === row.getAttribute('data-cat'); })[0];
-        if (cat) openEditor('category', cat);
-      } else {
-        var ev = data.projects.filter(function (p) { return p.id === row.getAttribute('data-event'); })[0];
-        if (ev) openEditor('event', ev);
-      }
+      var ev = S.load().projects.filter(function (p) { return p.id === row.getAttribute('data-event'); })[0];
+      if (ev) openEditor('event', ev);
     });
     screen.addEventListener('input', onInput);
+  }
 
-    screen.addEventListener('keydown', function (event) {
-      var row = event.target.closest && event.target.closest('.mg-row[data-cat]');
-      if (!row || !event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) {
-        if (row && (event.key === 'Enter') && event.target === row) row.click();
-        return;
-      }
-      event.preventDefault();
-      var id = row.getAttribute('data-cat'), type = row.getAttribute('data-type');
-      var list = sameType(type);
-      var at = list.findIndex(function (c) { return c.id === id; });
-      moveCategory(id, at + (event.key === 'ArrowUp' ? -1 : 1), type).then(function () {
-        var again = screen.querySelector('.mg-row[data-cat="' + CSS.escape(id) + '"]');
-        if (again) again.focus();
-      });
-    });
+  /* ---------- the tiles' menu and re-order (shared with the Add drawer) ---------- */
 
-    // drag to re-order, inside one type
-    screen.addEventListener('dragstart', function (event) {
-      var row = event.target.closest && event.target.closest('.mg-row[data-cat]');
-      if (!row) return;
-      drag = { id: row.getAttribute('data-cat'), type: row.getAttribute('data-type') };
-      event.dataTransfer.effectAllowed = 'move';
-      try { event.dataTransfer.setData('text/plain', drag.id); } catch (err) { /* ignore */ }
-      row.classList.add('dragging');
+  function catById(id) { return S.load().cats.filter(function (c) { return c.id === id; })[0]; }
+
+  /* Edit / Delete, as the phone's long-press sheet offers (Other cannot be deleted). */
+  function categoryMenu(id, anchor, edit, remove) {
+    var c = catById(id);
+    if (!c) return;
+    var items = [{ id: 'edit', label: 'Edit' }];
+    if (c.id !== 'other') items.push({ id: 'delete', label: 'Delete', danger: true });
+    window.dhaddaMenu.open(anchor, items, function (pick) {
+      if (pick === 'edit') (edit || function (cat) { openEditor('category', cat); })(c);
+      else (remove || function (cat) { openEditor('category', cat, null, true); })(c);
     });
-    function clearMarks() {
-      Array.prototype.forEach.call(screen.querySelectorAll('.drop-before,.drop-after,.dragging'), function (el) {
-        el.classList.remove('drop-before', 'drop-after', 'dragging');
-      });
-    }
-    screen.addEventListener('dragover', function (event) {
-      var row = event.target.closest && event.target.closest('.mg-row[data-cat]');
-      if (!drag || !row || row.getAttribute('data-type') !== drag.type || row.getAttribute('data-cat') === 'other') return;
-      event.preventDefault();
-      var rect = row.getBoundingClientRect();
-      var before = event.clientY < rect.top + rect.height / 2;
-      Array.prototype.forEach.call(screen.querySelectorAll('.drop-before,.drop-after'), function (el) {
-        el.classList.remove('drop-before', 'drop-after');
-      });
-      row.classList.add(before ? 'drop-before' : 'drop-after');
-    });
-    screen.addEventListener('drop', function (event) {
-      var row = event.target.closest && event.target.closest('.mg-row[data-cat]');
-      if (!drag || !row || row.getAttribute('data-type') !== drag.type) { clearMarks(); drag = null; return; }
-      event.preventDefault();
-      var rect = row.getBoundingClientRect();
-      var before = event.clientY < rect.top + rect.height / 2;
-      var list = sameType(drag.type);
-      var to = dropIndex(list, drag.id, row.getAttribute('data-cat'), before);
-      var id = drag.id, type = drag.type;
-      clearMarks();
-      drag = null;
-      if (to >= 0) moveCategory(id, to, type);
-    });
-    screen.addEventListener('dragend', function () { clearMarks(); drag = null; });
+  }
+
+  /* A tile dropped before/after another of its own type. */
+  function reorderByDrop(id, targetId, before, type) {
+    var to = dropIndex(sameType(type), id, targetId, before);
+    return to < 0 ? Promise.resolve(-1) : moveCategory(id, to, type);
+  }
+  function nudge(id, delta, type) {
+    var at = sameType(type).findIndex(function (c) { return c.id === id; });
+    return at < 0 ? Promise.resolve(-1) : moveCategory(id, at + delta, type);
+  }
+
+  /* The Add drawer's "+ New" and tile menu: the same editor, in a slide-over;
+     done(id) is called with the saved category's id, or null if it was
+     closed or deleted. */
+  function editFromDrawer(record, type, confirm, done) {
+    after = done || null;
+    openEditor('category', record || null, type, !!confirm, true);
   }
 
   /* Called by History for the Categories tab. */
@@ -472,11 +472,18 @@
     bind(screen);
     var tools = screen.querySelector('#mg-tools');
     var results = screen.querySelector('#hist-results');
-    if (tools) {
-      tools.innerHTML = '<span class="mg-count">' + plural(S.load().cats.length, 'category', 'categories') + '</span>' +
-        '<button type="button" class="btn ghost mg-new" data-mg="new">' + icon('plus', 18) + 'New category</button>';
+    if (tools) tools.innerHTML = '';
+    if (results) {
+      results.innerHTML = categoriesHtml();
+      results.classList.add('mg-tiles');
+      window.dhaddaTiles.fit(results);
+      window.dhaddaTiles.bind(results, {
+        onTap: function (id) { var c = catById(id); if (c) openEditor('category', c); },
+        onMenu: function (id, anchor) { categoryMenu(id, anchor); },
+        onMove: function (id, target, before, type) { reorderByDrop(id, target, before, type); },
+        onNudge: function (id, delta, type) { nudge(id, delta, type); }
+      });
     }
-    if (results) results.innerHTML = categoriesHtml();
     // an editor left open for another list, or for a record that is gone, closes
     if (ed && (ed.kind === 'event' || (ed.record && !S.load().cats.some(function (r) { return r.id === ed.record.id; })))) {
       ed = null;
@@ -501,12 +508,12 @@
     var ev = S.load().projects.filter(function (p) { return p.id === id; })[0];
     if (ev) openEditor('event', ev, null, confirm);
   }
-  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
   window.dhaddaManage = {
     render: render, close: closeEditor, attachEvents: attachEvents, editEvent: editEvent,
     isEditing: function () { return !!ed; }, eventStats: function () { return counts().byProj; },
     spanLabel: spanLabel, entriesLabel: entriesLabel,
+    editFromDrawer: editFromDrawer, categoryMenu: categoryMenu, reorderByDrop: reorderByDrop, nudge: nudge,
     // pure helpers, exposed for tests
     movedList: movedList, dropIndex: dropIndex
   };

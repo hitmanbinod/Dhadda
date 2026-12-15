@@ -43,6 +43,15 @@
 .hist-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
 .hist-tools .page-search { flex: 1 1 220px; width: auto; min-width: 0; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+/* With the side panel open (1000-1239px) the list column is narrow: the five
+   menus share one row, each giving up the spare room of its widest option, never
+   a restyle (same pill, same height). */
+@media (min-width: 1000px) and (max-width: 1239px) {
+  .filters { flex: 1 1 100%; flex-wrap: nowrap; gap: 6px; }
+  .filters .sel { flex: 1 1 auto; min-width: 0; }
+  .filters .sel select { width: 100%; min-width: 0; padding: 0 24px 0 10px; text-overflow: ellipsis; }
+  .filters .sel .mi { right: 6px; }
+}
 .hist-side { position: sticky; top: 16px; }
 .hist-row { cursor: pointer; border-radius: 10px; gap: 16px; }
 .hist-row:hover { background: var(--fill-1); }

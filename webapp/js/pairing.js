@@ -78,6 +78,7 @@
       applySettings().then(function () {
         if (window.dhaddaShell) window.dhaddaShell.refreshChrome();
         if (window.dhaddaRouter) window.dhaddaRouter.render();
+        window.dispatchEvent(new CustomEvent('dhadda:data-changed'));
       });
     }
     requestAnimationFrame(run);

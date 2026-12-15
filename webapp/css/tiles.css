@@ -1,0 +1,71 @@
+/* The phone's choice tile (js/tiles.js): Add drawer category grid, payment
+   tiles, History > Categories. Every size comes from css/tokens.css (--tile-*,
+   generated from design/tokens.json): 72 tall, 16 radius, 1.5 border, 8 gap,
+   the 32 tinted icon square. Selected = accent outline + accent name; the
+   icon colour never changes with selection on a category tile. */
+
+.ct-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--ct-cols, 4), minmax(0, 1fr));
+  gap: var(--tile-gap);
+}
+.ct-wrap { position: relative; min-width: 0; }
+.ct-wrap.dragging { opacity: .35; }
+
+.ct {
+  width: 100%; height: 100%; min-height: var(--tile-h);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: var(--tile-pad);
+  border: var(--tile-border) solid var(--line); border-radius: var(--tile-r);
+  background: var(--surface); color: var(--text);
+  cursor: pointer; user-select: none; -webkit-user-select: none;
+}
+.ct:hover { background: var(--fill-1); }
+.ct.on { border-color: var(--accent); }
+.ct-ico {
+  width: var(--tile-icon); height: var(--tile-icon); flex: 0 0 var(--tile-icon);
+  border-radius: var(--tile-icon-r);
+  background: color-mix(in srgb, var(--c, var(--accent)) var(--tile-icon-alpha), transparent);
+}
+.ct-label {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--tile-label); font-weight: 600; line-height: 1.25; color: var(--text);
+}
+.ct.on .ct-label { color: var(--accent-fg); }
+.ct-sub { max-width: 100%; font-size: 12px; line-height: 1.3; text-align: center; white-space: nowrap; color: var(--text-3); }
+.ct-sub.wrap { display: flex; flex-direction: column; align-items: center; }
+.ct-sub.wrap .ct-dot { display: none; }
+/* with a second line the icon and name stay on one line across a row */
+.ct.has-sub { justify-content: flex-start; padding-block: 10px; }
+
+/* Payment tiles: four equal, the icon takes the label's colour. */
+.ct-pay { padding: var(--tile-pad-pay); }
+.ct-pay .ct-label { font-size: var(--tile-label-pay); }
+.ct-pay .ct-ico { color: var(--text); }
+.ct-pay.on .ct-ico { color: var(--accent-fg); }
+
+/* The tile's menu button (right-click is the phone's long press). */
+.ct-more {
+  position: absolute; top: 2px; right: 2px; width: 28px; height: 28px; border-radius: 14px;
+  display: grid; place-items: center; color: var(--text-3); opacity: 0;
+}
+.ct-wrap:hover .ct-more, .ct-wrap:focus-within .ct-more, .ct-more[aria-expanded="true"] { opacity: 1; }
+.ct-more:hover { background: var(--accent-14); color: var(--accent-fg); }
+@media (hover: none) { .ct-more { opacity: 1; } }
+
+/* Drag to re-order: an accent bar where it will land. */
+.ct-wrap.drop-before::before, .ct-wrap.drop-after::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 2px; border-radius: 2px; background: var(--accent);
+}
+.ct-wrap.drop-before::before { left: calc(var(--tile-gap) / -2 - 1px); }
+.ct-wrap.drop-after::after { right: calc(var(--tile-gap) / -2 - 1px); }
+
+/* Section title with its "+ New" (FormSectionTitle and the grid's New). */
+.ct-head { display: flex; align-items: center; gap: 8px; min-height: 40px; margin: 20px 0 4px; }
+.ct-title { font-size: var(--tile-title); font-weight: 600; letter-spacing: -.2px; color: var(--text); }
+.ct-count { font-size: 13px; color: var(--text-3); }
+.ct-new {
+  margin-left: auto; height: 36px; padding: 0 8px; display: inline-flex; align-items: center; gap: 4px;
+  border-radius: 18px; color: var(--accent-fg); font-size: var(--tile-new); font-weight: 500;
+}
+.ct-new:hover { background: var(--accent-14); }

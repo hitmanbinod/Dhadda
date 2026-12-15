@@ -6,7 +6,7 @@
   'use strict';
 
   var MODE_LABEL = { bank: 'Bank', cash: 'Cash', card: 'Card', ewallet: 'E-wallet' };
-  var EMPTY_GLYPHS = { categories: {}, accounts: {}, events: {}, ui: {}, nav: {}, pick: {} };
+  var EMPTY_GLYPHS = { categories: {}, accounts: {}, events: {}, ui: {}, nav: {}, pick: {}, payment: {} };
   /* What this computer just wrote (an edited category, a new account), drawn
      until the phone sends its own glyphs again; cleared when it does. */
   var overlay = { categories: {}, accounts: {}, events: {} };
@@ -40,7 +40,7 @@
           baseGlyphs = {
             categories: parsed.categories || {}, accounts: parsed.accounts || {},
             events: parsed.events || {}, ui: parsed.ui || {}, nav: (parsed.ui && parsed.ui.nav) || {},
-            pick: parsed.pick || {}
+            pick: parsed.pick || {}, payment: parsed.payment || {}
           };
           glyphs = baseGlyphs;
         }

@@ -122,3 +122,33 @@
 .le-rule-form .dw-note { margin-top: 6px; }
 .ln-sw { display: inline-flex; align-items: center; gap: 12px; font-size: 14px; color: var(--text); }
 .ln-line + .ln-remind { margin-top: 16px; }
+
+/* ---------- History > Categories: the phone's tiles (js/tiles.js) ---------- */
+#mg-tools:empty { display: none; }
+.mg-tiles { --ct-cols: 3; padding: 0 20px 20px; }
+.mg-sec:first-child .ct-head { margin-top: 8px; }
+.mg-sec + .mg-sec .ct-head { margin-top: 24px; }
+@media (min-width: 1000px) { .mg-tiles { --ct-cols: 4; } }
+@media (min-width: 1240px) { .mg-tiles { --ct-cols: 6; } }
+
+/* ---------- Payment methods panel (js/paymethods.js; the phone's accounts_screen.dart) ---------- */
+.pm-cap { margin: 0 0 12px; font-size: 12px; color: var(--text-3); }
+.pm-cap2 { margin-top: 24px; }
+.pm-head { margin: 16px 0 8px; font-size: 12px; font-weight: 600; color: var(--text-3); }
+.pm-row { gap: 8px; padding: 6px 4px 6px 0; cursor: pointer; }
+.pm-row:hover { background: var(--fill-1); }
+.pm-row.pm-old { cursor: default; padding-left: 12px; }
+.pm-row.pm-old:hover { background: none; }
+.pm-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pm-row .mg-grip { flex: 0 0 40px; width: 40px; height: 40px; color: var(--text-3); }
+.pm-row .t { flex: 1 1 auto; min-width: 0; }
+.pm-row .t b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600; }
+.pm-dot { flex: 0 0 8px; width: 8px; height: 8px; margin: 0 -2px 0 0; border-radius: 50%; }
+.pm-row .ib { flex: 0 0 36px; width: 36px; height: 36px; }
+.pm-row .ib:hover { background: var(--accent-14); color: var(--accent-fg); }
+.pm-arch { display: grid; place-items: center; flex: 0 0 24px; width: 24px; color: var(--text-3); }
+.pm-text { flex: 0 0 auto; height: 36px; padding: 0 10px; border-radius: 18px; color: var(--accent-fg); font-size: 14px; font-weight: 500; }
+.pm-text:hover { background: var(--accent-14); }
+.pm-add { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 16px; }
+.pm-default, .pm-cancel { display: block; margin: 12px auto 0; }
+.pm-default { margin-top: 12px; color: var(--text-2); }

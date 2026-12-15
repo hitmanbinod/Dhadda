@@ -7,8 +7,11 @@
 
   var S = window.DhaddaStats;
   var B = window.BsDate;
-  var MODES = ['Cash', 'Bank', 'Card', 'E-wallet'];
-  var MODE_ID = { Cash: 'cash', Bank: 'bank', Card: 'card', 'E-wallet': 'ewallet' };
+  // Used only when the phone has not sent its payment methods yet.
+  var DEFAULT_METHODS = [
+    { id: 'acct_cash', name: 'Cash', type: 'cash' }, { id: 'acct_bank', name: 'Bank', type: 'bank' },
+    { id: 'acct_card', name: 'Card', type: 'card' }, { id: 'acct_ewallet', name: 'E-wallet', type: 'wallet' }
+  ];
   var view = { mode: null, id: null, opener: null, form: null, existing: null, openedAt: 0 };
   var scrim, panel;
 
@@ -90,6 +93,12 @@
     panel.addEventListener('change', onChange);
     panel.addEventListener('keydown', onKeydown);
     document.addEventListener('keydown', onDocumentKeydown);
+    // The phone changed a category or payment method while the drawer is open.
+    window.addEventListener('dhadda:data-changed', function () {
+      if (!panel.classList.contains('open') || view.mode !== 'add') return;
+      paintCats();
+      paintPays();
+    });
   }
 
   function headerHtml(title, back) {
@@ -115,18 +124,6 @@
 
   function addHtml(data) {
     var form = view.form;
-    var chips = catsOfType(data.cats, form.type).map(function (cat) {
-      var active = cat.id === form.catId;
-      return '<button type="button" class="chip' + (active ? ' on' : '') + '" data-dw="cat" data-cat="' + esc(cat.id) +
-        '" style="--c:' + S.colorOf('categories', cat.id, cat) + '">' +
-        glyphTile('categories', cat.id, cat, 22) +
-        esc(cat.name) + '</button>';
-    }).join('');
-    var modes = MODES.map(function (label) {
-      var id = MODE_ID[label];
-      return '<button type="button" data-dw="pay" data-mode="' + id + '"' +
-        (form.mode === id ? ' class="on"' : '') + '>' + label + '</button>';
-    }).join('');
     var label = 'Save';
     return headerHtml(view.id ? 'Edit entry' : 'New entry') +
       '<div class="dw-body">' +
@@ -141,12 +138,115 @@
         '<div class="dw-when">' + (isToday(form.date) ? 'Today · ' : '') + dayLabel(form.date) +
           '<button type="button" class="dw-change" data-dw="date-toggle">Change</button></div>' +
         dateSelectsHtml(form.date) +
-        '<div class="dw-label">Category</div><div class="dw-chips">' + chips + '</div>' +
+        '<div id="dw-cat-sec">' + catSectionHtml() + '</div>' +
         '<div class="dw-suggest" id="dw-suggest">' + suggestHtml() + '</div>' +
-        '<div class="dw-label">Payment</div><div class="dw-seg">' + modes + '</div>' +
+        '<div id="dw-pay-sec">' + paySectionHtml() + '</div>' +
         '<input class="dw-note" id="dw-note" placeholder="Note" value="' + esc(form.note) + '">' +
         '<button type="button" class="dw-save" data-dw="save">' + label + '</button>' +
       '</div>';
+  }
+
+  /* ---------- Category and Payment Method: the phone's tiles (js/tiles.js) ---------- */
+
+  function methods() { return window.dhaddaPayMethods; }
+  /* The active payment methods in their order, plus the one this entry already
+     uses if it was archived since (the phone's accountsForPicker). */
+  function payChoices() {
+    var live = methods() ? methods().active() : [];
+    if (!live.length) live = DEFAULT_METHODS;
+    var cur = view.form && view.form.accountId;
+    if (cur && !live.some(function (a) { return a.id === cur; })) {
+      var old = methods() && methods().byId(cur);
+      if (old) live = live.concat([old]);
+    }
+    return live;
+  }
+
+  function catSectionHtml() {
+    var T = window.dhaddaTiles, form = view.form;
+    var items = catsOfType(S.load().cats, form.type).map(function (cat) {
+      return T.categoryItem(cat, { selected: cat.id === form.catId });
+    });
+    return T.titleHtml('Category', 'data-dw="cat-new"') +
+      T.gridHtml(items, { kind: 'cat', menu: true, drag: true, label: 'Category' });
+  }
+  function paySectionHtml() {
+    var T = window.dhaddaTiles, form = view.form, list = payChoices();
+    var items = list.map(function (a) { return T.paymentItem(a, { selected: a.id === form.accountId }); });
+    // Fewer than four share the row equally; more wrap in rows of four.
+    return T.titleHtml(form.type === 'income' ? 'Received In' : 'Payment Method') +
+      '<div class="dw-pays" style="--ct-cols:' + Math.max(1, Math.min(4, items.length)) + '">' +
+      T.gridHtml(items, { kind: 'pay', menu: false, drag: false, label: form.type === 'income' ? 'Received In' : 'Payment Method' }) + '</div>';
+  }
+  function paintCats() {
+    var box = panel && panel.querySelector('#dw-cat-sec');
+    if (box) box.innerHTML = catSectionHtml();
+  }
+  function paintPays() {
+    var box = panel && panel.querySelector('#dw-pay-sec');
+    if (box) box.innerHTML = paySectionHtml();
+  }
+
+  /* Keep what was typed before the form is redrawn or covered by an editor. */
+  function keepTyped() {
+    var amountEl = panel.querySelector('#dw-amount'), noteEl = panel.querySelector('#dw-note');
+    if (amountEl) view.form.amount = amountEl.value;
+    if (noteEl) view.form.note = noteEl.value;
+  }
+
+  function bindTiles() {
+    var T = window.dhaddaTiles, M = window.dhaddaManage;
+    var cats = panel.querySelector('#dw-cat-sec'), pays = panel.querySelector('#dw-pay-sec');
+    if (cats) {
+      T.bind(cats, {
+        onTap: function (id) { chooseCategory(id); },
+        onMenu: function (id, anchor) {
+          M.categoryMenu(id, anchor,
+            function (cat) { editCategory(cat, false); }, function (cat) { editCategory(cat, true); });
+        },
+        onMove: function (id, target, before, type) { M.reorderByDrop(id, target, before, type).then(paintCats); },
+        onNudge: function (id, delta, type) {
+          M.nudge(id, delta, type).then(function () {
+            paintCats();
+            var again = panel.querySelector('.ct-wrap[data-tile="' + CSS.escape(id) + '"] .ct');
+            if (again) again.focus();
+          });
+        }
+      });
+    }
+    if (pays) {
+      T.bind(pays, { onTap: function (id) { choosePayment(id); } });
+    }
+  }
+
+  /* "+ New" and the tile menu open the category editor over the drawer; the
+     drawer comes back with its form as it was (and a new category chosen). */
+  function editCategory(record, confirm) {
+    keepTyped();
+    window.dhaddaManage.editFromDrawer(record, view.form.type, confirm, function (id) { resume(id); });
+  }
+  function resume(catId) {
+    if (!view.form) return;
+    view.mode = 'add';
+    if (catId) { view.form.catId = catId; view.form.chosen = true; view.form.suggested = null; }
+    // A category just created arrives with the phone's next snapshot; it is
+    // chosen as soon as its tile can be drawn (save() falls back if it never comes).
+    var ofType = catsOfType(S.load().cats, view.form.type);
+    if (!catId && !ofType.some(function (cat) { return cat.id === view.form.catId; })) view.form.catId = ofType[0] && ofType[0].id;
+    renderView();
+    showAnswer();
+    scrim.hidden = false;
+    panel.classList.add('open');
+    var focusEl = panel.querySelector('#dw-amount');
+    if (focusEl) focusEl.focus();
+  }
+
+  function choosePayment(id) {
+    var found = payChoices().filter(function (a) { return a.id === id; })[0];
+    if (!found) return;
+    view.form.accountId = id;
+    view.form.mode = methods() ? methods().modeFor(found.type) : view.form.mode;
+    window.dhaddaTiles.select(panel.querySelector('#dw-pay-sec'), id);
   }
 
   function Calc() { return window.dhaddaCalc; }
@@ -200,9 +300,7 @@
     view.form.catId = id;
     view.form.chosen = true;
     view.form.suggested = null;
-    Array.prototype.forEach.call(panel.querySelectorAll('.dw-chips .chip'), function (chip) {
-      chip.classList.toggle('on', chip.getAttribute('data-cat') === id);
-    });
+    window.dhaddaTiles.select(panel.querySelector('#dw-cat-sec'), id);
     showSuggestion();
   }
 
@@ -242,6 +340,7 @@
       panel.innerHTML = detailsHtml(data, entry);
     } else {
       panel.innerHTML = addHtml(data);
+      bindTiles();
     }
   }
 
@@ -273,11 +372,13 @@
         amount: from ? Calc().formatAmountExpression(cleanAmount(from.amount)) : '',
         catId: from ? from.categoryId : (catsOfType(cats, 'expense')[0] || cats[0] || {}).id,
         mode: from ? from.mode : 'cash',
+        accountId: from ? (from.accountId || (methods() ? methods().effectiveId(from) : 'acct_cash')) : 'acct_cash',
         note: from ? from.note || '' : '',
         chosen: false,
         suggested: null,
         date: existing ? existing.date : Date.now()
       };
+      view.form.firstAccountId = existing ? view.form.accountId : null;
     }
     renderView();
     showAnswer();
@@ -327,6 +428,8 @@
     var existing = view.existing;
     var date = withTimeOf(window.dhaddaDateField.read(panel, 'dw'),
       existing ? existing.date : view.openedAt);
+    var known = catsOfType(S.load().cats, view.form.type);
+    if (!known.some(function (cat) { return cat.id === view.form.catId; })) view.form.catId = known[0] && known[0].id;
     var changes = {
       type: view.form.type,
       amount: amount,
@@ -336,14 +439,19 @@
       mode: view.form.mode
     };
     var dup = view.dup;
+    var form = view.form;
     var entry = existing ? mergeEdit(existing, changes) : Object.assign({
       id: 'txn-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
       projectId: dup ? dup.projectId || '' : null,
       accountId: dup ? dup.accountId || '' : undefined,
       ledgerId: dup ? dup.ledgerId : (window.dhaddaHome && window.dhaddaHome.state.account) || 'ledger_personal'
     }, changes);
-    if (entry.accountId === undefined) delete entry.accountId;
-    if (dup && changes.mode !== dup.mode) entry.accountId = '';
+    // The payment method chosen, as the phone saves it: its id, and the
+    // payment its kind implies. An untouched edit keeps the entry as it was.
+    if (!existing || form.accountId !== form.firstAccountId) {
+      entry.accountId = form.accountId;
+      entry.mode = form.mode;
+    } else if (entry.accountId === undefined) delete entry.accountId;
     if (existing) rows = rows.map(function (row) { return row.id === entry.id ? entry : row; });
     else rows.push(entry);
     S.setTxns(rows);
@@ -398,10 +506,7 @@
       if (focusEl) focusEl.focus();
       return;
     }
-    if (action === 'cat') {
-      chooseCategory(target.getAttribute('data-cat'));
-      return;
-    }
+    if (action === 'cat-new') { editCategory(null, false); return; }
     if (action === 'suggest') { chooseCategory(target.getAttribute('data-cat')); return; }
     if (action === 'calc') {
       var box = panel.querySelector('#dw-amount');
@@ -409,12 +514,6 @@
       setAmount(box, op === '=' ? Calc().equals(box.value) : Calc().press(box.value, op));
       box.focus();
       return;
-    }
-    if (action === 'pay') {
-      view.form.mode = target.getAttribute('data-mode');
-      Array.prototype.forEach.call(panel.querySelectorAll('.dw-seg button'), function (button) {
-        button.classList.toggle('on', button.getAttribute('data-mode') === view.form.mode);
-      });
     }
   }
 
