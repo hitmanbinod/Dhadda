@@ -3,7 +3,7 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
-## Unreleased
+## 1.7.0 — 2026-12-15 (computer dashboard, Link to PC)
 
 - Category drag (Add screen): after the form had scrolled, a long press could pick up
   the tile next to the one under the finger and drop it in the wrong place; tile

@@ -1,0 +1,5 @@
+- Use Dhadda on your PC: Link to PC (was "Use on computer") has a cleaner page and a new QR scanner
+- The PC dashboard now matches the phone: entry details, categories, payment methods, Ledger, dates
+- The + on the PC follows the page: new entry, Add loan or New event
+- New All Accounts icon
+- Fixed: dragging a category after scrolling moved the wrong tile
