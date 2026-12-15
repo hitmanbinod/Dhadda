@@ -1,10 +1,15 @@
 // What the computer's web page reads from the phone adapter: per-theme accent
 // roles, the Edit Home spans the web accepts, and sliced snapshot rows.
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:expense/models.dart';
 import 'package:expense/store.dart';
 import 'package:expense/sync/lan_store_adapter.dart';
+import 'package:expense/theme/app_icons.dart';
+import 'package:expense/theme/category_emoji.dart';
 import 'package:expense/theme/palette.dart';
+import 'package:expense/widgets/emoji_picker.dart' show kEmojiPages;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -119,5 +124,115 @@ void main() {
     final sliced = [for (final c in data.rowChunks(7)) ...c];
     expect(jsonEncode(sliced), jsonEncode(whole));
     expect(data.rowChunks(7).length, greaterThan(3));
+  });
+
+  test('Edit Home spans survive an app restart, and a corrupt value is ignored',
+      () async {
+    await data.applyRows([
+      {
+        't': 'settings',
+        'id': 'homeLayout',
+        'ua': DateTime.now().millisecondsSinceEpoch + 10000,
+        'device_id': 'web',
+        'd': 0,
+        'data': {
+          'value': jsonEncode([
+            {'id': 'recent', 'span': 12, 'hidden': false},
+            {'id': 'payment', 'span': 6, 'hidden': false},
+          ]),
+        },
+      },
+    ]);
+    expect(store.homeSpans, {'recent': 12, 'payment': 6});
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    // Same preferences, new store: what the owner picked is still there.
+    final reopened = ExpenseStore();
+    await reopened.load();
+    expect(reopened.homeSpans, {'recent': 12, 'payment': 6});
+    final spans = {
+      for (final r in jsonDecode(
+        _value(ExpenseLanDataStore(reopened).rows(), 'homeLayout') as String,
+      ) as List)
+        r['id']: r['span'],
+    };
+    expect(spans['recent'], 12);
+    expect(spans['payment'], 6);
+    expect(spans['category'], 4); // untouched cards keep their default
+
+    // A fresh install has none, and a bad stored value never throws.
+    expect((await _store()).homeSpans, isEmpty);
+    SharedPreferences.setMockInitialValues({'home_spans_v1': 'not json'});
+    final broken = ExpenseStore();
+    await broken.load();
+    expect(broken.homeSpans, isEmpty);
+  });
+
+  test('the pickers the web offers are the phone pickers, from the same consts',
+      () async {
+    final pick = jsonDecode(_value(data.rows(), 'glyphs') as String)['pick']
+        as Map<String, dynamic>;
+    expect(pick['colors'], kColorChoices);
+    expect(pick['emoji'], kEmojiPages);
+    final pages = pick['categoryIcons'] as List;
+    expect(pages.length, kCategoryIconPages.length);
+    for (var i = 0; i < pages.length; i++) {
+      expect(
+        [for (final e in pages[i] as List) e['v']],
+        [for (final icon in kCategoryIconPages[i]) icon.codePoint],
+      );
+      expect(
+        [for (final e in pages[i] as List) e['cp']],
+        [for (final icon in kCategoryIconPages[i]) renderIcon(icon).codePoint],
+      );
+    }
+    expect([for (final e in pick['iconChoices'] as List) e['v']],
+        [for (final icon in kIconChoices) icon.codePoint]);
+    expect(
+      [
+        for (final page in pick['accountIcons'] as List)
+          for (final e in page as List) e['key'],
+      ],
+      [for (final e in kAccountIconChoices) e.key],
+    );
+    // Lets tool/web_dev_server.dart serve the same lists without copying them.
+    final out = File('.dart_tool/web_dev_pick.json');
+    out.parent.createSync(recursive: true);
+    out.writeAsStringSync(jsonEncode(pick));
+  });
+
+  test('a category emoji sent by the computer is stored like the phone does',
+      () async {
+    final id = await store.addCategory('Snacks');
+    await data.applyRows([
+      {
+        't': 'settings',
+        'id': 'categoryEmoji',
+        'ua': DateTime.now().millisecondsSinceEpoch + 10000,
+        'device_id': 'web',
+        'd': 0,
+        'data': {
+          'value': {id: '\u{1F37F}', 'no_such_category': 'x'},
+        },
+      },
+    ]);
+    expect(store.categoryEmoji, {id: '\u{1F37F}'});
+    expect(CategoryEmoji.of(id), '\u{1F37F}');
+    final glyphs = jsonDecode(_value(data.rows(), 'glyphs') as String);
+    expect(glyphs['categories'][id]['emoji'], '\u{1F37F}');
+    // An empty value clears it (the phone's "pick an icon instead").
+    await data.applyRows([
+      {
+        't': 'settings',
+        'id': 'categoryEmoji',
+        'ua': DateTime.now().millisecondsSinceEpoch + 20000,
+        'device_id': 'web',
+        'd': 0,
+        'data': {
+          'value': {id: ''},
+        },
+      },
+    ]);
+    expect(store.categoryEmoji, isEmpty);
   });
 }

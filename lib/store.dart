@@ -304,6 +304,23 @@ class ExpenseStore extends ChangeNotifier {
   bool _oneHandedChosen = false;
   List<HomeSectionSetting> homeLayout = defaultHomeLayout();
 
+  /// Card widths (12-column grid) chosen in the computer page's Edit Home,
+  /// by web card id. The phone has no card widths; it only keeps them so the
+  /// choice survives an app restart. Empty means every card is at its default.
+  Map<String, int> homeSpans = {};
+
+  /// Stores the web card widths. Unknown ids and non-positive widths are
+  /// dropped, so a bad row from the web can never corrupt the saved value.
+  Future<void> setHomeSpans(Map<String, int> spans) async {
+    final next = {
+      for (final e in spans.entries)
+        if (e.key.isNotEmpty && e.value > 0) e.key: e.value,
+    };
+    if (mapEquals(next, homeSpans)) return;
+    homeSpans = next;
+    _saveAll();
+  }
+
   /// Insights card order and visibility, persisted per device like Home's.
   List<InsightCardSetting> insightLayout = defaultInsightLayout();
 
@@ -1112,6 +1129,21 @@ class ExpenseStore extends ChangeNotifier {
     CategoryEmoji.values
       ..clear()
       ..addAll(categoryEmoji);
+    homeSpans = {};
+    if (meta['home_spans_v1'] is String) {
+      try {
+        final decoded = jsonDecode(meta['home_spans_v1'] as String);
+        if (decoded is Map) {
+          homeSpans = {
+            for (final entry in decoded.entries)
+              if (entry.value is int && (entry.value as int) > 0)
+                '${entry.key}': entry.value as int,
+          };
+        }
+      } catch (_) {
+        // A corrupt blob means "no choices": every card at its default width.
+      }
+    }
     homeLayout = decodeHomeLayout(
       meta['home_layout_v1'] is String
           ? meta['home_layout_v1'] as String
@@ -1267,6 +1299,7 @@ class ExpenseStore extends ChangeNotifier {
             for (final k in _groupKinds) k.toJson(),
           ]),
         'home_layout_v1': encodeHomeLayout(homeLayout),
+        'home_spans_v1': jsonEncode(homeSpans),
         'insight_layout_v1': encodeInsightLayout(insightLayout),
         'insight_report_sections_v1': insightReportSections,
         'home_events_v1': true,

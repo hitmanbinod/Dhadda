@@ -3,7 +3,7 @@
 // repository merge path, so validation and derived totals stay consistent.
 import 'dart:convert';
 
-import 'package:flutter/material.dart' show Brightness, Color, Icons;
+import 'package:flutter/material.dart' show Brightness, Color, IconData, Icons;
 
 import '../data/domain_store.dart' show RecordMeta;
 import '../home_layout.dart';
@@ -14,6 +14,7 @@ import '../theme/category_emoji.dart';
 import '../theme/palette.dart' show AppColors;
 import '../widgets/account_icon.dart' show singleAccountEmoji;
 import '../widgets/category_icon.dart' show categoryGlyph;
+import '../widgets/emoji_picker.dart' show kEmojiPages;
 import 'lan_server.dart';
 import 'sync_v2.dart';
 
@@ -38,12 +39,12 @@ class ExpenseLanDataStore implements LanDataStore {
 
   /// The spans each card accepts on the web's 12-column grid (mirrors SPANS in
   /// webapp/js/home-layout.js). The phone has no spans, so the owner's last
-  /// choice from the web's Edit Home is remembered here and echoed back.
+  /// choice from the web's Edit Home is kept in [ExpenseStore.homeSpans]
+  /// (saved with the other settings) and echoed back.
   static const _validSpans = {
     'summary': [12], 'pace': [8, 12], 'category': [4, 6],
     'recent': [6, 8, 12], 'payment': [4, 6], 'lent': [4, 6],
   };
-  final Map<String, int> _spanChoice = {};
   static const _toPhone = {
     'summary': 'balance', 'category': 'categories', 'recent': 'recent',
   };
@@ -94,13 +95,21 @@ class ExpenseLanDataStore implements LanDataStore {
         'dark': _accentRoles(Brightness.dark),
       };
 
+  /// A saved span, if it is still one the card accepts, else the default.
+  int _spanFor(String id) {
+    final saved = store.homeSpans[id];
+    return saved != null && (_validSpans[id]?.contains(saved) ?? false)
+        ? saved
+        : _webSpans[id]!;
+  }
+
   String get _webHomeLayout {
     final visible = {for (final s in store.homeLayout) s.section.id: s.visible};
     return jsonEncode(_webOrder.map((id) {
       final phoneId = _toPhone[id];
       return {
         'id': id,
-        'span': _spanChoice[id] ?? _webSpans[id],
+        'span': _spanFor(id),
         'hidden': phoneId == null ? false : visible[phoneId] != true,
       };
     }).toList());
@@ -120,7 +129,7 @@ class ExpenseLanDataStore implements LanDataStore {
 
   /// Web edits send {id, span, hidden}[]; the phone only understands
   /// {id, visible}. Keep every unsupported section as it was.
-  String _phoneLayoutFromWeb(dynamic value) {
+  String _phoneLayoutFromWeb(dynamic value, Map<String, int> spansOut) {
     if (value is! String) return encodeHomeLayout(store.homeLayout);
     try {
       final rows = jsonDecode(value) as List;
@@ -132,7 +141,7 @@ class ExpenseLanDataStore implements LanDataStore {
         hidden[id] = row['hidden'] == true;
         final span = (row['span'] as num?)?.toInt();
         if (span != null && (_validSpans[id]?.contains(span) ?? false)) {
-          _spanChoice[id] = span;
+          spansOut[id] = span;
         }
       }
       final next = store.homeLayout.map((setting) {
@@ -233,8 +242,35 @@ class ExpenseLanDataStore implements LanDataStore {
       'accounts': accounts,
       'events': events,
       'ui': {..._uiGlyphs, 'nav': _navSvgs},
+      'pick': pickerChoices,
     });
   }
+
+  /// What the phone's icon, colour and emoji pickers offer, computed from the
+  /// same consts the pickers read, so the computer's editors list exactly
+  /// those and never a copy. Each icon is `{v, cp}`: `v` is the code point
+  /// the phone stores, `cp` the glyph it draws for it ([renderIcon]).
+  static Map<String, dynamic> get pickerChoices => {
+        'categoryIcons': [
+          for (final page in kCategoryIconPages)
+            [for (final icon in page) _pickIcon(icon)],
+        ],
+        'iconChoices': [for (final icon in kIconChoices) _pickIcon(icon)],
+        'colors': [...kColorChoices],
+        'emoji': [
+          for (final page in kEmojiPages) [...page],
+        ],
+        'accountIcons': [
+          for (final page in kAccountIconPages)
+            [
+              for (final e in page)
+                {'key': e.key, 'cp': e.value.codePoint},
+            ],
+        ],
+      };
+
+  static Map<String, int> _pickIcon(IconData icon) =>
+      {'v': icon.codePoint, 'cp': renderIcon(icon).codePoint};
 
   /// The settings the web mirrors. The accent is the colour the phone shows:
   /// the wallpaper seed while Match wallpaper is on and resolved.
@@ -476,17 +512,44 @@ class ExpenseLanDataStore implements LanDataStore {
     return out;
   }
 
+  /// The computer sends a category's emoji as `{categoryId: emoji}`; an empty
+  /// string clears it, as the phone's Edit category does when an icon is
+  /// chosen instead. Unknown categories are ignored.
+  Future<void> _applyCategoryEmoji(dynamic value) async {
+    if (value is! Map) return;
+    for (final e in value.entries) {
+      final id = '${e.key}';
+      final emoji = e.value is String ? (e.value as String).trim() : '';
+      if (emoji.isEmpty) {
+        await store.clearCategoryEmoji(id);
+      } else if (store.categories.any((c) => c.id == id)) {
+        await store.setCategoryEmoji(id, emoji);
+      }
+    }
+  }
+
   @override
   Future<void> applyRows(List<Map<String, dynamic>> incoming) async {
     if (incoming.isEmpty) return;
-    final settings = incoming.where((r) => r['t'] == 'settings').map((row) {
-      if (row['id'] != 'homeLayout') return row;
-      final phoneLayout = _phoneLayoutFromWeb((row['data'] as Map?)?['value']);
-      return <String, dynamic>{
-        ...row,
-        'data': {'value': phoneLayout},
-      };
-    }).toList();
+    final spans = <String, int>{};
+    final emojiChoices = <dynamic>[];
+    final settings = <Map<String, dynamic>>[];
+    for (final row in incoming) {
+      if (row['t'] != 'settings') continue;
+      final value = (row['data'] as Map?)?['value'];
+      if (row['id'] == 'categoryEmoji') {
+        // After the records: a new category is created in the same push.
+        emojiChoices.add(value);
+      } else if (row['id'] == 'homeLayout') {
+        settings.add(<String, dynamic>{
+          ...row,
+          'data': {'value': _phoneLayoutFromWeb(value, spans)},
+        });
+      } else {
+        settings.add(row);
+      }
+    }
+    if (spans.isNotEmpty) await store.setHomeSpans({...store.homeSpans, ...spans});
     if (settings.isNotEmpty) await store.applyCloudRows(settings);
     final records = <SyncRecord>[];
     for (final r in incoming) {
@@ -505,7 +568,15 @@ class ExpenseLanDataStore implements LanDataStore {
             : null,
       ));
     }
-    if (records.isEmpty) return;
+    if (records.isNotEmpty) {
+      await _ingestRecords(records);
+    }
+    for (final choice in emojiChoices) {
+      await _applyCategoryEmoji(choice);
+    }
+  }
+
+  Future<void> _ingestRecords(List<SyncRecord> records) async {
     final envelope = V2Snapshot(
       deviceId: 'lan-computer',
       deviceName: 'Computer',

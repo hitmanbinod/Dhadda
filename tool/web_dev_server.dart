@@ -10,6 +10,8 @@
 //                    entries every tick, to exercise live updates
 //   WEB_DEV_MODE     themeMode setting: system | light | dark (default system)
 //   WEB_DEV_CAL      calendarSystem setting: ad | bs (default ad)
+//   WEB_DEV_LOG      file that receives one JSON line per row the computer
+//                    pushes (what reached the "phone"), for write tests
 //   WEB_DEV_LOANS    0 = no loans (empty Ledger, folded Lent out line)
 //   WEB_DEV_FLIP_MS  when set, cycle themeMode (dark, light, system) and flip
 //                    calendarSystem every tick, to test live settings
@@ -189,9 +191,11 @@ List<Map<String, dynamic>> _seed(
   final rnd = Random(7);
   final now = DateTime.now().millisecondsSinceEpoch;
   final rows = <Map<String, dynamic>>[];
+  var order = 0;
   for (final c in _cats) {
     rows.add(
       _row('cat', c.id, {
+        'sortOrder': order++,
         'id': c.id,
         'name': c.name,
         'icon': c.cp,
@@ -297,7 +301,21 @@ List<Map<String, dynamic>> _seed(
       'sortOrder': 1,
     },
   ];
-  final glyphs = {
+  // The phone also sends each account as a 'led' record (the web reads these
+  // so a new or edited account shows at once); `accounts` below stays for
+  // older pages.
+  for (final l in ledgers) {
+    rows.add(
+      _row('led', l['id'] as String, {
+        ...l,
+        'isDefault': true,
+        'createdAt': 0,
+        'icon': 0,
+        'budgets': <String, dynamic>{},
+      }),
+    );
+  }
+  final glyphs = <String, dynamic>{
     'categories': {
       for (final c in _cats)
         c.id: c.emoji != null
@@ -350,6 +368,14 @@ List<Map<String, dynamic>> _seed(
       },
     },
   };
+  // The phone's picker lists, written by test/lan_adapter_web_settings_test.dart
+  // from the same Dart consts the app uses (run `flutter test` on it once).
+  final pickFile = File('.dart_tool/web_dev_pick.json');
+  if (pickFile.existsSync()) {
+    glyphs['pick'] = jsonDecode(pickFile.readAsStringSync());
+  } else {
+    stderr.writeln('warning: no .dart_tool/web_dev_pick.json; pickers are empty');
+  }
   final settings = <String, dynamic>{
     'userName': 'Binod',
     'currency': 'NPR',
@@ -384,6 +410,7 @@ List<Map<String, dynamic>> _seed(
 /// Keyed store: MemoryLanDataStore removes rows linearly, which is too slow to
 /// seed 50000 entries.
 class _FakeStore implements LanDataStore {
+  bool _seeded = false;
   final Map<String, Map<String, dynamic>> _rows = {};
   @override
   List<Map<String, dynamic>> rows() => _rows.values.toList(growable: false);
@@ -399,10 +426,15 @@ class _FakeStore implements LanDataStore {
     for (final r in incoming)
       if (_rows['${r['t']}/${r['id']}'] != null) _rows['${r['t']}/${r['id']}']!,
   ];
+  /// WEB_DEV_LOG: one JSON line per row the computer pushed, so a test can
+  /// check what reached the "phone" without a UI.
+  IOSink? log;
+
   @override
   Future<void> applyRows(List<Map<String, dynamic>> incoming) async {
     for (final r in incoming) {
       final key = '${r['t']}/${r['id']}';
+      if (log != null && _seeded) log!.writeln(jsonEncode(r));
       if (r['d'] == 1) {
         _rows.remove(key);
       } else {
@@ -446,6 +478,8 @@ Future<void> main() async {
   if (font == null) stderr.writeln('warning: Material icon font not found');
 
   final data = _FakeStore();
+  final logPath = Platform.environment['WEB_DEV_LOG'];
+  if (logPath != null) data.log = File(logPath).openWrite();
   await data.applyRows(
     _seed(
       entries,
@@ -455,6 +489,7 @@ Future<void> main() async {
     ),
   );
 
+  data._seeded = true;
   final server = LanServer(
     data: data,
     options: LanServerOptions(
@@ -546,5 +581,7 @@ Future<void> main() async {
   ticker?.cancel();
   approver.cancel();
   await server.stop();
+  await data.log?.flush();
+  await data.log?.close();
   exit(0);
 }
