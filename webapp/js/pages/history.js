@@ -14,9 +14,10 @@
     { id: 'last', label: 'Last month' }, { id: '3months', label: 'Last 3 months' },
     { id: 'year', label: 'This year' }
   ];
+  var SORTS = [['newest', 'Newest first'], ['oldest', 'Oldest first'], ['high', 'Highest amount'], ['low', 'Lowest amount']];
   var MODES = [['all', 'All payments'], ['cash', 'Cash'], ['bank', 'Bank'], ['card', 'Card'], ['ewallet', 'E-wallet']];
   var state = {
-    view: 'entries', query: '', cat: 'all', mode: 'all', account: 'all', period: 'all',
+    view: 'entries', query: '', cat: 'all', mode: 'all', account: 'all', period: 'all', sort: 'newest',
     selected: null, confirming: false,
     sel: new Set(), lastIdx: -1, confirmBulk: false
   };
@@ -51,9 +52,32 @@
     return null;
   }
 
+  /* The phone's History sort (history_screen.dart _filtered/_dayGroups): the
+     list arrives newest first. Oldest reverses it; by amount the list is
+     sorted (stable), then collected under day headers in the order each day
+     first appears, so a day's entries stay together. Runs once per filter or
+     data change (compute is memoised), not per render. */
+  function sortList(list) {
+    var mode = state.sort;
+    if (mode === 'newest') return list;
+    if (mode === 'oldest') return list.reverse();
+    var sign = mode === 'high' ? -1 : 1;
+    var ranked = list.map(function (t, i) { return { t: t, i: i }; });
+    ranked.sort(function (a, b) { return sign * ((a.t.amount || 0) - (b.t.amount || 0)) || a.i - b.i; });
+    var order = [], byDay = {};
+    ranked.forEach(function (r) {
+      var key = Cal.dayKey(r.t.date);
+      if (!byDay[key]) { byDay[key] = []; order.push(key); }
+      byDay[key].push(r.t);
+    });
+    var out = [];
+    order.forEach(function (key) { Array.prototype.push.apply(out, byDay[key]); });
+    return out;
+  }
+
   function compute() {
     var d = S.derived();
-    var key = [d.version, Cal.system(), state.query, state.cat, state.mode, state.account, state.period].join('|');
+    var key = [d.version, Cal.system(), state.query, state.cat, state.mode, state.account, state.period, state.sort].join('|');
     if (view.key === key) return;
     view.key = key;
     var sorted = d.sorted, lo = 0, hi = sorted.length;
@@ -75,7 +99,7 @@
         if (!biggest || (t.amount || 0) > (biggest.amount || 0)) biggest = t;
       }
     }
-    view.list = list;
+    view.list = sortList(list);
     view.totals = { count: list.length, spent: spent, income: income, biggest: biggest };
   }
 
@@ -200,7 +224,7 @@
   /* ---------- shell ---------- */
 
   function selectHtml(id, label, options, value, allValue) {
-    return '<label class="sel' + (value !== allValue ? ' on' : '') + '">' +
+    return '<label class="sel' + (value !== allValue ? ' on' : '') + '" data-all="' + allValue + '">' +
       '<select id="' + id + '" aria-label="' + label + '">' + options + '</select>' +
       icon('chevron-down', 18) + '</label>';
   }
@@ -219,12 +243,14 @@
     var acctOptions = opt('all', 'All accounts', state.account) + S.accounts().filter(function (a) { return a.id; })
       .map(function (a) { return opt(a.id, a.name, state.account); }).join('');
     var periodOptions = PERIODS.map(function (p) { return opt(p.id, p.label, state.period); }).join('');
+    var sortOptions = SORTS.map(function (m) { return opt(m[0], m[1], state.sort); }).join('');
     return '<div class="hist-tools"><input class="page-search" id="hist-q" type="search" placeholder="Search" autocomplete="off" value="' + esc(state.query) + '">' +
       '<div class="filters">' +
         selectHtml('f-cat', 'Category', catOptions, state.cat, 'all') +
         selectHtml('f-mode', 'Payment', modeOptions, state.mode, 'all') +
         selectHtml('f-acct', 'Account', acctOptions, state.account, 'all') +
         selectHtml('f-period', 'Period', periodOptions, state.period, 'all') +
+        selectHtml('f-sort', 'Sort', sortOptions, state.sort, 'newest') +
       '</div></div>';
   }
 
@@ -427,7 +453,7 @@
     // the toolbar highlights an active filter
     Array.prototype.forEach.call(screen.querySelectorAll('.sel'), function (label) {
       var sel = label.querySelector('select');
-      label.classList.toggle('on', sel.value !== 'all');
+      label.classList.toggle('on', sel.value !== (label.getAttribute('data-all') || 'all'));
     });
   }
 
@@ -441,7 +467,7 @@
       searchTimer = setTimeout(function () { state.query = value; refilter(screen); }, 160);
     });
     screen.addEventListener('change', function (event) {
-      var map = { 'f-cat': 'cat', 'f-mode': 'mode', 'f-acct': 'account', 'f-period': 'period' };
+      var map = { 'f-cat': 'cat', 'f-mode': 'mode', 'f-acct': 'account', 'f-period': 'period', 'f-sort': 'sort' };
       var key = map[event.target.id];
       if (!key) return;
       state[key] = event.target.value;

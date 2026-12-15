@@ -107,3 +107,18 @@
 .ins-entry { width: 100%; text-align: left; border-radius: 10px; min-height: 48px; gap: 10px; }
 .ins-entry:hover { background: var(--fill-1); }
 .ins-entry .c-date { flex: 0 0 76px; font-size: 12px; color: var(--text-3); }
+
+/* ---------- editable lists in a panel: Customize insights, rules, payment methods ---------- */
+.le-list { border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2); padding: 4px 0; }
+.le-row { padding: 8px 10px; gap: 8px; min-height: 56px; }
+.le-row .t small { display: block; color: var(--text-3); font-size: 12px; white-space: normal; }
+.le-row .t small.err { color: var(--spent); }
+.le-mv { display: flex; flex-direction: column; }
+.le-mv .ib { height: 20px; width: 28px; }
+.le-mv .ib:disabled { opacity: .3; cursor: default; }
+.le-acts { display: flex; gap: 8px; margin-top: 16px; }
+.le-note { margin: 8px 0 0; font-size: 12px; color: var(--text-3); }
+.le-empty { padding: 24px 12px; text-align: center; color: var(--text-3); font-size: 14px; }
+.le-rule-form .dw-note { margin-top: 6px; }
+.ln-sw { display: inline-flex; align-items: center; gap: 12px; font-size: 14px; color: var(--text); }
+.ln-line + .ln-remind { margin-top: 16px; }

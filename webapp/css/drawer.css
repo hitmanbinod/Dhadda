@@ -97,3 +97,21 @@
 .dw-confirm span { display: block; margin-bottom: 12px; font-size: 13px; color: var(--text-2); }
 .dw-confirm .btn { height: 40px; padding: 0 16px; margin-right: 8px; border: 1px solid var(--line); border-radius: 20px; font-size: 13px; }
 .dw-confirm .btn.del { color: var(--spent); }
+
+/* ---------- amount calculator and category suggestion ---------- */
+.dw-amount.sum { font-size: 32px; letter-spacing: -.5px; justify-content: flex-start; align-items: center; }
+.dw-amount.sum input { flex: 1; width: auto; min-width: 0; }
+.dw-answer { margin-inline-start: 12px; font-size: 15px; font-weight: 600; letter-spacing: 0; white-space: nowrap; color: var(--accent-fg); }
+.dw-answer.error { color: var(--spent); }
+.dw-answer.hint { color: var(--text-3); }
+.dw-answer:empty { display: none; }
+.dw-calc { display: flex; gap: 8px; margin-bottom: 8px; }
+.dw-key {
+  flex: 1; height: 44px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--surface-2); color: var(--text); font-size: 20px; font-weight: 600;
+}
+.dw-key:hover { background: var(--fill-2); }
+.dw-key.eq { color: var(--accent-fg); }
+.dw-suggest { margin-top: 8px; }
+.dw-suggest:empty { display: none; }
+.dw-suggestion { height: 32px; font-size: 13px; color: var(--accent-fg); }

@@ -131,3 +131,5 @@
   .lg-event, .lg-ev-cols { grid-template-columns: 36px minmax(0, 1fr) 112px; }
   .lg-event .lg-since, .lg-event .lg-count, .lg-ev-cols > :nth-child(3), .lg-ev-cols > :nth-child(4) { display: none; }
 }
+
+.g.dense { grid-auto-flow: dense; }

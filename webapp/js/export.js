@@ -125,12 +125,19 @@
     if (hint) hint.textContent = form.done;
   }
 
-  /* The profile button in the top bar opens a small menu; Export is in it. */
+  /* The profile button in the top bar opens a small menu: Export, and the
+     phone's Settings pages that work on the computer too. */
   document.addEventListener('click', function (event) {
     var button = event.target.closest && event.target.closest('#account-btn');
     if (!button) return;
-    window.dhaddaMenu.open(button, [{ id: 'export', label: 'Export' }], function (id) {
+    window.dhaddaMenu.open(button, [
+      { id: 'export', label: 'Export' },
+      { id: 'methods', label: 'Payment methods' },
+      { id: 'rules', label: 'Auto-category rules' }
+    ], function (id) {
       if (id === 'export') open();
+      else if (id === 'methods') window.dhaddaPayMethods.open();
+      else if (id === 'rules') window.dhaddaRules.open();
     });
   });
 

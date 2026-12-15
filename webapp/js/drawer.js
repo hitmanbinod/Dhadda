@@ -134,16 +134,76 @@
           '<button type="button" data-dw="type" data-type="expense"' + (form.type === 'expense' ? ' class="on expense"' : '') + '>Expense</button>' +
           '<button type="button" data-dw="type" data-type="income"' + (form.type === 'income' ? ' class="on income"' : '') + '>Income</button>' +
         '</div>' +
-        '<label class="dw-amount ' + (form.type === 'income' ? 'income' : 'expense') + '"><span class="cur">' + esc(window.currencySymbol()) + '</span>' +
-          '<input id="dw-amount" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(form.amount) + '"></label>' +
+        '<label class="dw-amount ' + (form.type === 'income' ? 'income' : 'expense') + (Calc().hasOperator(form.amount) ? ' sum' : '') + '"><span class="cur">' + esc(window.currencySymbol()) + '</span>' +
+          '<input id="dw-amount" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Amount" value="' + esc(form.amount) + '">' +
+          '<span class="dw-answer" id="dw-answer" aria-live="polite"></span></label>' +
+        calcKeysHtml() +
         '<div class="dw-when">' + (isToday(form.date) ? 'Today · ' : '') + dayLabel(form.date) +
           '<button type="button" class="dw-change" data-dw="date-toggle">Change</button></div>' +
         dateSelectsHtml(form.date) +
         '<div class="dw-label">Category</div><div class="dw-chips">' + chips + '</div>' +
+        '<div class="dw-suggest" id="dw-suggest">' + suggestHtml() + '</div>' +
         '<div class="dw-label">Payment</div><div class="dw-seg">' + modes + '</div>' +
         '<input class="dw-note" id="dw-note" placeholder="Note" value="' + esc(form.note) + '">' +
         '<button type="button" class="dw-save" data-dw="save">' + label + '</button>' +
       '</div>';
+  }
+
+  function Calc() { return window.dhaddaCalc; }
+
+  /* + − × ÷ = beside the amount, as the phone's keys above Save. A key never
+     takes the focus from the amount box. */
+  function calcKeysHtml() {
+    var keys = Calc().OPERATORS.map(function (op, i) {
+      return '<button type="button" class="dw-key" data-dw="calc" data-op="' + op + '" aria-label="' +
+        ['Plus', 'Minus', 'Times', 'Divide'][i] + '">' + op + '</button>';
+    }).join('');
+    return '<div class="dw-calc" role="group" aria-label="Calculator">' + keys +
+      '<button type="button" class="dw-key eq" data-dw="calc" data-op="=" aria-label="Equals">=</button></div>';
+  }
+
+  /* The live answer beside a sum (amount_field.dart): its text and tone. */
+  function showAnswer() {
+    var input = panel.querySelector('#dw-amount');
+    var out = panel.querySelector('#dw-answer');
+    if (!input || !out) return;
+    var view = Calc().answerView(input.value, function (v) { return money(v); });
+    out.textContent = view ? view.text : '';
+    out.className = 'dw-answer' + (view ? ' ' + view.tone : '');
+    var box = input.closest('.dw-amount');
+    if (box) box.classList.toggle('sum', Calc().hasOperator(input.value));
+  }
+
+  /* Auto-category rules, as the phone's add screen (add_screen.dart
+     _onNoteChanged): the first enabled rule that matches the note offers its
+     category as a "Name?" chip; it never changes the choice itself, and it
+     stops offering once a category was picked by hand (until the type is
+     switched). */
+  function noteChanged(value) {
+    var form = view.form;
+    var rule = form.chosen || !window.dhaddaRules ? null
+      : window.dhaddaRules.match(value, form.type, S.load().cats);
+    form.suggested = rule ? rule.categoryId : null;
+  }
+  function suggestHtml() {
+    var id = view.form && view.form.suggested;
+    if (!id) return '';
+    var cat = S.catOf(id);
+    return '<button type="button" class="chip dw-suggestion" data-dw="suggest" data-cat="' + esc(id) + '">' +
+      icon('sparkle', 16) + esc(cat.name) + '?</button>';
+  }
+  function showSuggestion() {
+    var box = panel.querySelector('#dw-suggest');
+    if (box) box.innerHTML = suggestHtml();
+  }
+  function chooseCategory(id) {
+    view.form.catId = id;
+    view.form.chosen = true;
+    view.form.suggested = null;
+    Array.prototype.forEach.call(panel.querySelectorAll('.dw-chips .chip'), function (chip) {
+      chip.classList.toggle('on', chip.getAttribute('data-cat') === id);
+    });
+    showSuggestion();
   }
 
   function detailsHtml(data, entry) {
@@ -210,14 +270,17 @@
       view.dup = prefill || null;
       view.form = {
         type: from ? from.type : 'expense',
-        amount: from ? cleanAmount(from.amount) : '',
+        amount: from ? Calc().formatAmountExpression(cleanAmount(from.amount)) : '',
         catId: from ? from.categoryId : (catsOfType(cats, 'expense')[0] || cats[0] || {}).id,
         mode: from ? from.mode : 'cash',
         note: from ? from.note || '' : '',
+        chosen: false,
+        suggested: null,
         date: existing ? existing.date : Date.now()
       };
     }
     renderView();
+    showAnswer();
     scrim.hidden = false;
     panel.classList.add('open');
     var first = panel.querySelector('#dw-amount') || panel.querySelector('.dw-back');
@@ -255,8 +318,10 @@
   function save() {
     var typed = document.getElementById('dw-amount').value;
     // An untouched edit keeps the stored number exactly, even off the paisa grid.
-    var amount = view.existing && cleanAmount(view.existing.amount) === cleanAmount(typed)
-      ? view.existing.amount : parseAmount(typed);
+    // A sum saves its answer, rounded as the phone rounds it.
+    var isSum = Calc().hasOperator(typed);
+    var amount = view.existing && !isSum && cleanAmount(view.existing.amount) === cleanAmount(typed)
+      ? view.existing.amount : (Calc().readAmount(typed) || 0);
     if (!amount) { document.getElementById('dw-amount').focus(); return; }
     var rows = txns().slice();
     var existing = view.existing;
@@ -324,6 +389,8 @@
       if (amountEl) form.amount = amountEl.value;
       if (noteEl) form.note = noteEl.value;
       form.type = next;
+      form.chosen = false;
+      form.suggested = null;
       var ofType = catsOfType(S.load().cats, next);
       if (!ofType.some(function (cat) { return cat.id === form.catId; })) form.catId = ofType[0] && ofType[0].id;
       renderView();
@@ -332,10 +399,15 @@
       return;
     }
     if (action === 'cat') {
-      view.form.catId = target.getAttribute('data-cat');
-      Array.prototype.forEach.call(panel.querySelectorAll('.dw-chips .chip'), function (chip) {
-        chip.classList.toggle('on', chip.getAttribute('data-cat') === view.form.catId);
-      });
+      chooseCategory(target.getAttribute('data-cat'));
+      return;
+    }
+    if (action === 'suggest') { chooseCategory(target.getAttribute('data-cat')); return; }
+    if (action === 'calc') {
+      var box = panel.querySelector('#dw-amount');
+      var op = target.getAttribute('data-op');
+      setAmount(box, op === '=' ? Calc().equals(box.value) : Calc().press(box.value, op));
+      box.focus();
       return;
     }
     if (action === 'pay') {
@@ -346,11 +418,23 @@
     }
   }
 
+  /* The box's rule (AmountExpressionFormatter): one number or a sum, grouped,
+     the caret at the end; the answer beside it follows. */
+  function setAmount(input, text) {
+    input.value = text;
+    view.form.amount = text;
+    try { input.setSelectionRange(text.length, text.length); } catch (err) { /* not a text field */ }
+    showAnswer();
+  }
   function onInput(event) {
+    if (event.target.id === 'dw-note') {
+      view.form.note = event.target.value;
+      noteChanged(event.target.value);
+      showSuggestion();
+      return;
+    }
     if (event.target.id !== 'dw-amount') return;
-    var cleaned = cleanAmount(event.target.value);
-    if (cleaned !== event.target.value) event.target.value = cleaned;
-    view.form.amount = cleaned;
+    setAmount(event.target, Calc().formatEdit(view.form.amount || '', event.target.value));
   }
 
   function onChange(event) {
@@ -361,7 +445,12 @@
   }
 
   function onKeydown(event) {
-    if (event.key === 'Enter' && event.target.id === 'dw-amount') { event.preventDefault(); save(); }
+    if (event.target.id !== 'dw-amount') return;
+    if (event.key === 'Enter') { event.preventDefault(); save(); }
+    else if (event.key === '=' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      setAmount(event.target, Calc().equals(event.target.value));
+    }
   }
 
   function onDocumentKeydown(event) {

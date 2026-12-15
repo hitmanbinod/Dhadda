@@ -13,6 +13,79 @@
   ];
   var state = { period: 'month' };
 
+  /* Cards the computer can draw, with the phone's card each one is
+     (lib/insight_layout.dart InsightCard). The phone's other cards (cash
+     flow, spending trend, movers, ...) exist only on the phone and keep their
+     place in its list; "Top days" exists only here and always comes last. */
+  var CARDS = [
+    { id: 'summary', title: 'Summary', hint: 'Spent, income, net and per-day average.' },
+    { id: 'whereItWent', title: 'Where it went', hint: 'Donut and ranked categories.' },
+    { id: 'rhythm', title: 'Monthly rhythm', hint: 'Average net and spending over six months.' },
+    { id: 'loans', title: 'Money on loan', hint: 'What you owe and what is owed to you.' }
+  ];
+  /* The phone's defaults: all four on, in the phone's order. */
+  var PHONE_DEFAULT = ['summary', 'cashFlow', 'whereItWent', 'trend', 'movers', 'rhythm', 'loans'];
+
+  /* The phone's list [{id, visible}] from its settings row, or null before it
+     has been sent. */
+  function phoneLayout() {
+    var raw = S.load().meta.insightLayout;
+    try {
+      var list = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (!Array.isArray(list)) return null;
+      return list.filter(function (row) { return row && typeof row.id === 'string'; })
+        .map(function (row) { return { id: row.id, visible: row.visible === true }; });
+    } catch (err) { return null; }
+  }
+
+  /* The computer's cards in the phone's order, each with its visibility. */
+  function webLayout() {
+    var known = {};
+    CARDS.forEach(function (card) { known[card.id] = card; });
+    var list = phoneLayout();
+    var out = [];
+    if (list) {
+      list.forEach(function (row) { if (known[row.id]) out.push({ id: row.id, visible: row.visible }); });
+    }
+    CARDS.forEach(function (card) {
+      if (!out.some(function (row) { return row.id === card.id; })) out.push({ id: card.id, visible: true });
+    });
+    return out;
+  }
+
+  /* The phone's full list after the computer's cards were re-ordered or
+     switched: the cards only the phone has keep their slots, the computer's
+     cards fill the remaining slots in their new order. */
+  function mergedLayout(web) {
+    var full = phoneLayout() || PHONE_DEFAULT.map(function (id) { return { id: id, visible: true }; });
+    var byId = {};
+    web.forEach(function (row) { byId[row.id] = row; });
+    var queue = web.slice();
+    var out = full.map(function (row) {
+      if (!byId[row.id]) return row;
+      return queue.shift();
+    });
+    // a card the phone's list did not have yet goes after the others
+    queue.forEach(function (row) { out.push(row); });
+    return out;
+  }
+
+  function saveLayout(full) {
+    var sync = window.DhaddaSync;
+    if (!sync || !sync.isPaired() || typeof sync.setLocalMany !== 'function') return Promise.resolve();
+    return sync.setLocalMany([{ t: 'settings', id: 'insightLayout', data: { value: JSON.stringify(full) } }]);
+  }
+
+  /* The phone's own default (InsightCard order; the first eight, movers,
+     loans and top merchants are on). Reset sends all of it. */
+  var PHONE_ALL = ['summary', 'cashFlow', 'whereItWent', 'trend', 'movers', 'rhythm', 'loans', 'largest',
+    'howYouPay', 'topNotes', 'topMerchants', 'weekday', 'incomeSources', 'personalBusiness', 'noSpend',
+    'recurring', 'biggestDay', 'loanAgeing', 'events'];
+  function phoneDefault() {
+    return PHONE_ALL.map(function (id, i) { return { id: id, visible: i <= 7 || id === 'topMerchants' }; });
+  }
+  var editing = null; // {focus} while the Customize panel is open
+
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
@@ -193,9 +266,61 @@
     });
   }
 
+  /* ---------- Customize insights (lib/screens/edit_insights_screen.dart) ---------- */
+
+  function editBody() {
+    var web = webLayout();
+    var rows = web.map(function (row, i) {
+      var card = CARDS.filter(function (c) { return c.id === row.id; })[0];
+      return '<div class="row mg-row le-row" draggable="true" data-i="' + i + '">' +
+        window.dhaddaListEdit.moveHtml(i, web.length, card.title, 'ie-move') +
+        '<div class="t"><b>' + esc(card.title) + '</b><small>' + esc(card.hint) + '</small></div>' +
+        window.dhaddaListEdit.switchHtml(row.visible, card.title, 'data-pn="ie-switch" data-i="' + i + '"') + '</div>';
+    }).join('');
+    return '<p class="le-note" style="margin:0 0 12px">Drag to reorder</p>' +
+      '<div class="le-list">' + rows + '</div>' +
+      '<p class="le-note">Cards that only the phone has (cash flow, trend, movers and more) are set on the phone. Top days is shown here only.</p>' +
+      '<div class="le-acts"><button type="button" class="btn" data-pn="ie-reset">' + icon('restart', 18) + 'Reset to default</button></div>';
+  }
+
+  function openEdit() {
+    var P = window.dhaddaPanel, L = window.dhaddaListEdit;
+    // The page and this list redraw when the saved layout comes back (renderInsights).
+    function apply(web, focus) { editing.focus = focus || null; saveLayout(mergedLayout(web)); }
+    editing = { focus: null };
+    P.open({
+      title: 'Customize insights', html: editBody(), onClose: function () { editing = null; },
+      onAction: function (act, el) {
+        var web = webLayout();
+        var i = Number(el.getAttribute('data-i'));
+        if (act === 'ie-switch') {
+          web[i] = { id: web[i].id, visible: !web[i].visible };
+          apply(web, '[data-pn="ie-switch"][data-i="' + i + '"]');
+        } else if (act === 'ie-move') {
+          var to = i + Number(el.getAttribute('data-dir'));
+          if (to < 0 || to >= web.length) return;
+          var dir = el.getAttribute('data-dir');
+          apply(L.moved(web, i, to), '.le-mv [data-i="' + to + '"][data-dir="' + dir + '"]');
+        } else if (act === 'ie-reset') {
+          // The phone's resetInsightLayout: its own default for every card.
+          editing.focus = null;
+          saveLayout(phoneDefault());
+          window.dhaddaToast.show({ text: 'Insights reset to default.' });
+        }
+      }
+    });
+    L.bindDrag(P.el(), function (from, to) { apply(L.moved(webLayout(), from, to)); });
+  }
+
   function renderInsights(screen) {
     bind(screen);
     var data = S.load();
+    if (editing && window.dhaddaPanel.isOpen()) {
+      window.dhaddaPanel.setBody(editBody());
+      var again = editing.focus && window.dhaddaPanel.el().querySelector(editing.focus);
+      if (again && !again.disabled) again.focus();
+      editing.focus = null;
+    }
     if (!data.loaded) {
       screen.innerHTML = '<div class="page"><div class="head"><h1>Insights</h1></div><div class="g"><section class="card pad span-12"><div class="skeleton" style="height:200px"></div></section></div></div>';
       return;
@@ -205,14 +330,18 @@
     var a = S.analytics(range[0], range[1], null);
     var previous = S.analytics(previousRange[0], previousRange[1], null);
     screen.innerHTML = '<div class="page">' +
-      '<div class="head"><h1>Insights</h1></div>' +
+      '<div class="head"><h1>Insights</h1><div class="ctl">' +
+        '<button type="button" class="edit-pill" data-act="edit-insights">' + icon('edit', 18) + 'Customize insights</button></div></div>' +
       '<div class="seg page-tabs">' + PERIODS.map(function (p) {
         return '<button type="button" data-period="' + p.id + '"' +
           (p.id === state.period ? ' class="on"' : '') + '>' + p.label + '</button>';
       }).join('') + '</div>' +
-      '<div class="g">' + summaryHtml(a, previous, range[0], range[1]) +
-        trendHtml() + categoryHtml(data, a) +
-        topDaysHtml(a) + loansHtml(a) + '</div></div>';
+      '<div class="g dense">' + webLayout().filter(function (row) { return row.visible; }).map(function (row) {
+        if (row.id === 'summary') return summaryHtml(a, previous, range[0], range[1]);
+        if (row.id === 'rhythm') return trendHtml();
+        if (row.id === 'whereItWent') return categoryHtml(data, a);
+        return loansHtml(a);
+      }).join('') + topDaysHtml(a) + '</div></div>';
   }
 
   function bind(screen) {
@@ -223,6 +352,7 @@
       if (row && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openCategory(row.getAttribute('data-ins-cat')); }
     });
     screen.addEventListener('click', function (event) {
+      if (event.target.closest('[data-act="edit-insights"]')) { openEdit(); return; }
       var row = event.target.closest('[data-ins-cat]');
       if (row && screen.contains(row)) { openCategory(row.getAttribute('data-ins-cat')); return; }
       var target = event.target.closest('[data-period]');

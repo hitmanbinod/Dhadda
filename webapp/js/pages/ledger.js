@@ -215,7 +215,8 @@
       barHtml(row, ' role="img" aria-label="' + Math.round(repaidPct(row)) + '% repaid"') +
       '<div class="lg-hd">History</div>' + lines +
       (loan.note ? '<div class="side-kv"><span>Note</span><b>' + esc(loan.note) + '</b></div>' : '') +
-      '<div class="side-kv"><span>Reminder</span><b>' + (row.remind ? esc(Cal.shortDate(row.remind) + ' · ' + clock(row.remind)) : 'None') + '</b></div>' +
+      '<div class="side-kv"><span>Reminder</span><b>' + (row.remind ? esc(Cal.shortDate(row.remind) + ' · ' + clock(row.remind)) : 'None') +
+        '<button type="button" class="dw-change" data-lg-act="remind" data-lg-id="' + esc(row.id) + '">Change</button></b></div>' +
       '<div class="side-acts lg-acts">' +
         (row.settled ? '' : '<button type="button" class="btn" data-lg-act="repay" data-lg-id="' + esc(row.id) + '">Repayment</button>') +
         '<button type="button" class="btn" data-lg-act="topup" data-lg-id="' + esc(row.id) + '">Top up</button>' +
@@ -480,6 +481,8 @@
       if (screenRef) renderLedger(screenRef);
     } else if (name === 'repay' || name === 'topup') {
       window.dispatchEvent(new CustomEvent('dhadda:loan-action', { detail: { id: id, action: name } }));
+    } else if (name === 'remind') {
+      window.dispatchEvent(new CustomEvent('dhadda:loan-remind', { detail: { id: id } }));
     } else if (name === 'settle') {
       window.dispatchEvent(new CustomEvent('dhadda:settle-loan', { detail: { id: id } }));
     } else if (name === 'delete') {

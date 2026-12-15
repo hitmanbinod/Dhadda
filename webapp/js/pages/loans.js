@@ -32,6 +32,15 @@
     return names;
   }
 
+  /* The phone's reminder fields (a "Remind once" switch, then day and time),
+     shared by Add loan and Remind me. */
+  function remindFieldsHtml(on, dayMs, time) {
+    return '<div class="ln-remind"><span class="ln-sw">Remind once' +
+        window.dhaddaListEdit.switchHtml(on, 'Remind once', 'data-pn="ln-remind"') + '</span>' +
+      '<span class="ln-when"' + (on ? '' : ' hidden') + '>' + window.dhaddaDateField.html('ln-rdate', dayMs, 'Reminder date') +
+        '<input type="time" class="ln-time" id="ln-rtime" aria-label="Reminder time" value="' + esc(time) + '"></span></div>';
+  }
+
   /* ---------- Add loan ---------- */
 
   function addHtml() {
@@ -55,11 +64,7 @@
         return '<option value="' + esc(l.id) + '"' + (l.id === form.ledgerId ? ' selected' : '') + '>' + esc(l.name || l.id) + '</option>';
       }).join('') + '</select>' + icon('chevron-down', 18) + '</label>' +
       '<input class="dw-note ln-field" id="ln-note" autocomplete="off" placeholder="Note" value="' + esc(form.note) + '">' +
-      '<div class="dw-label">Remind me</div>' +
-      '<div class="ln-remind"><button type="button" class="chip' + (form.remind ? ' on' : '') + '" data-pn="ln-remind" aria-pressed="' + form.remind + '">' +
-        (form.remind ? 'Remind once' : 'Off') + '</button>' +
-      '<span class="ln-when"' + (form.remind ? '' : ' hidden') + '>' + DF.html('ln-rdate', form.remindAt || tomorrow, 'Reminder date') +
-        '<input type="time" class="ln-time" id="ln-rtime" aria-label="Reminder time" value="' + esc(form.remindTime) + '"></span></div>' +
+      '<div class="dw-label">Remind me</div>' + remindFieldsHtml(form.remind, form.remindAt || tomorrow, form.remindTime) +
       '<div class="mg-hint err" id="ln-err" role="alert">' + esc(form.error || '') + '</div>' +
       '<button type="button" class="dw-save" data-pn="ln-save">Save</button>';
   }
@@ -186,11 +191,62 @@
     return window.dhaddaWrite.commit([child('repay', loan, Math.round(pending * 100) / 100, Date.now(), '')]);
   }
 
+  /* ---------- Remind me (lent_screen.dart _remindDialog) ---------- */
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function remindHtml(loan) {
+    return '<p class="ln-line"><b>' + esc(loan.person) + '</b></p>' +
+      remindFieldsHtml(form.remind, form.remindAt, form.remindTime) +
+      '<div class="mg-hint err" id="ln-err" role="alert"></div>' +
+      '<button type="button" class="dw-save" data-pn="ln-save">Save</button>';
+  }
+  function openRemind(id) {
+    var loan = loanById(id);
+    if (!loan) return;
+    var now = new Date();
+    var saved = loan.remindAt > 0 ? new Date(loan.remindAt) : null;
+    // Saved moment if it is still ahead, else tomorrow at 9:00 (as the phone).
+    var initial = saved && saved.getTime() > now.getTime() ? saved : new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9, 0);
+    form = {
+      kind: 'remind', loanId: id, remind: !!saved,
+      remindAt: new Date(initial.getFullYear(), initial.getMonth(), initial.getDate()).getTime(),
+      remindTime: pad2(initial.getHours()) + ':' + pad2(initial.getMinutes()), error: ''
+    };
+    window.dhaddaPanel.open({
+      title: 'Remind me', html: remindHtml(loan),
+      onAction: onAction, onChange: onChange, onClose: function () { form = null; },
+      onKey: function (event) { if (event.key === 'Enter' && event.target.tagName === 'INPUT') { event.preventDefault(); onAction('ln-save'); } }
+    });
+  }
+
+  /* Store.setReminderAt: the loan record with its remindAt replaced (0 = off). */
+  function saveRemind() {
+    var loan = loanById(form.loanId);
+    syncFields();
+    var picked = 0;
+    if (form.remind) {
+      var t = form.remindTime.split(':');
+      var day = new Date(form.remindAt);
+      picked = new Date(day.getFullYear(), day.getMonth(), day.getDate(), Number(t[0]) || 0, Number(t[1]) || 0).getTime();
+    }
+    window.dhaddaPanel.close();
+    if (!loan) return;
+    window.dhaddaToast.show({
+      text: picked ? 'Will remind once \u00b7 ' + Cal.longDate(picked) + ' \u00b7 ' +
+        new Date(picked).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : 'Reminder off.'
+    });
+    return window.dhaddaWrite.commit([{ t: 'loan', id: loan.id, data: {
+      id: loan.id, person: loan.person, kind: loan.kind, lent: loan.lent, dateLent: loan.dateLent,
+      dueDate: loan.dueDate == null ? null : loan.dueDate, note: loan.note || '', remindAt: picked,
+      ledgerId: loan.ledgerId || 'ledger_personal'
+    } }]);
+  }
+
   /* ---------- panel events ---------- */
 
   function onAction(act, el) {
     if (!form) return;
-    if (act === 'ln-save') { if (form.kind === 'add') save(); else saveAction(); return; }
+    if (act === 'ln-save') { if (form.kind === 'add') save(); else if (form.kind === 'remind') saveRemind(); else saveAction(); return; }
     if (act === 'ln-settle') { settle(); return; }
     if (act === 'ln-kind') {
       syncFields();
@@ -208,7 +264,7 @@
       syncFields();
       form.remind = !form.remind;
       if (form.remind && !form.remindAt) form.remindAt = Date.now() + 86400000;
-      window.dhaddaPanel.setBody(addHtml());
+      window.dhaddaPanel.setBody(form.kind === 'remind' ? remindHtml(loanById(form.loanId)) : addHtml());
     }
   }
 
@@ -230,6 +286,9 @@
   });
   window.addEventListener('dhadda:loan-action', function (event) {
     openAction(event.detail.id, event.detail.action);
+  });
+  window.addEventListener('dhadda:loan-remind', function (event) {
+    openRemind(event.detail && event.detail.id);
   });
   window.addEventListener('dhadda:settle-loan', function (event) {
     openAction(event.detail && event.detail.id, 'settle');
