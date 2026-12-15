@@ -114,9 +114,6 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
   final GlobalKey _gridKey = GlobalKey();
   OverlayEntry? _dragOverlay;
   ValueNotifier<Offset>? _dragPosition;
-  List<Rect>? _cellRects; // current page cells, in root coordinates
-  int _cellPage = -1;
-  double _cellWidth = -1;
   AnimationController? _dropController;
   bool _dropping = false;
 
@@ -185,8 +182,6 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
       _dragId = null;
       _dragEdge = 0;
       _extraPages = 0;
-      _cellRects = null;
-      _cellPage = -1;
       if (_page >= pages) _page = pages - 1;
     });
     _syncPager();
@@ -313,38 +308,62 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
     );
   }
 
+  /// The grid viewport as laid out right now. Cell positions are always
+  /// worked out from it at the moment of use, so scrolling the form (or the
+  /// keyboard moving it) can never leave the drag aiming at old positions.
+  RenderBox? get _gridBox {
+    final box = _gridKey.currentContext?.findRenderObject() as RenderBox?;
+    return box != null && box.hasSize ? box : null;
+  }
+
+  /// Centre of cell [j] (0..7) of the shown page, in grid coordinates.
+  Offset _cellCenter(int j) {
+    const gap = Spacing.sm;
+    const h = DesignTokens.formPaymentTileHeight;
+    return Offset(
+      (j % 4) * (_tileWidth + gap) + _tileWidth / 2,
+      (j ~/ 4) * (h + gap) + h / 2,
+    );
+  }
+
   /// Nearest cell of the page currently shown, never the original page.
   int _slotAt(Offset global) {
-    final rects = _cellRects;
-    if (rects == null || rects.isEmpty) return -1;
-    final total = _dragOrder?.length ?? rects.length;
-    if (total <= 0) return -1;
+    final box = _gridBox;
+    if (box == null || _tileWidth <= 0) return -1;
+    final total = _dragOrder?.length ?? widget.items.length;
+    final count = (total - _page * 8).clamp(0, 8);
+    if (count <= 0) return -1;
+    final local = box.globalToLocal(global);
     var best = 0;
     var bestDistance = double.infinity;
-    for (var i = 0; i < rects.length; i++) {
-      final c = rects[i].center;
-      final dx = c.dx - global.dx;
-      final dy = c.dy - global.dy;
-      final d = dx * dx + dy * dy;
+    for (var j = 0; j < count; j++) {
+      final d = (_cellCenter(j) - local).distanceSquared;
       if (d < bestDistance) {
         bestDistance = d;
-        best = i;
+        best = j;
       }
     }
     return (_page * 8 + best).clamp(0, total - 1);
   }
 
   Offset? _slotCenter(int slot) {
-    final rects = _cellRects;
-    if (rects == null || rects.isEmpty) return null;
-    final i = slot - _page * 8;
-    if (i < 0 || i >= rects.length) return null;
-    return rects[i].center;
+    final box = _gridBox;
+    if (box == null) return null;
+    final j = slot - _page * 8;
+    if (j < 0 || j >= 8) return null;
+    return box.localToGlobal(_cellCenter(j));
   }
 
   void _startDrag(Offset position) {
     if (_dragId != null || _dropping) return;
-    final order = [for (final e in widget.items) e.id];
+    // Start from what is on screen: a previous drop may still be saving.
+    final ids = {for (final e in widget.items) e.id};
+    final pending = _dragOrder;
+    final order = pending != null &&
+            pending.length == ids.length &&
+            pending.every(ids.contains)
+        ? List<String>.from(pending)
+        : [for (final e in widget.items) e.id];
     final slot = _slotAt(position);
     if (slot < 0 || slot >= order.length) return;
     Haptics.selection();
@@ -540,18 +559,24 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
     _dropping = false;
     _dragEdge = 0;
     final pages = _pagesFor(order?.length ?? 0);
+    // The dropped order stays on screen until the save has landed, so the
+    // tiles never flick back to the old order for a frame in between.
     setState(() {
       _dragId = null;
-      _dragOrder = null;
       _dragEdge = 0;
       _extraPages = 0;
-      _cellRects = null;
-      _cellPage = -1;
       if (_page >= pages) _page = pages - 1;
     });
     _syncPager();
-    if (order == null || id == null) return;
-    await widget.onReorder(id, slot);
+    if (order != null && id != null) {
+      try {
+        await widget.onReorder(id, slot);
+      } finally {
+        if (mounted && _dragId == null) setState(() => _dragOrder = null);
+      }
+    } else if (mounted) {
+      setState(() => _dragOrder = null);
+    }
   }
 
   @override
@@ -661,29 +686,7 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
         const gap = Spacing.sm;
         const height = DesignTokens.formPaymentTileHeight;
         final width = (box.maxWidth - gap * 3) / 4;
-        if (page == _page) {
-          _tileWidth = width;
-          if (_cellPage != page || _cellWidth != width) {
-            _cellPage = page;
-            _cellWidth = width;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (!mounted) return;
-              final viewport =
-                  _gridKey.currentContext?.findRenderObject() as RenderBox?;
-              if (viewport == null || !viewport.hasSize) return;
-              final origin = viewport.localToGlobal(Offset.zero);
-              _cellRects = [
-                for (var j = 0; j < count; j++)
-                  Rect.fromLTWH(
-                    origin.dx + (j % 4) * (width + gap),
-                    origin.dy + (j ~/ 4) * (height + gap),
-                    width,
-                    height,
-                  ),
-              ];
-            });
-          }
-        }
+        _tileWidth = width;
         return Stack(
           children: [
             for (var j = 0; j < count; j++)
