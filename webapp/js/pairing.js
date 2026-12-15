@@ -69,13 +69,19 @@
   function onData() {
     if (dataPending) return;
     dataPending = true;
-    requestAnimationFrame(function () {
+    // A hidden page never runs animation frames; the timer keeps it current.
+    var ran = false;
+    function run() {
+      if (ran) return;
+      ran = true;
       dataPending = false;
       applySettings().then(function () {
         if (window.dhaddaShell) window.dhaddaShell.refreshChrome();
         if (window.dhaddaRouter) window.dhaddaRouter.render();
       });
-    });
+    }
+    requestAnimationFrame(run);
+    setTimeout(run, 250);
   }
 
   function onStatus(text) {

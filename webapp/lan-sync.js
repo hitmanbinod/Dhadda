@@ -8,6 +8,7 @@ const TRUST_KEY = 'device';
 const SESSION_KEY = 'dhadda-lan-session';
 const TRUST_DAYS = 30;
 const IDLE_MS = 12 * 60 * 60 * 1000;
+const PUSH_SLICE = 2000;
 
 let api = location.origin;
 let hooks = {};
@@ -27,6 +28,7 @@ let outputCache = null;
 const groupOf = t => ({
   cat: 'categories', txn: 'transactions', proj: 'projects',
   loan: 'loans', settings: 'settings', topup: 'loans', repay: 'loans',
+  led: 'ledgers', acct: 'accts',
 }[t] || null);
 const outboundType = t => ({
   categories: 'cat', entries: 'txn', events: 'proj',
@@ -127,7 +129,7 @@ function ingest(rowsIn) {
 
 function buildOutput() {
   if (outputCache && outputCache.version === rowsVersion) return outputCache.out;
-  const out = { categories: [], transactions: [], loans: [], projects: [], settings: [] };
+  const out = { categories: [], transactions: [], loans: [], projects: [], settings: [], ledgers: [], accts: [] };
   const loanChildren = [];
   for (const r of rows.values()) {
     if (r._deleted) continue;
@@ -179,14 +181,19 @@ async function push() {
   try {
     const queued = [...rows.values()].filter(r => r._outbox);
     if (!queued.length) return 0;
-    const wireRows = queued.map(r => ({
-      t: r.t, id: r.id, ua: r.ua, d: r._deleted ? 1 : 0,
-      device_id: session.deviceId || 'web',
-      data: r.data || {}, ...(r.parent ? { parent: r.parent } : {}),
-    }));
-    const reply = await envelope('/api/push', { rows: wireRows });
-    await openEnvelope(reply);
-    for (const r of queued) r._outbox = false;
+    // Slices keep one request well under the phone's 8 MiB body cap (a bulk
+    // change of 50,000 entries is about 20 MiB).
+    for (let i = 0; i < queued.length; i += PUSH_SLICE) {
+      const slice = queued.slice(i, i + PUSH_SLICE);
+      const wireRows = slice.map(r => ({
+        t: r.t, id: r.id, ua: r.ua, d: r._deleted ? 1 : 0,
+        device_id: session.deviceId || 'web',
+        data: r.data || {}, ...(r.parent ? { parent: r.parent } : {}),
+      }));
+      const reply = await envelope('/api/push', { rows: wireRows });
+      await openEnvelope(reply);
+      for (const r of slice) r._outbox = false;
+    }
     return queued.length;
   } catch (e) {
     lastError = e.message;
@@ -391,6 +398,24 @@ async function setLocal(t, id, data, deleted = 0) {
   rowsVersion++;
   await push();
 }
+/* Several records in one go: [{t, id, data, d, parent}]. They are written to
+   the local copy together, the page redraws once, and one request carries
+   them (sliced when there are very many). Same record shape as setLocal. */
+async function setLocalMany(list) {
+  if (!session || !list || !list.length) return 0;
+  const ua = Date.now();
+  for (const item of list) {
+    const type = outboundType(item.t);
+    rows.set(type + '/' + item.id, {
+      t: type, id: item.id, ua, d: item.d ? 1 : 0, data: item.data || {},
+      device_id: session.deviceId || 'web', _deleted: !!item.d, _outbox: true,
+      ...(item.parent ? { parent: item.parent } : {}),
+    });
+  }
+  rowsVersion++;
+  hooks.onData?.();
+  return push();
+}
 async function forget() {
   if (session?.deviceId) await post('/pair/forget', { device_id: session.deviceId }).catch(() => {});
   await idbDel(TRUST_KEY);
@@ -412,7 +437,7 @@ function downloadBackup() {
 window.DhaddaSync = {
   init, connect: connectCode, connectCode, beginQr, pollQr,
   isPaired: () => !!session,
-  getAll, setLocal, push, pull, forget, endSession,
+  getAll, setLocal, setLocalMany, push, pull, forget, endSession,
   status: () => status,
   counts: () => ({ categories: rows.size }),
   lastError: () => lastError,

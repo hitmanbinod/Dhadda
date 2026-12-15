@@ -1,0 +1,111 @@
+/* Selection, row menus, category/event lists, pickers and the slide-over
+   forms. Built from the same tokens, radii and controls as the other pages. */
+
+/* ---------- entry rows: checkbox and menu ---------- */
+.ck {
+  display: grid; place-items: center; flex: 0 0 20px; width: 20px; height: 20px;
+  border: 1.5px solid var(--fill-3); border-radius: 6px; color: var(--on-accent);
+}
+.ck:hover { border-color: var(--accent); }
+.ck.on { background: var(--accent); border-color: var(--accent); }
+.hist-row .row-more { flex: 0 0 32px; width: 32px; height: 32px; margin-right: -6px; opacity: 0; }
+.hist-row:hover .rm, .hist-row.on .rm, .hist-row .row-more:focus-visible, .hist-row .row-more[aria-expanded="true"] { opacity: 1; }
+.hist-row .row-more:hover { background: var(--accent-14); color: var(--accent-fg); }
+.hist-row.is-picked { background: var(--accent-08); }
+@media (hover: none) { .hist-row .row-more { opacity: 1; } }
+
+.sel-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+  min-height: 52px; margin-bottom: 12px; padding: 8px 8px 8px 16px;
+  border-color: var(--accent-30); background: var(--accent-08);
+}
+.sel-bar[hidden] { display: none; }
+.sel-count { font-size: 14px; color: var(--text-2); }
+.sel-count b { color: var(--text); font-weight: 600; }
+.sel-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sel-acts .btn { height: 36px; padding: 0 16px; font-size: 13px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font-weight: 500; }
+.sel-acts .btn:hover { background: var(--fill-2); }
+.sel-acts .btn.del { color: var(--spent); }
+.sel-ask { font-size: 13px; color: var(--text-2); }
+
+/* ---------- pop-up menu ---------- */
+.acct-pop.dh-menu { position: fixed; right: auto; max-height: min(360px, calc(100vh - 16px)); overflow-y: auto; max-width: 260px; }
+.dh-menu .acct-row .tile { flex: 0 0 22px; width: 22px; height: 22px; border-radius: 7px; }
+.dh-menu .acct-row .tile .mi { font-size: 14px !important; }
+.acct-row.danger { color: var(--spent); }
+.acct-row.danger:hover { color: var(--spent); background: var(--fill-1); }
+.acct-row:disabled { color: var(--text-3); cursor: default; background: none; }
+.dh-sep { height: 1px; margin: 4px 8px; background: var(--line); }
+
+/* ---------- categories and events ---------- */
+#mg-tools { justify-content: space-between; }
+.mg-count { font-size: 13px; color: var(--text-3); }
+.mg-new { height: 44px; padding: 0 18px; font-size: 14px; }
+.hist-tools .mg-new { margin-left: auto; }
+.mg-row { cursor: pointer; gap: 14px; border-radius: 10px; position: relative; }
+.mg-row:hover { background: var(--fill-1); }
+.mg-row.on { background: var(--accent-08); box-shadow: inset 0 0 0 1px var(--accent-30); }
+.mg-row .t small { display: block; }
+.mg-grip { flex: 0 0 18px; width: 18px; cursor: grab; display: grid; place-items: center; }
+.mg-grip.off { visibility: hidden; }
+.mg-row.dragging { opacity: .5; }
+.mg-row.drop-before::before, .mg-row.drop-after::after {
+  content: ""; position: absolute; left: 14px; right: 14px; height: 2px; border-radius: 2px; background: var(--accent);
+}
+.mg-row.drop-before::before { top: -1px; }
+.mg-row.drop-after::after { bottom: -1px; }
+.mg-name { margin-top: 0; }
+.mg-hint { min-height: 18px; margin-top: 6px; font-size: 12px; color: var(--spent); }
+.mg-hint.ok { color: var(--text-3); }
+.mg-hint.err { min-height: 18px; }
+.dw-save:disabled { background: var(--fill-2); color: var(--text-3); cursor: default; }
+.dw-type.seg-type { margin-bottom: 4px; }
+/* a tall editor scrolls inside the sticky panel */
+.hist-side { max-height: calc(100vh - 32px); overflow-y: auto; border-radius: var(--r-card); }
+#hist-side .dw-save { margin-top: 16px; }
+#hist-side .dw-label:first-of-type { margin-top: 16px; }
+
+/* ---------- icon, emoji and colour pickers ---------- */
+.pk-top { display: flex; justify-content: center; margin: 4px 0 12px; }
+.pk-preview { width: 60px; height: 60px; flex-basis: 60px; border-radius: 18px; }
+.pk-tabs { margin-bottom: 12px; }
+.pk-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.pk-cell {
+  display: grid; place-items: center; height: 44px; border: 1px solid var(--line); border-radius: var(--r-tile);
+  background: var(--surface-2); color: var(--text-2);
+}
+.pk-cell:hover { background: var(--fill-2); color: var(--text); }
+.pk-cell.on { border-color: var(--accent); background: var(--accent-14); color: var(--accent-fg); }
+.pk-colors { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; justify-items: center; }
+.pk-sw { width: 32px; height: 32px; border-radius: 50%; background: var(--sw); border: 2px solid transparent; box-shadow: inset 0 0 0 2px var(--surface); }
+.pk-sw.on { border-color: var(--text); }
+
+/* ---------- loans and slide-over forms ---------- */
+.loan-acts { display: flex; gap: 8px; flex: 0 0 auto; }
+.loan-row .v { margin-right: 4px; }
+.ln-line { margin: 12px 0 0; font-size: 14px; color: var(--text-2); }
+#ln-person, #ac-name { margin-top: 0; }
+.ln-people { margin-top: 10px; }
+.ln-remind { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ln-when { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ln-when[hidden] { display: none; }
+.ln-when .dw-date-selects { margin-top: 0; }
+.ln-time { height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--text); font-size: 13px; }
+.dw-panel .dw-amount { margin-top: 20px; }
+.dw-panel .dw-date-selects.df { justify-content: flex-start; margin-top: 0; }
+.dw-panel .dw-date-selects[hidden] { display: none; }
+.dw-panel .sel { display: flex; }
+.dw-panel .sel select { width: 100%; max-width: none; }
+.btn.dw-yes { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.ex-count { margin-top: 16px; }
+
+/* ---------- a category's entries (Insights) ---------- */
+.ins-row { cursor: pointer; border-radius: 10px; }
+.ins-row:hover { background: var(--fill-1); }
+.pn-trend .plot { height: 150px; margin: 6px 4px 28px 40px; }
+.pn-trend .yl { left: -40px; width: 34px; }
+.pn-trend .xl { top: 162px; }
+.pn-list { margin-top: 4px; }
+.ins-entry { width: 100%; text-align: left; border-radius: 10px; min-height: 48px; gap: 10px; }
+.ins-entry:hover { background: var(--fill-1); }
+.ins-entry .c-date { flex: 0 0 76px; font-size: 12px; color: var(--text-3); }

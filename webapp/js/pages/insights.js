@@ -89,7 +89,8 @@
       return '<i style="flex:' + item.value + ';background:' + S.colorOf('categories', item.id, item.cat) + '"></i>';
     }).join('');
     var rows = slices.map(function (item) {
-      return '<div class="row">' + glyphTile('categories', item.id, item.cat) +
+      return '<div class="row ins-row" tabindex="0" role="button" data-ins-cat="' + esc(item.id) +
+        '" aria-label="' + esc(item.cat.name) + ' details">' + glyphTile('categories', item.id, item.cat) +
         '<div class="t"><b>' + esc(item.cat.name) + '</b></div>' +
         '<span class="p n">' + Math.round(item.value / total * 100) + '%</span>' +
         '<span class="v n">' + money(item.value) + '</span></div>';
@@ -125,6 +126,74 @@
       '<div class="row"><div class="t"><b>To return</b></div><span class="v n">' + money(a.toReturn) + '</span></div></section>';
   }
 
+  /* ---------- a category's entries and trend, in the side panel ---------- */
+
+  var DRILL_ROWS = 100;
+
+  function drillHtml(id) {
+    var range = bounds(0);
+    var a = S.analytics(range[0], range[1], null);
+    var cat = S.catOf(id);
+    var total = a.byCat[id] || 0;
+    var entries = a.rows.filter(function (t) { return t.type === 'expense' && (t.categoryId || 'other') === id; });
+    var share = a.spend > 0 ? Math.round(total / a.spend * 100) : 0;
+
+    var months = Math.max(TREND_MONTHS, period().months);
+    var today = Cal.todayCursor(), buckets = [], max = 1;
+    for (var i = months - 1; i >= 0; i--) {
+      var m = Cal.shift(today.year, today.month, -i);
+      var r = Cal.bounds(m.year, m.month, 1);
+      var value = S.analytics(r[0], r[1], null).byCat[id] || 0;
+      max = Math.max(max, value);
+      buckets.push({ label: Cal.monthShort(m.month), value: value });
+    }
+    var slot = 800 / buckets.length;
+    var bars = buckets.map(function (bucket, index) {
+      var height = bucket.value / max * 200;
+      return '<rect x="' + (index * slot + slot * 0.2).toFixed(1) + '" y="' + (240 - height).toFixed(1) +
+        '" width="' + (slot * 0.6).toFixed(1) + '" height="' + height.toFixed(1) + '" rx="4" fill="' + S.colorOf('categories', id, cat) + '"/>';
+    }).join('');
+    var labels = buckets.map(function (bucket, index) {
+      return '<span class="xl" style="left:' + ((index + 0.5) * slot / 8).toFixed(2) + '%">' + esc(bucket.label) + '</span>';
+    }).join('');
+    var grid = [0.5, 1].map(function (fraction) {
+      return '<span class="yl" style="top:' + (100 - fraction * 83.3).toFixed(2) + '%">' + num(max * fraction) + '</span>';
+    }).join('');
+
+    var shown = entries.slice(0, DRILL_ROWS);
+    var list = shown.map(function (t) {
+      return '<button type="button" class="row ins-entry" data-pn="ins-entry" data-id="' + esc(t.id) + '">' +
+        '<span class="c-date">' + esc(Cal.shortDate(t.date)) + '</span>' +
+        '<div class="t"><b>' + esc(t.note || cat.name) + '</b></div>' +
+        '<span class="v n">' + money(-t.amount) + '</span></button>';
+    }).join('');
+    return '<div class="side-big">' + glyphTile('categories', id, cat, 52) +
+        '<div><small>' + esc(period().caption) + '</small><b class="n">' + money(total) + '</b></div></div>' +
+      '<div class="side-kv"><span>Entries</span><b class="n">' + entries.length.toLocaleString('en-IN') + '</b></div>' +
+      '<div class="side-kv"><span>Share of spending</span><b class="n">' + share + '%</b></div>' +
+      '<div class="dw-label">Month by month</div>' +
+      '<div class="pn-trend"><div class="plot">' + grid + '<svg class="cv" viewBox="0 0 800 240" preserveAspectRatio="none" aria-label="' +
+        esc(cat.name) + ' spending by month">' + bars + '</svg>' + labels + '</div></div>' +
+      '<div class="dw-label">Entries</div>' +
+      (list ? '<div class="pn-list">' + list + '</div>' +
+        (entries.length > shown.length ? '<div class="side-note">Showing the newest ' + shown.length + ' of ' +
+          entries.length.toLocaleString('en-IN') + '. History has the rest.</div>' : '')
+        : '<div class="side-note">No entries in this period.</div>');
+  }
+
+  function openCategory(id) {
+    var cat = S.catOf(id);
+    window.dhaddaPanel.open({
+      title: cat.name, html: drillHtml(id),
+      onAction: function (act, el) {
+        if (act !== 'ins-entry') return;
+        var entry = el.getAttribute('data-id');
+        window.dhaddaPanel.close();
+        window.dispatchEvent(new CustomEvent('dhadda:entry-details', { detail: { id: entry } }));
+      }
+    });
+  }
+
   function renderInsights(screen) {
     bind(screen);
     var data = S.load();
@@ -150,7 +219,13 @@
   function bind(screen) {
     if (screen.__insightsBound) return;
     screen.__insightsBound = true;
+    screen.addEventListener('keydown', function (event) {
+      var row = event.target.closest && event.target.closest('[data-ins-cat]');
+      if (row && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openCategory(row.getAttribute('data-ins-cat')); }
+    });
     screen.addEventListener('click', function (event) {
+      var row = event.target.closest('[data-ins-cat]');
+      if (row && screen.contains(row)) { openCategory(row.getAttribute('data-ins-cat')); return; }
       var target = event.target.closest('[data-period]');
       if (!target || !screen.contains(target)) return;
       state.period = target.getAttribute('data-period');

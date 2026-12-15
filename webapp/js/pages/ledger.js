@@ -46,7 +46,11 @@
     return '<div class="row loan-row"><div class="t"><b>' + esc(loan.note || (loan.kind === 'borrowed' ? 'Borrowed' : 'Lent')) + '</b>' +
       '<small>' + when.day + ' ' + Cal.monthShort(when.month) + ' · ' + esc(reminder(loan)) + '</small></div>' +
       '<span class="v n">' + money(pending) + '</span>' +
-      '<button type="button" class="btn ghost settle" data-settle="' + esc(loan.id) + '">Settle</button></div>';
+      '<div class="loan-acts">' +
+        (pending > 0 ? '<button type="button" class="btn ghost settle" data-loan-act="repay" data-loan="' + esc(loan.id) + '">Repayment</button>' : '') +
+        '<button type="button" class="btn ghost settle" data-loan-act="topup" data-loan="' + esc(loan.id) + '">Top up</button>' +
+        (pending > 0 ? '<button type="button" class="btn ghost settle" data-settle="' + esc(loan.id) + '">Settle</button>' : '') +
+      '</div></div>';
   }
 
   function peopleHtml(data) {
@@ -88,7 +92,8 @@
     bind(screen);
     var data = S.load();
     screen.innerHTML = '<div class="page">' +
-      '<div class="head"><h1>Ledger</h1></div>' +
+      '<div class="head"><h1>Ledger</h1><div class="ctl">' +
+        '<button type="button" class="btn ghost mg-new" data-ledger="add">' + icon('plus', 18) + 'Add loan</button></div></div>' +
       '<div class="seg page-tabs">' +
         '<button type="button" data-direction="lent"' + (state.direction === 'lent' ? ' class="on"' : '') + '>Lent</button>' +
         '<button type="button" data-direction="borrowed"' + (state.direction === 'borrowed' ? ' class="on"' : '') + '>Borrowed</button>' +
@@ -105,6 +110,18 @@
     if (screen.__lentBound) return;
     screen.__lentBound = true;
     screen.addEventListener('click', function (event) {
+      var add = event.target.closest('[data-ledger="add"]');
+      if (add && screen.contains(add)) {
+        window.dispatchEvent(new CustomEvent('dhadda:add-loan', { detail: { kind: state.direction } }));
+        return;
+      }
+      var act = event.target.closest('[data-loan-act]');
+      if (act && screen.contains(act)) {
+        window.dispatchEvent(new CustomEvent('dhadda:loan-action', {
+          detail: { id: act.getAttribute('data-loan'), action: act.getAttribute('data-loan-act') }
+        }));
+        return;
+      }
       var settle = event.target.closest('[data-settle]');
       if (settle && screen.contains(settle)) {
         window.dispatchEvent(new CustomEvent('dhadda:settle-loan', { detail: { id: settle.getAttribute('data-settle') } }));

@@ -100,28 +100,16 @@
     '</div>';
   }
 
-  function dateSelectsHtml(bs) {
-    var years = '';
-    for (var year = B.BS_FIRST_YEAR; year <= B.BS_LAST_YEAR; year++) {
-      years += '<option value="' + year + '"' + (year === bs.year ? ' selected' : '') + '>' + year + '</option>';
-    }
-    var months = '';
-    for (var month = 1; month <= 12; month++) {
-      months += '<option value="' + month + '"' + (month === bs.month ? ' selected' : '') + '>' + B.monthName(month) + '</option>';
-    }
-    var days = '';
-    for (var day = 1; day <= B.daysInBsMonth(bs.year, bs.month); day++) {
-      days += '<option value="' + day + '"' + (day === bs.day ? ' selected' : '') + '>' + day + '</option>';
-    }
-    return '<div class="dw-date-selects" hidden>' +
-      '<select id="dw-year" aria-label="Year">' + years + '</select>' +
-      '<select id="dw-month" aria-label="Month">' + months + '</select>' +
-      '<select id="dw-day" aria-label="Day">' + days + '</select></div>';
+  /* The date menus follow the shared AD/BS calendar (calendar.js), like every
+     other page; they stay hidden until Change is pressed. */
+  function dateSelectsHtml(ms) {
+    return window.dhaddaDateField.html('dw', ms, 'Date')
+      .replace('class="dw-date-selects df"', 'class="dw-date-selects df" hidden');
   }
+  function dayLabel(ms) { return window.DhaddaCal.shortDate(ms); }
 
   function addHtml(data) {
     var form = view.form;
-    var bs = B.adToBs(new Date(form.date));
     var chips = data.cats.map(function (cat) {
       var active = cat.id === form.catId;
       return '<button type="button" class="chip' + (active ? ' on' : '') + '" data-dw="cat" data-cat="' + esc(cat.id) +
@@ -143,9 +131,9 @@
         '</div>' +
         '<label class="dw-amount ' + (form.type === 'income' ? 'income' : 'expense') + '"><span class="cur">रू</span>' +
           '<input id="dw-amount" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(form.amount) + '"></label>' +
-        '<div class="dw-when">' + (isToday(form.date) ? 'Today · ' : '') + S.formatBsDay(form.date) +
+        '<div class="dw-when">' + (isToday(form.date) ? 'Today · ' : '') + dayLabel(form.date) +
           '<button type="button" class="dw-change" data-dw="date-toggle">Change</button></div>' +
-        dateSelectsHtml(bs) +
+        dateSelectsHtml(form.date) +
         '<div class="dw-label">Category</div><div class="dw-chips">' + chips + '</div>' +
         '<div class="dw-label">Payment</div><div class="dw-seg">' + modes + '</div>' +
         '<input class="dw-note" id="dw-note" placeholder="Note" value="' + esc(form.note) + '">' +
@@ -169,12 +157,13 @@
     return headerHtml('Details', true) +
       '<div class="dw-body">' +
         '<div class="dw-big">' + glyphTile('categories', cat.id, cat, 52) +
-          '<div><small>' + (entry.type === 'income' ? 'Income' : 'Expense') + ' · ' + S.formatBsDay(entry.date) + '</small>' +
+          '<div><small>' + (entry.type === 'income' ? 'Income' : 'Expense') + ' · ' + dayLabel(entry.date) + '</small>' +
           '<b class="n">' + (entry.type === 'income' ? money(entry.amount, { sign: true }) : money(-entry.amount)) + '</b></div></div>' +
         '<div class="dw-kv">' + rows + '</div>' +
         '<div class="dw-acts"><button type="button" class="btn" data-dw="edit">Edit</button>' +
+          '<button type="button" class="btn" data-dw="duplicate">Duplicate</button>' +
           '<button type="button" class="btn del" data-dw="delete">Delete</button></div>' +
-        '<div class="dw-confirm" hidden><span>Delete this entry?</span>' +
+        '<div class="dw-confirm"' + (view.confirm ? '' : ' hidden') + '><span>Delete this entry?</span>' +
           '<button type="button" class="btn del" data-dw="delete-yes">Delete</button>' +
           '<button type="button" class="btn" data-dw="delete-no">Cancel</button></div>' +
       '</div>';
@@ -198,22 +187,28 @@
     );
   }
 
-  function open(mode, id, opener) {
+  function open(mode, id, opener, prefill) {
     ensureDom();
     view.mode = mode;
     view.id = id || null;
     view.opener = opener || document.activeElement;
+    view.confirm = false;
+    view.dup = null;
     if (mode === 'add') {
       var existing = id ? txns().find(function (t) { return t.id === id; }) : null;
       view.existing = existing || null;
       view.openedAt = Date.now();
       var cats = S.load().cats;
+      // A duplicate opens a new entry filled in from the source, dated now
+      // (like the phone's Repeat chips); only Save creates it.
+      var from = prefill || existing;
+      view.dup = prefill || null;
       view.form = {
-        type: existing ? existing.type : 'expense',
-        amount: existing ? cleanAmount(existing.amount) : '',
-        catId: existing ? existing.categoryId : (cats[0] && cats[0].id),
-        mode: existing ? existing.mode : 'cash',
-        note: existing ? existing.note || '' : '',
+        type: from ? from.type : 'expense',
+        amount: from ? cleanAmount(from.amount) : '',
+        catId: from ? from.categoryId : (cats[0] && cats[0].id),
+        mode: from ? from.mode : 'cash',
+        note: from ? from.note || '' : '',
         date: existing ? existing.date : Date.now()
       };
     }
@@ -225,7 +220,18 @@
   }
 
   function openAdd() { open('add', null); }
-  function openDetails(id) { open('details', id); }
+  function openDetails(id, options) {
+    open('details', id);
+    if (options && options.confirm) {
+      view.confirm = true;
+      renderView();
+    }
+  }
+  /* A new entry filled in from entry `id`; nothing is written until Save. */
+  function openDuplicate(id) {
+    var source = txns().find(function (t) { return t.id === id; });
+    if (source) open('add', null, null, source);
+  }
 
   function close() {
     if (!panel || !panel.classList.contains('open')) return;
@@ -247,12 +253,9 @@
     var amount = view.existing && cleanAmount(view.existing.amount) === cleanAmount(typed)
       ? view.existing.amount : parseAmount(typed);
     if (!amount) { document.getElementById('dw-amount').focus(); return; }
-    var year = Number(document.getElementById('dw-year').value);
-    var month = Number(document.getElementById('dw-month').value);
-    var day = Number(document.getElementById('dw-day').value);
     var rows = txns().slice();
     var existing = view.existing;
-    var date = withTimeOf(B.bsToAd({ year: year, month: month, day: day }).getTime(),
+    var date = withTimeOf(window.dhaddaDateField.read(panel, 'dw'),
       existing ? existing.date : view.openedAt);
     var changes = {
       type: view.form.type,
@@ -262,11 +265,15 @@
       note: document.getElementById('dw-note').value.trim(),
       mode: view.form.mode
     };
+    var dup = view.dup;
     var entry = existing ? mergeEdit(existing, changes) : Object.assign({
       id: 'txn-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-      projectId: null,
-      ledgerId: (window.dhaddaHome && window.dhaddaHome.state.account) || 'ledger_personal'
+      projectId: dup ? dup.projectId || '' : null,
+      accountId: dup ? dup.accountId || '' : undefined,
+      ledgerId: dup ? dup.ledgerId : (window.dhaddaHome && window.dhaddaHome.state.account) || 'ledger_personal'
     }, changes);
+    if (entry.accountId === undefined) delete entry.accountId;
+    if (dup && changes.mode !== dup.mode) entry.accountId = '';
     if (existing) rows = rows.map(function (row) { return row.id === entry.id ? entry : row; });
     else rows.push(entry);
     S.setTxns(rows);
@@ -292,6 +299,7 @@
     if (action === 'close') { close(); return; }
     if (action === 'back') { openDetails(view.id); return; }
     if (action === 'edit') { open('add', view.id, view.opener); return; }
+    if (action === 'duplicate') { var source = view.id; close(); openDuplicate(source); return; }
     if (action === 'delete') { panel.querySelector('.dw-confirm').hidden = false; return; }
     if (action === 'delete-no') { panel.querySelector('.dw-confirm').hidden = true; return; }
     if (action === 'delete-yes') { remove(); return; }
@@ -333,20 +341,9 @@
   }
 
   function onChange(event) {
-    if (!panel.contains(event.target)) return;
-    var year = Number(document.getElementById('dw-year').value);
-    var month = Number(document.getElementById('dw-month').value);
-    var daySelect = document.getElementById('dw-day');
-    var days = B.daysInBsMonth(year, month);
-    if (daySelect.options.length !== days) {
-      var options = '';
-      for (var day = 1; day <= days; day++) options += '<option value="' + day + '">' + day + '</option>';
-      daySelect.innerHTML = options;
-    }
-    if (Number(daySelect.value) > days) daySelect.value = String(days);
-    var bs = { year: year, month: month, day: Number(daySelect.value) };
-    view.form.date = B.bsToAd(bs).getTime();
-    panel.querySelector('.dw-when').innerHTML = S.formatBsDay(view.form.date) +
+    if (!panel.contains(event.target) || !event.target.closest('.df')) return;
+    view.form.date = window.dhaddaDateField.read(panel, 'dw');
+    panel.querySelector('.dw-when').innerHTML = dayLabel(view.form.date) +
       '<button type="button" class="dw-change" data-dw="date-toggle">Change</button>';
   }
 
@@ -367,7 +364,8 @@
 
   window.dhaddaDrawer = {
     openAdd: openAdd, openDetails: openDetails, close: close,
-    openEdit: function (id) { open('add', id); }, deleteEntry: removeEntry,
+    openEdit: function (id) { open('add', id); }, openDuplicate: openDuplicate, deleteEntry: removeEntry,
+    isOpen: function () { return !!panel && panel.classList.contains('open'); },
     // Pure helpers, exposed for tests.
     cleanAmount: cleanAmount, parseAmount: parseAmount, withTimeOf: withTimeOf, mergeEdit: mergeEdit
   };

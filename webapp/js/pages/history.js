@@ -17,7 +17,8 @@
   var MODES = [['all', 'All payments'], ['cash', 'Cash'], ['bank', 'Bank'], ['card', 'Card'], ['ewallet', 'E-wallet']];
   var state = {
     view: 'entries', query: '', cat: 'all', mode: 'all', account: 'all', period: 'all',
-    selected: null, confirming: false
+    selected: null, confirming: false,
+    sel: new Set(), lastIdx: -1, confirmBulk: false
   };
   var view = { list: [], rendered: 0, lastDay: null, observer: null, key: '' };
   var searchTimer = null;
@@ -35,15 +36,16 @@
 
   /* ---------- filtering (one pass over the newest-first list) ---------- */
 
-  function periodRange() {
+  function periodRange(id) {
+    id = id || state.period;
     var today = Cal.todayCursor();
-    if (state.period === 'month') return Cal.bounds(today.year, today.month, 1);
-    if (state.period === 'last') {
+    if (id === 'month') return Cal.bounds(today.year, today.month, 1);
+    if (id === 'last') {
       var prev = Cal.shift(today.year, today.month, -1);
       return Cal.bounds(prev.year, prev.month, 1);
     }
-    if (state.period === '3months') return Cal.bounds(today.year, today.month, 3);
-    if (state.period === 'year') {
+    if (id === '3months') return Cal.bounds(today.year, today.month, 3);
+    if (id === 'year') {
       return [Cal.monthStart(today.year, 1), Cal.monthStart(today.year + 1, 1)];
     }
     return null;
@@ -84,12 +86,17 @@
   function rowHtml(t) {
     var cat = S.catOf(t.categoryId);
     var title = t.note || cat.name;
-    return '<div class="row hist-row' + (state.selected === t.id ? ' on' : '') + '" data-txn="' + esc(t.id) + '">' +
+    var picked = state.sel.has(t.id);
+    return '<div class="row hist-row' + (state.selected === t.id ? ' on' : '') + (picked ? ' is-picked' : '') + '" data-txn="' + esc(t.id) + '">' +
+      '<button type="button" class="ck' + (picked ? ' on' : '') + '" role="checkbox" aria-checked="' + picked +
+        '" aria-label="Select entry" data-ck="' + esc(t.id) + '">' + (picked ? icon('check', 14) : '') + '</button>' +
       '<span class="c-date">' + esc(Cal.shortDate(t.date)) + '</span>' +
       glyphTile('categories', cat.id, cat) +
       '<div class="t"><b>' + esc(title) + '</b>' + (t.note ? '<small>' + esc(cat.name) + '</small>' : '') + '</div>' +
       '<span class="c-pay">' + esc(S.MODE_LABEL[t.mode] || 'Cash') + '</span>' +
-      '<span class="v n">' + amountText(t) + '</span></div>';
+      '<span class="v n">' + amountText(t) + '</span>' +
+      '<button type="button" class="ib row-more" data-rm="' + esc(t.id) + '" aria-label="Entry menu" aria-haspopup="menu">' +
+        icon('moreVertical', 18) + '</button></div>';
   }
 
   /* Rows [from, to) as HTML, with a day header whenever the day changes. */
@@ -178,6 +185,7 @@
             '<button type="button" class="btn del" data-side="delete-yes">Delete</button>' +
             '<button type="button" class="btn" data-side="delete-no">Cancel</button></div>'
         : '<div class="side-acts"><button type="button" class="btn" data-side="edit">' + icon('edit', 18) + 'Edit</button>' +
+            '<button type="button" class="btn" data-side="duplicate">Duplicate</button>' +
             '<button type="button" class="btn del" data-side="delete">' + icon('trash', 18) + 'Delete</button></div>');
   }
 
@@ -187,56 +195,6 @@
     var t = state.selected && S.derived().sorted.filter(function (x) { return x.id === state.selected; })[0];
     if (state.selected && !t) { state.selected = null; state.confirming = false; }
     side.innerHTML = t ? detailsPanelHtml(t) : totalsHtml();
-  }
-
-  /* ---------- other views ---------- */
-
-  function categoriesHtml() {
-    var data = S.load();
-    if (!data.cats.length) return '<div class="empty-state"><h2>No categories yet</h2><p>Categories you create on the phone show up here.</p></div>';
-    var spends = {};
-    data.txns.forEach(function (t) {
-      if (t.type === 'expense') spends[t.categoryId || 'other'] = (spends[t.categoryId || 'other'] || 0) + (t.amount || 0);
-    });
-    return data.cats.map(function (cat) {
-      var spent = spends[cat.id] || 0;
-      var kind = cat.type === 'income' ? 'Income' : 'Expense';
-      return '<div class="row">' + glyphTile('categories', cat.id, cat) +
-        '<div class="t"><b>' + esc(cat.name) + '</b><small>' + kind +
-        (cat.budget > 0 ? ' · ' + money(spent) + ' / ' + money(cat.budget) : '') + '</small></div>' +
-        '<span class="v n">' + (cat.type === 'income' ? '' : money(spent)) + '</span></div>';
-    }).join('');
-  }
-
-  /* Event span, like the phone card: "4 - 6 Mangsir" or "4 Mangsir". */
-  function spanLabel(rows) {
-    if (!rows.length) return '';
-    var min = Infinity, max = -Infinity;
-    rows.forEach(function (t) { if (t.date < min) min = t.date; if (t.date > max) max = t.date; });
-    var from = Cal.parts(min), to = Cal.parts(max);
-    if (from.year === to.year && from.month === to.month) {
-      if (from.day === to.day) return from.day + ' ' + Cal.monthShort(to.month);
-      return from.day + ' – ' + to.day + ' ' + Cal.monthShort(to.month);
-    }
-    return from.day + ' ' + Cal.monthShort(from.month) + ' – ' + to.day + ' ' + Cal.monthShort(to.month);
-  }
-
-  function eventsHtml() {
-    var data = S.load();
-    if (!data.projects.length) return '<div class="empty-state"><h2>No events yet</h2><p>Events you create on the phone show up here.</p></div>';
-    var byEvent = {};
-    data.txns.forEach(function (t) { if (t.projectId) (byEvent[t.projectId] = byEvent[t.projectId] || []).push(t); });
-    return data.projects.map(function (project) {
-      var rows = byEvent[project.id] || [];
-      var spent = 0, earned = 0;
-      rows.forEach(function (t) { if (t.type === 'income') earned += t.amount || 0; else spent += t.amount || 0; });
-      var amount = spent === 0 && earned > 0 ? money(earned, { sign: true }) : money(-spent);
-      var count = rows.length === 1 ? '1 entry' : rows.length + ' entries';
-      var span = spanLabel(rows);
-      return '<div class="row">' + glyphTile('events', project.id, project) +
-        '<div class="t"><b>' + esc(project.name) + '</b><small>' + esc(span ? span + ' · ' + count : count) + '</small></div>' +
-        '<span class="v n">' + amount + '</span></div>';
-    }).join('');
   }
 
   /* ---------- shell ---------- */
@@ -270,6 +228,146 @@
       '</div></div>';
   }
 
+  /* ---------- selection bar ---------- */
+
+  function selectionTotals() {
+    var net = 0, expense = 0, income = 0, types = {};
+    state.sel.forEach(function (id) {
+      var t = S.txnById(id);
+      if (!t) return;
+      types[t.type === 'income' ? 'income' : 'expense'] = true;
+      if (t.type === 'income') { income += t.amount || 0; net += t.amount || 0; }
+      else { expense += t.amount || 0; net -= t.amount || 0; }
+    });
+    return { net: net, expense: expense, income: income, types: Object.keys(types) };
+  }
+
+  function fillBar(screen) {
+    var bar = screen.querySelector('#hist-bar');
+    if (!bar) return;
+    var n = state.sel.size;
+    bar.hidden = n === 0;
+    if (!n) { bar.innerHTML = ''; state.confirmBulk = false; return; }
+    var totals = selectionTotals();
+    var label = '<span class="sel-count"><b>' + n.toLocaleString('en-IN') + ' selected</b> · <span class="n">' +
+      money(totals.net, { sign: true }) + '</span></span>';
+    if (state.confirmBulk) {
+      bar.innerHTML = label + '<div class="sel-acts"><span class="sel-ask">Delete ' + n.toLocaleString('en-IN') +
+        (n === 1 ? ' entry' : ' entries') + '?</span>' +
+        '<button type="button" class="btn del" data-bar="delete-yes">Delete</button>' +
+        '<button type="button" class="btn" data-bar="delete-no">Cancel</button></div>';
+      return;
+    }
+    bar.innerHTML = label + '<div class="sel-acts">' +
+      (n < view.list.length ? '<button type="button" class="btn" data-bar="all">Select all ' + view.list.length.toLocaleString('en-IN') + '</button>' : '') +
+      '<button type="button" class="btn" data-bar="category" aria-haspopup="menu">Change category</button>' +
+      '<button type="button" class="btn" data-bar="event" aria-haspopup="menu">Move to event</button>' +
+      '<button type="button" class="btn del" data-bar="delete">' + icon('trash', 16) + 'Delete</button>' +
+      '<button type="button" class="ib" data-bar="clear" aria-label="Clear selection">' + icon('close', 18) + '</button></div>';
+  }
+
+  function setChecked(row, on) {
+    row.classList.toggle('is-picked', on);
+    var box = row.querySelector('.ck');
+    if (!box) return;
+    box.classList.toggle('on', on);
+    box.setAttribute('aria-checked', String(on));
+    box.innerHTML = on ? icon('check', 14) : '';
+  }
+
+  /* Tick or untick one entry; with Shift, every entry between this and the
+     last one ticked in the list. */
+  function toggleEntry(screen, id, shift) {
+    var index = -1;
+    for (var i = 0; i < view.list.length; i++) if (view.list[i].id === id) { index = i; break; }
+    var on = !state.sel.has(id);
+    var ids = [id];
+    if (shift && state.lastIdx >= 0 && index >= 0) {
+      ids = [];
+      for (var j = Math.min(index, state.lastIdx); j <= Math.max(index, state.lastIdx); j++) ids.push(view.list[j].id);
+    }
+    ids.forEach(function (one) { if (on) state.sel.add(one); else state.sel.delete(one); });
+    state.lastIdx = index;
+    ids.forEach(function (one) {
+      var row = screen.querySelector('.hist-row[data-txn="' + CSS.escape(one) + '"]');
+      if (row) setChecked(row, on);
+    });
+    state.confirmBulk = false;
+    fillBar(screen);
+  }
+
+  function clearSelection(screen) {
+    if (!state.sel.size) return;
+    state.sel = new Set();
+    state.lastIdx = -1;
+    state.confirmBulk = false;
+    var rows = screen.querySelectorAll('.hist-row.is-picked');
+    Array.prototype.forEach.call(rows, function (row) { setChecked(row, false); });
+    fillBar(screen);
+  }
+
+  /* One push for the whole selection (and one redraw when the phone's copy
+     comes back), however many entries there are. */
+  function bulk(screen, change) {
+    var W = window.dhaddaWrite;
+    var rows = [];
+    state.sel.forEach(function (id) {
+      var t = S.txnById(id);
+      if (!t) return;
+      if (change === 'delete') rows.push({ t: 'txn', id: id, data: {}, d: 1 });
+      else rows.push({ t: 'txn', id: id, data: W.txnData(W.copy(t, change)) });
+    });
+    state.sel = new Set();
+    state.lastIdx = -1;
+    state.confirmBulk = false;
+    if (change === 'delete' && state.selected && rows.some(function (r) { return r.id === state.selected; })) {
+      state.selected = null;
+    }
+    return W.commit(rows).then(function (ms) {
+      window.__lastBulk = { rows: rows.length, ms: ms };
+      fillBar(screen);
+    });
+  }
+
+  function categoryMenu(anchor, screen) {
+    var types = selectionTotals().types;
+    if (types.length !== 1) {
+      window.dhaddaMenu.open(anchor, [{ id: '', label: 'Select expenses or income, not both', disabled: true }], function () {});
+      return;
+    }
+    var cats = S.load().cats.filter(function (c) { return (c.type === 'income') === (types[0] === 'income'); });
+    window.dhaddaMenu.open(anchor, cats.map(function (c) {
+      return { id: c.id, label: c.name, html: glyphTile('categories', c.id, c, 22) };
+    }), function (id) { bulk(screen, { categoryId: id }); }, { alignLeft: true });
+  }
+
+  function eventMenu(anchor, screen) {
+    var items = [{ id: '', label: 'No event' }].concat(S.load().projects.map(function (p) {
+      return { id: 'e:' + p.id, label: p.name, html: glyphTile('events', p.id, p, 22) };
+    }));
+    window.dhaddaMenu.open(anchor, items, function (id) {
+      bulk(screen, { projectId: id.indexOf('e:') === 0 ? id.slice(2) : '' });
+    }, { alignLeft: true });
+  }
+
+  function entryMenu(anchor, id, screen) {
+    window.dhaddaMenu.open(anchor, [
+      { id: 'edit', label: 'Edit' }, { id: 'duplicate', label: 'Duplicate' },
+      { id: 'delete', label: 'Delete', danger: true }
+    ], function (choice) {
+      if (choice === 'edit') window.dhaddaDrawer.openEdit(id);
+      else if (choice === 'duplicate') window.dhaddaDrawer.openDuplicate(id);
+      else requestDelete(screen, id);
+    });
+  }
+
+  /* Delete asks first, where the entry's details are shown. */
+  function requestDelete(screen, id) {
+    if (!isWide()) { window.dhaddaDrawer.openDetails(id, { confirm: true }); return; }
+    state.confirming = true;
+    select(screen, id);
+  }
+
   function shellHtml() {
     var tabs = '<div class="seg page-tabs">' + VIEWS.map(function (v) {
       return '<button type="button" data-view="' + v.id + '"' + (v.id === state.view ? ' class="on"' : '') + '>' + v.label + '</button>';
@@ -277,11 +375,13 @@
     var body;
     if (state.view === 'entries') {
       body = '<div class="hist-grid"><div class="hist-main">' + toolsHtml() +
+        '<div class="sel-bar card" id="hist-bar" hidden></div>' +
         '<section class="card" id="hist-results"></section></div>' +
         '<aside class="hist-side"><section class="card pad" id="hist-side"></section></aside></div>';
     } else {
-      body = '<div class="g"><section class="card span-12" id="hist-results">' +
-        (state.view === 'categories' ? categoriesHtml() : eventsHtml()) + '</section></div>';
+      body = '<div class="hist-grid"><div class="hist-main"><div class="hist-tools" id="mg-tools"></div>' +
+        '<section class="card" id="hist-results"></section></div>' +
+        '<aside class="hist-side"><section class="card pad" id="hist-side"></section></aside></div>';
     }
     return '<div class="page"><div class="head"><h1>History</h1></div>' + tabs + body + '</div>';
   }
@@ -293,22 +393,29 @@
       screen.__histBuilt = null;
       return;
     }
-    if (screen.__histBuilt !== state.view || !screen.querySelector('.page')) {
+    if (screen.__histBuilt !== state.view || !screen.querySelector('#hist-results')) {
       screen.innerHTML = shellHtml();
       screen.__histBuilt = state.view;
       view.key = '';
       view.rendered = 0;
     }
     if (state.view !== 'entries') {
-      var results = screen.querySelector('#hist-results');
-      if (results) results.innerHTML = state.view === 'categories' ? categoriesHtml() : eventsHtml();
+      window.dhaddaManage.render(screen, state.view);
       return;
     }
     // Data refresh: keep the typed query and the number of rows already loaded.
     var keep = view.rendered;
     compute();
+    pruneSelection();
     fillResults(screen.querySelector('#hist-results'), keep);
     fillSide(screen);
+    fillBar(screen);
+  }
+
+  /* Entries deleted elsewhere drop out of the selection. */
+  function pruneSelection() {
+    if (!state.sel.size) return;
+    state.sel.forEach(function (id) { if (!S.txnById(id)) state.sel.delete(id); });
   }
 
   function refilter(screen) {
@@ -316,6 +423,7 @@
     compute();
     fillResults(screen.querySelector('#hist-results'), 0);
     fillSide(screen);
+    fillBar(screen);
     // the toolbar highlights an active filter
     Array.prototype.forEach.call(screen.querySelectorAll('.sel'), function (label) {
       var sel = label.querySelector('select');
@@ -345,6 +453,7 @@
         var act = side.getAttribute('data-side');
         if (act === 'close') { state.selected = null; state.confirming = false; select(screen, null); }
         else if (act === 'edit') window.dhaddaDrawer.openEdit(state.selected);
+        else if (act === 'duplicate') window.dhaddaDrawer.openDuplicate(state.selected);
         else if (act === 'delete') { state.confirming = true; fillSide(screen); }
         else if (act === 'delete-no') { state.confirming = false; fillSide(screen); }
         else if (act === 'delete-yes') {
@@ -352,6 +461,34 @@
           state.selected = null; state.confirming = false;
           window.dhaddaDrawer.deleteEntry(id);
         }
+        return;
+      }
+      var bar = event.target.closest('[data-bar]');
+      if (bar && screen.contains(bar)) {
+        var what = bar.getAttribute('data-bar');
+        if (what === 'clear') clearSelection(screen);
+        else if (what === 'all') {
+          view.list.forEach(function (t) { state.sel.add(t.id); });
+          fillResults(screen.querySelector('#hist-results'), view.rendered);
+          fillBar(screen);
+        }
+        else if (what === 'category') categoryMenu(bar, screen);
+        else if (what === 'event') eventMenu(bar, screen);
+        else if (what === 'delete') { state.confirmBulk = true; fillBar(screen); }
+        else if (what === 'delete-no') { state.confirmBulk = false; fillBar(screen); }
+        else if (what === 'delete-yes') bulk(screen, 'delete');
+        return;
+      }
+      var tick = event.target.closest('[data-ck]');
+      if (tick && screen.contains(tick)) {
+        event.stopPropagation();
+        toggleEntry(screen, tick.getAttribute('data-ck'), event.shiftKey);
+        return;
+      }
+      var more = event.target.closest('[data-rm]');
+      if (more && screen.contains(more)) {
+        event.stopPropagation();
+        entryMenu(more, more.getAttribute('data-rm'), screen);
         return;
       }
       var target = event.target.closest('[data-view],[data-txn]');
@@ -382,6 +519,25 @@
     fillSide(screen);
   }
 
-  window.dhaddaHistory = { state: state };
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape' || !state.sel.size || window.dhaddaMenu.isOpen()) return;
+    var screen = document.getElementById('screen');
+    var panelOpen = (window.dhaddaPanel && window.dhaddaPanel.isOpen()) ||
+      (window.dhaddaDrawer && window.dhaddaDrawer.isOpen && window.dhaddaDrawer.isOpen());
+    if (screen && !panelOpen && screen.getAttribute('data-route') === 'history') clearSelection(screen);
+  });
+
+  /* The entries the History list shows now (for Export). */
+  function currentList() {
+    compute();
+    return view.list;
+  }
+
+  window.dhaddaHistory = {
+    state: state, currentList: currentList, periodRange: periodRange, PERIODS: PERIODS, filterLabel: function () {
+      return state.query || state.cat !== 'all' || state.mode !== 'all' || state.account !== 'all' || state.period !== 'all';
+    },
+    isEntriesView: function () { return state.view === 'entries'; }
+  };
   window.dhaddaRouter.register('history', renderHistory);
 })();

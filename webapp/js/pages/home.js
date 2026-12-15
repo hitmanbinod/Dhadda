@@ -116,7 +116,9 @@
       return '<button type="button" class="acct-row' + (active ? ' on' : '') +
         '" data-account="' + esc(id) + '">' +
         acctIcon(acc.id, 18) + '<span>' + esc(acc.name) + '</span></button>';
-    }).join('') + '<button type="button" class="acct-row add" data-act="add-account">' +
+    }).join('') +
+      (state.account ? '<button type="button" class="acct-row add" data-act="edit-account">Edit account</button>' : '') +
+      '<button type="button" class="acct-row add" data-act="add-account">' +
       esc('Add account') + '</button>';
 
     return '<div class="head">' +
@@ -438,6 +440,8 @@
     screen.__homeBound = true;
 
     screen.addEventListener('click', function (event) {
+      // #screen is shared: other pages use data-period too.
+      if (screen.getAttribute('data-route') !== 'home') return;
       var target = event.target.closest('[data-act],[data-account],[data-period],[data-edit]');
       if (!target || !screen.contains(target)) return;
       if (target.hasAttribute('data-edit')) {
@@ -503,6 +507,10 @@
       } else if (action === 'account-toggle') {
         var pop = screen.querySelector('.acct-pop');
         if (pop) pop.hidden = !pop.hidden;
+      } else if (action === 'edit-account') {
+        var editAccountPop = screen.querySelector('.acct-pop');
+        if (editAccountPop) editAccountPop.hidden = true;
+        window.dispatchEvent(new CustomEvent('dhadda:edit-account', { detail: { id: state.account } }));
       } else if (action === 'add-account') {
         var accountPop = screen.querySelector('.acct-pop');
         if (accountPop) accountPop.hidden = true;
