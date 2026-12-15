@@ -5,6 +5,10 @@ Releases + F-Droid only.
 
 ## Unreleased
 
+- Category drag (Add screen): after the form had scrolled, a long press could pick up
+  the tile next to the one under the finger and drop it in the wrong place; tile
+  positions are now read from the grid at the moment of use. The dropped order also
+  stays on screen until it is saved, so tiles no longer flick back for a frame.
 - All Accounts has a new icon, an open tray under two stacked lines, in the account
   switcher, Home header, account pickers and icon grids, and on the PC. Stored account
   icons are unchanged.
