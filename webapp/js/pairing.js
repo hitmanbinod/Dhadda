@@ -33,7 +33,7 @@
       /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
     var os = /Windows/.test(ua) ? 'Windows' : /iPhone|iPad/.test(ua) ? 'iOS' :
       /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'macOS' :
-      /Linux/.test(ua) ? 'Linux' : 'this computer';
+      /Linux/.test(ua) ? 'Linux' : 'this PC';
     var saved = '';
     try { saved = localStorage.getItem('dhadda.deviceName') || ''; } catch (err) {}
     return { browser: browser, os: os, name: saved || (browser + ' on ' + os) };
@@ -108,7 +108,7 @@
     if (handling401) return;
     handling401 = true;
     if (sync) sync.forget();
-    show('idle', 'This computer was removed. Pair again.');
+    show('idle', 'This PC was removed. Pair again.');
     handling401 = false;
   }
 
@@ -168,7 +168,7 @@
           '<rect x="3" y="4" width="18" height="13" rx="2"/>' +
           '<path d="M8 21h8M12 17v4"/></svg></span>' +
         '<div class="pair-device-text">' +
-          '<input id="pair-device-name" maxlength="40" aria-label="Computer name" ' +
+          '<input id="pair-device-name" maxlength="40" aria-label="PC name" ' +
             'value="' + esc(d.name) + '">' +
           '<div class="pair-device-sub">' + esc(d.browser + ' · ' + d.os +
             ' · requesting access') + '</div>' +
@@ -200,7 +200,7 @@
       noteHtml +
       '<section class="landing-steps"><ol>' +
       '<li><span class="step-num">1</span><span>On your phone, open ' +
-      '<strong>Dhadda → Settings → Use on computer</strong>.</span></li>' +
+      '<strong>Dhadda → Settings → Link to PC</strong>.</span></li>' +
       '<li><span class="step-num">2</span><span>Tap <strong>Start</strong>, then ' +
       '<strong>Get a new code</strong>.</span></li>' +
       '<li><span class="step-num">3</span><span>Connect below and enter the six-digit ' +
@@ -255,10 +255,10 @@
   function showQr(text, detail) {
     var app = document.getElementById('app');
     if (!app) return;
-    var note = detail || 'On your phone, tap Scan the computer’s QR and point it at this code.';
+    var note = detail || 'On your phone, tap Scan the PC’s QR and point it at this code.';
     app.innerHTML = pairShell('qr',
       '<p class="code-copy">Keep Dhadda open on your phone, then choose <strong>Settings → ' +
-      'Use on computer → Scan the computer’s QR</strong>.</p>' +
+      'Link to PC → Scan the PC’s QR</strong>.</p>' +
       '<div class="qr-image">' + qrImageHtml(text) + '</div>' +
       '<p class="code-message" role="status" aria-live="polite">' + esc(note) + '</p>' +
       '<div class="code-actions">' +

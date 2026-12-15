@@ -5,6 +5,15 @@ Releases + F-Droid only.
 
 ## Unreleased
 
+- Link to PC (was "Use on computer"): the menu row, screen, notification and web
+  pairing page now say PC. The page is redesigned: a scrolling header like Payment
+  methods, Copy / Share / QR under the address (no "http://"), a code card with a
+  time bar and New code, "Linked PCs" with Forget all PCs, and a pinned Stop linking
+  button. The Linked PCs list is no longer clipped. The scanner is full screen with a
+  framed square, a hint panel, "That’s not a Dhadda code" for a wrong QR, and Enter
+  code in a sheet (sync scans only). The network reads Wi-Fi or Hotspot, never wlan0.
+  No own Light button: the camera package's torch button stays, top right.
+
 - Computer web: the Add drawer matches the phone's Add screen. After the amount,
   category and payment tiles there is one Details card: Date | Time (12-hour, saved
   with the entry), Merchant (expenses; recent and matching names), Account, Event (with

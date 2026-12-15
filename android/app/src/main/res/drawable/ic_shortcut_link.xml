@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Icons laptop_mac_outlined, the icon used by "Use on computer"
+<!-- Material Icons laptop_mac_outlined, the icon used by "Link to PC"
      inside the app. White 24dp in the same style as the other shortcuts. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"

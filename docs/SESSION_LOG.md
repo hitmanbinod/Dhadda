@@ -1932,3 +1932,10 @@ Branch `feat/motion-foundation`, one session, separate commits:
   more `glyphs.ui` keys (time, merchant, ledger, event, note). No wire-format change.
 - Tests: `node test/web/*.mjs` (new `drawer_details.test.mjs`), `lan_adapter_web_settings_test.dart`,
   new entry-write test in `lan_web_writes_test.dart`. Not built, not pushed, not seen in a browser.
+
+## 2026-12-15 - Link to PC rename, page redesign and scanner overlay
+
+- Text rename "Use on computer" -> "Link to PC" (menu, screen, Android notification channel, web pairing, docs, PARITY). No class, file, route or id renamed.
+- `use_on_computer_screen.dart` rebuilt on SettingsCard/SettingsRow, pinned 56dp Stop linking bar, `linkNetworkLabel` (Wi-Fi / Hotspot). New shared `widgets/tonal_pill_button.dart`.
+- `scan_screen.dart`: own overlay (scrim + 240dp accent frame), title/hint/subHint params, Enter code sheet, wrong-QR message. Own Light button not possible without importing `package:camera` (not a direct dependency); built-in torch kept top right.
+- Tests: `use_on_computer_test.dart` (label function, Linked PCs reachable), `menu_card_geometry_test.dart`, `node test/web/*.mjs`, `flutter analyze --no-fatal-infos` (22 infos, none new). Not built, not pushed, not seen on a device; `sync_tokens.py --check` not run (no python on PATH).

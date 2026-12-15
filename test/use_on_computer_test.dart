@@ -1,5 +1,8 @@
-// Phase 3: the calm "Use on computer" screen and its owning controller.
+// Phase 3: the calm "Link to PC" screen and its owning controller.
+import 'dart:typed_data';
+
 import 'package:expense/screens/use_on_computer_screen.dart';
+import 'package:expense/sync/lan_server.dart';
 import 'package:expense/store.dart';
 import 'package:expense/sync/lan_crypto.dart';
 import 'package:expense/sync/lan_host.dart';
@@ -18,6 +21,7 @@ Future<ExpenseStore> readyStore() async {
 }
 
 void main() {
+  linkTests();
   testWidgets('off state has one primary action and plain words', (tester) async {
     final store = await readyStore();
     final host = LanHostController();
@@ -32,17 +36,16 @@ void main() {
       ),
     );
 
-    expect(find.text('Use on computer'), findsOneWidget);
-    expect(find.text('Dhadda on your computer'), findsOneWidget);
-    expect(find.text('On your computer'), findsOneWidget);
+    expect(find.text('Link to PC'), findsOneWidget);
+    expect(find.text('Use Dhadda on your PC'), findsOneWidget);
     expect(find.byType(FilledButton), findsOneWidget);
     expect(
-      find.text('Same Wi-Fi').evaluate().isNotEmpty ||
+      find.text('Phone and PC on the same Wi-Fi').evaluate().isNotEmpty ||
           find.text('Connect to Wi-Fi').evaluate().isNotEmpty,
       isTrue,
     );
     // Active-state instructions stay off the idle screen.
-    expect(find.text('Open this on your computer'), findsNothing);
+    expect(find.text('1 · On your PC, open'), findsNothing);
     expect(find.text('More ways to sync'), findsOneWidget);
   });
 
@@ -74,5 +77,75 @@ void main() {
     }
     expect(host.running, isFalse);
     expect(host.code, isNull);
+  });
+}
+
+/// A host that reports a running link with one trusted PC, without sockets.
+class _FakeHost extends LanHostController {
+  @override
+  bool get running => true;
+  @override
+  String? get url => 'http://192.168.1.20:8765';
+  @override
+  String? get code => '123456';
+  @override
+  DateTime? get codeAt => DateTime.now();
+  @override
+  String get networkName => 'wlan0';
+  @override
+  List<LanTrustedDevice> get trusted => [
+        LanTrustedDevice(
+          id: 'd1',
+          name: 'Desk',
+          label: 'Chrome on Windows',
+          secret: Uint8List(32),
+          created: DateTime(2026, 1, 1),
+          expires: DateTime(2026, 2, 1),
+          pairedAt: DateTime(2026, 1, 1),
+          trustedUntil: DateTime(2026, 1, 31),
+          lastSeen: DateTime(2026, 1, 1),
+        ),
+      ];
+}
+
+void linkTests() {
+  test('network label never shows a raw interface name', () {
+    expect(linkNetworkLabel(''), 'Wi-Fi');
+    expect(linkNetworkLabel('wlan0'), 'Wi-Fi');
+    expect(linkNetworkLabel('eth0'), 'Wi-Fi');
+    expect(linkNetworkLabel('rmnet_data1'), 'Wi-Fi');
+    expect(linkNetworkLabel('swlan0'), 'Hotspot');
+    expect(linkNetworkLabel('ap0'), 'Hotspot');
+    expect(linkNetworkLabel('softap0'), 'Hotspot');
+    expect(linkNetworkLabel('Home 5G'), 'Home 5G');
+  });
+
+  testWidgets('active state: title, address, and Forget all PCs reachable',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final store = await readyStore();
+    final host = _FakeHost();
+    addTearDown(host.dispose);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ExpenseStore>.value(
+        value: store,
+        child: MaterialApp(
+          theme: AppTheme.build(const Color(0xFF009688), Brightness.dark),
+          home: UseOnComputerScreen(host: host),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Link to PC'), findsOneWidget);
+    expect(find.text('Ready on Wi-Fi'), findsOneWidget);
+    expect(find.text('192.168.1.20:8765'), findsOneWidget);
+    expect(find.text('Linked PCs'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Forget all PCs'), 100,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('Forget all PCs'), findsOneWidget);
+    expect(find.text('Chrome on Windows'), findsOneWidget);
+    expect(find.text('Stop linking'), findsOneWidget);
   });
 }

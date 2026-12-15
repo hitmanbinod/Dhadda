@@ -1,5 +1,5 @@
-// Prompt 3 §6: one purpose, three numbered steps, plain words.
-// UI follows design/LinkIdle.dc.html and design/LinkActive.dc.html.
+// Link to PC: one purpose, plain words, a pinned Stop while linking.
+// Class and file names keep the old UseOnComputer name; only text changed.
 // Only presentation changes here; host, pairing and sync logic are untouched.
 import 'dart:async';
 import 'dart:convert';
@@ -21,17 +21,35 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
+import '../widgets/page.dart';
+import '../widgets/settings_row.dart';
+import '../widgets/tonal_pill_button.dart';
 import 'scan_screen.dart';
 import 'sync_screen.dart';
 
 const _pairingSeconds = 120;
+
+/// What to call the network a link is offered on. Android reports raw
+/// interface names (wlan0, swlan0, rmnet_data1); people read Wi-Fi/Hotspot.
+String linkNetworkLabel(String raw) {
+  final n = raw.trim();
+  if (RegExp(r'^(ap\d|softap|swlan)', caseSensitive: false).hasMatch(n)) {
+    return 'Hotspot';
+  }
+  if (n.isEmpty ||
+      RegExp(r'^(wlan|eth|rmnet(_data|_ipa|_mhi)?|en|wl)\d*$', caseSensitive: false)
+          .hasMatch(n)) {
+    return 'Wi-Fi';
+  }
+  return n;
+}
 
 class UseOnComputerScreen extends StatefulWidget {
   final LanHostController host;
   final LinkEngine? engine;
 
   /// Launcher shortcut: open straight into the QR/pairing flow. This only
-  /// starts the phone-hosted server so the code and QR are visible; a computer
+  /// starts the phone-hosted server so the code and QR are visible; a PC
   /// is paired only after the user scans and approves it.
   final bool autoStart;
 
@@ -75,7 +93,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
       }
     });
     // The Allow sheet is time-sensitive: check often so it appears on the
-    // phone right after the computer submits the code, not up to a second
+    // phone right after the PC submits the code, not up to a second
     // later on the next UI tick.
     _approvalTick = Timer.periodic(const Duration(milliseconds: 200), (_) {
       if (mounted) _maybeShowApproval();
@@ -109,7 +127,14 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
 
   Future<void> _scanQr() async {
     final raw = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const ScanScreen(acceptAny: true)),
+      MaterialPageRoute(
+        builder: (_) => const ScanScreen(
+          acceptAny: true,
+          title: 'Scan the PC’s QR',
+          hint: 'Point at the QR on your PC',
+          subHint: 'It’s on the Dhadda page, under the code',
+        ),
+      ),
     );
     if (raw == null || !mounted) return;
     try {
@@ -121,7 +146,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
       widget.host.approveQr(sid, epc);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Connecting to your computer…')));
+            const SnackBar(content: Text('Connecting to your PC…')));
       }
     } catch (_) {
       if (mounted) {
@@ -168,7 +193,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Allow this computer?', style: AppType.title),
+              Text('Allow this PC?', style: AppType.title),
               const SizedBox(height: Spacing.sm),
               Text('$name wants to see your expenses.',
                   style: AppType.body),
@@ -203,18 +228,49 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final gutter = pageInsets(context, vertical: 0).left;
     return AnimatedBuilder(
       animation: widget.host,
       builder: (context, _) {
         final host = widget.host;
         return Scaffold(
           backgroundColor: colors.background,
-          appBar: AppBar(
-            toolbarHeight: 48,
-            title: Text('Use on computer', style: AppType.title),
-          ),
           body: SafeArea(
-            child: host.running ? _active(host, colors) : _idle(colors),
+            bottom: false,
+            child: Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    gutter - Spacing.sm,
+                    Spacing.sm,
+                    gutter,
+                    0,
+                  ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Back',
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: Icon(AppIcons.back, color: colors.textPrimary),
+                      ),
+                      const SizedBox(width: Spacing.xs),
+                      Expanded(
+                        child: Text(
+                          'Link to PC',
+                          style: AppType.largeTitle.copyWith(
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: host.running ? _active(host, colors) : _idle(colors),
+                ),
+                if (host.running) _stopBar(host, colors),
+              ],
+            ),
           ),
         );
       },
@@ -225,92 +281,105 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
 
   Widget _idle(AppColors colors) {
     final host = widget.host;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Spacing.screen),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(height: Spacing.md),
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: CustomPaint(
-                size: const Size(280, 190),
-                painter: _LinkArtPainter(colors),
-              ),
-            ),
-          ),
-          Text(
-            'Dhadda on your computer',
-            style: AppType.largeTitle.copyWith(
-              fontSize: 30,
-              height: 34 / 30,
-              letterSpacing: -1,
-            ),
-          ),
-          const SizedBox(height: Spacing.sm + 2),
-          Text(
-            'On your computer',
-            style: AppType.body.copyWith(
-              fontSize: 15,
-              height: 22 / 15,
-              color: colors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: Spacing.xl + 4),
-          SizedBox(
-            height: 58,
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: colors.accent,
-                foregroundColor: colors.onAccent,
-                shape: const StadiumBorder(),
-              ),
-              onPressed: host.hasAddress && !host.starting ? _start : null,
-              icon: const Icon(AppIcons.computer),
-              label: Text(host.starting ? 'Starting…' : 'Start',
-                  style: AppType.button),
-            ),
-          ),
-          const SizedBox(height: Spacing.md + 2),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(AppIcons.wifi, size: 16, color: colors.textSecondary),
-              const SizedBox(width: Spacing.sm),
-              Flexible(
-                child: Text(
-                  host.hasAddress
-                      ? 'Same Wi-Fi'
-                      : 'Connect to Wi-Fi',
-                  textAlign: TextAlign.center,
-                  style: AppType.caption.copyWith(color: colors.textSecondary),
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: pageInsets(context),
+          sliver: SliverFillRemaining(
+            hasScrollBody: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: Spacing.md),
+                SizedBox(
+                  height: 150,
+                  child: FittedBox(
+                    fit: BoxFit.contain,
+                    child: CustomPaint(
+                      size: const Size(280, 190),
+                      painter: _LinkArtPainter(colors),
+                    ),
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const Spacer(),
-          _moreWays(colors),
-          const SizedBox(height: Spacing.lg),
-        ],
-      ),
-    );
-  }
-
-  Widget _moreWays(AppColors colors) => AppCard(
-        child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(
-              horizontal: Spacing.md + 6, vertical: Spacing.sm),
-          title: Text('More ways to sync', style: AppType.title),
-          subtitle: Text('Phone or file',
-              style: AppType.caption.copyWith(color: colors.textSecondary)),
-          trailing: Icon(AppIcons.chevronRight, color: colors.textSecondary),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => SyncScreen(engine: widget.engine),
+                const SizedBox(height: Spacing.block),
+                Text(
+                  'Use Dhadda on your PC',
+                  style: AppType.largeTitle.copyWith(
+                    fontSize: 30,
+                    height: 34 / 30,
+                    letterSpacing: -1,
+                    color: colors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: Spacing.sm),
+                Text(
+                  'Full history and insights on a bigger screen. '
+                  'Your data stays on this phone.',
+                  style: AppType.body.copyWith(
+                    fontSize: 15,
+                    height: 22 / 15,
+                    color: colors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: Spacing.xl),
+                SizedBox(
+                  height: DesignTokens.formSaveHeight,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colors.accent,
+                      foregroundColor: colors.onAccent,
+                      shape: const StadiumBorder(),
+                    ),
+                    onPressed:
+                        host.hasAddress && !host.starting ? _start : null,
+                    icon: const Icon(AppIcons.link),
+                    label: Text(host.starting ? 'Starting…' : 'Start linking',
+                        style: AppType.button),
+                  ),
+                ),
+                const SizedBox(height: Spacing.md),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(AppIcons.wifi, size: 16, color: colors.textSecondary),
+                    const SizedBox(width: Spacing.sm),
+                    Flexible(
+                      child: Text(
+                        host.hasAddress
+                            ? 'Phone and PC on the same Wi-Fi'
+                            : 'Connect to Wi-Fi',
+                        textAlign: TextAlign.center,
+                        style: AppType.caption
+                            .copyWith(color: colors.textSecondary),
+                      ),
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                const SizedBox(height: Spacing.block),
+                _moreWays(),
+              ],
             ),
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _moreWays() => SettingsCard(
+        children: [
+          SettingsRow(
+            icon: AppIcons.sync,
+            title: 'More ways to sync',
+            subtitle: 'Phone or file',
+            trailing: const SettingsChevron(),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => SyncScreen(engine: widget.engine),
+              ),
+            ),
+          ),
+        ],
       );
 
   // ---- Active -----------------------------------------------------------
@@ -320,67 +389,57 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
         ? 0
         : DateTime.now().difference(host.codeAt!).inSeconds;
     final left = (_pairingSeconds - elapsed).clamp(0, _pairingSeconds);
-    return Stack(
+    return ListView(
+      padding: pageInsets(context),
       children: [
-        Positioned.fill(
-          bottom: 110,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Spacing.screen),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _statusChip(host, colors),
-                const SizedBox(height: Spacing.block),
-                _addressCard(host, colors),
-                const SizedBox(height: Spacing.block),
-                _codeCard(host, colors, left),
-                const SizedBox(height: Spacing.block),
-                _scanCard(colors),
-                const SizedBox(height: Spacing.block),
-                _devicesCard(host, colors),
-              ],
+        _statusChip(host, colors),
+        const SizedBox(height: Spacing.block),
+        _addressCard(host, colors),
+        const SizedBox(height: Spacing.block),
+        _codeCard(host, colors, left),
+        const SizedBox(height: Spacing.block),
+        SettingsCard(
+          children: [
+            SettingsRow(
+              icon: AppIcons.qrScan,
+              title: 'Scan the PC’s QR instead',
+              trailing: const SettingsChevron(),
+              onTap: _scanQr,
             ),
-          ),
+          ],
         ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: 120,
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    colors.background.withValues(alpha: 0),
-                    colors.background,
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          left: Spacing.screen,
-          right: Spacing.screen,
-          bottom: Spacing.xl + 4,
-          child: SizedBox(
-            height: 54,
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: colors.expense,
-                side: BorderSide(color: colors.expense.withValues(alpha: 0.4)),
-                shape: const StadiumBorder(),
-              ),
-              onPressed: () => host.stop(),
-              icon: const Icon(Icons.stop_circle_outlined, size: 16),
-              label: Text('Stop', style: AppType.button),
-            ),
-          ),
-        ),
+        const SettingsSectionTitle('Linked PCs'),
+        _devicesCard(host, colors),
       ],
+    );
+  }
+
+  /// Pinned like the form save bar: 56dp pill, 20dp sides, 16dp above and
+  /// below, never under the system inset.
+  Widget _stopBar(LanHostController host, AppColors colors) {
+    final system = MediaQuery.paddingOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        DesignTokens.formSaveSideMargin,
+        DesignTokens.formSaveTopGap,
+        DesignTokens.formSaveSideMargin,
+        system > DesignTokens.formSaveBottomGap
+            ? system
+            : DesignTokens.formSaveBottomGap,
+      ),
+      child: SizedBox(
+        height: DesignTokens.formSaveHeight,
+        child: OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: colors.expense,
+            side: BorderSide(color: colors.expense.withValues(alpha: 0.4)),
+            shape: const StadiumBorder(),
+          ),
+          onPressed: () => host.stop(),
+          icon: const Icon(Icons.stop_circle_outlined, size: 18),
+          label: Text('Stop linking', style: AppType.button),
+        ),
+      ),
     );
   }
 
@@ -407,7 +466,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
               ),
               const SizedBox(width: Spacing.sm),
               Text(
-                'Ready · ${host.networkName.isEmpty ? 'Wi-Fi' : host.networkName}',
+                'Ready on ${linkNetworkLabel(host.networkName)}',
                 style: AppType.caption.copyWith(color: colors.income),
               ),
             ],
@@ -417,58 +476,109 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
 
   Widget _addressCard(LanHostController host, AppColors colors) {
     final url = host.url ?? '';
+    final shown = url.replaceFirst(RegExp(r'^https?://'), '');
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Open this on your computer',
+          Text('1 · On your PC, open',
               style: AppType.caption.copyWith(color: colors.textSecondary)),
           const SizedBox(height: Spacing.xs),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              shown,
+              maxLines: 1,
+              style: AppType.statValue.copyWith(
+                fontSize: 20,
+                height: 28 / 20,
+                letterSpacing: -0.3,
+                color: colors.textPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(height: Spacing.md),
           Row(
             children: [
               Expanded(
-                child: SelectableText(
-                  url,
-                  style: AppType.statValue.copyWith(
-                    fontSize: 22,
-                    height: 28 / 22,
-                    letterSpacing: -0.5,
-                  ),
+                child: TonalPillButton(
+                  icon: AppIcons.copy,
+                  label: 'Copy',
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: url));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Address copied')));
+                  },
                 ),
               ),
-              IconButton(
-                tooltip: 'Copy address',
-                onPressed: () {
-                  Clipboard.setData(ClipboardData(text: url));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Address copied')));
-                },
-                icon: const Icon(AppIcons.copy),
-                color: colors.textSecondary,
+              const SizedBox(width: Spacing.sm),
+              Expanded(
+                child: TonalPillButton(
+                  icon: AppIcons.share,
+                  label: 'Share',
+                  onPressed: () =>
+                      SharePlus.instance.share(ShareParams(text: url)),
+                ),
               ),
-              IconButton(
-                tooltip: 'Share address',
-                onPressed: () =>
-                    SharePlus.instance.share(ShareParams(text: url)),
-                icon: const Icon(AppIcons.share),
-                color: colors.textSecondary,
+              const SizedBox(width: Spacing.sm),
+              Expanded(
+                child: TonalPillButton(
+                  icon: AppIcons.qr,
+                  label: 'QR',
+                  onPressed: () => _showQrSheet(url, shown),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: Spacing.sm + 6),
-          Center(
-            child: Container(
-              width: 148,
-              height: 148,
-              padding: const EdgeInsets.all(Spacing.md),
-              decoration: BoxDecoration(
-                color: DesignTokens.lightSurface,
-                borderRadius: Radii.cardLargeRadius,
-              ),
-              child: QrImageView(data: url, size: 124),
-            ),
-          ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _showQrSheet(String url, String shown) {
+    final colors = AppColors.of(context);
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: colors.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet)),
+      ),
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(Spacing.xl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Open on your PC', style: AppType.title),
+              const SizedBox(height: Spacing.lg),
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.all(Spacing.lg),
+                  decoration: BoxDecoration(
+                    color: DesignTokens.lightSurface,
+                    borderRadius: Radii.cardLargeRadius,
+                  ),
+                  child: QrImageView(data: url, size: 200),
+                ),
+              ),
+              const SizedBox(height: Spacing.lg),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  shown,
+                  maxLines: 1,
+                  style: AppType.statValue.copyWith(
+                    fontSize: 20,
+                    height: 28 / 20,
+                    color: colors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -481,63 +591,52 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text('2 · Enter this code',
+              style: AppType.caption.copyWith(color: colors.textSecondary)),
+          const SizedBox(height: Spacing.xs),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              shown,
+              maxLines: 1,
+              style: AppType.statValue.copyWith(
+                fontSize: 36,
+                height: 44 / 36,
+                letterSpacing: 2,
+                color: colors.textPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(height: Spacing.md),
+          ClipRRect(
+            borderRadius: Radii.chipRadius,
+            child: LinearProgressIndicator(
+              value: left / _pairingSeconds,
+              minHeight: 3,
+              backgroundColor: colors.cardBorder.withValues(alpha: 0.4),
+              color: colors.accent,
+            ),
+          ),
+          const SizedBox(height: Spacing.xs),
           Row(
             children: [
               Expanded(
-                child: Text('Pairing code',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style:
-                        AppType.caption.copyWith(color: colors.textSecondary)),
-              ),
-              const SizedBox(width: Spacing.sm),
-              Flexible(
                 child: Text('Expires in $minutes:$seconds',
                     maxLines: 1,
-                    textAlign: TextAlign.right,
                     overflow: TextOverflow.ellipsis,
                     style:
                         AppType.caption.copyWith(color: colors.textSecondary)),
               ),
-            ],
-          ),
-          const SizedBox(height: Spacing.sm - 2),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  shown,
-                  style: AppType.statValue.copyWith(
-                    fontSize: 36,
-                    height: 44 / 36,
-                    letterSpacing: 2,
-                  ),
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: colors.accent,
+                  minimumSize: const Size(0, Spacing.tapCompact),
                 ),
-              ),
-              SizedBox(
-                width: 46,
-                height: 46,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox.expand(
-                      child: CircularProgressIndicator(
-                        value: left / _pairingSeconds,
-                        backgroundColor:
-                            colors.cardBorder.withValues(alpha: 0.25),
-                        color: colors.accent,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Get a new code',
-                      onPressed: () => host.newCode(),
-                      icon: Icon(AppIcons.refresh, size: 18, color: colors.accent),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints.tightFor(
-                          width: 46, height: 46),
-                    ),
-                  ],
-                ),
+                onPressed: () => host.newCode(),
+                child: Text('New code',
+                    style: AppType.caption.copyWith(
+                        color: colors.accent, fontWeight: FontWeight.w600)),
               ),
             ],
           ),
@@ -546,43 +645,19 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
     );
   }
 
-  Widget _scanCard(AppColors colors) => AppCard(
-        child: SizedBox(
-          height: 56,
-          child: Row(
-            children: [
-              Icon(AppIcons.qrScan, color: colors.textSecondary),
-              const SizedBox(width: Spacing.md),
-              Expanded(
-                child: Text('Scan the computer’s QR', style: AppType.body),
-              ),
-              IconButton(
-                tooltip: 'Scan the computer’s QR',
-                onPressed: _scanQr,
-                icon: Icon(AppIcons.chevronRight, color: colors.textSecondary),
-              ),
-            ],
-          ),
-        ),
-      );
-
   Widget _devicesCard(LanHostController host, AppColors colors) {
     final connected = host.sessions;
     final trusted = host.trusted;
     final rows = <Widget>[];
-    if (connected.isEmpty && trusted.isEmpty) {
-      rows.add(Padding(
-        padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
-        child: Text('No devices connected',
-            style: AppType.caption.copyWith(color: colors.textSecondary)),
-      ));
-    }
     for (final d in trusted) {
       rows.add(_deviceRow(
         colors: colors,
         name: d.label,
         detail: '${_browserLabel(d.label)} · ${_trustLabel(d)}',
-        onRemove: () => _confirmRemove(d.label, () => host.forget(d.id)),
+        onRemove: () => _confirmRemove(
+            title: 'Remove ${d.label}?',
+            confirm: 'Remove',
+            remove: () => host.forget(d.id)),
         tooltip: 'Remove ${d.label}',
       ));
     }
@@ -590,34 +665,36 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
       if (trusted.any((d) => d.id == s.deviceId)) continue;
       rows.add(_deviceRow(
         colors: colors,
-        name: 'This computer',
+        name: 'This PC',
         detail: 'This session only',
-        onRemove: () =>
-            _confirmRemove('This computer', () => host.disconnect(s.sid)),
-        tooltip: 'Disconnect this computer',
+        onRemove: () => _confirmRemove(
+            title: 'Remove This PC?',
+            confirm: 'Remove',
+            remove: () => host.disconnect(s.sid)),
+        tooltip: 'Disconnect this PC',
+      ));
+    }
+    if (rows.isEmpty) {
+      rows.add(Padding(
+        padding: const EdgeInsets.symmetric(
+            horizontal: Spacing.lg, vertical: Spacing.lg),
+        child: Text('No PCs linked yet',
+            style: AppType.body.copyWith(color: colors.textSecondary)),
       ));
     }
     if (trusted.isNotEmpty) {
-      rows.add(Align(
-        alignment: Alignment.centerLeft,
-        child: TextButton(
-          onPressed: () => host.forgetAll(),
-          child: Text('Forget all', style: AppType.caption),
-        ),
+      rows.add(SettingsRow(
+        icon: AppIcons.deleteForever,
+        destructive: true,
+        title: 'Forget all PCs',
+        onTap: () => _confirmRemove(
+            title: 'Forget all PCs?',
+            message: 'Every PC will need the pairing code again.',
+            confirm: 'Forget all',
+            remove: () => host.forgetAll()),
       ));
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Connected devices', style: AppType.title),
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: connected.isEmpty && trusted.isEmpty ? 40 : 56,
-          ),
-          child: SingleChildScrollView(child: Column(children: rows)),
-        ),
-      ],
-    );
+    return SettingsCard(children: rows);
   }
 
   Widget _deviceRow({
@@ -627,45 +704,14 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
     required VoidCallback onRemove,
     required String tooltip,
   }) =>
-      Container(
-        margin: const EdgeInsets.only(bottom: Spacing.sm),
-        padding: const EdgeInsets.fromLTRB(
-            Spacing.md, Spacing.sm, Spacing.xs, Spacing.sm),
-        decoration: BoxDecoration(
-          color: colors.card,
-          border: Border.all(color: colors.cardBorder),
-          borderRadius: Radii.cardLargeRadius,
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: colors.accent.withValues(alpha: 0.14),
-                borderRadius: Radii.iconRadius,
-              ),
-              child: Icon(AppIcons.computer,
-                  size: 20, color: colors.accent),
-            ),
-            const SizedBox(width: Spacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(name, style: AppType.body),
-                  Text(detail,
-                      style: AppType.caption
-                          .copyWith(color: colors.textSecondary)),
-                ],
-              ),
-            ),
-            IconButton(
-              tooltip: tooltip,
-              onPressed: onRemove,
-              icon: Icon(AppIcons.delete, color: colors.expense),
-            ),
-          ],
+      SettingsRow(
+        icon: AppIcons.computer,
+        title: name,
+        subtitle: detail,
+        trailing: IconButton(
+          tooltip: tooltip,
+          onPressed: onRemove,
+          icon: Icon(AppIcons.delete, color: colors.expense),
         ),
       );
 
@@ -677,7 +723,12 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
     return days >= 29 ? 'Trusted for 30 days' : 'This session only';
   }
 
-  Future<void> _confirmRemove(String name, VoidCallback remove) async {
+  Future<void> _confirmRemove({
+    required String title,
+    required String confirm,
+    required VoidCallback remove,
+    String message = 'It will need the pairing code again.',
+  }) async {
     final colors = AppColors.of(context);
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
@@ -693,9 +744,9 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Remove $name?', style: AppType.title),
+              Text(title, style: AppType.title),
               const SizedBox(height: Spacing.sm),
-              Text('It will need the pairing code again.',
+              Text(message,
                   style:
                       AppType.body.copyWith(color: colors.textSecondary)),
               const SizedBox(height: Spacing.lg),
@@ -705,9 +756,9 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
                   foregroundColor: colors.onAccent,
                 ),
                 onPressed: () => Navigator.of(context).pop(true),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text('Remove'),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(confirm),
                 ),
               ),
               const SizedBox(height: Spacing.sm),

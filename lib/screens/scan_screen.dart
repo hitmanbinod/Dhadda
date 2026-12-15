@@ -1,29 +1,53 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_zxing/flutter_zxing.dart';
 
 import '../sync/permissions.dart';
 import '../sync/relay_client.dart';
 import '../sync/wifi_client.dart';
+import '../theme/app_icons.dart';
 import '../theme/palette.dart';
+import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
+import '../theme/typography.dart';
+import '../widgets/keyboard_builder.dart';
+import '../widgets/page.dart';
+import '../widgets/tonal_pill_button.dart';
 
 /// Camera QR scanner for sync codes (ZXing: fully open-source,
-/// F-Droid compatible). Shows feedback for ANY detected code so a
-/// mis-aim is visible instead of mysterious.
+/// F-Droid compatible). Full-bleed camera with our own overlay: the scrim
+/// dims everything outside a rounded frame, the title floats over the camera
+/// and a bottom panel holds the hint and the manual-code fallback.
 class ScanScreen extends StatefulWidget {
   /// Accept any QR string (used by the LAN pairing flow).
   final bool acceptAny;
-  const ScanScreen({super.key, this.acceptAny = false});
+  final String title;
+  final String hint;
+
+  /// Optional second line under [hint].
+  final String? subHint;
+
+  const ScanScreen({
+    super.key,
+    this.acceptAny = false,
+    this.title = 'Scan sync code',
+    this.hint = 'Hold the QR inside the frame',
+    this.subHint,
+  });
 
   @override
   State<ScanScreen> createState() => _ScanScreenState();
 }
 
 class _ScanScreenState extends State<ScanScreen> {
+  static const double _frame = 240;
+
   final _manual = TextEditingController();
+  Timer? _errorTimer;
   bool _done = false;
   bool _cameraOk = false;
-  String? _lastOther;
+  bool _wrongCode = false;
 
   @override
   void initState() {
@@ -38,134 +62,274 @@ class _ScanScreenState extends State<ScanScreen> {
 
   @override
   void dispose() {
+    _errorTimer?.cancel();
     _manual.dispose();
     super.dispose();
   }
 
+  bool _valid(String raw) =>
+      widget.acceptAny ||
+      WifiClient.parseQrPayload(raw) != null ||
+      QrV2.parse(raw) != null;
+
   void _got(String? raw) {
     if (_done || raw == null || raw.isEmpty) return;
-    if (widget.acceptAny ||
-        WifiClient.parseQrPayload(raw) != null ||
-        QrV2.parse(raw) != null) {
+    if (_valid(raw)) {
       _done = true;
       if (mounted) Navigator.of(context).pop(raw);
       return;
     }
-    final short =
-        raw.length > 90 ? '${raw.substring(0, 90)}...' : raw;
-    if (short != _lastOther && mounted) {
-      setState(() => _lastOther = short);
-    }
+    if (!mounted) return;
+    // Never echo the scanned text: say what is wrong, then go back to the hint.
+    setState(() => _wrongCode = true);
+    _errorTimer?.cancel();
+    _errorTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _wrongCode = false);
+    });
+  }
+
+  Future<void> _enterCode() async {
+    final colors = AppColors.of(context);
+    final code = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: colors.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet)),
+      ),
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(Spacing.xl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Enter code', style: AppType.title),
+              const SizedBox(height: Spacing.lg),
+              TextField(
+                controller: _manual,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'Code',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: Spacing.md),
+              FilledButton(
+                onPressed: () {
+                  final t = _manual.text.trim();
+                  if (!_valid(t)) {
+                    ScaffoldMessenger.of(sheet).showSnackBar(const SnackBar(
+                        content:
+                            Text('That does not look like a sync code.')));
+                    return;
+                  }
+                  Navigator.of(sheet).pop(t);
+                },
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Text('Use'),
+                ),
+              ),
+              const KeyboardSpacer(),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (code == null || !mounted) return;
+    _done = true;
+    Navigator.of(context).pop(code);
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final gutter = pageInsets(context, vertical: 0).left;
     return Scaffold(
-      appBar: AppBar(title: const Text('Scan sync code')),
-      body: Column(
+      backgroundColor: colors.shadow,
+      body: Stack(
+        fit: StackFit.expand,
         children: [
-          Expanded(
-            flex: 3,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (_cameraOk)
-                  ReaderWidget(
-                    codeFormat: Format.qrCode,
-                    showScannerOverlay: true,
-                    showFlashlight: true,
-                    showGallery: false,
-                    showToggleCamera: false,
-                    scanDelay:
-                        const Duration(milliseconds: 300),
-                    onScan: (code) => _got(code.text),
-                  )
-                else
-                  Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        CircularProgressIndicator(
-                          color: DesignTokens.lightSurface,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Starting camera…',
-                          style: TextStyle(
-                            color: DesignTokens.lightSurface,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 12,
-                  child: Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: colors.shadow.withValues(alpha: 0.54),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        _lastOther == null
-                            ? 'Hold the QR inside the frame'
-                            : 'Not a sync code:\n$_lastOther',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: DesignTokens.lightSurface,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+          if (_cameraOk)
+            ReaderWidget(
+              codeFormat: Format.qrCode,
+              showScannerOverlay: false,
+              // The package's own torch button is the only flash control it
+              // exposes without importing package:camera; it sits top right,
+              // level with the back button.
+              showFlashlight: true,
+              actionButtonsAlignment: Alignment.topRight,
+              actionButtonsPadding:
+                  EdgeInsets.fromLTRB(0, Spacing.sm + 4, gutter, 0),
+              actionButtonsBackgroundColor:
+                  colors.shadow.withValues(alpha: 0.54),
+              showGallery: false,
+              showToggleCamera: false,
+              scanDelay: const Duration(milliseconds: 300),
+              onScan: (code) => _got(code.text),
+            )
+          else
+            Center(
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Code'),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _manual,
-                    decoration: const InputDecoration(
-                      labelText: 'Code',
-                      border: OutlineInputBorder(),
-                    ),
+                  const CircularProgressIndicator(
+                    color: DesignTokens.lightSurface,
                   ),
-                  const SizedBox(height: 8),
-                  FilledButton(
-                    onPressed: () {
-                      final t = _manual.text.trim();
-                      if (!widget.acceptAny &&
-                          WifiClient.parseQrPayload(t) == null &&
-                          QrV2.parse(t) == null) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                                content: Text(
-                                    'That does not look like a sync code.')));
-                        return;
-                      }
-                      _done = true;
-                      Navigator.of(context).pop(t);
-                    },
-                    child: const Text('Use'),
+                  const SizedBox(height: Spacing.sm),
+                  Text(
+                    'Starting camera…',
+                    style: AppType.body
+                        .copyWith(color: DesignTokens.lightSurface),
                   ),
                 ],
               ),
             ),
+          // Scrim with a clear rounded frame and an accent border.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _ScanFramePainter(
+                  frame: _frame,
+                  radius: Radii.cardLarge,
+                  scrim: colors.shadow.withValues(alpha: 0.54),
+                  border: colors.accent,
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                    gutter - Spacing.sm, Spacing.sm, gutter, 0),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Back',
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: const Icon(AppIcons.back,
+                          color: DesignTokens.lightSurface),
+                    ),
+                    const SizedBox(width: Spacing.xs),
+                    Expanded(
+                      child: Text(
+                        widget.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.title
+                            .copyWith(color: DesignTokens.lightSurface),
+                      ),
+                    ),
+                    // Room for the torch button the camera draws at the right.
+                    const SizedBox(width: 56),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: _panel(colors, gutter),
           ),
         ],
       ),
     );
   }
+
+  Widget _panel(AppColors colors, double gutter) {
+    final system = MediaQuery.paddingOf(context).bottom;
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(
+        gutter,
+        Spacing.lg,
+        gutter,
+        (system > Spacing.lg ? system : Spacing.lg),
+      ),
+      decoration: BoxDecoration(
+        color: colors.card,
+        border: Border(top: BorderSide(color: colors.cardBorder)),
+        borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(Radii.sheet)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            _wrongCode ? 'That’s not a Dhadda code' : widget.hint,
+            textAlign: TextAlign.center,
+            style: AppType.title.copyWith(
+              color: _wrongCode ? colors.expense : colors.textPrimary,
+            ),
+          ),
+          if (widget.subHint != null && !_wrongCode) ...[
+            const SizedBox(height: Spacing.xs),
+            Text(
+              widget.subHint!,
+              textAlign: TextAlign.center,
+              style: AppType.caption.copyWith(color: colors.textSecondary),
+            ),
+          ],
+          if (!widget.acceptAny) ...[
+            const SizedBox(height: Spacing.block),
+            TonalPillButton(
+              icon: AppIcons.edit,
+              label: 'Enter code',
+              onPressed: _enterCode,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Dims the camera outside a centred rounded square and strokes its edge.
+class _ScanFramePainter extends CustomPainter {
+  final double frame;
+  final double radius;
+  final Color scrim;
+  final Color border;
+
+  const _ScanFramePainter({
+    required this.frame,
+    required this.radius,
+    required this.scrim,
+    required this.border,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Sit a little above centre so the bottom panel never covers the frame.
+    final rect = Rect.fromCenter(
+      center: Offset(size.width / 2, size.height * 0.4),
+      width: frame,
+      height: frame,
+    );
+    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+    final outer = Path()..addRect(Offset.zero & size);
+    final hole = Path()..addRRect(rrect);
+    canvas.drawPath(
+      Path.combine(PathOperation.difference, outer, hole),
+      Paint()..color = scrim,
+    );
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = border,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScanFramePainter old) =>
+      old.frame != frame ||
+      old.radius != radius ||
+      old.scrim != scrim ||
+      old.border != border;
 }

@@ -77,7 +77,7 @@ class _SyncScreenState extends State<SyncScreen> {
 
   /// Where the relay lives. Web knows its own origin; native reuses the
   /// address learned from the last scanned code, or an address typed into
-  /// the Server field below. The phone-hosted "Use on computer" flow no
+  /// the Server field below. The phone-hosted "Link to PC" flow no
   /// longer serves this screen's relay.
   String get _relayOrigin {
     if (kIsWeb) return Uri.base.origin;

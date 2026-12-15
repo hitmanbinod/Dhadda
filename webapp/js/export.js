@@ -86,7 +86,7 @@
     var accounts = opt('all', 'All accounts', form.account) + S.accounts().filter(function (a) { return a.id; })
       .map(function (a) { return opt(a.id, a.name, form.account); }).join('');
     var count = entries().length;
-    return '<p class="ln-line">A spreadsheet file of your entries, saved on this computer. Nothing is sent anywhere else.</p>' +
+    return '<p class="ln-line">A spreadsheet file of your entries, saved on this PC. Nothing is sent anywhere else.</p>' +
       '<div class="dw-label">Period</div>' +
       '<label class="sel on"><select id="ex-period" aria-label="Period">' + periods + '</select>' + icon('chevron-down', 18) + '</label>' +
       (form.period === 'view' ? '' : '<div class="dw-label">Account</div>' +

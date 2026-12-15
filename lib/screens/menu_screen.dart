@@ -418,7 +418,7 @@ class _MenuScreenState extends State<MenuScreen> {
             children: [
               SettingsRow(
                 icon: AppIcons.computer,
-                title: 'Use on computer',
+                title: 'Link to PC',
                 trailing: const SettingsChevron(),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(

@@ -36,7 +36,7 @@ targets a screen below.
 - **Evidence:** zero importers in the live import graph; grep finds only the
   class itself plus docs (`docs/SCAN_REPORT.md:121`,
   `docs/PROJECT_CONTEXT.md:177`, `docs/CLEANUP_PLAN.md:89`,
-  `design/LAN_PLAN.md:186`). Settings → Data opens **Use on computer** only
+  `design/LAN_PLAN.md:186`). Settings → Data opens **Link to PC** only
   (`menu_screen.dart:405-413`).
 - **Risk:** no test imports it; build-safe. Update the four docs above if
   removed.

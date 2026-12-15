@@ -339,7 +339,7 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
 - **Settings** (`settings_screen.dart` → `menu_screen.dart`): avatar/name,
   theme/accent/Material You, AD/BS calendar, hide balance, one-handed mode,
   Edit Home, widget picker, currency, payment methods, category rules,
-  PIN/biometric, Use on computer, receipts usage, backups/export/import, sync,
+  PIN/biometric, Link to PC, receipts usage, backups/export/import, sync,
   SMS import, About, Erase all.
 - **Other routes:** payment methods (`accounts_screen.dart`), auto-category
   rules, Edit Home/Insights, entry details, category entries, add loan, new
@@ -382,7 +382,7 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
   never in request headers.
 - **Direct WiFi** (`wifi_host_io.dart`, `wifi_client.dart`): phone hosts a
   shelf server; pairing by `EXPENSESYNC::` QR with a 6-digit PIN.
-- **Use on computer / LAN** (`lan_server.dart`, `lan_host.dart`,
+- **Link to PC (screen class `UseOnComputerScreen`, formerly "Use on computer") / LAN** (`lan_server.dart`, `lan_host.dart`,
   `lan_crypto.dart`, `use_on_computer_screen.dart`): phone hosts on port 8765,
   shows a 6-digit code and QR, prefers the Wi‑Fi address, approves pending
   computers, and remembers trust for **this session only** or **30 days**.

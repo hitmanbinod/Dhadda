@@ -62,7 +62,7 @@ class LanHostController extends ChangeNotifier {
         type: InternetAddressType.IPv4,
       );
       // Wi-Fi first: a 10.x cellular interface is often listed before wlan0,
-      // and picking it made the shown "Use on computer" address unreachable
+      // and picking it made the shown "Link to PC" address unreachable
       // from the PC. Keep the same order as LanServer._privateAddresses.
       bool wifi(NetworkInterface i) {
         final n = i.name.toLowerCase();

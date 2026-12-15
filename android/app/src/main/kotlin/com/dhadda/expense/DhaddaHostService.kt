@@ -19,10 +19,10 @@ import androidx.core.content.ContextCompat
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * Keeps the Dart isolate (and its HttpServer) alive while "Use on computer"
+ * Keeps the Dart isolate (and its HttpServer) alive while "Link to PC"
  * is on. The HTTP server itself still runs in Dart; this service only holds
  * a foreground notification, a partial wake lock and a Wi-Fi lock, and
- * auto-stops after two hours with no connected computer.
+ * auto-stops after two hours with no connected PC.
  */
 class DhaddaHostService : Service() {
     companion object {
@@ -97,10 +97,10 @@ class DhaddaHostService : Service() {
         if (manager?.getNotificationChannel(CHANNEL_ID) != null) return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Use on computer",
+            "Link to PC",
             NotificationManager.IMPORTANCE_LOW,
         )
-        channel.description = "Dhadda is sharing your expenses with a computer"
+        channel.description = "Dhadda is sharing your expenses with a PC"
         manager?.createNotificationChannel(channel)
     }
 
@@ -114,7 +114,7 @@ class DhaddaHostService : Service() {
         val stop = PendingIntent.getBroadcast(this, 0, intent, flags)
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Dhadda is available on your computer")
+            .setContentTitle("Dhadda is linked to your PC")
             .setContentText("Tap Stop when you are done")
             .setOngoing(true)
             .addAction(android.R.drawable.ic_delete, "Stop", stop)

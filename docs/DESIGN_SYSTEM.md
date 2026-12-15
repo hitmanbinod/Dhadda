@@ -421,6 +421,12 @@ Emoji tab before a pick, the preview keeps the selected icon.
   switches. Tile slots animate in ~200ms (`easeOutBack`). Edit sheets centre
   the Icons/Emoji labels in their segments and use Cancel + Delete on the left
   with Save on the right; chosen emoji render on category tiles.
+- Scanner (`scan_screen.dart`): full-bleed camera, `shadow` scrim at 54% outside a
+  centred 240dp frame (radius 20, 2dp accent border, 40% down the screen), back +
+  title in `lightSurface` over the camera, bottom `card` panel (hint, optional
+  sub-hint, `TonalPillButton`). A wrong QR shows "That’s not a Dhadda code" in
+  `expense` for 2s. `TonalPillButton` (`widgets/tonal_pill_button.dart`) is the
+  quiet 44dp pill also used for Copy / Share / QR on Link to PC.
 - One UI-style collapsing top bar: fade the trailing header by 50% collapse;
   four tabs share it.
 
@@ -459,7 +465,7 @@ Emoji tab before a pick, the preview keeps the selected icon.
   only if the placeholder had appeared; otherwise it just shows. Reduce
   motion: static blocks, no fade. Timings are `motion.load*` tokens. Home
   draws blocks in its own layout (20 dp edges). Action spinners (lock, scan,
-  sync, use on computer, insights export) stay as they are.
+  sync, Link to PC, insights export) stay as they are.
 
 ## Copy
 

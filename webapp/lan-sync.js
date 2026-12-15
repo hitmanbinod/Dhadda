@@ -291,7 +291,7 @@ async function completePairing(hello, result, z, t, trust, name) {
 async function trustedReconnect() {
   const saved = await idbGet(TRUST_KEY);
   if (!saved || !saved.id || Date.now() > Date.parse(saved.expires || 0)) {
-    throw new Error('This computer was removed, pair again');
+    throw new Error('This PC was removed, pair again');
   }
   const epc = C.randomBytes(32);
   const h = await post('/session/hello', C.trustedHello(saved.id, epc));
@@ -338,7 +338,7 @@ async function connectCode(code, trust, name) {
   const epc = C.randomBytes(32);
   const epcPub = C.x25519Public(epc);
   const h = await post('/pair/hello', {
-    epc: C.hex(epcPub), name: name || 'Chrome on this computer', trust: !!trust,
+    epc: C.hex(epcPub), name: name || 'Chrome on this PC', trust: !!trust,
   });
   const ephone = C.unhex(h.ephone);
   const z = C.x25519Shared(epc, ephone);
@@ -355,7 +355,7 @@ async function beginQr(trust, name) {
   const epc = C.randomBytes(32);
   const epcPub = C.x25519Public(epc);
   const h = await post('/pair/hello', {
-    epc: C.hex(epcPub), name: name || 'Chrome on this computer',
+    epc: C.hex(epcPub), name: name || 'Chrome on this PC',
     trust: !!trust, mode: 'qr',
   });
   const ephone = C.unhex(h.ephone);
@@ -367,7 +367,7 @@ async function beginQr(trust, name) {
     t, trust, qrKey,
   };
   const qr = { v: 1, sid: h.sid, epc: C.hex(epcPub), s: C.hex(s) };
-  return { qr: JSON.stringify(qr), text: 'Scan computer QR' };
+  return { qr: JSON.stringify(qr), text: 'Scan PC QR' };
 }
 
 async function pollQr() {

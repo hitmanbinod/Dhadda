@@ -41,7 +41,7 @@
     <string name="shortcut_add_expense_short">Add expense</string>
     <string name="shortcut_add_expense_long">Add an expense</string>
     <string name="shortcut_link_pc_short">Link to PC</string>
-    <string name="shortcut_link_pc_long">Pair a computer and show the QR</string>
+    <string name="shortcut_link_pc_long">Pair a PC and show the QR</string>
     <string name="shortcut_widgets_short">Widgets</string>
     <string name="shortcut_widgets_long">Choose a Dhadda widget</string>
     <string name="shortcut_show_qr_short">Show QR</string>
