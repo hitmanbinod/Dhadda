@@ -1890,4 +1890,4 @@ Branch `feat/motion-foundation`, one session, separate commits:
   also clearing the earlier "Web Test" loan); Events tab matched the phone's
   events, dates and totals. `.dev` sharing stopped and the port forward removed.
 - Noted, not changed: web dates read day-first ("12 – 14 Nov") where the phone
-  reads "Nov 12 – 14"; Home's Lent out card says "1 people".
+  reads "Nov 12 – 14"; Home's Lent out card said "1 people" (fixed: "1 person").

@@ -196,7 +196,7 @@
         '<div class="ks">' + incomeSub + '</div></div>' +
       '<div class="k"><div class="kl">Lent out</div>' +
         '<div class="kv n">' + money(a.toReceive) + '</div>' +
-        '<div class="ks">' + people + ' people · to receive</div></div>';
+        '<div class="ks">' + people + (people === 1 ? ' person' : ' people') + ' · to receive</div></div>';
   }
 
   function paceHtml(data, a, from, to) {
