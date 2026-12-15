@@ -133,7 +133,7 @@ class AccountsScreen extends StatelessWidget {
                               ],
                             ),
                             subtitle: Text(
-                              '$a.type · $entries ${entries == 1 ? 'entry' : 'entries'}',
+                              '${_typeLabel(a.type)} · $entries ${entries == 1 ? 'entry' : 'entries'}',
                               style: AppType.caption,
                             ),
                             trailing: Row(
@@ -228,6 +228,15 @@ class AccountsScreen extends StatelessWidget {
       ),
     );
   }
+
+  /// The kind under each name, as the Add screen's tiles name it.
+  static String _typeLabel(String type) => switch (type) {
+    'cash' => 'Cash',
+    'bank' => 'Bank',
+    'card' => 'Card',
+    'wallet' || 'ewallet' => 'E-wallet',
+    _ => type,
+  };
 
   void _say(BuildContext context, String message) =>
       AppSnackBar.show(context, message);

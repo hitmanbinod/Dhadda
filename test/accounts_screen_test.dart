@@ -25,6 +25,26 @@ void main() {
         ),
       );
 
+  testWidgets('each row names its kind and entry count', (tester) async {
+    tester.view.physicalSize = const Size(420, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    final store = await ready();
+    await store.addAccount('Khalti', 'wallet');
+    await store.addTransaction(
+      type: 'expense',
+      amount: 50,
+      categoryId: 'food',
+      date: DateTime(2026, 11, 20),
+      accountId: 'acct_cash',
+    );
+    await tester.pumpWidget(shell(store));
+    await tester.pumpAndSettle();
+    expect(find.text('Cash · 1 entry'), findsOneWidget);
+    expect(find.text('E-wallet · 0 entries'), findsNWidgets(2));
+    expect(find.textContaining('Instance of'), findsNothing);
+  });
+
   testWidgets(
     'delete unused account with confirm; blocked when it has entries',
       (tester) async {
