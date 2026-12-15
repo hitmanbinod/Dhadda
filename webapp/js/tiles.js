@@ -29,13 +29,14 @@
     return '<span>' + esc(text.slice(0, at)) + '</span><span class="ct-dot"> \u00b7 </span><span>' + esc(text.slice(at + 3)) + '</span>';
   }
 
-  /* Stack the count over the total in tiles whose one-line text does not fit.
-     All reads first, then the writes: one layout pass. */
+  /* Equal tiles read alike: if any tile's one-line text does not fit, every
+     tile stacks its count over its total. All reads first, then the writes:
+     one layout pass. */
   function fit(root) {
     var subs = Array.prototype.slice.call((root || document).querySelectorAll('.ct-sub'));
     subs.forEach(function (el) { el.classList.remove('wrap'); });
-    var over = subs.map(function (el) { return el.scrollWidth > el.clientWidth + 1; });
-    subs.forEach(function (el, i) { if (over[i]) el.classList.add('wrap'); });
+    var over = subs.some(function (el) { return el.scrollWidth > el.clientWidth + 1; });
+    if (over) subs.forEach(function (el) { el.classList.add('wrap'); });
   }
   var fitQueued = false;
   window.addEventListener('resize', function () {
