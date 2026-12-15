@@ -89,7 +89,7 @@
     var picked = state.sel.has(t.id);
     return '<div class="row hist-row' + (state.selected === t.id ? ' on' : '') + (picked ? ' is-picked' : '') + '" data-txn="' + esc(t.id) + '">' +
       '<button type="button" class="ck' + (picked ? ' on' : '') + '" role="checkbox" aria-checked="' + picked +
-        '" aria-label="Select entry" data-ck="' + esc(t.id) + '">' + (picked ? icon('check', 14) : '') + '</button>' +
+        '" aria-label="' + esc('Select ' + title + ', ' + (t.type === 'income' ? money(t.amount, { sign: true }) : money(-t.amount))) + '" data-ck="' + esc(t.id) + '">' + (picked ? icon('check', 14) : '') + '</button>' +
       '<span class="c-date">' + esc(Cal.shortDate(t.date)) + '</span>' +
       glyphTile('categories', cat.id, cat) +
       '<div class="t"><b>' + esc(title) + '</b>' + (t.note ? '<small>' + esc(cat.name) + '</small>' : '') + '</div>' +
