@@ -1952,3 +1952,21 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Pairing code auto-renews once when the countdown hits 0 while the page is open (`_renewExpiredCode`).
 - New shared `widgets/floating_glass_pill.dart` (pill + scrim) extracted from `FloatingBottomBar` (look unchanged); Stop linking is a floating pill using it. `tonal_pill_button.dart` kept (scan_screen).
 - Tests: `use_on_computer_test.dart` (incl. auto-renew), final_qa, glass_scroll, navigation_redesign, one_handed, solid_top_bar, keyboard_rebuild; `flutter analyze --no-fatal-infos` 22 infos (none new). Not built, not seen on a device.
+
+## 2026-12-15 - Release 1.7.0 (computer dashboard, Link to PC)
+
+- Owner tested on .dev (phone and PC) and approved the release. Secret scan clean (only
+  design-token file names and a zero-filled test key matched). Version `1.7.0+10`,
+  fastlane changelog `10.txt`.
+- analyze 22 pre-existing infos; tokens in sync; full `flutter test` 1245 passed; web
+  node tests pass.
+- Signed release built locally (`--split-debug-info=build/symbols`, all ABIs, 80.1 MB),
+  signer CN=Dhadda SHA-256 9759a356…d387 (same key as 1.6.0).
+- Installed over production with `adb install -r` (data kept): versionName 1.7.0.
+- Pushed `master` (fast-forward to `c57852b`), `feat/motion-foundation` and tag `v1.7.0`;
+  release https://github.com/hitmanbinod/Dhadda/releases/tag/v1.7.0 created by hand with
+  `SHA256SUMS`. CI on master was still running when this was written.
+- In this release, besides the dashboard work: Link to PC rename and refined page
+  (floating glass Stop linking pill shared with the tab bar via `FloatingGlassPill`),
+  new scanner, All Accounts tray icon, category drag fix (`93ccd08`).
+- Next: Phase 2 release 1 (Home + Add) mock for approval.
