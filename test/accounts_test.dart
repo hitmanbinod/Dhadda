@@ -127,5 +127,24 @@ void main() {
       expect(await store.deleteAccount('acct_bank'), isFalse);
       expect(await store.archiveAccount('acct_bank'), isFalse);
     });
+
+    test('reorder keeps the new order, and survives a reload', () async {
+      final store = await ready();
+      await store.reorderAccounts(0, 3);
+      final want = ['acct_bank', 'acct_card', 'acct_ewallet', 'acct_cash'];
+      expect(store.activeAccounts.map((a) => a.id), want);
+
+      // Archived ones stay after the active ones.
+      await store.archiveAccount('acct_card');
+      await store.reorderAccounts(2, 0);
+      expect(store.activeAccounts.map((a) => a.id),
+          ['acct_cash', 'acct_bank', 'acct_ewallet']);
+      expect(store.accountOf('acct_card').archived, isTrue);
+
+      final again = ExpenseStore();
+      await again.load();
+      expect(again.activeAccounts.map((a) => a.id),
+          ['acct_cash', 'acct_bank', 'acct_ewallet']);
+    });
   });
 }

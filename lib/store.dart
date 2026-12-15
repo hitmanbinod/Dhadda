@@ -2386,14 +2386,13 @@ class ExpenseStore extends ChangeNotifier {
     if (oldIndex < 0 || oldIndex >= order.length) return;
     final moved = order.removeAt(oldIndex);
     order.insert(newIndex.clamp(0, order.length), moved);
-    final byId = {for (final a in accounts) a.id: a};
-    final next = [
-      for (var i = 0; i < accounts.length; i++)
-        (byId[accounts[i].id] ?? accounts[i]).copyWith(sortOrder: i),
-    ];
+    // Number the moved active list first, then the archived ones after it.
+    final archived = accounts.where((a) => a.archived).toList()
+      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
     final reordered = <Account>[
-      ...next.where((a) => !byId[a.id]!.archived),
-      ...next.where((a) => byId[a.id]!.archived),
+      for (var i = 0; i < order.length; i++) order[i].copyWith(sortOrder: i),
+      for (var j = 0; j < archived.length; j++)
+        archived[j].copyWith(sortOrder: order.length + j),
     ];
     await _writeAccounts(reordered, (d) async {});
   }
