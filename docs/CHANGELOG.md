@@ -5,6 +5,13 @@ Releases + F-Droid only.
 
 ## Unreleased
 
+- Computer web: the Add drawer matches the phone's Add screen. After the amount,
+  category and payment tiles there is one Details card: Date | Time (12-hour, saved
+  with the entry), Merchant (expenses; recent and matching names), Account, Event (with
+  New event) and Note, plus "Receipt photos are added on your phone". Entry details
+  show Time and Merchant. The top-bar + now follows the page like the phone's +: a new
+  entry on Home, History and Insights, Add loan or New event on Ledger, and a note on
+  Groups ("Groups are added on your phone"). The phone sends five more icon glyphs.
 - Computer web: categories and payment methods now look like the phone. The Add
   drawer shows the phone's category tiles (all of the chosen type, "+ New", Edit /
   Delete menu, drag to re-order) and four equal payment tiles titled "Payment

@@ -57,7 +57,37 @@
     return false;
   }
 
-  function openAdd() { window.dispatchEvent(new CustomEvent('dhadda:add')); }
+  /* What the top-bar + does on each page, as the phone's + (main.dart _openAdd,
+     lent_screen.dart _applySectionAdd): a new entry everywhere except Ledger,
+     where it follows the selected tab. Groups live only on the phone, so that
+     tab answers with a note instead of a form. */
+  function addTarget(route, tab) {
+    if (route === 'ledger') {
+      if (tab === 'events') return { action: 'event', label: 'New event' };
+      if (tab === 'groups') return { action: 'groups', label: 'New group' };
+      return { action: 'loan', label: 'Add loan' };
+    }
+    return { action: 'entry', label: 'Add' };
+  }
+  function currentAddTarget() {
+    var route = (window.dhaddaRouter && window.dhaddaRouter.current()) || 'home';
+    var tab = window.dhaddaLedger && window.dhaddaLedger.tab();
+    return addTarget(route, tab);
+  }
+  function openAdd() {
+    var target = currentAddTarget();
+    if (target.action === 'loan') window.dispatchEvent(new CustomEvent('dhadda:add-loan', { detail: { kind: 'lent' } }));
+    else if (target.action === 'event') window.dhaddaManage.newEvent();
+    else if (target.action === 'groups') window.dhaddaToast.show({ text: 'Groups are added on your phone' });
+    else window.dispatchEvent(new CustomEvent('dhadda:add'));
+  }
+  function updateAddLabel() {
+    var button = document.getElementById('add-btn');
+    if (!button) return;
+    var label = currentAddTarget().label;
+    button.setAttribute('aria-label', label);
+    button.title = label;
+  }
 
   function updateActive(route) {
     var name = route || (window.dhaddaRouter && window.dhaddaRouter.current()) || 'home';
@@ -68,6 +98,7 @@
       if (active) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
     });
+    updateAddLabel();
   }
 
   async function mount(skipPair) {
@@ -85,6 +116,7 @@
       window.addEventListener('dhadda:route', function (event) {
         updateActive(event.detail && event.detail.route);
       });
+      window.addEventListener('dhadda:ledger-tab', updateAddLabel);
       window.addEventListener('dhadda:paired', function () { mount(true); });
       mount.__wired = true;
     }
@@ -146,6 +178,7 @@
     refreshChrome: refreshChrome,
     setSyncState: setSyncState,
     focusSearch: focusSearch,
+    addTarget: addTarget,
     greeting: greeting
   };
 

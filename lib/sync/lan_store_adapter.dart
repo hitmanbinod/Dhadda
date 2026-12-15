@@ -196,6 +196,12 @@ class ExpenseLanDataStore implements LanDataStore {
     'info': AppIcons.info.codePoint,
     'sparkle': AppIcons.sparkle.codePoint,
     'restart': AppIcons.restart.codePoint,
+    // The Add drawer's Details card rows (the phone's add_screen.dart).
+    'time': AppIcons.time.codePoint,
+    'merchant': AppIcons.merchant.codePoint,
+    'ledger': Icons.account_balance_outlined.codePoint,
+    'event': AppIcons.event.codePoint,
+    'note': AppIcons.note.codePoint,
   };
 
   /// The phone bar's nav icons are its own SVG assets, not font glyphs; the

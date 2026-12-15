@@ -218,6 +218,12 @@ void main() {
     expect(ui['archive'], AppIcons.archive.codePoint);
     expect(ui['merge'], AppIcons.merge.codePoint);
     expect(ui['dragHandle'], AppIcons.dragHandle.codePoint);
+    // The Add drawer's Details card icons are the phone's add_screen.dart ones.
+    expect(ui['time'], AppIcons.time.codePoint);
+    expect(ui['merchant'], AppIcons.merchant.codePoint);
+    expect(ui['event'], AppIcons.event.codePoint);
+    expect(ui['note'], AppIcons.note.codePoint);
+    expect(ui['ledger'], Icons.account_balance_outlined.codePoint);
     File('.dart_tool/web_dev_payment.json').writeAsStringSync(jsonEncode({
       'payment': payment,
       'ui': {for (final k in ['archive', 'merge', 'dragHandle']) k: ui[k]},

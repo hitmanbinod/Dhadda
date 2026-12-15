@@ -419,6 +419,7 @@
     if (state.tab === 'events') window.dhaddaManage.close();
     state.tab = tab;
     renderLedger(screen);
+    window.dispatchEvent(new CustomEvent('dhadda:ledger-tab', { detail: { tab: tab } }));
   }
 
   /* ---------- selecting ---------- */
@@ -592,5 +593,6 @@
     });
   }
 
+  window.dhaddaLedger = { tab: function () { return state.tab; } };
   window.dhaddaRouter.register('ledger', renderLedger);
 })();

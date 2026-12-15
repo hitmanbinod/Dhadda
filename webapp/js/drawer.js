@@ -51,6 +51,63 @@
     day.setHours(time.getHours(), time.getMinutes(), time.getSeconds(), time.getMilliseconds());
     return day.getTime();
   }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  /** "8:40 PM": the phone's 12-hour clock (TimeOfDay.format). */
+  function formatTime12(hour, minute) {
+    var h = hour % 12 === 0 ? 12 : hour % 12;
+    return h + ':' + pad2(minute) + ' ' + (hour < 12 ? 'AM' : 'PM');
+  }
+  /** The entry's timestamp, as the phone saves it (add_screen.dart: the day
+      plus the picked hour and minute, seconds zero). An edit whose day and
+      time were not changed keeps `original` exactly. */
+  function combineDateTime(dayMs, hour, minute, original) {
+    var day = new Date(dayMs);
+    if (original != null) {
+      var was = new Date(original);
+      if (was.getFullYear() === day.getFullYear() && was.getMonth() === day.getMonth() &&
+          was.getDate() === day.getDate() && was.getHours() === hour && was.getMinutes() === minute) return original;
+    }
+    return new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, minute).getTime();
+  }
+  /** Merchants the entries already use, most recent first (ties: more uses,
+      then name), de-duplicated case-insensitively with the newest spelling, as
+      the phone's merchant list (lib/merchants.dart). Income has none. */
+  function merchantList(rows) {
+    var byKey = {};
+    (rows || []).forEach(function (t) {
+      var name = typeof t.merchant === 'string' ? t.merchant.trim() : '';
+      if (!name) return;
+      var key = name.toLowerCase(), old = byKey[key], used = t.date || 0;
+      byKey[key] = {
+        name: !old || used >= old.lastUsedAt ? name : old.name,
+        key: key, lastUsedAt: Math.max(used, old ? old.lastUsedAt : 0), useCount: (old ? old.useCount : 0) + 1
+      };
+    });
+    return Object.keys(byKey).map(function (key) { return byKey[key]; }).sort(function (a, b) {
+      return (b.lastUsedAt - a.lastUsedAt) || (b.useCount - a.useCount) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+    });
+  }
+  /** Up to four names: prefix matches first, then the rest that contain the
+      text (MerchantStore.suggestions). With nothing typed: the eight latest. */
+  function merchantSuggestions(list, query) {
+    var q = String(query || '').trim().toLowerCase();
+    if (!q) return list.slice(0, 8);
+    var prefix = [], inside = [];
+    for (var i = 0; i < list.length && prefix.length + inside.length < 4; i++) {
+      if (list[i].key.indexOf(q) === 0) prefix.push(list[i]);
+      else if (list[i].key.indexOf(q) >= 0) inside.push(list[i]);
+    }
+    return prefix.concat(inside).slice(0, 4);
+  }
+  /** What is saved for typed text: trimmed, and an existing name (any case)
+      is reused as it is spelled (ExpenseStore.ensureMerchant). */
+  function canonicalMerchant(typed, list) {
+    var name = String(typed || '').trim();
+    if (!name) return '';
+    var key = name.toLowerCase();
+    for (var i = 0; i < list.length; i++) if (list[i].key === key) return list[i].name;
+    return name;
+  }
   /** Copy of `existing` with only the edited fields replaced, so merchant,
       accountId and any field the web does not know about survive the edit.
       A changed Payment clears accountId, so the phone derives it from mode. */
@@ -64,11 +121,6 @@
   function txns() { return S.load().txns; }
   function currentData() {
     return { txns: txns(), cats: S.load().cats, projects: S.load().projects, meta: S.load().meta };
-  }
-  function isToday(ms) {
-    var now = new Date();
-    var date = new Date(ms);
-    return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
   }
   function ledgerName(id) { return S.ledgerName(id); }
 
@@ -113,9 +165,78 @@
      other page; they stay hidden until Change is pressed. */
   function dateSelectsHtml(ms) {
     return window.dhaddaDateField.html('dw', ms, 'Date')
-      .replace('class="dw-date-selects df"', 'class="dw-date-selects df" hidden');
+      .replace('class="dw-date-selects df"', 'class="dw-date-selects dw-edit df" id="dw-date-edit" hidden');
   }
   function dayLabel(ms) { return window.DhaddaCal.shortDate(ms); }
+
+  /* ---------- the Details card: Date | Time, Merchant, Account, Event, Note ---------- */
+
+  function row(iconName, label, body, extra) {
+    return '<div class="dw-row' + (extra ? ' ' + extra : '') + '">' + icon(iconName, 24) +
+      (label ? '<span class="dw-lbl">' + label + '</span>' : '') + body + '</div>';
+  }
+  function timeSelectsHtml(form) {
+    var h12 = form.hour % 12 === 0 ? 12 : form.hour % 12, html = '';
+    html += '<select id="dw-hh" aria-label="Hour">';
+    for (var h = 1; h <= 12; h++) html += '<option value="' + h + '"' + (h === h12 ? ' selected' : '') + '>' + h + '</option>';
+    html += '</select><span aria-hidden="true">:</span><select id="dw-mm" aria-label="Minute">';
+    for (var m = 0; m < 60; m++) html += '<option value="' + m + '"' + (m === form.minute ? ' selected' : '') + '>' + pad2(m) + '</option>';
+    html += '</select><select id="dw-ap" aria-label="AM or PM"><option value="AM"' + (form.hour < 12 ? ' selected' : '') +
+      '>AM</option><option value="PM"' + (form.hour >= 12 ? ' selected' : '') + '>PM</option></select>';
+    return html;
+  }
+  function ledgerChoices() {
+    var list = S.load().ledgers.slice().sort(function (a, b) { return (a.sortOrder || 0) - (b.sortOrder || 0); });
+    var cur = view.form.ledgerId;
+    if (cur && !list.some(function (l) { return l.id === cur; })) list.push({ id: cur, name: ledgerName(cur) });
+    return list;
+  }
+  function eventChoices() {
+    var list = S.load().projects.slice().sort(function (a, b) { return (a.created || 0) - (b.created || 0); });
+    var cur = view.form.projectId;
+    // An event just created reaches the list with the phone's next snapshot.
+    if (cur && !list.some(function (p) { return p.id === cur; })) list.push({ id: cur, name: 'New event' });
+    return list;
+  }
+  function selectRow(iconName, label, id, options, current, muted) {
+    return row(iconName, label, '<label class="dw-pick' + (muted ? ' muted' : '') + '"><select id="' + id + '" aria-label="' + label + '">' +
+      options.map(function (o) {
+        return '<option value="' + esc(o[0]) + '"' + (o[0] === current ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
+      }).join('') + '</select>' + icon('chevron-down', 18) + '</label>');
+  }
+  function merchantChipsHtml() {
+    var form = view.form;
+    var typed = form.merchant.trim().toLowerCase();
+    var list = merchantList(txns());
+    var picks = merchantSuggestions(list, form.merchant).filter(function (m) { return m.key !== typed; });
+    return picks.map(function (m) {
+      return '<button type="button" class="chip" data-dw="merchant-pick" data-name="' + esc(m.name) + '">' + esc(m.name) + '</button>';
+    }).join('');
+  }
+  function detailsCardHtml() {
+    var form = view.form;
+    var ledgers = ledgerChoices().map(function (l) { return [l.id, l.name || l.id]; });
+    var events = [['', 'No event']].concat(eventChoices().map(function (p) { return [p.id, p.name]; }), [['__new__', 'New event']]);
+    return '<div class="dw-card" id="dw-details">' +
+      '<div class="dw-row dw-halves">' +
+        '<button type="button" class="dw-half" data-dw="date-toggle" aria-label="Change date">' + icon('calendar', 24) +
+          '<span id="dw-date-label">' + esc(window.DhaddaCal.longDate(form.day)) + '</span></button>' +
+        '<i class="dw-vsep" aria-hidden="true"></i>' +
+        '<button type="button" class="dw-half" data-dw="time-toggle" aria-label="Change time">' + icon('time', 24) +
+          '<span id="dw-time-label">' + formatTime12(form.hour, form.minute) + '</span></button>' +
+      '</div>' +
+      '<div class="dw-edit" id="dw-time-edit" hidden>' + timeSelectsHtml(form) + '</div>' +
+      dateSelectsHtml(form.day) +
+      (form.type === 'expense'
+        ? '<div class="dw-row dw-merchant">' + icon('merchant', 24) +
+            '<input id="dw-merchant" autocomplete="off" placeholder="Merchant" aria-label="Merchant" value="' + esc(form.merchant) + '">' +
+            '<div class="dw-chips-row" id="dw-merchant-chips">' + merchantChipsHtml() + '</div></div>' : '') +
+      selectRow('ledger', 'Account', 'dw-ledger', ledgers, form.ledgerId) +
+      selectRow('event', 'Event', 'dw-event', events, form.projectId, !form.projectId) +
+      row('note', '', '<input id="dw-note" placeholder="Note" aria-label="Note" autocomplete="off" value="' + esc(form.note) + '">') +
+    '</div>' +
+    '<p class="dw-hint">Receipt photos are added on your phone</p>';
+  }
 
   /* The phone's add screen lists only the chosen type's categories. */
   function catsOfType(cats, type) {
@@ -135,13 +256,10 @@
           '<input id="dw-amount" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Amount" value="' + esc(form.amount) + '">' +
           '<span class="dw-answer" id="dw-answer" aria-live="polite"></span></label>' +
         calcKeysHtml() +
-        '<div class="dw-when">' + (isToday(form.date) ? 'Today · ' : '') + dayLabel(form.date) +
-          '<button type="button" class="dw-change" data-dw="date-toggle">Change</button></div>' +
-        dateSelectsHtml(form.date) +
         '<div id="dw-cat-sec">' + catSectionHtml() + '</div>' +
         '<div class="dw-suggest" id="dw-suggest">' + suggestHtml() + '</div>' +
         '<div id="dw-pay-sec">' + paySectionHtml() + '</div>' +
-        '<input class="dw-note" id="dw-note" placeholder="Note" value="' + esc(form.note) + '">' +
+        detailsCardHtml() +
         '<button type="button" class="dw-save" data-dw="save">' + label + '</button>' +
       '</div>';
   }
@@ -190,8 +308,10 @@
   /* Keep what was typed before the form is redrawn or covered by an editor. */
   function keepTyped() {
     var amountEl = panel.querySelector('#dw-amount'), noteEl = panel.querySelector('#dw-note');
+    var merchantEl = panel.querySelector('#dw-merchant');
     if (amountEl) view.form.amount = amountEl.value;
     if (noteEl) view.form.note = noteEl.value;
+    if (merchantEl) view.form.merchant = merchantEl.value;
   }
 
   function bindTiles() {
@@ -225,9 +345,10 @@
     keepTyped();
     window.dhaddaManage.editFromDrawer(record, view.form.type, confirm, function (id) { resume(id); });
   }
-  function resume(catId) {
+  function resume(catId, eventId) {
     if (!view.form) return;
     view.mode = 'add';
+    if (eventId) view.form.projectId = eventId;
     if (catId) { view.form.catId = catId; view.form.chosen = true; view.form.suggested = null; }
     // A category just created arrives with the phone's next snapshot; it is
     // chosen as soon as its tile can be drawn (save() falls back if it never comes).
@@ -308,19 +429,21 @@
     var cat = S.catOf(entry.categoryId);
     var event = data.projects.find(function (p) { return p.id === entry.projectId; });
     var rows = [
-      ['Category', cat.name],
+      ['Category', cat.name]
+    ].concat(entry.type === 'income' || !entry.merchant ? [] : [['Merchant', entry.merchant]]).concat([
       ['Payment', S.MODE_LABEL[entry.mode] || 'Cash'],
       ['Account', ledgerName(entry.ledgerId)],
       ['Event', event ? event.name : 'No event'],
       ['Note', entry.note || 'No note'],
       ['Receipt', 'None']
-    ].map(function (row) {
+    ]).map(function (row) {
       return '<div><span>' + row[0] + '</span>' + esc(row[1]) + '</div>';
     }).join('');
     return headerHtml('Details', true) +
       '<div class="dw-body">' +
         '<div class="dw-big">' + glyphTile('categories', cat.id, cat, 52) +
-          '<div><small>' + (entry.type === 'income' ? 'Income' : 'Expense') + ' · ' + dayLabel(entry.date) + '</small>' +
+          '<div><small>' + (entry.type === 'income' ? 'Income' : 'Expense') + ' · ' + dayLabel(entry.date) + ' · ' +
+          formatTime12(new Date(entry.date).getHours(), new Date(entry.date).getMinutes()) + '</small>' +
           '<b class="n">' + (entry.type === 'income' ? money(entry.amount, { sign: true }) : money(-entry.amount)) + '</b></div></div>' +
         '<div class="dw-kv">' + rows + '</div>' +
         '<div class="dw-acts"><button type="button" class="btn" data-dw="edit">Edit</button>' +
@@ -367,6 +490,7 @@
       // (like the phone's Repeat chips); only Save creates it.
       var from = prefill || existing;
       view.dup = prefill || null;
+      var when = new Date(existing ? existing.date : Date.now());
       view.form = {
         type: from ? from.type : 'expense',
         amount: from ? Calc().formatAmountExpression(cleanAmount(from.amount)) : '',
@@ -376,7 +500,15 @@
         note: from ? from.note || '' : '',
         chosen: false,
         suggested: null,
-        date: existing ? existing.date : Date.now()
+        // The phone's Date and Time rows: the day, and the clock time shown as hour and minute.
+        day: new Date(when.getFullYear(), when.getMonth(), when.getDate()).getTime(),
+        hour: when.getHours(),
+        minute: when.getMinutes(),
+        merchant: from && typeof from.merchant === 'string' ? from.merchant : '',
+        // New entries go to the active account; an edit keeps its own book.
+        ledgerId: from ? from.ledgerId || 'ledger_personal'
+          : (window.dhaddaHome && window.dhaddaHome.state.account) || 'ledger_personal',
+        projectId: from ? from.projectId || '' : ''
       };
       view.form.firstAccountId = existing ? view.form.accountId : null;
     }
@@ -426,26 +558,32 @@
     if (!amount) { document.getElementById('dw-amount').focus(); return; }
     var rows = txns().slice();
     var existing = view.existing;
-    var date = withTimeOf(window.dhaddaDateField.read(panel, 'dw'),
-      existing ? existing.date : view.openedAt);
+    var form0 = view.form;
+    var date = combineDateTime(window.dhaddaDateField.read(panel, 'dw') || form0.day,
+      form0.hour, form0.minute, existing ? existing.date : null);
     var known = catsOfType(S.load().cats, view.form.type);
     if (!known.some(function (cat) { return cat.id === view.form.catId; })) view.form.catId = known[0] && known[0].id;
+    var typedMerchant = form0.type === 'expense' ? canonicalMerchant(
+      (panel.querySelector('#dw-merchant') || {}).value || '', merchantList(txns())) : '';
     var changes = {
       type: view.form.type,
       amount: amount,
       categoryId: view.form.catId,
       date: date,
       note: document.getElementById('dw-note').value.trim(),
-      mode: view.form.mode
+      mode: view.form.mode,
+      ledgerId: form0.ledgerId,
+      projectId: form0.projectId || ''
     };
+    // As the phone: a merchant belongs to an expense only.
+    if (typedMerchant) changes.merchant = typedMerchant;
     var dup = view.dup;
     var form = view.form;
     var entry = existing ? mergeEdit(existing, changes) : Object.assign({
       id: 'txn-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-      projectId: dup ? dup.projectId || '' : null,
-      accountId: dup ? dup.accountId || '' : undefined,
-      ledgerId: dup ? dup.ledgerId : (window.dhaddaHome && window.dhaddaHome.state.account) || 'ledger_personal'
+      accountId: dup ? dup.accountId || '' : undefined
     }, changes);
+    if (!typedMerchant) delete entry.merchant;
     // The payment method chosen, as the phone saves it: its id, and the
     // payment its kind implies. An untouched edit keeps the entry as it was.
     if (!existing || form.accountId !== form.firstAccountId) {
@@ -481,9 +619,20 @@
     if (action === 'delete') { panel.querySelector('.dw-confirm').hidden = false; return; }
     if (action === 'delete-no') { panel.querySelector('.dw-confirm').hidden = true; return; }
     if (action === 'delete-yes') { remove(); return; }
-    if (action === 'date-toggle') {
-      var selects = panel.querySelector('.dw-date-selects');
-      selects.hidden = !selects.hidden;
+    if (action === 'date-toggle' || action === 'time-toggle') {
+      // One editing row at a time, under the Date | Time row.
+      var mine = panel.querySelector(action === 'date-toggle' ? '#dw-date-edit' : '#dw-time-edit');
+      var other = panel.querySelector(action === 'date-toggle' ? '#dw-time-edit' : '#dw-date-edit');
+      if (other) other.hidden = true;
+      if (mine) mine.hidden = !mine.hidden;
+      return;
+    }
+    if (action === 'merchant-pick') {
+      var field = panel.querySelector('#dw-merchant');
+      field.value = target.getAttribute('data-name');
+      view.form.merchant = field.value;
+      showMerchantChips();
+      field.focus();
       return;
     }
     if (action === 'save') { save(); return; }
@@ -492,10 +641,7 @@
       var next = target.getAttribute('data-type');
       if (next === form.type) return;
       // Keep what was typed, then re-draw with the other type's categories.
-      var amountEl = panel.querySelector('#dw-amount');
-      var noteEl = panel.querySelector('#dw-note');
-      if (amountEl) form.amount = amountEl.value;
-      if (noteEl) form.note = noteEl.value;
+      keepTyped();
       form.type = next;
       form.chosen = false;
       form.suggested = null;
@@ -525,7 +671,16 @@
     try { input.setSelectionRange(text.length, text.length); } catch (err) { /* not a text field */ }
     showAnswer();
   }
+  function showMerchantChips() {
+    var box = panel.querySelector('#dw-merchant-chips');
+    if (box) box.innerHTML = merchantChipsHtml();
+  }
   function onInput(event) {
+    if (event.target.id === 'dw-merchant') {
+      view.form.merchant = event.target.value;
+      showMerchantChips();
+      return;
+    }
     if (event.target.id === 'dw-note') {
       view.form.note = event.target.value;
       noteChanged(event.target.value);
@@ -537,10 +692,32 @@
   }
 
   function onChange(event) {
-    if (!panel.contains(event.target) || !event.target.closest('.df')) return;
-    view.form.date = window.dhaddaDateField.read(panel, 'dw');
-    panel.querySelector('.dw-when').innerHTML = dayLabel(view.form.date) +
-      '<button type="button" class="dw-change" data-dw="date-toggle">Change</button>';
+    if (!panel.contains(event.target)) return;
+    var form = view.form, id = event.target.id;
+    if (event.target.closest('.df')) {
+      form.day = window.dhaddaDateField.read(panel, 'dw') || form.day;
+      panel.querySelector('#dw-date-label').textContent = window.DhaddaCal.longDate(form.day);
+    } else if (id === 'dw-hh' || id === 'dw-mm' || id === 'dw-ap') {
+      var hh = Number(panel.querySelector('#dw-hh').value) % 12;
+      form.hour = hh + (panel.querySelector('#dw-ap').value === 'PM' ? 12 : 0);
+      form.minute = Number(panel.querySelector('#dw-mm').value);
+      panel.querySelector('#dw-time-label').textContent = formatTime12(form.hour, form.minute);
+    } else if (id === 'dw-ledger') {
+      form.ledgerId = event.target.value;
+    } else if (id === 'dw-event') {
+      if (event.target.value === '__new__') {
+        // The event editor opens over the drawer; the new event is chosen when it is saved.
+        event.target.value = form.projectId;
+        newEvent();
+        return;
+      }
+      form.projectId = event.target.value;
+      event.target.closest('.dw-pick').classList.toggle('muted', !form.projectId);
+    }
+  }
+  function newEvent() {
+    keepTyped();
+    window.dhaddaManage.newEventFromDrawer(function (id) { resume(null, id); });
   }
 
   function onKeydown(event) {
@@ -568,7 +745,9 @@
     openEdit: function (id) { open('add', id); }, openDuplicate: openDuplicate, deleteEntry: removeEntry,
     isOpen: function () { return !!panel && panel.classList.contains('open'); },
     // Pure helpers, exposed for tests.
-    cleanAmount: cleanAmount, parseAmount: parseAmount, withTimeOf: withTimeOf, mergeEdit: mergeEdit
+    cleanAmount: cleanAmount, parseAmount: parseAmount, withTimeOf: withTimeOf, mergeEdit: mergeEdit,
+    formatTime12: formatTime12, combineDateTime: combineDateTime, merchantList: merchantList,
+    merchantSuggestions: merchantSuggestions, canonicalMerchant: canonicalMerchant
   };
   window.addEventListener('dhadda:add', openAdd);
   window.addEventListener('dhadda:entry-details', function (event) {

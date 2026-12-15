@@ -1924,3 +1924,11 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Tests: `node test/web/*.mjs` (new `tiles.test.mjs`), `lan_*_test.dart`, `accounts_test.dart`
   (new payment-method write test and a glyphs assertion). `sync_tokens.py --check` passes.
 - Not built: no APK. Not pushed.
+
+## 2026-12-15 - Computer Add drawer matches the phone's Add screen; + follows the page
+
+- Web: Details card (Date | Time, Merchant, Account, Event, Note) in the drawer, Time and
+  Merchant in entry details, top-bar + routed per page (`shell.js` `addTarget`). Phone: five
+  more `glyphs.ui` keys (time, merchant, ledger, event, note). No wire-format change.
+- Tests: `node test/web/*.mjs` (new `drawer_details.test.mjs`), `lan_adapter_web_settings_test.dart`,
+  new entry-write test in `lan_web_writes_test.dart`. Not built, not pushed, not seen in a browser.

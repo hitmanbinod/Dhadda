@@ -307,6 +307,7 @@
         name: name, note: ed.note.trim(), icon: pk.icon || p.icon, color: pk.color ? pk.color : p.color
       });
     }
+    lastSaved = id;
     var old = data.glyphs.events[id] || {};
     S.setGlyph('events', id, { cp: pk.icon === pk.startIcon && old.cp != null ? old.cp : pk.cp, color: record.color });
     return W.commit([{ t: 'proj', id: id, data: record }]);
@@ -504,13 +505,21 @@
       ed = null;
     }
   }
+  /* The top-bar + on Ledger > Events. */
+  function newEvent() { openEditor('event', null, 'expense'); }
+  /* The Add drawer's Event > New event: the same editor in a slide-over;
+     done(id) gets the saved event's id, or null if it was closed. */
+  function newEventFromDrawer(done) {
+    after = done || null;
+    openEditor('event', null, 'expense', false, true);
+  }
   function editEvent(id, confirm) {
     var ev = S.load().projects.filter(function (p) { return p.id === id; })[0];
     if (ev) openEditor('event', ev, null, confirm);
   }
 
   window.dhaddaManage = {
-    render: render, close: closeEditor, attachEvents: attachEvents, editEvent: editEvent,
+    render: render, close: closeEditor, attachEvents: attachEvents, editEvent: editEvent, newEvent: newEvent, newEventFromDrawer: newEventFromDrawer,
     isEditing: function () { return !!ed; }, eventStats: function () { return counts().byProj; },
     spanLabel: spanLabel, entriesLabel: entriesLabel,
     editFromDrawer: editFromDrawer, categoryMenu: categoryMenu, reorderByDrop: reorderByDrop, nudge: nudge,

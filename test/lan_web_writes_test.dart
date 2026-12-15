@@ -236,4 +236,25 @@ void main() {
     expect(store.loans.single.person, 'Sita');
     expect(store.loans.single.lent, 500);
   });
+
+  test('an entry from the Add drawer keeps merchant, time, account and event', () async {
+    // What webapp/js/drawer.js writes: a trimmed merchant, the day plus the
+    // picked hour and minute, the chosen ledger and event.
+    final when = DateTime(2026, 12, 10, 20, 40).millisecondsSinceEpoch;
+    await data.applyRows([
+      _row('proj', 'ev_web', {
+        'id': 'ev_web', 'name': 'Trip', 'note': '', 'created': 1, 'icon': 0, 'color': 0xFF009688,
+      }),
+      _row('txn', 'tx_web', {
+        'id': 'tx_web', 'type': 'expense', 'amount': 120.0, 'categoryId': 'other',
+        'date': when, 'note': 'lunch', 'mode': 'cash', 'accountId': '',
+        'projectId': 'ev_web', 'ledgerId': 'ledger_business', 'merchant': '  Bhat-Bhateni ',
+      }),
+    ]);
+    final t = store.transactions.firstWhere((x) => x.id == 'tx_web');
+    expect(t.merchant, 'Bhat-Bhateni');
+    expect(t.dateTime, DateTime(2026, 12, 10, 20, 40));
+    expect(t.ledgerId, 'ledger_business');
+    expect(t.projectId, 'ev_web');
+  });
 }

@@ -422,11 +422,15 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
   `Store.deleteLoan`). Events live here, not in History.
 - **Web edits keep the whole record:** the PWA drawer (`webapp/js/drawer.js`)
   copies the stored entry and replaces only the fields it shows (type, amount,
-  category, date, note, Payment). Merchant, `accountId`, `ledgerId`,
-  `projectId` and unknown fields survive; the time of day is kept when the
-  day changes. A changed Payment clears `accountId` so the phone derives it
+  category, date, time, merchant, account (ledger), event, note, Payment). The
+  Details card follows `add_screen.dart`; the date is the day plus the picked
+  hour and minute (seconds zero; an unchanged edit keeps its stored time).
+  Merchant is expense only, trimmed, reusing an existing spelling. `accountId`
+  and unknown fields survive. A changed Payment clears `accountId` so the phone derives it
   from `mode`. Amounts follow the phone rule: one decimal point, two
-  decimals, 12 digits. Test: `node test/web/drawer_edit.test.mjs`.
+  decimals, 12 digits. Tests: `node test/web/drawer_edit.test.mjs`, `drawer_details.test.mjs`.
+  The top-bar + follows the page (`shell.js` `addTarget`): entry, or on Ledger
+  Add loan / New event / a phone-only note for Groups.
 
 ## 7. Widgets and backups
 

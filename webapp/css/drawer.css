@@ -50,7 +50,6 @@
   font-variant-numeric: tabular-nums; background: none; border: 0; outline: 0;
 }
 .dw-amount input::placeholder { color: currentColor; opacity: 1; }
-.dw-when { text-align: center; font-size: 13px; color: var(--text-3); }
 .dw-change { margin-left: 8px; color: var(--accent-fg); font-size: 12px; text-decoration: underline; }
 .dw-date-selects { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
 .dw-date-selects[hidden] { display: none; }
@@ -118,3 +117,63 @@
 
 /* ---------- Category and Payment Method tiles (css/tiles.css) ---------- */
 #dw-cat-sec .ct-head, #dw-pay-sec .ct-head { margin-top: 20px; }
+
+/* ---------- Details card (the phone's FormGroupCard): Date | Time, Merchant, Account, Event, Note ---------- */
+.dw-card {
+  --dw-row-h: 56px; --dw-pad: 16px; --dw-gap: 12px; --dw-icon: 24px;
+  margin-top: 20px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface);
+}
+.dw-card > * { position: relative; }
+/* hairline between rows, inset to the text edge */
+.dw-card > * + *::before {
+  content: ""; position: absolute; top: 0; right: 0; height: 1px; background: var(--line);
+  left: calc(var(--dw-pad) + var(--dw-icon) + var(--dw-gap));
+}
+.dw-card > [hidden] { display: none; }
+.dw-row {
+  display: flex; align-items: center; gap: var(--dw-gap);
+  min-height: var(--dw-row-h); padding: 0 var(--dw-pad); color: var(--text-2);
+}
+.dw-row .mi { flex: 0 0 var(--dw-icon); color: var(--text-3); }
+.dw-lbl { flex: 0 0 72px; font-size: 14px; font-weight: 500; color: var(--text); }
+.dw-row input {
+  flex: 1; min-width: 0; height: var(--dw-row-h); background: none; border: 0; outline: 0;
+  color: var(--text); font-size: 14px;
+}
+.dw-row input::placeholder { color: var(--text-3); }
+.dw-halves { padding: 0; gap: 0; }
+.dw-half {
+  flex: 1; min-width: 0; height: var(--dw-row-h); padding: 0 var(--dw-pad);
+  display: flex; align-items: center; gap: var(--dw-gap); font-size: 14px; color: var(--text); text-align: left;
+}
+.dw-half:hover { background: var(--fill-1); }
+.dw-half:first-child { border-top-left-radius: var(--r-card); }
+.dw-half:last-child { border-top-right-radius: var(--r-card); }
+.dw-half .mi { color: var(--text-3); }
+.dw-vsep { flex: 0 0 1px; height: 32px; background: var(--line); }
+/* editing rows have no leading icon: their hairline starts at the edge */
+.dw-edit::before { left: var(--dw-pad); }
+.dw-edit { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px var(--dw-pad); }
+.dw-edit[hidden] { display: none; }
+.dw-card .dw-date-selects { margin-top: 0; }
+.dw-edit select {
+  height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+/* Account / Event: label left, value right, chevron */
+.dw-pick { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; }
+.dw-pick select {
+  appearance: none; -webkit-appearance: none; width: 100%; height: var(--dw-row-h);
+  padding: 0 calc(var(--dw-icon) - 2px) 0 0; background: none; border: 0; outline: 0; cursor: pointer;
+  color: var(--text); font-size: 14px; text-align: right; text-align-last: right;
+}
+.dw-pick.muted select { color: var(--text-3); }
+.dw-pick select option { color: var(--text); background: var(--surface); }
+.dw-pick .mi { position: absolute; right: 0; flex: none; pointer-events: none; }
+/* Merchant: the input line, with the phone's recents/suggestions under it */
+.dw-merchant { flex-wrap: wrap; row-gap: 0; align-content: center; }
+.dw-merchant input { flex: 1 1 0; }
+.dw-chips-row { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 12px calc(var(--dw-icon) + var(--dw-gap)); }
+.dw-chips-row:empty { display: none; }
+.dw-chips-row .chip { height: 30px; font-size: 13px; }
+.dw-hint { margin: 10px 0 0; text-align: center; font-size: 12px; color: var(--text-3); }
