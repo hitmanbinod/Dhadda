@@ -1882,3 +1882,12 @@ Branch `feat/motion-foundation`, one session, separate commits:
   ending sent exactly `{"t":"loan","id":...,"d":1,"data":{}}`, page-hide sends
   a pending delete, Repayment, Top up and Settle still write their records.
 - No Dart changed; no APK built.
+- Review fixes: progress bars use the income colour and hide once settled, as
+  on the phone; the repeated "Lent · date" line no longer shows at full width.
+- Phone test on `.dev` (Redmi Note 13, trusted reconnect): web Repayment of
+  रू 100 showed on the phone (रू 400 of रू 500); Delete then Undo left the phone
+  untouched; Delete without Undo removed the loan on the phone ("No loans yet",
+  also clearing the earlier "Web Test" loan); Events tab matched the phone's
+  events, dates and totals. `.dev` sharing stopped and the port forward removed.
+- Noted, not changed: web dates read day-first ("12 – 14 Nov") where the phone
+  reads "Nov 12 – 14"; Home's Lent out card says "1 people".
