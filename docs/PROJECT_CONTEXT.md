@@ -388,6 +388,17 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
   computers, and remembers trust for **this session only** or **30 days**.
   Web crypto mirrors Dart crypto and is checked against
   `design/test-vectors/lan.json`.
+- **LAN settings rows** (`lan_store_adapter.dart`, out and accepted back): `homeLayout`
+  (+ spans in `home_spans_v1`), `insightLayout` (Customize insights: the phone's
+  whole ordered `[{id, visible}]` list; a write from the computer is normalised
+  by `decodeInsightLayout`, a value with no known card is ignored) and
+  `categoryRules` (Auto-category rules, ordered; a write replaces the list after
+  `sanitizeCategoryRules`, so rules now reach the computer although the phone
+  screen still says "Local only"). Payment-method Merge from the computer is
+  plain `txn` + `acct` records (entries get the target's id and payment, the
+  source is saved archived; no tombstone, unlike `Store.mergeAccount`). A loan's
+  `remindAt` arriving through sync reschedules the phone's reminders because the
+  merge path ends in `onLoansChanged` (`Reminders.refresh`).
 - **Shelved:** Cloudflare Worker/D1 vault (`archive/cloudflare-sync/`,
   `lib/sync/cloud_sync.dart`) is behind `kEnableCloudSync = false`; do not
   deploy it. Settings → Web access has no reachable UI.

@@ -5,6 +5,16 @@ Releases + F-Droid only.
 
 ## Unreleased
 
+- Computer dashboard gets six more phone features: History sort (Newest, Oldest,
+  Highest, Lowest amount); Customize insights (re-order and show or hide cards,
+  Reset to default; the phone now sends and takes this list); Payment methods
+  with Merge (top-bar profile menu); Auto-category rules (add, edit, switch,
+  re-order, delete with Undo, test a note; the phone now sends and takes the list)
+  and the add-entry "Category?" suggestion they drive; an amount calculator
+  (+ − × ÷ = and keyboard, live answer, the phone's rounding); and Change on a
+  loan's reminder (Remind me panel). A reminder set on the computer rings on the
+  phone.
+
 - Computer dashboard dates read as on the phone: AD month-first ("Tue, Dec 15",
   "Dec 15, 2026", event spans "Nov 12 – 14"), BS day-first; History day
   headers say Today and Yesterday. Home's lent card says "1 person".

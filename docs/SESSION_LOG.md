@@ -1870,6 +1870,22 @@ Branch `feat/motion-foundation`, one session, separate commits:
   gfxinfo does not see Flutter frames); the 50 000-entry numbers come from
   tests on the PC.
 
+## 2026-12-15 - Computer dashboard: six phone features (sort, Customize insights, Merge, rules, calculator, reminder)
+
+- Web: History sort menu; Customize insights panel; Payment methods + Merge and
+  Auto-category rules panels (profile menu); add-entry calculator
+  (`js/calc.js`, node test) and rule suggestion chip; Remind me panel on a
+  loan. Shared `js/listedit.js` (switch, drag and move buttons) and a switch
+  style in `components.css`.
+- Dart: `insightLayout` and `categoryRules` settings rows (out, accepted in,
+  validated) in `lan_store_adapter.dart`, `Store.setCategoryRules`,
+  `sanitizeCategoryRules`, two UI glyphs (sparkle, restart); tests in
+  `lan_adapter_web_settings_test.dart` and `lan_web_writes_test.dart` (merge equals
+  `mergeAccount`; a synced `remindAt` fires `onLoansChanged`). No APK built.
+- Harness (`tool/web_dev_server.dart` now seeds payment methods, insight layout
+  and rules): every item checked at 1440 dark, 1440 light/1024 for Insights and
+  the drawer; WEB_DEV_LOG showed the exact records.
+
 ## 2026-12-15 - Computer dashboard: Ledger as on the phone
 
 - `webapp/js/pages/ledger.js` rewritten: four totals (Home's KPI card), tabs
