@@ -5,6 +5,12 @@ Releases + F-Droid only.
 
 ## Unreleased
 
+- Computer dashboard writes: select several entries (change category, move to
+  event, delete), row menu with Edit, Duplicate, Delete, Categories and Events
+  editors with drag re-order, Add loan, Repayment, Top up and Settle, Add and
+  Edit account, a category drill-down in Insights, Export CSV, and an entry date
+  that follows the AD/BS calendar. Edit Home card widths now survive an app
+  restart on the phone.
 - Computer dashboard: connecting no longer freezes the phone with a large ledger (snapshots and big updates are built in slices and sealed on a background thread), the web uses the phone's exact accent colours for light and dark, Edit Home sizes persist, and the web files are re-checked after every app update.
 - Computer dashboard: the web now draws the phone's own icons and emoji (font
   and glyph codes served by the phone), follows its theme (light, dark,

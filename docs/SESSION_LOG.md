@@ -1832,3 +1832,18 @@ Branch `feat/motion-foundation`, one session, separate commits:
   `lan-sync.js` fix: repayments and top-ups were never attached to loans.
 - Not done here: multi-select, categories/events editing, loan actions, accounts
   edit, drill-down, CSV export (next batch).
+
+## 2026-12-15 - Computer dashboard: writes (multi-select, editors, loans, export)
+
+- Web now writes through `webapp/js/write.js` (`DhaddaSync.setLocalMany`: one
+  request, sliced at 2000 rows, one redraw). Records match `lib/models.dart`.
+- Phone side: `ExpenseStore.homeSpans` (`home_spans_v1`) persists Edit Home
+  widths; adapter sends picker lists as `glyphs.pick` (from the phone consts)
+  and accepts a `categoryEmoji` settings row. Tests: `lan_adapter_web_settings_test`,
+  `lan_web_writes_test`.
+- Harness: `WEB_DEV_LOG` records pushed rows; reads `.dart_tool/web_dev_pick.json`
+  (written by the adapter test).
+- Fixed on the way: Home's click handler ran on other pages (Insights periods),
+  History kept a stale page after visiting Ledger, hidden tabs never redrew.
+- Not done: Groups on the web (phone-local), payment-method merge, Edit Insights.
+- Bulk of 1,000 entries at 50,000: about 450 ms to the phone, no freeze.

@@ -14,27 +14,28 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | Phone feature | Web status | Notes |
 |---|---|---|
 | Home: month, balance, money bar, by category, recent, payment, lent out | done | Rows 2/3 + 1/3; lists fill their card; Lent out is one line until someone owes |
-| Home: Edit Home (section order and visibility) | done | Follows the phone's layout |
+| Home: Edit Home (section order and visibility) | done | Follows the phone's layout; card widths now persist on the phone (`home_spans_v1`) |
 | Calendar AD/BS follows the phone | done | One shared calendar on Home, History, Insights, Ledger; switching on Home applies everywhere |
 | Theme (Light/Dark/Auto) follows the phone | done | Live; tokens generated from `design/tokens.json` by `scripts/sync_tokens.py` |
 | Accent colour follows the phone, Ocean default | done | Default Ocean `#28638A` before pairing |
 | Category, account and event icons and emoji | done | Drawn from the phone's `glyphs` setting and icon font; no copies on the web |
-| Add, edit, delete entry | done | Drawer |
-| Duplicate entry | web pending | Approved 2026-12-13 |
-| Select several entries: change category, move to event, delete | web pending | Approved 2026-12-13 |
+| Add, edit, delete entry | done | Drawer; its date follows the shared AD/BS calendar |
+| Duplicate entry | done | Row menu and details: opens a new entry filled in from the source, dated now (the phone has no Duplicate; this follows its Repeat chips) |
+| Select several entries: change category, move to event, delete | done | Web only: the phone has no multi-select. Checkbox per row (Shift selects a range), bar with count and total; one push for any number of entries |
 | History search and filters (category, payment, account, period, sort) | done (sort web pending) | Search plus four compact menus; list is newest first |
-| Categories: create, edit, re-order, archive | web pending | Approved 2026-12-13 |
-| Events: create, edit, archive | web pending | Approved 2026-12-13 |
+| Categories: create, edit, re-order, delete | done | Phone has no archive: delete moves entries to Other. Drag order per type, saved as `sortOrder`; icons, emoji and 12 colours are the phone's |
+| Events: create, edit, delete | done | Phone has no archive/close: delete leaves entries untagged |
 | Insights periods (Month, 3 months, 6 months, Year) | done | |
-| Insights: category drill-down with trend | web pending | Approved 2026-12-13 |
+| Insights: category drill-down with trend | done | Side panel: total, share, month by month, newest 100 entries |
 | Edit Insights (card order) | web pending | |
 | Ledger: lent and borrowed loans, settle | done | Read-only list plus Settle |
-| Ledger: add loan, repayment, top-up, reminder | web pending | Approved 2026-12-13 |
-| Groups, group expense, split bill, settle up | web pending | Approved 2026-12-13 |
+| Ledger: add loan, repayment, top-up, settle, reminder | done | Slide-over panels with the phone's fields; repayments and top-ups are their own records |
+| Groups, group expense, split bill, settle up | phone only | Groups are phone-local and never sync (`Store.groups` is outside the record sync) |
 | Accounts: switch | done | |
-| Accounts: add, edit; payment methods: merge | web pending | Approved 2026-12-13 (add, edit) |
+| Accounts: add, edit | done | Account menu on Home: Add account, Edit account (name, icon or emoji) |
+| Payment methods: merge | web pending | |
 | Auto-category rules | web pending | |
-| Export CSV to the computer | web pending | Approved 2026-12-13 |
+| Export CSV to the computer | done | Profile menu > Export; same columns as the phone's CSV; saved by the browser only |
 | Amount calculator (sums in the amount box) | web pending | Phone 1.6.0 |
 | Scan, receipts photos, QR cards | phone only | Need the camera and phone storage |
 | PIN lock, home-screen widgets, SMS import | phone only | Phone features |
