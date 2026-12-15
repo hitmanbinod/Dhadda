@@ -59,6 +59,7 @@
       var y = b.id === 'other' ? 2e9 : typeof b.sortOrder === 'number' ? b.sortOrder : 1e9;
       return x - y;
     });
+    if (typeof window !== 'undefined' && window.setCurrencySymbol) window.setCurrencySymbol(meta.currencySymbol);
     store = {
       version: store.version + 1, loaded: true,
       txns: out.transactions || [], cats: cats, accts: out.accts || [],

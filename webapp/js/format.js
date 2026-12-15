@@ -2,6 +2,10 @@
    session rules: "रू" prefix, real minus "−", Indian grouping (1,00,000).
    Tabular numerals come from the .n helper in css/base.css. */
 const CURRENCY_SYMBOL = 'रू';
+/* The phone's own symbol (settings `currencySymbol`); रू until it arrives. */
+let activeSymbol = CURRENCY_SYMBOL;
+function setCurrencySymbol(sym) { activeSymbol = typeof sym === 'string' && sym ? sym : CURRENCY_SYMBOL; }
+function currencySymbol() { return activeSymbol; }
 const MINUS = '−';
 
 /** Same rule as the phone: whole amounts have no decimals (900), every
@@ -21,7 +25,7 @@ function amountParts(n) {
   const negative = value < 0;
   return {
     sign: negative ? MINUS : '',
-    symbol: CURRENCY_SYMBOL,
+    symbol: activeSymbol,
     number: groupedMoney(Math.abs(value)),
     negative: negative
   };
@@ -45,10 +49,12 @@ function percent(n) {
 
 if (typeof window !== 'undefined') {
   window.CURRENCY_SYMBOL = CURRENCY_SYMBOL;
+  window.setCurrencySymbol = setCurrencySymbol;
+  window.currencySymbol = currencySymbol;
   window.amountParts = amountParts;
   window.money = money;
   window.percent = percent;
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { CURRENCY_SYMBOL, amountParts, money, percent };
+  module.exports = { CURRENCY_SYMBOL, setCurrencySymbol, currencySymbol, amountParts, money, percent };
 }

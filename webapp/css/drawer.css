@@ -44,7 +44,7 @@
 /* Spent or income colour from the start, zero included (as on the phone). */
 .dw-amount.expense { color: var(--spent); }
 .dw-amount.income { color: var(--income); }
-.dw-amount .cur { font-size: .5em; }
+.dw-amount .cur { font-size: .5em; margin-inline-end: .3em; } /* "रू 0", as on the phone */
 .dw-amount input {
   width: 4.2ch; font-size: inherit; font-weight: inherit; letter-spacing: inherit;
   font-variant-numeric: tabular-nums; background: none; border: 0; outline: 0;

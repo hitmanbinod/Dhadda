@@ -108,9 +108,14 @@
   }
   function dayLabel(ms) { return window.DhaddaCal.shortDate(ms); }
 
+  /* The phone's add screen lists only the chosen type's categories. */
+  function catsOfType(cats, type) {
+    return cats.filter(function (cat) { return (cat.type === 'income') === (type === 'income'); });
+  }
+
   function addHtml(data) {
     var form = view.form;
-    var chips = data.cats.map(function (cat) {
+    var chips = catsOfType(data.cats, form.type).map(function (cat) {
       var active = cat.id === form.catId;
       return '<button type="button" class="chip' + (active ? ' on' : '') + '" data-dw="cat" data-cat="' + esc(cat.id) +
         '" style="--c:' + S.colorOf('categories', cat.id, cat) + '">' +
@@ -129,7 +134,7 @@
           '<button type="button" data-dw="type" data-type="expense"' + (form.type === 'expense' ? ' class="on expense"' : '') + '>Expense</button>' +
           '<button type="button" data-dw="type" data-type="income"' + (form.type === 'income' ? ' class="on income"' : '') + '>Income</button>' +
         '</div>' +
-        '<label class="dw-amount ' + (form.type === 'income' ? 'income' : 'expense') + '"><span class="cur">रू</span>' +
+        '<label class="dw-amount ' + (form.type === 'income' ? 'income' : 'expense') + '"><span class="cur">' + esc(window.currencySymbol()) + '</span>' +
           '<input id="dw-amount" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(form.amount) + '"></label>' +
         '<div class="dw-when">' + (isToday(form.date) ? 'Today · ' : '') + dayLabel(form.date) +
           '<button type="button" class="dw-change" data-dw="date-toggle">Change</button></div>' +
@@ -206,7 +211,7 @@
       view.form = {
         type: from ? from.type : 'expense',
         amount: from ? cleanAmount(from.amount) : '',
-        catId: from ? from.categoryId : (cats[0] && cats[0].id),
+        catId: from ? from.categoryId : (catsOfType(cats, 'expense')[0] || cats[0] || {}).id,
         mode: from ? from.mode : 'cash',
         note: from ? from.note || '' : '',
         date: existing ? existing.date : Date.now()
@@ -310,12 +315,20 @@
     }
     if (action === 'save') { save(); return; }
     if (action === 'type') {
-      view.form.type = target.getAttribute('data-type');
-      Array.prototype.forEach.call(panel.querySelectorAll('.dw-type button'), function (button) {
-        button.className = button.getAttribute('data-type') === view.form.type ? 'on ' + view.form.type : '';
-      });
-      panel.querySelector('.dw-save').textContent = view.id ? 'Save changes' :
-        (view.form.type === 'income' ? 'Save income' : 'Save expense');
+      var form = view.form;
+      var next = target.getAttribute('data-type');
+      if (next === form.type) return;
+      // Keep what was typed, then re-draw with the other type's categories.
+      var amountEl = panel.querySelector('#dw-amount');
+      var noteEl = panel.querySelector('#dw-note');
+      if (amountEl) form.amount = amountEl.value;
+      if (noteEl) form.note = noteEl.value;
+      form.type = next;
+      var ofType = catsOfType(S.load().cats, next);
+      if (!ofType.some(function (cat) { return cat.id === form.catId; })) form.catId = ofType[0] && ofType[0].id;
+      renderView();
+      var focusEl = panel.querySelector('#dw-amount');
+      if (focusEl) focusEl.focus();
       return;
     }
     if (action === 'cat') {

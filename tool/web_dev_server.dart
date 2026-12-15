@@ -379,6 +379,8 @@ List<Map<String, dynamic>> _seed(
   final settings = <String, dynamic>{
     'userName': 'Binod',
     'currency': 'NPR',
+    // WEB_DEV_SYMBOL tries another currency, e.g. ₹ or $.
+    'currencySymbol': Platform.environment['WEB_DEV_SYMBOL'] ?? 'रू',
     'calendarSystem': cal,
     'homeLayout': jsonEncode([
       {'id': 'summary', 'span': 12, 'hidden': false},

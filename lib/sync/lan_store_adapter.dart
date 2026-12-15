@@ -277,6 +277,8 @@ class ExpenseLanDataStore implements LanDataStore {
   Map<String, dynamic> _settingsValues() => {
         'userName': store.userName,
         'currency': store.currency,
+        // The symbol the phone shows (रू, ₹, \$…), so the web never guesses.
+        'currencySymbol': store.currencySymbol,
         'calendarSystem': store.calendarSystem,
         'homeLayout': _webHomeLayout,
         'accent': _accentValue,

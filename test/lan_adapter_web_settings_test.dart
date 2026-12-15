@@ -75,6 +75,12 @@ void main() {
         _hex(AppColors.schemeFor(const Color(0xFF994433), Brightness.dark).primary));
   });
 
+  test('currency symbol is the one the phone shows', () async {
+    expect(_value(data.rows(), 'currencySymbol'), 'रू');
+    await store.setCurrency('INR');
+    expect(_value(data.rows(), 'currencySymbol'), '₹');
+  });
+
   test('home layout emits the web grid spans', () {
     final spans = {for (final r in _layout(data)) r['id']: r['span']};
     expect(spans, {

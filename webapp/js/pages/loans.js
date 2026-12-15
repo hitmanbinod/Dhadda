@@ -43,7 +43,7 @@
     return '<div class="dw-seg ln-kind" id="ln-kind">' +
         '<button type="button" data-pn="ln-kind" data-k="lent"' + (!borrowed ? ' class="on"' : '') + '>Lent</button>' +
         '<button type="button" data-pn="ln-kind" data-k="borrowed"' + (borrowed ? ' class="on"' : '') + '>Borrowed</button></div>' +
-      '<label class="dw-amount"><span class="cur">रू</span><input id="ln-amount" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(form.amount) + '"></label>' +
+      '<label class="dw-amount"><span class="cur">' + esc(window.currencySymbol()) + '</span><input id="ln-amount" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(form.amount) + '"></label>' +
       '<label class="dw-label" for="ln-person">Person</label>' +
       '<input class="dw-note ln-field" id="ln-person" autocomplete="off" placeholder="Person name" value="' + esc(form.person) + '">' +
       (people.length ? '<div class="dw-chips ln-people">' + people.map(function (name) {
@@ -131,7 +131,7 @@
     }
     var repay = form.kind === 'repay';
     return '<p class="ln-line"><b>' + esc(loan.person) + '</b> · pending <span class="n">' + money(pending) + '</span></p>' +
-      '<label class="dw-amount"><span class="cur">रू</span><input id="ln-amount" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(form.amount) + '"></label>' +
+      '<label class="dw-amount"><span class="cur">' + esc(window.currencySymbol()) + '</span><input id="ln-amount" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(form.amount) + '"></label>' +
       (repay ? '' : '<div class="dw-label">Date</div>' + DF.html('ln-date', form.date, 'Date')) +
       '<input class="dw-note ln-field" id="ln-note" autocomplete="off" placeholder="Note" value="' + esc(form.note) + '">' +
       '<div class="mg-hint err" id="ln-err" role="alert"></div>' +
