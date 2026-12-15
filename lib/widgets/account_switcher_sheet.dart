@@ -440,12 +440,17 @@ Widget _accountEditor({
                     : null,
                 borderRadius: BorderRadius.circular(Radii.icon),
               ),
-              child: Icon(
-                accountIconDataForKey(key) ??
-                    Icons.account_balance_wallet_outlined,
-                size: Sizes.accountIcon,
-                color: colors.textSecondary,
-              ),
+              child: key == kAccountIconAll
+                  ? AccountAllGlyph(
+                      size: Sizes.accountIcon,
+                      color: colors.textSecondary,
+                    )
+                  : Icon(
+                      accountIconDataForKey(key) ??
+                          Icons.account_balance_wallet_outlined,
+                      size: Sizes.accountIcon,
+                      color: colors.textSecondary,
+                    ),
             ),
           ),
         );

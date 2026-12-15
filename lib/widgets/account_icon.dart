@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../models.dart';
+import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart' show Sizes;
 import 'app_icon.dart';
@@ -8,7 +10,7 @@ import 'app_icon.dart';
 /// One consistent, finance-themed glyph family for accounts.
 ///
 /// ACCOUNT is whose ledger an entry belongs to (never a payment method).
-/// `layers_outlined` marks the combined "All Accounts" view; Personal is a
+/// The custom tray-and-lines SVG marks the combined "All Accounts" view; Personal is a
 /// plain outlined person and Business a plain outlined briefcase. Every glyph
 /// is normal weight 400. Custom books render their stored icon key or a single
 /// emoji at the same edge length, with no tile, fill or border around the
@@ -109,12 +111,31 @@ class AccountIcon extends StatelessWidget {
     );
   }
 
-  Widget _glyph(Color tint) => AppIcon(
+  Widget _glyph(Color tint) => iconValue == kAccountIconAll
+      ? AccountAllGlyph(size: size, color: tint)
+      : AppIcon(
         accountIconDataForKey(iconValue) ??
             Icons.account_balance_wallet_outlined,
         size: size,
         color: tint,
       );
+}
+
+/// The "All Accounts" glyph: our own stroke SVG, tinted like a font icon and
+/// drawn in the same square box as an [Icon] of [size].
+class AccountAllGlyph extends StatelessWidget {
+  const AccountAllGlyph({super.key, required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SvgPicture.asset(
+    AppIcons.accountAll,
+    width: size,
+    height: size,
+    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+  );
 }
 
 /// Keeps the emoji field to exactly one user-perceived character (a flag or

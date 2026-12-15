@@ -25,9 +25,11 @@ Sources: `lib/widgets/account_icon.dart`, `lib/models.dart`,
 ## 1. Glyph language — `AccountIcon` (`lib/widgets/account_icon.dart`)
 
 - **Style:** bare Material glyph, **no tile, fill or border** around the control.
-- **Weight:** `IconThemeData(weight: 700)` only when `iconValue == kAccountIconAll`
-  (`'all'`); every other glyph uses `weight: 400`. The weight drives the Material
-  variable font. No `strokeWidth` is set on the glyph.
+- **Weight:** every font glyph uses `weight: 400`. `kAccountIconAll` (`'all'`) is the
+  exception in kind, not weight: it is our own stroke SVG
+  (`assets/icons/account_all.svg`, `AccountAllGlyph`), tinted with a `srcIn`
+  colour filter in the same square box as an `Icon`. No `strokeWidth` is set on
+  font glyphs.
 - **Sizes:** default `size = Sizes.accountIcon = 26dp`.
   - Header / account switcher: 26dp (`account_icon.dart:21`, `account_picker_menu.dart:53,59`).
   - Menu rows: 20dp via `DesignTokens.menuIcon = 20` (`account_picker_menu.dart:98,106`).
@@ -73,7 +75,7 @@ pages. Selections are stored as the **string key**; recents are reordered by
   Theme.of(context).colorScheme.surfaceContainerHighest)`; unselected fill =
   `Colors.transparent`. Selected glyph colour = `tint`, unselected =
   `colors.textSecondary`.
-- **Weight:** `IconThemeData(weight: choice.key == kAccountIconAll ? 700 : 400)`;
+- **Weight:** 400 for font glyphs; the `'all'` cell draws `AccountAllGlyph`;
   glyph size = `Sizes.accountIcon = 26dp`.
 - **Keys:** `Key('$keyPrefix-${keyForWidget?.call(key) ?? key}')`; `keyPrefix` is
   `account-icon` for accounts, `form-icon` for categories/events. For
@@ -360,7 +362,9 @@ details-hero r20 literal were replaced by the canonical tokens above.
 
 ### 13.4 Glyph decisions
 
-- **All Accounts** is `Icons.layers_outlined` at weight **400** everywhere:
+- **All Accounts** is the custom `assets/icons/account_all.svg` (open rounded tray
+  under two stacked lines, stroke 1.7 on a 24 grid; our own drawing, replaced
+  `Icons.layers_outlined` on 2026-12-15) everywhere:
   `AccountIcon.all`, Home header, account switcher, account/FormSheet pickers
   (`kAccountIconPages`, `accountIconDataForKey('all')`). The weight-700 special
   case and the 2.5dp stroke-width exception are removed. `AppIcon` no longer

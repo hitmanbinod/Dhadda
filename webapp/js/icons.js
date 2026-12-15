@@ -26,6 +26,11 @@
       String.fromCodePoint(code) + '</span>';
   }
 
+  /* A stroke SVG from the phone, tinted with the text colour. */
+  function svgMask(path, size) {
+    return '<i class="nav-ico" style="width:' + size + 'px;height:' + size + 'px;--m:url(\'' + path + '\')" aria-hidden="true"></i>';
+  }
+
   /* Chrome icon by name, e.g. icon('search', 20). */
   function icon(name, size) {
     size = size || 20;
@@ -35,6 +40,10 @@
         'aria-hidden="true">' + INLINE[name] + '</svg>';
     }
     var code = glyphs().ui[UI[name] || name];
+    /* An SVG path (All Accounts) is masked like the nav icons. */
+    if (typeof code === 'string') {
+      return svgMask(code, size);
+    }
     return typeof code === 'number' ? cp(code, size) : '<span style="width:' + size + 'px;height:' + size + 'px;display:inline-block"></span>';
   }
 
@@ -55,6 +64,7 @@
     }
     if (g.emoji) return '<span class="emo" style="font-size:' + Math.round(size * 0.9) + 'px">' + g.emoji + '</span>';
     if (g.symbol) return '<span class="sym" style="font-size:' + Math.round(size * 0.78) + 'px">' + g.symbol + '</span>';
+    if (g.svg) return svgMask(g.svg, size);
     return cp(g.cp, size);
   }
 
@@ -78,6 +88,7 @@
   }
 
   window.icon = icon;
+  window.iconSvg = svgMask;
   window.navIcon = navIcon;
   window.glyphTile = tile;
   window.glyphHtml = glyph;

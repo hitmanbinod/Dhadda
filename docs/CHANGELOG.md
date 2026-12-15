@@ -5,6 +5,9 @@ Releases + F-Droid only.
 
 ## Unreleased
 
+- All Accounts has a new icon, an open tray under two stacked lines, in the account
+  switcher, Home header, account pickers and icon grids, and on the PC. Stored account
+  icons are unchanged.
 - Link to PC (was "Use on computer"): the menu row, screen, notification and web
   pairing page now say PC. The page is redesigned: a scrolling header like Payment
   methods, Copy / Share / QR under the address (no "http://"), a code card with a

@@ -117,8 +117,8 @@ and cloud-prefix keys from the shelved feature. Exact key lists are in
   as History, with no long-press menu; cards start
   collapsed and the screen owns their expansion state. Sections are
   reordered/hidden in Edit Home (`lib/home_layout.dart`). Header avatar →
-  Settings; layers glyph → Account switcher (All Accounts is `layers_outlined`
-  at weight 400); three dots → Home menu (Edit Home, Scan messages, Link to PC,
+  Settings; tray glyph → Account switcher (All Accounts is the custom
+  `assets/icons/account_all.svg`); three dots → Home menu (Edit Home, Scan messages, Link to PC,
   Widgets).
 - **Performance** (Dec 2026): all four tabs stay mounted in an
   `IndexedStack`. Only the open tab builds on the first frame; the others warm

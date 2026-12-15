@@ -14,6 +14,11 @@
   }
   function pick() { return S.load().glyphs.pick || {}; }
   function flat(pages) { return (pages || []).reduce(function (all, page) { return all.concat(page); }, []); }
+  /* An account icon choice: All Accounts is the phone's SVG, the rest are font glyphs. */
+  function choiceHtml(e, size) {
+    return e.key === 'all' ? window.iconSvg('/icons/account_all.svg', size) : cpHtml(e.cp, size);
+  }
+
   function cpHtml(cp, size) {
     return '<span class="mi" style="font-size:' + size + 'px" aria-hidden="true">' + String.fromCodePoint(cp) + '</span>';
   }
@@ -65,7 +70,7 @@
     if (st.tab === 'emoji' && st.emoji) inner = '<span class="emo" style="font-size:32px">' + esc(st.emoji) + '</span>';
     else if (st.kind === 'account') {
       var entry = flat(g.accountIcons).filter(function (e) { return e.key === st.key; })[0];
-      inner = entry ? cpHtml(entry.cp, 32) : '';
+      inner = entry ? choiceHtml(entry, 32) : '';
     } else {
       inner = st.cp != null ? cpHtml(st.cp, 32) : '';
     }
@@ -77,7 +82,7 @@
     if (st.kind === 'account') {
       return flat(g.accountIcons).map(function (e) {
         return '<button type="button" class="pk-cell' + (e.key === st.key && st.tab === 'icon' ? ' on' : '') +
-          '" data-pn="pk-icon" data-key="' + esc(e.key) + '" aria-label="' + esc(e.key.replace(/_/g, ' ')) + '">' + cpHtml(e.cp, 24) + '</button>';
+          '" data-pn="pk-icon" data-key="' + esc(e.key) + '" aria-label="' + esc(e.key.replace(/_/g, ' ')) + '">' + choiceHtml(e, 24) + '</button>';
       }).join('');
     }
     var list = flat(g.categoryIcons);

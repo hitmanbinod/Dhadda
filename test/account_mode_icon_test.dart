@@ -7,6 +7,7 @@ import 'package:expense/theme/tokens.dart';
 import 'package:expense/widgets/account_icon.dart';
 import 'package:expense/widgets/account_mode_icon.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -46,7 +47,6 @@ void main() {
   });
 
   const expectedIcons = <AccountMode, IconData>{
-    AccountMode.all: Icons.layers_outlined,
     AccountMode.personal: Icons.person_outline_rounded,
     AccountMode.business: Icons.work_outline_rounded,
   };
@@ -77,14 +77,39 @@ void main() {
       for (final mode in AccountMode.values) {
         final finder = find.byKey(Key('account-mode-${mode.name}'));
         expect(finder, findsOneWidget, reason: 'mode $mode');
-        final icon = tester.widget<Icon>(
-          find.descendant(
-            of: finder,
-            matching: find.byIcon(expectedIcons[mode]!),
-          ),
-        );
-        expect(icon.size, Sizes.accountIcon);
-        expect(icon.color, expected);
+        if (mode == AccountMode.all) {
+          // All Accounts is our own SVG (tray under two lines), not a font icon.
+          final svg = tester.widget<SvgPicture>(
+            find.descendant(of: finder, matching: find.byType(SvgPicture)),
+          );
+          expect(svg.width, Sizes.accountIcon);
+          expect(svg.height, Sizes.accountIcon);
+          expect(
+            svg.bytesLoader,
+            isA<SvgAssetLoader>().having(
+              (l) => l.assetName,
+              'assetName',
+              'assets/icons/account_all.svg',
+            ),
+          );
+          expect(
+            svg.colorFilter,
+            ColorFilter.mode(expected, BlendMode.srcIn),
+          );
+          expect(
+            find.descendant(of: finder, matching: find.byType(Icon)),
+            findsNothing,
+          );
+        } else {
+          final icon = tester.widget<Icon>(
+            find.descendant(
+              of: finder,
+              matching: find.byIcon(expectedIcons[mode]!),
+            ),
+          );
+          expect(icon.size, Sizes.accountIcon);
+          expect(icon.color, expected);
+        }
         final glyph = tester.widget<AccountIcon>(finder);
         expect(glyph.size, Sizes.accountIcon);
       }

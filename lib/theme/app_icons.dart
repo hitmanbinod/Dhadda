@@ -106,12 +106,15 @@ class AppIcons {
   static const String navInsights = 'assets/icons/nav_insights.svg';
   static const String navLedger = 'assets/icons/nav_ledger.svg';
   static const String navLent = 'assets/icons/nav_lent.svg';
+
+  /// The custom "All Accounts" glyph (open tray under two stacked lines).
+  static const String accountAll = 'assets/icons/account_all.svg';
 }
 
 /// One payment glyph per type, on every screen. `ewallet` and `wallet` share
 /// the AccountIcon wallet glyph; cash uses payments_outlined; the bank glyph
 /// stays account_balance_outlined. The separate "All Accounts" selection uses
-/// layers_outlined and never a payment glyph.
+/// the custom account_all.svg and never a payment glyph.
 IconData paymentIcon(String? type) => switch (type) {
       'cash' => Icons.payments_outlined,
       'bank' => Icons.account_balance_outlined,

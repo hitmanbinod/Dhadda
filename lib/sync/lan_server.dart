@@ -1083,7 +1083,7 @@ class LanServer {
   /// the phone does. Public like the static bundle: font and nav SVGs only,
   /// never user data. Returns true when the request was answered.
   static final RegExp _navSvg =
-      RegExp(r'^/icons/nav_(?:home|history|insights|ledger|lent)\.svg$');
+      RegExp(r'^/icons/(?:nav_(?:home|history|insights|ledger|lent)|account_all)\.svg$');
 
   Future<bool> _phoneAsset(HttpRequest req, String path) async {
     final String key;

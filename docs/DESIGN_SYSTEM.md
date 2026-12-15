@@ -230,7 +230,7 @@ Emoji tab before a pick, the preview keeps the selected icon.
   over `surfaceContainerHighest`. Named exceptions stay: 48/r14 form grid,
   56/r10 picker cells, 72/r16 payment selector, the 64dp circle FAB and the
   40dp empty-state circle. All glyphs are weight 400; All Accounts is
-  `layers_outlined`. Full mapping in `docs/icon-design-spec.md` §13.
+  the custom `assets/icons/account_all.svg` (`AccountAllGlyph`). Full mapping in `docs/icon-design-spec.md` §13.
 - Event thread card (`lib/widgets/event_thread_card.dart`): one shared card for
   History and Home Events. The container is a plain `AppCard` (20dp radius,
   1dp card-border). Inside: a 64dp header with a 40dp/r12 event tile, a 12dp

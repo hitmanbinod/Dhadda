@@ -238,7 +238,9 @@ class FormIconGrid extends StatelessWidget {
           style: _formGridStyle(context),
           tint: tint,
           active: selected,
-          child: choice.symbol != null
+          child: choice.key == kAccountIconAll
+              ? AccountAllGlyph(size: AppIconSize.account, color: iconColor)
+              : choice.symbol != null
               ? SymbolGlyph(
                   choice.symbol!,
                   size: AppIconSize.account,

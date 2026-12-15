@@ -190,7 +190,6 @@ class ExpenseLanDataStore implements LanDataStore {
     'theme': AppIcons.theme.codePoint,
     'computer': AppIcons.computer.codePoint,
     'lock': AppIcons.lock.codePoint,
-    'accountAll': accountIconDataForKey(kAccountIconAll)!.codePoint,
     'arrowUp': AppIcons.arrowUp.codePoint,
     'arrowDown': AppIcons.arrowDown.codePoint,
     'info': AppIcons.info.codePoint,
@@ -206,6 +205,8 @@ class ExpenseLanDataStore implements LanDataStore {
 
   /// The phone bar's nav icons are its own SVG assets, not font glyphs; the
   /// server serves them at these paths.
+  static const _accountAllSvg = '/icons/account_all.svg';
+
   static const _navSvgs = {
     'home': '/icons/nav_home.svg',
     'history': '/icons/nav_history.svg',
@@ -243,6 +244,8 @@ class ExpenseLanDataStore implements LanDataStore {
           : '';
       accounts[l.id] = emoji.isNotEmpty
           ? {'emoji': emoji}
+          : value == kAccountIconAll
+          ? {'svg': _accountAllSvg}
           : {
               'cp': (accountIconDataForKey(value) ??
                       Icons.account_balance_wallet_outlined)
@@ -263,7 +266,12 @@ class ExpenseLanDataStore implements LanDataStore {
         for (final t in const ['cash', 'bank', 'card', 'wallet', 'other'])
           t: renderPaymentIcon(t).codePoint,
       },
-      'ui': {..._uiGlyphs, 'nav': _navSvgs},
+      'ui': {
+        ..._uiGlyphs,
+        // An SVG like the nav icons, not a font code point.
+        'accountAll': _accountAllSvg,
+        'nav': _navSvgs,
+      },
       'pick': pickerChoices,
     });
   }

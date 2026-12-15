@@ -388,7 +388,7 @@ List<Map<String, dynamic>> _seed(
       'theme': 0xeef9,
       'computer': 0xf151,
       'lock': 0xe3b1,
-      'accountAll': 0xf157,
+      'accountAll': '/icons/account_all.svg',
       'sparkle': 0xeea9,
       'restart': 0xe531,
       // The Add drawer's Details rows (lan_store_adapter.dart).

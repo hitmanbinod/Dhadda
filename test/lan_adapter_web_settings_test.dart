@@ -215,6 +215,8 @@ void main() {
     }
     final ui = jsonDecode(_value(data.rows(), 'glyphs') as String)['ui']
         as Map<String, dynamic>;
+    // All Accounts is the custom SVG (served like the nav icons), not a code point.
+    expect(ui['accountAll'], '/icons/account_all.svg');
     expect(ui['archive'], AppIcons.archive.codePoint);
     expect(ui['merge'], AppIcons.merge.codePoint);
     expect(ui['dragHandle'], AppIcons.dragHandle.codePoint);

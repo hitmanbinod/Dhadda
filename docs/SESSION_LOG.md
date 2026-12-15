@@ -1939,3 +1939,9 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - `use_on_computer_screen.dart` rebuilt on SettingsCard/SettingsRow, pinned 56dp Stop linking bar, `linkNetworkLabel` (Wi-Fi / Hotspot). New shared `widgets/tonal_pill_button.dart`.
 - `scan_screen.dart`: own overlay (scrim + 240dp accent frame), title/hint/subHint params, Enter code sheet, wrong-QR message. Own Light button not possible without importing `package:camera` (not a direct dependency); built-in torch kept top right.
 - Tests: `use_on_computer_test.dart` (label function, Linked PCs reachable), `menu_card_geometry_test.dart`, `node test/web/*.mjs`, `flutter analyze --no-fatal-infos` (22 infos, none new). Not built, not pushed, not seen on a device; `sync_tokens.py --check` not run (no python on PATH).
+
+## 2026-12-15 - All Accounts icon
+
+- New own-drawn `assets/icons/account_all.svg` (tray + two lines) replaces `layers_outlined` for `kAccountIconAll`: `AccountAllGlyph` in `account_icon.dart` (used by `AccountIcon`, the form icon grid and the switcher grid). Key and stored data unchanged; `accountIconDataForKey` still returns the old IconData for IconData-only callers (form preview fallback, `code:` handling).
+- Web: `glyphs.ui.accountAll` is now `/icons/account_all.svg` (lan_server allow-list, web_dev_server map); `icons.js` masks string glyphs like nav icons; `glyphs.accounts[id].svg` for a ledger whose key is `all`; `pickers.js` draws the `all` choice as the SVG. `bank` icon alias is only the Home fallback for All Accounts, so it moved too.
+- Tests: `account_mode_icon_test.dart` (SVG asserted), `lan_adapter_web_settings_test.dart`, `node test/web/*.mjs`. No Android widget uses an all-accounts drawable. Not built, not pushed, not seen on a device.
