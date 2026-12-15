@@ -211,3 +211,10 @@
   .fit-in { position: static; }
   .c-pay, .c-date { display: none; }
 }
+
+/* Home comparison line, as lib/widgets/spend_comparison.dart: muted text,
+   bold tinted percentage; less is income-green, more is spent-red. */
+.ks.cmp { display: flex; align-items: center; gap: 6px; }
+.ks.cmp b { font-weight: 700; }
+.ks.cmp.lower b, .ks.cmp.lower .mi { color: var(--income); }
+.ks.cmp.higher b, .ks.cmp.higher .mi { color: var(--spent); }

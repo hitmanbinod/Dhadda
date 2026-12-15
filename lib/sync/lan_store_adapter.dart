@@ -186,6 +186,9 @@ class ExpenseLanDataStore implements LanDataStore {
     'computer': AppIcons.computer.codePoint,
     'lock': AppIcons.lock.codePoint,
     'accountAll': accountIconDataForKey(kAccountIconAll)!.codePoint,
+    'arrowUp': AppIcons.arrowUp.codePoint,
+    'arrowDown': AppIcons.arrowDown.codePoint,
+    'info': AppIcons.info.codePoint,
   };
 
   /// The phone bar's nav icons are its own SVG assets, not font glyphs; the

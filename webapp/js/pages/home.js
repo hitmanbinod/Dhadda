@@ -140,14 +140,54 @@
     '</div>';
   }
 
+  /* The phone's Home line (lib/widgets/spend_comparison.dart): month-to-date
+     spending against the same days last month, always in AD months, shown
+     only while the current month is on screen. Null hides it. */
+  function spendComparison() {
+    var now = new Date();
+    var y = now.getFullYear(), m = now.getMonth();
+    var start = new Date(y, m, 1).getTime();
+    var end = new Date(y, m, now.getDate() + 1).getTime();
+    var day = Math.min(now.getDate(), new Date(y, m, 0).getDate());
+    var prevStart = new Date(y, m - 1, 1).getTime();
+    var prevEnd = new Date(y, m - 1, day + 1).getTime();
+    var current = 0, previous = 0;
+    S.txnsIn(prevStart, end, state.account).forEach(function (t) {
+      if (t.type !== 'expense') return;
+      if (t.date >= start && t.date < end) current += t.amount;
+      else if (t.date >= prevStart && t.date < prevEnd) previous += t.amount;
+    });
+    if (previous <= 0) return current <= 0 ? null : { baseline: false };
+    var delta = current - previous;
+    var direction = Math.abs(delta) < 0.005 ? 0 : (delta < 0 ? -1 : 1);
+    var pct = Math.round(Math.abs(delta) / previous * 100);
+    return { baseline: true, direction: direction, percent: direction === 0 ? 0 : (pct === 0 ? 1 : pct) };
+  }
+
+  function comparisonHtml(c) {
+    if (!c.baseline) {
+      return '<div class="ks cmp">' + icon('info', 14) + '<span>No spending this time last month</span></div>';
+    }
+    if (c.direction === 0) {
+      return '<div class="ks cmp">' + icon('arrowDown', 14) + '<span>same as this time last month</span></div>';
+    }
+    var lower = c.direction < 0;
+    return '<div class="ks cmp ' + (lower ? 'lower' : 'higher') + '">' + icon(lower ? 'arrowDown' : 'arrowUp', 14) +
+      '<span><b>' + c.percent + '%</b> ' + (lower ? 'less' : 'more') + ' than this time last month</span></div>';
+  }
+
   function summaryHtml(a, from, to, people) {
     var days = Math.max(1, Math.ceil((to - from) / 86400000));
-    var negative = a.balance < 0;
     var incomeSub = a.income === 0 ? 'None yet this month' : a.incomeCount + ' entries';
+    // As on the phone: no minus sign; the colour carries it (and the label says it).
+    var balanceColor = a.balance < 0 ? 'var(--spent)' : a.balance > 0 ? 'var(--income)' : 'var(--text)';
+    var comparison = period().months === 1 && isCurrentMonth() ? spendComparison() : null;
     return '' +
       '<div class="k"><div class="kl">Balance</div>' +
-        '<div class="kv lg n" style="color:' + (negative ? 'var(--spent)' : 'var(--text)') + '">' + money(a.balance) + '</div>' +
-        '<div class="ks">Income ' + money(a.income) + ' − Spent ' + money(a.spend) + '</div></div>' +
+        '<div class="kv lg n" style="color:' + balanceColor + '" aria-label="Balance ' + (a.balance < 0 ? 'minus ' : '') +
+          money(Math.abs(a.balance)) + '">' + money(Math.abs(a.balance)) + '</div>' +
+        (comparison ? comparisonHtml(comparison)
+          : '<div class="ks">Income ' + money(a.income) + ' − Spent ' + money(a.spend) + '</div>') + '</div>' +
       '<div class="k"><div class="kl">Spent</div>' +
         '<div class="kv n" style="color:var(--spent)">' + money(a.spend) + '</div>' +
         '<div class="ks">' + a.count + ' entries · avg ' + money(a.spend / days) + ' a day</div></div>' +
