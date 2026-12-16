@@ -9,6 +9,8 @@ import 'dart:math' as math;
 import 'dart:math' show Random;
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' show sha1;
+
 import 'lan_crypto.dart';
 import 'lan_seal.dart';
 
@@ -1120,20 +1122,18 @@ class LanServer {
   /// per name is always current.
   final Map<String, String> _etags = {};
 
-  static String _fnv(Uint8List bytes) {
-    var h = 0xcbf29ce484222325;
-    for (final b in bytes) {
-      h = ((h ^ b) * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF;
-    }
-    return h.toUnsigned(64).toRadixString(16);
-  }
+  /// A short content hash for the ETag. SHA-1 from `package:crypto`, not a
+  /// hand-rolled 64-bit FNV: dart2js cannot represent 64-bit integer literals,
+  /// and this file is part of the web compile check.
+  static String _contentHash(Uint8List bytes) =>
+      sha1.convert(bytes).toString().substring(0, 16);
 
   /// Bundle files must never be served stale after an app update, so they are
   /// cacheable but always revalidated (`no-cache` + content-hash ETag): the
   /// browser asks each time and gets a cheap 304 when nothing changed.
   /// Returns true when a 304 was sent.
   Future<bool> _revalidate(HttpRequest req, String key, Uint8List bytes) async {
-    final tag = '"${_etags[key] ??= '${_fnv(bytes)}-${bytes.length}'}"';
+    final tag = '"${_etags[key] ??= '${_contentHash(bytes)}-${bytes.length}'}"';
     final res = req.response;
     res.headers.set('Cache-Control', 'no-cache');
     res.headers.set('ETag', tag);
