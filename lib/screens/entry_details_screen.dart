@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../format.dart';
 import '../receipts.dart';
@@ -22,6 +23,25 @@ import '../widgets/popup_menu.dart';
 import '../widgets/receipt_preview.dart';
 import '../widgets/receipt_viewer.dart';
 import 'add_screen.dart';
+
+/// Plain text, one line, in the style of the event share: note or merchant,
+/// amount, category, date, payment, and the account only when it is not the
+/// default one.
+@visibleForTesting
+String entryShareText(ExpenseStore store, Txn txn) {
+  final label = txn.note.trim().isNotEmpty
+      ? txn.note.trim()
+      : (txn.merchant ?? '').trim();
+  final parts = <String>[
+    if (label.isNotEmpty) label,
+    money(txn.amount, store.currencySymbol),
+    store.categoryOf(txn.categoryId).name,
+    dayStr(txn.dateTime),
+    store.accountName(txn.effectiveAccountId),
+    if (txn.ledgerId != kPersonalLedgerId) store.ledgerOf(txn.ledgerId).name,
+  ];
+  return parts.join(', ');
+}
 
 /// Read-only detail view for one entry. Edit pushes the shared form; Delete
 /// uses the existing Undo snackbar. Receipts are app-private files keyed by
@@ -89,9 +109,13 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
     showDeletedSnack(widget.store, txn, messenger);
   }
 
-  void _soon() {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Coming soon')));
+  Future<void> _share() async {
+    try {
+      await SharePlus.instance
+          .share(ShareParams(text: entryShareText(widget.store, _txn)));
+    } catch (_) {
+      if (mounted) AppSnackBar.show(context, 'Could not open the share sheet.');
+    }
   }
 
   Future<void> _chooseSource({
@@ -298,13 +322,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
                       PopupItem(
                         icon: AppIcons.share,
                         label: 'Share',
-                        onTap: _soon,
-                      ),
-                      PopupItem(
-                        icon: AppIcons.split,
-                        label: 'Split expense',
-                        tag: 'Soon',
-                        onTap: _soon,
+                        onTap: _share,
                       ),
                       PopupItem(
                         icon: AppIcons.delete,

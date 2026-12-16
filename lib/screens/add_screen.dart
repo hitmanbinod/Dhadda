@@ -19,6 +19,7 @@ import '../theme/typography.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/category_grid.dart';
 import '../widgets/choice_grid.dart';
+import '../widgets/app_filter_chip.dart';
 import '../widgets/app_snack_bar.dart';
 import '../widgets/form/form.dart';
 import '../widgets/form/merchant_field.dart';
@@ -291,11 +292,11 @@ class _AddScreenState extends State<AddScreen> {
             padding: const EdgeInsets.only(top: Spacing.xs),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: ActionChip(
+              child: AppFilterChip(
                 key: const Key('add-category-suggestion'),
-                avatar: const Icon(AppIcons.sparkle, size: 16),
-                label: Text('${store.categoryOf(_suggestedCategoryId!).name}?'),
-                onPressed: () => _selectCategory(_suggestedCategoryId!),
+                leadingIcon: AppIcons.sparkle,
+                label: '${store.categoryOf(_suggestedCategoryId!).name}?',
+                onTap: () => _selectCategory(_suggestedCategoryId!),
               ),
             ),
           ),
@@ -790,8 +791,7 @@ class _AddScreenState extends State<AddScreen> {
     _note.clear();
     _merchant.clear();
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Saved')));
+    AppSnackBar.show(context, 'Saved');
     widget.onSaved();
   }
 
@@ -840,8 +840,7 @@ class _AddScreenState extends State<AddScreen> {
     }
     await _playSavedCheck();
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Saved')));
+    AppSnackBar.show(context, 'Saved');
     final text = _note.text.trim();
     if (_categoryChanged &&
         text.length >= 2 &&
