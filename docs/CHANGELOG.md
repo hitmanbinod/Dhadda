@@ -5,6 +5,13 @@ Releases + F-Droid only.
 
 ## Unreleased (Phase 2 release 1: Home + Add)
 
+- Add/Edit: the amount box has 24dp above it and 24dp below it (to the top of the "Category"
+  letters), both measured by a test.
+- While the keyboard is up, a round check replaces the Save button on every form screen
+  (Add/Edit, Lend/Borrow, Settle up, Split bill, group expense, new group, QR card). With
+  the amount box focused it follows the + − × ÷ = keys; on other fields it sits alone on the
+  right. It applies a valid sum and closes the keyboard; it never saves. Save is back
+  when the keyboard closes.
 - Split with: Entry details > Split divides an expense with people (equally or by
   amount); each part is added to Ledger as a lent-out loan and the transaction keeps its
   full amount. A "Split with" section shows who paid back; deleting the transaction asks

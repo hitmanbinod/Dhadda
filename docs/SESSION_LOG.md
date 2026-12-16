@@ -2029,3 +2029,18 @@ Branch `feat/motion-foundation`, one session, separate commits:
   Ledger opens a loan via `LoanAddRequest.current`. Web drawer lists Split with read-only.
 - Tests: `split_with_test.dart`, `split_with_ui_test.dart`; `groups_test` schema constant 13.
   Known date-dependent failures unchanged: `bs_ui_test`, `form_batch2_test` Remind date.
+
+## 2026-12-16 - Add amount rhythm and keyboard check
+
+- Add/Edit: tabs -> box 16 -> 24dp; box -> "Category" capitals ~41 -> 24dp (`FormSectionTitle.inkInset`
+  reads the title's real baseline; the 48dp header row was the extra space). `test/add_amount_spacing_test.dart`
+  (expense, income, edit, 1.3x text): 24.0 / 24.0.
+- `PinnedSaveBar.keyboardRow`; `CalculatorKeys(operators:)` + round check (`calc-done`, "Done");
+  `CalculatorHost.done()`. All seven `FormScaffold` screens get it; Welcome's Start and `FormSheet`
+  sheets do not.
+- Reported, not changed: Payment Method / Received In use a plain `FormSectionTitle` under a 24dp spacer
+  (about 29dp to the capitals), Category about 41 before; the shared title or header row would have to
+  change for one rhythm everywhere.
+- Tests: add_amount_spacing, amount_box, add_pass, add_extras, add_refinement, decimals_screens,
+  keyboard_rebuild all pass. No build run.
+

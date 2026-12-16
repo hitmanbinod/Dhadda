@@ -322,11 +322,17 @@ Emoji tab before a pick, the preview keeps the selected icon.
   decimals, half up. The live answer sits at the right in 15dp (`= रू 455`,
   accent); `Finish the sum` is muted; `Can't divide by 0`, `Must be above 0`
   and `Too large` use the expense colour; it is a polite live region. The box
-  never changes height. While it has the focus and the keyboard is up, five
-  equal keys (+ − × ÷ =, 44dp, 8dp gaps) sit directly above Save (the
-  `PinnedSaveBar.above` slot, shown by `FormScaffold` through a
-  `CalculatorHost`); they never take focus; `=` replaces a valid sum with its
-  answer. Every reader of the box's text uses `readAmount`. The sheet amount,
+  never changes height. On Add/Edit the box sits 24dp (`Spacing.xl`) under the
+  Expense/Income tabs and the capitals of "Category" start 24dp under the box
+  (the 48dp category header centres its title, so the Add layout takes
+  `FormSectionTitle.inkInset` off the spacer; `test/add_amount_spacing_test.dart`).
+  While the keyboard is up, `FormScaffold` swaps the Save pill for a done row
+  (`PinnedSaveBar.keyboardRow`): with an amount box focused, five equal keys
+  (+ − × ÷ =, 44dp, 8dp gaps) then a round 44dp check (accent fill, `onAccent`
+  glyph, label "Done"); on any other field only the check, on the right 20dp
+  edge. Keys never take focus; `=` replaces a valid sum with its answer; the
+  check does the same, then drops the keyboard, and never saves. Save returns
+  when the keyboard closes. `FormSheet` sheets keep their own button. Every reader of the box's text uses `readAmount`. The sheet amount,
   Budget and the split screen's per-person fields use the number-only rule and
   no calculator; the symbol there is in the number's colour. Money is typed
   left-aligned after its symbol; a percentage keeps its number against `%`.
