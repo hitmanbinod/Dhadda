@@ -113,7 +113,7 @@
 .dw-key.eq { color: var(--accent-fg); }
 .dw-suggest { margin-top: 8px; }
 .dw-suggest:empty { display: none; }
-.dw-suggestion { height: 32px; font-size: 13px; color: var(--accent-fg); }
+.dw-suggestion { height: 36px; font-size: 13px; color: var(--accent-fg); }
 
 /* ---------- Category and Payment Method tiles (css/tiles.css) ---------- */
 #dw-cat-sec .ct-head, #dw-pay-sec .ct-head { margin-top: 20px; }

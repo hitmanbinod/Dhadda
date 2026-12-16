@@ -422,7 +422,14 @@
     var lentRow = visible.filter(function (row) { return row.id === 'lent'; })[0];
     var paymentRow = visible.filter(function (row) { return row.id === 'payment'; })[0];
     var merged = !state.editMode && lentRow && paymentRow;
+    // A ledger with no entries at all (not only none this month): the money
+    // card, then one first-use card, as on the phone. Cards that would only
+    // show their own empty wait for the first entry.
+    var firstUse = !state.editMode && !data.txns.some(function (t) {
+      return !state.account || t.ledgerId === state.account;
+    });
     visible.forEach(function (row, index) {
+      if (firstUse && row.id !== 'summary') return;
       if (state.drag && state.drag.targetIndex === index) {
         html += '<div class="slot" style="grid-column:span ' + row.span + '">Drop here</div>';
       }
@@ -433,6 +440,11 @@
       }
       html += cardHtml(row, data, a, bounds, people);
     });
+    if (firstUse) {
+      html += '<section class="card pad" data-card="first-use" style="grid-column:span 12">' +
+        '<div class="empty-state"><h2>No entries yet</h2><p>Your month fills in as you add.</p>' +
+        '<p><button type="button" class="btn ghost" data-act="add-entry">' + icon('plus', 18) + 'Add expense</button></p></div></section>';
+    }
     if (state.drag && state.drag.targetIndex >= visible.length) {
       html += '<div class="slot" style="grid-column:span 4">Drop here</div>';
     }
@@ -574,6 +586,8 @@
           state.drag = null;
           renderHome(screen);
         }
+      } else if (action === 'add-entry') {
+        window.dispatchEvent(new CustomEvent('dhadda:add'));
       } else if (action === 'see-all') {
         window.dhaddaRouter.navigate('history');
       } else if (action === 'open-lent') {

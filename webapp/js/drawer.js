@@ -596,6 +596,7 @@
     pushSync('txn', entry.id, entry, 0);
     close();
     refresh();
+    if (window.dhaddaToast) window.dhaddaToast.show({ text: 'Saved' });
   }
 
   function removeEntry(id) {
