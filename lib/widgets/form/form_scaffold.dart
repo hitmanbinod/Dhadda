@@ -4,6 +4,7 @@ import '../../theme/app_icons.dart';
 import '../../theme/palette.dart';
 import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
+import '../../theme/top_bar_tokens.dart';
 import '../../theme/typography.dart';
 import '../keyboard_builder.dart';
 import 'calculator_keys.dart';
@@ -107,7 +108,14 @@ class _FormScaffoldState extends State<FormScaffold> {
                     ),
                   ),
                 ),
-                if (widget.actions != null) ...widget.actions!,
+                if (widget.actions != null) ...[
+                  ...widget.actions!,
+                  // The last action's circle ends on the 20dp page edge,
+                  // like the tabs' headers.
+                  const SizedBox(
+                    width: Spacing.screen - TopBarTokens.actionInset,
+                  ),
+                ],
               ],
             ),
           ),

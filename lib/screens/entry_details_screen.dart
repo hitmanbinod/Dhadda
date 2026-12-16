@@ -12,6 +12,7 @@ import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
+import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/account_icon.dart';
 import '../widgets/app_snack_bar.dart';
@@ -22,6 +23,7 @@ import '../widgets/money_text.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/receipt_preview.dart';
 import '../widgets/receipt_viewer.dart';
+import '../widgets/top_bar_action.dart';
 import 'add_screen.dart';
 
 /// Plain text, one line, in the style of the event share: note or merchant,
@@ -300,7 +302,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
                   ),
                   Expanded(
                     child: Text(
-                      _income ? 'Income details' : 'Expense details',
+                      'Transaction details',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppType.title.copyWith(
@@ -309,15 +311,20 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
                       ),
                     ),
                   ),
-                  _barIcon(
+                  TopBarAction(
                     key: const Key('entry-details-edit'),
                     icon: AppIcons.edit,
                     tooltip: 'Edit',
-                    colors: colors,
-                    onTap: _openEditor,
+                    onPressed: _openEditor,
                   ),
                   AppPopupMenu(
-                    buttonKey: const Key('entry-details-more'),
+                    buttonBuilder: (context, open, toggle) => TopBarAction(
+                      key: const Key('entry-details-more'),
+                      icon: AppIcons.moreVertical,
+                      tooltip: 'More',
+                      onPressed: toggle,
+                      open: open,
+                    ),
                     items: [
                       PopupItem(
                         icon: AppIcons.share,
@@ -326,12 +333,16 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
                       ),
                       PopupItem(
                         icon: AppIcons.delete,
-                        label: 'Delete expense',
+                        label: 'Delete transaction',
                         color: colors.expense,
                         dividerBefore: true,
                         onTap: _deleteEntry,
                       ),
                     ],
+                  ),
+                  // The last circle ends on the 20dp page edge, like the tabs.
+                  const SizedBox(
+                    width: Spacing.screen - TopBarTokens.actionInset,
                   ),
                 ],
               ),

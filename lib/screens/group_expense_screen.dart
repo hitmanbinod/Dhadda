@@ -123,7 +123,6 @@ class GroupExpenseScreen extends StatelessWidget {
             tooltip: 'Delete',
             onPressed: () => _delete(context, group, expense),
           ),
-          const SizedBox(width: Spacing.sm),
         ],
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

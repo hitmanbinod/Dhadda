@@ -83,10 +83,19 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // Same header geometry as the tabs: 48dp targets, last circle on the 20dp
+    // page edge (target ends 16dp in), actions edge to edge.
+    final screenW =
+        tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    final more = tester.getRect(find.byKey(const Key('entry-details-more')));
+    final edit = tester.getRect(find.byKey(const Key('entry-details-edit')));
+    expect(more.size, const Size(48, 48));
+    expect(more.right, screenW - 16);
+    expect(edit.right, more.left);
     await tester.tap(find.byKey(const Key('entry-details-more')));
     await tester.pumpAndSettle();
     expect(find.text('Share'), findsOneWidget);
-    expect(find.text('Delete expense'), findsOneWidget);
+    expect(find.text('Delete transaction'), findsOneWidget);
     expect(find.text('Split expense'), findsNothing);
     expect(find.text('Soon'), findsNothing);
   });
