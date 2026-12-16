@@ -357,10 +357,10 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   and rebuilds only when the value a widget selects changes. The tabs keep the
   full screen height under the resizing scaffold, and the nav capsule is not
   drawn once the keyboard covers it. On-phone timing:
+  `integration_test/keyboard_perf_test.dart` (profile build).
   Form screens (`FormScaffold`): while the keyboard is up the Save pill is replaced by a
   done row (calculator keys + round check on an amount box, the check alone on other
   fields); the check applies a valid sum, drops the keyboard and never saves.
-  `integration_test/keyboard_perf_test.dart` (profile build).
 - **Settings** (`settings_screen.dart` → `menu_screen.dart`): avatar/name,
   theme/accent/Material You, AD/BS calendar, hide balance, one-handed mode,
   Edit Home, widget picker, currency, payment methods, category rules,
