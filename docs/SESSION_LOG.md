@@ -2114,3 +2114,9 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Profile build passed; the phone was not connected at install time.
 - Still shows while hidden (out of scope): home-screen widgets, Split sheet
   inputs, Share text, the "Lent X more" snack bar.
+- Phone test (Redmi): fixed the History search hint (centred) and Insights value rows
+  (amount on the right edge) in `bd0d431`. Owner follow-ups in `6fc2a38`: `MoneyLabel`
+  tightens the hidden dots (-0.12em); the header eye shows only while hidden, first in
+  the row; Home's comparison line is masked. Group screens' subtitles and the Split rows
+  still use the old dot spacing. Release cold-start work moved to its own session
+  (branch `perf/cold-start-2` from master).
