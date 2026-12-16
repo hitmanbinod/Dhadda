@@ -2094,3 +2094,23 @@ Branch `feat/motion-foundation`, one session, separate commits:
   hand-over. `docs/RELEASE.md` §3.1 still names `dart tool/build_embedded_web.dart
   --check`, but `assets/webapp/` no longer exists and CI has no such job: stale doc.
 - Next: Phase 2 release 2 (History + Insights) in a fresh session from master.
+
+## 2026-12-16 (Opus + Sonnet worker): Phase 2 release 2, History + Insights
+
+- Branch `feat/history-insights` from master `390f0fb` + the 1.8.0 log commit.
+- Mocks are now a private claude.ai Design canvas (owner's choice, comments on
+  elements): https://claude.ai/artifact/WP9F4WkGxRMxEbqYQSmGAQ, generated from
+  `build/mocks/history_insights.html` (not in git); `test_mock/screens_now_test.dart`
+  renders today's screens for positions. One comment round: filter order kept
+  (Account before Event; Insights the same), rolling Insights numbers, no total
+  on single-entry days, no Cancel on Choose sections, hide amounts everywhere,
+  header eye on History, Insights and Ledger (Home keeps its own).
+- Plan `docs/PHASE2_HISTORY_INSIGHTS_PLAN.md` (`ee6b9f4`); Sonnet worker commits
+  `3b4b9bb`..`530c0c6`, Opus review fix `52acc76`. Full suite 1367 pass, 2 known
+  date fails; tokens in sync; analyze clean apart from infos.
+- Worker choices to check on the phone: History search row is a 48dp transparent
+  field over the painted 44dp one (pinned pills 2dp closer to the bar); Compare
+  chip in a 48dp tap node; Choose sections keeps the shared 26/w700 sheet title.
+- Profile build passed; the phone was not connected at install time.
+- Still shows while hidden (out of scope): home-screen widgets, Split sheet
+  inputs, Share text, the "Lent X more" snack bar.
