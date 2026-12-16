@@ -3,7 +3,7 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
-## Unreleased (Phase 2 release 1: Home + Add)
+## 1.8.0 — 2026-12-16 (Phase 2 release 1: Home + Add)
 
 - Icons: the category and event icon picker has 48 more outlined icons (money and banking,
   bills and home, food and shopping, life and travel), the account picker has 10 more

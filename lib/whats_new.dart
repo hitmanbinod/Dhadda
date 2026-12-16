@@ -20,19 +20,19 @@ class WhatsNewItem {
 const Map<String, List<WhatsNewItem>> kWhatsNew = {
   '1.8.0': [
     WhatsNewItem(
+      icon: AppIcons.split,
+      title: 'Split with',
+      caption: 'Share a cost; each part shows in Ledger.',
+    ),
+    WhatsNewItem(
+      icon: AppIcons.category,
+      title: 'More icons and emoji',
+      caption: 'Money, bills, food and travel choices.',
+    ),
+    WhatsNewItem(
       icon: AppIcons.share,
       title: 'Share an entry',
       caption: 'Send any entry as plain text.',
-    ),
-    WhatsNewItem(
-      icon: AppIcons.visible,
-      title: 'Easier to read',
-      caption: 'Screens hold up at large text sizes.',
-    ),
-    WhatsNewItem(
-      icon: AppIcons.backup,
-      title: 'Set up a new phone',
-      caption: 'Restore a backup from the first screen.',
     ),
   ],
 };

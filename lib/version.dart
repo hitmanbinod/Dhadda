@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 /// Visible build stamp (Settings > About) so testers can confirm which build
 /// they run. Bumped together with pubspec.yaml on every release round.
-const kAppVersion = '1.7.0';
+const kAppVersion = '1.8.0';
 
 /// Tests point the first-run and "What's new" logic at another version.
 @visibleForTesting
@@ -12,4 +12,4 @@ String? appVersionOverride;
 String get currentAppVersion => appVersionOverride ?? kAppVersion;
 
 /// Human-readable build/date stamp. Format: YYYY-MM-DD (version+buildNumber).
-const kBuildStamp = '2026-12-15 (1.7.0+10)';
+const kBuildStamp = '2026-12-16 (1.8.0+11)';

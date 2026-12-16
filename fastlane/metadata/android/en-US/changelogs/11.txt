@@ -1,0 +1,7 @@
+- Split with: share a cost with people; each part shows in Ledger as lent out
+- More icons and emoji for money, bills, food and travel
+- Welcome on a new phone, with Restore a backup; What's new after updates
+- Share an entry; "Add transaction" and "Transaction details" wording
+- A check key closes the keyboard on forms; even spacing around the amount
+- Faster, cleaner start with no empty screen
+- Fixed: a tab could stop taking taps after a short scroll
