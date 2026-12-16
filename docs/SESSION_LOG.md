@@ -1992,3 +1992,9 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Not run here: `flutter build`, the full `flutter test` suite (reviewer). Known failing in
   targeted runs, not from this work: `bs_ui_test` pager (date-dependent), `form_batch2_test`
   loan Remind date (date-dependent).
+- Review (Opus): full suite 1262 pass, 6 fail before the golden update: the two
+  date-dependent tests above and four category-sheet goldens (only the Icons/Emoji
+  switch moved). Owner said "do whatever is the best": the 48dp segmented control
+  stays app-wide and the goldens are updated (`ce6d3eb`); the 44dp header row stays
+  (Apple's 44pt minimum; 48dp would move every tab's header and collapse metrics).
+  arm64 .dev APK built; not installed (phone not reachable over adb).
