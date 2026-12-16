@@ -60,8 +60,9 @@ Sources: `lib/widgets/account_icon.dart`, `lib/models.dart`,
 | 2 | `cart`→`shopping_cart_outlined`, `coffee`→`coffee_outlined`, `restaurant`→`restaurant_outlined`, `car`→`directions_car_outlined`, `flight`→`flight_outlined`, `school`→`school_outlined`, `gift`→`card_giftcard_outlined`, `ticket`→`confirmation_number_outlined`, `bolt`→`bolt_outlined`, `monitor_heart`→`monitor_heart_outlined` |
 | 3 | `phone`→`phone_android_outlined`, `wifi`→`wifi`, `shield`→`shield_outlined`, `book`→`menu_book_outlined`, `bus`→`directions_bus_outlined`, `build`→`build_outlined`, `key`→`key_outlined`, `music`→`music_note_outlined`, `fitness`→`fitness_center_outlined`, `beach`→`beach_access_outlined` |
 | 4 | `all`→`account_balance` (weight 700), `personal`→`person_outline_rounded`, `business`→`work_outline_rounded`, `home`→`home_outlined`, `favorite`→`favorite_border`, `star`→`star_border`, `track_changes`→`track_changes`, `schedule`→`schedule`, `eco`→`eco_outlined`, `auto_awesome`→`auto_awesome_outlined` |
+| 5 | `bank`→`account_balance_outlined`, `savings`→`savings_outlined`, `shop`→`storefront_outlined`, `family`→`family_restroom_outlined`, `office`→`business_center_outlined`, `property`→`real_estate_agent_outlined`, `exchange`→`currency_exchange_outlined`, `farm`→`agriculture_outlined`, `shares`→`show_chart_outlined`, `lending`→`handshake_outlined` |
 
-`kAccountIconChoices` is the flat, unmodifiable lookup built from those four
+`kAccountIconChoices` is the flat, unmodifiable lookup built from those five
 pages. Selections are stored as the **string key**; recents are reordered by
 `orderedAccountIconKeys(recent)` (recent keys first, de-duplicated).
 
@@ -108,9 +109,11 @@ Both are centred with no border. For emoji the glyph path goes through
 
 ## 5. Emoji handling
 
-- `kEmojiPages` (`emoji_picker.dart:9-14`) is unchanged and has exactly 4 pages × 10:
+- `kEmojiPages` (`emoji_picker.dart:9`) has exactly 8 pages × 10 (pages 1-4 unchanged, 5-8 added):
   `🚀 💎 🌟 🎯 💰 🏆 💼 🏦 💳 🏠` / `🦊 🐼 🐧 🦉 🐢 🐨 🐰 🐻 🦁 🐬` /
-  `🛒 ✈️ 🚗 ☕ 🎁 🎓 🏥 🎬 📚 🛍️` / `🌴 🎨 🎮 🧾 🪙 📈 🏢 🌈 🍀 ⚡`.
+  `🛒 ✈️ 🚗 ☕ 🎁 🎓 🏥 🎬 📚 🛍️` / `🌴 🎨 🎮 🧾 🪙 📈 🏢 🌈 🍀 ⚡` /
+  `💵 💸 🏧 📊 📉 🧮 💹 🤑 🪪 🔖` / `🍛 🥟 🍜 🍕 🍔 🍰 🧃 🍺 🥬 🍎` /
+  `🏡 💡 🚰 🔥 📶 📱 🧺 🛠️ 🛋️ 🧹` / `🚕 🛵 ⛽ 🚌 💊 🩺 🎟️ 👕 💇 🛕`.
   `orderedEmoji(recent)` puts recent emoji first, de-duplicated; `_paged`
   re-slices into pages of 10.
 - `EmojiPicker`: 5 columns, `AppSpacing.pickerTile = 56dp` cells, gap
@@ -453,3 +456,18 @@ tests (evidence in `docs/DEAD_CODE.md` and the session log):
 No live glyph, colour, size or behaviour changed; the app builds and the full
 suite passes.
 
+
+## Added category / event icon pages (outlined, weight 400)
+
+`kCategoryIconPages` has 8 pages: the original 4 x 10, then 4 x 12 appended in
+this order (events share the set through `Project.iconData`; the form grid
+re-pages the flat list 12 at a time: 88 glyphs, 8 pages). All resolve through
+`resolveStoredIcon` and are `Icons.*` constants, so the release font
+tree-shake keeps them.
+
+| Page | Glyphs (`_outlined`) |
+|---|---|
+| 5 Money and banking | `account_balance_wallet`, `payments`, `credit_card`, `account_balance`, `attach_money`, `currency_exchange`, `request_quote`, `trending_up`, `show_chart`, `handshake`, `redeem`, `sell` |
+| 6 Bills and home | `real_estate_agent`, `propane_tank`, `electrical_services`, `plumbing`, `cleaning_services`, `tv`, `router`, `subscriptions`, `autorenew`, `chair`, `kitchen`, `local_laundry_service` |
+| 7 Food and shopping | `fastfood`, `ramen_dining`, `bakery_dining`, `icecream`, `local_bar`, `cake`, `checkroom`, `content_cut`, `local_florist`, `devices`, `headphones`, `storefront` |
+| 8 Life and travel | `health_and_safety`, `local_pharmacy`, `temple_hindu`, `family_restroom`, `elderly`, `local_parking`, `local_shipping`, `local_post_office`, `agriculture`, `hiking`, `park`, `gavel` |

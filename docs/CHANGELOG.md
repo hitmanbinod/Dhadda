@@ -5,6 +5,12 @@ Releases + F-Droid only.
 
 ## Unreleased (Phase 2 release 1: Home + Add)
 
+- Icons: the category and event icon picker has 48 more outlined icons (money and banking,
+  bills and home, food and shopping, life and travel), the account picker has 10 more
+  (bank, savings, shop, family, office, property, exchange, farm, shares, lending) and the
+  emoji picker has 4 more pages (40 emoji). Saved icons are unchanged; the computer editors
+  list the same choices.
+
 - Startup: no empty screen on launch. The launch screen stays until Home can show your
   numbers (or the lock screen, Welcome or the database problem screen; released after
   1.5 s at most). The database opens while settings load. Redmi Note 13, release, cold:

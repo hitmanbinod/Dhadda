@@ -2065,3 +2065,17 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Open: Home's first build after data (~55-80 ms) could be split (top sections first);
   master CI still fails the web compile on the 64-bit FNV literals in
   `lib/sync/lan_server.dart`.
+
+## Icon and emoji picker expansion
+
+- `kCategoryIconPages` +4 pages x 12 (outlined; no name substitutions, every
+  `*_outlined` exists), `kAccountIconPages` +1 page of 10 named keys,
+  `kEmojiPages` +4 pages x 10. Web needs no change: `pick` in the `glyphs`
+  setting is computed from these consts and the glyph font comes from the phone.
+- New icons are `Icons.*` constants, so the release tree-shake keeps them.
+- Tests: new `test/icon_picker_expansion_test.dart`; page counts updated in
+  `account_picker_pages_test` and `account_mode_icon_test`. Six goldens in
+  `form_visuals_test` (new/edit category, edit event, light/dark) change only
+  because the picker has more pages and dots; not regenerated, owner to approve.
+- The original category pages are 10 each (not 12); the form grid re-pages the
+  flat list 12 at a time, so grid pages mix old and new icons.
