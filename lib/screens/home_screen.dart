@@ -408,10 +408,19 @@ class _HomeScreenState extends State<HomeScreen>
           );
         }
 
+        // A ledger with no entries at all (not just none this month) shows
+        // the money header and one first-use card; every section that would
+        // only draw its own empty waits for the first entry.
+        final firstUse = scoped.isEmpty;
         var firstSection = true;
         for (final setting in layout) {
           if (!setting.visible) continue;
           final section = setting.section;
+          if (firstUse &&
+              section != HomeSection.balance &&
+              section != HomeSection.stats) {
+            continue;
+          }
           // Content-driven sections disappear cleanly when empty.
           if (section == HomeSection.budgets && budgets.isEmpty) continue;
           if (section == HomeSection.events && monthEvents.isEmpty) continue;
@@ -615,6 +624,22 @@ class _HomeScreenState extends State<HomeScreen>
               );
               break;
           }
+        }
+
+        if (firstUse) {
+          gap(firstSection ? TopBarTokens.titleToFirstSection : Spacing.section);
+          cardSection(
+            AppCard(
+              key: const Key('home-first-use'),
+              child: EmptyState(
+                icon: Icons.receipt_long_outlined,
+                title: 'No entries yet',
+                message: 'Your month fills in as you add.',
+                actionLabel: 'Add expense',
+                onAction: widget.onAdd,
+              ),
+            ),
+          );
         }
 
         return AppScreen(

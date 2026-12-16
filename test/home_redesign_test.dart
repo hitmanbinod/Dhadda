@@ -278,12 +278,18 @@ void main() {
     expect(store.transactions.any((t) => t.id == daal.id), isTrue);
   });
 
-  testWidgets('empty month shows quiet category and recent states', (
-    tester,
-  ) async {
+  testWidgets('empty month shows the quiet category state', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final store = ExpenseStore();
     await store.load();
+    // An entry in another month: the ledger is not new, only this month is.
+    final now = DateTime.now();
+    await store.addTransaction(
+      type: 'expense',
+      amount: 50,
+      categoryId: 'food',
+      date: DateTime(now.year - 1, now.month, 10),
+    );
     tester.view.physicalSize = const Size(400, 1200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -292,7 +298,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('Your spending by category shows here.'), findsOneWidget);
-    expect(find.text('Your latest spending shows here.'), findsOneWidget);
+    // A brand-new ledger shows only the one first-use card instead.
+    expect(find.text('No entries yet'), findsNothing);
   });
 
   testWidgets('home lays out at phone and desktop widths in both themes', (
