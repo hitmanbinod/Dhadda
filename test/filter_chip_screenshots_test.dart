@@ -81,7 +81,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Set the type filter to Expense.
-      await tester.tap(find.text('All'));
+      await tester.tap(find.text('Type'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Expense'));
       await tester.pumpAndSettle();

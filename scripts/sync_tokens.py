@@ -242,6 +242,10 @@ def render_dart(data):
         lines.append(f"    Color({dart_int(c)}),")
     lines.append("  ];")
     lines.append("")
+    for key, value in data.get("chart", {}).items():
+        name = "chart" + key[0].upper() + key[1:]
+        lines.append(f"  static const Color {name} = Color({dart_int(value)});")
+    lines.append("")
     for group, values in data.get("metrics", {}).items():
         for key, value in values.items():
             name = group + key[0].upper() + key[1:]

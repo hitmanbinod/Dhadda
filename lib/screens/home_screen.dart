@@ -43,6 +43,7 @@ import '../widgets/spend_comparison.dart';
 import '../widgets/stat_strip.dart';
 import '../sync/sms_scan.dart';
 import 'edit_home_screen.dart';
+import '../widgets/money_label.dart';
 
 /// Dashboard: month totals, category distribution, budgets, recent entries.
 /// Lets the shell page the Home month from anywhere (keyboard shortcuts).
@@ -703,6 +704,10 @@ class _HomeScreenState extends State<HomeScreen>
         .push(MaterialPageRoute(builder: (_) => const EditHomeScreen()));
   }
 
+  /// Whether the hide-amounts eye is on. Read where a figure is drawn; the
+  /// screen watches the store, so a toggle rebuilds every section.
+  bool get _hideAmounts => context.read<ExpenseStore>().hideBalance;
+
   /// Fixed 44dp header slot: [avatar] [name + greeting] ... [account] [dots].
   /// The greeting never carries an account suffix — the bare icon is the
   /// account indicator.
@@ -952,7 +957,7 @@ class _HomeScreenState extends State<HomeScreen>
                         ),
                       ),
                       child: hidden
-                          ? Text(
+                          ? MoneyLabel(
                               hiddenMoney(),
                               maxLines: 1,
                               style: AppType.heroAmount.copyWith(
@@ -983,6 +988,7 @@ class _HomeScreenState extends State<HomeScreen>
           SpendComparisonLine(
             key: const Key('home-spend-comparison'),
             comparison: comparison,
+            hidden: hidden,
           ),
         ],
       ],
@@ -1304,8 +1310,8 @@ class _HomeScreenState extends State<HomeScreen>
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerRight,
-                      child: Text(
-                        money(slice.value),
+                      child: MoneyLabel(
+                        moneyOrHidden(slice.value, _hideAmounts),
                         maxLines: 1,
                         style: AppType.amount.copyWith(
                           fontSize: DesignTokens.homeSectionsCategoryNameSize,
@@ -1367,10 +1373,10 @@ class _HomeScreenState extends State<HomeScreen>
     final barColor = over ? colors.expense : colors.accent;
     final percent = hasBudget ? (spendToday / dailyAllowance * 100).round() : 0;
     final footnote = !hasBudget
-        ? 'Today ${money(spendToday)}'
+        ? 'Today ${moneyOrHidden(spendToday, _hideAmounts)}'
         : over
-        ? '${money(spendToday - dailyAllowance)} over today'
-        : '${money(dailyAllowance - spendToday)} left today';
+        ? '${moneyOrHidden(spendToday - dailyAllowance, _hideAmounts)} over today'
+        : '${moneyOrHidden(dailyAllowance - spendToday, _hideAmounts)} left today';
 
     return AppCard(
       key: const Key('home-today-card'),
@@ -1378,9 +1384,9 @@ class _HomeScreenState extends State<HomeScreen>
         children: [
           Semantics(
             label: hasBudget
-                ? 'Today ${money(spendToday)} of '
-                      '${money(dailyAllowance)} daily allowance'
-                : 'Today ${money(spendToday)}',
+                ? 'Today ${moneyOrHidden(spendToday, _hideAmounts)} of '
+                      '${moneyOrHidden(dailyAllowance, _hideAmounts)} daily allowance'
+                : 'Today ${moneyOrHidden(spendToday, _hideAmounts)}',
             child: ExcludeSemantics(
               child: SizedBox(
                 width: 64,
@@ -1431,8 +1437,8 @@ class _HomeScreenState extends State<HomeScreen>
                   style: AppType.caption.copyWith(color: colors.textSecondary),
                 ),
                 const SizedBox(height: Spacing.xs),
-                Text(
-                  money(spendToday),
+                MoneyLabel(
+                  moneyOrHidden(spendToday, _hideAmounts),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.sectionTitle.copyWith(
@@ -1442,7 +1448,7 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                 ),
                 const SizedBox(height: Spacing.xs),
-                Text(
+                MoneyLabel(
                   footnote,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -1624,8 +1630,8 @@ class _HomeScreenState extends State<HomeScreen>
               style: AppType.caption.copyWith(color: colors.textSecondary),
             ),
             const SizedBox(height: Spacing.xs),
-            Text(
-              past ? money(spend) : 'Month start',
+            MoneyLabel(
+              past ? moneyOrHidden(spend, _hideAmounts) : 'Month start',
               style: past
                   ? AppType.sectionTitle.copyWith(
                       fontSize: 24,
@@ -1674,8 +1680,8 @@ class _HomeScreenState extends State<HomeScreen>
     final footnote = budgetTotal <= 0
         ? '$daysLeft days left at today’s pace'
         : over
-        ? '${money(delta)} over budget at this pace'
-        : '${money(delta)} under budget at this pace';
+        ? '${moneyOrHidden(delta, _hideAmounts)} over budget at this pace'
+        : '${moneyOrHidden(delta, _hideAmounts)} under budget at this pace';
 
     return AppCard(
       key: const Key('home-forecast-card'),
@@ -1687,8 +1693,8 @@ class _HomeScreenState extends State<HomeScreen>
             style: AppType.caption.copyWith(color: colors.textSecondary),
           ),
           const SizedBox(height: Spacing.xs),
-          Text(
-            money(projected),
+          MoneyLabel(
+            moneyOrHidden(projected, _hideAmounts),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppType.sectionTitle.copyWith(
@@ -1698,7 +1704,7 @@ class _HomeScreenState extends State<HomeScreen>
             ),
           ),
           const SizedBox(height: Spacing.xs),
-          Text(
+          MoneyLabel(
             footnote,
             style: AppType.caption.copyWith(
               fontSize: 12,
@@ -1759,7 +1765,7 @@ class _HomeScreenState extends State<HomeScreen>
                         ),
                       ),
                       const SizedBox(height: Spacing.xs),
-                      Text(
+                      MoneyLabel(
                         over
                             ? 'Over by ${masked ? hiddenMoney() : money(used - budget)}'
                             : '${masked ? hiddenMoney() : money(used)} of '
@@ -1833,7 +1839,7 @@ class _HomeScreenState extends State<HomeScreen>
             '${store.accountName(txn.effectiveAccountId)}',
         amount:
             '${txn.type == 'income' ? '+' : '\u2212'}'
-            '${money(txn.amount)}',
+            '${moneyOrHidden(txn.amount, store.hideBalance)}',
         amountColor: txn.type == 'income' ? colors.income : colors.expense,
         onTap: () => showEntryActions(context, store, txn),
         // The same sheet; AppListRow plays the icon hop first.

@@ -31,12 +31,14 @@ import '../widgets/event_share.dart';
 import '../widgets/event_thread_card.dart';
 import '../widgets/form/form.dart';
 import '../widgets/group_widgets.dart';
+import '../widgets/hide_amounts_action.dart';
 import '../widgets/page.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/top_bar_action.dart';
 import '../widgets/delete.dart';
+import '../widgets/money_label.dart';
 
 /// One-shot request from the Lent launcher shortcut / shared Add button and
 /// the current Ledger segment (which decides what the + button does).
@@ -290,6 +292,7 @@ class _LentScreenState extends State<LentScreen> {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          const HideAmountsAction(),
           _moreMenu(),
           AccountAvatarButton(
             store: store,
@@ -568,7 +571,7 @@ class _LentScreenState extends State<LentScreen> {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
+            child: MoneyLabel(
               text,
               maxLines: 1,
               style: AppType.statValue.copyWith(
@@ -715,7 +718,7 @@ class _LentScreenState extends State<LentScreen> {
               children: [
                 FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
+                  child: MoneyLabel(
                     text,
                     maxLines: 1,
                     style: AppType.amount.copyWith(color: tone),
@@ -960,7 +963,7 @@ class _LentScreenState extends State<LentScreen> {
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerRight,
-                        child: Text(
+                        child: MoneyLabel(
                           l.settled
                               ? 'Settled'
                               : hidden
@@ -972,7 +975,7 @@ class _LentScreenState extends State<LentScreen> {
                       ),
                       if (!l.settled) ...[
                         const SizedBox(height: 2),
-                        Text(
+                        MoneyLabel(
                           l.isBorrowed
                               ? 'to pay back'
                               : 'of ${hidden ? hiddenMoney() : money(l.totalLent)}',
@@ -1023,7 +1026,7 @@ class _LentScreenState extends State<LentScreen> {
                             : AppIcons.arrowUp,
                         label:
                             '${l.isBorrowed ? 'Borrowed' : 'Lent'} '
-                            '${money(l.lent)}',
+                            '${moneyOrHidden(l.lent, hidden)}',
                         detail: dayStr(
                           DateTime.fromMillisecondsSinceEpoch(l.dateLent),
                         ),
@@ -1034,7 +1037,7 @@ class _LentScreenState extends State<LentScreen> {
                           icon: Icons.replay,
                           label:
                               '${l.isBorrowed ? 'Paid back' : 'Returned'} '
-                              '${money(r.amount)}',
+                              '${moneyOrHidden(r.amount, hidden)}',
                           detail:
                               '${dayStr(DateTime.fromMillisecondsSinceEpoch(r.date))}${r.note.isEmpty ? '' : ' - ${r.note}'}',
                         ),
@@ -1044,7 +1047,7 @@ class _LentScreenState extends State<LentScreen> {
                           icon: Icons.add_circle_outline,
                           label:
                               '${l.isBorrowed ? 'Borrowed more' : 'Lent more'} '
-                              '${money(t.amount)}',
+                              '${moneyOrHidden(t.amount, hidden)}',
                           detail:
                               '${dayStr(DateTime.fromMillisecondsSinceEpoch(t.date))}${t.note.isEmpty ? '' : ' - ${t.note}'}',
                         ),
@@ -1116,7 +1119,7 @@ class _LentScreenState extends State<LentScreen> {
     return ListTile(
       dense: true,
       leading: Icon(icon, size: 18, color: colors.textSecondary),
-      title: Text(label, style: AppType.body.copyWith(fontSize: 14)),
+      title: MoneyLabel(label, style: AppType.body.copyWith(fontSize: 14)),
       subtitle: Text(
         detail,
         style: AppType.caption.copyWith(

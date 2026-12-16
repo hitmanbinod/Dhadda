@@ -246,10 +246,10 @@
     var sortOptions = SORTS.map(function (m) { return opt(m[0], m[1], state.sort); }).join('');
     return '<div class="hist-tools"><input class="page-search" id="hist-q" type="search" placeholder="Search" autocomplete="off" value="' + esc(state.query) + '">' +
       '<div class="filters">' +
+        selectHtml('f-period', 'Period', periodOptions, state.period, 'all') +
         selectHtml('f-cat', 'Category', catOptions, state.cat, 'all') +
         selectHtml('f-mode', 'Payment', modeOptions, state.mode, 'all') +
         selectHtml('f-acct', 'Account', acctOptions, state.account, 'all') +
-        selectHtml('f-period', 'Period', periodOptions, state.period, 'all') +
         selectHtml('f-sort', 'Sort', sortOptions, state.sort, 'newest') +
       '</div></div>';
   }

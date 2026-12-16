@@ -9,6 +9,7 @@ import 'package:expense/widgets/collapsing_top_bar.dart';
 import 'package:expense/widgets/section_header.dart';
 import 'package:expense/widgets/segmented_tabs.dart';
 import 'package:expense/widgets/stat_strip.dart';
+import 'package:expense/theme/tokens.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -110,7 +111,7 @@ void main() {
   ) async {
     await pumpShell(tester);
     await open(tester, 'history');
-    final search = rect(tester, find.byKey(const Key('history-search')));
+    final search = rect(tester, find.byKey(const Key('history-search-field')));
     final pill = rect(tester, visible(find.byType(AppFilterChip)));
     final summary = rect(tester, visible(find.byType(StatStrip)));
     final cards = [
@@ -118,16 +119,15 @@ void main() {
         tester.getRect(find.byWidget(e.widget)),
     ]..sort((a, b) => a.top.compareTo(b.top));
     final days = cards.where((c) => c.top >= summary.bottom).toList();
+    // Day labels (single-entry days have no total, so the label is the anchor).
     final dayTotals = [
       for (final e
           in find
               .byWidgetPredicate(
                 (w) =>
                     w is Text &&
-                    w.key is ValueKey<String> &&
-                    (w.key! as ValueKey<String>).value.startsWith(
-                      'history-day-total-',
-                    ),
+                    w.style?.letterSpacing ==
+                        DesignTokens.historyDayLabelSpacing,
               )
               .evaluate())
         tester.getRect(find.byWidget(e.widget)),

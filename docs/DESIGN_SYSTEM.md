@@ -466,7 +466,7 @@ Emoji tab before a pick, the preview keeps the selected icon.
   2. no matches: "No matches" / "Try another period or filter." with "Clear
      filters";
   3. done (`EmptyState.done`): a check, title and line, no action ("All
-     settled" / "Nothing to receive or return.").
+     settled" / "Nothing to receive or pay back.").
 - **Copy rules:** sentence case, no full stop on titles, one sentence ending
   in a full stop on messages. Titles say what is missing ("No entries yet"),
   messages say what will appear ("Every entry you add is listed here.").
@@ -522,6 +522,33 @@ Emoji tab before a pick, the preview keeps the selected icon.
   at 1.1x, Add receipt tiles at 1.3x. Open: the 44dp Home header controls
   (`Spacing.tapCompact`) are below 48dp and move only as one shared header
   change.
+
+
+### History and Insights (2026-12, release 2)
+
+- **Hide amounts:** every money figure goes through `moneyOrHidden`; masked text keeps its
+  colour and the symbol, with four dots drawn by `MoneyLabel` / `maskedSpan`
+  (`lib/widgets/money_label.dart`) at `hiddenDotTracking` (-0.12em) so they sit closer.
+  Home's eye beside Balance is the switch. While amounts are hidden, History, Insights and
+  Ledger show `HideAmountsAction` (a `TopBarAction`, tooltip "Show amounts") as the first
+  header action, left of the tab's own action, 48dp column like it; a tap shows amounts and
+  the eye goes. While amounts show, those headers carry no eye. Home's month comparison line
+  becomes one muted run of dots at the same height.
+- **Filters:** This month, Type, Category, Payment, Account, Event; Insights: Range, Type,
+  Category, Payment, Account. Inactive labels "Type", "Category", "Payment", "Account"; menu
+  rows "All types / categories / methods / accounts / events"; "Custom range".
+- **History search row:** a 48dp row around the 44dp field; sort and clear are 48dp, the sort
+  icon is `colors.accent` while the order is not newest first.
+- **Insights cards** are `AppCard` (1dp border, padding 20, press scale when tappable); text
+  of grouped row cards sits on the card's 20dp edge in 48dp rows; legend rows (Where it went,
+  How you pay) are 48dp with hairlines indented to the text; "See all" is
+  `SectionHeaderAction` with the extra 12dp taken from the gaps; numbers of the summary roll
+  (`RollingAmount`). Compare is a 36dp chip inside a 48dp target.
+- **Payment colours** are `chart.payment1..5` tokens, calmed toward the card like the ring.
+- **Sheets without Cancel** (Choose sections) use `FormSheetFooter(showCancel: false)`.
+- **Loading:** History and Insights use `LoadingGate` with `LoadingScreenFrame`.
+- **Copy:** the loan card says "To receive" / "To pay back"; the done state "Nothing to
+  receive or pay back." Insights "No matches" / "Clear filters" returns to the initial pills.
 
 ## Copy
 

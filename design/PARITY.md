@@ -59,6 +59,15 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | Scan, receipts photos, QR cards | phone only | Need the camera and phone storage |
 | PIN lock, home-screen widgets, SMS import | phone only | Phone features |
 | Backup, import, sync and web-access settings | phone only | Must be done on the phone (source of truth) |
+| History filter order and words: This month, Type, Category, Payment, Account, Event; "Type" while inactive; "All types / categories / methods / accounts / events"; "Custom range" (History and Insights) | done (order), phone only (words) | The web History filters now read Period, Category, Payment, Account, Sort (the web has no Type or Event filter). The phone's pill labels and menu row words have no web counterpart (native selects). 2026-12-16 |
+| History: no day total for a day with one plain entry; sort icon in the accent while not newest first; 48dp sort/clear buttons; day header names for screen readers; loading placeholder | phone only | Touch-target sizes, screen readers and the Flutter loading gate. The web History rows keep their day totals |
+| Export file name follows the period shown (`dhadda-2026-12.csv`, `dhadda-fy-2083-84.csv`, `dhadda-all.csv`, `dhadda-<from>-to-<to>.csv`) | web pending | The web export (`js/export.js`) names its own files; align it with the phone's `historyExportName` in a later web pass |
+| Hide amounts everywhere (`moneyOrHidden`) and the "Show amounts" eye on History, Insights and Ledger while hidden (`HideAmountsAction`) | web pending | The phone's Hide amounts switch lives in the phone's own settings and is not in the sync payload; the web has no hide toggle yet. Until it has one there is nothing to mirror. Home-screen widgets do not honour it either (2026-12-16) |
+| Insights wording "To pay back" (was "To return") on the loan card and the shared report | done | Web `insights.js` loan card reads "To pay back" |
+| Insights: How you pay bar with a row tap into History filtered to the payment mode (`HistoryDayRequest.openPayment`, `chart.payment1..5` tokens) | phone only | The web Insights has no How you pay card (listed under phone-only cards above); the five chart colours are Dart tokens |
+| Insights: Recurring spends (merchant, else note, present in 3 of the last 6 months, per-month amount, top 5) and the same rows in the shared report | phone only | One of the phone-only cards the web list keeps in place; computed by `computeRecurringSpends` |
+| Insights: bordered `AppCard` cards, rolling Spent / Income / Net / Per day, 48dp legend rows, Largest expenses as list rows, grouped fact and row cards, No matches state with Clear filters, Choose sections on the shared sheet, Compare as a 48dp target | phone only | Presentation and touch targets; the web Insights keeps its own cards and drawer. No data or storage change |
+| History and Insights accessibility (`history_insights_a11y_test`: tap targets, labels, contrast, 2x text) | phone only | Android accessibility guidelines |
 
 ## History
 

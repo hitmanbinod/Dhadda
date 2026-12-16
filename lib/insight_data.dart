@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter/material.dart';
+
 import 'theme/app_icons.dart';
 
 import 'app_dates.dart';
@@ -157,6 +158,91 @@ class InsightMover {
   double? get change => previous > 0 ? (current - previous) / previous : null;
 }
 
+/// One repeating spend: a merchant (else a note) that shows up in several of
+/// the last months.
+@immutable
+class RecurringSpend {
+  const RecurringSpend({
+    required this.name,
+    required this.months,
+    required this.window,
+    required this.total,
+  });
+
+  /// As first seen (the earliest entry's merchant or note).
+  final String name;
+
+  /// Distinct calendar months it appears in.
+  final int months;
+
+  /// Months looked at (6).
+  final int window;
+  final double total;
+
+  /// Typical monthly amount: total over the months it was present.
+  double get perMonth => total / months;
+}
+
+/// Recurring spends: expenses of the last [window] calendar months of the app
+/// calendar (independent of the period pills; [account] is the only filter),
+/// grouped by merchant, else note (trimmed, case-insensitive). Groups present
+/// in [minMonths] or more distinct months stay; sorted by monthly amount,
+/// highest first, at most [limit].
+List<RecurringSpend> computeRecurringSpends({
+  required List<Txn> txns,
+  required DateTime now,
+  required String Function(Txn) ledgerOf,
+  String account = 'all',
+  int window = 6,
+  int minMonths = 3,
+  int limit = 5,
+}) {
+  final periods = appCalendar.window(now, window);
+  final first = periods.first.start;
+  final last = periods.last.end;
+  final firstIndex = periods.first.index;
+  final lastIndex = periods.last.index;
+  final expenses = [
+    for (final t in txns)
+      if (t.isExpense &&
+          (account == 'all' || ledgerOf(t) == account) &&
+          !t.dateTime.isBefore(first) &&
+          t.dateTime.isBefore(last))
+        t,
+  ]..sort((a, b) => a.date.compareTo(b.date));
+  final groups = <String, ({String name, Set<int> months, double total})>{};
+  for (final t in expenses) {
+    final merchant = (t.merchant ?? '').trim();
+    final label = merchant.isNotEmpty ? merchant : t.note.trim();
+    if (label.isEmpty) continue;
+    final index = appCalendar.periodOf(t.dateTime).index;
+    if (index < firstIndex || index > lastIndex) continue;
+    final key = label.toLowerCase();
+    final old = groups[key];
+    if (old == null) {
+      groups[key] = (name: label, months: {index}, total: t.amount);
+    } else {
+      old.months.add(index);
+      groups[key] = (
+        name: old.name,
+        months: old.months,
+        total: old.total + t.amount,
+      );
+    }
+  }
+  final result = [
+    for (final g in groups.values)
+      if (g.months.length >= minMonths)
+        RecurringSpend(
+          name: g.name,
+          months: g.months.length,
+          window: window,
+          total: g.total,
+        ),
+  ]..sort((a, b) => b.perMonth.compareTo(a.perMonth));
+  return result.take(limit).toList();
+}
+
 /// Everything the Insights page can show, computed in a single pass.
 class InsightData {
   InsightData({
@@ -192,6 +278,7 @@ class InsightData {
     required this.totalDays,
     required this.elapsedDays,
     required this.categories,
+    this.recurring = const <RecurringSpend>[],
   });
 
   final InsightFilters filters;
@@ -231,6 +318,9 @@ class InsightData {
   final int totalDays;
   final int elapsedDays;
   final List<Category> categories;
+
+  /// Repeating spends of the last six months (the Recurring spends card).
+  final List<RecurringSpend> recurring;
 
   double get net => income - spend;
   double get savingRate => income > 0 ? net / income : 0;
@@ -609,6 +699,12 @@ InsightData computeInsightData({
     totalDays: totalDays,
     elapsedDays: elapsed,
     categories: categories,
+    recurring: computeRecurringSpends(
+      txns: txns,
+      now: now,
+      ledgerOf: ledgerOf,
+      account: filters.account,
+    ),
   );
 }
 

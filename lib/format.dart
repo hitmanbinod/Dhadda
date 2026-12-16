@@ -103,6 +103,12 @@ String hiddenMoney([String? symbol]) {
   return '$sym \u2022\u2022\u2022\u2022';
 }
 
+/// [money] of [v], or the masked placeholder while the hide-amounts eye is on.
+/// Every figure on every screen goes through this so the eye is complete; the
+/// sign (+ or minus) stays with the caller.
+String moneyOrHidden(double v, bool hidden, [String? symbol]) =>
+    hidden ? hiddenMoney(symbol) : money(v, symbol);
+
 /// Strict cash parser: digits with optional thousand-commas and up to
 /// 2 decimals; a trailing dot (`12.`) counts as no decimals. Returns null for
 /// anything else (letters, signs, etc.) and for zero.

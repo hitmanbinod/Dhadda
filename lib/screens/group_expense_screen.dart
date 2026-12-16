@@ -15,6 +15,7 @@ import '../widgets/group_widgets.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/top_bar_action.dart';
 import 'split_bill_screen.dart';
+import '../widgets/money_label.dart';
 
 /// One group expense: what it was, who paid and what each person's share is,
 /// with Edit and Delete.
@@ -141,7 +142,7 @@ class GroupExpenseScreen extends StatelessWidget {
                   const SizedBox(height: Spacing.xs),
                   FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(
+                    child: MoneyLabel(
                       amount(expense.total),
                       style: AppType.statValue.copyWith(
                         fontSize: 28,

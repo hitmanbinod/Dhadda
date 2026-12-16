@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../format.dart';
 import '../theme/typography.dart';
+import 'money_label.dart';
 
 /// How far the symbol's ink starts left of its own origin, as a space to add
 /// before it. The headline of Devanagari रू hangs out to the left (2.2dp on the
@@ -22,6 +23,10 @@ class MoneyText extends StatelessWidget {
   /// Draws a minus sign ahead of the symbol; [value] stays a magnitude.
   final bool negative;
 
+  /// Draws the masked placeholder in the same style while the hide-amounts
+  /// eye is on; screen readers hear "Amount hidden".
+  final bool hidden;
+
   const MoneyText({
     super.key,
     required this.value,
@@ -29,12 +34,15 @@ class MoneyText extends StatelessWidget {
     this.symbol,
     this.semanticsLabel,
     this.negative = false,
+    this.hidden = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: semanticsLabel ?? '${displaySymbol(symbol)} ${moneyNumber(value)}',
+      label: hidden
+          ? 'Amount hidden'
+          : semanticsLabel ?? '${displaySymbol(symbol)} ${moneyNumber(value)}',
       child: ExcludeSemantics(
         child: RichText(
           maxLines: 1,
@@ -46,10 +54,17 @@ class MoneyText extends StatelessWidget {
                 text: '${symbol ?? displaySymbol()} ',
                 style: digitsStyle,
               ),
-              TextSpan(
-                text: moneyNumber(value),
-                style: digitsStyle.copyWith(fontFeatures: AppType.tabular),
-              ),
+              if (hidden)
+                maskedSpan(
+                  '\u2022\u2022\u2022\u2022',
+                  digitsStyle.fontSize ?? 14,
+                  style: digitsStyle,
+                )
+              else
+                TextSpan(
+                  text: moneyNumber(value),
+                  style: digitsStyle.copyWith(fontFeatures: AppType.tabular),
+                ),
             ],
           ),
         ),

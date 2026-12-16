@@ -543,6 +543,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
             child: MoneyText(
               key: const Key('details-amount'),
               value: _txn.amount,
+              hidden: widget.store.hideBalance,
               digitsStyle: digits,
               symbol: displaySymbol(widget.store.currencySymbol),
             ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../format.dart';
 import '../theme/palette.dart';
 import '../theme/typography.dart';
+import 'money_label.dart';
 
 /// A money amount with tabular figures and a muted expense/income colour.
 /// Uses the app's currency helper, so the symbol always follows the
@@ -16,6 +17,10 @@ class AmountText extends StatelessWidget {
   final String? symbol;
   final TextAlign? textAlign;
 
+  /// Draws the masked placeholder while the hide-amounts eye is on. The sign
+  /// and colour stay.
+  final bool hidden;
+
   const AmountText(
     this.value, {
     super.key,
@@ -25,6 +30,7 @@ class AmountText extends StatelessWidget {
     this.style,
     this.symbol,
     this.textAlign,
+    this.hidden = false,
   });
 
   @override
@@ -37,8 +43,8 @@ class AmountText extends StatelessWidget {
         ? (income ? colors.income : colors.expense)
         : (base.color ?? colors.textPrimary);
 
-    return Text(
-      '$sign${money(value, symbol)}',
+    return MoneyLabel(
+      '$sign${moneyOrHidden(value, hidden, symbol)}',
       textAlign: textAlign,
       maxLines: 1,
       softWrap: false,

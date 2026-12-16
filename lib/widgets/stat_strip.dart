@@ -7,6 +7,7 @@ import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'app_card.dart';
 import 'rolling_amount.dart';
+import 'money_label.dart';
 
 /// One column of a [StatStrip].
 class StatItem {
@@ -291,7 +292,7 @@ class _StatCellState extends State<_StatCell>
   Widget _value(TextStyle style) {
     final item = widget.item;
     if (widget.masked) {
-      return Text(
+      return MoneyLabel(
         hiddenMoney(),
         maxLines: 1,
         textScaler: TextScaler.noScaling,

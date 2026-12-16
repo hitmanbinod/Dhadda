@@ -205,4 +205,76 @@ void main() {
     expect(info.amount(100), hiddenMoney());
     expect(info.amount(0), hiddenMoney());
   });
+
+  group('recurring spends', () {
+    String ledgerOf(Txn t) =>
+        t.ledgerId.isEmpty ? kPersonalLedgerId : t.ledgerId;
+
+    List<RecurringSpend> recurring(List<Txn> txns, {String account = 'all'}) =>
+        computeRecurringSpends(
+          txns: txns,
+          now: now,
+          ledgerOf: ledgerOf,
+          account: account,
+        );
+
+    test('three or more distinct months, value is total over months', () {
+      final txns = [
+        txn('1', 'expense', 1000, DateTime(2026, 11, 2), note: 'Rent '),
+        txn('2', 'expense', 1200, DateTime(2026, 10, 2), note: 'rent'),
+        txn('3', 'expense', 1400, DateTime(2026, 8, 2), note: 'RENT'),
+        // Two entries in one month count as one month.
+        txn('4', 'expense', 100, DateTime(2026, 11, 5), note: 'Tea'),
+        txn('5', 'expense', 100, DateTime(2026, 11, 6), note: 'tea'),
+        txn('6', 'expense', 100, DateTime(2026, 10, 6), note: 'tea'),
+      ];
+      final result = recurring(txns);
+      expect(result.length, 1);
+      expect(result.single.name, 'RENT'); // earliest entry's spelling
+      expect(result.single.months, 3);
+      expect(result.single.window, 6);
+      expect(result.single.perMonth, closeTo(1200, 0.001));
+    });
+
+    test('merchant wins over note; income, old months and accounts skipped', () {
+      final txns = [
+        txn('1', 'expense', 300, DateTime(2026, 11, 2), note: 'a')
+            .copyWith(merchant: 'Ncell'),
+        txn('2', 'expense', 300, DateTime(2026, 10, 2), note: 'b')
+            .copyWith(merchant: 'ncell'),
+        txn('3', 'expense', 300, DateTime(2026, 9, 2), note: 'c')
+            .copyWith(merchant: 'NCELL'),
+        // Income and entries before the six-month window never count.
+        txn('4', 'income', 900, DateTime(2026, 8, 2), note: 'Ncell'),
+        txn('5', 'expense', 50, DateTime(2026, 5, 2), note: 'Gym'),
+        txn('6', 'expense', 50, DateTime(2026, 4, 2), note: 'Gym'),
+        txn('7', 'expense', 50, DateTime(2026, 3, 2), note: 'Gym'),
+        // Business ledger entries are left out by the Account filter.
+        txn('8', 'expense', 80, DateTime(2026, 11, 3),
+            note: 'Web', ledger: kBusinessLedgerId),
+        txn('9', 'expense', 80, DateTime(2026, 10, 3),
+            note: 'Web', ledger: kBusinessLedgerId),
+        txn('10', 'expense', 80, DateTime(2026, 9, 3),
+            note: 'Web', ledger: kBusinessLedgerId),
+      ];
+      final personal = recurring(txns, account: kPersonalLedgerId);
+      expect([for (final r in personal) r.name], ['NCELL']);
+      expect(personal.single.perMonth, 300);
+      final all = recurring(txns);
+      expect([for (final r in all) r.name], ['NCELL', 'Web']);
+    });
+
+    test('sorted by value, top five', () {
+      final txns = [
+        for (var n = 0; n < 7; n++)
+          for (var m = 0; m < 3; m++)
+            txn('$n-$m', 'expense', 100.0 * (n + 1),
+                DateTime(2026, 11 - m, 2), note: 'item $n'),
+      ];
+      final result = recurring(txns);
+      expect(result.length, 5);
+      expect(result.first.name, 'item 6');
+      expect(result.last.name, 'item 2');
+    });
+  });
 }

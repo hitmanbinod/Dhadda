@@ -170,7 +170,7 @@ void main() {
     expect(find.text('Money on loan'), findsOneWidget);
     // A created but unpaid loan shows both directions.
     expect(find.text('To receive'), findsOneWidget);
-    expect(find.text('To return'), findsOneWidget);
+    expect(find.text('To pay back'), findsOneWidget);
     expect(find.text('Largest expenses'), findsOneWidget);
     expect(find.text('See all'), findsOneWidget);
     expect(find.text('Customize insights'), findsOneWidget);

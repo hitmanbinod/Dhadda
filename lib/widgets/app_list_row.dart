@@ -12,6 +12,7 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'category_tile.dart';
+import 'money_label.dart';
 
 /// Shared category row: a 36dp category tile, title/subtitle column and a
 /// right-aligned amount capped at 120dp. Sizes come from design tokens.
@@ -245,7 +246,7 @@ class _AppListRowState extends State<AppListRow>
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerRight,
-            child: Text(
+            child: MoneyLabel(
               widget.amount,
               maxLines: 1,
               style: AppType.amount.copyWith(

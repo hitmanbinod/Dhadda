@@ -369,6 +369,7 @@ class _EventThreadCardState extends State<EventThreadCard> {
                 key: ValueKey('event-total-${p.id}'),
                 type: showIncome ? 'income' : 'expense',
                 textAlign: TextAlign.right,
+                hidden: widget.store.hideBalance,
                 style: AppType.amount.copyWith(
                   fontSize: _ThreadGrid.headerTotalSize,
                   fontWeight: FontWeight.w600,
@@ -444,6 +445,7 @@ class _EventThreadCardState extends State<EventThreadCard> {
                 key: ValueKey('event-entry-amount-${t.id}'),
                 type: t.type,
                 textAlign: TextAlign.right,
+                hidden: widget.store.hideBalance,
                 style: AppType.amount.copyWith(
                   fontSize: _ThreadGrid.entryTitleSize,
                   fontWeight: FontWeight.w600,

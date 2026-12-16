@@ -72,36 +72,54 @@ void main() {
       }
     }
 
-    for (final tab in const ['home', 'history', 'insights', 'ledger']) {
-      await tester.tap(find.byKey(Key('nav-$tab')));
+    for (final hidden in [false, true]) {
+      // Home's eye or menu hides amounts; the other tabs then show an eye
+      // left of their own action.
+      await store.setHideBalance(hidden);
       await tester.pumpAndSettle();
-      for (final collapsed in [false, true]) {
-        if (collapsed) {
-          await tester.dragFrom(
-            const Offset(width / 2, 600),
-            const Offset(0, -500),
+      for (final tab in const ['home', 'history', 'insights', 'ledger']) {
+        await tester.tap(find.byKey(Key('nav-$tab')));
+        await tester.pumpAndSettle();
+        for (final collapsed in [false, true]) {
+          if (collapsed) {
+            await tester.dragFrom(
+              const Offset(width / 2, 600),
+              const Offset(0, -500),
+            );
+            await tester.pumpAndSettle();
+          }
+          final where = '$tab collapsed=$collapsed hidden=$hidden';
+          // Home has two actions. The other tabs have their own action beside
+          // the avatar, and while amounts are hidden the eye 48dp left of it.
+          expect(
+            actionColumns(),
+            tab == 'home'
+                ? [firstColumn, lastColumn]
+                : hidden
+                ? [firstColumn - TopBarTokens.actionTap, firstColumn]
+                : [firstColumn],
+            reason: where,
           );
-          await tester.pumpAndSettle();
+          expectGlyphSizes();
+          if (tab == 'home') continue;
+          if (hidden) {
+            expect(
+              tester.getCenter(find.byTooltip('Show amounts')).dx,
+              firstColumn - TopBarTokens.actionTap,
+              reason: where,
+            );
+          }
+          final avatar = tester.getRect(
+            find
+                .descendant(
+                  of: find.byType(AccountAvatarButton),
+                  matching: find.byType(ProfileAvatar),
+                )
+                .hitTestable(),
+          );
+          expect(avatar.width, TopBarTokens.actionVisual, reason: where);
+          expect(avatar.center.dx, lastColumn, reason: where);
         }
-        final where = '$tab collapsed=$collapsed';
-        // Home has two actions; the other tabs have one beside the avatar.
-        expect(
-          actionColumns(),
-          tab == 'home' ? [firstColumn, lastColumn] : [firstColumn],
-          reason: where,
-        );
-        expectGlyphSizes();
-        if (tab == 'home') continue;
-        final avatar = tester.getRect(
-          find
-              .descendant(
-                of: find.byType(AccountAvatarButton),
-                matching: find.byType(ProfileAvatar),
-              )
-              .hitTestable(),
-        );
-        expect(avatar.width, TopBarTokens.actionVisual, reason: where);
-        expect(avatar.center.dx, lastColumn, reason: where);
       }
     }
   });

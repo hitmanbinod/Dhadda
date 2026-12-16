@@ -48,6 +48,8 @@ void main() {
 
     final filters = find.byKey(const Key('history-filter-bar'));
     final search = find.byKey(const Key('history-search'));
+    // The visible 44dp field (the text field around it is a 48dp target).
+    final field = find.byKey(const Key('history-search-field'));
     final searchIcon = find.byKey(const Key('history-search-icon'));
     final bar = find.byKey(CollapsingTopBar.surfaceKey);
     final restFilters = tester.getRect(filters);
@@ -55,10 +57,11 @@ void main() {
     // pills right under it, and the bar shows Export instead of search.
     expect(tester.getRect(bar).height, 156);
     expect(
-      tester.getRect(search).top - tester.getRect(bar).bottom,
+      tester.getRect(field).top - tester.getRect(bar).bottom,
       closeTo(8, 0.5),
     );
-    expect(restFilters.top, closeTo(tester.getRect(search).bottom, 0.5));
+    // 2dp of the 48dp search row lie below the field.
+    expect(restFilters.top, closeTo(tester.getRect(field).bottom + 2, 0.5));
     expect(find.byTooltip('Export CSV').hitTestable(), findsOneWidget);
     expect(searchIcon, findsNothing);
 

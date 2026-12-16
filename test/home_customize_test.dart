@@ -284,13 +284,11 @@ void main() {
         find.bySemanticsLabel('Balance ${money(1200)}'),
         findsNothing,
       );
-      // Hero and three stat cells mask; the budget line masks too. Category
-      // and entry amounts stay visible.
-      expect(find.text(hiddenMoney()), findsNWidgets(4));
+      // Every amount masks: hero, three stat cells, the budget line and the
+      // category and Today amounts (the eye is complete since 1.9).
+      expect(find.text(hiddenMoney()), findsNWidgets(6));
       expect(find.textContaining('Over by ${hiddenMoney()}'), findsOneWidget);
-      // The category row keeps its amount: only the hero, stats and budget
-      // lines mask (the duplicated featured header is gone).
-      expect(find.text(money(500)), findsOneWidget);
+      expect(find.text(money(500)), findsNothing);
       expect(find.byTooltip('Show balance'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('home-balance-eye')));
