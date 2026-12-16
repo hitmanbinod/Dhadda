@@ -2044,3 +2044,24 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Tests: add_amount_spacing, amount_box, add_pass, add_extras, add_refinement, decimals_screens,
   keyboard_rebuild all pass. No build run.
 
+
+## 2026-12-16 (Opus, later): tap freeze, startup, fast .dev
+
+- Tap freeze after scrolling (owner report, Ledger and History): the shared collapse
+  snap aimed at 100dp on lists that could scroll only 45-100dp, stopped at the end and
+  re-snapped every frame, so the list never went idle. Reproduced on production 1.7.0 and
+  .dev on the Redmi, fixed in `collapsing_top_bar.dart` (`615b60f`), regression test in
+  `test/app_screen_test.dart` (times out on the old code). Production rebuilt from
+  `615b60f` and installed over the owner's app (still 1.7.0+10).
+- Startup (`4ec4f8b`): held first frame until real content, parallel database open, one
+  documents-folder lookup; `Dhadda startup ms:` logcat line. Measurements in CHANGELOG.
+  Before `main()` (~0.5-0.6 s) is Android process + Flutter engine (snapshot read ~156
+  ms, font manager ~131 ms in a profile trace) and not ours to change.
+- Fast .dev (`172a8b7`): profile build type installs as `.dev` with the blue icon unless
+  `-P bench=true`. Owner test builds: `flutter build apk --profile --target-platform
+  android-arm64`, install `app-profile.apk`.
+- Full suite before the startup work: 1292 pass; 2 date-dependent fails (`bs_ui_test`,
+  `form_batch2_test` Remind date); the QR cards upgrade test was fixed for schema v13.
+- Open: Home's first build after data (~55-80 ms) could be split (top sections first);
+  master CI still fails the web compile on the 64-bit FNV literals in
+  `lib/sync/lan_server.dart`.

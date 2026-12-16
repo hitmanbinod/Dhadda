@@ -5,6 +5,16 @@ Releases + F-Droid only.
 
 ## Unreleased (Phase 2 release 1: Home + Add)
 
+- Startup: no empty screen on launch. The launch screen stays until Home can show your
+  numbers (or the lock screen, Welcome or the database problem screen; released after
+  1.5 s at most). The database opens while settings load. Redmi Note 13, release, cold:
+  Home with data 209-249 ms after `main()` before, 140-219 ms after.
+- Scrolling: a tab whose list was a little taller than the screen could freeze half
+  collapsed after a scroll and turn every tap into a scroll (Ledger, History). Fixed for
+  all tabs.
+- The launcher shortcut reads "Add transaction" on one line.
+- Dhadda Dev (blue) test builds are now profile builds: about 1.6 s to open instead of
+  about 7 s. Benchmarks use `--android-project-arg bench=true` for their own app.
 - Add/Edit: the amount box has 24dp above it and 24dp below it (to the top of the "Category"
   letters), both measured by a test.
 - While the keyboard is up, a round check replaces the Save button on every form screen
