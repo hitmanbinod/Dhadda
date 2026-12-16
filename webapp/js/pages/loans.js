@@ -235,11 +235,14 @@
       text: picked ? 'Will remind once \u00b7 ' + Cal.longDate(picked) + ' \u00b7 ' +
         new Date(picked).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : 'Reminder off.'
     });
-    return window.dhaddaWrite.commit([{ t: 'loan', id: loan.id, data: {
+    var data = {
       id: loan.id, person: loan.person, kind: loan.kind, lent: loan.lent, dateLent: loan.dateLent,
       dueDate: loan.dueDate == null ? null : loan.dueDate, note: loan.note || '', remindAt: picked,
       ledgerId: loan.ledgerId || 'ledger_personal'
-    } }]);
+    };
+    /* Keep the link to the split transaction (the phone's Loan.splitOf). */
+    if (loan.splitOf) data.splitOf = loan.splitOf;
+    return window.dhaddaWrite.commit([{ t: 'loan', id: loan.id, data: data }]);
   }
 
   /* ---------- panel events ---------- */

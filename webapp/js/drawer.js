@@ -120,7 +120,7 @@
   }
   function txns() { return S.load().txns; }
   function currentData() {
-    return { txns: txns(), cats: S.load().cats, projects: S.load().projects, meta: S.load().meta };
+    return { txns: txns(), cats: S.load().cats, projects: S.load().projects, loans: S.load().loans || [], meta: S.load().meta };
   }
   function ledgerName(id) { return S.ledgerName(id); }
 
@@ -425,6 +425,25 @@
     showSuggestion();
   }
 
+  /* "Split with", read-only: the lent-out loans the phone made from this
+     expense (Loan.splitOf), then the rest as "Your part". Splitting itself
+     stays on the phone. */
+  function splitHtml(data, entry) {
+    if (entry.type === 'income') return '';
+    var loans = (data.loans || []).filter(function (l) { return l.splitOf === entry.id; });
+    if (!loans.length) return '';
+    var shared = 0;
+    var rows = loans.map(function (l) {
+      shared += Number(l.lent) || 0;
+      var paid = !(S.loanPending(l) > 0);
+      return '<div class="dw-split-row' + (paid ? ' paid' : '') + '"><span>' + esc(l.person) +
+        ' <small>' + (paid ? 'Paid back' : 'Pending') + '</small></span><b class="n">' + money(l.lent) + '</b></div>';
+    }).join('');
+    var mine = Math.max(0, Math.round((entry.amount - shared) * 100) / 100);
+    return '<h3 class="dw-split-title">Split with</h3><div class="dw-kv dw-split">' + rows +
+      '<div class="dw-split-you"><span>Your part</span><b class="n">' + money(mine) + '</b></div></div>';
+  }
+
   function detailsHtml(data, entry) {
     var cat = S.catOf(entry.categoryId);
     var event = data.projects.find(function (p) { return p.id === entry.projectId; });
@@ -446,6 +465,7 @@
           formatTime12(new Date(entry.date).getHours(), new Date(entry.date).getMinutes()) + '</small>' +
           '<b class="n">' + (entry.type === 'income' ? money(entry.amount, { sign: true }) : money(-entry.amount)) + '</b></div></div>' +
         '<div class="dw-kv">' + rows + '</div>' +
+        splitHtml(data, entry) +
         '<div class="dw-acts"><button type="button" class="btn" data-dw="edit">Edit</button>' +
           '<button type="button" class="btn" data-dw="duplicate">Duplicate</button>' +
           '<button type="button" class="btn del" data-dw="delete">Delete</button></div>' +
