@@ -3,6 +3,25 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased (Phase 2 release 2: History + Insights)
+
+- Hide amounts works everywhere: History (rows, day totals, money bar), event cards
+  (History, Home, Ledger), Home (By category, Today, Forecast, Recent), Transaction
+  details (amount, Split with, Your part) and loan lines. History, Insights and Ledger
+  have the eye in their header, left of the avatar. Home keeps its eye beside Balance.
+- History: filters read This month, Type, Category, Payment, Account, Event ("Type" while
+  inactive; "All types", "All accounts" ...; "Custom range"). A day with one entry shows no
+  day total. The sort icon turns accent while the order is not newest first. Sort and clear
+  are 48dp. Day headers read "Today, minus रू 750" to screen readers. The CSV is named after
+  the period shown (`dhadda-2026-12.csv`). A quiet placeholder shows while loading.
+- Insights: cards have the shared 1dp border; Spent, Income, Net and Per day roll; legend
+  rows are 48dp; the How you pay bar shows (it had zero height) and its rows open History on
+  that payment mode; Largest expenses are list rows; the loan card says "To pay back";
+  Recurring spends lists what repeats in 3 of the last 6 months; "No matches" with Clear
+  filters when the pills match nothing; Choose sections uses the shared sheet (swipe down to
+  close). Compare is a 48dp target.
+- Web: Insights loan card says "To pay back"; History filters start with Period.
+
 ## 1.8.0 — 2026-12-16 (Phase 2 release 1: Home + Add)
 
 - Icons: the category and event icon picker has 48 more outlined icons (money and banking,

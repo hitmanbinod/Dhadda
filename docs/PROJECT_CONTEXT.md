@@ -427,6 +427,31 @@ Rules and numbers: `docs/DESIGN_SYSTEM.md`.
 - Tests: `first_run_test.dart`, `home_first_use_test.dart`,
   `entry_share_test.dart`, `home_add_a11y_test.dart`.
 
+### History + Insights pass (2026-12, Phase 2 release 2)
+
+Plan: `docs/PHASE2_HISTORY_INSIGHTS_PLAN.md`.
+
+- **Hide amounts** (`store.hideBalance`, persisted per device): `moneyOrHidden(v, hidden)` in
+  `lib/format.dart` is the one way to print a figure. Masked places: History strip
+  (`StatStrip(masked:)`), rows, day totals; `EventThreadCard` (`AmountText(hidden:)`);
+  Home By category, Today (text and screen-reader label), Forecast, Recent, Month total;
+  Entry details hero (`MoneyText(hidden:)`), Split with rows and Your part; Ledger loan
+  lines; Insights (already). Left visible on purpose: the plain-text Share of an entry, the
+  Split sheet's own input fields, snackbars that repeat what the user just typed,
+  percentages, bar and ring shapes, and home-screen widgets. `HideAmountsAction`
+  (`lib/widgets/hide_amounts_action.dart`) is the header eye of History, Insights, Ledger.
+- **History:** filter order, "Type" pill, 48dp search row (the 44dp field is painted behind
+  a transparent 48dp text field; 2dp come off the gap above and the pinned strip's top gap),
+  `historyExportName`, `HistoryDayRequest.openPayment(mode)` (Insights How you pay), shared
+  `LoadingScreenFrame` placeholder. `onOpenSync` is gone.
+- **Insights:** `AppCard` cards (`_insightCard` only sets the 20dp padding), `RollingAmount`
+  numbers, `SectionHeaderAction`, `AppListRow` for Largest expenses, grouped label/value
+  rows (`_valueRow`), `computeRecurringSpends` in `lib/insight_data.dart` (`InsightData.recurring`,
+  also in the shared report), `chart.payment1..5` tokens, Choose sections on `FormSheetShell`
+  (`FormSheetFooter(showCancel: false)`).
+- Tests: `hide_amounts_test`, `history_pass_test`, `insights_pass_test`,
+  `history_insights_a11y_test`, `insight_data_test` (recurring).
+
 ### Empty and loading states (2026-12)
 
 `EmptyState` (title, message, action; `EmptyState.done`) is the one empty
