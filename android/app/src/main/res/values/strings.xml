@@ -32,14 +32,14 @@
     <string name="widget_today_title">Today</string>
     <string name="widget_today_desc_short">Sat, 5 Mangsir</string>
     <string name="widget_spent_today">Spent today</string>
-    <string name="widget_add_expense_cta">Add expense  ›</string>
+    <string name="widget_add_expense_cta">Add transaction  ›</string>
     <string name="widget_on_loan">On loan</string>
     <string name="widget_to_receive">To receive</string>
     <string name="widget_to_return">To return</string>
 
     <!-- Launcher shortcuts (order in res/xml/shortcuts.xml) -->
-    <string name="shortcut_add_expense_short">Add expense</string>
-    <string name="shortcut_add_expense_long">Add an expense</string>
+    <string name="shortcut_add_expense_short">Add transaction</string>
+    <string name="shortcut_add_expense_long">Add a transaction</string>
     <string name="shortcut_link_pc_short">Link to PC</string>
     <string name="shortcut_link_pc_long">Pair a PC and show the QR</string>
     <string name="shortcut_widgets_short">Widgets</string>

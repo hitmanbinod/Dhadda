@@ -42,7 +42,7 @@ void main() {
   ) async {
     app.main();
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Add transaction'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '250');
     await tester.tap(find.text('Food').first);

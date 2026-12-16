@@ -1,6 +1,6 @@
 /* Right slide-over drawer: Add / Edit / Details.
    Markup and values follow dhadda-web-home-v2.html (panel/add/save) and the
-   phone's Add expense / entry details screens. Writes go to the real
+   phone's Add transaction / entry details screens. Writes go to the real
    expense_txns_v1 key; no sample data is created. */
 (function () {
   'use strict';

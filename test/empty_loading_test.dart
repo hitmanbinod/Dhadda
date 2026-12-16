@@ -27,14 +27,14 @@ void main() {
             icon: Icons.receipt_long_outlined,
             title: 'No entries yet',
             message: 'Every entry you add is listed here.',
-            actionLabel: 'Add expense',
+            actionLabel: 'Add transaction',
             onAction: () => taps++,
           ),
         ),
       );
       expect(find.text('No entries yet'), findsOneWidget);
       expect(find.text('Every entry you add is listed here.'), findsOneWidget);
-      await tester.tap(find.text('Add expense'));
+      await tester.tap(find.text('Add transaction'));
       expect(taps, 1);
     });
 
@@ -223,7 +223,7 @@ void main() {
       await pump(tester, onAdd: () => added++);
       expect(find.text('No entries yet'), findsOneWidget);
       expect(find.text('Every entry you add is listed here.'), findsOneWidget);
-      await tester.tap(find.text('Add expense'));
+      await tester.tap(find.text('Add transaction'));
       expect(added, 1);
     });
 

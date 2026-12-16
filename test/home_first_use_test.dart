@@ -42,7 +42,7 @@ void main() {
     expect(find.byType(EmptyState), findsOneWidget);
     expect(find.text('No entries yet'), findsOneWidget);
     expect(find.text('Your month fills in as you add.'), findsOneWidget);
-    expect(find.text('Add expense'), findsOneWidget);
+    expect(find.text('Add transaction'), findsOneWidget);
     expect(find.text('By category'), findsNothing);
     expect(find.text('Recent'), findsNothing);
     expect(find.text('Today'), findsNothing);

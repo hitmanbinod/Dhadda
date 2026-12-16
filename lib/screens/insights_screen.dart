@@ -616,7 +616,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               icon: AppIcons.pieChart,
               title: 'No insights yet',
               message: 'Add an entry to see where your money goes.',
-              actionLabel: widget.onAdd == null ? null : 'Add expense',
+              actionLabel: widget.onAdd == null ? null : 'Add transaction',
               onAction: widget.onAdd,
               padding: const EdgeInsets.symmetric(vertical: Spacing.md),
             ),

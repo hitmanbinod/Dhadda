@@ -1331,7 +1331,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         icon: Icons.receipt_long_outlined,
         title: 'No entries yet',
         message: 'Every entry you add is listed here.',
-        actionLabel: widget.onAdd == null ? null : 'Add expense',
+        actionLabel: widget.onAdd == null ? null : 'Add transaction',
         onAction: widget.onAdd,
         hPad: hPad,
         bottomInset: AppScreen.bottomInset(context),

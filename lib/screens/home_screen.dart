@@ -561,7 +561,7 @@ class _HomeScreenState extends State<HomeScreen>
                           icon: Icons.receipt_long_outlined,
                           title: 'No entries yet',
                           message: 'Your latest spending shows here.',
-                          actionLabel: 'Add expense',
+                          actionLabel: 'Add transaction',
                           onAction: widget.onAdd,
                         ),
                       )
@@ -645,7 +645,7 @@ class _HomeScreenState extends State<HomeScreen>
                 icon: Icons.receipt_long_outlined,
                 title: 'No entries yet',
                 message: 'Your month fills in as you add.',
-                actionLabel: 'Add expense',
+                actionLabel: 'Add transaction',
                 onAction: widget.onAdd,
               ),
             ),

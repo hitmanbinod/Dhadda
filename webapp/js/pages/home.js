@@ -443,7 +443,7 @@
     if (firstUse) {
       html += '<section class="card pad" data-card="first-use" style="grid-column:span 12">' +
         '<div class="empty-state"><h2>No entries yet</h2><p>Your month fills in as you add.</p>' +
-        '<p><button type="button" class="btn ghost" data-act="add-entry">' + icon('plus', 18) + 'Add expense</button></p></div></section>';
+        '<p><button type="button" class="btn ghost" data-act="add-entry">' + icon('plus', 18) + 'Add transaction</button></p></div></section>';
     }
     if (state.drag && state.drag.targetIndex >= visible.length) {
       html += '<div class="slot" style="grid-column:span 4">Drop here</div>';
