@@ -140,6 +140,7 @@ class Loans extends Table {
   IntColumn get remindAt => integer()();
   TextColumn get ledgerId =>
       text().withDefault(const Constant(kPersonalLedgerId))();
+  TextColumn get splitOf => text().nullable()();
   IntColumn get rev => integer().withDefault(const Constant(0))();
   TextColumn get revBy => text().withDefault(const Constant(''))();
   @override
@@ -329,9 +330,9 @@ class AppDb extends _$AppDb {
   /// `type` column so expense and income sets stay separate; v9 adds the five
   /// local bill-group tables; v10 adds the phone-local QR cards table (no
   /// existing table or column is changed); v11 adds an expense's category,
-  /// a share's count and a payment's note; v12 adds a group's type. All
-  /// have defaults.
-  static const dbSchemaVersion = 12;
+  /// a share's count and a payment's note; v12 adds a group's type; v13 adds
+  /// the nullable `splitOf` link on loans. All have defaults or are nullable.
+  static const dbSchemaVersion = 13;
 
   @override
   int get schemaVersion => dbSchemaVersion;
@@ -518,6 +519,11 @@ class AppDb extends _$AppDb {
       }
       if (from < 12) {
         await _ensureColumns(m, groups, [groups.kind]);
+      }
+      if (from < 13) {
+        // Nullable link from a split loan to its transaction; old rows
+        // read null. Guarded so an interrupted upgrade resumes.
+        await _ensureColumns(m, loans, [loans.splitOf]);
       }
     },
   );

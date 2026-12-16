@@ -965,6 +965,10 @@ class Loan {
   /// Whose books this loan belongs to.
   final String ledgerId;
 
+  /// Id of the transaction this loan was split from ("Split with"), or null
+  /// for an ordinary loan. Old data and peers without the field read null.
+  final String? splitOf;
+
   const Loan({
     required this.id,
     required this.person,
@@ -977,6 +981,7 @@ class Loan {
     this.kind = 'lent',
     this.remindAt = 0,
     this.ledgerId = kPersonalLedgerId,
+    this.splitOf,
   });
 
   bool get isBorrowed => kind == 'borrowed';
@@ -987,18 +992,31 @@ class Loan {
   double get pending => roundMoney(totalLent - returned);
   bool get settled => moneyCents(pending) <= 0;
 
-  Loan copyWith({String? ledgerId}) => Loan(
+  Loan copyWith({
+    String? ledgerId,
+    String? person,
+    double? lent,
+    int? dateLent,
+    String? note,
+    List<Repayment>? repayments,
+    List<Topup>? topups,
+    int? remindAt,
+    String? splitOf,
+    bool clearSplitOf = false,
+  }) =>
+      Loan(
         id: id,
-        person: person,
-        lent: lent,
-        dateLent: dateLent,
+        person: person ?? this.person,
+        lent: lent ?? this.lent,
+        dateLent: dateLent ?? this.dateLent,
         dueDate: dueDate,
-        note: note,
-        repayments: repayments,
-        topups: topups,
+        note: note ?? this.note,
+        repayments: repayments ?? this.repayments,
+        topups: topups ?? this.topups,
         kind: kind,
-        remindAt: remindAt,
+        remindAt: remindAt ?? this.remindAt,
         ledgerId: ledgerId ?? this.ledgerId,
+        splitOf: clearSplitOf ? null : (splitOf ?? this.splitOf),
       );
 
   Map<String, dynamic> toJson() => {
@@ -1013,6 +1031,7 @@ class Loan {
         'kind': kind,
         'remindAt': remindAt,
         'ledgerId': ledgerId,
+        if (splitOf != null) 'splitOf': splitOf,
       };
 
   factory Loan.fromJson(Map<String, dynamic> json) => Loan(
@@ -1041,7 +1060,35 @@ class Loan {
                 .toList()
             : const [],
         ledgerId: ledgerIdFromJson(json['ledgerId']),
+        splitOf: json['splitOf'] is String && (json['splitOf'] as String).isNotEmpty
+            ? json['splitOf'] as String
+            : null,
       );
+}
+
+/// One other person's part of a split transaction.
+class SplitPart {
+  final String person;
+  final double amount;
+  const SplitPart(this.person, this.amount);
+}
+
+/// What deleting a split transaction took with it, so Undo can put it all back.
+class SplitDeletion {
+  final Txn txn;
+
+  /// Split loans that were deleted with the transaction, and where they sat.
+  final List<Loan> removedLoans;
+  final List<int> removedIndexes;
+
+  /// Split loans that were kept (unlinked from the transaction).
+  final List<String> unlinkedLoanIds;
+  const SplitDeletion({
+    required this.txn,
+    this.removedLoans = const [],
+    this.removedIndexes = const [],
+    this.unlinkedLoanIds = const [],
+  });
 }
 
 /// An event pot (trekking, outing...). Expenses can be tagged with one

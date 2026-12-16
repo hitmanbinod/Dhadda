@@ -205,6 +205,7 @@ class DriftDomainStore implements DomainStore {
     note: Value(l.note),
     remindAt: Value(l.remindAt),
     ledgerId: Value(l.ledgerId),
+    splitOf: Value(l.splitOf),
     rev: Value(rev),
     revBy: Value(by),
   );
@@ -265,6 +266,7 @@ class DriftDomainStore implements DomainStore {
     note: l.note,
     remindAt: l.remindAt,
     ledgerId: ledgerIdFromJson(l.ledgerId),
+    splitOf: l.splitOf,
     topups: topups,
     repayments: repayments,
   );

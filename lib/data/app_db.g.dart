@@ -3381,6 +3381,17 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, LoanRow> {
     requiredDuringInsert: false,
     defaultValue: const Constant(kPersonalLedgerId),
   );
+  static const VerificationMeta _splitOfMeta = const VerificationMeta(
+    'splitOf',
+  );
+  @override
+  late final GeneratedColumn<String> splitOf = GeneratedColumn<String>(
+    'split_of',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _revMeta = const VerificationMeta('rev');
   @override
   late final GeneratedColumn<int> rev = GeneratedColumn<int>(
@@ -3412,6 +3423,7 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, LoanRow> {
     note,
     remindAt,
     ledgerId,
+    splitOf,
     rev,
     revBy,
   ];
@@ -3492,6 +3504,12 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, LoanRow> {
         ledgerId.isAcceptableOrUnknown(data['ledger_id']!, _ledgerIdMeta),
       );
     }
+    if (data.containsKey('split_of')) {
+      context.handle(
+        _splitOfMeta,
+        splitOf.isAcceptableOrUnknown(data['split_of']!, _splitOfMeta),
+      );
+    }
     if (data.containsKey('rev')) {
       context.handle(
         _revMeta,
@@ -3549,6 +3567,10 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, LoanRow> {
         DriftSqlType.string,
         data['${effectivePrefix}ledger_id'],
       )!,
+      splitOf: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}split_of'],
+      ),
       rev: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}rev'],
@@ -3576,6 +3598,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
   final String note;
   final int remindAt;
   final String ledgerId;
+  final String? splitOf;
   final int rev;
   final String revBy;
   const LoanRow({
@@ -3588,6 +3611,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
     required this.note,
     required this.remindAt,
     required this.ledgerId,
+    this.splitOf,
     required this.rev,
     required this.revBy,
   });
@@ -3605,6 +3629,9 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
     map['note'] = Variable<String>(note);
     map['remind_at'] = Variable<int>(remindAt);
     map['ledger_id'] = Variable<String>(ledgerId);
+    if (!nullToAbsent || splitOf != null) {
+      map['split_of'] = Variable<String>(splitOf);
+    }
     map['rev'] = Variable<int>(rev);
     map['rev_by'] = Variable<String>(revBy);
     return map;
@@ -3623,6 +3650,9 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
       note: Value(note),
       remindAt: Value(remindAt),
       ledgerId: Value(ledgerId),
+      splitOf: splitOf == null && nullToAbsent
+          ? const Value.absent()
+          : Value(splitOf),
       rev: Value(rev),
       revBy: Value(revBy),
     );
@@ -3643,6 +3673,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
       note: serializer.fromJson<String>(json['note']),
       remindAt: serializer.fromJson<int>(json['remindAt']),
       ledgerId: serializer.fromJson<String>(json['ledgerId']),
+      splitOf: serializer.fromJson<String?>(json['splitOf']),
       rev: serializer.fromJson<int>(json['rev']),
       revBy: serializer.fromJson<String>(json['revBy']),
     );
@@ -3660,6 +3691,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
       'note': serializer.toJson<String>(note),
       'remindAt': serializer.toJson<int>(remindAt),
       'ledgerId': serializer.toJson<String>(ledgerId),
+      'splitOf': serializer.toJson<String?>(splitOf),
       'rev': serializer.toJson<int>(rev),
       'revBy': serializer.toJson<String>(revBy),
     };
@@ -3675,6 +3707,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
     String? note,
     int? remindAt,
     String? ledgerId,
+    Value<String?> splitOf = const Value.absent(),
     int? rev,
     String? revBy,
   }) => LoanRow(
@@ -3687,6 +3720,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
     note: note ?? this.note,
     remindAt: remindAt ?? this.remindAt,
     ledgerId: ledgerId ?? this.ledgerId,
+    splitOf: splitOf.present ? splitOf.value : this.splitOf,
     rev: rev ?? this.rev,
     revBy: revBy ?? this.revBy,
   );
@@ -3701,6 +3735,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
       note: data.note.present ? data.note.value : this.note,
       remindAt: data.remindAt.present ? data.remindAt.value : this.remindAt,
       ledgerId: data.ledgerId.present ? data.ledgerId.value : this.ledgerId,
+      splitOf: data.splitOf.present ? data.splitOf.value : this.splitOf,
       rev: data.rev.present ? data.rev.value : this.rev,
       revBy: data.revBy.present ? data.revBy.value : this.revBy,
     );
@@ -3718,6 +3753,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
           ..write('note: $note, ')
           ..write('remindAt: $remindAt, ')
           ..write('ledgerId: $ledgerId, ')
+          ..write('splitOf: $splitOf, ')
           ..write('rev: $rev, ')
           ..write('revBy: $revBy')
           ..write(')'))
@@ -3735,6 +3771,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
     note,
     remindAt,
     ledgerId,
+    splitOf,
     rev,
     revBy,
   );
@@ -3751,6 +3788,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
           other.note == this.note &&
           other.remindAt == this.remindAt &&
           other.ledgerId == this.ledgerId &&
+          other.splitOf == this.splitOf &&
           other.rev == this.rev &&
           other.revBy == this.revBy);
 }
@@ -3765,6 +3803,7 @@ class LoansCompanion extends UpdateCompanion<LoanRow> {
   final Value<String> note;
   final Value<int> remindAt;
   final Value<String> ledgerId;
+  final Value<String?> splitOf;
   final Value<int> rev;
   final Value<String> revBy;
   final Value<int> rowid;
@@ -3778,6 +3817,7 @@ class LoansCompanion extends UpdateCompanion<LoanRow> {
     this.note = const Value.absent(),
     this.remindAt = const Value.absent(),
     this.ledgerId = const Value.absent(),
+    this.splitOf = const Value.absent(),
     this.rev = const Value.absent(),
     this.revBy = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -3792,6 +3832,7 @@ class LoansCompanion extends UpdateCompanion<LoanRow> {
     required String note,
     required int remindAt,
     this.ledgerId = const Value.absent(),
+    this.splitOf = const Value.absent(),
     this.rev = const Value.absent(),
     this.revBy = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -3812,6 +3853,7 @@ class LoansCompanion extends UpdateCompanion<LoanRow> {
     Expression<String>? note,
     Expression<int>? remindAt,
     Expression<String>? ledgerId,
+    Expression<String>? splitOf,
     Expression<int>? rev,
     Expression<String>? revBy,
     Expression<int>? rowid,
@@ -3826,6 +3868,7 @@ class LoansCompanion extends UpdateCompanion<LoanRow> {
       if (note != null) 'note': note,
       if (remindAt != null) 'remind_at': remindAt,
       if (ledgerId != null) 'ledger_id': ledgerId,
+      if (splitOf != null) 'split_of': splitOf,
       if (rev != null) 'rev': rev,
       if (revBy != null) 'rev_by': revBy,
       if (rowid != null) 'rowid': rowid,
@@ -3842,6 +3885,7 @@ class LoansCompanion extends UpdateCompanion<LoanRow> {
     Value<String>? note,
     Value<int>? remindAt,
     Value<String>? ledgerId,
+    Value<String?>? splitOf,
     Value<int>? rev,
     Value<String>? revBy,
     Value<int>? rowid,
@@ -3856,6 +3900,7 @@ class LoansCompanion extends UpdateCompanion<LoanRow> {
       note: note ?? this.note,
       remindAt: remindAt ?? this.remindAt,
       ledgerId: ledgerId ?? this.ledgerId,
+      splitOf: splitOf ?? this.splitOf,
       rev: rev ?? this.rev,
       revBy: revBy ?? this.revBy,
       rowid: rowid ?? this.rowid,
@@ -3892,6 +3937,9 @@ class LoansCompanion extends UpdateCompanion<LoanRow> {
     if (ledgerId.present) {
       map['ledger_id'] = Variable<String>(ledgerId.value);
     }
+    if (splitOf.present) {
+      map['split_of'] = Variable<String>(splitOf.value);
+    }
     if (rev.present) {
       map['rev'] = Variable<int>(rev.value);
     }
@@ -3916,6 +3964,7 @@ class LoansCompanion extends UpdateCompanion<LoanRow> {
           ..write('note: $note, ')
           ..write('remindAt: $remindAt, ')
           ..write('ledgerId: $ledgerId, ')
+          ..write('splitOf: $splitOf, ')
           ..write('rev: $rev, ')
           ..write('revBy: $revBy, ')
           ..write('rowid: $rowid')
@@ -9503,6 +9552,7 @@ typedef $$LoansTableCreateCompanionBuilder = LoansCompanion Function({
   required String note,
   required int remindAt,
   Value<String> ledgerId,
+  Value<String?> splitOf,
   Value<int> rev,
   Value<String> revBy,
   Value<int> rowid,
@@ -9517,6 +9567,7 @@ typedef $$LoansTableUpdateCompanionBuilder = LoansCompanion Function({
   Value<String> note,
   Value<int> remindAt,
   Value<String> ledgerId,
+  Value<String?> splitOf,
   Value<int> rev,
   Value<String> revBy,
   Value<int> rowid,
@@ -9613,6 +9664,11 @@ class $$LoansTableFilterComposer extends Composer<_$AppDb, $LoansTable> {
 
   ColumnFilters<String> get ledgerId => $composableBuilder(
     column: $table.ledgerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get splitOf => $composableBuilder(
+    column: $table.splitOf,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9730,6 +9786,11 @@ class $$LoansTableOrderingComposer extends Composer<_$AppDb, $LoansTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get splitOf => $composableBuilder(
+    column: $table.splitOf,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get rev => $composableBuilder(
     column: $table.rev,
     builder: (column) => ColumnOrderings(column),
@@ -9775,6 +9836,9 @@ class $$LoansTableAnnotationComposer extends Composer<_$AppDb, $LoansTable> {
 
   GeneratedColumn<String> get ledgerId =>
       $composableBuilder(column: $table.ledgerId, builder: (column) => column);
+
+  GeneratedColumn<String> get splitOf =>
+      $composableBuilder(column: $table.splitOf, builder: (column) => column);
 
   GeneratedColumn<int> get rev =>
       $composableBuilder(column: $table.rev, builder: (column) => column);
@@ -9870,6 +9934,7 @@ class $$LoansTableTableManager
                 Value<String> note = const Value.absent(),
                 Value<int> remindAt = const Value.absent(),
                 Value<String> ledgerId = const Value.absent(),
+                Value<String?> splitOf = const Value.absent(),
                 Value<int> rev = const Value.absent(),
                 Value<String> revBy = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -9883,6 +9948,7 @@ class $$LoansTableTableManager
                 note: note,
                 remindAt: remindAt,
                 ledgerId: ledgerId,
+                splitOf: splitOf,
                 rev: rev,
                 revBy: revBy,
                 rowid: rowid,
@@ -9898,6 +9964,7 @@ class $$LoansTableTableManager
                 required String note,
                 required int remindAt,
                 Value<String> ledgerId = const Value.absent(),
+                Value<String?> splitOf = const Value.absent(),
                 Value<int> rev = const Value.absent(),
                 Value<String> revBy = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -9911,6 +9978,7 @@ class $$LoansTableTableManager
                 note: note,
                 remindAt: remindAt,
                 ledgerId: ledgerId,
+                splitOf: splitOf,
                 rev: rev,
                 revBy: revBy,
                 rowid: rowid,

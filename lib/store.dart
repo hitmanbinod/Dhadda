@@ -3173,6 +3173,7 @@ class ExpenseStore extends ChangeNotifier {
       kind: l.kind,
       remindAt: when?.millisecondsSinceEpoch ?? 0,
       ledgerId: l.ledgerId,
+      splitOf: l.splitOf,
     );
     _touch();
     await _persistDomain(before, prevUpdated, (d) {
@@ -3216,6 +3217,7 @@ class ExpenseStore extends ChangeNotifier {
       kind: l.kind,
       remindAt: l.remindAt,
       ledgerId: l.ledgerId,
+      splitOf: l.splitOf,
     );
     _touch();
     await _persistDomain(before, prevUpdated, (d) async {
@@ -3263,6 +3265,7 @@ class ExpenseStore extends ChangeNotifier {
       kind: l.kind,
       remindAt: l.remindAt,
       ledgerId: l.ledgerId,
+      splitOf: l.splitOf,
     );
     _touch();
     await _persistDomain(before, prevUpdated, (d) async {
@@ -3285,6 +3288,172 @@ class ExpenseStore extends ChangeNotifier {
       // Tombstone first, then the row -- see deleteTransaction.
       await d.saveTombstone(tomb);
       await d.deleteLoan(id);
+    });
+    notifyListeners();
+    _loansChanged();
+  }
+
+  // ---------- split with ----------
+
+  /// The loans created by splitting [txnId], in creation order.
+  List<Loan> splitsOf(String txnId) => [
+    for (final l in loans)
+      if (l.splitOf == txnId) l,
+  ];
+
+  static String _personKey(String name) => name.trim().toLowerCase();
+
+  /// Existing split loans that [parts] would remove and that already have
+  /// repayments or top-ups. The caller confirms before saving with them.
+  List<Loan> splitRemovalsWithActivity(String txnId, List<SplitPart> parts) {
+    final keep = {for (final p in parts) _personKey(p.person)};
+    return [
+      for (final l in splitsOf(txnId))
+        if (!keep.contains(_personKey(l.person)) &&
+            (l.repayments.isNotEmpty || l.topups.isNotEmpty))
+          l,
+    ];
+  }
+
+  /// Creates, updates and removes the lent-out loans of an expense's split so
+  /// they match [parts] (one per person). The transaction itself is never
+  /// changed. Returns false, changing nothing, when the transaction is
+  /// missing or not an expense, a part is empty or repeated, the parts add up
+  /// to more than the amount, or a person with repayments would be removed
+  /// without [confirmRemovals].
+  Future<bool> splitTransaction(
+    String txnId,
+    List<SplitPart> parts, {
+    bool confirmRemovals = false,
+  }) async {
+    final ti = transactions.indexWhere((t) => t.id == txnId);
+    if (ti < 0) return false;
+    final txn = transactions[ti];
+    if (txn.type != 'expense') return false;
+    final seen = <String>{};
+    var cents = 0;
+    for (final p in parts) {
+      final key = _personKey(p.person);
+      if (key.isEmpty || moneyCents(p.amount) <= 0 || !seen.add(key)) {
+        return false;
+      }
+      cents += moneyCents(p.amount);
+    }
+    if (cents > moneyCents(txn.amount)) return false;
+    if (!confirmRemovals && splitRemovalsWithActivity(txnId, parts).isNotEmpty) {
+      return false;
+    }
+
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    final existing = {for (final l in splitsOf(txnId)) _personKey(l.person): l};
+    final cat = categoryOf(txn.categoryId);
+    final what = txn.note.trim().isEmpty ? cat.name : txn.note.trim();
+    final upserted = <String>[];
+    for (final p in parts) {
+      final key = _personKey(p.person);
+      final old = existing.remove(key);
+      if (old != null) {
+        final i = loans.indexWhere((l) => l.id == old.id);
+        loans[i] = old.copyWith(person: p.person.trim(), lent: p.amount);
+        upserted.add(old.id);
+      } else {
+        final id = _uuid.v4();
+        loans.add(
+          Loan(
+            id: id,
+            person: p.person.trim(),
+            lent: p.amount,
+            dateLent: txn.date,
+            note: 'Split · $what',
+            kind: 'lent',
+            ledgerId: txn.ledgerId,
+            splitOf: txnId,
+          ),
+        );
+        upserted.add(id);
+      }
+    }
+    final removed = existing.values.toList();
+    final removedIds = {for (final l in removed) l.id};
+    loans.removeWhere((l) => removedIds.contains(l.id));
+    _touch();
+    await _persistDomain(before, prevUpdated, (d) async {
+      for (final id in upserted) {
+        final rm = _bumpRev(SyncType.loan, id);
+        await d.upsertLoan(
+          loans.firstWhere((l) => l.id == id),
+          rev: rm.rev,
+          by: rm.by,
+        );
+      }
+      for (final l in removed) {
+        await d.saveTombstone(_makeTomb(SyncType.loan, l.id));
+        await d.deleteLoan(l.id);
+      }
+    });
+    notifyListeners();
+    _loansChanged();
+    return true;
+  }
+
+  /// Deletes a transaction that has split loans. The loans are deleted with
+  /// it, or kept as ordinary loans (their link to the transaction is cleared).
+  /// The returned record lets [restoreSplitDeletion] undo all of it.
+  Future<SplitDeletion?> deleteTransactionWithSplits(
+    String id, {
+    required bool deleteLoans,
+  }) async {
+    final ti = transactions.indexWhere((t) => t.id == id);
+    if (ti < 0) return null;
+    final txn = transactions[ti];
+    final linked = splitsOf(id);
+    final removed = <Loan>[];
+    final indexes = <int>[];
+    final unlinked = <String>[];
+    for (final l in linked) {
+      if (deleteLoans) {
+        indexes.add(loans.indexWhere((x) => x.id == l.id));
+        removed.add(l);
+        await deleteLoan(l.id);
+      } else {
+        await _setLoanSplitOf(l.id, null);
+        unlinked.add(l.id);
+      }
+    }
+    await deleteTransaction(id);
+    return SplitDeletion(
+      txn: txn,
+      removedLoans: removed,
+      removedIndexes: indexes,
+      unlinkedLoanIds: unlinked,
+    );
+  }
+
+  /// Undo of [deleteTransactionWithSplits]: the transaction, the deleted
+  /// loans and the links of the kept ones come back.
+  Future<void> restoreSplitDeletion(SplitDeletion d) async {
+    await restoreTransaction(d.txn);
+    for (var i = 0; i < d.removedLoans.length; i++) {
+      await restoreLoan(d.removedLoans[i], index: d.removedIndexes[i]);
+    }
+    for (final id in d.unlinkedLoanIds) {
+      await _setLoanSplitOf(id, d.txn.id);
+    }
+  }
+
+  Future<void> _setLoanSplitOf(String loanId, String? splitOf) async {
+    final i = loans.indexWhere((l) => l.id == loanId);
+    if (i < 0) return;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    loans[i] = splitOf == null
+        ? loans[i].copyWith(clearSplitOf: true)
+        : loans[i].copyWith(splitOf: splitOf);
+    _touch();
+    await _persistDomain(before, prevUpdated, (d) {
+      final rm = _bumpRev(SyncType.loan, loanId);
+      return d.upsertLoan(loans[i], rev: rm.rev, by: rm.by);
     });
     notifyListeners();
     _loansChanged();
@@ -4176,6 +4345,7 @@ class ExpenseStore extends ChangeNotifier {
               note: l.note,
               remindAt: l.remindAt,
               ledgerId: l.ledgerId,
+              splitOf: l.splitOf,
               topups: [
                 for (final t in l.topups)
                   if (!tombed(SyncType.topup, t.id)) t,
@@ -4385,6 +4555,7 @@ class ExpenseStore extends ChangeNotifier {
     'note': l.note,
     'remindAt': l.remindAt,
     'ledgerId': l.ledgerId,
+    if (l.splitOf != null) 'splitOf': l.splitOf,
   };
 
   /// This device's full state as v2 records (live + tombstones outsourced
@@ -4914,6 +5085,9 @@ class ExpenseStore extends ChangeNotifier {
           note: '${d['note'] ?? ''}',
           remindAt: d['remindAt'] is int ? d['remindAt'] as int : 0,
           ledgerId: ledgerIdFromJson(d['ledgerId']),
+          splitOf: d['splitOf'] is String && (d['splitOf'] as String).isNotEmpty
+              ? d['splitOf'] as String
+              : null,
           topups: topupsByLoan[r.id] ?? const [],
           repayments: repaysByLoan[r.id] ?? const [],
         ),
