@@ -3,6 +3,17 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased
+
+- Startup: the theme you picked is in place on the first frame instead of fading in
+  from the default colour. The database no longer waits on two file checks or on
+  Android's folder lookup at launch. Redmi Note 13, release, cold: Home with data
+  78-108 ms after `main()` (was 157-242); the database is ready with the settings
+  (22-29 ms, was 68-140). The whole launch (`am start` TotalTime) is unchanged at
+  about 0.75 s: the wait is now Android's window and the first frame's drawing,
+  outside the app's own code.
+- The `flutter` logcat now also prints `Dhadda first frame ms: build= raster=`.
+
 ## 1.8.0 — 2026-12-16 (Phase 2 release 1: Home + Add)
 
 - Icons: the category and event icon picker has 48 more outlined icons (money and banking,
