@@ -2079,3 +2079,18 @@ Branch `feat/motion-foundation`, one session, separate commits:
   because the picker has more pages and dots; not regenerated, owner to approve.
 - The original category pages are 10 each (not 12); the form grid re-pages the
   flat list 12 at a time, so grid pages mix old and new icons.
+
+## 2026-12-16 (Opus): release 1.8.0
+
+- Owner approved "Yes, release 1.8.0". Added finance icons (48 category, 10 account) and
+  40 emoji (`a8d9df6`, `21a8d30`, goldens `0ba3955`), fixed the master CI web compile
+  (`afe8b8a`, SHA-1 ETag instead of 64-bit FNV literals; `flutter build web` passes
+  locally). Full suite 1345 pass, 2 known date-dependent fails.
+- `390f0fb` release: 1.8.0+11 (pubspec, version.dart, What's New rows: Split with, More
+  icons and emoji, Share an entry; CHANGELOG heading; fastlane changelog 11). Secret scan
+  clean. Signed arm64 release installed on the Redmi (versionCode 11).
+- Pushed `feat/home-add-pass` to `origin/master` (fast-forward, no checkout) and tag
+  `v1.8.0`; CI runs 49765836576 (master) and 49765849360 (tag) were in progress at
+  hand-over. `docs/RELEASE.md` §3.1 still names `dart tool/build_embedded_web.dart
+  --check`, but `assets/webapp/` no longer exists and CI has no such job: stale doc.
+- Next: Phase 2 release 2 (History + Insights) in a fresh session from master.
