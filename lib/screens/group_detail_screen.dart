@@ -24,6 +24,7 @@ import 'group_expense_screen.dart';
 import 'group_settle_screen.dart';
 import 'new_group_screen.dart';
 import 'split_bill_screen.dart';
+import '../widgets/money_label.dart';
 
 /// Group page: where you stand, add an expense or settle up, then three tabs:
 /// what was spent, who owes whom, and who is in the group.
@@ -338,7 +339,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
+            child: MoneyLabel(
               !settled
                   ? _amount(net.abs())
                   : groupIsNew(group)
@@ -513,7 +514,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
           '${groupMemberLabel(group, s.fromMemberId)} paid '
           '${groupMemberLabel(group, s.toMemberId)}',
       subtitle: [s.note.isEmpty ? 'Payment' : s.note, date].join(' · '),
-      trailing: Text(
+      trailing: MoneyLabel(
         _amount(s.amount),
         style: AppType.amount.copyWith(color: colors.textPrimary),
       ),
@@ -637,7 +638,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
                   style: AppType.body.copyWith(color: colors.textPrimary),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                MoneyLabel(
                   _amount(t.amount),
                   style: AppType.amount.copyWith(color: tone),
                 ),

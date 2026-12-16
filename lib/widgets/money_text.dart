@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../format.dart';
 import '../theme/typography.dart';
+import 'money_label.dart';
 
 /// How far the symbol's ink starts left of its own origin, as a space to add
 /// before it. The headline of Devanagari रू hangs out to the left (2.2dp on the
@@ -53,10 +54,17 @@ class MoneyText extends StatelessWidget {
                 text: '${symbol ?? displaySymbol()} ',
                 style: digitsStyle,
               ),
-              TextSpan(
-                text: hidden ? '\u2022\u2022\u2022\u2022' : moneyNumber(value),
-                style: digitsStyle.copyWith(fontFeatures: AppType.tabular),
-              ),
+              if (hidden)
+                maskedSpan(
+                  '\u2022\u2022\u2022\u2022',
+                  digitsStyle.fontSize ?? 14,
+                  style: digitsStyle,
+                )
+              else
+                TextSpan(
+                  text: moneyNumber(value),
+                  style: digitsStyle.copyWith(fontFeatures: AppType.tabular),
+                ),
             ],
           ),
         ),

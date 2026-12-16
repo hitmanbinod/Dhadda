@@ -6,23 +6,25 @@ import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
 import 'top_bar_action.dart';
 
-/// The header eye of History, Insights and Ledger: one tap hides every amount
-/// on every screen, another shows them again. It is the same switch as the
-/// eye beside Home's balance and the Hide amounts row in the menu
-/// ([ExpenseStore.hideBalance]). The glyph shows what a tap does, as on Home.
+/// The header eye of History, Insights and Ledger. It appears only while
+/// amounts are hidden (from Home's eye or the Hide amounts menu row), sits
+/// left of the tab's own header action, and one tap shows the amounts again,
+/// which takes it away. It is the same switch as Home's eye
+/// ([ExpenseStore.hideBalance]).
 class HideAmountsAction extends StatelessWidget {
   const HideAmountsAction({super.key});
 
   @override
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
-    final hidden = store.hideBalance;
+    if (!store.hideBalance) return const SizedBox.shrink();
     return TopBarAction(
-      icon: hidden ? AppIcons.visible : AppIcons.hidden,
-      tooltip: hidden ? 'Show amounts' : 'Hide amounts',
+      key: const Key('header-show-amounts'),
+      icon: AppIcons.visible,
+      tooltip: 'Show amounts',
       onPressed: () {
         Haptics.selection();
-        store.setHideBalance(!hidden);
+        store.setHideBalance(false);
       },
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../format.dart';
 import '../theme/palette.dart';
 import '../theme/typography.dart';
+import 'money_label.dart';
 
 /// A money amount with tabular figures and a muted expense/income colour.
 /// Uses the app's currency helper, so the symbol always follows the
@@ -42,7 +43,7 @@ class AmountText extends StatelessWidget {
         ? (income ? colors.income : colors.expense)
         : (base.color ?? colors.textPrimary);
 
-    return Text(
+    return MoneyLabel(
       '$sign${moneyOrHidden(value, hidden, symbol)}',
       textAlign: textAlign,
       maxLines: 1,

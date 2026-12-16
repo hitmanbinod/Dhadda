@@ -6,6 +6,7 @@ import '../models.dart';
 import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
 import '../theme/typography.dart';
+import 'money_label.dart';
 
 /// The one place the Home insight wording lives. Change these strings to
 /// reword the comparison everywhere it is shown.
@@ -91,9 +92,17 @@ SpendComparison? monthToDateComparison(Iterable<Txn> txns, DateTime now) {
 /// Small muted insight under the Balance amount: an arrow and one sentence
 /// with the bold, colour-coded percentage. No filled pill.
 class SpendComparisonLine extends StatelessWidget {
-  const SpendComparisonLine({super.key, required this.comparison});
+  const SpendComparisonLine({
+    super.key,
+    required this.comparison,
+    this.hidden = false,
+  });
 
   final SpendComparison comparison;
+
+  /// While the hide-amounts eye is on, the trend would hint at the amounts,
+  /// so the line becomes one muted run of the masked dots at the same height.
+  final bool hidden;
 
   @override
   Widget build(BuildContext context) {
@@ -106,6 +115,19 @@ class SpendComparisonLine extends StatelessWidget {
       color: colors.textSecondary,
     );
     final emphasized = muted.copyWith(fontWeight: FontWeight.w700, color: tint);
+    if (hidden) {
+      return Semantics(
+        label: 'Comparison hidden',
+        child: ExcludeSemantics(
+          child: MoneyLabel(
+            '\u2022\u2022\u2022\u2022',
+            key: const Key('spend-comparison-hidden'),
+            maxLines: 1,
+            style: muted,
+          ),
+        ),
+      );
+    }
     if (!comparison.hasBaseline) {
       return Semantics(
         label: kSpendComparisonNoBaseline,

@@ -43,6 +43,7 @@ import '../widgets/spend_comparison.dart';
 import '../widgets/stat_strip.dart';
 import '../sync/sms_scan.dart';
 import 'edit_home_screen.dart';
+import '../widgets/money_label.dart';
 
 /// Dashboard: month totals, category distribution, budgets, recent entries.
 /// Lets the shell page the Home month from anywhere (keyboard shortcuts).
@@ -956,7 +957,7 @@ class _HomeScreenState extends State<HomeScreen>
                         ),
                       ),
                       child: hidden
-                          ? Text(
+                          ? MoneyLabel(
                               hiddenMoney(),
                               maxLines: 1,
                               style: AppType.heroAmount.copyWith(
@@ -987,6 +988,7 @@ class _HomeScreenState extends State<HomeScreen>
           SpendComparisonLine(
             key: const Key('home-spend-comparison'),
             comparison: comparison,
+            hidden: hidden,
           ),
         ],
       ],
@@ -1308,7 +1310,7 @@ class _HomeScreenState extends State<HomeScreen>
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerRight,
-                      child: Text(
+                      child: MoneyLabel(
                         moneyOrHidden(slice.value, _hideAmounts),
                         maxLines: 1,
                         style: AppType.amount.copyWith(
@@ -1435,7 +1437,7 @@ class _HomeScreenState extends State<HomeScreen>
                   style: AppType.caption.copyWith(color: colors.textSecondary),
                 ),
                 const SizedBox(height: Spacing.xs),
-                Text(
+                MoneyLabel(
                   moneyOrHidden(spendToday, _hideAmounts),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -1446,7 +1448,7 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                 ),
                 const SizedBox(height: Spacing.xs),
-                Text(
+                MoneyLabel(
                   footnote,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -1628,7 +1630,7 @@ class _HomeScreenState extends State<HomeScreen>
               style: AppType.caption.copyWith(color: colors.textSecondary),
             ),
             const SizedBox(height: Spacing.xs),
-            Text(
+            MoneyLabel(
               past ? moneyOrHidden(spend, _hideAmounts) : 'Month start',
               style: past
                   ? AppType.sectionTitle.copyWith(
@@ -1691,7 +1693,7 @@ class _HomeScreenState extends State<HomeScreen>
             style: AppType.caption.copyWith(color: colors.textSecondary),
           ),
           const SizedBox(height: Spacing.xs),
-          Text(
+          MoneyLabel(
             moneyOrHidden(projected, _hideAmounts),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -1702,7 +1704,7 @@ class _HomeScreenState extends State<HomeScreen>
             ),
           ),
           const SizedBox(height: Spacing.xs),
-          Text(
+          MoneyLabel(
             footnote,
             style: AppType.caption.copyWith(
               fontSize: 12,
@@ -1763,7 +1765,7 @@ class _HomeScreenState extends State<HomeScreen>
                         ),
                       ),
                       const SizedBox(height: Spacing.xs),
-                      Text(
+                      MoneyLabel(
                         over
                             ? 'Over by ${masked ? hiddenMoney() : money(used - budget)}'
                             : '${masked ? hiddenMoney() : money(used)} of '

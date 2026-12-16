@@ -46,6 +46,7 @@ import '../widgets/profile_avatar.dart';
 import '../widgets/range_picker_dialog.dart';
 import '../widgets/stat_strip.dart';
 import '../widgets/top_bar_action.dart';
+import '../widgets/money_label.dart';
 
 /// "Today"/"Yesterday" for recent days, otherwise a short weekday + date.
 String _dayLabel(DateTime d) {
@@ -439,13 +440,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                const HideAmountsAction(),
                 _searchOrExport(
                   colors,
                   filtered.isEmpty
                       ? null
                       : () => _exportCsv(context, store, filtered),
                 ),
-                const HideAmountsAction(),
                 AccountAvatarButton(store: store, onTap: widget.onOpenSettings),
               ],
             ),
@@ -1577,7 +1578,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ),
               if (total != null) ...[
                 const SizedBox(width: Spacing.md),
-                Text(
+                MoneyLabel(
                   total,
                   key: ValueKey('history-day-total-${day.date}'),
                   maxLines: 1,

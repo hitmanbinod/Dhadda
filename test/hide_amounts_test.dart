@@ -9,7 +9,8 @@ import 'package:expense/screens/insights_screen.dart';
 import 'package:expense/screens/lent_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
-import 'package:expense/widgets/hide_amounts_action.dart';
+import 'package:expense/theme/tokens.dart';
+import 'package:expense/widgets/profile_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -63,7 +64,7 @@ void main() {
         ),
       );
 
-  testWidgets('History: the header eye masks rows, day totals, bar, events', (
+  testWidgets('History: hidden amounts mask rows, day totals, bar, events', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(412, 1200);
@@ -75,9 +76,11 @@ void main() {
     expect(find.text('−${money(777)}'), findsOneWidget);
     expect(find.textContaining(money(6800)), findsWidgets);
 
-    await tester.tap(find.byTooltip('Hide amounts'));
+    // No eye while amounts show; it appears once they are hidden elsewhere.
+    expect(find.byTooltip('Show amounts'), findsNothing);
+    expect(find.byTooltip('Hide amounts'), findsNothing);
+    await store.setHideBalance(true);
     await tester.pumpAndSettle();
-    expect(store.hideBalance, isTrue);
     expect(find.textContaining('777'), findsNothing);
     expect(find.textContaining('333'), findsNothing);
     expect(find.textContaining('1,110'), findsNothing);
@@ -89,19 +92,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.hideBalance, isFalse);
     expect(find.textContaining('6,800'), findsWidgets);
+    expect(find.byTooltip('Show amounts'), findsNothing);
   });
 
-  testWidgets('Insights and Ledger headers carry the same eye', (tester) async {
+  testWidgets('Insights and Ledger show the eye only while hidden, first', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(412, 1200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     final store = await seeded();
-    await tester.pumpWidget(app(store, const InsightsScreen()));
-    await tester.pumpAndSettle();
-    expect(find.byType(HideAmountsAction), findsOneWidget);
-    await tester.pumpWidget(app(store, const LentScreen()));
-    await tester.pumpAndSettle();
-    expect(find.byType(HideAmountsAction), findsOneWidget);
+    for (final screen in const [InsightsScreen(), LentScreen()]) {
+      await store.setHideBalance(false);
+      await tester.pumpWidget(app(store, screen));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Show amounts'), findsNothing);
+      await store.setHideBalance(true);
+      await tester.pumpAndSettle();
+      final eye = find.byTooltip('Show amounts');
+      expect(eye, findsOneWidget);
+      // Left of the tab's own action: the leftmost of the header actions.
+      final avatarLeft = tester.getTopLeft(find.byType(AccountAvatarButton)).dx;
+      final eyeLeft = tester.getTopLeft(eye).dx;
+      expect(eyeLeft, lessThan(avatarLeft - Sizes.minTap));
+    }
   });
 
   testWidgets('Home sections and transaction details mask amounts', (
@@ -118,6 +132,8 @@ void main() {
     expect(find.textContaining('6,800'), findsNothing);
     expect(find.textContaining('7,910'), findsNothing);
     expect(find.textContaining('1,110'), findsNothing);
+    // The trend line under the balance is masked too.
+    expect(find.textContaining('this time last month'), findsNothing);
 
     final txn = store.transactions.firstWhere((t) => t.note == 'Lunch');
     await tester.pumpWidget(

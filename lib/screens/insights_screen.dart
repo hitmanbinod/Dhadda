@@ -42,6 +42,7 @@ import '../widgets/rolling_amount.dart';
 import '../widgets/section_header.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/top_bar_action.dart';
+import '../widgets/money_label.dart';
 
 /// One vertical rhythm for the whole page: 20 gutters, 12 title→card,
 /// 32 card→next title, 12/16 inside cards, 24 under the pinned pill row.
@@ -231,8 +232,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _shareButton(context, store, data),
                 const HideAmountsAction(),
+                _shareButton(context, store, data),
                 AccountAvatarButton(store: store, onTap: widget.onOpenSettings),
               ],
             ),
@@ -738,7 +739,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 if (forecast) ...[
                   const SizedBox(height: _Metrics.inside),
                   _crossfade(
-                    Text(
+                    MoneyLabel(
                       'On pace for ${_amount(data.projected!, hidden)} by month end',
                       style: AppType.caption.copyWith(
                         fontSize: _Metrics.captionSmall,
@@ -914,7 +915,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: hidden
-                ? Text(hiddenMoney(), style: displayStyle)
+                ? MoneyLabel(hiddenMoney(), style: displayStyle)
                 : RollingAmount(value: data.spend, digitsStyle: displayStyle),
           ),
           if (delta != null) ...[
@@ -1070,7 +1071,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     ),
                   )
                 : hidden
-                ? Text(
+                ? MoneyLabel(
                     hiddenMoney(),
                     style: AppType.statValue.copyWith(
                       fontSize: _Metrics.body,
@@ -1235,7 +1236,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerRight,
-                  child: Text(
+                  child: MoneyLabel(
                     _amount(slice.value, hidden),
                     style: AppType.amount.copyWith(fontSize: 14),
                   ),
@@ -1368,12 +1369,16 @@ class _InsightsScreenState extends State<InsightsScreen> {
             RichText(
               text: TextSpan(
                 children: [
-                  TextSpan(
-                    text: hidden
-                        ? hiddenMoney()
-                        : '${displaySymbol()} ${moneyNumber(average)}',
-                    style: numberStyle,
-                  ),
+                  hidden
+                      ? maskedSpan(
+                          hiddenMoney(),
+                          numberStyle.fontSize ?? 14,
+                          style: numberStyle,
+                        )
+                      : TextSpan(
+                          text: '${displaySymbol()} ${moneyNumber(average)}',
+                          style: numberStyle,
+                        ),
                   TextSpan(
                     text: ' / month',
                     style: AppType.caption.copyWith(
@@ -1473,7 +1478,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           ),
         ),
       ),
-      Text(
+      MoneyLabel(
         _amount(value, hidden),
         style: AppType.statValue.copyWith(
           fontSize: DesignTokens.insightsLoanValueSize,
@@ -1771,7 +1776,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerRight,
-              child: Text(value, style: AppType.amount.copyWith(fontSize: 14)),
+              child: MoneyLabel(value, style: AppType.amount.copyWith(fontSize: 14)),
             ),
           ),
         ),
@@ -2703,7 +2708,7 @@ class _CaptionIfItFits extends StatelessWidget {
           textDirection: Directionality.of(context),
         )..layout(maxWidth: constraints.maxWidth);
         if (painter.didExceedMaxLines) return const SizedBox.shrink();
-        return Text(text, maxLines: 1, style: style);
+        return MoneyLabel(text, maxLines: 1, style: style);
       },
     );
   }
