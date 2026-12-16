@@ -44,6 +44,15 @@ class MainActivity : FlutterFragmentActivity() {
         super.onCreate(savedInstanceState)
     }
 
+    /**
+     * Hands Dart the documents folder (path_provider's own `getDir("flutter")`
+     * path), so the cold start's database open need not wait for
+     * path_provider's JNI setup on the UI thread. See lib/app_paths.dart.
+     */
+    override fun getDartEntrypointArgs(): List<String> =
+        (super.getDartEntrypointArgs() ?: emptyList()) +
+            "--dhadda-docs=${getDir("flutter", MODE_PRIVATE).path}"
+
     override fun onPostResume() {
         super.onPostResume()
         registerScrollCapture()

@@ -3,18 +3,14 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
+
+import '../app_paths.dart';
+
+// One documents-folder lookup per process (see app_paths.dart).
+export '../app_paths.dart' show appDocumentsDir;
 
 /// Database file name. Kept in one place so quarantine and connection agree.
 const kDbFileName = 'dhadda.sqlite';
-
-Future<Directory>? _docsDir;
-
-/// The app's documents folder, asked of Android once per process. Startup
-/// needs it three times (two safety-copy checks and the connection); each
-/// platform call costs a few milliseconds on a cold start.
-Future<Directory> appDocumentsDir() =>
-    _docsDir ??= getApplicationDocumentsDirectory();
 
 /// One-time safety copy taken before the Round 3 schema migration. The file
 /// stays in the same app-private directory; a failed copy never blocks startup
@@ -24,7 +20,9 @@ Future<String> backupDatabaseBeforeMigration() async {
     final dir = await appDocumentsDir();
     final source = File(p.join(dir.path, kDbFileName));
     final target = p.join(dir.path, 'dhadda.pre-round3.sqlite');
-    if (!await source.exists() || await File(target).exists()) return '';
+    // Synchronous stat calls: microseconds, where each async exists() costs
+    // ~15-20 ms of a cold start on the Redmi (the database waits on these).
+    if (!source.existsSync() || File(target).existsSync()) return '';
     await source.copy(target);
     return target;
   } catch (_) {
@@ -46,7 +44,8 @@ Future<String> backupDatabaseBeforeLedgerMigration() async {
     final dir = await appDocumentsDir();
     final source = File(p.join(dir.path, kDbFileName));
     final target = p.join(dir.path, 'dhadda.pre-ledger.sqlite');
-    if (!await source.exists() || await File(target).exists()) return '';
+    // Synchronous stat calls, as above.
+    if (!source.existsSync() || File(target).existsSync()) return '';
     await source.copy(target);
     return target;
   } catch (_) {

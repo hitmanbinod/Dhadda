@@ -2066,6 +2066,30 @@ Branch `feat/motion-foundation`, one session, separate commits:
   master CI still fails the web compile on the 64-bit FNV literals in
   `lib/sync/lan_server.dart`.
 
+## 2026-12-16 (Opus, side session): cold start, round 2 (`perf/cold-start-2`)
+
+- Branch `perf/cold-start-2` from master `390f0fb`; `webapp/index.html` (owner's
+  line-ending-only change) carried over uncommitted.
+- Before (production 1.8.0, Skia, 7 runs): TotalTime 686-769 settled, median 739;
+  Dart home 157-242. `cmd package compile -m speed`: no gain (restored speed-profile).
+- Temporary marks found: each one-time safety-copy check in `DriftDomainStore.open`
+  cost ~35 ms (two async `exists()`), and the saved theme rebuilt `MaterialApp` (both
+  themes + a 200 ms theme fade) in the first visible frame.
+- Changes: `existsSync` in `db_recovery_io.dart`; `lib/app_paths.dart` (MainActivity
+  passes `getDir("flutter")` as `--dhadda-docs=` entrypoint arg; db, receipts, QR
+  cards, avatar share one lookup, path_provider fallback); `_ThemedApp` builds the
+  second theme after the first frame that is shown and does not animate the launch's
+  theme change; `Dhadda first frame ms:` line. Test: `test/app_paths_test.dart`.
+- After (same phone, release, 10 settled runs): Dart home 78-108, dbOpen 22-29, first
+  frame build 26-51 / raster 74-108; TotalTime 736-819 (median ~768), no change. The
+  critical path is now the Android surface + first raster (Skia).
+- Gates: analyze no errors/warnings (pre-existing infos); targeted tests 26/26 (theme
+  lazy/shared, receipts, QR cards, avatar, app_paths); release arm64 build passed.
+  Installed production: yes (`install -r`, owner approved), lastUpdateTime 19:34:31.
+- Next: a Perfetto trace of the native side (onStart ~110-180 ms, surface, first
+  raster) is the only remaining lever; three launches right after install got no
+  `Displayed` within 3 s (not seen in 10 later runs).
+
 ## Icon and emoji picker expansion
 
 - `kCategoryIconPages` +4 pages x 12 (outlined; no name substitutions, every

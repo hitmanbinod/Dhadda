@@ -8,8 +8,8 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show ValueNotifier, compute, kIsWeb;
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
+import 'app_paths.dart';
 import 'sync/permissions.dart';
 
 class ReceiptStore {
@@ -72,7 +72,7 @@ class ReceiptStore {
     // Web has no path_provider implementation and receipts are native-only.
     if (kIsWeb) return ReceiptStore(Directory('receipts'));
     try {
-      final dir = await getApplicationDocumentsDirectory();
+      final dir = await appDocumentsDir();
       return ReceiptStore(Directory(p.join(dir.path, 'receipts')));
     } catch (_) {
       return ReceiptStore(Directory('receipts'));
