@@ -69,6 +69,25 @@ class SegmentedTabs extends StatelessWidget {
   static const double iconSize = 16;
   static const double iconGap = 6;
 
+  /// [label] on [background], nudged toward [anchor] only as far as needed to
+  /// reach 4.5:1. A colour that already reads is returned unchanged, so a
+  /// semantic tone (expense) keeps its hue wherever it is legible.
+  static Color legibleOn(Color label, Color background, Color anchor) {
+    double ratio(Color a, Color b) {
+      final la = a.computeLuminance();
+      final lb = b.computeLuminance();
+      final hi = la > lb ? la : lb;
+      final lo = la > lb ? lb : la;
+      return (hi + 0.05) / (lo + 0.05);
+    }
+
+    var out = label;
+    for (var t = 0.1; ratio(out, background) < 4.5 && t <= 1.0; t += 0.1) {
+      out = Color.lerp(label, anchor, t)!;
+    }
+    return out;
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
@@ -96,61 +115,75 @@ class SegmentedTabs extends StatelessWidget {
       padding: padding,
       child: Container(
         height: height,
-        padding: const EdgeInsets.all(DesignTokens.segmentedPadding),
         decoration: BoxDecoration(
           color: colors.card,
+          borderRadius: BorderRadius.circular(DesignTokens.segmentedRadius),
+        ),
+        // Drawn over the segments so the border takes no room from them: each
+        // segment keeps the full track height as its target.
+        foregroundDecoration: BoxDecoration(
           borderRadius: BorderRadius.circular(DesignTokens.segmentedRadius),
           border: Border.all(color: colors.cardBorder),
         ),
         child: Stack(
           children: [
+            // The pill sits inside the track's inset; the segments themselves
+            // span the whole track, so each is a full-height (48dp) target.
             Positioned.fill(
-              child: PillTrack(
-                index: selectedIndex,
-                count: labels.length,
-                pill: pill(),
+              child: Padding(
+                padding: const EdgeInsets.all(DesignTokens.segmentedPadding),
+                child: PillTrack(
+                  index: selectedIndex,
+                  count: labels.length,
+                  pill: pill(),
+                ),
               ),
             ),
-            Row(
-              children: [
-                for (var i = 0; i < labels.length; i++)
-                  Expanded(
-                    child: Semantics(
-                      button: true,
-                      selected: i == selectedIndex,
-                      label: labels[i],
-                      child: Stack(
-                        children: [
-                          InkWell(
-                            borderRadius: pillRadius,
-                            onTap: () {
-                              if (i == selectedIndex) return;
-                              Haptics.selection();
-                              onChanged(i);
-                            },
-                            child: centerLabels
-                                ? Center(
-                                    child: ExcludeSemantics(
-                                      child: _label(i, labelSize, colors),
-                                    ),
-                                  )
-                                : Padding(
-                                    padding: const EdgeInsets.only(
-                                      left: labelInset,
-                                    ),
-                                    child: Align(
-                                      alignment: Alignment.centerLeft,
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: DesignTokens.segmentedPadding,
+              ),
+              child: Row(
+                children: [
+                  for (var i = 0; i < labels.length; i++)
+                    Expanded(
+                      child: Semantics(
+                        button: true,
+                        selected: i == selectedIndex,
+                        label: labels[i],
+                        child: Stack(
+                          children: [
+                            InkWell(
+                              borderRadius: pillRadius,
+                              onTap: () {
+                                if (i == selectedIndex) return;
+                                Haptics.selection();
+                                onChanged(i);
+                              },
+                              child: centerLabels
+                                  ? Center(
                                       child: ExcludeSemantics(
                                         child: _label(i, labelSize, colors),
                                       ),
+                                    )
+                                  : Padding(
+                                      padding: const EdgeInsets.only(
+                                        left: labelInset,
+                                      ),
+                                      child: Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: ExcludeSemantics(
+                                          child: _label(i, labelSize, colors),
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                          ),
-                        ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
@@ -160,8 +193,16 @@ class SegmentedTabs extends StatelessWidget {
 
   Widget _label(int i, double labelSize, AppColors colors) {
     final selected = i == selectedIndex;
+    final tone = selectedColor ?? colors.accent;
     final color = selected
-        ? selectedColor ?? colors.accent
+        ? legibleOn(
+            tone,
+            Color.alphaBlend(
+              tone.withValues(alpha: selectedTintAlpha),
+              colors.card,
+            ),
+            colors.textPrimary,
+          )
         : unselectedColor ?? colors.textSecondary;
     final text = Text(
       labels[i],

@@ -386,26 +386,28 @@ class _AddScreenState extends State<AddScreen> {
           horizontal: Spacing.lg,
           vertical: Spacing.xs,
         ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: DesignTokens.formRowIcon,
-              color: colors.textSecondary,
-            ),
-            const SizedBox(width: DesignTokens.formRowGap),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppType.body.copyWith(
-                  fontSize: DesignTokens.formDetailLabelSize,
-                  color: colors.textPrimary,
+        child: Center(
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: DesignTokens.formRowIcon,
+                color: colors.textSecondary,
+              ),
+              const SizedBox(width: DesignTokens.formRowGap),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.body.copyWith(
+                    fontSize: DesignTokens.formDetailLabelSize,
+                    color: colors.textPrimary,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -474,6 +476,8 @@ class _AddScreenState extends State<AddScreen> {
         SizedBox(
           height: DesignTokens.formRowHeight,
           child: Row(
+            // Each half fills the row, so its whole 56dp height is the target.
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
                 child: _detailHalf(

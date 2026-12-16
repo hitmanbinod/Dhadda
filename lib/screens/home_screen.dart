@@ -429,11 +429,15 @@ class _HomeScreenState extends State<HomeScreen>
           // below the fixed 48dp title row.
           final titled =
               section != HomeSection.balance && section != HomeSection.stats;
+          // Recent's 48dp "See all" row borrows 12dp from the gap above it
+          // and from the one below, so its title sits where the others do.
+          final seeAllExtra = SectionHeader.extraEach(Sizes.minTap);
           gap(
             firstSection
                 ? TopBarTokens.titleToFirstSection
                 : titled
-                ? Spacing.section
+                ? Spacing.section -
+                      (section == HomeSection.recent ? seeAllExtra : 0)
                 : Spacing.block,
           );
           firstSection = false;
@@ -529,6 +533,7 @@ class _HomeScreenState extends State<HomeScreen>
                   children: [
                     SectionHeader(
                       'Recent',
+                      minHeight: Sizes.minTap,
                       trailing: TextButton(
                         onPressed: widget.onSeeAll,
                         style: TextButton.styleFrom(
@@ -536,8 +541,7 @@ class _HomeScreenState extends State<HomeScreen>
                           padding: const EdgeInsets.symmetric(
                             horizontal: Spacing.xs,
                           ),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          minimumSize: const Size(Sizes.minTap, Sizes.minTap),
                           textStyle: AppType.body.copyWith(
                             fontSize: DesignTokens.homeSectionsSeeAllSize,
                             fontWeight: FontWeight.w500,
@@ -546,7 +550,11 @@ class _HomeScreenState extends State<HomeScreen>
                         child: const Text('See all'),
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.headingToCard),
+                    SizedBox(
+                      height:
+                          AppSpacing.headingToCard -
+                          SectionHeader.extraEach(Sizes.minTap),
+                    ),
                     if (recent.isEmpty)
                       AppCard(
                         child: EmptyState(
@@ -627,7 +635,9 @@ class _HomeScreenState extends State<HomeScreen>
         }
 
         if (firstUse) {
-          gap(firstSection ? TopBarTokens.titleToFirstSection : Spacing.section);
+          gap(
+            firstSection ? TopBarTokens.titleToFirstSection : Spacing.section,
+          );
           cardSection(
             AppCard(
               key: const Key('home-first-use'),
@@ -656,17 +666,20 @@ class _HomeScreenState extends State<HomeScreen>
               onHorizontalDragStart: _onMonthDragStart,
               onHorizontalDragUpdate: _onMonthDragUpdate,
               onHorizontalDragEnd: _onMonthDragEnd,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(child: _animatedMonthTitle(colors)),
-                  const SizedBox(width: Spacing.xs),
-                  Icon(
-                    AppIcons.chevronDown,
-                    size: DesignTokens.homeTitleChevron,
-                    color: colors.textSecondary,
-                  ),
-                ],
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: Sizes.minTap),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(child: _animatedMonthTitle(colors)),
+                    const SizedBox(width: Spacing.xs),
+                    Icon(
+                      AppIcons.chevronDown,
+                      size: DesignTokens.homeTitleChevron,
+                      color: colors.textSecondary,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1130,8 +1143,8 @@ class _HomeScreenState extends State<HomeScreen>
         );
         final widths = _segmentWidths(slices, spend, available, minWidth);
 
-        return Semantics(
-          label: 'Spending by category',
+        // Decorative: the rows below carry the same choice as 48dp targets.
+        return ExcludeSemantics(
           child: SizedBox(
             height: barHeight,
             child: Row(
@@ -1276,28 +1289,37 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
               ),
             ),
-            Text(
-              _percent(slice.value, spend),
-              style: AppType.caption.copyWith(
-                fontSize: DesignTokens.homeSectionsCategoryPercentSize,
-                color: colors.textSecondary,
-              ),
-            ),
-            const SizedBox(width: Spacing.md),
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                minWidth: DesignTokens.homeSectionsCategoryAmountMinWidth,
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Text(
-                  money(slice.value),
-                  maxLines: 1,
-                  style: AppType.amount.copyWith(
-                    fontSize: DesignTokens.homeSectionsCategoryNameSize,
+            // Percentage and amount stop growing at 1.2x text; the name takes
+            // the rest and ellipsizes, so the row never overflows.
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.1,
+              child: Row(
+                children: [
+                  Text(
+                    _percent(slice.value, spend),
+                    style: AppType.caption.copyWith(
+                      fontSize: DesignTokens.homeSectionsCategoryPercentSize,
+                      color: colors.textSecondary,
+                    ),
                   ),
-                ),
+                  const SizedBox(width: Spacing.md),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minWidth: DesignTokens.homeSectionsCategoryAmountMinWidth,
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        money(slice.value),
+                        maxLines: 1,
+                        style: AppType.amount.copyWith(
+                          fontSize: DesignTokens.homeSectionsCategoryNameSize,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -1346,7 +1368,8 @@ class _HomeScreenState extends State<HomeScreen>
     final ratio = hasBudget
         ? (spendToday / dailyAllowance).clamp(0.0, 1.0)
         : 0.0;
-    final over = hasBudget && moneyCents(spendToday) > moneyCents(dailyAllowance);
+    final over =
+        hasBudget && moneyCents(spendToday) > moneyCents(dailyAllowance);
     final barColor = over ? colors.expense : colors.accent;
     final percent = hasBudget ? (spendToday / dailyAllowance * 100).round() : 0;
     final footnote = !hasBudget
@@ -1648,7 +1671,8 @@ class _HomeScreenState extends State<HomeScreen>
       );
     }
 
-    final over = budgetTotal > 0 && moneyCents(projected) > moneyCents(budgetTotal);
+    final over =
+        budgetTotal > 0 && moneyCents(projected) > moneyCents(budgetTotal);
     final delta = (projected - budgetTotal).abs();
     final active = appCalendar.periodOf(month);
     final daysLeft =

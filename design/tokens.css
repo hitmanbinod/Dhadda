@@ -74,7 +74,7 @@
   --add-icon:28px;
   --scrim-height:120px;
   --scrim-stop:0.95px;
-  --segmented-height:44px;
+  --segmented-height:48px;
   --segmented-radius:14px;
   --segmented-pill-radius:11px;
   --segmented-padding:3px;
@@ -152,7 +152,7 @@
   --homeSections-category-bar-radius:3px;
   --homeSections-category-bar-min-width:6px;
   --homeSections-category-dim-alpha:0.38px;
-  --homeSections-category-row-height:44px;
+  --homeSections-category-row-height:48px;
   --homeSections-category-row-radius:12px;
   --homeSections-category-tile:32px;
   --homeSections-category-name-size:15px;

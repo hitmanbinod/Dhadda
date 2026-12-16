@@ -81,7 +81,7 @@ abstract final class DesignTokens {
   static const double scrimHeight = 120.0;
   static const double scrimStop = 0.95;
 
-  static const double segmentedHeight = 44.0;
+  static const double segmentedHeight = 48.0;
   static const double segmentedRadius = 14.0;
   static const double segmentedPillRadius = 11.0;
   static const double segmentedPadding = 3.0;
@@ -166,7 +166,7 @@ abstract final class DesignTokens {
   static const double homeSectionsCategoryBarRadius = 3.0;
   static const double homeSectionsCategoryBarMinWidth = 6.0;
   static const double homeSectionsCategoryDimAlpha = 0.38;
-  static const double homeSectionsCategoryRowHeight = 44.0;
+  static const double homeSectionsCategoryRowHeight = 48.0;
   static const double homeSectionsCategoryRowRadius = 12.0;
   static const double homeSectionsCategoryTile = 32.0;
   static const double homeSectionsCategoryNameSize = 15.0;

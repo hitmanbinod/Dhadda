@@ -166,13 +166,17 @@ class ReceiptSources extends StatelessWidget {
               color: colors.textPrimary,
             ),
             const SizedBox(height: Spacing.sm),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppType.caption.copyWith(
-                fontWeight: FontWeight.w600,
-                color: colors.textPrimary,
+            // The tile is a fixed height, so its label stops growing at 1.3x.
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.3,
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppType.caption.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: colors.textPrimary,
+                ),
               ),
             ),
           ],

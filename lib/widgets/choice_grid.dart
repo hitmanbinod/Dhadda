@@ -26,6 +26,8 @@ class FormSectionTitle extends StatelessWidget {
     header: true,
     child: Text(
       title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
       style: AppType.title.copyWith(
         fontSize: DesignTokens.formTitleSize,
         color: AppColors.of(context).textPrimary,
@@ -359,7 +361,8 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
     // Start from what is on screen: a previous drop may still be saving.
     final ids = {for (final e in widget.items) e.id};
     final pending = _dragOrder;
-    final order = pending != null &&
+    final order =
+        pending != null &&
             pending.length == ids.length &&
             pending.every(ids.contains)
         ? List<String>.from(pending)
@@ -595,8 +598,7 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
       children: [
         Row(
           children: [
-            FormSectionTitle(widget.title),
-            const Spacer(),
+            Expanded(child: FormSectionTitle(widget.title)),
             TextButton.icon(
               key: Key('add-new-${widget.keyPrefix}'),
               onPressed: () => _reordering ? exitEditing() : widget.onNew(),
@@ -633,6 +635,9 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
         // One long-press-then-drag layer above the pager. A plain horizontal
         // swipe leaves this recogniser alone and still reaches the pager.
         GestureDetector(
+          // Touch-only gesture: a nameless long-press node would only confuse
+          // a screen reader; the tiles inside keep their own names.
+          excludeFromSemantics: true,
           onLongPressStart: (d) => _startDrag(d.globalPosition),
           onLongPressMoveUpdate: (d) => _moveDrag(d.globalPosition),
           onLongPressEnd: (_) => _endDrag(),

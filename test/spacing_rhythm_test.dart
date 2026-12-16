@@ -85,7 +85,16 @@ void main() {
     ];
     final gaps = <double>[];
     for (final e in visible(find.byType(SectionHeader)).evaluate()) {
-      final title = tester.getRect(find.byWidget(e.widget));
+      // The title text itself: a header with a 48dp "See all" row is taller
+      // than its title and takes the extra from the gaps around it.
+      final title = tester.getRect(
+        find
+            .descendant(
+              of: find.byWidget(e.widget),
+              matching: find.byType(Text),
+            )
+            .first,
+      );
       final above = [
         for (final c in cards)
           if (c.bottom <= title.top) c.bottom,

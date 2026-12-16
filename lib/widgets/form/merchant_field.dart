@@ -139,6 +139,10 @@ class _MerchantFieldState extends State<MerchantField> {
                               widget.onChanged(value.trim());
                             },
                             onSubmitted: _commit,
+                            // Fills the 56dp row so the whole row is the target.
+                            expands: true,
+                            maxLines: null,
+                            textAlignVertical: TextAlignVertical.center,
                             textInputAction: TextInputAction.done,
                             textCapitalization: TextCapitalization.words,
                             cursorColor: colors.accent,
@@ -167,8 +171,8 @@ class _MerchantFieldState extends State<MerchantField> {
                             onPressed: () => _set(''),
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(
-                              minWidth: DesignTokens.formReceiptTap / 2,
-                              minHeight: DesignTokens.formReceiptTap / 2,
+                              minWidth: DesignTokens.formReceiptTap,
+                              minHeight: DesignTokens.formReceiptTap,
                             ),
                             icon: Icon(
                               AppIcons.close,

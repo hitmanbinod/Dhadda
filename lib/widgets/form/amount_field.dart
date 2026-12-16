@@ -303,53 +303,59 @@ class _AmountFieldState extends State<AmountField> {
       ),
     );
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return Semantics(
+      container: true,
+      label: 'Enter amount',
       onTap: _openKeyboard,
-      child: Stack(
-        children: [
-          box,
-          // Offscreen field: keeps the system keyboard without ever
-          // showing a scrolling editor or spacer next to the value.
-          Positioned(
-            left: -10000,
-            top: 0,
-            child: SizedBox(
-              width: 120,
-              height: 48,
-              child: Semantics(
-                label: 'Amount',
-                child: TextField(
-                  key: const Key('amount-input'),
-                  controller: _controller,
-                  focusNode: _focus,
-                  maxLines: 1,
-                  onChanged: _changed,
-                  textInputAction: widget.textInputAction,
-                  onSubmitted: widget.onSubmitted,
-                  inputFormatters: [
-                    ...?widget.inputFormatters,
-                    const AmountExpressionFormatter(),
-                  ],
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: _openKeyboard,
+        child: Stack(
+          children: [
+            box,
+            // Offscreen field: keeps the system keyboard without ever
+            // showing a scrolling editor or spacer next to the value.
+            Positioned(
+              left: -10000,
+              top: 0,
+              child: SizedBox(
+                width: 120,
+                height: 48,
+                child: Semantics(
+                  label: 'Amount',
+                  child: TextField(
+                    key: const Key('amount-input'),
+                    controller: _controller,
+                    focusNode: _focus,
+                    maxLines: 1,
+                    onChanged: _changed,
+                    textInputAction: widget.textInputAction,
+                    onSubmitted: widget.onSubmitted,
+                    inputFormatters: [
+                      ...?widget.inputFormatters,
+                      const AmountExpressionFormatter(),
+                    ],
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    scrollPadding: EdgeInsets.zero,
+                    decoration: const InputDecoration(
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      isDense: true,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                    style: const TextStyle(fontSize: 1),
                   ),
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  scrollPadding: EdgeInsets.zero,
-                  decoration: const InputDecoration(
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    isDense: true,
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                  style: const TextStyle(fontSize: 1),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
