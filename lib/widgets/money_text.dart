@@ -22,6 +22,10 @@ class MoneyText extends StatelessWidget {
   /// Draws a minus sign ahead of the symbol; [value] stays a magnitude.
   final bool negative;
 
+  /// Draws the masked placeholder in the same style while the hide-amounts
+  /// eye is on; screen readers hear "Amount hidden".
+  final bool hidden;
+
   const MoneyText({
     super.key,
     required this.value,
@@ -29,12 +33,15 @@ class MoneyText extends StatelessWidget {
     this.symbol,
     this.semanticsLabel,
     this.negative = false,
+    this.hidden = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: semanticsLabel ?? '${displaySymbol(symbol)} ${moneyNumber(value)}',
+      label: hidden
+          ? 'Amount hidden'
+          : semanticsLabel ?? '${displaySymbol(symbol)} ${moneyNumber(value)}',
       child: ExcludeSemantics(
         child: RichText(
           maxLines: 1,
@@ -47,7 +54,7 @@ class MoneyText extends StatelessWidget {
                 style: digitsStyle,
               ),
               TextSpan(
-                text: moneyNumber(value),
+                text: hidden ? '\u2022\u2022\u2022\u2022' : moneyNumber(value),
                 style: digitsStyle.copyWith(fontFeatures: AppType.tabular),
               ),
             ],

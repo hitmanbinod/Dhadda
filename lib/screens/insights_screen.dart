@@ -25,6 +25,7 @@ import '../widgets/app_screen.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/entry_actions.dart';
+import '../widgets/hide_amounts_action.dart';
 import '../widgets/history_filter_bar.dart';
 import '../widgets/insight_export.dart';
 import '../widgets/insight_report.dart';
@@ -210,6 +211,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 _shareButton(context, store, data),
+                const HideAmountsAction(),
                 AccountAvatarButton(store: store, onTap: widget.onOpenSettings),
               ],
             ),

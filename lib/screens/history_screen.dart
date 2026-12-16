@@ -34,6 +34,7 @@ import '../widgets/entry_actions.dart';
 import '../widgets/event_actions.dart';
 import '../widgets/event_share.dart';
 import '../widgets/event_thread_card.dart';
+import '../widgets/hide_amounts_action.dart';
 import '../widgets/history_filter_bar.dart';
 import '../widgets/keyboard_builder.dart';
 import '../widgets/menu_icons.dart';
@@ -385,6 +386,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       ? null
                       : () => _exportCsv(context, store, filtered),
                 ),
+                const HideAmountsAction(),
                 AccountAvatarButton(store: store, onTap: widget.onOpenSettings),
               ],
             ),
@@ -452,7 +454,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     right: Spacing.screen,
                     // The first day header's own top is the whole gap below.
                   ),
-                  child: _summaryBar(colors, filtered),
+                  child: _summaryBar(colors, filtered, store.hideBalance),
                 ),
               ),
               if (days == null)
@@ -909,7 +911,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   /// Spent / Income / Net over exactly the entries the list shows. [filtered]
   /// is already after every pill, search and account filter, so a rebuild after
   /// any of those changes recomputes all three numbers together.
-  Widget _summaryBar(AppColors colors, List<Txn> filtered) {
+  Widget _summaryBar(AppColors colors, List<Txn> filtered, bool hidden) {
     var spent = 0.0;
     var income = 0.0;
     for (final t in filtered) {
@@ -922,6 +924,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final net = income - spent;
 
     return StatStrip(
+      masked: hidden,
       items: [
         StatItem('Spent', spent, colors.expense),
         StatItem('Income', income, colors.income),
@@ -1415,7 +1418,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           case _ListItemKind.header:
             return KeyedSubtree(
               key: item.key,
-              child: _dayHeader(colors, item.day!),
+              child: _dayHeader(colors, item.day!, store.hideBalance),
             );
           case _ListItemKind.row:
             child = AppCardSegment(
@@ -1439,7 +1442,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Widget _dayHeader(AppColors colors, _DayGroup day) {
+  Widget _dayHeader(AppColors colors, _DayGroup day, bool hidden) {
     return Padding(
       // The total's right edge lines up with the entry amounts in the
       // card below (the list row's own side padding).
@@ -1474,7 +1477,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   return sum + (item.isExpense ? -item.amount : item.amount);
                 });
                 final sign = net >= 0 ? '+' : '\u2212';
-                return '$sign${money(net.abs())}';
+                return '$sign${moneyOrHidden(net.abs(), hidden)}';
               }(),
               key: ValueKey('history-day-total-${day.date}'),
               maxLines: 1,
@@ -1538,7 +1541,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         subtitle: subtitle,
         amount:
             '${txn.type == 'income' ? '+' : '\u2212'}'
-            '${money(txn.amount)}',
+            '${moneyOrHidden(txn.amount, store.hideBalance)}',
         amountColor: txn.type == 'income' ? colors.income : colors.expense,
         trailing: receiptMark,
         onTap: () => showEntryActions(context, store, txn),

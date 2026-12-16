@@ -31,6 +31,7 @@ import '../widgets/event_share.dart';
 import '../widgets/event_thread_card.dart';
 import '../widgets/form/form.dart';
 import '../widgets/group_widgets.dart';
+import '../widgets/hide_amounts_action.dart';
 import '../widgets/page.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/segmented_tabs.dart';
@@ -291,6 +292,7 @@ class _LentScreenState extends State<LentScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _moreMenu(),
+          const HideAmountsAction(),
           AccountAvatarButton(
             store: store,
             onTap: widget.onOpenSettings,
@@ -1023,7 +1025,7 @@ class _LentScreenState extends State<LentScreen> {
                             : AppIcons.arrowUp,
                         label:
                             '${l.isBorrowed ? 'Borrowed' : 'Lent'} '
-                            '${money(l.lent)}',
+                            '${moneyOrHidden(l.lent, hidden)}',
                         detail: dayStr(
                           DateTime.fromMillisecondsSinceEpoch(l.dateLent),
                         ),
@@ -1034,7 +1036,7 @@ class _LentScreenState extends State<LentScreen> {
                           icon: Icons.replay,
                           label:
                               '${l.isBorrowed ? 'Paid back' : 'Returned'} '
-                              '${money(r.amount)}',
+                              '${moneyOrHidden(r.amount, hidden)}',
                           detail:
                               '${dayStr(DateTime.fromMillisecondsSinceEpoch(r.date))}${r.note.isEmpty ? '' : ' - ${r.note}'}',
                         ),
@@ -1044,7 +1046,7 @@ class _LentScreenState extends State<LentScreen> {
                           icon: Icons.add_circle_outline,
                           label:
                               '${l.isBorrowed ? 'Borrowed more' : 'Lent more'} '
-                              '${money(t.amount)}',
+                              '${moneyOrHidden(t.amount, hidden)}',
                           detail:
                               '${dayStr(DateTime.fromMillisecondsSinceEpoch(t.date))}${t.note.isEmpty ? '' : ' - ${t.note}'}',
                         ),

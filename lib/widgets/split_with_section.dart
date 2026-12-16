@@ -37,7 +37,8 @@ class SplitWithSection extends StatelessWidget {
         if (loans.isEmpty) return const SizedBox.shrink();
         final colors = AppColors.of(context);
         final symbol = store.currencySymbol;
-        String show(double v) => money(v, symbol);
+        String show(double v) =>
+            moneyOrHidden(v, store.hideBalance, symbol);
         final mine = roundMoney(
           txn.amount - sumMoney(loans.map((l) => l.lent)),
         );

@@ -84,10 +84,13 @@ void main() {
           await tester.pumpAndSettle();
         }
         final where = '$tab collapsed=$collapsed';
-        // Home has two actions; the other tabs have one beside the avatar.
+        // Home has two actions. The other tabs have their own action and the
+        // hide-amounts eye, 48dp apart, beside the avatar.
         expect(
           actionColumns(),
-          tab == 'home' ? [firstColumn, lastColumn] : [firstColumn],
+          tab == 'home'
+              ? [firstColumn, lastColumn]
+              : [firstColumn - TopBarTokens.actionTap, firstColumn],
           reason: where,
         );
         expectGlyphSizes();

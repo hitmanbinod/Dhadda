@@ -706,6 +706,10 @@ class _HomeScreenState extends State<HomeScreen>
   /// Fixed 44dp header slot: [avatar] [name + greeting] ... [account] [dots].
   /// The greeting never carries an account suffix — the bare icon is the
   /// account indicator.
+  /// Whether the hide-amounts eye is on. Read where a figure is drawn; the
+  /// screen watches the store, so a toggle rebuilds every section.
+  bool get _hideAmounts => context.read<ExpenseStore>().hideBalance;
+
   Widget _accountRow(ExpenseStore store, AppColors colors) {
     final name = store.userName.trim();
     return SizedBox(
@@ -1305,7 +1309,7 @@ class _HomeScreenState extends State<HomeScreen>
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerRight,
                       child: Text(
-                        money(slice.value),
+                        moneyOrHidden(slice.value, _hideAmounts),
                         maxLines: 1,
                         style: AppType.amount.copyWith(
                           fontSize: DesignTokens.homeSectionsCategoryNameSize,
@@ -1367,10 +1371,10 @@ class _HomeScreenState extends State<HomeScreen>
     final barColor = over ? colors.expense : colors.accent;
     final percent = hasBudget ? (spendToday / dailyAllowance * 100).round() : 0;
     final footnote = !hasBudget
-        ? 'Today ${money(spendToday)}'
+        ? 'Today ${moneyOrHidden(spendToday, _hideAmounts)}'
         : over
-        ? '${money(spendToday - dailyAllowance)} over today'
-        : '${money(dailyAllowance - spendToday)} left today';
+        ? '${moneyOrHidden(spendToday - dailyAllowance, _hideAmounts)} over today'
+        : '${moneyOrHidden(dailyAllowance - spendToday, _hideAmounts)} left today';
 
     return AppCard(
       key: const Key('home-today-card'),
@@ -1378,9 +1382,9 @@ class _HomeScreenState extends State<HomeScreen>
         children: [
           Semantics(
             label: hasBudget
-                ? 'Today ${money(spendToday)} of '
-                      '${money(dailyAllowance)} daily allowance'
-                : 'Today ${money(spendToday)}',
+                ? 'Today ${moneyOrHidden(spendToday, _hideAmounts)} of '
+                      '${moneyOrHidden(dailyAllowance, _hideAmounts)} daily allowance'
+                : 'Today ${moneyOrHidden(spendToday, _hideAmounts)}',
             child: ExcludeSemantics(
               child: SizedBox(
                 width: 64,
@@ -1432,7 +1436,7 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
                 const SizedBox(height: Spacing.xs),
                 Text(
-                  money(spendToday),
+                  moneyOrHidden(spendToday, _hideAmounts),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.sectionTitle.copyWith(
@@ -1625,7 +1629,7 @@ class _HomeScreenState extends State<HomeScreen>
             ),
             const SizedBox(height: Spacing.xs),
             Text(
-              past ? money(spend) : 'Month start',
+              past ? moneyOrHidden(spend, _hideAmounts) : 'Month start',
               style: past
                   ? AppType.sectionTitle.copyWith(
                       fontSize: 24,
@@ -1674,8 +1678,8 @@ class _HomeScreenState extends State<HomeScreen>
     final footnote = budgetTotal <= 0
         ? '$daysLeft days left at today’s pace'
         : over
-        ? '${money(delta)} over budget at this pace'
-        : '${money(delta)} under budget at this pace';
+        ? '${moneyOrHidden(delta, _hideAmounts)} over budget at this pace'
+        : '${moneyOrHidden(delta, _hideAmounts)} under budget at this pace';
 
     return AppCard(
       key: const Key('home-forecast-card'),
@@ -1688,7 +1692,7 @@ class _HomeScreenState extends State<HomeScreen>
           ),
           const SizedBox(height: Spacing.xs),
           Text(
-            money(projected),
+            moneyOrHidden(projected, _hideAmounts),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppType.sectionTitle.copyWith(
@@ -1833,7 +1837,7 @@ class _HomeScreenState extends State<HomeScreen>
             '${store.accountName(txn.effectiveAccountId)}',
         amount:
             '${txn.type == 'income' ? '+' : '\u2212'}'
-            '${money(txn.amount)}',
+            '${moneyOrHidden(txn.amount, store.hideBalance)}',
         amountColor: txn.type == 'income' ? colors.income : colors.expense,
         onTap: () => showEntryActions(context, store, txn),
         // The same sheet; AppListRow plays the icon hop first.
