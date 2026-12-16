@@ -2144,3 +2144,19 @@ Branch `feat/motion-foundation`, one session, separate commits:
   the row; Home's comparison line is masked. Group screens' subtitles and the Split rows
   still use the old dot spacing. Release cold-start work moved to its own session
   (branch `perf/cold-start-2` from master).
+
+## 2026-12-16 (Opus): release 1.9.0 (Phase 2 release 2: History + Insights)
+
+- Owner approved "Merge and release". Merged `feat/home-add-pass` (log commit),
+  `feat/history-insights` and `perf/cold-start-2` into master (log and changelog
+  conflicts kept both sides).
+- Full suite on the merge: 1367 pass, 3 fail. Two are the known date-dependent tests
+  (`bs_ui_test` BS pager, `form_batch2_test` Remind me). The third,
+  `receipt_keyboard_test`, came from `appDocumentsDir()` caching a failed lookup;
+  fixed in `b3e16bb` (a failure is not kept). Analyze: one warning in
+  `test_mock/screens_now_test.dart` (setMockInitialValues), infos otherwise.
+- `267bf59` release 1.9.0+12: pubspec, version.dart, What's New (Hide amounts
+  everywhere, Clearer Insights, Tidier History), CHANGELOG heading, fastlane 12.
+- Release APK 79.7 MB, signer CN=Dhadda `9759a356…d387`, sha256 `f87dfbfc…890a`.
+  Not installed: the red app was open on the phone. Secret scan clean. Pushed
+  master and tag `v1.9.0`; GitHub release with APK and SHA256SUMS.
