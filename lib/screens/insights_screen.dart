@@ -884,6 +884,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final highlight = data.heroHighlight;
     return _insightCard(
       key: const Key('insights-summary-card'),
+      // The Compare chip's row is a 48dp target: 6dp come off the top
+      // padding and the gap below, so the card measures as before.
+      padding: const EdgeInsets.fromLTRB(
+        _Metrics.cardPad,
+        _Metrics.cardPad - _compareExtra,
+        _Metrics.cardPad,
+        _Metrics.cardPad,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -901,7 +909,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               _comparePill(colors),
             ],
           ),
-          const SizedBox(height: _Metrics.inside),
+          const SizedBox(height: _Metrics.inside - _compareExtra),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -959,37 +967,54 @@ class _InsightsScreenState extends State<InsightsScreen> {
     );
   }
 
+  /// What a 48dp row adds over the 36dp chip, above and below it.
+  static const double _compareExtra = (Sizes.minTap - AppFilterChip.height) / 2;
+
+  Future<void> _openCompare() async {
+    final box = _compareKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    final rect = box.localToGlobal(Offset.zero) & box.size;
+    Haptics.selection();
+    final value = await showHistoryMenu(
+      context: context,
+      anchorRect: rect,
+      alignRight: true,
+      selected: _filters.compare.label,
+      items: [
+        for (final mode in InsightCompare.values)
+          HistoryMenuItem(value: mode.label, label: mode.label),
+      ],
+    );
+    if (value != null && mounted) {
+      _update((f) => f.copyWith(compare: InsightCompare.fromLabel(value)));
+    }
+  }
+
+  /// The chip keeps its 36dp look; the tap area and the screen-reader node
+  /// around it are 48dp.
   Widget _comparePill(AppColors colors) {
     final active = _filters.compare != InsightCompare.off;
-    return Theme(
-      data: Theme.of(context).copyWith(splashFactory: NoSplash.splashFactory),
-      child: AppFilterChip(
-        key: _compareKey,
-        label: 'Compare',
-        active: active,
-        leadingIcon: AppIcons.compare,
-        onTap: () async {
-          final box =
-              _compareKey.currentContext?.findRenderObject() as RenderBox?;
-          if (box == null) return;
-          final rect = box.localToGlobal(Offset.zero) & box.size;
-          Haptics.selection();
-          final value = await showHistoryMenu(
-            context: context,
-            anchorRect: rect,
-            alignRight: true,
-            selected: _filters.compare.label,
-            items: [
-              for (final mode in InsightCompare.values)
-                HistoryMenuItem(value: mode.label, label: mode.label),
-            ],
-          );
-          if (value != null && mounted) {
-            _update(
-              (f) => f.copyWith(compare: InsightCompare.fromLabel(value)),
-            );
-          }
-        },
+    return Semantics(
+      button: true,
+      label: 'Compare',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _openCompare,
+        child: SizedBox(
+          height: Sizes.minTap,
+          child: Center(
+            child: ExcludeSemantics(
+              child: IgnorePointer(
+                child: AppFilterChip(
+                  key: _compareKey,
+                  label: 'Compare',
+                  active: active,
+                  leadingIcon: AppIcons.compare,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -2516,13 +2541,12 @@ Color _calmColor(Color color, AppColors colors) =>
 
 /// Every Insights card is the shared [AppCard] (1dp border, radius 20, press
 /// scale when tappable) with the page's 20dp inner padding.
-Widget _insightCard({Key? key, required Widget child, VoidCallback? onTap}) =>
-    AppCard(
-      key: key,
-      onTap: onTap,
-      padding: const EdgeInsets.all(_Metrics.cardPad),
-      child: child,
-    );
+Widget _insightCard({
+  Key? key,
+  required Widget child,
+  VoidCallback? onTap,
+  EdgeInsets padding = const EdgeInsets.all(_Metrics.cardPad),
+}) => AppCard(key: key, onTap: onTap, padding: padding, child: child);
 
 /// Cards fade in and slide up 8dp once, 30ms apart in page order.
 class _CardEntrance extends StatefulWidget {

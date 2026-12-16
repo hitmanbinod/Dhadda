@@ -458,7 +458,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.only(
-                    top: TopBarTokens.titleToFirstSection,
+                    top: TopBarTokens.titleToFirstSection - _searchInset,
                     left: hPad,
                     right: hPad,
                   ),
@@ -489,7 +489,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: Spacing.block),
+                      const SizedBox(height: Spacing.block - _searchInset),
                       // Full bleed: 20 dp at both screen edges, while the
                       // search field and list keep the page margin.
                       Padding(
@@ -539,7 +539,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   /// Scroll distance the search row takes to slide under the collapsed bar.
   static const double _searchExtent =
-      TopBarTokens.titleToFirstSection + DesignTokens.searchHeight;
+      TopBarTokens.titleToFirstSection -
+      _searchInset +
+      DesignTokens.searchHeight +
+      2 * _searchInset;
+
+  /// The search row is a 48dp target around the 44dp field: 2dp above and
+  /// below, taken from the gaps either side so nothing else moves.
+  static const double _searchInset =
+      (Sizes.minTap - DesignTokens.searchHeight) / 2;
 
   /// 0 while the search row is fully visible, 1 once it is under the bar.
   /// It starts only after the shared bar has finished collapsing.
@@ -649,113 +657,123 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   Widget _searchField(AppColors colors) {
     final fieldRadius = BorderRadius.circular(DesignTokens.searchRadius);
-    final fieldSide = BorderSide(color: colors.cardBorder, width: 1);
+    // A 48dp row: the visible 44dp field is painted behind a transparent
+    // 48dp text field, so the field, sort and clear buttons are all 48dp
+    // targets while the field keeps its look.
     return SizedBox(
-      height: DesignTokens.searchHeight,
-      child: TextField(
-        key: const Key('history-search'),
-        controller: _searchCtrl,
-        focusNode: _searchFocus,
-        style: AppType.body.copyWith(
-          fontSize: DesignTokens.historySearchHintSize,
-          color: colors.textPrimary,
-        ),
-        textInputAction: TextInputAction.search,
-        onChanged: _onSearchChanged,
-        decoration: InputDecoration(
-          hintText: 'Search',
-          hintStyle: AppType.body.copyWith(
-            fontSize: DesignTokens.historySearchHintSize,
-            color: colors.textSecondary,
-          ),
-          // The decorator ignores contentPadding.left when a prefix exists,
-          // so inset the glyph itself. 12dp puts its centre exactly on the
-          // calendar icon centre of the "This month" pill below (page 20 +
-          // pill padding 13 + half of its 16dp icon = 41dp).
-          prefixIcon: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
-            child: Icon(
-              AppIcons.search,
-              size: AppIconSize.chip,
-              color: colors.textSecondary,
-            ),
-          ),
-          prefixIconConstraints: const BoxConstraints(
-            minHeight: DesignTokens.searchHeight,
-          ),
-          // Both trailing controls are 48dp wide and tall (the field itself
-          // stays 44dp, so the 2dp either side overlaps the field's own
-          // margin). Their glyphs keep clear of the field edge.
-          suffixIcon: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                key: _sortKey,
-                tooltip: 'Sort: ${_sortLabel(_sort)}',
-                onPressed: () => _openMenu(
-                  _sortKey,
-                  items: _sortItems,
-                  selected: _sort,
-                  onSelected: (value) {
-                    Haptics.selection();
-                    setState(() => _sort = value);
-                  },
-                ),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints.tightFor(
-                  width: Sizes.minTap,
-                  height: Sizes.minTap,
-                ),
-                // Accent while the order is not newest first, like the bar's
-                // search icon while a query is active.
-                icon: Icon(
-                  AppIcons.sort,
-                  size: DesignTokens.historySearchTrailingIcon,
-                  color: _sort == 'newest'
-                      ? colors.textSecondary
-                      : colors.accent,
+      height: Sizes.minTap,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          ListenableBuilder(
+            listenable: _searchFocus,
+            builder: (context, _) => Container(
+              key: const Key('history-search-field'),
+              height: DesignTokens.searchHeight,
+              decoration: BoxDecoration(
+                color: colors.card,
+                borderRadius: fieldRadius,
+                border: Border.all(
+                  color: _searchFocus.hasFocus
+                      ? colors.accent
+                      : colors.cardBorder,
                 ),
               ),
-              if (_hasSearchText)
-                IconButton(
-                  tooltip: 'Clear search',
-                  onPressed: _clearQuery,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints.tightFor(
-                    width: Sizes.minTap,
-                    height: Sizes.minTap,
-                  ),
-                  icon: Icon(
-                    AppIcons.close,
-                    size: AppIconSize.chip,
-                    color: colors.textSecondary,
-                  ),
+            ),
+          ),
+          TextField(
+            key: const Key('history-search'),
+            controller: _searchCtrl,
+            focusNode: _searchFocus,
+            style: AppType.body.copyWith(
+              fontSize: DesignTokens.historySearchHintSize,
+              color: colors.textPrimary,
+            ),
+            textInputAction: TextInputAction.search,
+            onChanged: _onSearchChanged,
+            decoration: InputDecoration(
+              hintText: 'Search',
+              hintStyle: AppType.body.copyWith(
+                fontSize: DesignTokens.historySearchHintSize,
+                color: colors.textSecondary,
+              ),
+              // The decorator ignores contentPadding.left when a prefix
+              // exists, so inset the glyph itself. 12dp puts its centre
+              // exactly on the calendar icon centre of the "This month" pill
+              // below (page 20 + pill padding 13 + half of its 16dp icon).
+              prefixIcon: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
+                child: Icon(
+                  AppIcons.search,
+                  size: AppIconSize.chip,
+                  color: colors.textSecondary,
                 ),
-            ],
+              ),
+              prefixIconConstraints: const BoxConstraints(
+                minHeight: Sizes.minTap,
+              ),
+              // Sort and clear are 48dp wide and tall.
+              suffixIcon: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    key: _sortKey,
+                    tooltip: 'Sort: ${_sortLabel(_sort)}',
+                    onPressed: () => _openMenu(
+                      _sortKey,
+                      items: _sortItems,
+                      selected: _sort,
+                      onSelected: (value) {
+                        Haptics.selection();
+                        setState(() => _sort = value);
+                      },
+                    ),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: Sizes.minTap,
+                      height: Sizes.minTap,
+                    ),
+                    // Accent while the order is not newest first, like the
+                    // bar's search icon while a query is active.
+                    icon: Icon(
+                      AppIcons.sort,
+                      size: DesignTokens.historySearchTrailingIcon,
+                      color: _sort == 'newest'
+                          ? colors.textSecondary
+                          : colors.accent,
+                    ),
+                  ),
+                  if (_hasSearchText)
+                    IconButton(
+                      tooltip: 'Clear search',
+                      onPressed: _clearQuery,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(
+                        width: Sizes.minTap,
+                        height: Sizes.minTap,
+                      ),
+                      icon: Icon(
+                        AppIcons.close,
+                        size: AppIconSize.chip,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                ],
+              ),
+              suffixIconConstraints: const BoxConstraints(
+                minHeight: Sizes.minTap,
+              ),
+              isDense: true,
+              contentPadding: const EdgeInsets.only(
+                left: DesignTokens.historySearchPadding,
+                right: Spacing.sm,
+              ),
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+            ),
           ),
-          suffixIconConstraints: const BoxConstraints(
-            minHeight: DesignTokens.searchHeight,
-          ),
-          filled: true,
-          fillColor: colors.card,
-          isDense: true,
-          contentPadding: const EdgeInsets.only(
-            left: DesignTokens.historySearchPadding,
-            right: Spacing.sm,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: fieldRadius,
-            borderSide: fieldSide,
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: fieldRadius,
-            borderSide: fieldSide,
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: fieldRadius,
-            borderSide: BorderSide(color: colors.accent, width: 1),
-          ),
-        ),
+        ],
       ),
     );
   }
