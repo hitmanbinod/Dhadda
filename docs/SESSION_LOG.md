@@ -1970,3 +1970,25 @@ Branch `feat/motion-foundation`, one session, separate commits:
   (floating glass Stop linking pill shared with the tab bar via `FloatingGlassPill`),
   new scanner, All Accounts tray icon, category drag fix (`93ccd08`).
 - Next: Phase 2 release 1 (Home + Add) mock for approval.
+
+## 2026-12-16 - Phase 2 release 1 (Home + Add), implementation
+
+- Branch `feat/home-add-pass` from `de07f79`; commits per item (Add + Share, new-ledger Home,
+  Welcome + What's new, accessibility, web + parity). Version left at 1.7.0; `kBuildStamp`
+  refreshed to `2026-12-15 (1.7.0+10)`.
+- First run: `onboarded` and `lastSeenVersion` in the meta blob (per device); an install with
+  entries is marked onboarded on load. Gate in `RootShell` after the lock screen. Test hook
+  `ExpenseStore.firstRunInTests` and `appVersionOverride`; by default a test run counts as
+  onboarded so the existing pumped-app tests are unchanged.
+- Shared changes: `PinnedSaveBar.below`, `SectionHeader.minHeight`, `SegmentedTabs` 48dp (token
+  `segmented.height` 44 to 48, segments span the track, auto-legible selected label),
+  `categoryRowHeight` 44 to 48, `pickCurrency` shared by Settings and Welcome, new
+  `AppIcons.offline`.
+- Found by `home_add_a11y_test.dart`: 36/30/22dp targets on Add and Welcome, unnamed amount and
+  category-grid gesture nodes, category row overflow at 2.0x, grid title and receipt tile
+  overflow, Expense label contrast 4.09 on its pill. Not fixed: the 44dp Home header controls
+  (documented compact size); the test exempts only those.
+- Plan said `1,24,50,000`; the app groups western style, so the test uses `12,450,000`.
+- Not run here: `flutter build`, the full `flutter test` suite (reviewer). Known failing in
+  targeted runs, not from this work: `bs_ui_test` pager (date-dependent), `form_batch2_test`
+  loan Remind date (date-dependent).

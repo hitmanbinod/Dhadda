@@ -3,6 +3,22 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased (Phase 2 release 1: Home + Add)
+
+- First run: a one-page Welcome (currency, AD or BS, Start, Restore a backup) on a
+  new install; installs that already have entries never see it.
+- What's new: a short sheet once after an update, never on a new install.
+- Home on a new account shows one "No entries yet" card under the money bar instead
+  of a wall of empty cards.
+- Entry details: Share sends the entry as plain text; the "Coming soon" items are gone.
+- Add: the category suggestion is the shared chip; "Saved" uses the app's snack bar.
+- Accessibility: 48dp targets on Home and Add (segmented controls, See all, category
+  rows, Date and Time, Merchant), names on tappable controls, and no overflow at
+  200% text on Home, Add, Welcome and What's new.
+- Computer web: Home shows the same first-use card; the suggestion chip is 36px; a
+  "Saved" toast after saving an entry.
+- Fixed the stale build stamp in Settings (About). Version stays 1.7.0 until release.
+
 ## 1.7.0 — 2026-12-15 (computer dashboard, Link to PC)
 
 - Category drag (Add screen): after the form had scrolled, a long press could pick up

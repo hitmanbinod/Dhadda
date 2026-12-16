@@ -106,7 +106,12 @@ category rules, Home/Insights layout, payment/ledger selection, SMS mode and
 senders, and LAN link fields. Other keys include `expense_pin_hash_v1`,
 `expense_biometric_v1`, `expense_pin_fails_v1`, `expense_sms_ids_v1`,
 `expense_lan_trusted_v1`, `expense_merchants_v1`, `expense_backups_v1` (max 5),
-and cloud-prefix keys from the shelved feature. Exact key lists are in
+and cloud-prefix keys from the shelved feature. First-run state lives in the same
+blob, per device and never in snapshots: `onboarded` (bool) and
+`lastSeenVersion` (the app version whose "What's new" was last shown). On load an
+install that already holds entries is marked onboarded silently, so only a new
+install sees Welcome (`ExpenseStore.needsWelcome`); in widget tests the gate
+treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exact key lists are in
 `lib/store.dart`, `lib/security.dart` and `lib/data/prefs_domain_store.dart`.
 
 ## 5. Features by screen
@@ -361,6 +366,31 @@ and fires `Haptics.confirm()`, deletes fire `Haptics.reject()` (platform
 CONFIRM/REJECT on Android 11+ via `MainActivity.kt`, `expense/haptics`).
 Home's stagger plays once per process. All of it honours "Remove animations".
 Rules and numbers: `docs/DESIGN_SYSTEM.md`.
+
+### First run, What's new, new-ledger Home (2026-12, Phase 2 release 1)
+
+- **Welcome** (`lib/screens/welcome_screen.dart`): one page, shown by
+  `RootShell` after the lock screen when `needsWelcome` (no `onboarded`, no
+  entries). App mark, "Welcome to Dhadda", three offline/private/Link to PC
+  rows, the shared currency chooser (`widgets/currency_picker.dart`, also used
+  by Settings), AD/BS `SegmentedTabs`, a pinned "Start" (`PinnedSaveBar`) and a
+  "Restore a backup" text button that opens `SyncScreen`; a restore that brings
+  entries in ends Welcome and returns to Home.
+- **What's new** (`lib/whats_new.dart`, `widgets/whats_new_sheet.dart`): a
+  bottom sheet once, on the first launch where `lastSeenVersion` is older than
+  the app version and the user is onboarded. Notes are one const map keyed by
+  version (up to three rows); a version with no entry shows nothing and is
+  just marked seen. Any dismissal writes `lastSeenVersion`; Start writes the
+  current version so a new install never sees it.
+- **Home on a new ledger:** when the active ledger has no entries at all, Home
+  shows the header, month, Balance and money bar, then one "No entries yet"
+  `EmptyState` card; every section that would only show its own empty is
+  skipped until the first entry.
+- **Entry details Share** sends one plain line (`entryShareText`); "Split
+  expense" is gone from that menu. Add uses `AppFilterChip` for the category
+  suggestion and `AppSnackBar` for "Saved".
+- Tests: `first_run_test.dart`, `home_first_use_test.dart`,
+  `entry_share_test.dart`, `home_add_a11y_test.dart`.
 
 ### Empty and loading states (2026-12)
 

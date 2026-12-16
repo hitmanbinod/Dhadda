@@ -468,6 +468,37 @@ Emoji tab before a pick, the preview keeps the selected icon.
   draws blocks in its own layout (20 dp edges). Action spinners (lock, scan,
   sync, Link to PC, insights export) stay as they are.
 
+### Welcome, What's new and the new-ledger Home (2026-12)
+
+- **Welcome:** 20dp edges, no carousel, no entrance motion. The red app mark in
+  a 64dp tile (radius 16), "Welcome to Dhadda" at the section-title size, one
+  `body` caption in text-secondary, three rows with a 20dp accent glyph and
+  body text (`Spacing.block` apart), the Settings currency row in a
+  `SettingsCard`, a full-width `SegmentedTabs` AD / BS, then the pinned filled
+  accent "Start" (`PinnedSaveBar`, which takes an optional `below` row for the
+  48dp "Restore a backup" text button).
+- **What's new:** the shared sheet chrome (`SheetStyle`: 28dp corners, 40x4
+  handle), title 26/w700, "Version x.y.z" caption, rows of a 32dp small icon
+  tile (accent at 14%) + title 15/w600 + one caption line, and the filled
+  "Done" pill used by `FormSheet`.
+- **New-ledger Home:** header, month, Balance and money bar, then one section
+  `AppCard` with `EmptyState` ("No entries yet" / "Your month fills in as you
+  add." / "Add expense").
+- **Targets and large text (Home, Add):** `SegmentedTabs` is 48dp tall
+  (`segmented.height`) and each segment spans the full track, so the segment
+  is the 48dp target; the pill keeps its 3dp inset. Home "See all" is a 48dp
+  target: `SectionHeader(minHeight: 48)` centres the title in the taller row
+  and the Recent section takes 12dp from the gaps above and below, so every
+  section title still sits 24dp under the previous card
+  (`spacing_rhythm_test.dart` measures the title text). Category rows are
+  48dp; the category bar is decorative to screen readers (the rows carry the
+  choice). Add's Date | Time halves and the Merchant field fill their 56dp
+  row. Fixed-height rows stop growing text early
+  (`MediaQuery.withClampedTextScaling`): Home category percentage and amount
+  at 1.1x, Add receipt tiles at 1.3x. Open: the 44dp Home header controls
+  (`Spacing.tapCompact`) are below 48dp and move only as one shared header
+  change.
+
 ## Copy
 
 User-facing text is minimal and never carries icons, colours or spacing of its
