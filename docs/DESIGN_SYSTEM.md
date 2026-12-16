@@ -527,9 +527,13 @@ Emoji tab before a pick, the preview keeps the selected icon.
 ### History and Insights (2026-12, release 2)
 
 - **Hide amounts:** every money figure goes through `moneyOrHidden`; masked text keeps its
-  colour and the symbol, with four dots. The eye is `HideAmountsAction` (a `TopBarAction`,
-  tooltip "Hide amounts" / "Show amounts", glyph = what a tap does, as Home's eye) in the
-  header of History, Insights and Ledger, left of the avatar, 48dp apart from the other action.
+  colour and the symbol, with four dots drawn by `MoneyLabel` / `maskedSpan`
+  (`lib/widgets/money_label.dart`) at `hiddenDotTracking` (-0.12em) so they sit closer.
+  Home's eye beside Balance is the switch. While amounts are hidden, History, Insights and
+  Ledger show `HideAmountsAction` (a `TopBarAction`, tooltip "Show amounts") as the first
+  header action, left of the tab's own action, 48dp column like it; a tap shows amounts and
+  the eye goes. While amounts show, those headers carry no eye. Home's month comparison line
+  becomes one muted run of dots at the same height.
 - **Filters:** This month, Type, Category, Payment, Account, Event; Insights: Range, Type,
   Category, Payment, Account. Inactive labels "Type", "Category", "Payment", "Account"; menu
   rows "All types / categories / methods / accounts / events"; "Custom range".

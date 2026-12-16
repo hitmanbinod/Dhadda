@@ -7,8 +7,10 @@ Releases + F-Droid only.
 
 - Hide amounts works everywhere: History (rows, day totals, money bar), event cards
   (History, Home, Ledger), Home (By category, Today, Forecast, Recent), Transaction
-  details (amount, Split with, Your part) and loan lines. History, Insights and Ledger
-  have the eye in their header, left of the avatar. Home keeps its eye beside Balance.
+  details (amount, Split with, Your part), loan lines and Home's month comparison line.
+  Home's eye beside Balance turns it on; History, Insights and Ledger then show a
+  "Show amounts" eye first in their header, which turns it off and goes away. The dots sit
+  a little closer together.
 - History: filters read This month, Type, Category, Payment, Account, Event ("Type" while
   inactive; "All types", "All accounts" ...; "Custom range"). A day with one entry shows no
   day total. The sort icon turns accent while the order is not newest first. Sort and clear

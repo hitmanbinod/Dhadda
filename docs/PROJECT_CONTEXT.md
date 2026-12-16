@@ -439,7 +439,9 @@ Plan: `docs/PHASE2_HISTORY_INSIGHTS_PLAN.md`.
   lines; Insights (already). Left visible on purpose: the plain-text Share of an entry, the
   Split sheet's own input fields, snackbars that repeat what the user just typed,
   percentages, bar and ring shapes, and home-screen widgets. `HideAmountsAction`
-  (`lib/widgets/hide_amounts_action.dart`) is the header eye of History, Insights, Ledger.
+  (`lib/widgets/hide_amounts_action.dart`) is the "Show amounts" eye of History, Insights,
+  Ledger: shown only while hidden, first in the header row. Masked strings render through
+  `MoneyLabel` (tighter dots); Home's `SpendComparisonLine(hidden:)` masks the trend line.
 - **History:** filter order, "Type" pill, 48dp search row (the 44dp field is painted behind
   a transparent 48dp text field; 2dp come off the gap above and the pinned strip's top gap),
   `historyExportName`, `HistoryDayRequest.openPayment(mode)` (Insights How you pay), shared
