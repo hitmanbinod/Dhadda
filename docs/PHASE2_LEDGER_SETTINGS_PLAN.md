@@ -230,16 +230,30 @@ complete: no new features beyond the items below.
 
 35. Range pill reads "Custom range" while a custom range is active (as History).
 36. Period `SegmentedTabs`: when the range matches no segment (All time,
-    custom), the selection pill fades out in place (no slide off the left);
+    custom), the selection pill fades out in place (today `selectedIndex` is
+    -1 and `PillTrack` places the pill one width left of "Month");
     picking a segment fades/glides it in. Shared widget change
     (`segmented_tabs.dart`: allow `selected == null`), so every user of it
     gets the behaviour.
-37. Smooth period switching: find the jerk on the phone first (ask the owner
-    before tapping), then: pill glides (300 ms, release curve), summary numbers
-    roll (`RollingAmount`), cards update in place: no `LoadingGate`/placeholder
-    flash, no layout jump (keep card heights stable while data swaps; heavy
-    work off the frame if that is the cause). Verify with a SurfaceFlinger
-    frame trace on `.dev` before and after.
+37. Smooth period switching. Phone diagnosis (2026-12-16, `.dev`, owner
+    allowed taps): frames are fine (0 of 35-54 frames over 12.5 ms per
+    switch), so the jerk is motion design:
+    - the summary card's comparison line ("56% less than last month") exists
+      for Month but not for FY, so the card changes height in one frame and
+      every card below jumps about 28dp;
+    - charts (Cash flow bars and axis labels, the ring, meters) swap to the
+      new data in one frame while small numbers cross-fade (150 ms) and the
+      big ones roll: three speeds at once;
+    - cards that exist only for some periods (forecast line, Monthly rhythm)
+      pop in or out.
+    Fix: the summary card and any card whose content changes height glide to
+    the new height (`AnimatedSize`, 300 ms, release curve, top-aligned); bars,
+    ring sweeps and meter fills tween from old to new values over the same
+    300 ms (no bounce; reduced motion = jump); small figures roll like the big
+    ones where they are numbers, cross-fade only for text; cards that appear or
+    leave fade and glide their slot. No `LoadingGate` or placeholder on a
+    period change. Verify on the phone with the same frame trace (no new jank)
+    and by eye.
 
 ### Accessibility and tests
 
