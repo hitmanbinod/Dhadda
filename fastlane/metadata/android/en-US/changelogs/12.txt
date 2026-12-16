@@ -1,0 +1,4 @@
+- Hide amounts everywhere: History, Home, Ledger, Insights and entry details
+- Insights: How you pay bar, recurring spends, rolling totals, To pay back
+- History: filters in order, no total on one-entry days, 48dp buttons
+- Your theme shows from the first frame; faster start-up work

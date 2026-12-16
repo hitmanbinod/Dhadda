@@ -3,7 +3,7 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
-## Unreleased (Phase 2 release 2: History + Insights)
+## 1.9.0 — 2026-12-16 (Phase 2 release 2: History + Insights)
 
 - Hide amounts works everywhere: History (rows, day totals, money bar), event cards
   (History, Home, Ledger), Home (By category, Today, Forecast, Recent), Transaction

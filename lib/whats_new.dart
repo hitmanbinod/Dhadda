@@ -18,6 +18,23 @@ class WhatsNewItem {
 /// Release notes by version: up to three rows each. A version with no entry
 /// shows nothing. Copy follows the Copy rules in docs/DESIGN_SYSTEM.md.
 const Map<String, List<WhatsNewItem>> kWhatsNew = {
+  '1.9.0': [
+    WhatsNewItem(
+      icon: AppIcons.hidden,
+      title: 'Hide amounts everywhere',
+      caption: 'Turn it on from the eye beside Balance.',
+    ),
+    WhatsNewItem(
+      icon: AppIcons.insightChart,
+      title: 'Clearer Insights',
+      caption: 'How you pay, recurring spends, rolling totals.',
+    ),
+    WhatsNewItem(
+      icon: AppIcons.filter,
+      title: 'Tidier History',
+      caption: 'Filters in order and quieter day totals.',
+    ),
+  ],
   '1.8.0': [
     WhatsNewItem(
       icon: AppIcons.split,
