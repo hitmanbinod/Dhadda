@@ -67,6 +67,27 @@ class LoanAddRequest extends ChangeNotifier {
     _section = value;
     notifyListeners();
   }
+
+  /// The request owned by the running app shell, so a pushed page (Entry
+  /// details) can ask Ledger to show a loan. Null when no shell is running.
+  static LoanAddRequest? current;
+
+  String? _openLoanId;
+
+  /// A loan Ledger should open (its own account, All filter, expanded) as
+  /// soon as it can; taken once with [takeOpenLoan].
+  String? get pendingLoanId => _openLoanId;
+
+  void openLoan(String loanId) {
+    _openLoanId = loanId;
+    notifyListeners();
+  }
+
+  String? takeOpenLoan() {
+    final id = _openLoanId;
+    _openLoanId = null;
+    return id;
+  }
 }
 
 /// Ledger: loans, groups and events, switched in the tab header.
@@ -118,6 +139,9 @@ class _LentScreenState extends State<LentScreen> {
     _lastAddTick = widget.addRequest?.tick ?? 0;
     _lastSectionAddTick = widget.addRequest?.addTick ?? 0;
     widget.addRequest?.addListener(_onAddRequest);
+    if (widget.addRequest?.pendingLoanId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _applyOpenLoan());
+    }
   }
 
   @override
@@ -134,6 +158,29 @@ class _LentScreenState extends State<LentScreen> {
   void _onAddRequest() {
     _applyAddRequest();
     _applySectionAdd();
+    _applyOpenLoan();
+  }
+
+  /// A loan opened from elsewhere (Entry details' "Split with"): switch to
+  /// its account, show every loan and expand it.
+  Future<void> _applyOpenLoan() async {
+    final request = widget.addRequest;
+    if (request == null || !mounted || request.pendingLoanId == null) return;
+    final id = request.takeOpenLoan();
+    final store = context.read<ExpenseStore>();
+    final loan = store.loans.where((l) => l.id == id).firstOrNull;
+    if (loan == null) return;
+    if (!store.ledgerLoans.any((l) => l.id == loan.id)) {
+      await store.setCurrentLedger(loan.ledgerId);
+      if (!mounted) return;
+    }
+    setState(() {
+      _section = 'loans';
+      _filter = 'all';
+      _typeFilter = null;
+      _expanded.add(loan.id);
+    });
+    request.setSection('loans');
   }
 
   /// The Lent launcher shortcut lands here: switch to Loans and open the

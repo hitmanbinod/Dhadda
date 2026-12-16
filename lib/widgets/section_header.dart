@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../theme/palette.dart';
+import '../theme/tokens.dart';
+import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 
 /// A quiet section title with an optional trailing control ("See all").
@@ -52,6 +54,34 @@ class SectionHeader extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The quiet text action at the end of a [SectionHeader] ("See all", "Edit"):
+/// accent, 14sp w500, a 48dp target. Pass the same [SectionHeader.minHeight]
+/// (`Sizes.minTap`) so the title sits centred in the taller row.
+class SectionHeaderAction extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+
+  const SectionHeaderAction(this.label, {super.key, this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: colors.accent,
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
+        minimumSize: const Size(Sizes.minTap, Sizes.minTap),
+        textStyle: AppType.body.copyWith(
+          fontSize: DesignTokens.homeSectionsSeeAllSize,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      child: Text(label),
     );
   }
 }

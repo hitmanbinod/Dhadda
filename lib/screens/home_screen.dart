@@ -534,20 +534,9 @@ class _HomeScreenState extends State<HomeScreen>
                     SectionHeader(
                       'Recent',
                       minHeight: Sizes.minTap,
-                      trailing: TextButton(
+                      trailing: SectionHeaderAction(
+                        'See all',
                         onPressed: widget.onSeeAll,
-                        style: TextButton.styleFrom(
-                          foregroundColor: colors.accent,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Spacing.xs,
-                          ),
-                          minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-                          textStyle: AppType.body.copyWith(
-                            fontSize: DesignTokens.homeSectionsSeeAllSize,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        child: const Text('See all'),
                       ),
                     ),
                     SizedBox(

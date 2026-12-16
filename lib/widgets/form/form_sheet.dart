@@ -389,9 +389,7 @@ class _FormSheetState extends State<FormSheet> {
     _name = TextEditingController(text: widget.initialName ?? '');
     _note = TextEditingController(text: widget.initialNote);
     _budget = TextEditingController(
-      text: widget.initialBudget > 0
-          ? plainMoney(widget.initialBudget)
-          : '',
+      text: widget.initialBudget > 0 ? plainMoney(widget.initialBudget) : '',
     );
     _type = widget.initialIconType ?? kAccountIconTypeIcon;
     _iconValue = widget.iconSet == FormIconSet.account
@@ -509,203 +507,155 @@ class _FormSheetState extends State<FormSheet> {
     final nameOk = !widget.showNameField || _nameAvailable(_name.text.trim());
     final enabled =
         nameOk && (!_isEmoji || _emoji.isNotEmpty) && _sectionsValid;
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.92,
-        ),
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              DesignTokens.accountSheetTopPadding,
-              AppSpacing.page,
-              MediaQuery.viewInsetsOf(context).bottom +
-                  DesignTokens.accountSheetBottomPadding,
+    return FormSheetShell(
+      title: widget.title,
+      subtitle: widget.subtitle,
+      footer: _footer(colors, enabled),
+      children: [
+        if (widget.showNameField)
+          Row(
+            children: [
+              _preview(colors),
+              const SizedBox(width: Spacing.md),
+              Expanded(child: _nameField()),
+            ],
+          ),
+        if (widget.showAmountField) ...[
+          const SizedBox(height: Spacing.md),
+          FormSheetField(
+            label: 'Amount',
+            controller: _amount,
+            fieldKey: widget.amountKey ?? const Key('form-sheet-amount'),
+            prefixText: '${displaySymbol()} ',
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: const [AmountInputFormatter()],
+            textInputAction: TextInputAction.next,
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+        if (widget.showNoteField) ...[
+          const SizedBox(height: Spacing.md),
+          FormSheetField(
+            label: 'Note',
+            controller: _note,
+            fieldKey: widget.noteKey ?? const Key('form-sheet-note'),
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+        if (widget.showBudgetField) ...[
+          const SizedBox(height: Spacing.md),
+          FormSheetField(
+            label: 'Budget',
+            controller: _budget,
+            fieldKey: widget.budgetKey ?? const Key('form-sheet-budget'),
+            prefixText: '${displaySymbol()} ',
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: const [AmountInputFormatter()],
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+        if (widget.showTypePicker) ...[
+          const SizedBox(height: Spacing.md),
+          _typeField(colors),
+        ],
+        if (widget.showSwitchField) ...[
+          const SizedBox(height: Spacing.md),
+          _switchField(colors),
+        ],
+        if (widget.showDateTimeRow) ...[
+          const SizedBox(height: Spacing.md),
+          Row(
+            children: [
+              Expanded(child: _dateField(colors)),
+              const SizedBox(width: Spacing.sm),
+              Expanded(child: _timeField(colors)),
+            ],
+          ),
+        ],
+        for (final picker in widget.pickers) ...[
+          const SizedBox(height: Spacing.md),
+          _pickerField(picker, colors),
+        ],
+        if (widget.iconSet != FormIconSet.none) ...[
+          const SizedBox(height: Spacing.md),
+          if (widget.iconSet != FormIconSet.event) ...[
+            FormSegmented(
+              labels: const ['Icons', 'Emoji'],
+              selectedIndex: _isEmoji ? 1 : 0,
+              selectedColor: colors.accent,
+              onChanged: (i) => setState(
+                () => _type = i == 1
+                    ? kAccountIconTypeEmoji
+                    : kAccountIconTypeIcon,
+              ),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SheetStyle.handle(colors),
-                const SizedBox(height: Spacing.md),
-                Text(
-                  widget.title,
-                  style: AppType.title.copyWith(
-                    fontSize: DesignTokens.formSheetTitleSize,
-                    fontWeight: FontWeight.w700,
-                    color: colors.textPrimary,
-                  ),
-                ),
-                if (widget.subtitle != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    widget.subtitle!,
-                    style: AppType.body.copyWith(
-                      fontSize: 14,
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: Spacing.md),
-                if (widget.showNameField)
-                  Row(
-                    children: [
-                      _preview(colors),
-                      const SizedBox(width: Spacing.md),
-                      Expanded(child: _nameField()),
-                    ],
-                  ),
-                if (widget.showAmountField) ...[
-                  const SizedBox(height: Spacing.md),
-                  FormSheetField(
-                    label: 'Amount',
-                    controller: _amount,
-                    fieldKey:
-                        widget.amountKey ?? const Key('form-sheet-amount'),
-                    prefixText: '${displaySymbol()} ',
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: const [AmountInputFormatter()],
-                    textInputAction: TextInputAction.next,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ],
-                if (widget.showNoteField) ...[
-                  const SizedBox(height: Spacing.md),
-                  FormSheetField(
-                    label: 'Note',
-                    controller: _note,
-                    fieldKey: widget.noteKey ?? const Key('form-sheet-note'),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ],
-                if (widget.showBudgetField) ...[
-                  const SizedBox(height: Spacing.md),
-                  FormSheetField(
-                    label: 'Budget',
-                    controller: _budget,
-                    fieldKey:
-                        widget.budgetKey ?? const Key('form-sheet-budget'),
-                    prefixText: '${displaySymbol()} ',
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: const [AmountInputFormatter()],
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ],
-                if (widget.showTypePicker) ...[
-                  const SizedBox(height: Spacing.md),
-                  _typeField(colors),
-                ],
-                if (widget.showSwitchField) ...[
-                  const SizedBox(height: Spacing.md),
-                  _switchField(colors),
-                ],
-                if (widget.showDateTimeRow) ...[
-                  const SizedBox(height: Spacing.md),
-                  Row(
-                    children: [
-                      Expanded(child: _dateField(colors)),
-                      const SizedBox(width: Spacing.sm),
-                      Expanded(child: _timeField(colors)),
-                    ],
-                  ),
-                ],
-                for (final picker in widget.pickers) ...[
-                  const SizedBox(height: Spacing.md),
-                  _pickerField(picker, colors),
-                ],
-                if (widget.iconSet != FormIconSet.none) ...[
-                  const SizedBox(height: Spacing.md),
-                  if (widget.iconSet != FormIconSet.event) ...[
-                    FormSegmented(
-                      labels: const ['Icons', 'Emoji'],
-                      selectedIndex: _isEmoji ? 1 : 0,
-                      selectedColor: colors.accent,
-                      onChanged: (i) => setState(
-                        () => _type = i == 1
-                            ? kAccountIconTypeEmoji
-                            : kAccountIconTypeIcon,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.page),
-                  ],
-                  if (_isEmoji)
-                    EmojiPicker(
-                      selected: _emoji,
-                      recent: widget.recentEmoji,
-                      onSelected: (emoji) => setState(() => _emoji = emoji),
-                    )
-                  else
-                    _iconGrid(colors),
-                ],
-                if (widget.showColorPicker) ...[
-                  const SizedBox(height: Spacing.md),
-                  _sectionLabel('Colour', colors),
-                  const SizedBox(height: Spacing.xs),
-                  FormColourSwatches(
-                    selected: _colorValue,
-                    onSelected: (value) => setState(() => _colorValue = value),
-                    keyPrefix: widget.colorKeyPrefix,
-                  ),
-                ],
-                const SizedBox(height: Spacing.md),
-                FormSheetFooter(
-                  cta: widget.cta,
-                  enabled: enabled,
-                  saveKey: widget.ctaKey ?? const Key('form-sheet-cta'),
-                  onSave: _submit,
-                  secondary: [
-                    if (widget.onUseDefault != null)
-                      TextButton(
-                        key:
-                            widget.useDefaultKey ??
-                            const Key('form-color-use-default'),
-                        onPressed: () {
-                          setState(() => _colorValue = 0);
-                          widget.onUseDefault!();
-                        },
-                        style: TextButton.styleFrom(
-                          foregroundColor: colors.textSecondary,
-                          minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: Text(
-                          widget.useDefaultLabel ?? 'Use default',
-                          style: AppType.button.copyWith(
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ),
-                  ],
-                  delete: widget.onDelete == null
-                      ? null
-                      : TextButton(
-                          key:
-                              widget.deleteKey ??
-                              const Key('form-sheet-delete'),
-                          onPressed: () {
-                            widget.onDelete!();
-                            Navigator.of(context).pop();
-                          },
-                          style: TextButton.styleFrom(
-                            foregroundColor: colors.expense,
-                            minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: Text(widget.deleteLabel ?? 'Delete'),
-                        ),
-                ),
-              ],
+            const SizedBox(height: AppSpacing.page),
+          ],
+          if (_isEmoji)
+            EmojiPicker(
+              selected: _emoji,
+              recent: widget.recentEmoji,
+              onSelected: (emoji) => setState(() => _emoji = emoji),
+            )
+          else
+            _iconGrid(colors),
+        ],
+        if (widget.showColorPicker) ...[
+          const SizedBox(height: Spacing.md),
+          _sectionLabel('Colour', colors),
+          const SizedBox(height: Spacing.xs),
+          FormColourSwatches(
+            selected: _colorValue,
+            onSelected: (value) => setState(() => _colorValue = value),
+            keyPrefix: widget.colorKeyPrefix,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _footer(AppColors colors, bool enabled) {
+    return FormSheetFooter(
+      cta: widget.cta,
+      enabled: enabled,
+      saveKey: widget.ctaKey ?? const Key('form-sheet-cta'),
+      onSave: _submit,
+      secondary: [
+        if (widget.onUseDefault != null)
+          TextButton(
+            key: widget.useDefaultKey ?? const Key('form-color-use-default'),
+            onPressed: () {
+              setState(() => _colorValue = 0);
+              widget.onUseDefault!();
+            },
+            style: TextButton.styleFrom(
+              foregroundColor: colors.textSecondary,
+              minimumSize: const Size(Sizes.minTap, Sizes.minTap),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              widget.useDefaultLabel ?? 'Use default',
+              style: AppType.button.copyWith(color: colors.textSecondary),
             ),
           ),
-        ),
-      ),
+      ],
+      delete: widget.onDelete == null
+          ? null
+          : TextButton(
+              key: widget.deleteKey ?? const Key('form-sheet-delete'),
+              onPressed: () {
+                widget.onDelete!();
+                Navigator.of(context).pop();
+              },
+              style: TextButton.styleFrom(
+                foregroundColor: colors.expense,
+                minimumSize: const Size(Sizes.minTap, Sizes.minTap),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(widget.deleteLabel ?? 'Delete'),
+            ),
     );
   }
 
@@ -1051,6 +1001,78 @@ class FormSheetFooter extends StatelessWidget {
           child: Text(cta),
         ),
       ],
+    );
+  }
+}
+
+/// The chrome every form sheet shares: safe area, 92% max height, scroll,
+/// 20dp side padding with the keyboard inset, the handle, the title with an
+/// optional 14sp caption, the [children], then the [footer] (normally a
+/// [FormSheetFooter]). [FormSheet] and the Split sheet are both built on it.
+class FormSheetShell extends StatelessWidget {
+  const FormSheetShell({
+    super.key,
+    required this.title,
+    required this.children,
+    required this.footer,
+    this.subtitle,
+  });
+
+  final String title;
+  final String? subtitle;
+  final List<Widget> children;
+  final Widget footer;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.92,
+        ),
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              DesignTokens.accountSheetTopPadding,
+              AppSpacing.page,
+              MediaQuery.viewInsetsOf(context).bottom +
+                  DesignTokens.accountSheetBottomPadding,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SheetStyle.handle(colors),
+                const SizedBox(height: Spacing.md),
+                Text(
+                  title,
+                  style: AppType.title.copyWith(
+                    fontSize: DesignTokens.formSheetTitleSize,
+                    fontWeight: FontWeight.w700,
+                    color: colors.textPrimary,
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle!,
+                    style: AppType.body.copyWith(
+                      fontSize: 14,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: Spacing.md),
+                ...children,
+                const SizedBox(height: Spacing.md),
+                footer,
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

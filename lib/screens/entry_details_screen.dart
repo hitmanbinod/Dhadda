@@ -23,8 +23,11 @@ import '../widgets/money_text.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/receipt_preview.dart';
 import '../widgets/receipt_viewer.dart';
+import '../widgets/split_sheet.dart';
+import '../widgets/split_with_section.dart';
 import '../widgets/top_bar_action.dart';
 import 'add_screen.dart';
+import 'lent_screen.dart' show LoanAddRequest;
 
 /// Plain text, one line, in the style of the event share: note or merchant,
 /// amount, category, date, payment, and the account only when it is not the
@@ -104,11 +107,81 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
   }
 
   Future<void> _deleteEntry() async {
-    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    await deleteWithUndo(
+      context,
+      widget.store,
+      _txn,
+      beforeDelete: navigator.pop,
+    );
+  }
+
+  /// Opens the Split sheet (prefilled when the entry is already split) and
+  /// saves it. Removing a person who has repayments asks first.
+  Future<void> _split() async {
+    final store = widget.store;
     final txn = _txn;
-    Navigator.of(context).pop();
-    await widget.store.deleteTransaction(txn.id);
-    showDeletedSnack(widget.store, txn, messenger);
+    final parts = await showSplitSheet(
+      context,
+      store,
+      txn,
+      existing: store.splitsOf(txn.id),
+    );
+    if (parts == null || !mounted) return;
+    var confirm = false;
+    final risky = store.splitRemovalsWithActivity(txn.id, parts);
+    if (risky.isNotEmpty) {
+      confirm = await _confirmRemoval(risky) == true;
+      if (!confirm || !mounted) return;
+    }
+    final ok = await store.splitTransaction(
+      txn.id,
+      parts,
+      confirmRemovals: confirm,
+    );
+    if (!ok && mounted) {
+      AppSnackBar.show(context, 'Could not split this transaction.');
+    }
+  }
+
+  Future<bool?> _confirmRemoval(List<Loan> loans) {
+    final colors = AppColors.of(context);
+    final names = loans.map((l) => l.person).join(', ');
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remove from split?'),
+        content: Text(
+          '$names already paid something back. Removing them deletes '
+          'their loan and its repayments.',
+        ),
+        actions: [
+          TextButton(
+            key: const Key('split-remove-keep'),
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Keep'),
+          ),
+          FilledButton(
+            key: const Key('split-remove-confirm'),
+            style: FilledButton.styleFrom(
+              backgroundColor: colors.expense,
+              foregroundColor: colors.onAccent,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Shows the loan in Ledger: leaves this page, switches to the Ledger tab
+  /// and expands the loan there.
+  void _openLoan(Loan loan) {
+    final request = LoanAddRequest.current;
+    if (request == null) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    request.openLoan(loan.id);
   }
 
   Future<void> _share() async {
@@ -331,6 +404,12 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
                         label: 'Share',
                         onTap: _share,
                       ),
+                      if (!_income)
+                        PopupItem(
+                          icon: AppIcons.split,
+                          label: 'Split',
+                          onTap: _split,
+                        ),
                       PopupItem(
                         icon: AppIcons.delete,
                         label: 'Delete transaction',
@@ -362,6 +441,13 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
                   _hero(colors, category),
                   const SizedBox(height: DesignTokens.detailsCardTop),
                   _detailsCard(colors, category),
+                  if (!_income)
+                    SplitWithSection(
+                      store: widget.store,
+                      txn: _txn,
+                      onEdit: _split,
+                      onOpenLoan: _openLoan,
+                    ),
                   const SizedBox(height: DesignTokens.detailsReceiptTop),
                   _receiptSection(colors),
                   const SizedBox(height: Spacing.xl),

@@ -7,6 +7,7 @@ import '../format.dart';
 import '../receipts.dart';
 import '../store.dart';
 import '../theme/haptics.dart';
+import '../theme/palette.dart';
 import 'app_snack_bar.dart';
 
 /// Every delete in the app ends here: the Undo snackbar, plus the platform
@@ -29,7 +30,6 @@ VoidCallback _deletedSnack(
 /// Long-press delete with a confirm step showing what goes away.
 Future<void> confirmDeleteTxn(
     BuildContext context, ExpenseStore store, Txn txn) async {
-  final messenger = ScaffoldMessenger.of(context);
   final cat = store.categoryOf(txn.categoryId);
   final ok = await showDialog<bool>(
     context: context,
@@ -47,18 +47,82 @@ Future<void> confirmDeleteTxn(
       ],
     ),
   );
-  if (ok == true) {
-    await store.deleteTransaction(txn.id);
-    showDeletedSnack(store, txn, messenger);
+  if (ok == true && context.mounted) {
+    await deleteWithUndo(context, store, txn);
   }
 }
 
-/// Deletes an entry and offers Undo in the snackbar.
-Future<void> deleteWithUndo(
-    BuildContext context, ExpenseStore store, Txn txn) async {
+/// Deletes an entry and offers Undo in the snackbar. An entry that was split
+/// first asks whether its lent-out loans are kept or deleted with it; Undo
+/// restores both. [beforeDelete] runs once the choice is made, just before
+/// the delete (Entry details closes itself there). Returns false when the
+/// owner cancelled.
+Future<bool> deleteWithUndo(
+  BuildContext context,
+  ExpenseStore store,
+  Txn txn, {
+  VoidCallback? beforeDelete,
+}) async {
   final messenger = ScaffoldMessenger.of(context);
-  await store.deleteTransaction(txn.id);
-  showDeletedSnack(store, txn, messenger);
+  final loans = store.splitsOf(txn.id);
+  if (loans.isEmpty) {
+    beforeDelete?.call();
+    await store.deleteTransaction(txn.id);
+    showDeletedSnack(store, txn, messenger);
+    return true;
+  }
+  final deleteLoans = await _askSplitLoans(context, loans);
+  if (deleteLoans == null) return false;
+  beforeDelete?.call();
+  final done = await store.deleteTransactionWithSplits(
+    txn.id,
+    deleteLoans: deleteLoans,
+  );
+  if (done != null) {
+    showDeletedSnack(
+      store,
+      txn,
+      messenger,
+      onUndo: () => store.restoreSplitDeletion(done),
+    );
+  }
+  return true;
+}
+
+/// Keep or delete the loans a split created. Null = cancel.
+Future<bool?> _askSplitLoans(BuildContext context, List<Loan> loans) {
+  final colors = AppColors.of(context);
+  final names = loans.map((l) => l.person).join(', ');
+  return showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Delete transaction?'),
+      content: Text(
+        'It was split with $names. Keep their loans in Ledger, or delete them too?',
+      ),
+      actions: [
+        TextButton(
+          key: const Key('split-delete-cancel'),
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          key: const Key('split-delete-keep'),
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: const Text('Keep loans'),
+        ),
+        FilledButton(
+          key: const Key('split-delete-loans'),
+          style: FilledButton.styleFrom(
+            backgroundColor: colors.expense,
+            foregroundColor: colors.onAccent,
+          ),
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: const Text('Delete loans'),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Offers Undo for a deleted entry. Once the prompt is gone the deletion is
@@ -67,13 +131,14 @@ Future<void> deleteWithUndo(
 void showDeletedSnack(
   ExpenseStore store,
   Txn txn,
-  ScaffoldMessengerState messenger,
-) {
+  ScaffoldMessengerState messenger, {
+  FutureOr<void> Function()? onUndo,
+}) {
   final cat = store.categoryOf(txn.categoryId);
   _deletedSnack(
     messenger,
     '${txn.note.isEmpty ? cat.name : txn.note} deleted',
-    onUndo: () => store.restoreTransaction(txn),
+    onUndo: onUndo ?? () => store.restoreTransaction(txn),
     onExpire: () => _cleanDeletedReceipts(txn.id),
   );
 }

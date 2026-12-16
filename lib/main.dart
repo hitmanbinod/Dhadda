@@ -231,6 +231,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     store.addListener(_maybeAutoSms);
     store.addListener(_maybeCleanReceipts);
     _loanAdd.addListener(_onLedgerChanged);
+    LoanAddRequest.current = _loanAdd;
     _maybeCleanReceipts();
     WidgetsBinding.instance.addObserver(this);
     _initWidgets();
@@ -405,6 +406,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     _historySearch.dispose();
     _homeMonth.dispose();
     _loanAdd.removeListener(_onLedgerChanged);
+    if (LoanAddRequest.current == _loanAdd) LoanAddRequest.current = null;
     _loanAdd.dispose();
     _topSearch.dispose();
     try {
@@ -551,7 +553,11 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
 
   /// The Ledger segment decides whether the shared + button is available.
   void _onLedgerChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    // A loan opened from Entry details: show the Ledger tab.
+    setState(() {
+      if (_loanAdd.pendingLoanId != null) _index = 3;
+    });
   }
 
   /// Home's rhythm strip: filter History to that day, then switch tabs.
