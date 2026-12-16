@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('the curated set fills four pages and recents come first', () {
-    expect(kEmojiPages.length, 4);
-    expect(kEmojiPages.expand((p) => p).toSet().length, 40);
+  test('the curated set fills eight pages and recents come first', () {
+    expect(kEmojiPages.length, 8);
+    expect(kEmojiPages.expand((p) => p).toSet().length, 80);
     expect(orderedEmoji(['🦊', '🚀']).take(2).toList(), ['🦊', '🚀']);
-    expect(orderedEmoji(['🦊']).length, 40);
+    expect(orderedEmoji(['🦊']).length, 80);
   });
 
   testWidgets('picker shows pages directly, without a search field', (

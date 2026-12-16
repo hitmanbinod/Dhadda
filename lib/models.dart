@@ -345,7 +345,7 @@ const kAccountIconPersonal = 'personal';
 const kAccountIconBusiness = 'business';
 const kAccountIconAll = 'all'; // All Accounts selection only, never a ledger.
 
-/// The 40 account icons, in four 10-tile pages of Add account. Keys are
+/// The 50 account icons, in five 10-tile pages of Add account. Keys are
 /// stable strings (never code points) so stored choices survive a Flutter
 /// upgrade. Page 4 carries the reserved defaults so a changed built-in icon
 /// can always be restored.
@@ -398,6 +398,18 @@ const kAccountIconPages = <List<MapEntry<String, IconData>>>[
     MapEntry('eco', Icons.eco_outlined),
     MapEntry('auto_awesome', Icons.auto_awesome_outlined),
   ],
+  [
+    MapEntry('bank', Icons.account_balance_outlined),
+    MapEntry('savings', Icons.savings_outlined),
+    MapEntry('shop', Icons.storefront_outlined),
+    MapEntry('family', Icons.family_restroom_outlined),
+    MapEntry('office', Icons.business_center_outlined),
+    MapEntry('property', Icons.real_estate_agent_outlined),
+    MapEntry('exchange', Icons.currency_exchange_outlined),
+    MapEntry('farm', Icons.agriculture_outlined),
+    MapEntry('shares', Icons.show_chart_outlined),
+    MapEntry('lending', Icons.handshake_outlined),
+  ],
 ];
 
 /// Flat view of [kAccountIconPages] for lookups and persistence.
@@ -406,6 +418,7 @@ final kAccountIconChoices = List<MapEntry<String, IconData>>.unmodifiable([
   ...kAccountIconPages[1],
   ...kAccountIconPages[2],
   ...kAccountIconPages[3],
+  ...kAccountIconPages[4],
 ]);
 
 /// Glyphs a seed category is drawn with in place of its stored one. They are
@@ -420,7 +433,7 @@ const _kSeedGlyphs = <IconData>[
 
 /// Resolves a stored Material icon code point against every glyph set the app
 /// can persist: the original category/event set, the named account set, the
-/// four-page picker and the legacy upgrade targets. [fallback] is returned for
+/// eight-page picker and the legacy upgrade targets. [fallback] is returned for
 /// zero or unknown code points. Pure: the stored code point is never changed.
 IconData resolveStoredIcon(int codePoint, {required IconData fallback}) {
   if (codePoint <= 0) return fallback;

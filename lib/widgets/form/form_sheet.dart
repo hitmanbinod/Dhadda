@@ -878,7 +878,7 @@ class _FormSheetState extends State<FormSheet> {
         ? Color(_colorValue)
         : colors.accent;
     final account = widget.iconSet == FormIconSet.account;
-    // Categories and events now pick from the same four-page outlined set as
+    // Categories and events now pick from the same eight-page outlined set as
     // accounts. Keys stay `code:<codePoint>`; selections are still stored as
     // a code point by the callers.
     final values = account

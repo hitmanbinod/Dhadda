@@ -205,16 +205,17 @@ light mode (see `docs/glow-audit.md`).
 
 ## Icons
 
-`kIconChoices` and 40 named account glyph keys live in `lib/models.dart`;
+`kIconChoices` and 50 named account glyph keys (5 pages of 10) live in `lib/models.dart`;
 outlined strokes are 1.75dp (the "All Accounts" bank glyph is 2.5dp). Payment
 glyphs come from `lib/widgets/payment_icon.dart` (money/bank/card/wallet),
 menu glyphs from `lib/widgets/menu_icons.dart`, nav icons from
 `assets/icons/nav_*.svg`. **Account icons must not use the accent colour** —
-keep them neutral and mark selection with accent tint/label only.
+keep them neutral and mark selection with accent tint/label only. The emoji
+picker has 8 pages of 10 (80 emoji); its page dots follow the page count.
 
 Stored category/event/account code points resolve through
 `resolveStoredIcon` (`lib/models.dart`): the original category/event set, the
-named account set, the four-page picker, then legacy upgrade targets, followed
+named account set, the eight-page category picker (88 glyphs), then legacy upgrade targets, followed
 by `renderIcon`. Fallbacks are `category_outlined` for categories and
 `AppIcons.calendar` for events. `CategoryIcon` is the single category glyph path
 and is emoji-aware; event headers use `Project.iconData`, account rows use

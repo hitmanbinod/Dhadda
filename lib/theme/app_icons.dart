@@ -125,9 +125,10 @@ IconData paymentIcon(String? type) => switch (type) {
       _ => Icons.payments_outlined,
     };
 
-/// Category / event picker: 4 pages x 10, same structure as kAccountIconPages.
-/// Page 1 essentials, 2 transport and travel, 3 health and lifestyle,
-/// 4 people, money and other.
+/// Category / event picker: 4 pages x 10, then 4 pages x 12 (money and
+/// banking, bills and home, food and shopping, life and travel). Page 1
+/// essentials, 2 transport and travel, 3 health and lifestyle, 4 people,
+/// money and other. The form grid re-pages the flat list 12 at a time.
 const List<List<IconData>> kCategoryIconPages = [
   [
     Icons.restaurant_outlined,
@@ -176,6 +177,66 @@ const List<List<IconData>> kCategoryIconPages = [
     Icons.volunteer_activism_outlined,
     Icons.favorite_border,
     Icons.category_outlined,
+  ],
+  // Money and banking
+  [
+    Icons.account_balance_wallet_outlined,
+    Icons.payments_outlined,
+    Icons.credit_card_outlined,
+    Icons.account_balance_outlined,
+    Icons.attach_money_outlined,
+    Icons.currency_exchange_outlined,
+    Icons.request_quote_outlined,
+    Icons.trending_up_outlined,
+    Icons.show_chart_outlined,
+    Icons.handshake_outlined,
+    Icons.redeem_outlined,
+    Icons.sell_outlined,
+  ],
+  // Bills and home
+  [
+    Icons.real_estate_agent_outlined,
+    Icons.propane_tank_outlined,
+    Icons.electrical_services_outlined,
+    Icons.plumbing_outlined,
+    Icons.cleaning_services_outlined,
+    Icons.tv_outlined,
+    Icons.router_outlined,
+    Icons.subscriptions_outlined,
+    Icons.autorenew_outlined,
+    Icons.chair_outlined,
+    Icons.kitchen_outlined,
+    Icons.local_laundry_service_outlined,
+  ],
+  // Food and shopping
+  [
+    Icons.fastfood_outlined,
+    Icons.ramen_dining_outlined,
+    Icons.bakery_dining_outlined,
+    Icons.icecream_outlined,
+    Icons.local_bar_outlined,
+    Icons.cake_outlined,
+    Icons.checkroom_outlined,
+    Icons.content_cut_outlined,
+    Icons.local_florist_outlined,
+    Icons.devices_outlined,
+    Icons.headphones_outlined,
+    Icons.storefront_outlined,
+  ],
+  // Life and travel
+  [
+    Icons.health_and_safety_outlined,
+    Icons.local_pharmacy_outlined,
+    Icons.temple_hindu_outlined,
+    Icons.family_restroom_outlined,
+    Icons.elderly_outlined,
+    Icons.local_parking_outlined,
+    Icons.local_shipping_outlined,
+    Icons.local_post_office_outlined,
+    Icons.agriculture_outlined,
+    Icons.hiking_outlined,
+    Icons.park_outlined,
+    Icons.gavel_outlined,
   ],
 ];
 

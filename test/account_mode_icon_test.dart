@@ -23,13 +23,13 @@ void main() {
     expect(accountModeOf(''), isNull);
   });
 
-  test('four icon pages keep stable keys including the reserved defaults', () {
-    expect(kAccountIconPages.length, 4);
+  test('five icon pages keep stable keys including the reserved defaults', () {
+    expect(kAccountIconPages.length, 5);
     for (final page in kAccountIconPages) {
       expect(page.length, 10);
     }
     final keys = kAccountIconChoices.map((e) => e.key).toSet();
-    expect(keys.length, 40);
+    expect(keys.length, 50);
     for (final reserved in [kAccountIconAll, kAccountIconPersonal,
         kAccountIconBusiness]) {
       expect(keys.contains(reserved), isTrue);

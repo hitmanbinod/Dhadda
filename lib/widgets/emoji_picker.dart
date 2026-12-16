@@ -5,12 +5,16 @@ import '../theme/icon_tokens.dart';
 import 'app_icon.dart';
 import 'picker_pager.dart';
 
-/// The four curated emoji pages used by the account editor and avatar sheet.
+/// The eight curated emoji pages used by the account editor and avatar sheet.
 const kEmojiPages = <List<String>>[
   ['🚀', '💎', '🌟', '🎯', '💰', '🏆', '💼', '🏦', '💳', '🏠'],
   ['🦊', '🐼', '🐧', '🦉', '🐢', '🐨', '🐰', '🐻', '🦁', '🐬'],
   ['🛒', '✈️', '🚗', '☕', '🎁', '🎓', '🏥', '🎬', '📚', '🛍️'],
   ['🌴', '🎨', '🎮', '🧾', '🪙', '📈', '🏢', '🌈', '🍀', '⚡'],
+  ['💵', '💸', '🏧', '📊', '📉', '🧮', '💹', '🤑', '🪪', '🔖'],
+  ['🍛', '🥟', '🍜', '🍕', '🍔', '🍰', '🧃', '🍺', '🥬', '🍎'],
+  ['🏡', '💡', '🚰', '🔥', '📶', '📱', '🧺', '🛠️', '🛋️', '🧹'],
+  ['🚕', '🛵', '⛽', '🚌', '💊', '🩺', '🎟️', '👕', '💇', '🛕'],
 ];
 
 /// Most-recently-used emoji first, then the curated order with no duplicates.
@@ -33,7 +37,7 @@ List<List<String>> _paged(List<String> recent) {
   ];
 }
 
-/// Four pages of ten emoji, recents first. There is no search field: the
+/// Eight pages of ten emoji, recents first. There is no search field: the
 /// curated set is small enough to page through.
 class EmojiPicker extends StatelessWidget {
   const EmojiPicker({

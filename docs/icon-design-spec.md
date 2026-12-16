@@ -52,7 +52,7 @@ Sources: `lib/widgets/account_icon.dart`, `lib/models.dart`,
 
 ### `kAccountIconPages` (`lib/models.dart:363-412`)
 
-40 stable string keys, 4 pages × 10, in this exact order:
+50 stable string keys, 5 pages × 10, in this exact order:
 
 | Page | Keys → glyphs |
 |---|---|
