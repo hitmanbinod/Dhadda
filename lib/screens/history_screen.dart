@@ -691,6 +691,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ),
             textInputAction: TextInputAction.search,
             onChanged: _onSearchChanged,
+            // With no outline border the decorator puts the text at the top
+            // of the 48dp row; centre it on the icons.
+            textAlignVertical: TextAlignVertical.center,
             decoration: InputDecoration(
               hintText: 'Search',
               hintStyle: AppType.body.copyWith(

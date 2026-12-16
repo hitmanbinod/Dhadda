@@ -1763,11 +1763,16 @@ class _InsightsScreenState extends State<InsightsScreen> {
           ),
         ),
         const SizedBox(width: _Metrics.inside),
+        // Align fills the flexible half so the figure ends on the card's
+        // right inset, like every other amount column.
         Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
+          child: Align(
             alignment: Alignment.centerRight,
-            child: Text(value, style: AppType.amount.copyWith(fontSize: 14)),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(value, style: AppType.amount.copyWith(fontSize: 14)),
+            ),
           ),
         ),
       ],
