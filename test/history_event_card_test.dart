@@ -307,7 +307,7 @@ void main() {
     await pumpHistory(tester, store);
 
     final before = find.byType(AppFilterChip).evaluate().length;
-    await tester.tap(find.text('All'));
+    await tester.tap(find.text('Type'));
     await tester.pumpAndSettle();
 
     // No second (bright overlay) chip is mounted while the menu is open.

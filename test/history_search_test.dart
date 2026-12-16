@@ -73,11 +73,11 @@ void main() {
 
       for (final button in find.byType(IconButton).evaluate()) {
         final widget = button.widget as IconButton;
-        if (widget.tooltip == 'Sort entries' ||
+        if ((widget.tooltip ?? '').startsWith('Sort:') ||
             widget.tooltip == 'Clear search') {
           final constraints = widget.constraints ?? const BoxConstraints();
-          expect(constraints.minWidth, Spacing.tapCompact);
-          expect(constraints.minHeight, Spacing.tapCompact);
+          expect(constraints.minWidth, Sizes.minTap);
+          expect(constraints.minHeight, Sizes.minTap);
         }
       }
       expect(tester.takeException(), isNull);

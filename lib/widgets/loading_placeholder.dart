@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
@@ -27,6 +28,53 @@ class LoadingBlock extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.of(context).track,
         borderRadius: BorderRadius.circular(radius),
+      ),
+    );
+  }
+}
+
+/// The quiet frame of a tab's loading placeholder (History, Insights): the
+/// header row and the large title as blocks, then [children], on the same
+/// 20dp edges as the real screen.
+class LoadingScreenFrame extends StatelessWidget {
+  const LoadingScreenFrame({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        Spacing.screen,
+        top + AppSpacing.headerTop,
+        Spacing.screen,
+        0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(
+            height: AppSpacing.header,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                LoadingBlock(
+                  width: DesignTokens.homeAvatar,
+                  height: DesignTokens.homeAvatar,
+                  radius: Radii.chip,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.headerToTitle),
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: LoadingBlock(width: 160, height: 32, radius: Radii.icon),
+          ),
+          const SizedBox(height: AppSpacing.titleToFirstSection + 16),
+          ...children,
+        ],
       ),
     );
   }

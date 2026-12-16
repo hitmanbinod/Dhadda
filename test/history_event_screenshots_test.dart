@@ -116,7 +116,7 @@ void main() {
 
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('All'));
+      await tester.tap(find.text('Type'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Expense'));
       await tester.pumpAndSettle();

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../app_dates.dart';
+import '../calendar/period.dart' show Period;
 import '../insight_data.dart';
 import '../receipts.dart';
 import '../format.dart';
@@ -37,6 +38,7 @@ import '../widgets/event_thread_card.dart';
 import '../widgets/hide_amounts_action.dart';
 import '../widgets/history_filter_bar.dart';
 import '../widgets/keyboard_builder.dart';
+import '../widgets/loading_placeholder.dart';
 import '../widgets/menu_icons.dart';
 import '../widgets/page.dart' show kPageMaxWidth;
 import '../widgets/pinned_strip.dart';
@@ -53,6 +55,38 @@ String _dayLabel(DateTime d) {
     return 'Yesterday';
   }
   return appDayHead(d, sameYear: d.year == now.year);
+}
+
+/// The CSV file name for the period History shows: `dhadda-2026-12` for a
+/// month (AD year and month, or BS in BS mode), the same for last month,
+/// `dhadda-fy-2083-84`, `dhadda-all`, and `dhadda-<from>-to-<to>` (yyyy-mm-dd)
+/// for a custom range.
+@visibleForTesting
+String historyExportName({
+  required String dateKey,
+  required DateTime now,
+  DateTime? customFrom,
+  DateTime? customTo,
+}) {
+  String two(int v) => v.toString().padLeft(2, '0');
+  String ymd(DateTime d) => '${d.year}-${two(d.month)}-${two(d.day)}';
+  String month(Period p) => '${p.index ~/ 12}-${two(p.index % 12 + 1)}';
+  final stem = switch (dateKey) {
+    'lastMonth' => month(appCalendar.previous(appCalendar.periodOf(now))),
+    'fy' =>
+      appCalendar
+          .fiscalYearOf(now)
+          .label
+          .toLowerCase()
+          .replaceAll(RegExp(r'[^a-z0-9]+'), '-'),
+    'all' => 'all',
+    'custom' =>
+      customFrom == null || customTo == null
+          ? 'all'
+          : '${ymd(customFrom)}-to-${ymd(customTo)}',
+    _ => month(appCalendar.periodOf(now)),
+  };
+  return 'dhadda-$stem.csv';
 }
 
 /// Short form used in the custom-range pill. AD follows the spec's day-first
@@ -143,9 +177,6 @@ class HistorySearchRequest extends ChangeNotifier {
 }
 
 class HistoryScreen extends StatefulWidget {
-  /// Opens the Sync screen. Provided by the shell; standalone uses omit it.
-  final VoidCallback? onOpenSync;
-
   /// Opens Settings from the small avatar in the title row.
   final VoidCallback? onOpenSettings;
 
@@ -161,7 +192,6 @@ class HistoryScreen extends StatefulWidget {
   const HistoryScreen({
     super.key,
     this.onAdd,
-    this.onOpenSync,
     this.onOpenSettings,
     this.dayRequest,
     this.searchRequest,
@@ -351,6 +381,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
+    return LoadingGate(
+      loading: !store.loaded,
+      placeholder: (_) => const _HistorySkeleton(),
+      builder: (context) => _buildLoaded(context, store),
+    );
+  }
+
+  Widget _buildLoaded(BuildContext context, ExpenseStore store) {
     final colors = AppColors.of(context);
     final filtered = _view(store).filtered;
 
@@ -624,15 +662,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
           prefixIconConstraints: const BoxConstraints(
             minHeight: DesignTokens.searchHeight,
           ),
-          // Both trailing controls keep a full 44dp tap box. With the old
-          // unconstrained IconButtons the glyphs sat against the field edge
-          // and looked clipped, especially at narrow desktop widths.
+          // Both trailing controls are 48dp wide and tall (the field itself
+          // stays 44dp, so the 2dp either side overlaps the field's own
+          // margin). Their glyphs keep clear of the field edge.
           suffixIcon: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
                 key: _sortKey,
-                tooltip: 'Sort entries',
+                tooltip: 'Sort: ${_sortLabel(_sort)}',
                 onPressed: () => _openMenu(
                   _sortKey,
                   items: _sortItems,
@@ -643,14 +681,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   },
                 ),
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(
-                  minWidth: Spacing.tapCompact,
-                  minHeight: Spacing.tapCompact,
+                constraints: const BoxConstraints.tightFor(
+                  width: Sizes.minTap,
+                  height: Sizes.minTap,
                 ),
+                // Accent while the order is not newest first, like the bar's
+                // search icon while a query is active.
                 icon: Icon(
                   AppIcons.sort,
                   size: DesignTokens.historySearchTrailingIcon,
-                  color: colors.textSecondary,
+                  color: _sort == 'newest'
+                      ? colors.textSecondary
+                      : colors.accent,
                 ),
               ),
               if (_hasSearchText)
@@ -658,9 +700,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   tooltip: 'Clear search',
                   onPressed: _clearQuery,
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: Spacing.tapCompact,
-                    minHeight: Spacing.tapCompact,
+                  constraints: const BoxConstraints.tightFor(
+                    width: Sizes.minTap,
+                    height: Sizes.minTap,
                   ),
                   icon: Icon(
                     AppIcons.close,
@@ -697,6 +739,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
+  static String _sortLabel(String value) {
+    for (final item in _sortItems) {
+      if (item.value == value) return item.label;
+    }
+    return 'Newest first';
+  }
+
   static const List<HistoryMenuItem> _sortItems = [
     HistoryMenuItem(value: 'newest', label: 'Newest first'),
     HistoryMenuItem(value: 'oldest', label: 'Oldest first'),
@@ -719,7 +768,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     const HistoryMenuItem(value: 'all', label: 'All time'),
     const HistoryMenuItem(
       value: 'custom',
-      label: 'Custom Range',
+      label: 'Custom range',
       dividerBefore: true,
     ),
   ];
@@ -770,7 +819,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   List<HistoryMenuItem> _accountItems(ExpenseStore store) => [
     const HistoryMenuItem(
       value: 'all',
-      label: 'All Accounts',
+      label: 'All accounts',
       icon: menuBankAllIcon,
     ),
     for (final l in store.ledgers())
@@ -804,7 +853,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             anchorKey: _allPillKey,
             colors: colors,
             label: _type == 'all'
-                ? 'All'
+                ? 'Type'
                 : _type == 'expense'
                 ? 'Expense'
                 : 'Income',
@@ -812,7 +861,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             items: const [
               HistoryMenuItem(
                 value: 'all',
-                label: 'All',
+                label: 'All types',
                 icon: menuReceiptIcon,
               ),
               HistoryMenuItem(
@@ -872,19 +921,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
           const SizedBox(width: AppFilterChip.gap),
           _pill(
-            anchorKey: _eventPillKey,
-            colors: colors,
-            label: _event == 'all' ? 'Event' : store.projectOf(_event).name,
-            active: _event != 'all',
-            items: _eventItems(store),
-            selected: _event,
-            onSelected: (value) {
-              Haptics.selection();
-              setState(() => _event = value);
-            },
-          ),
-          const SizedBox(width: AppFilterChip.gap),
-          _pill(
             anchorKey: _accountPillKey,
             colors: colors,
             label: () {
@@ -895,12 +931,25 @@ class _HistoryScreenState extends State<HistoryScreen> {
               return 'Account';
             }(),
             active: _account != 'all',
-            alignRight: true,
             items: _accountItems(store),
             selected: _account,
             onSelected: (value) {
               Haptics.selection();
               setState(() => _account = value);
+            },
+          ),
+          const SizedBox(width: AppFilterChip.gap),
+          _pill(
+            anchorKey: _eventPillKey,
+            colors: colors,
+            label: _event == 'all' ? 'Event' : store.projectOf(_event).name,
+            active: _event != 'all',
+            alignRight: true,
+            items: _eventItems(store),
+            selected: _event,
+            onSelected: (value) {
+              Haptics.selection();
+              setState(() => _event = value);
             },
           ),
         ],
@@ -1443,53 +1492,64 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Widget _dayHeader(AppColors colors, _DayGroup day, bool hidden) {
-    return Padding(
-      // The total's right edge lines up with the entry amounts in the
-      // card below (the list row's own side padding).
-      padding: const EdgeInsets.fromLTRB(
-        Spacing.xs,
-        DesignTokens.historyDayHeaderTop,
-        DesignTokens.listPaddingH,
-        Spacing.sm,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              _dayLabel(day.date).toUpperCase(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppType.captionStrong.copyWith(
-                fontSize: DesignTokens.historyDayLabelSize,
-                letterSpacing: DesignTokens.historyDayLabelSpacing,
-                color: colors.textSecondary,
-              ),
-            ),
+    // A day with one plain entry shows no total (it would only repeat the
+    // row); a day of only events has none to total either.
+    final plain = day.items.whereType<Txn>().toList();
+    final net = plain.fold<double>(
+      0,
+      (sum, t) => sum + (t.isExpense ? -t.amount : t.amount),
+    );
+    final total = plain.length >= 2
+        ? '${net >= 0 ? '+' : '\u2212'}${moneyOrHidden(net.abs(), hidden)}'
+        : null;
+    final label = _dayLabel(day.date);
+    return Semantics(
+      header: true,
+      label: total == null
+          ? label
+          : '$label, ${net >= 0 ? 'plus' : 'minus'} '
+                '${moneyOrHidden(net.abs(), hidden)}',
+      child: ExcludeSemantics(
+        child: Padding(
+          // The total's right edge lines up with the entry amounts in the
+          // card below (the list row's own side padding).
+          padding: const EdgeInsets.fromLTRB(
+            Spacing.xs,
+            DesignTokens.historyDayHeaderTop,
+            DesignTokens.listPaddingH,
+            Spacing.sm,
           ),
-          // A day that holds only events has no plain entries to total;
-          // each event card shows its own total instead of "+0".
-          if (day.items.any((item) => item is Txn)) ...[
-            const SizedBox(width: Spacing.md),
-            Text(
-              () {
-                final net = day.items.fold<double>(0, (sum, item) {
-                  if (item is! Txn) return sum;
-                  return sum + (item.isExpense ? -item.amount : item.amount);
-                });
-                final sign = net >= 0 ? '+' : '\u2212';
-                return '$sign${moneyOrHidden(net.abs(), hidden)}';
-              }(),
-              key: ValueKey('history-day-total-${day.date}'),
-              maxLines: 1,
-              textAlign: TextAlign.right,
-              style: AppType.caption.copyWith(
-                fontSize: DesignTokens.historyDayNetSize,
-                color: colors.textSecondary,
-                fontFeatures: [FontFeature.tabularFigures()],
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.captionStrong.copyWith(
+                    fontSize: DesignTokens.historyDayLabelSize,
+                    letterSpacing: DesignTokens.historyDayLabelSpacing,
+                    color: colors.textSecondary,
+                  ),
+                ),
               ),
-            ),
-          ],
-        ],
+              if (total != null) ...[
+                const SizedBox(width: Spacing.md),
+                Text(
+                  total,
+                  key: ValueKey('history-day-total-${day.date}'),
+                  maxLines: 1,
+                  textAlign: TextAlign.right,
+                  style: AppType.caption.copyWith(
+                    fontSize: DesignTokens.historyDayNetSize,
+                    color: colors.textSecondary,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1617,11 +1677,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
       txns,
       accountName: (t) => store.accountName(t.effectiveAccountId),
     );
-    final now = DateTime.now();
     await FileSync.exportJson(
       context,
       csv,
-      'expense-${now.year}-${now.month}.csv',
+      historyExportName(
+        dateKey: _dateKey,
+        now: DateTime.now(),
+        customFrom: _customFrom,
+        customTo: _customTo,
+      ),
     );
   }
 }
@@ -1679,4 +1743,28 @@ class _DayGroup {
   final List<Object> items = [];
 
   _DayGroup(this.date);
+}
+
+/// History's loading placeholder: the strip, then three day groups, on the
+/// same 20dp edges as the real list.
+class _HistorySkeleton extends StatelessWidget {
+  const _HistorySkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return LoadingScreenFrame(
+      children: [
+        const LoadingBlock(height: 72, radius: Radii.card),
+        for (var i = 0; i < 3; i++) ...const [
+          SizedBox(height: Spacing.block),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: LoadingBlock(width: 90, height: 14, radius: Radii.icon),
+          ),
+          SizedBox(height: Spacing.sm),
+          LoadingBlock(height: 64, radius: Radii.card),
+        ],
+      ],
+    );
+  }
 }

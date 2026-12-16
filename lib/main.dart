@@ -527,7 +527,6 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     ),
     1 => HistoryScreen(
       onAdd: _openAdd,
-      onOpenSync: _openSync,
       onOpenSettings: _openSettings,
       dayRequest: _historyDay,
       searchRequest: _historySearch,

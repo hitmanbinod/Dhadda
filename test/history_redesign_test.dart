@@ -49,7 +49,6 @@ void main() {
   Widget shell(
     ExpenseStore store, {
     Brightness brightness = Brightness.light,
-    VoidCallback? onOpenSync,
     VoidCallback? onOpenSettings,
   }) {
     return ChangeNotifierProvider<ExpenseStore>.value(
@@ -58,7 +57,6 @@ void main() {
         theme: AppTheme.build(const Color(0xFF009688), brightness),
         home: Scaffold(
           body: HistoryScreen(
-            onOpenSync: onOpenSync,
             onOpenSettings: onOpenSettings,
           ),
         ),
@@ -116,13 +114,13 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await pick('All', 'Income');
+    await pick('Type', 'Income');
     expect(find.text('Salary'), findsOneWidget);
     expect(find.text('Momo'), findsNothing);
     expect(find.text('Bus'), findsNothing);
     expect(find.text('TODAY'), findsNothing);
 
-    await pick('Income', 'All');
+    await pick('Income', 'All types');
     expect(find.text('Momo'), findsOneWidget);
 
     // Category moves into a menu, but still narrows the list. The pill row
