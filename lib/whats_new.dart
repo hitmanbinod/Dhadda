@@ -1,0 +1,58 @@
+import 'package:flutter/widgets.dart';
+
+import 'theme/app_icons.dart';
+
+/// One row of the "What's new" sheet.
+class WhatsNewItem {
+  final IconData icon;
+  final String title;
+  final String caption;
+
+  const WhatsNewItem({
+    required this.icon,
+    required this.title,
+    required this.caption,
+  });
+}
+
+/// Release notes by version: up to three rows each. A version with no entry
+/// shows nothing. Copy follows the Copy rules in docs/DESIGN_SYSTEM.md.
+const Map<String, List<WhatsNewItem>> kWhatsNew = {
+  '1.8.0': [
+    WhatsNewItem(
+      icon: AppIcons.share,
+      title: 'Share an entry',
+      caption: 'Send any entry as plain text.',
+    ),
+    WhatsNewItem(
+      icon: AppIcons.visible,
+      title: 'Easier to read',
+      caption: 'Screens hold up at large text sizes.',
+    ),
+    WhatsNewItem(
+      icon: AppIcons.backup,
+      title: 'Set up a new phone',
+      caption: 'Restore a backup from the first screen.',
+    ),
+  ],
+};
+
+/// The notes for [version], or null when there are none.
+List<WhatsNewItem>? whatsNewFor(String version) => kWhatsNew[version];
+
+/// True when [seen] is an older version than [current]. An empty or
+/// unreadable [seen] counts as older (never seen any notes).
+bool versionIsBefore(String seen, String current) {
+  List<int> parts(String v) => [
+    for (final p in v.split('+').first.split('.')) int.tryParse(p) ?? 0,
+  ];
+  if (seen.isEmpty) return true;
+  final a = parts(seen);
+  final b = parts(current);
+  for (var i = 0; i < 3; i++) {
+    final x = i < a.length ? a[i] : 0;
+    final y = i < b.length ? b[i] : 0;
+    if (x != y) return x < y;
+  }
+  return false;
+}

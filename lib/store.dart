@@ -24,6 +24,7 @@ import 'data/prefs_domain_store.dart';
 import 'data/test_env.dart';
 import 'sync/sync_v2.dart';
 import 'theme/category_emoji.dart';
+import 'version.dart';
 import 'widget_bridge.dart';
 
 /// Default accent for a fresh install, a missing setting and "Erase all":
@@ -295,6 +296,53 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   bool hideBalance = false;
+
+  /// First-run state. Per device: it never enters snapshots or sync. A device
+  /// that already holds entries when 1.8.0 first loads is marked onboarded
+  /// without seeing Welcome (see [_settleFirstRun]).
+  bool onboarded = false;
+
+  /// The app version whose "What's new" the user last saw; empty when never.
+  String lastSeenVersion = '';
+
+  /// Widget tests pump the app with an empty store and expect Home, so by
+  /// default the first-run gate treats a test run as already onboarded. The
+  /// first-run tests switch this on.
+  @visibleForTesting
+  static bool firstRunInTests = false;
+
+  /// True on a brand-new install: nothing recorded, no entries yet.
+  bool get needsWelcome => loaded && !onboarded && transactions.isEmpty;
+
+  /// Welcome is done (Start, or a restore): never shown again, and the
+  /// current version's notes count as seen.
+  Future<void> completeOnboarding() async {
+    if (onboarded && lastSeenVersion == currentAppVersion) return;
+    onboarded = true;
+    lastSeenVersion = currentAppVersion;
+    await _saveAll();
+    notifyListeners();
+  }
+
+  /// Records that the notes for [version] were shown or dismissed.
+  Future<void> markVersionSeen([String? version]) async {
+    final v = version ?? currentAppVersion;
+    if (lastSeenVersion == v) return;
+    lastSeenVersion = v;
+    await _saveAll();
+  }
+
+  void _settleFirstRun() {
+    if (onboarded) return;
+    if (transactions.isNotEmpty) {
+      // An existing install: upgrade silently, but What's new may still show.
+      onboarded = true;
+      _saveAll();
+    } else if (isFlutterTest && !firstRunInTests) {
+      onboarded = true;
+      lastSeenVersion = currentAppVersion;
+    }
+  }
   // One-handed layout is off by default; it can be enabled in Settings to
   // move the top tabs and toggles just above the bottom navigation.
   bool oneHanded = false;
@@ -452,6 +500,7 @@ class ExpenseStore extends ChangeNotifier {
     await _ensureV2Init(p);
     _sortTxns();
     _reconcileMerchants();
+    _settleFirstRun();
     loaded = true;
     notifyListeners();
   }
@@ -1091,6 +1140,8 @@ class ExpenseStore extends ChangeNotifier {
     recentAccountIcons = _decodeStringList(meta['account_recent_icons_v1']);
     recentAccountEmoji = _decodeStringList(meta['account_recent_emoji_v1']);
     hideBalance = meta['hideBalance'] == true;
+    onboarded = meta['onboarded'] == true;
+    lastSeenVersion = '${meta['lastSeenVersion'] ?? ''}';
     insightLayout = decodeInsightLayout(meta['insight_layout_v1'] as String?);
     final savedReportSections = _decodeStringList(
       meta['insight_report_sections_v1'],
@@ -1289,6 +1340,8 @@ class ExpenseStore extends ChangeNotifier {
         'account_recent_icons_v1': recentAccountIcons,
         'account_recent_emoji_v1': recentAccountEmoji,
         'hideBalance': hideBalance,
+        'onboarded': onboarded,
+        'lastSeenVersion': lastSeenVersion,
         'one_handed_mode': oneHanded,
         'one_handed_choice_v1': _oneHandedChosen,
         'calendarSystem': calendarSystem,

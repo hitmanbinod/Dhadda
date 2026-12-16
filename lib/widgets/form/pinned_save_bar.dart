@@ -21,12 +21,16 @@ class PinnedSaveBar extends StatelessWidget {
   /// keys while an amount box has the focus).
   final Widget? above;
 
+  /// Optional row directly under the button (Welcome's "Restore a backup").
+  final Widget? below;
+
   const PinnedSaveBar({
     super.key,
     required this.label,
     required this.onPressed,
     this.caption,
     this.above,
+    this.below,
   });
 
   /// Snackbar inset that lands a prompt just above the button. The scaffold
@@ -113,6 +117,11 @@ class PinnedSaveBar extends StatelessWidget {
                   child: Text(label),
                 ),
               ),
+              if (below != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: Spacing.sm),
+                  child: below!,
+                ),
             ],
           ),
         ),

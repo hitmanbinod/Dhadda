@@ -16,8 +16,8 @@ import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/account_avatar_sheet.dart';
 import '../widgets/app_card.dart';
+import '../widgets/currency_picker.dart';
 import '../widgets/page.dart';
-import '../widgets/popup_menu.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/settings_row.dart';
 import '../widgets/backup_password.dart';
@@ -739,17 +739,7 @@ class _MenuScreenState extends State<MenuScreen> {
 
   /// Currency picker: the same card and rows as every other menu.
   Future<void> _currencyDialog(BuildContext context, ExpenseStore store) async {
-    final picked = await showPopupChoice<String>(
-      context: context,
-      items: [
-        for (final c in ExpenseStore.currencySymbols.keys)
-          PopupItem(
-            label: '$c - ${ExpenseStore.currencyNames[c]}',
-            selected: store.currency == c,
-            onTap: () => Navigator.of(context).pop(c),
-          ),
-      ],
-    );
+    final picked = await pickCurrency(context, store);
     if (picked == null || !context.mounted) return;
     await store.setCurrency(picked);
     _say('Currency set to $picked.');

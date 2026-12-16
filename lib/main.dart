@@ -25,7 +25,11 @@ import 'screens/qr_card_viewer_screen.dart';
 import 'screens/qr_cards_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/use_on_computer_screen.dart';
+import 'screens/welcome_screen.dart';
 import 'screens/widget_picker_screen.dart';
+
+import 'whats_new.dart';
+import 'widgets/whats_new_sheet.dart';
 import 'receipts.dart';
 import 'scroll_capture.dart';
 import 'security.dart';
@@ -782,6 +786,25 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     );
   }
 
+  bool _whatsNewChecked = false;
+
+  /// Once, on the first launch after an update (never on a fresh install:
+  /// Start records the current version). A version with no notes is marked
+  /// seen without a sheet. Any dismissal records it.
+  void _maybeShowWhatsNew(ExpenseStore store) {
+    if (_whatsNewChecked || !store.loaded || !store.onboarded) return;
+    if (!versionIsBefore(store.lastSeenVersion, currentAppVersion)) return;
+    _whatsNewChecked = true;
+    final items = whatsNewFor(currentAppVersion);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      if (items != null) {
+        await showWhatsNewSheet(context, version: currentAppVersion, items: items);
+      }
+      await store.markVersionSeen();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
@@ -817,6 +840,12 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         ),
       );
     }
+
+    // First run: Welcome, after the lock screen and before the tabs.
+    if (store.needsWelcome) {
+      return WelcomeScreen(engine: _link);
+    }
+    _maybeShowWhatsNew(store);
 
     // Only the open tab is built on the first frame; the others follow one per
     // frame (see _warmNextTab) and then stay built. A tab opened before its

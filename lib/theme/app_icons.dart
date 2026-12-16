@@ -88,6 +88,7 @@ class AppIcons {
   static const IconData qr = Icons.qr_code_2_outlined;
   static const IconData qrScan = Icons.qr_code_scanner;
   static const IconData wifi = Icons.wifi;
+  static const IconData offline = Icons.wifi_off_outlined;
   static const IconData computer = Icons.laptop_mac_outlined;
   static const IconData theme = Icons.brightness_6_outlined;
   static const IconData palette = Icons.palette_outlined;
