@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../store.dart';
-import '../sync/link_sync.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
 import '../theme/icon_tokens.dart';
@@ -10,28 +9,23 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/app_icon.dart';
+import '../widgets/backup_import.dart';
 import '../widgets/currency_picker.dart';
 import '../widgets/form/pinned_save_bar.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/settings_row.dart';
-import 'sync_screen.dart';
 
 /// First run only: one page, no carousel. Shown by the shell on a new install
 /// (nothing recorded, no entries), after the lock screen. Start, or a restore
 /// that brings entries in, ends it for good.
 class WelcomeScreen extends StatefulWidget {
-  const WelcomeScreen({super.key, this.engine});
-
-  /// Handed to the restore screen so it can offer the same link codes.
-  final LinkEngine? engine;
+  const WelcomeScreen({super.key});
 
   @override
   State<WelcomeScreen> createState() => _WelcomeScreenState();
 }
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
-  ExpenseStore? _store;
-  NavigatorState? _restoreNav;
 
   static const _points = [
     (AppIcons.offline, 'Works offline. No account.'),
@@ -39,38 +33,13 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     (AppIcons.computer, 'Open it on your PC with Link to PC.'),
   ];
 
-  @override
-  void initState() {
-    super.initState();
-    _store = context.read<ExpenseStore>()..addListener(_onStore);
-  }
-
-  @override
-  void dispose() {
-    _store?.removeListener(_onStore);
-    super.dispose();
-  }
-
-  /// A restore that brings entries in ends Welcome; the restore screen then
-  /// closes and Home is what is left underneath.
-  void _onStore() {
-    final store = _store;
-    final nav = _restoreNav;
-    if (store == null || nav == null || store.transactions.isEmpty) return;
-    _restoreNav = null;
-    store.completeOnboarding();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      nav.popUntil((route) => route.isFirst);
-    });
-  }
-
-  Future<void> _restore() async {
-    final nav = Navigator.of(context);
-    _restoreNav = nav;
-    await nav.push<void>(
-      MaterialPageRoute(builder: (_) => SyncScreen(engine: widget.engine)),
-    );
-    _restoreNav = null;
+  /// Opens the file picker and runs the same import as Settings. A restore
+  /// that brings entries in ends Welcome and Home is shown.
+  Future<void> _restore(ExpenseStore store) async {
+    final imported = await importBackupFile(context, store);
+    if (imported && store.transactions.isNotEmpty) {
+      await store.completeOnboarding();
+    }
   }
 
   Future<void> _pickCurrency(ExpenseStore store) async {
@@ -203,7 +172,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             onPressed: store.completeOnboarding,
             below: TextButton(
               key: const Key('welcome-restore'),
-              onPressed: _restore,
+              onPressed: () => _restore(store),
               style: TextButton.styleFrom(
                 foregroundColor: colors.accent,
                 minimumSize: const Size.fromHeight(Sizes.minTap),

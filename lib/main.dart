@@ -591,7 +591,6 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       MaterialPageRoute(
         builder: (_) => UseOnComputerScreen(
           host: _lanHost,
-          engine: _link,
           autoStart: autoStart,
         ),
       ),
@@ -843,7 +842,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
 
     // First run: Welcome, after the lock screen and before the tabs.
     if (store.needsWelcome) {
-      return WelcomeScreen(engine: _link);
+      return const WelcomeScreen();
     }
     _maybeShowWhatsNew(store);
 

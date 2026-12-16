@@ -5,7 +5,6 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:expense/screens/add_screen.dart';
-import 'package:expense/screens/sync_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/widgets/event_thread_card.dart';
@@ -113,31 +112,6 @@ void main() {
         initialEnd: DateTime(2026, 12, 25),
       );
       await write(tester, key, 'range_dialog', brightness);
-    });
-
-    testWidgets('sync linked: ${brightness.name}', (tester) async {
-      tester.view.physicalSize = const Size(400, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final store = await seeded();
-      store.linkId = 'peer-1';
-      store.linkPin = '1234';
-      store.linkPeer = 'My laptop';
-      final key = GlobalKey(debugLabel: 'shot-$tag');
-      await tester.pumpWidget(
-        RepaintBoundary(
-          key: key,
-          child: ChangeNotifierProvider<ExpenseStore>.value(
-            value: store,
-            child: MaterialApp(
-              theme: AppTheme.build(seed, brightness),
-              home: const SyncScreen(),
-            ),
-          ),
-        ),
-      );
-      await write(tester, key, 'sync_linked', brightness);
     });
 
     testWidgets('add edit badge: ${brightness.name}', (tester) async {

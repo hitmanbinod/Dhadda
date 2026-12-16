@@ -95,13 +95,13 @@ void main() {
       'Money',
       'Security',
       'Data',
-      'Sync',
       'SMS',
       'About',
     ]) {
       expect(find.text(title), findsOneWidget, reason: title);
     }
-    expect(find.byType(SettingsSectionTitle), findsNWidgets(8));
+    expect(find.text('Open sync'), findsNothing);
+    expect(find.byType(SettingsSectionTitle), findsNWidgets(7));
     expect(find.byKey(const Key('settings-widgets')), findsOneWidget);
     expect(find.byType(SettingsCard), findsWidgets);
     expect(find.byType(SettingsIconBadge), findsWidgets);

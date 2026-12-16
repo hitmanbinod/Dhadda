@@ -7,7 +7,6 @@ import 'package:expense/screens/lent_screen.dart';
 import 'package:expense/screens/lock_screen.dart';
 import 'package:expense/screens/menu_screen.dart';
 import 'package:expense/screens/settings_screen.dart';
-import 'package:expense/screens/sync_screen.dart';
 import 'package:expense/security.dart';
 import 'package:expense/store.dart';
 import 'package:expense/sync/link_sync.dart';
@@ -79,7 +78,6 @@ void main() {
     await _pumpScreen(tester, store, const LentScreen());
     await _pumpScreen(tester, store, MenuScreen(engine: engine));
     await _pumpScreen(tester, store, SettingsScreen(engine: engine));
-    await _pumpScreen(tester, store, SyncScreen(engine: engine));
     await _pumpScreen(tester, store, AddScreen(onSaved: () {}));
     await _pumpScreen(
       tester,
@@ -170,7 +168,6 @@ void main() {
             const LentScreen(),
             MenuScreen(engine: engine),
             SettingsScreen(engine: engine),
-            SyncScreen(engine: engine),
             AddScreen(onSaved: () {}),
           ];
           for (final screen in screens) {

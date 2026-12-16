@@ -97,7 +97,6 @@ void main() {
       'Money',
       'Security',
       'Data',
-      'Sync',
       'SMS',
       'About',
     ]) {

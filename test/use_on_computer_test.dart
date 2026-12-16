@@ -46,7 +46,7 @@ void main() {
     );
     // Active-state instructions stay off the idle screen.
     expect(find.text('1 · On your PC, open'), findsNothing);
-    expect(find.text('More ways to sync'), findsOneWidget);
+    expect(find.text('More ways to sync'), findsNothing);
   });
 
   test('settings rows keep a stable revision across reads', () async {

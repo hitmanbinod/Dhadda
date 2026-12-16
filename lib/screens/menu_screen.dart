@@ -20,6 +20,7 @@ import '../widgets/currency_picker.dart';
 import '../widgets/page.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/settings_row.dart';
+import '../widgets/backup_import.dart';
 import '../widgets/backup_password.dart';
 import '../sync/lan_host.dart';
 import '../sync/link_sync.dart';
@@ -28,7 +29,6 @@ import '../sync/file_sync.dart';
 import 'accounts_screen.dart';
 import 'category_rules_screen.dart';
 import 'edit_home_screen.dart';
-import 'sync_screen.dart';
 import 'use_on_computer_screen.dart';
 import 'widget_picker_screen.dart';
 import '../widgets/delete.dart';
@@ -94,24 +94,13 @@ class _MenuScreenState extends State<MenuScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  /// Top-level backup actions (same calls as the Sync screen copy).
+  /// Top-level backup export (import is the shared `importBackupFile`).
   Future<void> _exportBackup(BuildContext context, ExpenseStore store) async {
     await FileSync.exportJson(
       context,
       store.exportJson(),
       FileSync.fileNameFor(DateTime.now()),
     );
-  }
-
-  Future<void> _importBackup(BuildContext context, ExpenseStore store) async {
-    final raw = await FileSync.importJson();
-    if (raw == null) return; // cancelled
-    if (!context.mounted) return;
-    final payload = await _maybeDecrypt(context, raw);
-    if (payload == null) return; // cancelled or wrong password (told)
-    final msg = await store.importFilePayload(payload);
-    store.noteSynced();
-    _say(msg);
   }
 
   /// Password-gated encrypted export (additive; plaintext Export untouched).
@@ -134,20 +123,6 @@ class _MenuScreenState extends State<MenuScreen> {
     }
   }
 
-  /// Returns cleartext for the picked file: decrypts encrypted envelopes
-  /// (asking for the passphrase) and passes everything else through.
-  /// Returns null when the user cancels or decryption fails (already told).
-  Future<String?> _maybeDecrypt(BuildContext context, String raw) async {
-    if (!BackupCrypto.isEncrypted(raw)) return raw;
-    final pw = await askBackupPassword(context, confirm: false);
-    if (pw == null || !context.mounted) return null;
-    try {
-      return await BackupCrypto.decrypt(raw, pw);
-    } catch (e) {
-      _say(e is FormatException ? e.message : 'Could not decrypt.');
-      return null;
-    }
-  }
   @override
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
@@ -424,7 +399,6 @@ class _MenuScreenState extends State<MenuScreen> {
                   MaterialPageRoute(
                     builder: (_) => UseOnComputerScreen(
                       host: _lanHost,
-                      engine: widget.engine,
                     ),
                   ),
                 ),
@@ -528,7 +502,7 @@ class _MenuScreenState extends State<MenuScreen> {
                               const SizedBox(width: Spacing.md),
                               Expanded(
                                 child: OutlinedButton.icon(
-                                  onPressed: () => _importBackup(context, store),
+                                  onPressed: () => importBackupFile(context, store),
                                   icon: const Icon(AppIcons.download),
                                   label: const Text(
                                     'Import',
@@ -554,28 +528,6 @@ class _MenuScreenState extends State<MenuScreen> {
                       ],
                     );
                   },
-                ),
-              ),
-            ],
-          ),
-
-          // ---------- sync ----------
-          const SettingsSectionTitle('Sync'),
-          SettingsCard(
-            children: [
-              SettingsRow(
-                icon: store.linked ? AppIcons.link : AppIcons.linkOff,
-                iconColor: store.linked ? colors.income : null,
-                title: store.linked
-                    ? 'Linked with ${store.linkPeer}'
-                    : 'Not linked',
-                trailing: FilledButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => SyncScreen(engine: widget.engine),
-                    ),
-                  ),
-                  child: const Text('Open sync'),
                 ),
               ),
             ],

@@ -16,7 +16,6 @@ import '../store.dart';
 import '../sync/lan_crypto.dart';
 import '../sync/lan_host.dart';
 import '../sync/lan_server.dart';
-import '../sync/link_sync.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -28,7 +27,6 @@ import '../widgets/settings_row.dart';
 import '../widgets/floating_glass_pill.dart';
 import '../widgets/press_scale.dart';
 import 'scan_screen.dart';
-import 'sync_screen.dart';
 
 const _pairingSeconds = 120;
 
@@ -49,7 +47,6 @@ String linkNetworkLabel(String raw) {
 
 class UseOnComputerScreen extends StatefulWidget {
   final LanHostController host;
-  final LinkEngine? engine;
 
   /// Launcher shortcut: open straight into the QR/pairing flow. This only
   /// starts the phone-hosted server so the code and QR are visible; a PC
@@ -59,7 +56,6 @@ class UseOnComputerScreen extends StatefulWidget {
   const UseOnComputerScreen({
     super.key,
     required this.host,
-    this.engine,
     this.autoStart = false,
   });
 
@@ -342,9 +338,6 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
                     ),
                   ],
                 ),
-                const Spacer(),
-                const SizedBox(height: Spacing.block),
-                _moreWays(),
               ],
             ),
           ),
@@ -352,22 +345,6 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
       ],
     );
   }
-
-  Widget _moreWays() => SettingsCard(
-        children: [
-          SettingsRow(
-            icon: AppIcons.sync,
-            title: 'More ways to sync',
-            subtitle: 'Phone or file',
-            trailing: const SettingsChevron(),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => SyncScreen(engine: widget.engine),
-              ),
-            ),
-          ),
-        ],
-      );
 
   // ---- Active -----------------------------------------------------------
 
