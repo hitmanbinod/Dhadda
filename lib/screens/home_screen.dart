@@ -703,13 +703,13 @@ class _HomeScreenState extends State<HomeScreen>
         .push(MaterialPageRoute(builder: (_) => const EditHomeScreen()));
   }
 
-  /// Fixed 44dp header slot: [avatar] [name + greeting] ... [account] [dots].
-  /// The greeting never carries an account suffix — the bare icon is the
-  /// account indicator.
   /// Whether the hide-amounts eye is on. Read where a figure is drawn; the
   /// screen watches the store, so a toggle rebuilds every section.
   bool get _hideAmounts => context.read<ExpenseStore>().hideBalance;
 
+  /// Fixed 44dp header slot: [avatar] [name + greeting] ... [account] [dots].
+  /// The greeting never carries an account suffix — the bare icon is the
+  /// account indicator.
   Widget _accountRow(ExpenseStore store, AppColors colors) {
     final name = store.userName.trim();
     return SizedBox(
