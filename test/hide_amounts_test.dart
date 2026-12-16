@@ -2,7 +2,6 @@
 // money bar, event cards, Home sections, transaction details. The header eye
 // of History, Insights and Ledger flips the one shared switch.
 import 'package:expense/format.dart';
-import 'package:expense/models.dart';
 import 'package:expense/screens/entry_details_screen.dart';
 import 'package:expense/screens/history_screen.dart';
 import 'package:expense/screens/home_screen.dart';

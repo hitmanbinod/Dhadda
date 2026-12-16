@@ -112,6 +112,8 @@ class HistoryDayRequest extends ChangeNotifier {
   String? get accountId => _accountId;
   String? _categoryId;
   String? get categoryId => _categoryId;
+  String? _paymentMode;
+  String? get paymentMode => _paymentMode;
 
   /// "See all" on Insights carries the active filters and the exact window,
   /// so History can show the same slice sorted by amount.
@@ -123,6 +125,7 @@ class HistoryDayRequest extends ChangeNotifier {
     _day = DateTime(day.year, day.month, day.day);
     _accountId = null;
     _categoryId = null;
+    _paymentMode = null;
     insightFilters = null;
     notifyListeners();
   }
@@ -131,6 +134,7 @@ class HistoryDayRequest extends ChangeNotifier {
     _day = null;
     _accountId = accountId;
     _categoryId = null;
+    _paymentMode = null;
     insightFilters = null;
     notifyListeners();
   }
@@ -140,6 +144,18 @@ class HistoryDayRequest extends ChangeNotifier {
     _day = null;
     _accountId = null;
     _categoryId = categoryId;
+    _paymentMode = null;
+    insightFilters = null;
+    notifyListeners();
+  }
+
+  /// Opens History with the Payment pill set to a mode: cash, bank, card or
+  /// ewallet (Insights "How you pay").
+  void openPayment(String mode) {
+    _day = null;
+    _accountId = null;
+    _categoryId = null;
+    _paymentMode = mode;
     insightFilters = null;
     notifyListeners();
   }
@@ -149,6 +165,7 @@ class HistoryDayRequest extends ChangeNotifier {
     _day = null;
     _accountId = null;
     _categoryId = null;
+    _paymentMode = null;
     insightFilters = data.filters;
     insightStart = data.start;
     insightEnd = data.end;
@@ -316,6 +333,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
         : account;
     final category = request?.categoryId;
     _cat = (category == null || category.isEmpty) ? 'all' : category;
+    final mode = request?.paymentMode;
+    _payment = (mode == null || mode.isEmpty) ? 'all' : mode;
   }
 
   /// A rhythm-bar tap or an Insights account tap lands here: clear
@@ -327,8 +346,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final day = request.day;
     final account = request.accountId;
     final category = request.categoryId;
+    final mode = request.paymentMode;
     if (request.insightFilters == null &&
         day == null &&
+        (mode == null || mode.isEmpty) &&
         (account == null || account.isEmpty) &&
         (category == null || category.isEmpty)) {
       return;

@@ -44,6 +44,12 @@ abstract final class DesignTokens {
     Color(0xFFA8CF7F),
   ];
 
+  static const Color chartPayment1 = Color(0xFF4E6EA8);
+  static const Color chartPayment2 = Color(0xFFB7793D);
+  static const Color chartPayment3 = Color(0xFF8C5BA8);
+  static const Color chartPayment4 = Color(0xFF4C8A6B);
+  static const Color chartPayment5 = Color(0xFF9C5963);
+
   static const double navHeight = 64.0;
   static const double navSideMargin = 16.0;
   static const double navBottomMargin = 18.0;

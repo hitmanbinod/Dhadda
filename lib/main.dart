@@ -537,6 +537,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       onOpenLent: () => _go(3),
       onOpenAccount: _openHistoryAccount,
       onOpenCategory: _openHistoryCategory,
+      onOpenPayment: _openHistoryPayment,
       onOpenLargest: _openHistoryLargest,
     ),
     _ => LentScreen(
@@ -580,6 +581,12 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   /// Insights "Where it went": filter History to that category, then switch.
   void _openHistoryCategory(String categoryId) {
     _historyDay.openCategory(categoryId);
+    setState(() => _index = 1);
+  }
+
+  /// Insights "How you pay": filter History to that payment mode, then switch.
+  void _openHistoryPayment(String mode) {
+    _historyDay.openPayment(mode);
     setState(() => _index = 1);
   }
 

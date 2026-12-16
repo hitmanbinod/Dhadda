@@ -804,7 +804,7 @@ class _ReportCard extends StatelessWidget {
               const SizedBox(height: 16),
               if (settled)
                 Text(
-                  'All settled. Nothing to receive or return.',
+                  'All settled. Nothing to receive or pay back.',
                   style: AppType.body.copyWith(
                     fontSize: 18,
                     color: DesignTokens.lightTextTwo,
@@ -812,7 +812,7 @@ class _ReportCard extends StatelessWidget {
                 )
               else ...[
                 _loanRow('To receive', info.toReceive),
-                _loanRow('To return', info.toReturn),
+                _loanRow('To pay back', info.toReturn),
               ],
             ],
           ),
@@ -1013,27 +1013,37 @@ class _ReportCard extends StatelessWidget {
           ),
         );
       case InsightCard.recurring:
-        final notes = d.byNote.entries.where((e) => e.value > 0).toList()
-          ..sort((a, b) => b.value.compareTo(a.value));
         return _card(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _title('Recurring spends'),
               const SizedBox(height: 12),
-              for (final e in notes.take(4))
+              for (final r in d.recurring)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          e.key,
-                          style: AppType.body.copyWith(fontSize: 17),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              r.name,
+                              style: AppType.body.copyWith(fontSize: 17),
+                            ),
+                            Text(
+                              '${r.months} of ${r.window} months',
+                              style: AppType.caption.copyWith(
+                                fontSize: 14,
+                                color: DesignTokens.lightTextTwo,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       Text(
-                        info.amount(e.value),
+                        '${info.amount(r.perMonth)} / mo',
                         style: AppType.amount.copyWith(fontSize: 17),
                       ),
                     ],

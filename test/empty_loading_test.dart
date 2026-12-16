@@ -58,7 +58,7 @@ void main() {
         _wrap(
           const EmptyState.done(
             title: 'All settled',
-            message: 'Nothing to receive or return.',
+            message: 'Nothing to receive or pay back.',
           ),
         ),
       );

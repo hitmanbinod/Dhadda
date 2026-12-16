@@ -937,7 +937,11 @@ class FormSheetFooter extends StatelessWidget {
     this.delete,
     this.secondary,
     this.cancelKey,
+    this.showCancel = true,
   });
+
+  /// Sheets that close by swiping down leave the Cancel button out.
+  final bool showCancel;
 
   final String cta;
   final bool enabled;
@@ -955,20 +959,21 @@ class FormSheetFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final actions = <Widget>[
-      TextButton(
-        key: cancelKey ?? const Key('form-sheet-cancel'),
-        onPressed: () => Navigator.of(context).pop(),
-        style: TextButton.styleFrom(
-          foregroundColor: colors.accent,
-          minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      if (showCancel)
+        TextButton(
+          key: cancelKey ?? const Key('form-sheet-cancel'),
+          onPressed: () => Navigator.of(context).pop(),
+          style: TextButton.styleFrom(
+            foregroundColor: colors.accent,
+            minimumSize: const Size(Sizes.minTap, Sizes.minTap),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          child: Text(
+            'Cancel',
+            style: AppType.button.copyWith(color: colors.accent),
+          ),
         ),
-        child: Text(
-          'Cancel',
-          style: AppType.button.copyWith(color: colors.accent),
-        ),
-      ),
       ?delete,
       ...?secondary,
     ];
