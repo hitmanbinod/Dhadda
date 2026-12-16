@@ -418,6 +418,18 @@ Emoji tab before a pick, the preview keeps the selected icon.
   picker rows use the same shared field with a chevron opening the shared popup
   menu. All metrics are local to `form_sections.dart` / `form_sheet.dart` —
   no token file or `AppSpacing` changed in either batch.
+- **Split sheet and "Split with"** (`widgets/split_sheet.dart`,
+  `widgets/split_with_section.dart`). The sheet is built on `FormSheetShell` (the chrome
+  `FormSheet` also uses: handle, 17/700 title, 14sp caption, footer): title "Split रू 900",
+  caption "Each part is added to Ledger as lent out", a "With" label and
+  `AppFilterChip`s (+ "Person" chip reveals a Name field), `FormSegmented` Equal / By amount,
+  one row per person (40dp `ProfileAvatar` initial, name, amount or a 150dp
+  `FormSheetField` with the number-only rule), then "Your part"; a negative part shows
+  "More than रू 900" in `expense` and keeps the CTA disabled. The Entry details section is
+  a `SectionHeader` with `SectionHeaderAction` ("Edit", shared with Home's "See all") over
+  an `AppCard.group` of Ledger-style rows: avatar, name, "Pending" / "Paid back"
+  caption, amount in `income` while pending and `textSecondary` once paid; "Your part" in
+  `textPrimary`.
 - Category edit drag: one long-press-then-drag layer above the pager, so plain
   swipes still page. The dragged copy is a normal 72dp tile in a root overlay
   at 1.06 scale with a constant 8dp shadow, clamped to the screen; tile labels

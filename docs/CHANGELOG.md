@@ -5,6 +5,11 @@ Releases + F-Droid only.
 
 ## Unreleased (Phase 2 release 1: Home + Add)
 
+- Split with: Entry details > Split divides an expense with people (equally or by
+  amount); each part is added to Ledger as a lent-out loan and the transaction keeps its
+  full amount. A "Split with" section shows who paid back; deleting the transaction asks
+  whether to keep or delete those loans (Undo restores both). The web shows the list
+  read-only. Database schema v13 (nullable `loans.splitOf`).
 - Removed the old Sync page: Settings' Sync section, Welcome's and Link to PC's links
   to it, and its phone-to-phone, Direct WiFi and Local backups (n/5) screens. Restore a
   backup on Welcome now opens the file picker and runs the same import as Settings.

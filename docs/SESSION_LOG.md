@@ -2015,3 +2015,17 @@ Branch `feat/motion-foundation`, one session, separate commits:
   updated settings/step5/use_on_computer/widgets_smoke/phase5 tests.
 - Checks: analyze (22 infos, no errors or warnings), targeted tests, `check_widgets`.
   No build run.
+
+## 2026-12-16 - Split with (Round 2)
+
+- Owner-approved "full amount" rule. Schema v12 -> v13: nullable `loans.splitOf` with a guarded
+  migration; carried in `Loan` JSON (backups/snapshots), sync v2 loan records, drift store
+  and the web payload; the web reminder write keeps it.
+- Store: `splitsOf`, `splitTransaction` (create/update/remove, refuses removal with
+  repayments unless confirmed), `deleteTransactionWithSplits` / `restoreSplitDeletion`.
+  `lib/split_math.dart` (`equalSplit`, `yourPart`, `splitIsValid`).
+- UI: `FormSheetShell` extracted from `FormSheet`; `SplitSheet`, `SplitWithSection`,
+  `SectionHeaderAction` (Home's See all now uses it); delete choice in `deleteWithUndo`;
+  Ledger opens a loan via `LoanAddRequest.current`. Web drawer lists Split with read-only.
+- Tests: `split_with_test.dart`, `split_with_ui_test.dart`; `groups_test` schema constant 13.
+  Known date-dependent failures unchanged: `bs_ui_test`, `form_batch2_test` Remind date.

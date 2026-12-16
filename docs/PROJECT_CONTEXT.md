@@ -59,7 +59,7 @@ Every entry has **both** fields. Home/History/Insights/Ledger filter by the
 active book; "All accounts" aggregates each record once. Reports by Account and
 by Payment are separate.
 
-### Tables (schema v12)
+### Tables (schema v13)
 
 `accounts`, `ledgers`, `receipts`, `categories`, `transactions`, `projects`,
 `loans`, `loan_topups`, `loan_repayments`, `groups`, `group_members`,
@@ -93,6 +93,10 @@ Group types (name, icon or emoji, colour, order) are the setting
   `member_you@<groupId>` because `group_members.id` is unique table-wide.
 - **v11→12:** `groups.kind` (`trip`, `home`, `couple`, `other`; defaulted
   to '').
+- **v12→13:** nullable `loans.splitOf` (guarded `_ensureColumns`): the id of the
+  transaction a loan was split from. Old rows and peers without the field read null;
+  it travels in snapshots/backups (`Loan.toJson`, written only when set), sync v2
+  loan records and the LAN/web payload.
 
 Extra Dart-side migrations in `lib/store.dart` move legacy SharedPreferences
 data into SQLite and seed/update account and icon fields. Snapshot format is
@@ -249,6 +253,19 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   default; Monthly rhythm hides for 6+ month periods),
   Customize screen, masked PNG/A4 PDF share report. Cards added in an update
   join saved layouts with their default visibility.
+- **Split with** (Entry details, expenses only): menu Share, Split, Delete transaction.
+  The Split sheet (`widgets/split_sheet.dart`, on `FormSheetShell`) picks people from
+  Ledger loan names, group members or a typed "+ Person", Equal (`equalSplit`: people +
+  you, leftover paisa to the first people, you last) or By amount (Your part must stay
+  >= 0). Saving calls `ExpenseStore.splitTransaction`: one lent-out loan per person
+  (transaction date, note "Split · <note or category>", same ledger, `splitOf`).
+  **Money rule ("full amount"):** the transaction keeps the full amount paid; Spent,
+  Insights, budgets and widgets do not change; the other people's parts are loans.
+  Entry details shows a "Split with" section (Pending / Paid back, Your part; a row
+  opens the loan in Ledger via `LoanAddRequest.current.openLoan`); Edit reopens the
+  sheet, and removing a person with repayments asks first. Deleting the transaction asks
+  whether to keep or delete its loans (`deleteWithUndo`); Undo restores both
+  (`restoreSplitDeletion`). Web shows the list read-only.
 - **Ledger** (`lent_screen.dart`; formerly "Lent"): Loans (pending/settled,
   lend/borrow, top-ups, repayments, reminders), Groups (split bills equally,
   by amounts, percent or share counts; a group has a type that picks its
