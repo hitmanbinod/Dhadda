@@ -21,10 +21,19 @@ void readLaunchArgs(List<String> args) {
 }
 
 /// The app's documents folder, looked up once per process: from the launch
-/// argument when there is one, otherwise from path_provider.
+/// argument when there is one, otherwise from path_provider. A failed lookup is
+/// not kept, so the next call asks again.
 Future<Directory> appDocumentsDir() {
   final launched = _launchDocsPath;
-  return _docsDir ??= launched != null
-      ? Future<Directory>.value(Directory(launched))
-      : getApplicationDocumentsDirectory();
+  if (launched != null) {
+    return _docsDir ??= Future<Directory>.value(Directory(launched));
+  }
+  final cached = _docsDir;
+  if (cached != null) return cached;
+  final lookup = getApplicationDocumentsDirectory();
+  _docsDir = lookup;
+  lookup.then<void>((_) {}, onError: (Object _) {
+    if (identical(_docsDir, lookup)) _docsDir = null;
+  });
+  return lookup;
 }
