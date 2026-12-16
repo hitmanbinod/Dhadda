@@ -23,7 +23,12 @@ screen and in every state. A screen never restyles its own copy.
   target, 40dp circle (the avatar's size) only while pressed or open. Actions
   sit edge to edge, so centres are 48dp apart; the last one, or the avatar,
   ends on the 20dp card edge. Nothing in the header scales on collapse.
-  `test/header_consistency_test.dart` enforces this on all four tabs.
+  `test/header_consistency_test.dart` enforces this on all four tabs. Pushed
+  pages use the same widget: Entry details' pencil and three-dots are
+  `TopBarAction`s (the dots through `AppPopupMenu.buttonBuilder`, as Home's more
+  menu), followed by a `Spacing.screen - TopBarTokens.actionInset` (16dp) gap so the
+  last circle ends on the 20dp edge. `FormScaffold.actions` adds that gap itself.
+  `test/entry_share_test.dart` measures it.
 - **Money bars** (`StatStrip`): Home (Spent, Income, Lent out) and History
   (Spent, Income, Net) are one card: 12dp label, 17/w600 value with a muted
   symbol, 14dp vertical padding. A negative value reads "−रू 100".
@@ -509,6 +514,11 @@ name", "Merchant", "Note" — with no examples, parenthetical hints or
 explanatory sentences. The merchant add row reads "Add “text”". The reorder
 helper reads "Drag to reorder"; no other helper text is added. The standalone
 PWA follows the same wording.
+
+Say "Transaction" where the type does not matter: "Add transaction" on empty
+states, the launcher shortcut and the widget; "Transaction details"; "Delete
+transaction". Keep Expense or Income where the type is known: the Add screen
+title, groups, split bill, type pills and filters.
 
 ## Light / dark
 

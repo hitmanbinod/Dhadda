@@ -374,8 +374,18 @@ Rules and numbers: `docs/DESIGN_SYSTEM.md`.
   entries). App mark, "Welcome to Dhadda", three offline/private/Link to PC
   rows, the shared currency chooser (`widgets/currency_picker.dart`, also used
   by Settings), AD/BS `SegmentedTabs`, a pinned "Start" (`PinnedSaveBar`) and a
-  "Restore a backup" text button that opens `SyncScreen`; a restore that brings
-  entries in ends Welcome and returns to Home.
+  "Restore a backup" text button that opens the file picker and runs the same
+  import as Settings' Backup & Import (`importBackupFile`,
+  `widgets/backup_import.dart`: pick, ask the passphrase if encrypted, merge,
+  say the result); a restore that brings entries in ends Welcome and shows Home.
+- **No Sync page.** `lib/screens/sync_screen.dart` (phone-to-phone link, Direct
+  WiFi, file backup, Local backups n/5) was removed on 2026-12-16, with Settings'
+  "Sync" section and the "More ways to sync" row on Link to PC. The engine
+  (`lib/sync/`, `LinkEngine`, `ExpenseStore` backup snapshots) and the LAN server
+  are unchanged; only their UI is gone. Settings keeps Backup & Import.
+- **Copy:** "Transaction" where the type does not matter (empty-state actions,
+  launcher shortcut, widget, Entry details title and Delete); the type stays where
+  it is known (Add title, groups, split bill).
 - **What's new** (`lib/whats_new.dart`, `widgets/whats_new_sheet.dart`): a
   bottom sheet once, on the first launch where `lastSeenVersion` is older than
   the app version and the user is onboarded. Notes are one const map keyed by

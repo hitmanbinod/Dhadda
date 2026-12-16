@@ -1998,3 +1998,20 @@ Branch `feat/motion-foundation`, one session, separate commits:
   stays app-wide and the goldens are updated (`ce6d3eb`); the 44dp header row stays
   (Apple's 44pt minimum; 48dp would move every tab's header and collapse metrics).
   arm64 .dev APK built; not installed (phone not reachable over adb).
+
+## 2026-12-16 - Remove Sync page, Entry details header, "Transaction" wording
+
+- Owner-approved: delete `sync_screen.dart` and its three entry points; shared
+  `importBackupFile` (`widgets/backup_import.dart`) now serves Settings' Import and
+  Welcome's Restore a backup. `WelcomeScreen` and `UseOnComputerScreen` lost their
+  unused `engine` parameter. Kept: sync engine, LAN server, the engine's automatic
+  backup before a sync (only its UI is gone). `MenuScreen.engine` is now unused but kept.
+- Entry details header uses `TopBarAction`; `FormScaffold.actions` gets the 16dp trailing
+  gap (Group expense drops its own 8dp). Not fixed, reported: `group_detail_screen.dart`
+  header ends its three-dots with an 8dp gap, so its circle sits 12dp from the edge.
+- "Add transaction" / "Transaction details" / "Delete transaction"; string resource names
+  unchanged; web Home first-use card.
+- Deleted tests: `sync_screen_paste_test.dart`, `integration_test/sync_two_device_test.dart`;
+  updated settings/step5/use_on_computer/widgets_smoke/phase5 tests.
+- Checks: analyze (22 infos, no errors or warnings), targeted tests, `check_widgets`.
+  No build run.

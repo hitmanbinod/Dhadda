@@ -5,6 +5,15 @@ Releases + F-Droid only.
 
 ## Unreleased (Phase 2 release 1: Home + Add)
 
+- Removed the old Sync page: Settings' Sync section, Welcome's and Link to PC's links
+  to it, and its phone-to-phone, Direct WiFi and Local backups (n/5) screens. Restore a
+  backup on Welcome now opens the file picker and runs the same import as Settings.
+  Link to PC is unchanged.
+- Entry details: the pencil and three-dots use the shared header button, so the pressed
+  circle ends on the 20dp edge like the tabs; Group expense matches.
+- "Add transaction" (empty states, launcher shortcut, widget, web Home), "Transaction
+  details" and "Delete transaction" where the type does not matter.
+
 - First run: a one-page Welcome (currency, AD or BS, Start, Restore a backup) on a
   new install; installs that already have entries never see it.
 - What's new: a short sheet once after an update, never on a new install.
