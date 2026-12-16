@@ -3,7 +3,7 @@
 // Run in profile mode (debug timings are meaningless). It installs as
 // com.dhadda.expense.bench, apart from the .dev and production apps:
 //   flutter build apk --profile --target-platform android-arm64 \
-//     -t integration_test/keyboard_perf_test.dart
+//     --android-project-arg bench=true -t integration_test/keyboard_perf_test.dart
 // Each case prints one line, `PERF kb <case> {json}`, then `PERF kb done`.
 //   frames      frames drawn while the keyboard opened and closed
 //   dropped     vsync slots that showed no new frame while it moved

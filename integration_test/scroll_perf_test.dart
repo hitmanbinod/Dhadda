@@ -2,7 +2,9 @@
 // Flings and slowly drags each tab and records real frame timings.
 //
 // Run in profile mode (debug timings are meaningless):
-//   flutter run --profile -t integration_test/scroll_perf_test.dart -d <id>
+//   flutter run --profile --android-project-arg bench=true \
+//     -t integration_test/scroll_perf_test.dart -d <id>
+// (without bench=true a profile build replaces the .dev test app).
 // Each tab prints one line: `PERF <variant> <tab> {json}` with
 //   fps        delivered frames per second while content is moving
 //   dropped    vsync slots that showed no new frame while moving

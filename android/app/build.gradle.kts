@@ -29,6 +29,10 @@ val allowUnsignedRelease =
     System.getenv("DHADDA_ALLOW_UNSIGNED_RELEASE") == "1" ||
         (project.findProperty("dhaddaAllowUnsignedRelease")?.toString() == "true")
 
+// Profile builds are the fast .dev test app unless a benchmark asks for its
+// own package with -P bench=true (see the profile build type below).
+val benchBuild = project.findProperty("bench")?.toString() == "true"
+
 android {
     namespace = "com.dhadda.expense"
     compileSdk = flutter.compileSdkVersion
@@ -78,11 +82,21 @@ android {
             applicationIdSuffix = ".dev"
             manifestPlaceholders["appLabel"] = "Dhadda Dev"
         }
-        // Profile builds (performance benchmarks) get their own package so they
-        // never overwrite the .dev or production app or touch their data.
+        // Profile builds are compiled ahead of time like release, so they start
+        // as fast as production. By default they ARE the owner's test app
+        // (.dev, "Dhadda Dev", blue icon, debug-signed like the debug build,
+        // so the two update each other in place and keep the test data).
+        // Benchmarks pass `-P bench=true` (flutter: `--android-project-arg
+        // bench=true`) to get their own package, which never touches the .dev
+        // or production app or their data.
         maybeCreate("profile").apply {
-            applicationIdSuffix = ".bench"
-            manifestPlaceholders["appLabel"] = "Dhadda Bench"
+            if (benchBuild) {
+                applicationIdSuffix = ".bench"
+                manifestPlaceholders["appLabel"] = "Dhadda Bench"
+            } else {
+                applicationIdSuffix = ".dev"
+                manifestPlaceholders["appLabel"] = "Dhadda Dev"
+            }
         }
         release {
             if (hasReleaseKeys) {
@@ -106,6 +120,12 @@ android {
             }
         }
     }
+}
+
+// The fast .dev test app (profile) shares the debug build's blue launcher icon
+// and .dev launcher shortcuts. Release never sees src/debug.
+if (!benchBuild) {
+    android.sourceSets.getByName("profile").res.srcDir("src/debug/res")
 }
 
 kotlin {

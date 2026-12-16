@@ -193,10 +193,15 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   still packs other ABIs' plugin `.so` files (~4.8 MB); split-per-ABI or an
   App Bundle removes them.
   On-device scroll benchmark (real frames, profile mode):
-  `flutter run --profile -t integration_test/scroll_perf_test.dart -d <id>`
-  prints `PERF app <tab> {fps, dropped, build_*, raster_*}` per tab. Profile
-  builds install as `com.dhadda.expense.bench`, separate from .dev and
-  production. Redmi Note 13 (120 Hz), 10k entries, Dec 2026: the frosted
+  `flutter run --profile --android-project-arg bench=true -t integration_test/scroll_perf_test.dart -d <id>`
+  prints `PERF app <tab> {fps, dropped, build_*, raster_*}` per tab. With
+  `bench=true` profile builds install as `com.dhadda.expense.bench`, separate
+  from .dev and production. Without it a profile build IS the owner's fast
+  .dev test app (Dec 2026, owner's choice): same package, label, blue icon and
+  debug signing as the debug build, compiled ahead of time, so it opens in
+  ~1.5 s instead of ~7 s on the Redmi. Test builds for the phone:
+  `flutter build apk --profile --target-platform android-arm64`, install
+  `app-profile.apk`. Redmi Note 13 (120 Hz), 10k entries, Dec 2026: the frosted
   bars' backdrop blur is the GPU limit (no blur 79-92 fps; two separate blurs
   36-38 fps). Both blurs now share one `BackdropGroup` read: Home 37->46,
   History 36->51, Insights 38->52 fps, Ledger 59 (nav blur only). History
