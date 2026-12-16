@@ -285,10 +285,23 @@ class CollapsingTopBarHost extends StatefulWidget {
 class _CollapsingTopBarHostState extends State<CollapsingTopBarHost> {
   bool _snapScheduled = false;
 
+  /// Where a collapse snap ends: the full collapse range, or the end of the
+  /// list when the content is too short to collapse the bar fully. Snapping
+  /// past the end would stop at the end, report another scroll end there and
+  /// snap again every frame; the list then counts as scrolling forever and
+  /// swallows every tap (seen on Ledger with one loan expanded).
+  double get _collapsedOffset => widget.controller.position.maxScrollExtent
+      .clamp(0.0, TopBarTokens.collapseRange);
+
+  /// True when [offset] sits strictly inside the snap range.
+  bool _between(double offset) =>
+      offset > _tolerance && offset < _collapsedOffset - _tolerance;
+
+  static const double _tolerance = 0.5;
+
   void _settle(BuildContext context) {
     if (!widget.controller.hasClients) return;
-    final offset = widget.controller.offset;
-    if (offset <= 0 || offset >= TopBarTokens.collapseRange) return;
+    if (!_between(widget.controller.offset)) return;
     if (_snapScheduled) return;
     _snapScheduled = true;
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
@@ -304,8 +317,9 @@ class _CollapsingTopBarHostState extends State<CollapsingTopBarHost> {
       // already running: drop the snap and let the finger win.
       if (widget.controller.position.isScrollingNotifier.value) return;
       final offset = widget.controller.offset;
+      if (!_between(offset)) return;
       final target = offset >= TopBarTokens.snapThreshold
-          ? TopBarTokens.collapseRange
+          ? _collapsedOffset
           : 0.0;
       if (reduceMotion) {
         widget.controller.jumpTo(target);

@@ -84,6 +84,67 @@ void main() {
     expect(tester.getTopLeft(find.text('Insights')).dy, lessThan(160));
   });
 
+  // Phone bug (Ledger with one loan expanded): the list could scroll only
+  // ~80dp, less than the 100dp collapse. The collapse snap aimed at 100,
+  // stopped at the end, saw a new scroll end mid-range and snapped again,
+  // forever; the list never went idle and every tap became a scroll.
+  testWidgets('a list shorter than the collapse settles and takes taps', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    var taps = 0;
+    Widget build(double content) => MediaQuery(
+      data: const MediaQueryData(size: Size(400, 600)),
+      child: MaterialApp(
+        theme: AppTheme.build(const Color(0xFF009688), Brightness.dark),
+        home: Scaffold(
+          body: SizedBox(
+            height: 600,
+            child: AppScreen(
+              controller: controller,
+              title: const TopBarTitle('Ledger'),
+              trailing: const SizedBox(width: 48, height: 48),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: content,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: TextButton(
+                        onPressed: () => taps++,
+                        child: const Text('Tap me'),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // Size the content so the list can scroll exactly 80dp: past the 45dp
+    // snap point, short of the full 100dp collapse.
+    await tester.pumpWidget(build(600));
+    await tester.pumpAndSettle();
+    final content = 600 + 80 - controller.position.maxScrollExtent;
+    await tester.pumpWidget(build(content));
+    await tester.pumpAndSettle();
+    expect(controller.position.maxScrollExtent, closeTo(80, 0.5));
+
+    await tester.drag(find.text('Tap me'), const Offset(0, -85));
+    // With the bug this never settles (pumpAndSettle times out).
+    await tester.pumpAndSettle();
+    expect(controller.offset, closeTo(80, 0.5));
+    expect(controller.position.isScrollingNotifier.value, isFalse);
+
+    await tester.tap(find.text('Tap me'));
+    await tester.pump();
+    expect(taps, 1);
+  });
+
   testWidgets('Lent empty state does not scroll and centres its message', (
     tester,
   ) async {
