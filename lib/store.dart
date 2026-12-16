@@ -24,6 +24,7 @@ import 'data/prefs_domain_store.dart';
 import 'data/test_env.dart';
 import 'sync/sync_v2.dart';
 import 'theme/category_emoji.dart';
+import 'startup_timing.dart';
 import 'version.dart';
 import 'widget_bridge.dart';
 
@@ -453,13 +454,31 @@ class ExpenseStore extends ChangeNotifier {
     }
     _domain = null;
     _ownsDomain = false;
+    // Cold start: open the database while settings load. Opening only takes
+    // the one-time file safety copies and creates a lazy connection; nothing
+    // reads or migrates data until _loadDomainFromStore, which still runs
+    // after the prefs safety snapshot below.
+    final earlyDb = _domainOverride == null && !kIsWeb && !isFlutterTest
+        ? DriftDomainStore.open().then<DomainStore?>(
+            (d) => d,
+            onError: (Object e) {
+              debugPrint(
+                'Dhadda: SQLite unavailable (${e.runtimeType}); '
+                'prefs backend for now.',
+              );
+              return null;
+            },
+          )
+        : null;
     _prefs ??= await SharedPreferences.getInstance();
+    startupMark('prefs');
     final p = _prefs!;
     _readMeta(p);
     merchants = MerchantStore.decode(p.getString(_kMerchants));
     dynamicSeedArgb = null;
     if (materialYou) {
       await _refreshDynamicSeed();
+      startupMark('seed');
     }
     // Safety net before either migration touches data: snapshot the legacy
     // prefs state with the app's normal backup producer. On SQLite the DB
@@ -467,7 +486,11 @@ class ExpenseStore extends ChangeNotifier {
     if (p.getInt(_kLedgerMigrated) != 1) {
       await _backupBeforeLedgerMigration(p);
     }
-    _domain = _domainOverride ?? await _openDomain(p);
+    _domain =
+        _domainOverride ??
+        (earlyDb == null ? await _openDomain(p) : await earlyDb) ??
+        PrefsDomainStore(p);
+    startupMark('dbOpen');
     _ownsDomain = _domainOverride == null && _domain is DriftDomainStore;
     if (_domain is! PrefsDomainStore && p.getInt(_kDbMigrated) == 1) {
       if (!await _loadDomainFromStore()) {
@@ -493,14 +516,18 @@ class ExpenseStore extends ChangeNotifier {
         _domain = PrefsDomainStore(p);
       }
     }
+    startupMark('data');
     await _loadSyncMeta();
+    startupMark('syncMeta');
     await _ensureLedgers(p);
     await _ensureAccountFields(p);
     await _ensureAccountIconFields(p);
     await _ensureV2Init(p);
+    startupMark('ensure');
     _sortTxns();
     _reconcileMerchants();
     _settleFirstRun();
+    startupMark('loaded');
     loaded = true;
     notifyListeners();
   }

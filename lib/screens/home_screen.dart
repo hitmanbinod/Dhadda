@@ -8,6 +8,7 @@ import '../app_dates.dart';
 import '../calendar/period.dart';
 import '../format.dart';
 import '../home_layout.dart';
+import '../startup_timing.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
@@ -244,6 +245,10 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildLoaded(BuildContext context, ExpenseStore store) {
+    // Cold-start log: the first frame that shows the user's numbers.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => startupReport('home'),
+    );
     _maybeStartEntrance(context);
     final colors = AppColors.of(context);
     final now = DateTime.now();

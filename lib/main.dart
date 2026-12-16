@@ -51,10 +51,15 @@ import 'widgets/floating_bottom_bar.dart';
 import 'widgets/keyboard_builder.dart';
 import 'widgets/scroll_activity.dart';
 import 'widgets/profile_avatar.dart';
+import 'startup_timing.dart';
 import 'widget_bridge.dart';
 
 void main() {
+  startupBegin();
   WidgetsFlutterBinding.ensureInitialized();
+  // Keep Android's launch screen up until the first frame can show real
+  // content (see releaseFirstFrame in RootShell.build), not an empty screen.
+  holdFirstFrame();
   // Android long screenshots drive Flutter's scrollable through a MethodChannel.
   scrollCapture.install();
   miuiLongScreenshot.install();
@@ -457,6 +462,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
 
   Future<void> _checkLock() async {
     final v = await PinVault.open();
+    startupMark('lock');
     if (!mounted) return;
     setState(() {
       _vault = v;
@@ -817,6 +823,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     // Never fall through to the app when the database would not open: an
     // empty tracker is indistinguishable from deleted data.
     if (store.databaseProblem.isNotEmpty) {
+      releaseFirstFrame();
       return DatabaseProblemScreen(
         message: store.lastQuarantinedDb.isEmpty
             ? store.databaseProblem
@@ -827,9 +834,13 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       );
     }
     if (!_lockChecked) {
-      // Normally instant: the plain screen background, no spinner.
+      // Normally instant: the plain screen background, no spinner. Never
+      // drawn on a cold start: the first frame is held until below.
       return const Scaffold(body: SizedBox.expand());
     }
+    // Lock state known: the lock screen, Welcome or Home (with data, or its
+    // placeholder after the load gate's delay) can be drawn now.
+    if (store.loaded || _locked) releaseFirstFrame();
     final vault = _vault;
     if (_locked && vault != null) {
       return Scaffold(
