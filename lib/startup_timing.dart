@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show FrameTiming;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -45,6 +46,24 @@ bool _reported = false;
 /// Call first thing in `main()`.
 void startupBegin() {
   if (!_clock.isRunning) _clock.start();
+}
+
+/// Prints the build and raster times of the first frame Flutter shows, as one
+/// more logcat line: `Dhadda first frame ms: build=.. raster=.. total=..`
+/// (total = vsync to raster end). Call once the binding exists.
+void startupWatchFirstFrame() {
+  void onTimings(List<FrameTiming> timings) {
+    WidgetsBinding.instance.removeTimingsCallback(onTimings);
+    final f = timings.first;
+    debugPrint(
+      'Dhadda first frame ms: '
+      'build=${f.buildDuration.inMilliseconds} '
+      'raster=${f.rasterDuration.inMilliseconds} '
+      'total=${f.totalSpan.inMilliseconds}',
+    );
+  }
+
+  WidgetsBinding.instance.addTimingsCallback(onTimings);
 }
 
 /// Records [name] at the current time, until the report has been printed.

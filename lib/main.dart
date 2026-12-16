@@ -11,6 +11,7 @@ import 'package:local_auth/local_auth.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
+import 'app_paths.dart';
 import 'app_shortcuts.dart';
 import 'insight_data.dart';
 import 'screens/add_screen.dart';
@@ -54,9 +55,12 @@ import 'widgets/profile_avatar.dart';
 import 'startup_timing.dart';
 import 'widget_bridge.dart';
 
-void main() {
+void main([List<String> args = const []]) {
   startupBegin();
+  // MainActivity hands over the documents folder (see app_paths.dart).
+  readLaunchArgs(args);
   WidgetsFlutterBinding.ensureInitialized();
+  startupWatchFirstFrame();
   // Keep Android's launch screen up until the first frame can show real
   // content (see releaseFirstFrame in RootShell.build), not an empty screen.
   holdFirstFrame();
@@ -116,8 +120,10 @@ class ExpenseApp extends StatelessWidget {
   }
 }
 
-/// The MaterialApp. Only the theme in use is built for the first frame; the
-/// other is built right after it, so switching modes still has both ready.
+/// The MaterialApp. Only the theme in use is built for the first frame shown;
+/// the other is built right after it, so switching modes still has both ready.
+/// The theme saved in settings arrives while the launch screen still holds the
+/// first frame; it is applied at once, not animated from the default.
 class _ThemedApp extends StatefulWidget {
   final Color seed;
   final String themeMode;
@@ -130,11 +136,27 @@ class _ThemedApp extends StatefulWidget {
 class _ThemedAppState extends State<_ThemedApp> {
   bool _bothThemes = false;
 
+  /// True once a frame has reached the screen; theme changes before that are
+  /// the launch's own (the saved accent and mode replacing the defaults).
+  bool _shown = false;
+
   @override
   void initState() {
     super.initState();
+    _afterFirstShownFrame();
+  }
+
+  /// Frames built while [holdFirstFrame] keeps the launch screen up are never
+  /// drawn, so wait for one that is before building the second theme.
+  void _afterFirstShownFrame() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _bothThemes = true);
+      if (!mounted) return;
+      if (!WidgetsBinding.instance.sendFramesToEngine) {
+        _afterFirstShownFrame();
+        return;
+      }
+      _shown = true;
+      setState(() => _bothThemes = true);
     });
   }
 
@@ -169,6 +191,7 @@ class _ThemedAppState extends State<_ThemedApp> {
           ? AppTheme.build(widget.seed, Brightness.dark)
           : null,
       themeMode: mode,
+      themeAnimationStyle: _shown ? null : AnimationStyle.noAnimation,
       home: const RootShell(),
     );
   }

@@ -8,7 +8,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
+
+import 'app_paths.dart';
 
 class QrCard {
   final String id;
@@ -101,7 +102,7 @@ class QrCardStore {
     if (injected != null) return injected;
     if (kIsWeb) return QrCardStore(Directory('qr_cards'));
     try {
-      final dir = await getApplicationDocumentsDirectory();
+      final dir = await appDocumentsDir();
       return QrCardStore(Directory(p.join(dir.path, 'qr_cards')));
     } catch (_) {
       return QrCardStore(Directory('qr_cards'));
