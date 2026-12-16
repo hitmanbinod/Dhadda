@@ -231,18 +231,21 @@ void main() {
     final row = tester.getRect(keys);
     expect(row.left, 20);
     expect(row.right, 393 - 20);
+    final done = tester.getRect(find.byKey(const Key('calc-done')));
+    expect(done.size, const Size(44, 44), reason: 'round check, key height');
+    expect(done.right, 393 - 20);
     expect(
-      tester
-              .getRect(
-                find.descendant(
-                  of: find.byKey(const Key('add-save')),
-                  matching: find.byType(FilledButton),
-                ),
-              )
-              .top -
-          row.bottom,
+      done.left - tester.getRect(find.byKey(const Key('calc-equals'))).right,
       closeTo(8, 0.5),
-      reason: 'directly above Save, 8dp apart',
+      reason: 'the check is one more key, 8dp on',
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('add-save')),
+        matching: find.byType(FilledButton),
+      ),
+      findsNothing,
+      reason: 'the check replaces Save while the keyboard is up',
     );
 
     final focusBefore = FocusManager.instance.primaryFocus;
@@ -276,6 +279,66 @@ void main() {
     tester.view.resetViewInsets();
     await tester.pumpAndSettle();
     expect(keys, findsNothing);
+  });
+
+  testWidgets('the check applies the sum, drops the keyboard, never saves; '
+      'a text field gets the check alone', (tester) async {
+    surface(tester, 393, 873);
+    var saved = false;
+    final store = await freshStore();
+    await tester.pumpWidget(
+      shell(store, AddScreen(onSaved: () => saved = true)),
+    );
+    await tester.pumpAndSettle();
+    final save = find.descendant(
+      of: find.byKey(const Key('add-save')),
+      matching: find.byType(FilledButton),
+    );
+    expect(save, findsOneWidget, reason: 'no keyboard: Save');
+    expect(find.byKey(const Key('calc-done')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('amount-box')));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    await tester.pumpAndSettle();
+    expect(save, findsNothing);
+    expect(find.byKey(const Key('calc-done')), findsOneWidget);
+    expect(
+      tester.getSemantics(find.byKey(const Key('calc-done'))),
+      matchesSemantics(label: 'Done', isButton: true, hasTapAction: true),
+    );
+
+    final focusBefore = FocusManager.instance.primaryFocus;
+    await type(tester, '250+120');
+    await tester.tap(find.byKey(const Key('calc-done')));
+    await tester.pumpAndSettle();
+    expect(boxText(tester), '370');
+    expect(saved, isFalse, reason: 'the check never saves');
+    expect(FocusManager.instance.primaryFocus, isNot(focusBefore));
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('amount-input')))
+          .focusNode
+          ?.hasFocus,
+      isNot(true),
+      reason: 'unfocused',
+    );
+
+    // A text field: the check alone, on the right edge.
+    await tester.tap(find.byType(TextField).last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('calculator-keys')), findsNothing);
+    expect(find.byKey(const Key('keyboard-done-row')), findsOneWidget);
+    expect(find.byKey(const Key('calc-plus')), findsNothing);
+    final done = tester.getRect(find.byKey(const Key('calc-done')));
+    expect(done.right, 393 - 20);
+    expect(save, findsNothing);
+
+    // The keyboard closes: Save is back.
+    tester.view.resetViewInsets();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    expect(save, findsOneWidget);
+    expect(find.byKey(const Key('calc-done')), findsNothing);
   });
 
   testWidgets('Save uses the answer without "="; a bad sum stores nothing', (

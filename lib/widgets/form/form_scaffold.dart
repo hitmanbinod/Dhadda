@@ -133,8 +133,9 @@ class _FormScaffoldState extends State<FormScaffold> {
           ),
         ),
         if (widget.saveBarVisible)
-          // The calculator keys show while an amount box has the focus and
-          // the keyboard is up; they go with either.
+          // While the keyboard is up the Save pill gives way to a done row:
+          // the calculator keys and a round check while an amount box has
+          // the focus, the check alone otherwise. The check never saves.
           ListenableBuilder(
             listenable: _calculator,
             builder: (context, _) => KeyboardBuilder<bool>(
@@ -146,8 +147,11 @@ class _FormScaffoldState extends State<FormScaffold> {
                 label: widget.saveLabel,
                 onPressed: widget.onSave,
                 caption: widget.saveCaption,
-                above: _calculator.target != null && keyboardUp
-                    ? CalculatorKeys(host: _calculator)
+                keyboardRow: keyboardUp
+                    ? CalculatorKeys(
+                        host: _calculator,
+                        operators: _calculator.target != null,
+                      )
                     : null,
               ),
             ),

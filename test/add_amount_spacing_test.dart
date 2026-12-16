@@ -41,7 +41,7 @@ void main() {
     final top = para.localToGlobal(Offset.zero).dy;
     final baseline = para.computeDistanceToActualBaseline(
       TextBaseline.alphabetic,
-    )!;
+    );
     final size = para.textScaler.scale(para.text.style!.fontSize!);
     return top + baseline - size * FormSectionTitle.capHeightRatio;
   }

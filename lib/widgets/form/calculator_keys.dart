@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../calculator.dart';
+import '../../theme/app_icons.dart';
 import '../../theme/haptics.dart';
 import '../../theme/palette.dart';
 import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
 import '../press_scale.dart';
+import '../receipt_viewer.dart' show dropKeyboard;
 
 /// What the calculator keys edit: the amount box that has the focus.
 class CalculatorTarget {
@@ -49,6 +51,13 @@ class CalculatorHost extends ChangeNotifier {
     if (answer != null) _write(t, answer);
   }
 
+  /// The check key: a valid sum becomes its answer (like "="), then the
+  /// keyboard goes. It never saves.
+  void done() {
+    equals();
+    dropKeyboard();
+  }
+
   void _write(CalculatorTarget t, String text) {
     if (text == t.controller.text) return;
     t.controller.value = TextEditingValue(
@@ -73,12 +82,15 @@ class CalculatorScope extends InheritedWidget {
   bool updateShouldNotify(CalculatorScope old) => host != old.host;
 }
 
-/// + − × ÷ = : five equal keys above the pinned Save button. Tapping a key
-/// never moves the focus, so the keyboard stays up.
+/// The keyboard's done row, in place of the Save pill while the keyboard is
+/// up: with [operators], five equal keys + − × ÷ = and a round check; without
+/// them, the check alone on the right edge. Tapping a key never moves the
+/// focus, so the keyboard stays up; only the check drops it.
 class CalculatorKeys extends StatelessWidget {
-  const CalculatorKeys({super.key, required this.host});
+  const CalculatorKeys({super.key, required this.host, this.operators = true});
 
   final CalculatorHost host;
+  final bool operators;
 
   static const _keys = <(String, String, String)>[
     (kOpPlus, 'Plus', 'calc-plus'),
@@ -91,9 +103,10 @@ class CalculatorKeys extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      key: const Key('calculator-keys'),
+      key: Key(operators ? 'calculator-keys' : 'keyboard-done-row'),
       children: [
-        for (var i = 0; i < _keys.length; i++) ...[
+        if (!operators) const Spacer(),
+        for (var i = 0; operators && i < _keys.length; i++) ...[
           if (i > 0) const SizedBox(width: DesignTokens.formCalcKeyGap),
           Expanded(
             child: _Key(
@@ -112,7 +125,48 @@ class CalculatorKeys extends StatelessWidget {
             ),
           ),
         ],
+        if (operators) const SizedBox(width: DesignTokens.formCalcKeyGap),
+        _DoneKey(onTap: () {
+          Haptics.selection();
+          host.done();
+        }),
       ],
+    );
+  }
+}
+
+/// The round check: accent fill, `onAccent` glyph, 44dp like the other keys.
+class _DoneKey extends StatelessWidget {
+  const _DoneKey({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Semantics(
+      button: true,
+      label: 'Done',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: PressScale(
+        child: GestureDetector(
+          key: const Key('calc-done'),
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: onTap,
+          child: Container(
+            width: DesignTokens.formCalcKeyHeight,
+            height: DesignTokens.formCalcKeyHeight,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colors.accent,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(AppIcons.check, size: 22, color: colors.onAccent),
+          ),
+        ),
+      ),
     );
   }
 }

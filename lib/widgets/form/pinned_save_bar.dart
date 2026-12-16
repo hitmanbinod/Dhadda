@@ -21,6 +21,10 @@ class PinnedSaveBar extends StatelessWidget {
   /// keys while an amount box has the focus).
   final Widget? above;
 
+  /// Replaces the Save button (and [above]) while the keyboard is up: the
+  /// done row of `FormScaffold`. The caption stays.
+  final Widget? keyboardRow;
+
   /// Optional row directly under the button (Welcome's "Restore a backup").
   final Widget? below;
 
@@ -30,6 +34,7 @@ class PinnedSaveBar extends StatelessWidget {
     required this.onPressed,
     this.caption,
     this.above,
+    this.keyboardRow,
     this.below,
   });
 
@@ -85,7 +90,7 @@ class PinnedSaveBar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (above != null)
+              if (above != null && keyboardRow == null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: Spacing.sm),
                   child: above!,
@@ -95,28 +100,32 @@ class PinnedSaveBar extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: Spacing.sm),
                   child: caption!,
                 ),
-              SizedBox(
-                width: double.infinity,
-                height: DesignTokens.formSaveHeight,
-                child: FilledButton(
-                  onPressed: onPressed,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: colors.accent,
-                    disabledBackgroundColor: colors.field,
-                    foregroundColor: colors.onAccent,
-                    disabledForegroundColor: colors.textSecondary,
-                    minimumSize: Size.zero,
-                    shape: RoundedRectangleBorder(borderRadius: radius),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: Spacing.md),
-                    textStyle: AppType.body.copyWith(
-                      fontSize: DesignTokens.formSaveLabelSize,
-                      fontWeight: FontWeight.w600,
+              if (keyboardRow != null)
+                keyboardRow!
+              else
+                SizedBox(
+                  width: double.infinity,
+                  height: DesignTokens.formSaveHeight,
+                  child: FilledButton(
+                    onPressed: onPressed,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colors.accent,
+                      disabledBackgroundColor: colors.field,
+                      foregroundColor: colors.onAccent,
+                      disabledForegroundColor: colors.textSecondary,
+                      minimumSize: Size.zero,
+                      shape: RoundedRectangleBorder(borderRadius: radius),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Spacing.md,
+                      ),
+                      textStyle: AppType.body.copyWith(
+                        fontSize: DesignTokens.formSaveLabelSize,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
+                    child: Text(label),
                   ),
-                  child: Text(label),
                 ),
-              ),
               if (below != null)
                 Padding(
                   padding: const EdgeInsets.only(top: Spacing.sm),
