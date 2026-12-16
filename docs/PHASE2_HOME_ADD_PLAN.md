@@ -132,3 +132,45 @@ release without the owner.
 
 Master CI fails the web compile check on the 64-bit FNV literals in
 `lib/sync/lan_server.dart:1124`; needs its own small fix.
+
+## Round 2 (owner, 2026-12-16, after the first phone test)
+
+Approved on the phone build: (1) remove the old Sync page completely (Welcome's
+"Restore a backup" opens the file import; automatic local backups' UI dropped);
+(3) Entry details header uses `TopBarAction`; (5) "Add transaction" where the
+type does not matter, "Transaction details", "Delete transaction". Then:
+
+### Split with (mock approved 2026-12-16, "full amount")
+
+- Entry details menu: Share, **Split**, Delete transaction. Expenses only.
+- Split sheet (shared `FormSheet`): title "Split रू 900", caption "Each part is
+  added to Ledger as lent out"; "With" chips (`AppFilterChip`) from names
+  already used in Ledger loans and groups, plus "+ Person"; `SegmentedTabs`
+  Equal / By amount; one row per person (avatar initial, name, amount), then
+  "Your part" = the rest; CTA "Split". Equal uses `splitMoney` (cents exact).
+  By amount: fields per person, number-only rule, Your part must stay >= 0.
+- Saving creates one lent-out `Loan` per person (person, amount, date of the
+  transaction, note "Split · <category or note>", same ledger) with a new
+  nullable `splitOf` (transaction id). Schema bump with an idempotent
+  `_ensureColumns` migration, carried in snapshots, backups, sync v2 and the
+  LAN/web payload. Old data and peers without the field keep working.
+- Entry details shows a "Split with" section (`SectionHeader` + "Edit"):
+  one row per linked loan (avatar, name, "Pending" / "Paid back" from
+  `loan.settled`, amount in `income` while pending, muted when paid; row opens
+  the loan), then "Your part". Edit reopens the sheet; removing a person
+  whose loan has repayments asks first.
+- Deleting the transaction asks whether to keep or delete its split loans;
+  Undo restores both.
+- **Money rule:** the transaction keeps the full amount paid. Spent, Insights,
+  budgets and widgets do not change; the lent parts appear under Lent out.
+- Web: Entry details on the web shows the Split with list read-only (row in
+  PARITY); creating a split stays on the phone ("web pending" if not done).
+- Tests: model/migration round trip, equal and by-amount maths (रू 100 / 3),
+  sheet validation, details card, delete with loans, sync payload.
+
+### Cold start (last)
+
+Measure `adb shell am start -W` cold start on a release-mode build of this
+branch (5 runs, median) before and after; find the slow first-frame work
+(store load, plugin init, fonts, renderer probe) and fix without behaviour
+change. Target ~550-600 ms (roadmap).
