@@ -21,6 +21,40 @@ class FormSectionTitle extends StatelessWidget {
 
   final String title;
 
+  /// Cap height of the UI font as a share of its size (Roboto, 0.711).
+  static const double capHeightRatio = 0.71;
+
+  static TextStyle styleOf(BuildContext context) =>
+      DefaultTextStyle.of(context).style.merge(
+        AppType.title.copyWith(
+          fontSize: DesignTokens.formTitleSize,
+          color: AppColors.of(context).textPrimary,
+        ),
+      );
+
+  /// How far the top of the capital letters sits below the top of a row of
+  /// [rowHeight] that centres the title (the `ChoiceGrid` header is 48dp
+  /// tall because of its "New" button). It lets a screen make the visible
+  /// gap above a title exact: gap = spacer + this. It reads the font's real
+  /// baseline, so it holds for any font and text scale.
+  static double inkInset(BuildContext context, {required double rowHeight}) {
+    final painter = TextPainter(
+      text: TextSpan(text: 'Category', style: styleOf(context)),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final line = painter.height;
+    final baseline = painter.computeDistanceToActualBaseline(
+      TextBaseline.alphabetic,
+    );
+    painter.dispose();
+    final row = line > rowHeight ? line : rowHeight;
+    final cap = MediaQuery.textScalerOf(context).scale(
+      DesignTokens.formTitleSize * capHeightRatio,
+    );
+    return (row - line) / 2 + baseline - cap;
+  }
+
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,

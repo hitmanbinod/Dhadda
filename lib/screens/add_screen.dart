@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/material.dart';
@@ -217,7 +218,7 @@ class _AddScreenState extends State<AddScreen> {
               selectedColor: _isExpense ? colors.expense : colors.income,
               centerLabels: true,
             ),
-            const SizedBox(height: Spacing.lg),
+            const SizedBox(height: Spacing.xl),
             AmountField(
               controller: _amount,
               symbol: store.currencySymbol,
@@ -228,7 +229,21 @@ class _AddScreenState extends State<AddScreen> {
               textInputAction: TextInputAction.next,
               onSubmitted: (_) => FocusScope.of(context).nextFocus(),
             ),
-            const SizedBox(height: Spacing.xl),
+            // The visible gap under the box equals the one above it (24dp):
+            // the Category header row is 48dp, so its title starts lower than
+            // its line box. That inset is taken off the spacer.
+            Builder(
+              builder: (context) => SizedBox(
+                height: math.max(
+                  0.0,
+                  Spacing.xl -
+                      FormSectionTitle.inkInset(
+                        context,
+                        rowHeight: DesignTokens.formBackTap,
+                      ),
+                ),
+              ),
+            ),
             _categorySection(store),
             const SizedBox(height: Spacing.xl),
             FormSectionTitle(_isExpense ? 'Payment Method' : 'Received In'),
