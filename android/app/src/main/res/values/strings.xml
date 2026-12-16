@@ -39,7 +39,7 @@
 
     <!-- Launcher shortcuts (order in res/xml/shortcuts.xml) -->
     <string name="shortcut_add_expense_short">Add transaction</string>
-    <string name="shortcut_add_expense_long">Add a transaction</string>
+    <string name="shortcut_add_expense_long">Add transaction</string>
     <string name="shortcut_link_pc_short">Link to PC</string>
     <string name="shortcut_link_pc_long">Pair a PC and show the QR</string>
     <string name="shortcut_widgets_short">Widgets</string>
