@@ -195,7 +195,7 @@
   function loansHtml(a) {
     return '<section class="card pad span-4"><div class="ch"><h2>Money on loan</h2><span class="cap">Now</span></div>' +
       '<div class="row"><div class="t"><b>To receive</b></div><span class="v n">' + money(a.toReceive) + '</span></div>' +
-      '<div class="row"><div class="t"><b>To return</b></div><span class="v n">' + money(a.toReturn) + '</span></div></section>';
+      '<div class="row"><div class="t"><b>To pay back</b></div><span class="v n">' + money(a.toReturn) + '</span></div></section>';
   }
 
   /* ---------- a category's entries and trend, in the side panel ---------- */
