@@ -15,6 +15,13 @@ import '../theme/typography.dart';
 import 'app_icon.dart';
 import 'category_icon.dart';
 import 'category_tile.dart';
+import 'money_label.dart';
+
+/// Money as the group screens show it: masked while amounts are hidden.
+extension GroupMoney on ExpenseStore {
+  String showMoney(double value) =>
+      moneyOrHidden(value, hideBalance, currencySymbol);
+}
 
 /// "You" for the owner, otherwise the member's name.
 String groupMemberLabel(Group group, String memberId) =>
@@ -203,75 +210,161 @@ class GroupTextField extends StatelessWidget {
   }
 }
 
-/// Leading tile, title over subtitle, trailing value.
+/// The one avatar/tile + title + caption + trailing row of the group
+/// screens, Ledger groups and the member lists. At least 56dp tall, 16dp
+/// sides, the subtitle drawn by [MoneyLabel] so a masked amount keeps the
+/// tight dots, and one merged semantics node (unless [mergeSemantics] is off
+/// because the trailing widget is a button of its own).
 class GroupRow extends StatelessWidget {
   const GroupRow({
     super.key,
-    required this.leading,
+    this.leading,
     required this.title,
     this.subtitle,
-    required this.trailing,
+    this.trailing,
     this.onTap,
+    this.onLongPress,
     this.titleLines = 1,
+    this.mergeSemantics = true,
   });
 
   /// Where a divider starts so it lines up with the titles.
   static const double dividerIndent = Spacing.lg + 40 + Spacing.md;
 
-  final Widget leading;
+  /// The row never gets shorter than this, whatever it holds.
+  static const double minHeight = 56;
+
+  final Widget? leading;
   final String title;
   final String? subtitle;
-  final Widget trailing;
+  final Widget? trailing;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
 
   /// Payments read as a sentence, so a long name may need a second line.
   final int titleLines;
 
+  /// Off when [trailing] holds its own button, so TalkBack can still reach it.
+  final bool mergeSemantics;
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return InkWell(
+    Widget row = InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Spacing.lg,
-          vertical: Spacing.md,
-        ),
-        child: Row(
-          children: [
-            leading,
-            const SizedBox(width: Spacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: titleLines,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.body.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 2),
+      onLongPress: onLongPress,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: minHeight),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Spacing.lg,
+            vertical: Spacing.md,
+          ),
+          child: Row(
+            children: [
+              if (leading != null) ...[
+                leading!,
+                const SizedBox(width: Spacing.md),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      subtitle!,
-                      maxLines: 1,
+                      title,
+                      maxLines: titleLines,
                       overflow: TextOverflow.ellipsis,
-                      style: AppType.caption.copyWith(
-                        color: colors.textSecondary,
+                      style: AppType.body.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: colors.textPrimary,
                       ),
                     ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      MoneyLabel(
+                        subtitle!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.caption.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            const SizedBox(width: Spacing.sm),
-            trailing,
-          ],
+              if (trailing != null) ...[
+                const SizedBox(width: Spacing.sm),
+                trailing!,
+              ],
+            ],
+          ),
         ),
+      ),
+    );
+    if (mergeSemantics) {
+      row = MergeSemantics(
+        child: Semantics(button: onTap != null, child: row),
+      );
+    }
+    return row;
+  }
+}
+
+/// A trailing amount with a caption under it (or over it with
+/// [captionFirst]), right-aligned. The amount is drawn by [MoneyLabel] and
+/// scales down rather than clip; [amount] may be a masked string.
+class GroupRowAmount extends StatelessWidget {
+  const GroupRowAmount({
+    super.key,
+    required this.amount,
+    required this.tone,
+    this.caption,
+    this.captionFirst = false,
+  });
+
+  final String amount;
+  final Color tone;
+  final String? caption;
+  final bool captionFirst;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final amountText = amount.isEmpty
+        ? null
+        : FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: MoneyLabel(
+              amount,
+              maxLines: 1,
+              style: AppType.amount.copyWith(color: tone),
+            ),
+          );
+    final captionText = caption == null
+        ? null
+        : Text(
+            caption!,
+            maxLines: 1,
+            style: AppType.caption.copyWith(
+              color: captionFirst ? tone : colors.textSecondary,
+            ),
+          );
+    final parts = captionFirst
+        ? [?captionText, ?amountText]
+        : [?amountText, ?captionText];
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 120),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (var i = 0; i < parts.length; i++) ...[
+            if (i > 0) const SizedBox(height: 2),
+            parts[i],
+          ],
+        ],
       ),
     );
   }

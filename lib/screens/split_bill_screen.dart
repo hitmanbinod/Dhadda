@@ -15,6 +15,7 @@ import '../widgets/category_grid.dart';
 import '../widgets/choice_grid.dart';
 import '../widgets/form/form.dart';
 import '../widgets/group_widgets.dart';
+import '../widgets/money_label.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/segmented_tabs.dart';
@@ -211,8 +212,8 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
         final left = roundMoney(total - sum);
         if (left.abs() > kGroupEpsilon) {
           return left > 0
-              ? '${money(left)} still unassigned'
-              : '${money(-left)} more than the total';
+              ? '${widget.store.showMoney(left)} still unassigned'
+              : '${widget.store.showMoney(-left)} more than the total';
         }
       case kSplitPercent:
         if ((_percentSum - 100).abs() > kGroupEpsilon) {
@@ -374,7 +375,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
         },
         saveCaption: problem == null
             ? null
-            : Text(
+            : MoneyLabel(
                 problem,
                 style: AppType.caption.copyWith(color: colors.expense),
               ),
@@ -458,7 +459,9 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
             if (group != null) ...[
               const SizedBox(height: Spacing.block),
               AppCard.group(
-                dividerIndent: Spacing.lg,
+                dividerIndent: _method == kSplitEqual
+                    ? GroupRow.dividerIndent + 24 + Spacing.md
+                    : GroupRow.dividerIndent,
                 children: [
                   for (final member in group.members)
                     _memberRow(member, shares[member.id], colors),
@@ -481,12 +484,6 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
       style: 'initial',
       showRing: false,
     );
-    final name = Text(
-      member.name,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: AppType.body.copyWith(color: colors.textPrimary),
-    );
     final amountStyle = AppType.body.copyWith(
       fontFeatures: AppType.tabular,
       color: colors.textPrimary,
@@ -494,34 +491,31 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
 
     if (_method == kSplitEqual) {
       final included = _included.contains(member.id);
-      return InkWell(
-        key: Key('split-member-${member.id}'),
-        onTap: () {
-          Haptics.selection();
-          setState(() {
-            if (!_included.remove(member.id)) _included.add(member.id);
-          });
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Spacing.lg,
-            vertical: Spacing.md,
-          ),
-          child: Row(
+      return Semantics(
+        container: true,
+        checked: included,
+        child: GroupRow(
+          key: Key('split-member-${member.id}'),
+          onTap: () {
+            Haptics.selection();
+            setState(() {
+              if (!_included.remove(member.id)) _included.add(member.id);
+            });
+          },
+          leading: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               _check(included, colors),
               const SizedBox(width: Spacing.md),
               avatar,
-              const SizedBox(width: Spacing.md),
-              Expanded(child: name),
-              const SizedBox(width: Spacing.sm),
-              Text(
-                included && share != null ? money(share) : '—',
-                style: amountStyle.copyWith(
-                  color: included ? colors.textPrimary : colors.textSecondary,
-                ),
-              ),
             ],
+          ),
+          title: member.name,
+          trailing: GroupRowAmount(
+            amount: included && share != null
+                ? widget.store.showMoney(share)
+                : '—',
+            tone: included ? colors.textPrimary : colors.textSecondary,
           ),
         ),
       );
@@ -529,40 +523,23 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
 
     if (_method == kSplitShares) {
       final count = _weight(member.id);
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(
-          Spacing.lg,
-          Spacing.xs,
-          Spacing.xs,
-          Spacing.xs,
-        ),
-        child: Row(
+      return GroupRow(
+        mergeSemantics: false,
+        leading: avatar,
+        title: member.name,
+        subtitle: share != null && share > 0
+            ? widget.store.showMoney(share)
+            : null,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            avatar,
-            const SizedBox(width: Spacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  name,
-                  if (share != null && share > 0)
-                    Text(
-                      money(share),
-                      style: AppType.caption.copyWith(
-                        fontFeatures: AppType.tabular,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                ],
-              ),
-            ),
             IconButton(
               key: Key('split-minus-${member.id}'),
               tooltip: 'Fewer shares for ${member.name}',
               onPressed: count == 0
                   ? null
                   : () => _setWeight(member, count - 1),
-              icon: const Icon(Icons.remove),
+              icon: const Icon(AppIcons.minus),
               color: colors.accent,
             ),
             SizedBox(
@@ -589,35 +566,14 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
     }
 
     final percent = _method == kSplitPercent;
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Spacing.lg,
-        vertical: Spacing.md,
-      ),
-      child: Row(
-        children: [
-          avatar,
-          const SizedBox(width: Spacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                name,
-                if (percent && share != null && share > 0)
-                  Text(
-                    money(share),
-                    style: AppType.caption.copyWith(
-                      fontFeatures: AppType.tabular,
-                      color: colors.textSecondary,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: Spacing.sm),
-          _valueField(member.id, percent, colors),
-        ],
-      ),
+    return GroupRow(
+      mergeSemantics: false,
+      leading: avatar,
+      title: member.name,
+      subtitle: percent && share != null && share > 0
+          ? widget.store.showMoney(share)
+          : null,
+      trailing: _valueField(member.id, percent, colors),
     );
   }
 
@@ -715,12 +671,12 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
         final done = left.abs() <= kGroupEpsilon;
         tone = done ? colors.income : colors.expense;
         text =
-            '${money(sum)} of ${money(total)} · '
+            '${widget.store.showMoney(sum)} of ${widget.store.showMoney(total)} · '
             '${done
                 ? 'all assigned'
                 : left > 0
-                ? '${money(left)} left'
-                : '${money(-left)} over'}';
+                ? '${widget.store.showMoney(left)} left'
+                : '${widget.store.showMoney(-left)} over'}';
       case kSplitPercent:
         final sum = _percentSum;
         final left = roundMoney(100 - sum);
@@ -738,15 +694,15 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
         final n = _units;
         if (n == 0) return const SizedBox.shrink();
         text =
-            '${money(total / n)} per share · $n ${n == 1 ? 'share' : 'shares'}';
+            '${widget.store.showMoney(total / n)} per share · $n ${n == 1 ? 'share' : 'shares'}';
       default:
         final n = _included.length;
         if (n == 0) return const SizedBox.shrink();
-        text = '${money(total / n)} each · $n ${n == 1 ? 'person' : 'people'}';
+        text = '${widget.store.showMoney(total / n)} each · $n ${n == 1 ? 'person' : 'people'}';
     }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
-      child: Text(
+      child: MoneyLabel(
         text,
         key: const Key('split-summary'),
         style: AppType.caption.copyWith(color: tone),

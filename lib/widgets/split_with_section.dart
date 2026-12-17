@@ -5,8 +5,8 @@ import '../store.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
-import '../theme/typography.dart';
 import 'app_card.dart';
+import 'loan_row.dart';
 import 'profile_avatar.dart';
 import 'section_header.dart';
 
@@ -63,34 +63,27 @@ class SplitWithSection extends StatelessWidget {
                   SectionHeader.extraEach(onEdit == null ? 0 : Sizes.minTap),
             ),
             AppCard.group(
-              dividerIndent:
-                  Spacing.lg + DesignTokens.lentAvatar + Spacing.md,
+              dividerIndent: LoanRow.dividerIndent,
               children: [
                 for (final l in loans)
-                  _row(
+                  LoanRow(
                     key: Key('split-with-${l.id}'),
-                    colors: colors,
-                    avatar: ProfileAvatar(
-                      name: l.person,
-                      size: DesignTokens.lentAvatar,
-                      style: 'initial',
-                    ),
-                    title: l.person,
-                    status: l.settled ? 'Paid back' : 'Pending',
+                    name: l.person,
+                    caption: l.settled ? 'Settled' : 'Pending',
                     amount: show(l.lent),
                     amountColor: l.settled
                         ? colors.textSecondary
                         : colors.income,
                     onTap: onOpenLoan == null ? null : () => onOpenLoan!(l),
                   ),
-                _row(
+                LoanRow(
                   key: const Key('split-with-you'),
-                  colors: colors,
                   avatar: ProfileAvatar.fromStore(
                     store,
                     size: DesignTokens.lentAvatar,
+                    showRing: false,
                   ),
-                  title: 'Your part',
+                  name: 'Your part',
                   amount: show(mine < 0 ? 0 : mine),
                   amountColor: colors.textPrimary,
                 ),
@@ -99,71 +92,6 @@ class SplitWithSection extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-
-  Widget _row({
-    required Key key,
-    required AppColors colors,
-    required Widget avatar,
-    required String title,
-    String? status,
-    required String amount,
-    required Color amountColor,
-    VoidCallback? onTap,
-  }) {
-    return InkWell(
-      key: key,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Spacing.lg,
-          vertical: Spacing.md,
-        ),
-        child: Row(
-          children: [
-            avatar,
-            const SizedBox(width: Spacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.title.copyWith(color: colors.textPrimary),
-                  ),
-                  if (status != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      status,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.caption.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(width: Spacing.md),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 120),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Text(
-                  amount,
-                  maxLines: 1,
-                  style: AppType.amount.copyWith(color: amountColor),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

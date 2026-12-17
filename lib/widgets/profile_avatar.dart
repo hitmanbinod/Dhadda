@@ -31,11 +31,13 @@ class ProfileAvatar extends StatelessWidget {
     ExpenseStore store, {
     Key? key,
     double size = 44,
+    bool showRing = true,
   }) =>
       ProfileAvatar(
         key: key,
         name: store.userName,
         size: size,
+        showRing: showRing,
         style: store.avatarStyle,
         characterId: store.avatarCharacterId,
         emoji: store.avatarEmoji,

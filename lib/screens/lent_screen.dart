@@ -24,6 +24,8 @@ import '../widgets/app_card.dart';
 import '../widgets/app_filter_chip.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_screen.dart';
+import '../widgets/app_snack_bar.dart';
+import '../widgets/loan_row.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/event_actions.dart';
@@ -518,7 +520,7 @@ class _LentScreenState extends State<LentScreen> {
           child: _totalCard(
             colors,
             label: 'Owed to you',
-            text: hidden ? hiddenMoney() : money(groupsOwedToYou(store.groups)),
+            text: moneyOrHidden(groupsOwedToYou(store.groups), hidden),
             tone: colors.income,
           ),
         ),
@@ -527,7 +529,7 @@ class _LentScreenState extends State<LentScreen> {
           child: _totalCard(
             colors,
             label: 'You owe',
-            text: hidden ? hiddenMoney() : money(groupsYouOwe(store.groups)),
+            text: moneyOrHidden(groupsYouOwe(store.groups), hidden),
             tone: colors.expense,
           ),
         ),
@@ -637,22 +639,13 @@ class _LentScreenState extends State<LentScreen> {
   }
 
   Widget _groupList(ExpenseStore store, List<Group> groups, double hPad) {
-    final colors = AppColors.of(context);
     return SliverPadding(
       // The page's block gap between the controls above and the list.
       padding: EdgeInsets.fromLTRB(hPad, _groupGap, hPad, 0),
       sliver: SliverToBoxAdapter(
-        child: AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < groups.length; i++) ...[
-                if (i > 0) Divider(height: 1, color: colors.hairline),
-                _groupRow(store, groups[i]),
-              ],
-            ],
-          ),
+        child: AppCard.group(
+          dividerIndent: GroupRow.dividerIndent,
+          children: [for (final g in groups) _groupRow(store, g)],
         ),
       ),
     );
@@ -661,21 +654,19 @@ class _LentScreenState extends State<LentScreen> {
   Widget _groupRow(ExpenseStore store, Group group) {
     final colors = AppColors.of(context);
     final net = groupNetForYou(group);
-    final hidden = store.hideBalance;
     final settled = net.abs() <= kGroupEpsilon;
     final text = groupIsNew(group)
         ? 'No expenses'
         : settled
         ? 'Settled'
-        : hidden
-        ? hiddenMoney()
-        : '${net > 0 ? '+' : '\u2212'}${money(net.abs())}';
+        : '${net > 0 ? '+' : '\u2212'}'
+              '${moneyOrHidden(net.abs(), store.hideBalance)}';
     final tone = settled
         ? colors.textSecondary
         : net > 0
         ? colors.income
         : colors.expense;
-    return InkWell(
+    return GroupRow(
       key: Key('group-${group.id}'),
       onTap: () async {
         await Navigator.of(context).push<void>(
@@ -684,60 +675,13 @@ class _LentScreenState extends State<LentScreen> {
           ),
         );
       },
-      child: Padding(
-        padding: const EdgeInsets.all(Spacing.lg),
-        child: Row(
-          children: [
-            GroupKindTile(kind: store.groupKindOf(group.kind)),
-            const SizedBox(width: Spacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    group.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.title.copyWith(color: colors.textPrimary),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    groupMemberSummary(group),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.caption.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: Spacing.sm),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: MoneyLabel(
-                    text,
-                    maxLines: 1,
-                    style: AppType.amount.copyWith(color: tone),
-                  ),
-                ),
-                if (!settled) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    net > 0 ? 'you are owed' : 'you owe',
-                    maxLines: 1,
-                    style: AppType.caption.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ],
-        ),
+      leading: GroupKindTile(kind: store.groupKindOf(group.kind)),
+      title: group.name,
+      subtitle: groupMemberSummary(group),
+      trailing: GroupRowAmount(
+        amount: text,
+        tone: tone,
+        caption: settled ? null : (net > 0 ? 'you are owed' : 'you owe'),
       ),
     );
   }
@@ -784,7 +728,7 @@ class _LentScreenState extends State<LentScreen> {
         colors,
         key: Key('ledger-summary-$type'),
         label: label,
-        text: hidden ? hiddenMoney() : money(value),
+        text: moneyOrHidden(value, hidden),
         tone: tone,
         active: active,
         onTap: () {
@@ -820,22 +764,13 @@ class _LentScreenState extends State<LentScreen> {
 
   /// One card for every loan, newest first.
   Widget _loanList(ExpenseStore store, List<Loan> loans, double hPad) {
-    final colors = AppColors.of(context);
     return SliverPadding(
       // The page's block gap between the controls above and the list.
       padding: EdgeInsets.fromLTRB(hPad, _groupGap, hPad, 0),
       sliver: SliverToBoxAdapter(
-        child: AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < loans.length; i++) ...[
-                if (i > 0) Divider(height: 1, color: colors.hairline),
-                _loanTile(context, store, loans[i]),
-              ],
-            ],
-          ),
+        child: AppCard.group(
+          dividerIndent: LoanRow.dividerIndent,
+          children: [for (final l in loans) _loanTile(context, store, l)],
         ),
       ),
     );
@@ -887,8 +822,25 @@ class _LentScreenState extends State<LentScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        InkWell(
+        LoanRow(
           key: Key('loan-header-${l.id}'),
+          name: l.person,
+          caption: _loanSubtitle(l),
+          progress: l.settled
+              ? null
+              : l.totalLent > 0
+              ? (l.totalLent - l.pending) / l.totalLent
+              : 0.0,
+          amount: l.settled
+              ? 'Settled'
+              : moneyOrHidden(l.pending, hidden),
+          amountColor: statusColor,
+          amountCaption: l.settled
+              ? null
+              : l.isBorrowed
+              ? 'to pay back'
+              : 'of ${moneyOrHidden(l.totalLent, hidden)}',
+          expanded: open,
           onTap: () => setState(() {
             if (open) {
               _expanded.remove(l.id);
@@ -896,103 +848,7 @@ class _LentScreenState extends State<LentScreen> {
               _expanded.add(l.id);
             }
           }),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Spacing.lg,
-              Spacing.md,
-              Spacing.lg,
-              Spacing.md,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ProfileAvatar(
-                  name: l.person,
-                  size: DesignTokens.lentAvatar,
-                  style: 'initial',
-                ),
-                const SizedBox(width: Spacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        l.person,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.title.copyWith(
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _loanSubtitle(l),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.caption.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                      if (!l.settled) ...[
-                        const SizedBox(height: Spacing.sm),
-                        // How much has come back so far.
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(
-                            DesignTokens.lentProgressRadius,
-                          ),
-                          child: LinearProgressIndicator(
-                            value: l.totalLent > 0
-                                ? ((l.totalLent - l.pending) / l.totalLent)
-                                    .clamp(0.0, 1.0)
-                                : 0.0,
-                            minHeight: DesignTokens.lentProgressHeight,
-                            backgroundColor: colors.track,
-                            color: colors.income,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: Spacing.md),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 104),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerRight,
-                        child: MoneyLabel(
-                          l.settled
-                              ? 'Settled'
-                              : hidden
-                              ? hiddenMoney()
-                              : money(l.pending),
-                          maxLines: 1,
-                          style: AppType.amount.copyWith(color: statusColor),
-                        ),
-                      ),
-                      if (!l.settled) ...[
-                        const SizedBox(height: 2),
-                        MoneyLabel(
-                          l.isBorrowed
-                              ? 'to pay back'
-                              : 'of ${hidden ? hiddenMoney() : money(l.totalLent)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppType.caption.copyWith(
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-      ),
-    ),
+        ),
     AnimatedSize(
             duration: Motion.of(context, Motion.base),
             curve: Motion.ease,
@@ -1034,7 +890,7 @@ class _LentScreenState extends State<LentScreen> {
                       for (final r in l.repayments)
                         _loanLine(
                           colors,
-                          icon: Icons.replay,
+                          icon: AppIcons.repayment,
                           label:
                               '${l.isBorrowed ? 'Paid back' : 'Returned'} '
                               '${moneyOrHidden(r.amount, hidden)}',
@@ -1044,7 +900,7 @@ class _LentScreenState extends State<LentScreen> {
                       for (final t in l.topups)
                         _loanLine(
                           colors,
-                          icon: Icons.add_circle_outline,
+                          icon: AppIcons.topUp,
                           label:
                               '${l.isBorrowed ? 'Borrowed more' : 'Lent more'} '
                               '${moneyOrHidden(t.amount, hidden)}',
@@ -1082,7 +938,7 @@ class _LentScreenState extends State<LentScreen> {
                             TextButton.icon(
                               onPressed: () =>
                                   _repaymentDialog(context, store, l),
-                              icon: const Icon(Icons.replay),
+                              icon: const Icon(AppIcons.repayment),
                               label: Text(
                                 l.isBorrowed ? 'Paid back' : 'Repayment',
                               ),
@@ -1169,8 +1025,11 @@ class _LentScreenState extends State<LentScreen> {
     if (v <= 0) return;
     await store.lendMore(l.id, v, choice.dateTime ?? now, choice.note.trim());
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Lent ${money(v)} more to ${l.person}')),
+    AppSnackBar.show(
+      context,
+      '${l.isBorrowed ? 'Borrowed' : 'Lent'} '
+      '${moneyOrHidden(v, store.hideBalance)} more '
+      '${l.isBorrowed ? 'from' : 'to'} ${l.person}.',
     );
   }
 
@@ -1210,14 +1069,11 @@ class _LentScreenState extends State<LentScreen> {
     await store.setReminderAt(l.id, picked);
     if (!context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          picked == null
-              ? 'Reminder off.'
-              : 'Will remind once · ${_remindLabel(picked.millisecondsSinceEpoch)}',
-        ),
-      ),
+    AppSnackBar.showOn(
+      messenger,
+      picked == null
+          ? 'Reminder off.'
+          : 'Will remind once · ${_remindLabel(picked.millisecondsSinceEpoch)}.',
     );
     if (picked != null) await _maybePromptExactAlarms(messenger);
   }
@@ -1229,17 +1085,12 @@ class _LentScreenState extends State<LentScreen> {
   Future<void> _maybePromptExactAlarms(ScaffoldMessengerState messenger) async {
     if (await Reminders.canUseExactAlarms()) return;
     if (!mounted) return;
-    messenger.showSnackBar(
-      SnackBar(
-        content: const Text(
-          'For on-time reminders, allow “Alarms & reminders” for Dhadda in system settings. Without it, reminders may arrive late.',
-        ),
-        action: SnackBarAction(
-          label: 'Open settings',
-          onPressed: () => Reminders.requestExactAlarmAccess(),
-        ),
-        duration: const Duration(seconds: 8),
-      ),
+    AppSnackBar.showOn(
+      messenger,
+      'For on-time reminders, allow “Alarms & reminders” for Dhadda in system settings. Without it, reminders may arrive late.',
+      actionLabel: 'Open settings',
+      onAction: () => Reminders.requestExactAlarmAccess(),
+      duration: const Duration(seconds: 8),
     );
   }
 
@@ -1279,8 +1130,7 @@ class _LentScreenState extends State<LentScreen> {
     if (v <= 0) return;
     await store.addRepayment(l.id, v, DateTime.now(), choice.note.trim());
     if (context.mounted && moneyCents(v) >= moneyCents(l.pending)) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('${l.person} settled up!')));
+      AppSnackBar.show(context, '${l.person} settled up.');
     }
   }
 }

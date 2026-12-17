@@ -8,7 +8,7 @@ import '../theme/typography.dart';
 /// the Copy / Share / QR row on Link to PC and the Light / Enter code row on
 /// the scanner, so the two screens share one control.
 class TonalPillButton extends StatelessWidget {
-  final IconData icon;
+  final IconData? icon;
   final String label;
   final VoidCallback? onPressed;
 
@@ -17,7 +17,7 @@ class TonalPillButton extends StatelessWidget {
 
   const TonalPillButton({
     super.key,
-    required this.icon,
+    this.icon,
     required this.label,
     required this.onPressed,
     this.selected = false,
@@ -28,8 +28,20 @@ class TonalPillButton extends StatelessWidget {
     final colors = AppColors.of(context);
     return SizedBox(
       height: Spacing.tapCompact,
-      child: FilledButton.icon(
-        style: FilledButton.styleFrom(
+      child: _build(
+        context,
+        colors,
+      ),
+    );
+  }
+
+  Widget _build(BuildContext context, AppColors colors) {
+    final text = Text(
+      label,
+      maxLines: 1,
+      style: AppType.caption.copyWith(fontWeight: FontWeight.w600),
+    );
+    final style = FilledButton.styleFrom(
           backgroundColor: selected
               ? colors.accent
               : colors.accent.withValues(alpha: 0.14),
@@ -40,12 +52,15 @@ class TonalPillButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
           shape: const StadiumBorder(),
           elevation: 0,
-        ),
-        onPressed: onPressed,
-        icon: Icon(icon, size: 18),
-        label: Text(label, maxLines: 1, style: AppType.caption.copyWith(
-            fontWeight: FontWeight.w600)),
-      ),
     );
+    final glyph = icon;
+    return glyph == null
+        ? FilledButton(style: style, onPressed: onPressed, child: text)
+        : FilledButton.icon(
+            style: style,
+            onPressed: onPressed,
+            icon: Icon(glyph, size: 18),
+            label: text,
+          );
   }
 }

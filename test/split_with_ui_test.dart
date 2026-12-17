@@ -204,7 +204,7 @@ void main() {
     expect(store.splitsOf(id).map((l) => l.person), ['Binod', 'Chitra']);
   });
 
-  testWidgets('Split with rows: Pending, Paid back, colours, opens the loan', (
+  testWidgets('Split with rows: Pending, Settled, colours, opens the loan', (
     tester,
   ) async {
     final id = await addTxn(tester);
@@ -221,7 +221,7 @@ void main() {
 
     expect(find.text('Split with'), findsOneWidget);
     expect(find.text('Pending'), findsOneWidget);
-    expect(find.text('Paid back'), findsOneWidget);
+    expect(find.text('Settled'), findsOneWidget);
     final colors = AppColors.of(tester.element(find.text('Split with')));
     Color? amountColor(String rowKey, String digits) => tester
         .widget<Text>(

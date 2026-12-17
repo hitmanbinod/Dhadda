@@ -1,4 +1,5 @@
 // Part 2 UI gates: New group, split bill, Groups segment and settle up.
+import 'package:expense/widgets/money_label.dart';
 import 'package:expense/models.dart';
 import 'package:expense/screens/group_detail_screen.dart';
 import 'package:expense/screens/lent_screen.dart';
@@ -260,7 +261,9 @@ void main() {
       '4',
     );
     await tester.pumpAndSettle();
-    final summary = tester.widget<Text>(find.byKey(const Key('split-summary')));
+    final summary = tester.widget<MoneyLabel>(
+      find.byKey(const Key('split-summary')),
+    );
     expect(summary.data, contains('left'));
   });
 

@@ -8,6 +8,7 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'app_card.dart';
+import 'group_widgets.dart';
 import 'profile_avatar.dart';
 
 /// Member list shared by New group and group detail. The owner ("You") is
@@ -54,7 +55,7 @@ class _GroupMembersCardState extends State<GroupMembersCard> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return AppCard.group(
-      dividerIndent: Spacing.lg,
+      dividerIndent: GroupRow.dividerIndent,
       children: [
         for (final member in widget.members) _row(member, colors),
         Padding(
@@ -108,30 +109,18 @@ class _GroupMembersCardState extends State<GroupMembersCard> {
   }
 
   Widget _row(GroupMember member, AppColors colors) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Spacing.lg,
-        vertical: Spacing.sm,
+    return GroupRow(
+      mergeSemantics: false,
+      leading: ProfileAvatar(
+        name: member.name,
+        size: DesignTokens.lentAvatar,
+        style: 'initial',
+        showRing: false,
       ),
-      child: Row(
-        children: [
-          ProfileAvatar(
-            name: member.name,
-            size: DesignTokens.lentAvatar,
-            style: 'initial',
-            showRing: false,
-          ),
-          const SizedBox(width: Spacing.md),
-          Expanded(
-            child: Text(
-              member.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppType.body.copyWith(color: colors.textPrimary),
-            ),
-          ),
-          if (member.id != kYouMemberId)
-            IconButton(
+      title: member.name,
+      trailing: member.id == kYouMemberId
+          ? null
+          : IconButton(
               tooltip: 'Remove ${member.name}',
               onPressed: () => widget.onRemove(member.id),
               icon: Icon(
@@ -140,8 +129,6 @@ class _GroupMembersCardState extends State<GroupMembersCard> {
                 color: colors.textSecondary,
               ),
             ),
-        ],
-      ),
     );
   }
 }

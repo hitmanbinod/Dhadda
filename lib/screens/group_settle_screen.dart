@@ -6,11 +6,13 @@ import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import '../widgets/form/form.dart';
 import '../widgets/group_widgets.dart';
 import '../widgets/popup_menu.dart';
+import '../widgets/profile_avatar.dart';
 import 'qr_card_viewer_screen.dart';
 import 'qr_cards_screen.dart';
 
@@ -180,7 +182,7 @@ class _GroupSettleScreenState extends State<GroupSettleScreen> {
             ),
             const SizedBox(height: Spacing.md),
             AppCard.group(
-              dividerIndent: Spacing.lg,
+              dividerIndent: GroupRow.dividerIndent,
               children: [
                 for (var i = 0; i < suggested.length; i++)
                   _suggestion(i, suggested[i], colors),
@@ -190,12 +192,12 @@ class _GroupSettleScreenState extends State<GroupSettleScreen> {
             FormGroupCard(
               children: [
                 FormRow(
-                  icon: Icons.north_east,
+                  icon: AppIcons.arrowOut,
                   onTap: () => _pick(true),
                   child: GroupField(label: 'From', value: _name(_from)),
                 ),
                 FormRow(
-                  icon: Icons.south_west,
+                  icon: AppIcons.arrowIn,
                   onTap: () => _pick(false),
                   child: GroupField(label: 'To', value: _name(_to)),
                 ),
@@ -242,32 +244,30 @@ class _GroupSettleScreenState extends State<GroupSettleScreen> {
 
   Widget _suggestion(int i, GroupTransfer t, AppColors colors) {
     final picked = i == _picked;
-    return InkWell(
-      key: Key('settle-suggestion-$i'),
-      onTap: () => _use(i, t),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Spacing.lg,
-          vertical: Spacing.md,
+    return Semantics(
+      container: true,
+      selected: picked,
+      inMutuallyExclusiveGroup: true,
+      child: GroupRow(
+        key: Key('settle-suggestion-$i'),
+        onTap: () => _use(i, t),
+        leading: ProfileAvatar(
+          name: _name(t.from),
+          size: DesignTokens.lentAvatar,
+          style: 'initial',
+          showRing: false,
         ),
-        child: Row(
+        title: '${_name(t.from)} pays ${_name(t.to)}',
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              child: Text(
-                '${_name(t.from)} pays ${_name(t.to)}',
-                style: AppType.body.copyWith(
-                  fontWeight: picked ? FontWeight.w600 : FontWeight.w400,
-                  color: colors.textPrimary,
-                ),
-              ),
-            ),
-            Text(
-              money(t.amount),
-              style: AppType.amount.copyWith(color: colors.textPrimary),
+            GroupRowAmount(
+              amount: widget.store.showMoney(t.amount),
+              tone: colors.textPrimary,
             ),
             const SizedBox(width: Spacing.md),
             Icon(
-              picked ? Icons.check_circle : Icons.radio_button_unchecked,
+              picked ? AppIcons.radioOn : AppIcons.radioOff,
               size: 22,
               color: picked ? colors.accent : colors.textSecondary,
             ),

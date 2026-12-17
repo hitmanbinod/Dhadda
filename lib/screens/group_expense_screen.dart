@@ -10,8 +10,8 @@ import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import '../widgets/delete.dart';
-import '../widgets/form/form.dart';
 import '../widgets/group_widgets.dart';
+import '../widgets/page_top_bar.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/top_bar_action.dart';
 import 'split_bill_screen.dart';
@@ -19,7 +19,7 @@ import '../widgets/money_label.dart';
 
 /// One group expense: what it was, who paid and what each person's share is,
 /// with Edit and Delete.
-class GroupExpenseScreen extends StatelessWidget {
+class GroupExpenseScreen extends StatefulWidget {
   final ExpenseStore store;
   final String groupId;
   final String expenseId;
@@ -30,6 +30,23 @@ class GroupExpenseScreen extends StatelessWidget {
     required this.groupId,
     required this.expenseId,
   });
+
+  @override
+  State<GroupExpenseScreen> createState() => _GroupExpenseScreenState();
+}
+
+class _GroupExpenseScreenState extends State<GroupExpenseScreen> {
+  ExpenseStore get store => widget.store;
+  String get groupId => widget.groupId;
+  String get expenseId => widget.expenseId;
+
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   static const _methodLabels = {
     kSplitEqual: 'Split equally',
@@ -50,24 +67,12 @@ class GroupExpenseScreen extends StatelessWidget {
     Group group,
     GroupExpense expense,
   ) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete expense?'),
-        content: Text(expense.title.isEmpty ? 'Expense' : expense.title),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final ok = await showDeleteConfirm(
+      context,
+      title: 'Delete expense',
+      body: expense.title.isEmpty ? 'Expense' : expense.title,
     );
-    if (ok != true || !context.mounted) return;
+    if (!ok || !context.mounted) return;
     // The page closes first so it never shows a missing expense.
     final navigator = Navigator.of(context);
     final done = deleteGroupExpenseWithUndo(context, store, group, expense);
@@ -93,142 +98,136 @@ class GroupExpenseScreen extends StatelessWidget {
         body: const SizedBox.shrink(),
       );
     }
-    String amount(double v) =>
-        store.hideBalance ? hiddenMoney(store.currencySymbol) : money(v);
     final category = groupExpenseCategory(store, expense);
     final date = dayStr(DateTime.fromMillisecondsSinceEpoch(expense.createdAt));
     return Scaffold(
       backgroundColor: colors.background,
-      body: FormScaffold(
-        title: 'Expense',
-        saveLabel: '',
-        saveBarVisible: false,
-        actions: [
-          TopBarAction(
-            key: const Key('group-expense-edit'),
-            icon: AppIcons.edit,
-            tooltip: 'Edit',
-            onPressed: () => Navigator.of(context).push<void>(
-              MaterialPageRoute(
-                builder: (_) => SplitBillScreen(
-                  store: store,
-                  groupId: groupId,
-                  editing: expense,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PageTopBar(
+            title: 'Expense details',
+            scrollController: _scroll,
+            actions: [
+              TopBarAction(
+                key: const Key('group-expense-edit'),
+                icon: AppIcons.edit,
+                tooltip: 'Edit',
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => SplitBillScreen(
+                      store: store,
+                      groupId: groupId,
+                      editing: expense,
+                    ),
+                  ),
                 ),
               ),
-            ),
+              TopBarAction(
+                key: const Key('group-expense-delete'),
+                icon: AppIcons.delete,
+                tooltip: 'Delete',
+                onPressed: () => _delete(context, group, expense),
+              ),
+            ],
           ),
-          TopBarAction(
-            key: const Key('group-expense-delete'),
-            icon: AppIcons.delete,
-            tooltip: 'Delete',
-            onPressed: () => _delete(context, group, expense),
-          ),
-        ],
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: Spacing.sm),
-            AppCard(
+          Expanded(
+            child: SingleChildScrollView(
+              controller: _scroll,
+              padding: const EdgeInsets.fromLTRB(
+                Spacing.screen,
+                Spacing.sm,
+                Spacing.screen,
+                0,
+              ),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  groupExpenseTile(store, expense, colors),
-                  const SizedBox(height: Spacing.md),
+                  AppCard(
+                    child: Column(
+                      children: [
+                        groupExpenseTile(store, expense, colors),
+                        const SizedBox(height: Spacing.md),
+                        Text(
+                          expense.title.isEmpty
+                              ? 'Group expense'
+                              : expense.title,
+                          textAlign: TextAlign.center,
+                          style: AppType.title.copyWith(
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: Spacing.xs),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: MoneyLabel(
+                            store.showMoney(expense.total),
+                            style: AppType.statValue.copyWith(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.5,
+                              color: colors.textPrimary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: Spacing.xs),
+                        Text(
+                          [?category?.name, date].join(' · '),
+                          textAlign: TextAlign.center,
+                          style: AppType.caption.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                        Text(
+                          'Paid by ${groupMemberLabel(group, expense.paidByMemberId)}',
+                          textAlign: TextAlign.center,
+                          style: AppType.caption.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sectionGap),
                   Text(
-                    expense.title.isEmpty ? 'Group expense' : expense.title,
-                    textAlign: TextAlign.center,
+                    _methodLabels[expense.splitMethod] ?? 'Split',
                     style: AppType.title.copyWith(color: colors.textPrimary),
                   ),
-                  const SizedBox(height: Spacing.xs),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: MoneyLabel(
-                      amount(expense.total),
-                      style: AppType.statValue.copyWith(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.5,
-                        color: colors.textPrimary,
-                      ),
-                    ),
+                  const SizedBox(height: AppSpacing.headingToCard),
+                  AppCard.group(
+                    dividerIndent: GroupRow.dividerIndent,
+                    children: [
+                      for (final s in expense.shares)
+                        _shareRow(group, s, store.showMoney(s.amount)),
+                    ],
                   ),
-                  const SizedBox(height: Spacing.xs),
-                  Text(
-                    [?category?.name, date].join(' · '),
-                    textAlign: TextAlign.center,
-                    style: AppType.caption.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                  Text(
-                    'Paid by ${groupMemberLabel(group, expense.paidByMemberId)}',
-                    textAlign: TextAlign.center,
-                    style: AppType.caption.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
+                  const SizedBox(height: AppSpacing.sectionGap),
                 ],
               ),
             ),
-            const SizedBox(height: AppSpacing.sectionGap),
-            Text(
-              _methodLabels[expense.splitMethod] ?? 'Split',
-              style: AppType.title.copyWith(color: colors.textPrimary),
-            ),
-            const SizedBox(height: AppSpacing.headingToCard),
-            AppCard.group(
-              dividerIndent: Spacing.lg,
-              children: [
-                for (final s in expense.shares)
-                  _shareRow(group, s, amount(s.amount), colors),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sectionGap),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _shareRow(
-    Group group,
-    GroupShare share,
-    String value,
-    AppColors colors,
-  ) {
+  Widget _shareRow(Group group, GroupShare share, String value) {
     final name = groupMemberLabel(group, share.memberId);
-    return Padding(
+    return GroupRow(
       key: Key('expense-share-${share.memberId}'),
-      padding: const EdgeInsets.symmetric(
-        horizontal: Spacing.lg,
-        vertical: Spacing.md,
+      leading: ProfileAvatar(
+        name: name,
+        size: DesignTokens.lentAvatar,
+        style: 'initial',
+        showRing: false,
       ),
-      child: Row(
-        children: [
-          ProfileAvatar(
-            name: name,
-            size: DesignTokens.lentAvatar,
-            style: 'initial',
-            showRing: false,
-          ),
-          const SizedBox(width: Spacing.md),
-          Expanded(
-            child: Text(
-              share.weight > 0
-                  ? '$name · ${share.weight} '
-                        '${share.weight == 1 ? 'share' : 'shares'}'
-                  : name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppType.body.copyWith(color: colors.textPrimary),
-            ),
-          ),
-          const SizedBox(width: Spacing.sm),
-          Text(
-            value,
-            style: AppType.amount.copyWith(color: colors.textPrimary),
-          ),
-        ],
+      title: share.weight > 0
+          ? '$name · ${share.weight} '
+                '${share.weight == 1 ? 'share' : 'shares'}'
+          : name,
+      trailing: GroupRowAmount(
+        amount: value,
+        tone: AppColors.of(context).textPrimary,
       ),
     );
   }

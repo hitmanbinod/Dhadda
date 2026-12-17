@@ -18,7 +18,9 @@ import '../widgets/popup_menu.dart';
 import '../widgets/press_scale.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/segmented_tabs.dart';
+import '../widgets/page_top_bar.dart';
 import '../widgets/stat_strip.dart';
+import '../widgets/tonal_pill_button.dart';
 import '../widgets/top_bar_action.dart';
 import 'group_expense_screen.dart';
 import 'group_settle_screen.dart';
@@ -47,6 +49,13 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
   static const _balancesTab = 1;
 
   int _tab = _expensesTab;
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   Group? get _group {
     for (final g in widget.store.groups) {
@@ -54,10 +63,6 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     }
     return null;
   }
-
-  String _amount(double value) => widget.store.hideBalance
-      ? hiddenMoney(widget.store.currencySymbol)
-      : money(value);
 
   Future<void> _push(Widget screen) =>
       Navigator.of(context)
@@ -84,24 +89,12 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
       _push(NewGroupScreen(store: widget.store, editing: group));
 
   Future<void> _deleteGroup(Group group) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete group?'),
-        content: Text('${group.name}, with its expenses and payments.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final ok = await showDeleteConfirm(
+      context,
+      title: 'Delete group',
+      body: '${group.name}, with its expenses and payments.',
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
     // Leave first: the page has nothing to show once the group is gone.
     final navigator = Navigator.of(context);
     final done = deleteGroupWithUndo(context, widget.store, group);
@@ -124,27 +117,14 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
       ],
     );
     if (!mounted || choice != 'delete') return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete payment?'),
-        content: Text(
+    final ok = await showDeleteConfirm(
+      context,
+      title: 'Delete payment',
+      body:
           '${groupMemberLabel(group, s.fromMemberId)} paid '
-          '${groupMemberLabel(group, s.toMemberId)} ${money(s.amount)}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+          '${groupMemberLabel(group, s.toMemberId)} ${widget.store.showMoney(s.amount)}',
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
     await deleteGroupPaymentWithUndo(context, widget.store, group, s);
   }
 
@@ -188,6 +168,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
           _header(group, colors),
           Expanded(
             child: SingleChildScrollView(
+              controller: _scroll,
               padding: const EdgeInsets.fromLTRB(
                 Spacing.screen,
                 Spacing.sm,
@@ -230,79 +211,43 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
 
   Widget _header(Group group, AppColors colors) {
     final count = group.members.length;
-    return Padding(
-      padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
-      child: SizedBox(
-        height: DesignTokens.formAppBarHeight,
-        child: Row(
-          children: [
-            IconButton(
-              tooltip: 'Back',
-              onPressed: () => Navigator.of(context).pop(),
-              icon: Icon(
-                AppIcons.back,
-                size: DesignTokens.navIcon,
-                color: colors.textPrimary,
-              ),
+    return PageTopBar(
+      title: group.name,
+      subtitle: '$count ${count == 1 ? 'member' : 'members'}',
+      scrollController: _scroll,
+      actions: [
+        AppPopupMenu(
+          items: [
+            PopupItem(
+              itemKey: const Key('group-menu-share'),
+              icon: AppIcons.share,
+              label: 'Share summary',
+              onTap: () => shareGroupSummary(context, widget.store, group),
             ),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    group.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.title.copyWith(
-                      fontSize: DesignTokens.formTitleSize,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                  Text(
-                    '$count ${count == 1 ? 'member' : 'members'}',
-                    style: AppType.caption.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
+            PopupItem(
+              itemKey: const Key('group-menu-edit'),
+              icon: AppIcons.edit,
+              label: 'Edit group',
+              onTap: () => _editGroup(group),
             ),
-            AppPopupMenu(
-              items: [
-                PopupItem(
-                  itemKey: const Key('group-menu-share'),
-                  icon: AppIcons.share,
-                  label: 'Share summary',
-                  onTap: () => shareGroupSummary(context, widget.store, group),
-                ),
-                PopupItem(
-                  itemKey: const Key('group-menu-edit'),
-                  icon: AppIcons.edit,
-                  label: 'Edit group',
-                  onTap: () => _editGroup(group),
-                ),
-                PopupItem(
-                  itemKey: const Key('group-menu-delete'),
-                  icon: AppIcons.delete,
-                  label: 'Delete group',
-                  color: colors.expense,
-                  dividerBefore: true,
-                  onTap: () => _deleteGroup(group),
-                ),
-              ],
-              buttonBuilder: (context, open, toggle) => TopBarAction(
-                key: const Key('group-menu'),
-                icon: AppIcons.moreVertical,
-                tooltip: 'More',
-                onPressed: toggle,
-                open: open,
-              ),
+            PopupItem(
+              itemKey: const Key('group-menu-delete'),
+              icon: AppIcons.delete,
+              label: 'Delete group',
+              color: colors.expense,
+              dividerBefore: true,
+              onTap: () => _deleteGroup(group),
             ),
-            const SizedBox(width: Spacing.sm),
           ],
+          buttonBuilder: (context, open, toggle) => TopBarAction(
+            key: const Key('group-menu'),
+            icon: AppIcons.moreVertical,
+            tooltip: 'More',
+            onPressed: toggle,
+            open: open,
+          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -341,7 +286,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
             alignment: Alignment.centerLeft,
             child: MoneyLabel(
               !settled
-                  ? _amount(net.abs())
+                  ? widget.store.showMoney(net.abs())
                   : groupIsNew(group)
                   ? 'No expenses yet'
                   : transfers.isEmpty
@@ -473,8 +418,8 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
             colors.textSecondary,
           )
         : effect > 0
-        ? ('you lent', _amount(effect), colors.income)
-        : ('you owe', _amount(-effect), colors.expense);
+        ? ('you lent', widget.store.showMoney(effect), colors.income)
+        : ('you owe', widget.store.showMoney(-effect), colors.expense);
     return GroupRow(
       key: Key('group-expense-${e.id}'),
       onTap: () => _push(
@@ -488,20 +433,14 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
       title: e.title.isEmpty ? 'Group expense' : e.title,
       subtitle:
           '${groupMemberLabel(group, e.paidByMemberId)} paid '
-          '${_amount(e.total)} · $date',
+          '${widget.store.showMoney(e.total)} · $date',
       trailing: _owing(label, value, tone),
     );
   }
 
   /// A small label over an amount, right-aligned.
-  Widget _owing(String label, String value, Color tone) => Column(
-    crossAxisAlignment: CrossAxisAlignment.end,
-    children: [
-      Text(label, style: AppType.caption.copyWith(color: tone)),
-      if (value.isNotEmpty)
-        Text(value, style: AppType.amount.copyWith(color: tone)),
-    ],
-  );
+  Widget _owing(String label, String value, Color tone) =>
+      GroupRowAmount(amount: value, tone: tone, caption: label, captionFirst: true);
 
   Widget _paymentRow(Group group, GroupSettlement s, AppColors colors) {
     final date = appDayShort(DateTime.fromMillisecondsSinceEpoch(s.createdAt));
@@ -514,9 +453,9 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
           '${groupMemberLabel(group, s.fromMemberId)} paid '
           '${groupMemberLabel(group, s.toMemberId)}',
       subtitle: [s.note.isEmpty ? 'Payment' : s.note, date].join(' · '),
-      trailing: MoneyLabel(
-        _amount(s.amount),
-        style: AppType.amount.copyWith(color: colors.textPrimary),
+      trailing: GroupRowAmount(
+        amount: widget.store.showMoney(s.amount),
+        tone: colors.textPrimary,
       ),
     );
   }
@@ -559,7 +498,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
         _heading('Suggested payments', colors),
         const SizedBox(height: AppSpacing.headingToCard),
         AppCard.group(
-          dividerIndent: Spacing.lg,
+          dividerIndent: GroupRow.dividerIndent,
           children: [
             for (var i = 0; i < transfers.length; i++)
               _debtRow(group, transfers[i], i, colors),
@@ -582,20 +521,15 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     final (label, value, tone) = net.abs() <= kGroupEpsilon
         ? ('settled', '', colors.textSecondary)
         : net > 0
-        ? ('gets back', _amount(net), colors.income)
-        : ('owes', _amount(-net), colors.expense);
+        ? ('gets back', widget.store.showMoney(net), colors.income)
+        : ('owes', widget.store.showMoney(-net), colors.expense);
     return GroupRow(
       key: Key('group-member-balance-${member.id}'),
-      leading: SizedBox.square(
-        dimension: 40,
-        child: Center(
-          child: ProfileAvatar(
-            name: member.name,
-            size: DesignTokens.lentAvatar,
-            style: 'initial',
-            showRing: false,
-          ),
-        ),
+      leading: ProfileAvatar(
+        name: member.name,
+        size: DesignTokens.lentAvatar,
+        style: 'initial',
+        showRing: false,
       ),
       title: member.name,
       trailing: _owing(label, value, tone),
@@ -613,44 +547,21 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
         : youGet
         ? '$from owes you'
         : '$from owes $to';
-    final tone = youPay
-        ? colors.expense
-        : youGet
-        ? colors.income
-        : colors.textSecondary;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Spacing.lg,
-        Spacing.md,
-        Spacing.sm,
-        Spacing.md,
+    return GroupRow(
+      mergeSemantics: false,
+      titleLines: 2,
+      leading: ProfileAvatar(
+        name: youPay ? to : from,
+        size: DesignTokens.lentAvatar,
+        style: 'initial',
+        showRing: false,
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  sentence,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.body.copyWith(color: colors.textPrimary),
-                ),
-                const SizedBox(height: 2),
-                MoneyLabel(
-                  _amount(t.amount),
-                  style: AppType.amount.copyWith(color: tone),
-                ),
-              ],
-            ),
-          ),
-          TextButton(
-            key: Key('settle-pay-$i'),
-            onPressed: () => _settleUp(group, i),
-            child: const Text('Settle'),
-          ),
-        ],
+      title: sentence,
+      subtitle: widget.store.showMoney(t.amount),
+      trailing: TonalPillButton(
+        key: Key('settle-pay-$i'),
+        label: 'Settle',
+        onPressed: () => _settleUp(group, i),
       ),
     );
   }
