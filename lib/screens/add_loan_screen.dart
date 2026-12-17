@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
 import '../theme/app_icons.dart';
 
 import '../app_dates.dart';
@@ -15,8 +16,11 @@ import '../theme/typography.dart';
 import '../widgets/account_switcher_sheet.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_filter_chip.dart';
+import '../widgets/choice_grid.dart';
 import '../widgets/form/form.dart';
+import '../widgets/group_widgets.dart';
 import '../widgets/popup_menu.dart';
+import '../widgets/profile_avatar.dart';
 import '../widgets/segmented_tabs.dart';
 
 /// Full-screen replacement for the old new-loan dialog. Uses the existing
@@ -41,6 +45,8 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
   final TextEditingController _person = TextEditingController();
   final TextEditingController _amount = TextEditingController();
   final TextEditingController _note = TextEditingController();
+  final TextEditingController _remindDateCtrl = TextEditingController();
+  final TextEditingController _remindTimeCtrl = TextEditingController();
   TextEditingController? _personField;
 
   late bool _borrowed;
@@ -50,7 +56,6 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
   DateTime _remindDate = DateTime.now().add(const Duration(days: 1));
   TimeOfDay _remindTime = const TimeOfDay(hour: 9, minute: 0);
   bool _exactAlarmsOk = true;
-  String? _error;
 
   @override
   void initState() {
@@ -65,6 +70,8 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
     _person.dispose();
     _amount.dispose();
     _note.dispose();
+    _remindDateCtrl.dispose();
+    _remindTimeCtrl.dispose();
     super.dispose();
   }
 
@@ -89,13 +96,16 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
 
   String get _name => _person.text.trim();
 
+  /// Why Save is off, with a full stop; null when the form can be saved.
+  String? get _problem {
+    if (_name.isEmpty) return 'Add the person\'s name.';
+    if (readAmount(_amount.text) == null) return 'Enter an amount above 0.';
+    return null;
+  }
+
   Future<void> _save() async {
     final value = readAmount(_amount.text);
-    if (_name.isEmpty || value == null) {
-      setState(() => _error = 'Need a name and a valid amount');
-      return;
-    }
-    setState(() => _error = null);
+    if (_name.isEmpty || value == null) return;
 
     final store = widget.store;
     final before = store.loans.map((l) => l.id).toSet();
@@ -180,11 +190,11 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
       body: FormScaffold(
         title: _borrowed ? 'Borrow money' : 'Lend money',
         saveLabel: 'Save',
-        onSave: _save,
-        saveCaption: _error == null
+        onSave: _problem == null ? _save : null,
+        saveCaption: _problem == null
             ? null
             : Text(
-                _error!,
+                _problem!,
                 style: AppType.caption.copyWith(
                   fontSize: DesignTokens.formAmountCaptionSize,
                   color: colors.expense,
@@ -195,7 +205,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
           children: [
             const SizedBox(height: Spacing.md),
             SegmentedTabs(
-              labels: const ['Lent', 'Borrowed'],
+              labels: const ['Lend', 'Borrow'],
               selectedIndex: _borrowed ? 1 : 0,
               onChanged: (index) => setState(() => _borrowed = index == 1),
             ),
@@ -205,18 +215,10 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
               symbol: store.currencySymbol,
               textInputAction: TextInputAction.next,
               onSubmitted: (_) => FocusScope.of(context).nextFocus(),
+              onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: Spacing.xl),
-            Semantics(
-              header: true,
-              child: Text(
-                'Person',
-                style: AppType.title.copyWith(
-                  fontSize: DesignTokens.formTitleSize,
-                  color: colors.textPrimary,
-                ),
-              ),
-            ),
+            const FormSectionTitle('Person'),
             const SizedBox(height: Spacing.md),
             _personCard(colors),
             if (_people.isNotEmpty) ...[
@@ -233,43 +235,17 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
   }
 
   Widget _personCard(AppColors colors) {
-    final name = _name;
-    final initials = name
-        .split(RegExp(r'\s+'))
-        .where((part) => part.isNotEmpty)
-        .map((part) => part[0].toUpperCase())
-        .take(2)
-        .join();
     return AppCard(
       child: SizedBox(
         height: DesignTokens.formRowHeight,
         child: Row(
           children: [
-            Container(
-              width: DesignTokens.lentSummaryTile,
-              height: DesignTokens.lentSummaryTile,
-              decoration: BoxDecoration(
-                color: colors.accent.withValues(
-                  alpha: DesignTokens.lentTileFillAlpha,
-                ),
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: initials.isEmpty
-                    ? Icon(
-                        AppIcons.person,
-                        size: DesignTokens.lentSummaryIcon,
-                        color: colors.accent,
-                      )
-                    : Text(
-                        initials,
-                        style: AppType.body.copyWith(
-                          fontSize: DesignTokens.formDetailLabelSize,
-                          fontWeight: FontWeight.w600,
-                          color: colors.accent,
-                        ),
-                      ),
-              ),
+            // The avatar the loan row will show for this person.
+            ProfileAvatar(
+              name: _name.isEmpty ? '?' : _name,
+              size: DesignTokens.lentAvatar,
+              style: 'initial',
+              showRing: false,
             ),
             const SizedBox(width: DesignTokens.formRowGap),
             Expanded(
@@ -278,8 +254,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                   final names = _people;
                   final query = value.text.trim().toLowerCase();
                   if (query.isEmpty) return names;
-                  return names
-                      .where((n) => n.toLowerCase().contains(query));
+                  return names.where((n) => n.toLowerCase().contains(query));
                 },
                 displayStringForOption: (option) => option,
                 onSelected: (option) {
@@ -386,6 +361,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
             if (i > 0) const SizedBox(width: AppFilterChip.gap),
             AppFilterChip(
               label: people[i],
+              largeTarget: true,
               onTap: () {
                 Haptics.selection();
                 _personField?.text = people[i];
@@ -403,115 +379,56 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
     return FormGroupCard(
       children: [
         FormRow(
+          key: const Key('add-loan-date-row'),
           icon: AppIcons.calendar,
-          child: InkWell(
-            onTap: _pickDate,
-            child: SizedBox(
-              height: DesignTokens.formRowHeight,
-              child: Row(
-                children: [
-                  Text(
-                    _borrowed ? 'Borrowed on' : 'Lent on',
-                    style: AppType.body.copyWith(
-                      fontSize: DesignTokens.formDetailLabelSize,
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(width: DesignTokens.formRowGap),
-                  Expanded(
-                    child: Text(
-                      dayStr(_date),
-                      textAlign: TextAlign.end,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.body.copyWith(
-                        fontSize: DesignTokens.formDetailLabelSize,
-                        fontWeight: FontWeight.w500,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          onTap: _pickDate,
+          child: GroupField(label: 'Date', value: dayStr(_date)),
+        ),
+        FormRow(
+          key: const Key('add-loan-account-row'),
+          icon: paymentIcon('bank'),
+          onTap: _pickAccount,
+          child: GroupField(
+            label: 'Account',
+            value: widget.store.ledgerOf(_ledgerId).name,
           ),
         ),
         FormRow(
-          icon: Icons.account_balance_outlined,
-          child: InkWell(
-            key: const Key('add-loan-account-row'),
-            onTap: _pickAccount,
-            child: Row(
+          icon: AppIcons.reminder,
+          // One node: "Remind me, switch, off" with its caption.
+          child: MergeSemantics(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Account',
-                  style: AppType.body.copyWith(
-                    fontSize: DesignTokens.formDetailLabelSize,
-                    fontWeight: FontWeight.w500,
-                    color: colors.textPrimary,
-                  ),
-                ),
-                const Spacer(),
-                Flexible(
-                  child: Text(
-                    widget.store.ledgerOf(_ledgerId).name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.end,
-                    style: AppType.body.copyWith(
-                      fontSize: DesignTokens.formDetailLabelSize,
-                      color: colors.textPrimary,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Remind me',
+                        style: AppType.body.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: colors.textPrimary,
+                        ),
+                      ),
                     ),
-                  ),
+                    Switch(
+                      key: const Key('add-loan-remind'),
+                      value: _remind,
+                      onChanged: (value) => setState(() => _remind = value),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: Spacing.xs),
-                Icon(
-                  AppIcons.chevronDown,
-                  size: DesignTokens.formRowIcon,
-                  color: colors.textSecondary,
+                Text(
+                  (_borrowed ? 'To return to $_name' : 'To ask $_name').trim(),
+                  style: AppType.caption.copyWith(color: colors.textSecondary),
                 ),
               ],
             ),
           ),
         ),
-        FormRow(
-          icon: Icons.notifications_none_outlined,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Remind me',
-                      style: AppType.body.copyWith(
-                        fontSize: DesignTokens.formDetailLabelSize,
-                        fontWeight: FontWeight.w500,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ),
-                  Switch(
-                    value: _remind,
-                    onChanged: (value) => setState(() => _remind = value),
-                  ),
-                ],
-              ),
-              Text(
-                (_borrowed ? 'To return to $_name' : 'To ask $_name').trim(),
-                style: AppType.caption.copyWith(
-                  fontSize: DesignTokens.chipLabelSize,
-                  color: colors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (_remind)
-          _remindDateTimeRow(colors),
-        if (_remind && !_exactAlarmsOk)
-          _alarmGuidance(colors),
+        if (_remind) _remindDateTimeRow(colors),
+        if (_remind && !_exactAlarmsOk) _alarmGuidance(colors),
         FormRow(
           icon: AppIcons.note,
           child: TextField(
@@ -546,67 +463,56 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
     );
   }
 
+  /// Date and Time side by side, the same fields the Ledger sheets use.
   Widget _remindDateTimeRow(AppColors colors) {
-    return SizedBox(
-      height: DesignTokens.formRowHeight,
+    _remindDateCtrl.text = dayStr(_remindDate);
+    _remindTimeCtrl.text = _remindTime.format(context);
+    Widget field(
+      Key key,
+      String label,
+      IconData icon,
+      TextEditingController c,
+      VoidCallback onTap,
+    ) {
+      return Expanded(
+        child: InkWell(
+          key: key,
+          onTap: onTap,
+          child: IgnorePointer(
+            child: FormSheetField(
+              label: label,
+              controller: c,
+              trailingIcon: icon,
+              trailingIconColor: colors.textSecondary,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Spacing.lg,
+        vertical: Spacing.sm,
+      ),
       child: Row(
         children: [
-          Expanded(
-            child: _half(
-              colors,
-              AppIcons.calendar,
-              dayStr(_remindDate),
-              _pickRemindDate,
-            ),
+          field(
+            const Key('add-loan-remind-date'),
+            'Date',
+            AppIcons.calendar,
+            _remindDateCtrl,
+            _pickRemindDate,
           ),
-          Container(
-            width: DesignTokens.formDividerWidth,
-            height: DesignTokens.formDetailDividerHeight,
-            color: colors.hairline,
-          ),
-          Expanded(
-            child: _half(
-              colors,
-              Icons.schedule,
-              _remindTime.format(context),
-              _pickRemindTime,
-            ),
+          const SizedBox(width: Spacing.sm),
+          field(
+            const Key('add-loan-remind-time'),
+            'Time',
+            AppIcons.time,
+            _remindTimeCtrl,
+            _pickRemindTime,
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _half(
-    AppColors colors,
-    IconData icon,
-    String label,
-    VoidCallback onTap,
-  ) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Spacing.lg,
-          vertical: Spacing.xs,
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: DesignTokens.formRowIcon, color: colors.textSecondary),
-            const SizedBox(width: DesignTokens.formRowGap),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppType.body.copyWith(
-                  fontSize: DesignTokens.formDetailLabelSize,
-                  color: colors.textPrimary,
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -630,8 +536,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
             ),
           ),
           TextButton(
-            onPressed: () =>
-                unawaited(Reminders.requestExactAlarmAccess()),
+            onPressed: () => unawaited(Reminders.requestExactAlarmAccess()),
             child: const Text('Open settings'),
           ),
         ],
