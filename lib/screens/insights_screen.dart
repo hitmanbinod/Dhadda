@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -33,6 +34,7 @@ import '../widgets/form/form.dart';
 import '../widgets/insight_report.dart';
 import '../widgets/loading_placeholder.dart';
 import '../widgets/page.dart' show kPageMaxWidth;
+import '../widgets/pill_track.dart';
 import '../widgets/pinned_strip.dart';
 import '../widgets/menu_icons.dart';
 import '../widgets/popup_menu.dart';
@@ -68,6 +70,10 @@ abstract final class _Metrics {
   static const Duration chartMotion = Duration(milliseconds: 400);
   static const Duration numberMotion = Duration(milliseconds: 150);
   static const Duration stagger = Duration(milliseconds: 30);
+
+  /// Bars, ring sweeps, lines and meters move to a new period's values in
+  /// one beat, the same 300 ms as the period pill.
+  static const Duration dataMotion = Duration(milliseconds: 300);
 }
 
 /// Insights: a calm, pill-driven read on the filtered entries. Every number
@@ -128,6 +134,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
   InsightData? _cached;
 
   OverlayEntry? _busyEntry;
+
+  /// False until the first layout is on screen: only then do cards stagger
+  /// in; a card that appears on a period change just fades and glides.
+  bool _entered = false;
 
   @override
   void initState() {
@@ -195,8 +205,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
           Spacing.screen,
           (constraints.maxWidth - kPageMaxWidth) / 2,
         );
+        // One keyed slot per card the layout shows. A card a period does not
+        // use (forecast, Monthly rhythm...) leaves its slot empty: the slot
+        // fades the card and glides its height, so nothing pops.
         final cards = <Widget>[];
         var cardIndex = 0;
+        var anyBefore = false;
         for (final setting in layout) {
           if (!setting.visible) continue;
           final widget = _cardFor(
@@ -207,18 +221,30 @@ class _InsightsScreenState extends State<InsightsScreen> {
             colors,
             hidden,
           );
-          if (widget == null) continue;
-          if (cards.isNotEmpty) {
-            // The summary is the one card without a title of its own.
-            cards.add(
-              SizedBox(
-                height: setting.card == InsightCard.summary
-                    ? Spacing.block
-                    : Spacing.section - _actionExtra(setting.card),
-              ),
-            );
-          }
-          cards.add(_CardEntrance(index: cardIndex++, child: widget));
+          // The summary is the one card without a title of its own.
+          final gap = !anyBefore
+              ? 0.0
+              : setting.card == InsightCard.summary
+              ? Spacing.block
+              : Spacing.section - _actionExtra(setting.card);
+          if (widget != null) anyBefore = true;
+          cards.add(
+            _CardSlot(
+              key: ValueKey(setting.card),
+              child: widget == null
+                  ? null
+                  : Padding(
+                      padding: EdgeInsets.only(top: gap),
+                      child: _CardEntrance(
+                        index: _entered ? 0 : cardIndex++,
+                        child: widget,
+                      ),
+                    ),
+            ),
+          );
+        }
+        if (!_entered) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _entered = true);
         }
 
         return NotificationListener<ScrollEndNotification>(
@@ -916,22 +942,30 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 ? MoneyLabel(hiddenMoney(), style: displayStyle)
                 : RollingAmount(value: data.spend, digitsStyle: displayStyle),
           ),
-          if (delta != null) ...[
-            const SizedBox(height: _Metrics.inside),
-            _crossfade(delta),
-          ],
-          if (highlight != null) ...[
-            const SizedBox(height: _Metrics.inside),
-            _crossfade(
-              Text(
-                highlight,
-                style: AppType.caption.copyWith(
-                  fontSize: _Metrics.captionSmall,
-                  color: colors.textSecondary,
-                ),
-              ),
-            ),
-          ],
+          // Always present: the comparison line exists for some periods
+          // only, and its slot fades while the card glides to the new height.
+          _crossfade(
+            delta == null
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.only(top: _Metrics.inside),
+                    child: delta,
+                  ),
+          ),
+          _crossfade(
+            highlight == null
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.only(top: _Metrics.inside),
+                    child: Text(
+                      highlight,
+                      style: AppType.caption.copyWith(
+                        fontSize: _Metrics.captionSmall,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+          ),
           const SizedBox(height: _Metrics.insideWide),
           Divider(height: 1, thickness: 1, color: colors.hairline),
           const SizedBox(height: _Metrics.insideWide),
@@ -1099,6 +1133,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
       duration: reduceMotion ? Duration.zero : _Metrics.numberMotion,
       switchInCurve: Curves.easeOut,
       switchOutCurve: Curves.easeIn,
+      layoutBuilder: _topLayout,
       child: KeyedSubtree(key: ValueKey(_filters.key), child: child),
     );
   }
@@ -1234,10 +1269,15 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerRight,
-                  child: MoneyLabel(
-                    _amount(slice.value, hidden),
-                    style: AppType.amount.copyWith(fontSize: 14),
-                  ),
+                  child: hidden
+                      ? MoneyLabel(
+                          _amount(slice.value, hidden),
+                          style: AppType.amount.copyWith(fontSize: 14),
+                        )
+                      : RollingAmount(
+                          value: slice.value,
+                          digitsStyle: AppType.amount.copyWith(fontSize: 14),
+                        ),
                 ),
               ),
               if (canOpen) ...[
@@ -1286,20 +1326,24 @@ class _InsightsScreenState extends State<InsightsScreen> {
               // stretch: a childless ColoredBox takes the smallest height its
               // Row allows, which is 0 when the Row only loosens it, so the
               // bar never showed.
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var i = 0; i < entries.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 3),
-                    Expanded(
-                      flex: math.max(
-                        1,
-                        (entries[i].value / data.spend * 10000).round(),
+              child: _Tweened<List<double>>(
+                value: [for (final e in entries) e.value / data.spend],
+                lerp: _lerpShares,
+                builder: (context, shares) => Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < shares.length; i++) ...[
+                      // The gap grows with the segment, so a segment arriving
+                      // from nothing does not jump the others.
+                      if (i > 0)
+                        SizedBox(width: 3 * math.min(1.0, shares[i] * 50)),
+                      Expanded(
+                        flex: math.max(1, (shares[i] * 10000).round()),
+                        child: ColoredBox(color: tone(i)),
                       ),
-                      child: ColoredBox(color: tone(i)),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -1476,13 +1520,22 @@ class _InsightsScreenState extends State<InsightsScreen> {
           ),
         ),
       ),
-      MoneyLabel(
-        _amount(value, hidden),
-        style: AppType.statValue.copyWith(
-          fontSize: DesignTokens.insightsLoanValueSize,
-          color: color,
+      if (hidden)
+        MoneyLabel(
+          _amount(value, hidden),
+          style: AppType.statValue.copyWith(
+            fontSize: DesignTokens.insightsLoanValueSize,
+            color: color,
+          ),
+        )
+      else
+        RollingAmount(
+          value: value,
+          digitsStyle: AppType.statValue.copyWith(
+            fontSize: DesignTokens.insightsLoanValueSize,
+            color: color,
+          ),
         ),
-      ),
     ],
   );
 
@@ -1774,7 +1827,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerRight,
-              child: MoneyLabel(value, style: AppType.amount.copyWith(fontSize: 14)),
+              child: MoneyLabel(
+                value,
+                style: AppType.amount.copyWith(fontSize: 14),
+              ),
             ),
           ),
         ),
@@ -2097,34 +2153,43 @@ class _Ring extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           Positioned.fill(
-            child: CustomPaint(
-              painter: _RingPainter(slices: slices, track: colors.track),
+            child: _Tweened<_RingShape>(
+              value: _RingShape.of(slices),
+              lerp: _RingShape.lerp,
+              builder: (context, shape) => CustomPaint(
+                painter: _RingPainter(shape: shape, track: colors.track),
+              ),
             ),
           ),
           SizedBox(
             width: 108,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  topName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.caption.copyWith(
-                    fontSize: _Metrics.captionSmall,
-                    color: colors.textSecondary,
+            child: AnimatedSwitcher(
+              duration: Motion.of(context, _Metrics.numberMotion),
+              layoutBuilder: _topLayout,
+              child: Column(
+                key: ValueKey('$topName|$topPercent'),
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    topName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.caption.copyWith(
+                      fontSize: _Metrics.captionSmall,
+                      color: colors.textSecondary,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  topPercent,
-                  style: AppType.statValue.copyWith(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w600,
-                    color: colors.textPrimary,
+                  const SizedBox(height: 2),
+                  Text(
+                    topPercent,
+                    style: AppType.statValue.copyWith(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w600,
+                      color: colors.textPrimary,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -2134,9 +2199,9 @@ class _Ring extends StatelessWidget {
 }
 
 class _RingPainter extends CustomPainter {
-  const _RingPainter({required this.slices, required this.track});
+  const _RingPainter({required this.shape, required this.track});
 
-  final List<_Slice> slices;
+  final _RingShape shape;
   final Color track;
 
   @override
@@ -2154,13 +2219,13 @@ class _RingPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = stroke,
     );
-    final total = slices.fold<double>(0, (s, slice) => s + slice.value);
+    final total = shape.shares.fold<double>(0, (s, v) => s + v);
     if (total <= 0) return;
     // One 2dp gap at each segment boundary.
     final gap = 2 / radius;
     var start = -math.pi / 2;
-    for (final slice in slices) {
-      final sweep = slice.value / total * math.pi * 2;
+    for (var i = 0; i < shape.shares.length; i++) {
+      final sweep = shape.shares[i] / total * math.pi * 2;
       if (sweep > gap * 2) {
         canvas.drawArc(
           rect,
@@ -2168,7 +2233,7 @@ class _RingPainter extends CustomPainter {
           sweep - gap,
           false,
           Paint()
-            ..color = slice.color
+            ..color = shape.colors[i]
             ..style = PaintingStyle.stroke
             ..strokeWidth = stroke,
         );
@@ -2179,7 +2244,7 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RingPainter old) =>
-      old.track != track || old.slices != slices;
+      old.track != track || old.shape != shape;
 }
 
 class _Bars extends StatelessWidget {
@@ -2236,29 +2301,17 @@ class _Bars extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     if (b.spend > 0)
-                                      Container(
-                                        width: 14,
-                                        height: b.spend / max * usable,
-                                        decoration: BoxDecoration(
-                                          color: muted,
-                                          borderRadius:
-                                              const BorderRadius.vertical(
-                                                top: Radius.circular(7),
-                                              ),
-                                        ),
+                                      _bar(
+                                        context,
+                                        b.spend / max * usable,
+                                        muted,
                                       ),
                                     if (b.income > 0) ...[
                                       const SizedBox(width: 3),
-                                      Container(
-                                        width: 14,
-                                        height: b.income / max * usable,
-                                        decoration: BoxDecoration(
-                                          color: colors.income,
-                                          borderRadius:
-                                              const BorderRadius.vertical(
-                                                top: Radius.circular(7),
-                                              ),
-                                        ),
+                                      _bar(
+                                        context,
+                                        b.income / max * usable,
+                                        colors.income,
                                       ),
                                     ],
                                   ],
@@ -2275,22 +2328,27 @@ class _Bars extends StatelessWidget {
           ),
         ),
         const SizedBox(height: _Metrics.inside),
-        Row(
-          children: [
-            for (final b in buckets)
-              Expanded(
-                child: Text(
-                  _label(b),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.caption.copyWith(
-                    fontSize: _Metrics.captionSmall,
-                    color: colors.textSecondary,
+        AnimatedSwitcher(
+          duration: Motion.of(context, _Metrics.numberMotion),
+          layoutBuilder: _topLayout,
+          child: Row(
+            key: ValueKey(buckets.map(_label).join('|')),
+            children: [
+              for (final b in buckets)
+                Expanded(
+                  child: Text(
+                    _label(b),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.caption.copyWith(
+                      fontSize: _Metrics.captionSmall,
+                      color: colors.textSecondary,
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: _Metrics.inside),
         Row(
@@ -2312,6 +2370,23 @@ class _Bars extends StatelessWidget {
       ],
     );
   }
+
+  /// A bar grows from nothing when it first appears and glides to a new
+  /// height when the period changes (300 ms, ease out, no bounce).
+  Widget _bar(BuildContext context, double h, Color color) =>
+      TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0, end: h),
+        duration: Motion.of(context, _Metrics.dataMotion),
+        curve: Motion.ease,
+        builder: (context, v, _) => Container(
+          width: 14,
+          height: v,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(7)),
+          ),
+        ),
+      );
 
   String _label(InsightBucket b) {
     final d = b.start;
@@ -2395,18 +2470,26 @@ class _TrendChart extends StatelessWidget {
       children: [
         SizedBox(
           height: 148,
-          child: CustomPaint(
-            painter: _LinePainter(
-              current: data.trend,
-              previous: compare ? data.previousTrend : const <double>[],
-              projected: forecast ? data.projected : null,
-              line: colors.textSecondary.withValues(alpha: 0.72),
-              accent: colors.accent,
-              guide: colors.hairline,
-              label: endValue,
-              labelColor: colors.textPrimary,
+          child: _Tweened<_LineShape>(
+            value: _LineShape(
+              data.trend,
+              compare ? data.previousTrend : const <double>[],
+              forecast ? data.projected : null,
             ),
-            child: const SizedBox.expand(),
+            lerp: _LineShape.lerp,
+            builder: (context, shape) => CustomPaint(
+              painter: _LinePainter(
+                current: shape.current,
+                previous: shape.previous,
+                projected: shape.projected,
+                line: colors.textSecondary.withValues(alpha: 0.72),
+                accent: colors.accent,
+                guide: colors.hairline,
+                label: endValue,
+                labelColor: colors.textPrimary,
+              ),
+              child: const SizedBox.expand(),
+            ),
           ),
         ),
       ],
@@ -2554,7 +2637,247 @@ Widget _insightCard({
   required Widget child,
   VoidCallback? onTap,
   EdgeInsets padding = const EdgeInsets.all(_Metrics.cardPad),
-}) => AppCard(key: key, onTap: onTap, padding: padding, child: child);
+}) => AppCard(
+  key: key,
+  onTap: onTap,
+  padding: padding,
+  child: _Glide(child: child),
+);
+
+/// Switcher layout where the new child alone sets the size and the leaving
+/// one fades on top of it, so a parent [AnimatedSize] glides at once.
+Widget _topLayout(Widget? current, List<Widget> previous) => Stack(
+  alignment: Alignment.topLeft,
+  fit: StackFit.passthrough,
+  clipBehavior: Clip.none,
+  children: [
+    for (final w in previous) Positioned(top: 0, left: 0, right: 0, child: w),
+    ?current,
+  ],
+);
+
+/// One card's place in the list. When its content comes or goes (a period
+/// that has no forecast or rhythm) the card fades while the slot glides its
+/// height open or shut: 300 ms on the pill's release curve, top aligned, no
+/// bounce. A card that stays keeps its state; its own height changes glide
+/// inside the card ([_Glide]). Reduced motion: it just appears.
+class _CardSlot extends StatelessWidget {
+  const _CardSlot({super.key, this.child});
+
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: Motion.of(context, _Metrics.dataMotion),
+      switchInCurve: PillTrack.curve,
+      switchOutCurve: PillTrack.curve.flipped,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: SizeTransition(
+          sizeFactor: animation,
+          axisAlignment: -1,
+          child: child,
+        ),
+      ),
+      layoutBuilder: _topLayout,
+      child: child == null
+          ? const SizedBox(width: double.infinity)
+          : KeyedSubtree(key: const ValueKey('card'), child: child!),
+    );
+  }
+}
+
+/// Glides its child's height to a new one: 300 ms, release curve, top
+/// aligned. Reduced motion: no animation (a zero-length AnimatedSize would
+/// re-dirty its own layout).
+class _Glide extends StatelessWidget {
+  const _Glide({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
+    return AnimatedSize(
+      alignment: Alignment.topCenter,
+      duration: _Metrics.dataMotion,
+      curve: PillTrack.curve,
+      child: child,
+    );
+  }
+}
+
+/// Tweens [value] to each new value over 300 ms with no overshoot and hands
+/// the in-between value to [builder]; only the builder's subtree rebuilds on
+/// a tick. A new target mid-flight starts from where the old tween is.
+/// Reduced motion: the value jumps.
+class _Tweened<T> extends StatefulWidget {
+  const _Tweened({
+    super.key,
+    required this.value,
+    required this.lerp,
+    required this.builder,
+  });
+
+  final T value;
+  final T Function(T from, T to, double t) lerp;
+  final Widget Function(BuildContext context, T value) builder;
+
+  @override
+  State<_Tweened<T>> createState() => _TweenedState<T>();
+}
+
+class _TweenedState<T> extends State<_Tweened<T>>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: _Metrics.dataMotion,
+  );
+  late T _from = widget.value;
+  late T _to = widget.value;
+
+  T get _shown => _c.isAnimating
+      ? widget.lerp(_from, _to, Curves.easeOutCubic.transform(_c.value))
+      : _to;
+
+  @override
+  void didUpdateWidget(_Tweened<T> old) {
+    super.didUpdateWidget(old);
+    if (old.value == widget.value) return;
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final now = _shown;
+    _to = widget.value;
+    if (reduce) {
+      _c.stop();
+      _from = _to;
+    } else {
+      _from = now;
+      _c.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    builder: (context, _) => widget.builder(context, _shown),
+  );
+}
+
+/// [v] stretched or squeezed to [n] points (linear), for tweening series of
+/// different lengths.
+List<double> _resample(List<double> v, int n) {
+  if (v.length == n) return v;
+  if (v.isEmpty) return List<double>.filled(n, 0);
+  if (v.length == 1) return List<double>.filled(n, v.first);
+  return [
+    for (var i = 0; i < n; i++)
+      () {
+        final x = n == 1 ? 0.0 : i * (v.length - 1) / (n - 1);
+        final lo = x.floor();
+        final hi = math.min(lo + 1, v.length - 1);
+        return v[lo] + (v[hi] - v[lo]) * (x - lo);
+      }(),
+  ];
+}
+
+List<double> _lerpShares(List<double> a, List<double> b, double t) {
+  final n = math.max(a.length, b.length);
+  double at(List<double> l, int i) => i < l.length ? l[i] : 0;
+  return [for (var i = 0; i < n; i++) at(a, i) + (at(b, i) - at(a, i)) * t];
+}
+
+List<double> _lerpSeries(List<double> a, List<double> b, double t) {
+  if (a.isEmpty) return b;
+  if (b.isEmpty) return a;
+  final n = math.max(a.length, b.length);
+  final x = _resample(a, n);
+  final y = _resample(b, n);
+  return [for (var i = 0; i < n; i++) x[i] + (y[i] - x[i]) * t];
+}
+
+/// Ring shares (fractions of the whole) and their colours.
+@immutable
+class _RingShape {
+  const _RingShape(this.shares, this.colors);
+
+  final List<double> shares;
+  final List<Color> colors;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _RingShape &&
+      listEquals(other.shares, shares) &&
+      listEquals(other.colors, colors);
+
+  @override
+  int get hashCode =>
+      Object.hash(Object.hashAll(shares), Object.hashAll(colors));
+
+  static _RingShape of(List<_Slice> slices) {
+    final total = slices.fold<double>(0, (s, e) => s + e.value);
+    return _RingShape(
+      [for (final s in slices) total <= 0 ? 0 : s.value / total],
+      [for (final s in slices) s.color],
+    );
+  }
+
+  static _RingShape lerp(_RingShape a, _RingShape b, double t) {
+    final n = math.max(a.shares.length, b.shares.length);
+    double at(List<double> l, int i) => i < l.length ? l[i] : 0;
+    return _RingShape(
+      [
+        for (var i = 0; i < n; i++)
+          at(a.shares, i) + (at(b.shares, i) - at(a.shares, i)) * t,
+      ],
+      [
+        for (var i = 0; i < n; i++)
+          Color.lerp(
+            i < a.colors.length ? a.colors[i] : b.colors[i],
+            i < b.colors.length ? b.colors[i] : a.colors[i],
+            t,
+          )!,
+      ],
+    );
+  }
+}
+
+/// The trend line's series, the compare line and the forecast.
+@immutable
+class _LineShape {
+  const _LineShape(this.current, this.previous, this.projected);
+
+  final List<double> current;
+  final List<double> previous;
+  final double? projected;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _LineShape &&
+      listEquals(other.current, current) &&
+      listEquals(other.previous, previous) &&
+      other.projected == projected;
+
+  @override
+  int get hashCode =>
+      Object.hash(Object.hashAll(current), Object.hashAll(previous), projected);
+
+  static _LineShape lerp(_LineShape a, _LineShape b, double t) {
+    final pa = a.projected;
+    final pb = b.projected;
+    return _LineShape(
+      _lerpSeries(a.current, b.current, t),
+      _lerpSeries(a.previous, b.previous, t),
+      pa != null && pb != null ? pa + (pb - pa) * t : pb,
+    );
+  }
+}
 
 /// Cards fade in and slide up 8dp once, 30ms apart in page order.
 class _CardEntrance extends StatefulWidget {
