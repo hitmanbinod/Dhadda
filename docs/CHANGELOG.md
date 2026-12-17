@@ -3,6 +3,24 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased (Phase 2 release 3: Ledger + Settings)
+
+- Insights periods: the top bar is Month, 3 months, 6 months and Year; the Range pill holds
+  Last month, Fiscal year, All time and Custom range. Only one of the two is active at a time:
+  picking a Range period clears the tabs (the tab pill fades out) and the pill shows its
+  name; picking a tab puts the pill back to "Range". Year follows your calendar (January to
+  December in AD, Baisakh to Chaitra in BS). Fiscal year is 1 Shrawan to the end of Asar in
+  both, and the caption reads "Spent in Fiscal year 2083/84". Saved choices keep working.
+- Insights switching is smooth: the summary card and any card whose content changes height
+  glide to the new height, bars, the ring, the trend line and the payment bar move to the new
+  values over 300 ms, small figures roll like the big ones, and a card that a period does not
+  use (forecast, Monthly rhythm) fades and glides instead of popping. Reduced motion: it
+  jumps.
+- Accessibility: filter chips, payment-method rows, the Add loan name field and Settings'
+  segmented controls are 48dp targets with names; at the largest text size Settings'
+  AD/BS and SMS controls move under their title and pushed page titles stop growing at 1.5x.
+- Web: the entries CSV export is named `dhadda-YYYY-MM.csv` (was `expense-`).
+
 ## 1.9.0 — 2026-12-16 (Phase 2 release 2: History + Insights)
 
 - Hide amounts works everywhere: History (rows, day totals, money bar), event cards

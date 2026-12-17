@@ -47,7 +47,8 @@
 
   function fileName() {
     var now = new Date();
-    return 'expense-' + now.getFullYear() + '-' + (now.getMonth() + 1) + '.csv';
+    var month = now.getMonth() + 1;
+    return 'dhadda-' + now.getFullYear() + '-' + (month < 10 ? '0' : '') + month + '.csv';
   }
 
   /* The entries for the form's period and account, newest first. */

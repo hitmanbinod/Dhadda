@@ -550,6 +550,42 @@ Emoji tab before a pick, the preview keeps the selected icon.
 - **Copy:** the loan card says "To receive" / "To pay back"; the done state "Nothing to
   receive or pay back." Insights "No matches" / "Clear filters" returns to the initial pills.
 
+### Ledger and Settings (2026-12, release 3)
+
+Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
+
+- **PageTopBar** (`lib/widgets/page_top_bar.dart`): the one compact 56dp header of every
+  pushed page (48dp back, title 20, optional subtitle, `TopBarAction`s, hairline on scroll).
+  Its text stops growing at 1.5x (1.2x with a subtitle) so the bar never overflows.
+- **SettingsRow** (`lib/widgets/settings_row.dart`): 56dp rows in one grouped card per topic
+  with the section title above and hairlines indented to the text. A `PillSegments` control
+  moves under the title at 1.5x text and its labels stop growing at 1.5x.
+- **MenuRow, RowMenu, GroupRow, LoanRow:** one row anatomy for Payment methods, linked PCs,
+  QR cards, groups and loans; the row is one screen-reader node named by `semanticLabel`;
+  `RowMenu` is the three-dots menu (Edit / Archive / Delete).
+- **showDeleteConfirm:** one delete dialog (title, one-line consequence, Cancel and Delete).
+- **PinPad / PinPadSheet:** PIN set, change and disable use one sheet with the lock screen's
+  keypad.
+- **CheckCircle, DayLabel:** the shared tick circle and the shared day label of grouped
+  rows.
+- **AppFilterChip `largeTarget`:** the chip keeps its 36dp look; the tap area and the one
+  screen-reader node are 48dp (Ledger filters, Add loan, New group).
+- **Segmented control with no selection** (`SegmentedTabs` / `PillTrack`, `selectedIndex` -1):
+  the pill fades out in place over 150 ms, fades in on the next pick without gliding, and
+  glides between segments as before (300 ms, `Cubic(0.77, 0, 0.175, 1)`). Reduced motion:
+  it appears and disappears.
+- **Insights periods:** top bar Month | 3 months | 6 months | Year; Range pill Last month,
+  Fiscal year, All time, Custom range. A top-bar period shows the pill as inactive "Range";
+  a Range period shows it active with its name and clears the tabs.
+- **Insights motion:** a changing card glides its height (`AnimatedSize`, 300 ms, release
+  curve, top aligned); bars, ring, trend line and the payment bar tween to the new values
+  over 300 ms with ease-out and no bounce; small money figures use `RollingAmount`; a card
+  that a period does not use fades and glides out of its slot; no placeholder on a period
+  change. Reduced motion: values jump.
+- **Accessibility:** `test/ledger_settings_a11y_test.dart` covers tap targets, labels,
+  contrast (light and dark) and 2x text on Settings, Ledger (three segments), Group detail,
+  Add loan, Split bill, Payment methods, Rules and Link to PC.
+
 ## Copy
 
 User-facing text is minimal and never carries icons, colours or spacing of its

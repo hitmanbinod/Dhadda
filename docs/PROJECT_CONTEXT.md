@@ -253,9 +253,13 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   `'entries'`) and were removed in Phase 6 together with the
   `category_entries_screen.dart` they alone could open.
 - **Insights** (`insights_screen.dart`, `insight_data.dart`): pinned pill
-  period tabs (Month / 3 months / Year / FY; other ranges in the Range pill)
-  over pinned pill filters, 19 selectable cards (incl. "Top merchants", on by
-  default; Monthly rhythm hides for 6+ month periods),
+  period tabs (Month / 3 months / 6 months / Year; Last month, Fiscal year,
+  All time and Custom range in the Range pill; exactly one control is active,
+  keys `month last3 last6 year` and `lastMonth fy all custom`; Year follows the
+  app calendar, FY is 1 Shrawan to end of Asar in both) over pinned pill filters,
+  19 selectable cards (incl. "Top merchants", on by
+  default; Monthly rhythm hides for 6+ month periods). Period changes glide:
+  `_CardSlot` / `_Glide` / `_Tweened` in `insights_screen.dart`,
   Customize screen, masked PNG/A4 PDF share report. Cards added in an update
   join saved layouts with their default visibility.
 - **Split with** (Entry details, expenses only): menu Share, Split, Delete transaction.
