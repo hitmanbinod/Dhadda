@@ -2160,3 +2160,22 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Release APK 79.7 MB, signer CN=Dhadda `9759a356…d387`, sha256 `f87dfbfc…890a`.
   Not installed: the red app was open on the phone. Secret scan clean. Pushed
   master and tag `v1.9.0`; GitHub release with APK and SHA256SUMS.
+
+## 2026-12-17 (Opus): release 3 follow-ups on `feat/ledger-settings`
+
+- `dad579b` Insights switching: lazy card list, per-period data computed while idle,
+  glass flat during a switch; "6 months" leaves the Range pill reading "Range". Phone
+  (Redmi, 120 Hz, profile): 0 frames over 12.5 ms per switch (worst 8.4 ms); before,
+  5-19 slow frames per run.
+- `6df1ae2` One-handed mode removed (setting, Settings row, Ledger overlay, test);
+  old backups with the key still import.
+- Tab header polish (owner canvas "Dhadda – Tab header polish", approved with
+  comments): `a0aaeac`, `924b6ba`, `8281357`. Actions rise to the title's cap-height
+  centre (measured 0.5 dp at rest, 0.4 dp scrolled; were 1.5 and 2.7); Home's scrolled
+  bar ends on the avatar, which opens the more menu; QR cards replace Sync now in that
+  menu; a missing photo shows the initial; History search, sort and clear glyphs 22 dp.
+- Full suite: 1454 pass, 1 fail (known `bs_ui_test` BS pager). Debug and arm64 profile
+  builds pass; profile installed on the Dhadda Dev phone and checked there.
+- Phone test slip: a mistaken tap opened Add expense (nothing saved). An earlier tap
+  landed in the owner's Meet call; those screenshots were deleted.
+- Not pushed.
