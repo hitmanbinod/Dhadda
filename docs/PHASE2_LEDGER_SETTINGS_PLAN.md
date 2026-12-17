@@ -228,13 +228,26 @@ complete: no new features beyond the items below.
 
 ### Insights (relayed from release 2, board 18)
 
-35. Range pill reads "Custom range" while a custom range is active (as History).
-36. Period `SegmentedTabs`: when the range matches no segment (All time,
-    custom), the selection pill fades out in place (today `selectedIndex` is
-    -1 and `PillTrack` places the pill one width left of "Month");
-    picking a segment fades/glides it in. Shared widget change
-    (`segmented_tabs.dart`: allow `selected == null`), so every user of it
-    gets the behaviour.
+35. **Periods split (owner, 2026-12-17).** Top bar = quick periods: Month |
+    3 months | 6 months | Year (`month`, `last3`, `last6`, `year`; FY leaves
+    the bar). Range pill menu = rarer periods: Last month, Fiscal year (`fy`),
+    All time, Custom range ("Last 6 months" leaves the menu). Year follows the
+    app calendar: AD Jan-Dec, BS Baisakh-Chaitra (`appCalendar.yearPeriod`
+    semantics for BS; today `insight_data.dart` always uses AD Jan 1). FY stays
+    Nepal's 1 Shrawan to end of Asar in both calendars. Exactly one control is
+    active at a time: a top-bar period shows the pill as inactive "Range"; a
+    Range period shows the pill active (accent) with its name ("Last month",
+    "Fiscal year", "All time", "Custom range"), and the summary caption names
+    it ("Spent in Fiscal year 2083/84"). Saved filters or report state holding
+    an old value keep working (`fy` and `last6` stay valid keys). Web Insights
+    follows the same split if it has the control (PARITY row).
+36. Period `SegmentedTabs`: when a Range period is active no segment is
+    selected and the selection pill fades out in place over 150 ms (today
+    `selectedIndex` is -1 and `PillTrack` places the pill one width left of
+    "Month"). Picking a segment fades the pill in on it; moving between
+    segments glides as today (300 ms, release curve). Shared widget change
+    (`segmented_tabs.dart` / `pill_track.dart`: allow no selection), so every
+    user of it gets the behaviour. Reduced motion: appears/disappears.
 37. Smooth period switching. Phone diagnosis (2026-12-16, `.dev`, owner
     allowed taps): frames are fine (0 of 35-54 frames over 12.5 ms per
     switch), so the jerk is motion design:
