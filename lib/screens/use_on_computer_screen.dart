@@ -23,10 +23,15 @@ import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_snack_bar.dart';
-import '../widgets/page_top_bar.dart';
-import '../widgets/settings_row.dart';
+import '../widgets/delete.dart';
 import '../widgets/floating_glass_pill.dart';
+import '../widgets/form/form_sheet.dart';
+import '../widgets/form/sheet_style.dart';
+import '../widgets/menu_row.dart';
+import '../widgets/page_top_bar.dart';
+import '../widgets/popup_menu.dart';
 import '../widgets/press_scale.dart';
+import '../widgets/settings_row.dart';
 import 'scan_screen.dart';
 
 const _pairingSeconds = 120;
@@ -68,6 +73,11 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
   Timer? _tick;
   Timer? _approvalTick;
   int _ticks = 0;
+  final ScrollController _scroll = ScrollController();
+
+  /// Bumped every second; only the pairing-code card listens, so the rest of
+  /// the page is not rebuilt for a countdown.
+  final ValueNotifier<int> _clock = ValueNotifier<int>(0);
   DateTime? _renewedFor;
   final Set<String> _shownApprovals = {};
 
@@ -83,7 +93,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
     }
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
-      setState(() {});
+      _clock.value++;
       _maybeShowApproval();
       _renewExpiredCode();
       _ticks++;
@@ -118,6 +128,8 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
   void dispose() {
     _tick?.cancel();
     _approvalTick?.cancel();
+    _clock.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -132,8 +144,9 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
     try {
       await widget.host.start(context.read<ExpenseStore>());
     } catch (e) {
+      debugPrint('Link start failed: ${e.runtimeType}');
       if (mounted) {
-        AppSnackBar.show(context, 'Could not start: ${e.runtimeType}');
+        AppSnackBar.show(context, 'Could not start linking.');
       }
     }
   }
@@ -193,40 +206,46 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
     final allow = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: colors.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet)),
-      ),
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(Spacing.xl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Allow this PC?', style: AppType.title),
-              const SizedBox(height: Spacing.sm),
-              Text('$name wants to see your expenses.',
-                  style: AppType.body),
-              const SizedBox(height: Spacing.lg),
-              FilledButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text('Allow'),
-                ),
+      backgroundColor: colors.surface2,
+      barrierColor: SheetStyle.scrimOf(context),
+      shape: SheetStyle.shape(context),
+      builder: (context) => FormSheetShell(
+        title: 'Allow this PC?',
+        footer: FormSheetFooter(
+          cta: 'Allow',
+          enabled: true,
+          saveKey: const Key('link-allow'),
+          showCancel: false,
+          onSave: () => Navigator.of(context).pop(true),
+          secondary: [
+            TextButton(
+              key: const Key('link-deny'),
+              onPressed: () => Navigator.of(context).pop(false),
+              style: TextButton.styleFrom(
+                foregroundColor: colors.accent,
+                minimumSize: const Size(Sizes.minTap, Sizes.minTap),
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              const SizedBox(height: Spacing.sm),
-              OutlinedButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text('Deny'),
-                ),
+              child: Text(
+                'Deny',
+                style: AppType.button.copyWith(color: colors.accent),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
+        children: [
+          // The PC's name comes from the other device: one or two lines.
+          Text(
+            '$name wants to see your expenses.',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppType.body.copyWith(
+              fontSize: 14,
+              color: colors.textSecondary,
+            ),
+          ),
+        ],
       ),
     );
     if (allow == true) {
@@ -247,7 +266,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
           backgroundColor: colors.background,
           body: Column(
             children: [
-              const PageTopBar(title: 'Link to PC'),
+              PageTopBar(title: 'Link to PC', scrollController: _scroll),
               Expanded(
                 child: SafeArea(
                   top: false,
@@ -275,6 +294,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
   Widget _idle(AppColors colors) {
     final host = widget.host;
     return CustomScrollView(
+      controller: _scroll,
       slivers: [
         SliverPadding(
           padding: _pagePadding,
@@ -359,10 +379,6 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
   // ---- Active -----------------------------------------------------------
 
   Widget _active(LanHostController host, AppColors colors) {
-    final elapsed = host.codeAt == null
-        ? 0
-        : DateTime.now().difference(host.codeAt!).inSeconds;
-    final left = (_pairingSeconds - elapsed).clamp(0, _pairingSeconds);
     // The Stop pill sits where the tab bar sits on Home.
     final pillBottom =
         MediaQuery.viewPaddingOf(context).bottom + DesignTokens.navBottomMargin;
@@ -370,6 +386,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
       child: Stack(
         children: [
           ListView(
+            controller: _scroll,
             padding: _pagePadding.copyWith(
               bottom: pillBottom + DesignTokens.navHeight + Spacing.lg,
             ),
@@ -378,24 +395,9 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
               const SizedBox(height: Spacing.block),
               _addressCard(host, colors),
               const SizedBox(height: Spacing.block),
-              _codeCard(host, colors, left),
-              const SizedBox(height: Spacing.block),
-              AppCard(
-                padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
-                onTap: _scanQr,
-                child: SizedBox(
-                  height: 56,
-                  child: Row(
-                    children: [
-                      Icon(AppIcons.qrScan, color: colors.textSecondary),
-                      const SizedBox(width: Spacing.md),
-                      Expanded(
-                        child: Text('Scan the PC’s QR', style: AppType.body),
-                      ),
-                      Icon(AppIcons.chevronRight, color: colors.textSecondary),
-                    ],
-                  ),
-                ),
+              ValueListenableBuilder<int>(
+                valueListenable: _clock,
+                builder: (context, _, _) => _codeCard(host, colors),
               ),
               const SettingsSectionTitle('Linked PCs'),
               _devicesCard(host, colors),
@@ -473,6 +475,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
     final url = host.url ?? '';
     final shown = url.replaceFirst(RegExp(r'^https?://'), '');
     return AppCard(
+      padding: const EdgeInsets.all(Spacing.screen),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -517,15 +520,21 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
           ),
           const SizedBox(height: Spacing.sm),
           Center(
-            child: Container(
-              width: 132,
-              height: 132,
-              padding: const EdgeInsets.all(Spacing.md),
-              decoration: BoxDecoration(
-                color: DesignTokens.lightSurface,
-                borderRadius: Radii.cardLargeRadius,
+            child: Semantics(
+              image: true,
+              label: 'QR code for the address $shown',
+              child: ExcludeSemantics(
+                child: Container(
+                  width: 132,
+                  height: 132,
+                  padding: const EdgeInsets.all(Spacing.md),
+                  decoration: BoxDecoration(
+                    color: DesignTokens.lightSurface,
+                    borderRadius: Radii.cardLargeRadius,
+                  ),
+                  child: QrImageView(data: url, size: 108),
+                ),
               ),
-              child: QrImageView(data: url, size: 108),
             ),
           ),
         ],
@@ -533,50 +542,61 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
     );
   }
 
-  Widget _codeCard(LanHostController host, AppColors colors, int left) {
+  Widget _codeCard(LanHostController host, AppColors colors) {
+    final elapsed = host.codeAt == null
+        ? 0
+        : DateTime.now().difference(host.codeAt!).inSeconds;
+    final left = (_pairingSeconds - elapsed).clamp(0, _pairingSeconds);
     final shown = formatLanCode(host.code ?? '');
     final minutes = left ~/ 60;
     final seconds = (left % 60).toString().padLeft(2, '0');
     return AppCard(
+      padding: const EdgeInsets.all(Spacing.screen),
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Pairing code',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style:
-                        AppType.caption.copyWith(color: colors.textSecondary)),
-                const SizedBox(height: Spacing.xs),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    shown,
-                    maxLines: 1,
-                    style: AppType.statValue.copyWith(
-                      fontSize: 34,
-                      height: 42 / 34,
-                      letterSpacing: 2,
-                      color: colors.textPrimary,
+            // One node: "Pairing code 123 456, new code in 1:52". The ticking
+            // text is not announced every second.
+            child: Semantics(
+              container: true,
+              label: 'Pairing code $shown, new code in $minutes:$seconds',
+              excludeSemantics: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Pairing code',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.caption
+                          .copyWith(color: colors.textSecondary)),
+                  const SizedBox(height: Spacing.xs),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      shown,
+                      maxLines: 1,
+                      style: AppType.statValue.copyWith(
+                        fontSize: 34,
+                        height: 42 / 34,
+                        letterSpacing: 2,
+                        color: colors.textPrimary,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: Spacing.xs),
-                Text('New code in $minutes:$seconds',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style:
-                        AppType.caption.copyWith(color: colors.textSecondary)),
-              ],
+                  const SizedBox(height: Spacing.xs),
+                  Text('New code in $minutes:$seconds',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.caption
+                          .copyWith(color: colors.textSecondary)),
+                ],
+              ),
             ),
           ),
           const SizedBox(width: Spacing.md),
-          SizedBox(
-            width: 46,
-            height: 46,
+          SizedBox.square(
+            dimension: Sizes.minTap,
             child: Stack(
               alignment: Alignment.center,
               children: [
@@ -590,10 +610,12 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
                 IconButton(
                   tooltip: 'Get a new code',
                   onPressed: () => host.newCode(),
-                  icon: Icon(AppIcons.refresh, size: 18, color: colors.accent),
+                  icon: Icon(AppIcons.refresh, size: 20, color: colors.accent),
                   padding: EdgeInsets.zero,
-                  constraints:
-                      const BoxConstraints.tightFor(width: 46, height: 46),
+                  constraints: const BoxConstraints.tightFor(
+                    width: Sizes.minTap,
+                    height: Sizes.minTap,
+                  ),
                 ),
               ],
             ),
@@ -603,137 +625,79 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
     );
   }
 
+  /// One group: Scan the PC's QR, each linked PC (three-dots with Forget),
+  /// then Forget all PCs.
   Widget _devicesCard(LanHostController host, AppColors colors) {
     final connected = host.sessions;
     final trusted = host.trusted;
-    final rows = <Widget>[];
+    final rows = <Widget>[
+      SettingsRow(
+        key: const Key('link-scan'),
+        icon: AppIcons.qrScan,
+        title: 'Scan the PC’s QR',
+        trailing: const SettingsChevron(),
+        onTap: _scanQr,
+      ),
+    ];
     for (final d in trusted) {
-      rows.add(_pcRow(
-        colors: colors,
-        name: d.label,
-        detail: _trustLabel(d),
-        trailing: IconButton(
-          tooltip: 'Remove ${d.label}',
-          onPressed: () => _confirmRemove(
-              title: 'Remove ${d.label}?',
-              confirm: 'Remove',
-              remove: () => host.forget(d.id)),
-          icon: Icon(AppIcons.delete, color: colors.textSecondary),
-        ),
+      rows.add(MenuRow(
+        key: Key('link-pc-${d.id}'),
+        icon: AppIcons.computer,
+        title: d.label,
+        subtitle: _trustLabel(d),
+        menuTooltip: 'More for ${d.label}',
+        menu: [
+          PopupItem(
+            itemKey: Key('link-forget-${d.id}'),
+            icon: AppIcons.delete,
+            label: 'Forget',
+            color: colors.expense,
+            onTap: () => _confirmRemove(
+              title: 'Forget ${d.label}',
+              confirm: 'Forget',
+              remove: () => host.forget(d.id),
+            ),
+          ),
+        ],
       ));
     }
     for (final s in connected) {
       if (trusted.any((d) => d.id == s.deviceId)) continue;
-      rows.add(_pcRow(
-        colors: colors,
-        name: 'This PC',
-        detail: 'This session only',
-        trailing: IconButton(
-          tooltip: 'Disconnect this PC',
-          onPressed: () => _confirmRemove(
-              title: 'Remove This PC?',
-              confirm: 'Remove',
-              remove: () => host.disconnect(s.sid)),
-          icon: Icon(AppIcons.delete, color: colors.textSecondary),
-        ),
-      ));
-    }
-    if (rows.isEmpty) {
-      rows.add(Padding(
-        padding: const EdgeInsets.all(Spacing.lg),
-        child: Text('No PCs linked yet',
-            style: AppType.body.copyWith(color: colors.textSecondary)),
+      rows.add(MenuRow(
+        key: Key('link-session-${s.sid}'),
+        icon: AppIcons.computer,
+        title: 'This PC',
+        subtitle: 'This session only',
+        menuTooltip: 'More for this PC',
+        menu: [
+          PopupItem(
+            icon: AppIcons.delete,
+            label: 'Disconnect',
+            color: colors.expense,
+            onTap: () => _confirmRemove(
+              title: 'Disconnect this PC',
+              confirm: 'Disconnect',
+              remove: () => host.disconnect(s.sid),
+            ),
+          ),
+        ],
       ));
     }
     if (trusted.isNotEmpty) {
-      rows.add(_pcRow(
-        colors: colors,
+      rows.add(SettingsRow(
+        key: const Key('link-forget-all'),
         icon: AppIcons.deleteForever,
-        iconColor: colors.expense,
-        name: 'Forget all PCs',
-        nameColor: colors.expense,
+        destructive: true,
+        title: 'Forget all PCs',
         onTap: () => _confirmRemove(
-            title: 'Forget all PCs?',
-            message: 'Every PC will need the pairing code again.',
-            confirm: 'Forget all',
-            remove: () => host.forgetAll()),
+          title: 'Forget all PCs',
+          message: 'Every PC will need the pairing code again.',
+          confirm: 'Forget all',
+          remove: () => host.forgetAll(),
+        ),
       ));
     }
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < rows.length; i++) ...[
-            rows[i],
-            if (i != rows.length - 1)
-              Divider(
-                height: 1,
-                thickness: 1,
-                // Inset to where the row text starts.
-                indent: Spacing.lg + _pcIcon + Spacing.md,
-                endIndent: Spacing.lg,
-                color: colors.hairline,
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  static const double _pcIcon = 24;
-
-  /// One Linked PCs row: bare 24dp icon, text, optional trailing control.
-  Widget _pcRow({
-    required AppColors colors,
-    required String name,
-    String? detail,
-    IconData icon = AppIcons.computer,
-    Color? iconColor,
-    Color? nameColor,
-    Widget? trailing,
-    VoidCallback? onTap,
-  }) {
-    final body = Padding(
-      padding: EdgeInsets.only(
-        left: Spacing.lg,
-        right: trailing == null ? Spacing.lg : Spacing.xs,
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
-        child: Row(
-          children: [
-            Icon(icon, size: _pcIcon, color: iconColor ?? colors.textSecondary),
-            const SizedBox(width: Spacing.md),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.body
-                            .copyWith(color: nameColor ?? colors.textPrimary)),
-                    if (detail != null)
-                      Text(detail,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppType.caption
-                              .copyWith(color: colors.textSecondary)),
-                  ],
-                ),
-              ),
-            ),
-            ?trailing,
-          ],
-        ),
-      ),
-    );
-    if (onTap == null) return body;
-    return Semantics(button: true, child: InkWell(onTap: onTap, child: body));
+    return AppCard.group(dividerIndent: kSettingsTextInset, children: rows);
   }
 
   /// "Trusted · until Jan 14" for a 30-day trust, else session only. The
@@ -751,52 +715,13 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
     required VoidCallback remove,
     String message = 'It will need the pairing code again.',
   }) async {
-    final colors = AppColors.of(context);
-    final confirmed = await showModalBottomSheet<bool>(
-      context: context,
-      backgroundColor: colors.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius:
-            BorderRadius.vertical(top: Radius.circular(Radii.sheet)),
-      ),
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(Spacing.xl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(title, style: AppType.title),
-              const SizedBox(height: Spacing.sm),
-              Text(message,
-                  style:
-                      AppType.body.copyWith(color: colors.textSecondary)),
-              const SizedBox(height: Spacing.lg),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: colors.expense,
-                  foregroundColor: colors.onAccent,
-                ),
-                onPressed: () => Navigator.of(context).pop(true),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(confirm),
-                ),
-              ),
-              const SizedBox(height: Spacing.sm),
-              OutlinedButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text('Cancel'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final ok = await showDeleteConfirm(
+      context,
+      title: title,
+      body: message,
+      confirmLabel: confirm,
     );
-    if (confirmed == true && mounted) remove();
+    if (ok && mounted) remove();
   }
 }
 

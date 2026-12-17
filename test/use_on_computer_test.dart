@@ -194,4 +194,85 @@ void linkTests() {
     expect(host.renewals, 1);
     expect(find.text('New code in 0:00'), findsNothing);
   });
+
+  testWidgets('a linked PC has a three-dots Forget that asks first', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final store = await readyStore();
+    final host = _RecordingHost();
+    addTearDown(host.dispose);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ExpenseStore>.value(
+        value: store,
+        child: MaterialApp(
+          theme: AppTheme.build(const Color(0xFF009688), Brightness.dark),
+          home: UseOnComputerScreen(host: host),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.scrollUntilVisible(
+      find.byTooltip('More for Chrome on Windows'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byTooltip('More for Chrome on Windows'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('link-forget-d1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Forget Chrome on Windows'), findsOneWidget);
+    expect(host.forgotten, isEmpty);
+    await tester.tap(find.widgetWithText(FilledButton, 'Forget'));
+    await tester.pumpAndSettle();
+    expect(host.forgotten, ['d1']);
+  });
+
+  testWidgets('the Allow sheet names the PC; Deny refuses it', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final store = await readyStore();
+    final host = _RecordingHost()
+      ..pending = [
+        {'sid': 's1', 'name': 'Office laptop'},
+      ];
+    addTearDown(host.dispose);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ExpenseStore>.value(
+        value: store,
+        child: MaterialApp(
+          theme: AppTheme.build(const Color(0xFF009688), Brightness.dark),
+          home: UseOnComputerScreen(host: host),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('Allow this PC?'), findsOneWidget);
+    expect(find.text('Office laptop wants to see your expenses.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('link-deny')));
+    await tester.pumpAndSettle();
+    expect(host.denied, ['s1']);
+    expect(host.approved, isEmpty);
+  });
+}
+
+/// A running host that records what the screen asks of it.
+class _RecordingHost extends _FakeHost {
+  final forgotten = <String>[];
+  final approved = <String>[];
+  final denied = <String>[];
+  List<Map<String, dynamic>> pending = const [];
+
+  @override
+  List<Map<String, dynamic>> get pendingApprovals => pending;
+  @override
+  Future<void> forget(String deviceId) async => forgotten.add(deviceId);
+  @override
+  void approve(String sid) => approved.add(sid);
+  @override
+  void deny(String sid) => denied.add(sid);
 }

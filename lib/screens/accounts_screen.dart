@@ -13,9 +13,9 @@ import '../widgets/delete.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/form/form.dart';
 import '../widgets/page_top_bar.dart';
+import '../widgets/menu_row.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/reorderable_toggle_list.dart';
-import '../widgets/row_menu.dart';
 import '../widgets/settings_row.dart';
 import '../widgets/top_bar_action.dart';
 
@@ -109,15 +109,16 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                 first: index == 0,
                                 last: index == sorted.length - 1,
                                 dividerIndent: kSettingsTextInset,
-                                child: _row(
-                                  context,
-                                  colors,
-                                  account: a,
+                                child: MenuRow(
+                                  icon: renderPaymentIcon(a.type),
+                                  iconColor: accountTint(colors, a),
+                                  title: a.name,
                                   subtitle: '${_typeLabel(a.type)} · '
                                       '${_entries(entries)}',
-                                  semantics: '${a.name}, '
+                                  semanticLabel: '${a.name}, '
                                       '${_typeLabel(a.type)}, '
                                       '${_entries(entries)}',
+                                  menuTooltip: 'More for ${a.name}',
                                   onTap: () => _edit(context, store, a),
                                   menu: [
                                     PopupItem(
@@ -165,15 +166,16 @@ class _AccountsScreenState extends State<AccountsScreen> {
                             dividerIndent: kSettingsTextInset,
                             children: [
                               for (final a in archived)
-                                _row(
-                                  context,
-                                  colors,
+                                MenuRow(
                                   key: ValueKey('archived-${a.id}'),
-                                  account: a,
+                                  icon: AppIcons.archive,
+                                  iconColor: colors.textSecondary,
+                                  title: a.name,
                                   subtitle: _entries(
                                     store.accountEntryCount(a.id),
                                   ),
-                                  semantics: '${a.name}, archived',
+                                  semanticLabel: '${a.name}, archived',
+                                  menuTooltip: 'More for ${a.name}',
                                   dimmed: true,
                                   menu: [
                                     PopupItem(
@@ -208,75 +210,6 @@ class _AccountsScreenState extends State<AccountsScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  /// One method: 40dp tile in its own colour, name, "Bank · 12 entries" and
-  /// the three-dots. A tap runs [onTap]; archived rows have none.
-  Widget _row(
-    BuildContext context,
-    AppColors colors, {
-    Key? key,
-    required Account account,
-    required String subtitle,
-    required String semantics,
-    required List<PopupItem> menu,
-    VoidCallback? onTap,
-    bool dimmed = false,
-  }) {
-    final tint = accountTint(colors, account);
-    final body = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 56),
-      child: Padding(
-        padding: const EdgeInsets.only(left: Spacing.lg),
-        child: Row(
-          children: [
-            ExcludeSemantics(
-              child: SettingsIconBadge(
-                dimmed ? AppIcons.archive : renderPaymentIcon(account.type),
-                color: dimmed ? colors.textSecondary : tint,
-              ),
-            ),
-            const SizedBox(width: Spacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    account.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.body.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: dimmed ? colors.textSecondary : colors.textPrimary,
-                    ),
-                  ),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.caption.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            RowMenu(items: menu, tooltip: 'More for ${account.name}'),
-          ],
-        ),
-      ),
-    );
-    return Semantics(
-      key: key,
-      label: semantics,
-      container: true,
-      button: onTap != null,
-      onTap: onTap,
-      child: onTap == null
-          ? body
-          : InkWell(onTap: onTap, child: ExcludeSemantics(child: body)),
     );
   }
 

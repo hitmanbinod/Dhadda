@@ -10,6 +10,8 @@ import 'package:expense/screens/group_expense_screen.dart';
 import 'package:expense/screens/qr_card_viewer_screen.dart';
 import 'package:expense/screens/qr_cards_screen.dart';
 import 'package:expense/screens/settings_screen.dart';
+import 'package:expense/screens/use_on_computer_screen.dart';
+import 'package:expense/sync/lan_host.dart';
 import 'package:expense/store.dart';
 import 'package:expense/sync/link_sync.dart';
 import 'package:expense/theme/app_theme.dart';
@@ -135,6 +137,10 @@ void main() {
     expectOneHeader(tester, actions: 1);
     await pump(tester, const CategoryRulesScreen());
     expectOneHeader(tester, actions: 1);
+    final host = LanHostController();
+    addTearDown(host.dispose);
+    await pump(tester, UseOnComputerScreen(host: host));
+    expectOneHeader(tester, actions: 0);
   });
 
   testWidgets('pushed pages use 20dp edges and an 8dp first gap', (

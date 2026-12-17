@@ -35,6 +35,7 @@ Future<bool> showDeleteConfirm(
   required String title,
   required String body,
   Key? confirmKey,
+  String confirmLabel = 'Delete',
 }) async {
   final colors = AppColors.of(context);
   final ok = await showDialog<bool>(
@@ -54,7 +55,7 @@ Future<bool> showDeleteConfirm(
             foregroundColor: colors.onAccent,
           ),
           onPressed: () => Navigator.of(ctx).pop(true),
-          child: const Text('Delete'),
+          child: Text(confirmLabel),
         ),
       ],
     ),
