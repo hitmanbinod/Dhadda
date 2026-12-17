@@ -47,7 +47,9 @@ class _QrCardViewerScreenState extends State<QrCardViewerScreen> {
             Expanded(
               child: Center(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Spacing.screen),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Spacing.screen,
+                  ),
                   child: AspectRatio(
                     aspectRatio: 1,
                     child: Container(
@@ -56,7 +58,11 @@ class _QrCardViewerScreenState extends State<QrCardViewerScreen> {
                         color: DesignTokens.lightSurface,
                         borderRadius: Radii.cardLargeRadius,
                       ),
-                      child: QrImage(path: widget.card.imagePath),
+                      child: Semantics(
+                        image: true,
+                        label: 'QR code for ${widget.card.label}',
+                        child: QrImage(path: widget.card.imagePath),
+                      ),
                     ),
                   ),
                 ),

@@ -4,7 +4,9 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+
 import '../theme/app_icons.dart';
+
 import 'package:image_picker/image_picker.dart';
 
 import '../qr_cards.dart';
@@ -16,17 +18,14 @@ import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_snack_bar.dart';
 import '../widgets/form/form.dart';
+import '../widgets/group_widgets.dart';
 import '../widgets/qr_image.dart';
 
 class QrCardEditorScreen extends StatefulWidget {
   final ExpenseStore store;
   final QrCard? card;
 
-  const QrCardEditorScreen({
-    super.key,
-    required this.store,
-    this.card,
-  });
+  const QrCardEditorScreen({super.key, required this.store, this.card});
 
   @override
   State<QrCardEditorScreen> createState() => _QrCardEditorScreenState();
@@ -110,10 +109,13 @@ class _QrCardEditorScreenState extends State<QrCardEditorScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: Spacing.sm),
-            InkWell(
-              key: const Key('qr-card-pick-image'),
-              onTap: _pickImage,
+            Semantics(
+              button: true,
+              label: _hasImage ? 'Change image' : 'Choose image',
+              excludeSemantics: true,
               child: AppCard(
+                key: const Key('qr-card-pick-image'),
+                onTap: _pickImage,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -131,22 +133,20 @@ class _QrCardEditorScreenState extends State<QrCardEditorScreen> {
                               height: 170,
                             )
                           : widget.card != null
-                              ? QrImage(
-                                  path: widget.card!.imagePath,
-                                  width: 170,
-                                  height: 170,
-                                )
-                              : Icon(
-                                  AppIcons.addPhoto,
-                                  size: 28,
-                                  color: colors.accent,
-                                ),
+                          ? QrImage(
+                              path: widget.card!.imagePath,
+                              width: 170,
+                              height: 170,
+                            )
+                          : Icon(
+                              AppIcons.addPhoto,
+                              size: 28,
+                              color: colors.accent,
+                            ),
                     ),
                     const SizedBox(height: Spacing.md),
                     Text(
-                      _picked != null || _hasImage
-                          ? 'Change image'
-                          : 'Choose image',
+                      _hasImage ? 'Change image' : 'Choose image',
                       textAlign: TextAlign.center,
                       style: AppType.caption.copyWith(
                         color: colors.textSecondary,
@@ -156,59 +156,42 @@ class _QrCardEditorScreenState extends State<QrCardEditorScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: Spacing.lg),
-            AppCard.group(
+            const SizedBox(height: Spacing.block),
+            FormGroupCard(
               children: [
-                _field(
-                  key: const Key('qr-card-label'),
-                  controller: _label,
-                  hint: 'Label',
-                  onChanged: (_) => setState(() {}),
+                FormRow(
+                  icon: AppIcons.qr,
+                  child: GroupTextField(
+                    key: const Key('qr-card-label'),
+                    controller: _label,
+                    hint: 'Label',
+                    textCapitalization: TextCapitalization.words,
+                    onChanged: (_) => setState(() {}),
+                  ),
                 ),
-                _field(
-                  key: const Key('qr-card-holder'),
-                  controller: _holder,
-                  hint: 'Holder name',
-                  onChanged: (_) => setState(() {}),
+                FormRow(
+                  icon: AppIcons.person,
+                  child: GroupTextField(
+                    key: const Key('qr-card-holder'),
+                    controller: _holder,
+                    hint: 'Holder name',
+                    textCapitalization: TextCapitalization.words,
+                    onChanged: (_) => setState(() {}),
+                  ),
                 ),
-                _field(
-                  key: const Key('qr-card-ref'),
-                  controller: _ref,
-                  hint: 'Reference',
+                FormRow(
+                  icon: AppIcons.note,
+                  child: GroupTextField(
+                    key: const Key('qr-card-ref'),
+                    controller: _ref,
+                    hint: 'Reference',
+                    textCapitalization: TextCapitalization.words,
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: Spacing.xl),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _field({
-    required Key key,
-    required TextEditingController controller,
-    required String hint,
-    ValueChanged<String>? onChanged,
-  }) {
-    final colors = AppColors.of(context);
-    return SizedBox(
-      height: DesignTokens.formRowHeight,
-      child: TextField(
-        key: key,
-        controller: controller,
-        textCapitalization: TextCapitalization.words,
-        onChanged: onChanged,
-        cursorColor: colors.accent,
-        style: AppType.body.copyWith(color: colors.textPrimary),
-        decoration: InputDecoration(
-          hintText: hint,
-          hintStyle: AppType.body.copyWith(color: colors.textSecondary),
-          border: InputBorder.none,
-          isDense: true,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: Spacing.lg,
-          ),
         ),
       ),
     );

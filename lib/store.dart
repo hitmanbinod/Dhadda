@@ -254,10 +254,10 @@ class ExpenseStore extends ChangeNotifier {
   static const avatarStyles = ['initial', 'character', 'emoji', 'photo'];
 
   static String normalizeAvatarStyle(String value) => switch (value) {
-        'minimal' => 'initial',
-        'classic' => 'character',
-        _ => avatarStyles.contains(value) ? value : 'initial',
-      };
+    'minimal' => 'initial',
+    'classic' => 'character',
+    _ => avatarStyles.contains(value) ? value : 'initial',
+  };
 
   /// The twelve swatch colours offered in Account & avatar, in canvas order.
   static const avatarRingColors = <String, int>{
@@ -344,6 +344,7 @@ class ExpenseStore extends ChangeNotifier {
       lastSeenVersion = currentAppVersion;
     }
   }
+
   // One-handed layout is off by default; it can be enabled in Settings to
   // move the top tabs and toggles just above the bottom navigation.
   bool oneHanded = false;
@@ -777,18 +778,18 @@ class ExpenseStore extends ChangeNotifier {
     }
     _pushBackup(
       Snapshot(
-      version: kSnapshotVersion,
-      updatedAt: updatedAt,
-      deviceId: deviceId,
-      deviceName: deviceName,
-      userName: userName,
-      categories: legacy.categories,
-      accounts: legacy.accounts,
-      ledgers: legacy.ledgers,
-      transactions: legacy.transactions,
-      loans: legacy.loans,
-      projects: legacy.projects,
-      currentLedgerId: kPersonalLedgerId,
+        version: kSnapshotVersion,
+        updatedAt: updatedAt,
+        deviceId: deviceId,
+        deviceName: deviceName,
+        userName: userName,
+        categories: legacy.categories,
+        accounts: legacy.accounts,
+        ledgers: legacy.ledgers,
+        transactions: legacy.transactions,
+        loans: legacy.loans,
+        projects: legacy.projects,
+        currentLedgerId: kPersonalLedgerId,
       ).encode(),
     );
   }
@@ -1154,14 +1155,14 @@ class ExpenseStore extends ChangeNotifier {
     avatarPhotoPath = '${meta['avatar_photo_v1'] ?? ''}';
     avatarPhotoOriginalPath = '${meta['avatar_photo_original_v1'] ?? ''}';
     avatarPhotoScale = meta['avatar_photo_scale_v1'] is num
-            ? (meta['avatar_photo_scale_v1'] as num).toDouble()
-            : 1;
+        ? (meta['avatar_photo_scale_v1'] as num).toDouble()
+        : 1;
     avatarPhotoOffsetX = meta['avatar_photo_x_v1'] is num
-            ? (meta['avatar_photo_x_v1'] as num).toDouble()
-            : 0;
+        ? (meta['avatar_photo_x_v1'] as num).toDouble()
+        : 0;
     avatarPhotoOffsetY = meta['avatar_photo_y_v1'] is num
-            ? (meta['avatar_photo_y_v1'] as num).toDouble()
-            : 0;
+        ? (meta['avatar_photo_y_v1'] as num).toDouble()
+        : 0;
     final ring = '${meta['avatar_ring_v1'] ?? 'coral'}';
     ringColor = avatarRingColors.containsKey(ring) ? ring : 'coral';
     recentAccountIcons = _decodeStringList(meta['account_recent_icons_v1']);
@@ -1586,20 +1587,20 @@ class ExpenseStore extends ChangeNotifier {
 
   /// The avatar settings value used by the file backup and LAN payloads.
   Map<String, String> avatarSettingsValue() => {
-        'displayName': userName,
-        'avatarStyle': avatarStyle,
-        'avatarPreviousStyle': avatarPreviousStyle,
-        'avatarCharacterId': avatarCharacterId,
-        'avatarEmoji': avatarEmoji,
-        'avatarPhotoPath': avatarPhotoPath,
-        'avatarPhotoOriginalPath': avatarPhotoOriginalPath,
-        'avatarPhotoScale': '$avatarPhotoScale',
-        'avatarPhotoOffsetX': '$avatarPhotoOffsetX',
-        'avatarPhotoOffsetY': '$avatarPhotoOffsetY',
-        'ringColor': ringColor,
-        'recentAccountIcons': jsonEncode(recentAccountIcons),
-        'recentAccountEmoji': jsonEncode(recentAccountEmoji),
-      };
+    'displayName': userName,
+    'avatarStyle': avatarStyle,
+    'avatarPreviousStyle': avatarPreviousStyle,
+    'avatarCharacterId': avatarCharacterId,
+    'avatarEmoji': avatarEmoji,
+    'avatarPhotoPath': avatarPhotoPath,
+    'avatarPhotoOriginalPath': avatarPhotoOriginalPath,
+    'avatarPhotoScale': '$avatarPhotoScale',
+    'avatarPhotoOffsetX': '$avatarPhotoOffsetX',
+    'avatarPhotoOffsetY': '$avatarPhotoOffsetY',
+    'ringColor': ringColor,
+    'recentAccountIcons': jsonEncode(recentAccountIcons),
+    'recentAccountEmoji': jsonEncode(recentAccountEmoji),
+  };
 
   /// Applies an avatar settings map coming from a peer or a backup.
   Future<void> applyAvatarSettings(Map<String, dynamic> value) async {
@@ -1751,11 +1752,11 @@ class ExpenseStore extends ChangeNotifier {
   /// First enabled matching rule, or null. Rules are per-device and never
   /// applied retroactively to stored entries.
   CategoryRule? categoryRuleFor(String note, String type) => matchCategoryRule(
-        categoryRules,
-        note: note,
-        type: type,
+    categoryRules,
+    note: note,
+    type: type,
     validCategoryIds: {for (final c in categories) c.id},
-      );
+  );
 
   /// Applies a Home section order/visibility list immediately. Balance stays
   /// pinned first and unknown sections are added hidden by [normalizeHomeLayout].
@@ -2298,7 +2299,8 @@ class ExpenseStore extends ChangeNotifier {
 
   // Groups, QR cards and category rules are phone-local: no revisions.
 
-  Future<void> _editGroup(String id, Group Function(Group) edit) => _writeGroups([
+  Future<void> _editGroup(String id, Group Function(Group) edit) =>
+      _writeGroups([
         for (final g in groups)
           if (g.id == id) edit(g) else g,
       ]);
@@ -2314,43 +2316,39 @@ class ExpenseStore extends ChangeNotifier {
     String groupId,
     GroupMember member, {
     required int index,
-  }) =>
-      _editGroup(groupId, (g) {
-        if (g.members.any((m) => m.id == member.id)) return g;
-        final next = [...g.members];
-        _insertAt(next, index, member);
-        return g.copyWith(members: next);
-      });
+  }) => _editGroup(groupId, (g) {
+    if (g.members.any((m) => m.id == member.id)) return g;
+    final next = [...g.members];
+    _insertAt(next, index, member);
+    return g.copyWith(members: next);
+  });
 
   Future<void> restoreGroupExpense(
     String groupId,
     GroupExpense expense, {
     required int index,
-  }) =>
-      _editGroup(groupId, (g) {
-        if (g.expenses.any((e) => e.id == expense.id)) return g;
-        final next = [...g.expenses];
-        _insertAt(next, index, expense);
-        return g.copyWith(expenses: next);
-      });
+  }) => _editGroup(groupId, (g) {
+    if (g.expenses.any((e) => e.id == expense.id)) return g;
+    final next = [...g.expenses];
+    _insertAt(next, index, expense);
+    return g.copyWith(expenses: next);
+  });
 
   Future<void> restoreGroupSettlement(
     String groupId,
     GroupSettlement settlement, {
     required int index,
-  }) =>
-      _editGroup(groupId, (g) {
-        if (g.settlements.any((s) => s.id == settlement.id)) return g;
-        final next = [...g.settlements];
-        _insertAt(next, index, settlement);
-        return g.copyWith(settlements: next);
-      });
+  }) => _editGroup(groupId, (g) {
+    if (g.settlements.any((s) => s.id == settlement.id)) return g;
+    final next = [...g.settlements];
+    _insertAt(next, index, settlement);
+    return g.copyWith(settlements: next);
+  });
 
   Future<void> restoreQrCard(QrCard card, {required int index}) async {
     if (qrCards.any((c) => c.id == card.id)) return;
     final next = [
-      for (final c in qrCards)
-        card.isPinned ? c.copyWith(isPinned: false) : c,
+      for (final c in qrCards) card.isPinned ? c.copyWith(isPinned: false) : c,
     ];
     _insertAt(next, index, card);
     await _writeQrCards(next);
@@ -2597,15 +2595,15 @@ class ExpenseStore extends ChangeNotifier {
   /// list view — every record once, in its original ledger. Raw [transactions]
   /// stays unfiltered so backup, sync and migration see the whole database.
   List<Txn> get ledgerTransactions => List<Txn>.unmodifiable(
-        _allAccounts
-            ? transactions
-            : transactions.where((t) => t.ledgerId == currentLedgerId),
-      );
+    _allAccounts
+        ? transactions
+        : transactions.where((t) => t.ledgerId == currentLedgerId),
+  );
 
   /// Every loan in the active books (all books when All accounts is active).
   List<Loan> get ledgerLoans => List<Loan>.unmodifiable(
     _allAccounts ? loans : loans.where((l) => l.ledgerId == currentLedgerId),
-      );
+  );
 
   /// Most recent entries in the active books (transactions are date-sorted).
   List<Txn> recentTransactions([int limit = 8]) =>
@@ -2804,9 +2802,9 @@ class ExpenseStore extends ChangeNotifier {
 
   /// The categories belonging to one add-form type, in saved order.
   List<Category> categoriesOf(String type) => [
-        for (final c in categories)
-          if (c.type == (type == 'income' ? 'income' : 'expense')) c,
-      ];
+    for (final c in categories)
+      if (c.type == (type == 'income' ? 'income' : 'expense')) c,
+  ];
 
   /// Adds the income seed set to older installs that only ever had expenses.
   /// Idempotent and safe to call when the Income tab is first opened.
@@ -3367,7 +3365,8 @@ class ExpenseStore extends ChangeNotifier {
       cents += moneyCents(p.amount);
     }
     if (cents > moneyCents(txn.amount)) return false;
-    if (!confirmRemovals && splitRemovalsWithActivity(txnId, parts).isNotEmpty) {
+    if (!confirmRemovals &&
+        splitRemovalsWithActivity(txnId, parts).isNotEmpty) {
       return false;
     }
 
@@ -3860,11 +3859,10 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   /// Removes a group with its expenses and payments.
-  Future<void> deleteGroup(String id) =>
-      _writeGroups([
-        for (final g in groups)
-          if (g.id != id) g,
-      ]);
+  Future<void> deleteGroup(String id) => _writeGroups([
+    for (final g in groups)
+      if (g.id != id) g,
+  ]);
 
   Future<void> addGroupMember(String groupId, String name) async {
     final clean = name.trim();
@@ -3874,12 +3872,12 @@ class ExpenseStore extends ChangeNotifier {
         if (g.id == groupId)
           g.copyWith(
             members: [
-            ...g.members,
-            if (!g.members.any(
-              (m) => m.name.toLowerCase() == clean.toLowerCase(),
-            )) ...[
-              GroupMember(id: _uuid.v4(), name: clean),
-            ],
+              ...g.members,
+              if (!g.members.any(
+                (m) => m.name.toLowerCase() == clean.toLowerCase(),
+              )) ...[
+                GroupMember(id: _uuid.v4(), name: clean),
+              ],
             ],
           )
         else
@@ -4004,7 +4002,10 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   /// Removes a recorded payment (undo a mistaken settle-up).
-  Future<void> deleteGroupSettlement(String groupId, String settlementId) async {
+  Future<void> deleteGroupSettlement(
+    String groupId,
+    String settlementId,
+  ) async {
     await _writeGroups([
       for (final g in groups)
         if (g.id == groupId)
@@ -4100,6 +4101,13 @@ class ExpenseStore extends ChangeNotifier {
     ]);
   }
 
+  /// Takes the pin off [id]; no card is pinned until another one is.
+  Future<void> unpinQrCard(String id) async {
+    await _writeQrCards([
+      for (final c in qrCards) c.id == id ? c.copyWith(isPinned: false) : c,
+    ]);
+  }
+
   // ---------- snapshot / sync ----------
 
   Snapshot toSnapshot() => Snapshot(
@@ -4139,64 +4147,64 @@ class ExpenseStore extends ChangeNotifier {
   Future<void> applyCloudRows(List<Map<String, dynamic>> rows) async {
     cloudApplying = true;
     try {
-    for (final r in rows) {
-      final t = '${r['t'] ?? ''}';
-      final id = '${r['id'] ?? ''}';
-      if (id.isEmpty) continue;
-      final deleted = r['d'] == 1;
-      final raw = r['data'];
-      if (raw is! Map) continue;
-      final data = Map<String, dynamic>.from(raw);
-      switch (t) {
-        case 'categories':
-          if (deleted) {
-            categories.removeWhere((x) => x.id == id);
-          } else {
-            final v = Category.fromJson(data);
-            categories.removeWhere((x) => x.id == id);
-            categories.add(v);
-          }
-          break;
-        case 'entries':
-          if (deleted) {
-            transactions.removeWhere((x) => x.id == id);
-          } else {
-            final v = Txn.fromJson(data);
-            transactions.removeWhere((x) => x.id == id);
-            transactions.add(v);
-          }
-          break;
-        case 'events':
-          if (deleted) {
-            projects.removeWhere((x) => x.id == id);
-          } else {
-            final v = Project.fromJson(data);
-            projects.removeWhere((x) => x.id == id);
-            projects.add(v);
-          }
-          break;
-        case 'ledgers':
-          // Remote deletes never remove a built-in book.
-          if (!deleted) {
-            final v = Ledger.fromJson(data);
-            if (v.id.isNotEmpty) {
-              _ledgers.removeWhere((x) => x.id == id);
-              _ledgers.add(v);
+      for (final r in rows) {
+        final t = '${r['t'] ?? ''}';
+        final id = '${r['id'] ?? ''}';
+        if (id.isEmpty) continue;
+        final deleted = r['d'] == 1;
+        final raw = r['data'];
+        if (raw is! Map) continue;
+        final data = Map<String, dynamic>.from(raw);
+        switch (t) {
+          case 'categories':
+            if (deleted) {
+              categories.removeWhere((x) => x.id == id);
+            } else {
+              final v = Category.fromJson(data);
+              categories.removeWhere((x) => x.id == id);
+              categories.add(v);
             }
-          }
-          break;
-        case 'people':
-          if (deleted) {
-            loans.removeWhere((x) => x.id == id);
-          } else {
-            final v = Loan.fromJson(data);
-            loans.removeWhere((x) => x.id == id);
-            loans.add(v);
-          }
-          break;
-        case 'settings':
-          final value = data['value'];
-          switch (id) {
+            break;
+          case 'entries':
+            if (deleted) {
+              transactions.removeWhere((x) => x.id == id);
+            } else {
+              final v = Txn.fromJson(data);
+              transactions.removeWhere((x) => x.id == id);
+              transactions.add(v);
+            }
+            break;
+          case 'events':
+            if (deleted) {
+              projects.removeWhere((x) => x.id == id);
+            } else {
+              final v = Project.fromJson(data);
+              projects.removeWhere((x) => x.id == id);
+              projects.add(v);
+            }
+            break;
+          case 'ledgers':
+            // Remote deletes never remove a built-in book.
+            if (!deleted) {
+              final v = Ledger.fromJson(data);
+              if (v.id.isNotEmpty) {
+                _ledgers.removeWhere((x) => x.id == id);
+                _ledgers.add(v);
+              }
+            }
+            break;
+          case 'people':
+            if (deleted) {
+              loans.removeWhere((x) => x.id == id);
+            } else {
+              final v = Loan.fromJson(data);
+              loans.removeWhere((x) => x.id == id);
+              loans.add(v);
+            }
+            break;
+          case 'settings':
+            final value = data['value'];
+            switch (id) {
               case 'userName':
                 if (value is String) userName = value;
                 break;
@@ -4222,26 +4230,26 @@ class ExpenseStore extends ChangeNotifier {
                 break;
               case 'fiscalYearStart':
                 break; // additive, not yet consumed
-          }
-          break;
+            }
+            break;
+        }
       }
-    }
-    _sortTxns();
-    _ledgers = normalizeLedgers(_ledgers);
-    await _domain?.replaceAll(
-      DomainData(
-        categories: categories,
-        accounts: accounts,
-        ledgers: _ledgers,
-        transactions: transactions,
-        loans: loans,
-        projects: projects,
-        groups: groups,
-        qrCards: qrCards,
-      ),
-    );
-    _touch();
-    notifyListeners();
+      _sortTxns();
+      _ledgers = normalizeLedgers(_ledgers);
+      await _domain?.replaceAll(
+        DomainData(
+          categories: categories,
+          accounts: accounts,
+          ledgers: _ledgers,
+          transactions: transactions,
+          loans: loans,
+          projects: projects,
+          groups: groups,
+          qrCards: qrCards,
+        ),
+      );
+      _touch();
+      notifyListeners();
     } finally {
       cloudApplying = false;
     }
@@ -4563,14 +4571,14 @@ class ExpenseStore extends ChangeNotifier {
   };
 
   static Map<String, dynamic> _acctContent(Account a, int order) => {
-        ...a.toJson(),
-        'sortOrder': order,
-      };
+    ...a.toJson(),
+    'sortOrder': order,
+  };
 
   static Map<String, dynamic> _ledgerContent(Ledger l, int order) => {
-        ...l.toJson(),
-        'sortOrder': order,
-      };
+    ...l.toJson(),
+    'sortOrder': order,
+  };
 
   static Map<String, dynamic> _loanContent(Loan l) => {
     'id': l.id,
@@ -4635,8 +4643,9 @@ class ExpenseStore extends ChangeNotifier {
     return out;
   }
 
-  List<SyncRecord> _localV2Records() =>
-      [for (final c in _localV2RecordChunks(1 << 30)) ...c];
+  List<SyncRecord> _localV2Records() => [
+    for (final c in _localV2RecordChunks(1 << 30)) ...c,
+  ];
 
   /// The same records as [_localV2Records], in slices of about [size], built
   /// lazily so a caller can yield to the event loop between slices. The
@@ -4740,8 +4749,9 @@ class ExpenseStore extends ChangeNotifier {
 
   /// Every record (live then tombstones) as v2 records, without the JSON
   /// envelope round trip of [exportSnapshotV2].
-  List<SyncRecord> allV2Records() =>
-      [for (final c in allV2RecordChunks(1 << 30)) ...c];
+  List<SyncRecord> allV2Records() => [
+    for (final c in allV2RecordChunks(1 << 30)) ...c,
+  ];
 
   /// [allV2Records] in lazily built slices of about [size] records; see
   /// [_localV2RecordChunks].
@@ -4772,8 +4782,12 @@ class ExpenseStore extends ChangeNotifier {
       (wanted[k.substring(0, i)] ??= <String>{}).add(k.substring(i + 1));
     }
     final out = <SyncRecord>[];
-    SyncRecord rec(String type, String id, Map<String, dynamic> data,
-        {String parent = ''}) {
+    SyncRecord rec(
+      String type,
+      String id,
+      Map<String, dynamic> data, {
+      String parent = '',
+    }) {
       final m = _metaFor(type, id);
       return SyncRecord(
         type: type,
