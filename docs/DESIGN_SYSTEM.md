@@ -197,11 +197,15 @@ light mode (see `docs/glow-audit.md`).
   `PinnedGlassStrip`): the controls pinned under the collapsed bar (History
   pills, Insights period tabs + pills) are a solid background like the bar.
   From the pin offset (`collapseRange`; `collapseRange + search row` on
-  History; Insights' floating header pins at `collapseRange + collapsedHeight`
-  and its first `collapsedHeight` dp sit behind the bar: `tuckedExtent` keeps
+  History; Insights' floating header pins at `collapseRange + 8 +
+  collapsedHeight` and its first `collapsedHeight` dp sit behind the bar: `tuckedExtent` keeps
   the fill to the part below the bar, and `TuckFade` fades the tabs out as
   they tuck, like History's search row; a drag that ends half tucked settles
-  to the nearer end through the shared `TuckSnap`).
+  to the nearer end through the shared `TuckSnap`). Pinned, the pills sit
+  `TopBarTokens.pinnedStripGap` (8dp, Home's bar-to-first-section gap) under
+  the bar on both screens, with the same 8dp page-colour band below them;
+  any extra gap above the pills at rest lives in the part that scrolls away
+  (History's search row, Insights' title gap).
 - **One scroll everywhere.** Every main tab scrolls in one `AppScreen`
   `CustomScrollView` under the shared collapsing bar, with the shared
   `TopBarTokens.titleScaleAtCollapsed` (no per-tab override). Controls a
@@ -543,10 +547,18 @@ Emoji tab before a pick, the preview keeps the selected icon.
   `SettingsCard`, a full-width `SegmentedTabs` AD / BS, then the pinned filled
   accent "Start" (`PinnedSaveBar`, which takes an optional `below` row for the
   48dp "Restore a backup" text button).
-- **What's new:** the shared sheet chrome (`SheetStyle`: 28dp corners, 40x4
-  handle), title 26/w700, "Version x.y.z" caption, rows of a 32dp small icon
-  tile (accent at 14%) + title 15/w600 + one caption line, and the filled
-  "Done" pill used by `FormSheet`.
+- **What's new** (card, 2026-12-18; `lib/widgets/whats_new_sheet.dart`,
+  `lib/widgets/whats_new_hero.dart`): a centred card (28dp radius, 20dp side
+  margins, surface colour) over the scrim plus a 6dp blur. Centred "What's new
+  in x.y" and "Dhadda is up to date.", a per-release hero (`kWhatsNewHeroes`:
+  three mini phones drawn from theme colours, left -8 deg, centre raised,
+  right +8 deg; a version without one has no panel), up to three icon rows,
+  then hairline-divided 54dp text buttons ("Got it"; "See all changes" only
+  when an `onSeeAll` screen is passed). Entrance 340ms on
+  `Easing.emphasizedDecelerate`: scrim and blur fade, card scales from 0.94,
+  phones rise 60ms apart, rows fade up; reduced motion shows it at once.
+  Large text scrolls the body; the buttons stay. The old bottom sheet is in
+  git: `git revert 5ec473a` restores it.
 - **New-ledger Home:** header, month, Balance and money bar, then one section
   `AppCard` with `EmptyState` ("No entries yet" / "Your month fills in as you
   add." / "Add expense").

@@ -5,6 +5,12 @@ Releases + F-Droid only.
 
 ## Unreleased (Phase 2 release 3: Ledger + Settings)
 
+- What's new is now a centred card over a softly blurred screen, with a picture of the
+  release's new screens, up to three highlights and a Got it button.
+- History and Insights: scrolled, the filter pills sit 8dp under the bar (were 14 and
+  16dp), like Home's first section; Insights keeps a clean band under the pills like
+  History, so cards no longer peek out under them.
+
 - History: the Spent / Income / Net card now pins under the filter pills as you scroll and
   morphs into [date | Spent | Income] for the day in view: cells slide one slot right over
   420 ms, Net slips out, the date flips and the figures roll when the day changes, and that
