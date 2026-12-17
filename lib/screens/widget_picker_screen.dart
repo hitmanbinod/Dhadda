@@ -10,7 +10,8 @@ import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import '../widget_picker_bridge.dart';
 import '../widgets/app_card.dart';
-import '../widgets/page.dart';
+import '../widgets/app_snack_bar.dart';
+import '../widgets/page_top_bar.dart';
 
 const _manualHint = 'Long-press home screen';
 
@@ -29,15 +30,15 @@ const _fallbackDescriptions = <String, String>{
 String _shortName(String component) => component.split('.').last;
 
 IconData _widgetIcon(String component) => switch (_shortName(component)) {
-      'TodayWidget' => Icons.today_outlined,
+      'TodayWidget' => AppIcons.widgetToday,
       'MonthWidget' => AppIcons.calendar,
-      'QuickAddWidget' => Icons.add_circle_outline,
+      'QuickAddWidget' => AppIcons.widgetQuickAdd,
       'LentWidget' => AppIcons.loan,
-      'StripWidget' => Icons.view_week_outlined,
+      'StripWidget' => AppIcons.widgetStrip,
       'TopSpendWidget' => AppIcons.insightChart,
-      'RecentWidget' => Icons.history,
-      'PeopleWidgetProvider' => Icons.people_outline,
-      'WeekWidgetProvider' => Icons.show_chart,
+      'RecentWidget' => AppIcons.widgetRecent,
+      'PeopleWidgetProvider' => AppIcons.widgetPeople,
+      'WeekWidgetProvider' => AppIcons.widgetWeek,
       _ => AppIcons.widgets,
     };
 
@@ -69,14 +70,11 @@ class _WidgetPickerScreenState extends State<WidgetPickerScreen> {
     try {
       final ok = await WidgetPickerBridge.pin(entry.component);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            ok
-                ? 'Approve placing ${entry.label} on your home screen.'
-                : 'This launcher cannot auto-place widgets. $_manualHint',
-          ),
-        ),
+      AppSnackBar.show(
+        context,
+        ok
+            ? 'Approve placing ${entry.label} on your home screen.'
+            : 'This launcher cannot auto-place widgets. $_manualHint',
       );
     } finally {
       _busy.remove(entry.component);
@@ -88,13 +86,21 @@ class _WidgetPickerScreenState extends State<WidgetPickerScreen> {
     final colors = AppColors.of(context);
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(title: const Text('Widgets')),
-      body: FutureBuilder<List<WidgetEntry>>(
+      body: Column(
+        children: [
+          const PageTopBar(title: 'Widgets'),
+          Expanded(
+            child: FutureBuilder<List<WidgetEntry>>(
         future: _widgets,
         builder: (context, snapshot) {
           final entries = snapshot.data ?? const <WidgetEntry>[];
           return ListView(
-            padding: pageInsets(context),
+            padding: const EdgeInsets.fromLTRB(
+              Spacing.screen,
+              Spacing.sm,
+              Spacing.screen,
+              Spacing.block,
+            ),
             children: [
               Text(
                 'Tap to place',
@@ -164,6 +170,9 @@ class _WidgetPickerScreenState extends State<WidgetPickerScreen> {
             ],
           );
         },
+            ),
+          ),
+        ],
       ),
     );
   }

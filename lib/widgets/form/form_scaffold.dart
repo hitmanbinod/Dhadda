@@ -1,12 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../theme/app_icons.dart';
-
-import '../../theme/palette.dart';
 import '../../theme/tokens.dart';
-import '../../theme/tokens.g.dart';
-import '../../theme/top_bar_tokens.dart';
-import '../../theme/typography.dart';
 import '../keyboard_builder.dart';
+import '../page_top_bar.dart';
 import 'calculator_keys.dart';
 import 'pinned_save_bar.dart';
 
@@ -47,83 +42,26 @@ class FormScaffold extends StatefulWidget {
 class _FormScaffoldState extends State<FormScaffold> {
   final ScrollController _controller = ScrollController();
   final CalculatorHost _calculator = CalculatorHost();
-  bool _scrolled = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller.addListener(_onScroll);
-  }
 
   @override
   void dispose() {
-    _controller.removeListener(_onScroll);
     _controller.dispose();
     _calculator.dispose();
     super.dispose();
   }
 
-  void _onScroll() {
-    final scrolled = _controller.offset > 0;
-    if (scrolled != _scrolled) setState(() => _scrolled = scrolled);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
     return CalculatorScope(
       host: _calculator,
       child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Keep the back button and title clear of the status bar / cutout.
-        Padding(
-          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
-          child: SizedBox(
-            height: DesignTokens.formAppBarHeight,
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: 'Back',
-                  onPressed: widget.onBack ?? () => Navigator.of(context).pop(),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: DesignTokens.formBackTap,
-                    minHeight: DesignTokens.formBackTap,
-                  ),
-                  icon: Icon(
-                    AppIcons.back,
-                    size: DesignTokens.navIcon,
-                    color: colors.textPrimary,
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    widget.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.title.copyWith(
-                      fontSize: DesignTokens.formTitleSize,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ),
-                if (widget.actions != null) ...[
-                  ...widget.actions!,
-                  // The last action's circle ends on the 20dp page edge,
-                  // like the tabs' headers.
-                  const SizedBox(
-                    width: Spacing.screen - TopBarTokens.actionInset,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-        AnimatedOpacity(
-          opacity: _scrolled ? 1 : 0,
-          duration: Motion.of(context, Motion.fast),
-          child: Container(height: 1, color: colors.hairline),
+        PageTopBar(
+          title: widget.title,
+          actions: widget.actions,
+          onBack: widget.onBack,
+          scrollController: _controller,
         ),
         Expanded(
           child: SingleChildScrollView(

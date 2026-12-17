@@ -22,7 +22,8 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
-import '../widgets/page.dart';
+import '../widgets/app_snack_bar.dart';
+import '../widgets/page_top_bar.dart';
 import '../widgets/settings_row.dart';
 import '../widgets/floating_glass_pill.dart';
 import '../widgets/press_scale.dart';
@@ -132,8 +133,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
       await widget.host.start(context.read<ExpenseStore>());
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Could not start: ${e.runtimeType}')));
+        AppSnackBar.show(context, 'Could not start: ${e.runtimeType}');
       }
     }
   }
@@ -158,13 +158,11 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
       if (sid.isEmpty || epc.length != 32) throw const FormatException('qr');
       widget.host.approveQr(sid, epc);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Connecting to your PC…')));
+        AppSnackBar.show(context, 'Connecting to your PC…');
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('That is not a Dhadda pairing code.')));
+        AppSnackBar.show(context, 'That is not a Dhadda pairing code.');
       }
     }
   }
@@ -247,18 +245,30 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
         final host = widget.host;
         return Scaffold(
           backgroundColor: colors.background,
-          appBar: AppBar(
-            toolbarHeight: 48,
-            title: Text('Link to PC', style: AppType.title),
-          ),
-          body: SafeArea(
-            bottom: false,
-            child: host.running ? _active(host, colors) : _idle(colors),
+          body: Column(
+            children: [
+              const PageTopBar(title: 'Link to PC'),
+              Expanded(
+                child: SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: host.running ? _active(host, colors) : _idle(colors),
+                ),
+              ),
+            ],
           ),
         );
       },
     );
   }
+
+  /// Pushed-page body padding: 20dp sides, 8dp under the header.
+  static const EdgeInsets _pagePadding = EdgeInsets.fromLTRB(
+    Spacing.screen,
+    Spacing.sm,
+    Spacing.screen,
+    Spacing.block,
+  );
 
   // ---- Idle -------------------------------------------------------------
 
@@ -267,7 +277,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
     return CustomScrollView(
       slivers: [
         SliverPadding(
-          padding: pageInsets(context),
+          padding: _pagePadding,
           sliver: SliverFillRemaining(
             hasScrollBody: false,
             child: Column(
@@ -360,7 +370,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
       child: Stack(
         children: [
           ListView(
-            padding: pageInsets(context).copyWith(
+            padding: _pagePadding.copyWith(
               bottom: pillBottom + DesignTokens.navHeight + Spacing.lg,
             ),
             children: [
@@ -426,7 +436,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.stop_circle_outlined,
+                      Icon(AppIcons.stop,
                           size: 20, color: colors.expense),
                       const SizedBox(width: Spacing.sm),
                       Text('Stop linking',
@@ -491,8 +501,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
                 tooltip: 'Copy address',
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: url));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Address copied')));
+                  AppSnackBar.show(context, 'Address copied');
                 },
                 icon: const Icon(AppIcons.copy),
                 color: colors.textSecondary,

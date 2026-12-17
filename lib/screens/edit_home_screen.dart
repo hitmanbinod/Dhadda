@@ -7,7 +7,8 @@ import '../store.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
-import '../widgets/page.dart';
+import '../widgets/app_snack_bar.dart';
+import '../widgets/page_top_bar.dart';
 
 /// Pushed Home editor: drag to reorder, switch sections on or off. Every
 /// change goes straight to the store, so the Home behind it updates live.
@@ -18,47 +19,20 @@ class EditHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
     final colors = AppColors.of(context);
-    final gutter = pageInsets(context, vertical: 0).left;
+    const gutter = Spacing.screen;
     final layout = store.homeLayout;
 
     return Scaffold(
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                gutter - Spacing.sm,
-                Spacing.sm,
-                gutter,
-                0,
-              ),
-              child: Row(
-                children: [
-                  IconButton(
-                    key: const Key('edit-home-back'),
-                    tooltip: 'Back',
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: Icon(AppIcons.back, color: colors.textPrimary),
-                  ),
-                  const SizedBox(width: Spacing.xs),
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        'Edit Home',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.largeTitle.copyWith(
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            PageTopBar(
+              backKey: const Key('edit-home-back'),
+              title: 'Edit Home',
             ),
             Padding(
-              padding: EdgeInsets.fromLTRB(gutter, Spacing.xs, gutter, 0),
+              padding: const EdgeInsets.fromLTRB(gutter, Spacing.sm, gutter, 0),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
@@ -70,7 +44,7 @@ class EditHomeScreen extends StatelessWidget {
             const SizedBox(height: Spacing.md),
             Expanded(
               child: ReorderableListView.builder(
-                padding: EdgeInsets.fromLTRB(gutter, 0, gutter, Spacing.sm),
+                padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, Spacing.sm),
                 buildDefaultDragHandles: false,
                 itemCount: layout.length,
                 proxyDecorator: (child, index, animation) => Material(
@@ -110,9 +84,7 @@ class EditHomeScreen extends StatelessWidget {
                   key: const Key('edit-home-reset'),
                   onPressed: () {
                     store.resetHomeLayout();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Home reset to default.')),
-                    );
+                    AppSnackBar.show(context, 'Home reset to default.');
                   },
                   icon: const Icon(AppIcons.restart, size: 20),
                   label: const Text('Reset to default'),

@@ -1,7 +1,6 @@
 // Part 3: full-screen pinned QR. The white plate keeps a saved screenshot
 // scannable in dark mode; brightness is raised only while this route is open.
 import 'package:flutter/material.dart';
-import '../theme/app_icons.dart';
 
 import '../qr_brightness.dart';
 import '../qr_cards.dart';
@@ -9,6 +8,7 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import '../widgets/page_top_bar.dart';
 import '../widgets/qr_image.dart';
 
 class QrCardViewerScreen extends StatefulWidget {
@@ -39,33 +39,11 @@ class _QrCardViewerScreenState extends State<QrCardViewerScreen> {
     return Scaffold(
       backgroundColor: colors.background,
       body: SafeArea(
+        top: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Spacing.screen),
-              child: SizedBox(
-                height: DesignTokens.formAppBarHeight,
-                child: Row(
-                  children: [
-                    IconButton(
-                      tooltip: 'Back',
-                      onPressed: () => Navigator.of(context).pop(),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: DesignTokens.formBackTap,
-                        minHeight: DesignTokens.formBackTap,
-                      ),
-                      icon: Icon(
-                        AppIcons.back,
-                        size: DesignTokens.navIcon,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            PageTopBar(title: widget.card.label),
             Expanded(
               child: Center(
                 child: Padding(

@@ -8,7 +8,7 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/form/form.dart';
-import '../widgets/page.dart';
+import '../widgets/page_top_bar.dart';
 import '../widgets/app_snack_bar.dart';
 import '../widgets/delete.dart';
 
@@ -27,7 +27,6 @@ class AccountsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
     final colors = AppColors.of(context);
-    final gutter = pageInsets(context, vertical: 0).left;
     final sorted = store.activeAccounts;
     final archived = store.accounts.where((a) => a.archived).toList()
       ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
@@ -35,37 +34,20 @@ class AccountsScreen extends StatelessWidget {
 
     return Scaffold(
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                gutter - Spacing.sm,
-                Spacing.sm,
-                gutter,
-                0,
-              ),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: 'Back',
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: Icon(AppIcons.back, color: colors.textPrimary),
-                  ),
-                  const SizedBox(width: Spacing.xs),
-                  Expanded(
-                    child: Text(
-                      'Payment methods',
-                      style: AppType.largeTitle.copyWith(
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            PageTopBar(
+              title: 'Payment methods',
             ),
             Expanded(
               child: ListView(
-                padding: pageInsets(context),
+                padding: const EdgeInsets.fromLTRB(
+                  Spacing.screen,
+                  Spacing.sm,
+                  Spacing.screen,
+                  Spacing.block,
+                ),
                 children: [
                   Text(
                     'Payment methods',
@@ -259,27 +241,13 @@ class AccountsScreen extends StatelessWidget {
       _say(context, 'The last active payment method cannot be deleted.');
       return;
     }
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Delete ${a.name}?'),
-        content: const Text(
-          'This payment method has no entries. It will be removed.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            key: const Key('account-delete-confirm'),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final ok = await showDeleteConfirm(
+      context,
+      title: 'Delete ${a.name}',
+      body: 'This payment method has no entries. It will be removed.',
+      confirmKey: const Key('account-delete-confirm'),
     );
-    if (ok == true) {
+    if (ok) {
       if (!context.mounted) return;
       final done = await deletePaymentWithUndo(context, store, a);
       if (!done && context.mounted) {

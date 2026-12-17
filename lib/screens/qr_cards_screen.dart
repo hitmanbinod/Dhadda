@@ -13,6 +13,8 @@ import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/group_widgets.dart';
+import '../widgets/page_top_bar.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/qr_image.dart';
 import 'qr_card_editor_screen.dart';
@@ -29,6 +31,14 @@ class QrCardsScreen extends StatefulWidget {
 }
 
 class _QrCardsScreenState extends State<QrCardsScreen> {
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   Future<void> _add() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -74,24 +84,12 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
       );
       return;
     }
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete QR card?'),
-        content: Text(card.label),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final ok = await showDeleteConfirm(
+      context,
+      title: 'Delete QR card',
+      body: card.label,
     );
-    if (ok == true && mounted) {
+    if (ok && mounted) {
       await deleteQrCardWithUndo(context, widget.store, card);
     }
   }
@@ -121,40 +119,7 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
-                child: SizedBox(
-                  height: DesignTokens.formAppBarHeight,
-                  child: Row(
-                    children: [
-                      IconButton(
-                        tooltip: 'Back',
-                        onPressed: () => Navigator.of(context).pop(),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: DesignTokens.formBackTap,
-                          minHeight: DesignTokens.formBackTap,
-                        ),
-                        icon: Icon(
-                          AppIcons.back,
-                          size: DesignTokens.navIcon,
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                      Expanded(
-                        child: Text(
-                          'QR cards',
-                          style: AppType.title.copyWith(
-                            fontSize: DesignTokens.formTitleSize,
-                            color: colors.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Container(height: 1, color: colors.hairline),
+              PageTopBar(title: 'QR cards', scrollController: _scroll),
               Expanded(
                 child: cards.isEmpty
                     // Centred in the space above the pinned Add button.
@@ -164,6 +129,7 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
                         message: 'Cards you add for payments show here.',
                       )
                     : SingleChildScrollView(
+                  controller: _scroll,
                   padding: const EdgeInsets.symmetric(
                     horizontal: Spacing.screen,
                   ).copyWith(top: Spacing.sm, bottom: Spacing.xl),
@@ -207,7 +173,7 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
             Row(
               children: [
                 Icon(
-                  Icons.push_pin_outlined,
+                  AppIcons.pin,
                   size: DesignTokens.lentSummaryIcon,
                   color: colors.accent,
                 ),
@@ -249,75 +215,36 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
   }
 
   Widget _otherCards(List<QrCard> cards) {
-    final colors = AppColors.of(context);
     return AppCard.group(
-      children: [
-        for (var i = 0; i < cards.length; i++) ...[
-          if (i > 0) Divider(height: 1, color: colors.hairline),
-          _otherRow(cards[i]),
-        ],
-      ],
+      dividerIndent: GroupRow.dividerIndent,
+      children: [for (final card in cards) _otherRow(card)],
     );
   }
 
   Widget _otherRow(QrCard card) {
     final colors = AppColors.of(context);
-    return InkWell(
+    return GroupRow(
       key: Key('qr-card-${card.id}'),
+      mergeSemantics: false,
       onTap: () => _open(card),
       onLongPress: () => _menu(card),
-      child: Padding(
-        padding: const EdgeInsets.all(Spacing.lg),
-        child: Row(
-          children: [
-            Container(
-              width: DesignTokens.lentSummaryTile,
-              height: DesignTokens.lentSummaryTile,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: colors.accent.withValues(
-                  alpha: DesignTokens.lentTileFillAlpha,
-                ),
-                borderRadius: Radii.iconRadius,
-              ),
-              child: QrImage(path: card.imagePath, width: DesignTokens.lentSummaryIcon),
-            ),
-            const SizedBox(width: Spacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    card.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.title.copyWith(color: colors.textPrimary),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    card.subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.caption.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: Spacing.sm),
-            IconButton(
-              key: Key('qr-pin-${card.id}'),
-              tooltip: 'Pin this card',
-              onPressed: () => widget.store.pinQrCard(card.id),
-              icon: Icon(
-                Icons.push_pin_outlined,
-                size: 20,
-                color: colors.textSecondary,
-              ),
-            ),
-          ],
+      leading: Container(
+        width: DesignTokens.lentSummaryTile,
+        height: DesignTokens.lentSummaryTile,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: colors.accent.withValues(alpha: DesignTokens.lentTileFillAlpha),
+          borderRadius: Radii.iconRadius,
         ),
+        child: QrImage(path: card.imagePath, width: DesignTokens.lentSummaryIcon),
+      ),
+      title: card.label,
+      subtitle: card.subtitle,
+      trailing: IconButton(
+        key: Key('qr-pin-${card.id}'),
+        tooltip: 'Pin this card',
+        onPressed: () => widget.store.pinQrCard(card.id),
+        icon: Icon(AppIcons.pin, size: 20, color: colors.textSecondary),
       ),
     );
   }

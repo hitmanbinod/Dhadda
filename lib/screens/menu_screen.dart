@@ -16,8 +16,8 @@ import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/account_avatar_sheet.dart';
 import '../widgets/app_card.dart';
+import '../widgets/app_snack_bar.dart';
 import '../widgets/currency_picker.dart';
-import '../widgets/page.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/settings_row.dart';
 import '../widgets/backup_import.dart';
@@ -32,12 +32,21 @@ import 'edit_home_screen.dart';
 import 'use_on_computer_screen.dart';
 import 'widget_picker_screen.dart';
 import '../widgets/delete.dart';
+import '../widgets/payment_icon.dart';
 
 /// Menu tab: sync entry, appearance, security, currency, data, about.
 class MenuScreen extends StatefulWidget {
   final LinkEngine engine;
   final LanHostController? host;
-  const MenuScreen({super.key, required this.engine, this.host});
+
+  /// Shared with the Settings header so its hairline follows the scroll.
+  final ScrollController? scrollController;
+  const MenuScreen({
+    super.key,
+    required this.engine,
+    this.host,
+    this.scrollController,
+  });
 
   @override
   State<MenuScreen> createState() => _MenuScreenState();
@@ -91,7 +100,7 @@ class _MenuScreenState extends State<MenuScreen> {
 
   void _say(String msg) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    AppSnackBar.show(context, msg);
   }
 
   /// Top-level backup export (import is the shared `importBackupFile`).
@@ -152,7 +161,13 @@ class _MenuScreenState extends State<MenuScreen> {
         }),
       ),
       child: ListView(
-        padding: pageInsets(context),
+        controller: widget.scrollController,
+        padding: const EdgeInsets.fromLTRB(
+          Spacing.screen,
+          Spacing.sm,
+          Spacing.screen,
+          Spacing.block,
+        ),
         // Paint a screen ahead so flings don't hit a build spike at the edge.
         scrollCacheExtent: const ScrollCacheExtent.pixels(600),
         children: [
@@ -289,7 +304,7 @@ class _MenuScreenState extends State<MenuScreen> {
               ),
               SettingsSwitchRow(
                 switchKey: const Key('settings-one-handed'),
-                icon: Icons.front_hand_outlined,
+                icon: AppIcons.oneHanded,
                 title: 'One-handed mode',
                 value: store.oneHanded,
                 onChanged: (v) => store.setOneHanded(v),
@@ -344,7 +359,7 @@ class _MenuScreenState extends State<MenuScreen> {
               ),
               SettingsRow(
                 key: const Key('settings-accounts'),
-                icon: Icons.account_balance_wallet_outlined,
+                icon: paymentIconForType('wallet'),
                 title: 'Payment methods',
                 trailing: const SettingsChevron(),
                 onTap: () => Navigator.of(context).push(
@@ -408,7 +423,7 @@ class _MenuScreenState extends State<MenuScreen> {
                 builder: (context, snapshot) {
                   final usage = snapshot.data;
                   return SettingsRow(
-                    icon: Icons.receipt_long_outlined,
+                    icon: AppIcons.receipt,
                     title: 'Receipts',
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -736,7 +751,7 @@ class _MenuScreenState extends State<MenuScreen> {
                   Navigator.of(ctx).pop();
                   _disablePin(vault);
                 },
-                icon: const Icon(Icons.lock_open_outlined),
+                icon: const Icon(AppIcons.lockOpen),
                 label: const Text('Disable PIN'),
               ),
             ],
@@ -1051,8 +1066,7 @@ class _MenuScreenState extends State<MenuScreen> {
     if (sure != true || !context.mounted) return;
     await store.eraseAll();
     if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('All data erased.')));
+      AppSnackBar.show(context, 'All data erased.');
     }
   }
 }

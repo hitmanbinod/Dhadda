@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../theme/app_icons.dart';
@@ -8,6 +10,7 @@ import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import 'app_card.dart';
 import 'app_icon.dart';
+import 'section_header.dart';
 import 'segmented_tabs.dart';
 
 /// Shared anatomy for the Settings screen. Nothing here stores state: the
@@ -17,7 +20,8 @@ import 'segmented_tabs.dart';
 const double kSettingsTextInset =
     Spacing.lg + AppIconTileSize.medium + Spacing.md;
 
-/// Bold section title above a card, mirroring Home's "By category" headers.
+/// A [SectionHeader] (20/600) with the page rhythm: 24dp above, 12dp below.
+/// Kept as a spacing wrapper so every Settings-style page moves together.
 class SettingsSectionTitle extends StatelessWidget {
   final String title;
 
@@ -25,30 +29,15 @@ class SettingsSectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Spacing.xs,
-        Spacing.xl,
-        Spacing.xs,
-        Spacing.sm,
-      ),
-      child: Semantics(
-        header: true,
-        child: Text(
-          title,
-          style: AppType.title.copyWith(
-            fontSize: 17,
-            fontWeight: FontWeight.bold,
-            color: colors.textPrimary,
-          ),
-        ),
-      ),
+      padding: const EdgeInsets.only(top: Spacing.xl, bottom: Spacing.md),
+      child: SectionHeader(title),
     );
   }
 }
 
-/// A card whose dividers start at the row text, not at the card edge.
+/// One grouped card per topic: hairlines start at the row text and stop at
+/// the card edge, never after the last row.
 class SettingsCard extends StatelessWidget {
   final List<Widget> children;
 
@@ -56,25 +45,9 @@ class SettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            children[i],
-            if (i != children.length - 1)
-              Padding(
-                padding: const EdgeInsets.only(
-                  left: kSettingsTextInset,
-                  right: Spacing.lg,
-                ),
-                child: Divider(height: 1, thickness: 1, color: colors.hairline),
-              ),
-          ],
-        ],
-      ),
+    return AppCard.group(
+      dividerIndent: kSettingsTextInset,
+      children: children,
     );
   }
 }
@@ -139,13 +112,14 @@ class SettingsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final hasTitle = title != null && title!.isNotEmpty;
-    final body = Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Spacing.lg,
-        vertical: Spacing.sm,
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
+    // 56dp including the padding; only a subtitle or note makes it taller.
+    final body = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 56),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Spacing.lg,
+          vertical: Spacing.sm,
+        ),
         child: Row(
           children: [
             SettingsIconBadge(
@@ -165,8 +139,7 @@ class SettingsRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppType.body.copyWith(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: destructive
                             ? colors.expense
                             : colors.textPrimary,
@@ -179,7 +152,6 @@ class SettingsRow extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppType.caption.copyWith(
-                        fontSize: 12,
                         color: colors.textSecondary,
                       ),
                     ),
@@ -189,7 +161,6 @@ class SettingsRow extends StatelessWidget {
                     Text(
                       note!,
                       style: AppType.caption.copyWith(
-                        fontSize: 11.5,
                         color: colors.textSecondary,
                       ),
                     ),
@@ -243,17 +214,29 @@ class SettingsSwitchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SettingsRow(
-      key: switchKey,
-      icon: icon,
-      iconColor: iconColor,
-      title: title,
-      subtitle: subtitle,
-      note: note,
-      // The Switch is visual here; the InkWell on the row owns the tap so a
-      // hit anywhere on the toggles row changes the value exactly once.
-      trailing: IgnorePointer(child: Switch(value: value, onChanged: (_) {})),
+    // One node for TalkBack: "title, switch, on". The visual switch is
+    // excluded, the row's own tap does the toggling.
+    return Semantics(
+      container: true,
+      toggled: value,
+      label: title,
       onTap: () => onChanged(!value),
+      child: ExcludeSemantics(
+        child: SettingsRow(
+          key: switchKey,
+          icon: icon,
+          iconColor: iconColor,
+          title: title,
+          subtitle: subtitle,
+          note: note,
+          // The Switch is visual here; the InkWell on the row owns the tap so
+          // a hit anywhere on the row changes the value exactly once.
+          trailing: IgnorePointer(
+            child: Switch(value: value, onChanged: (_) {}),
+          ),
+          onTap: () => onChanged(!value),
+        ),
+      ),
     );
   }
 }
@@ -277,7 +260,8 @@ class SettingsChevron extends StatelessWidget {
 
 /// Compact segmented control (Settings). The selected segment gets the same
 /// accent-tinted pill and bold accent label as [SegmentedTabs]; the others
-/// are muted. No text animation, so the card cannot resize on a tap.
+/// are muted. No text animation, so the card cannot resize on a tap. The
+/// compact look is 36dp tall inside a 48dp tap area.
 class PillSegments extends StatelessWidget {
   final List<String> labels;
   final List<Key?>? keys;
@@ -301,78 +285,104 @@ class PillSegments extends StatelessWidget {
     final colors = AppColors.of(context);
     // The track insets 3dp; 13dp here puts every label at 16dp.
     const labelInset = 13.0;
+    final look = compact ? 36.0 : Sizes.segmentedHeight;
+    final tap = math.max(look, Sizes.minTap);
 
     Widget segment(int i) {
       final active = i == selected;
       return Semantics(
         button: true,
         selected: active,
+        inMutuallyExclusiveGroup: true,
         label: labels[i],
-        child: Ink(
-          decoration: active
-              ? BoxDecoration(
-                  color: Color.alphaBlend(
-                    colors.accent.withValues(
-                      alpha: SegmentedTabs.selectedTintAlpha,
-                    ),
-                    colors.surface2,
-                  ),
-                  borderRadius: Radii.pillRadius,
-                  border: Border.all(
-                    color: colors.accent.withValues(
-                      alpha: SegmentedTabs.selectedBorderAlpha,
-                    ),
-                  ),
-                )
-              : null,
-          child: InkWell(
+        child: InkWell(
           key: keys?[i],
           borderRadius: Radii.pillRadius,
+          // The pill is the feedback; the 48dp area is just the target.
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
           onTap: () {
             if (active) return;
             Haptics.selection();
             onChanged(i);
           },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: labelInset),
-            child: Align(
-              alignment: fullWidth ? Alignment.center : Alignment.centerLeft,
-              child: Text(
-                labels[i],
-                maxLines: 1,
-                style: AppType.caption.copyWith(
-                  fontSize: compact ? 12 : 13,
-                  // Stable weight: the card cannot resize on a tap.
-                  fontWeight: FontWeight.w600,
-                  color: active ? colors.accent : colors.textSecondary,
+          child: SizedBox(
+            height: tap,
+            child: Center(
+              child: Container(
+                height: look - 2 * Radii.segmentInset,
+                padding: const EdgeInsets.symmetric(horizontal: labelInset),
+                alignment: fullWidth ? Alignment.center : Alignment.centerLeft,
+                decoration: active
+                    ? BoxDecoration(
+                        color: Color.alphaBlend(
+                          colors.accent.withValues(
+                            alpha: SegmentedTabs.selectedTintAlpha,
+                          ),
+                          colors.surface2,
+                        ),
+                        borderRadius: Radii.pillRadius,
+                        border: Border.all(
+                          color: colors.accent.withValues(
+                            alpha: SegmentedTabs.selectedBorderAlpha,
+                          ),
+                        ),
+                      )
+                    : null,
+                child: Text(
+                  labels[i],
+                  maxLines: 1,
+                  style: AppType.caption.copyWith(
+                    fontSize: compact ? 12 : 13,
+                    // Stable weight: the card cannot resize on a tap.
+                    fontWeight: FontWeight.w600,
+                    color: active ? colors.accent : colors.textSecondary,
+                  ),
                 ),
               ),
             ),
-          ),
           ),
         ),
       );
     }
 
-    return Container(
-      height: compact ? 36 : Sizes.segmentedHeight,
-      padding: const EdgeInsets.all(Radii.segmentInset),
-      decoration: BoxDecoration(
-        color: colors.surface2,
-        borderRadius: Radii.pillRadius,
-      ),
-      // Ink paints on the nearest Material: keep one above the grey track so
-      // the selected pill is drawn on top of it, not hidden beneath.
-      child: Material(
-        type: MaterialType.transparency,
-        child: Row(
-          mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
+    return Semantics(
+      container: true,
+      child: SizedBox(
+        height: tap,
+        child: Stack(
           children: [
-            for (var i = 0; i < labels.length; i++)
-              if (fullWidth)
-                Expanded(child: segment(i))
-              else
-                segment(i),
+            Positioned.fill(
+              child: Center(
+                child: Container(
+                  height: look,
+                  decoration: BoxDecoration(
+                    color: colors.surface2,
+                    borderRadius: Radii.pillRadius,
+                  ),
+                ),
+              ),
+            ),
+            Material(
+              type: MaterialType.transparency,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Radii.segmentInset,
+                ),
+                child: Row(
+                  mainAxisSize: fullWidth
+                      ? MainAxisSize.max
+                      : MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < labels.length; i++)
+                      if (fullWidth)
+                        Expanded(child: segment(i))
+                      else
+                        segment(i),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),

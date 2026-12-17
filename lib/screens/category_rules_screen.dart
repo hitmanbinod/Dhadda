@@ -11,7 +11,7 @@ import '../theme/typography.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/form/form.dart';
 import '../widgets/menu_icons.dart';
-import '../widgets/page.dart';
+import '../widgets/page_top_bar.dart';
 import '../widgets/delete.dart';
 
 /// Ordered note-contains -> category rules, stored per-device only.
@@ -35,48 +35,25 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
     final colors = AppColors.of(context);
-    final gutter = pageInsets(context, vertical: 0).left;
     final matching = store.categoryRuleFor(_test.text, 'expense');
 
     return Scaffold(
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                gutter - Spacing.sm,
-                Spacing.sm,
-                gutter,
-                0,
-              ),
-              child: Row(
-                children: [
-                  IconButton(
-                    key: const Key('rules-back'),
-                    tooltip: 'Back',
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: Icon(AppIcons.back, color: colors.textPrimary),
-                  ),
-                  const SizedBox(width: Spacing.xs),
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        'Auto-category rules',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.largeTitle.copyWith(
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            PageTopBar(
+              backKey: const Key('rules-back'),
+              title: 'Auto-category rules',
             ),
             Expanded(
               child: ListView(
-                padding: pageInsets(context),
+                padding: const EdgeInsets.fromLTRB(
+                  Spacing.screen,
+                  Spacing.sm,
+                  Spacing.screen,
+                  Spacing.block,
+                ),
                 children: [
                   Text(
                     'First match wins',
