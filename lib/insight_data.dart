@@ -95,7 +95,10 @@ class InsightFilters {
       case 'year':
         return 'This year';
       case 'fy':
-        return 'Current FY';
+        final label = appCalendar.fiscalYearOf(now).label;
+        return label.startsWith('FY ')
+            ? 'Fiscal year ${label.substring(3)}'
+            : 'Fiscal year';
       case 'all':
         return 'All time';
       case 'custom':
@@ -107,6 +110,25 @@ class InsightFilters {
         return 'Custom range';
       default:
         return 'This month';
+    }
+  }
+
+  /// Name shown on the Range pill while a Range period is active (the
+  /// caption and report use [dateLabel], which adds the fiscal year).
+  String get rangeName {
+    switch (date) {
+      case 'lastMonth':
+        return 'Last month';
+      case 'last6':
+        return 'Last 6 months';
+      case 'fy':
+        return 'Fiscal year';
+      case 'all':
+        return 'All time';
+      case 'custom':
+        return dateLabel(DateTime.now());
+      default:
+        return 'Range';
     }
   }
 
@@ -748,8 +770,15 @@ int dayKey(DateTime d) =>
       end = DateTime(now.year, now.month + 1, 1);
       break;
     case 'year':
-      start = DateTime(now.year, 1, 1);
-      end = DateTime(now.year + 1, 1, 1);
+      // Follows the app calendar: AD Jan-Dec, BS Baisakh-Chaitra.
+      if (appCalendar.isBs && appCalendar.supports(now)) {
+        final p = appCalendar.yearPeriod(now);
+        start = p.start;
+        end = p.end;
+      } else {
+        start = DateTime(now.year, 1, 1);
+        end = DateTime(now.year + 1, 1, 1);
+      }
       break;
     case 'fy':
       final p = appCalendar.fiscalYearOf(now);

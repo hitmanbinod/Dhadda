@@ -165,7 +165,8 @@ void main() {
     expect(find.text('63%'), findsWidgets);
     expect(find.text('38%'), findsWidgets);
     expect(find.text('Monthly rhythm'), findsOneWidget);
-    expect(find.text('6 months'), findsOneWidget);
+    // The period tab and the rhythm card's trailing caption.
+    expect(find.text('6 months'), findsNWidgets(2));
     expect(find.text('Average net'), findsOneWidget);
     expect(find.text('Money on loan'), findsOneWidget);
     // A created but unpaid loan shows both directions.

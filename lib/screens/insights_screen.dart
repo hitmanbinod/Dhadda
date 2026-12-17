@@ -329,8 +329,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
   static const List<(String, String)> _periods = [
     ('month', 'Month'),
     ('last3', '3 months'),
+    ('last6', '6 months'),
     ('year', 'Year'),
-    ('fy', 'FY'),
   ];
 
   Widget _periodTabs(AppColors colors) {
@@ -364,14 +364,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
             _pill(
               anchorKey: _dateKey,
               colors: colors,
-              label: _isEverydayPeriod
-                  ? 'Range'
-                  : _filters.dateLabel(DateTime.now()),
+              label: _filters.rangeName,
               active: !_isEverydayPeriod,
               leadingCalendar: true,
               items: [
                 const HistoryMenuItem(value: 'lastMonth', label: 'Last month'),
-                const HistoryMenuItem(value: 'last6', label: 'Last 6 months'),
+                const HistoryMenuItem(value: 'fy', label: 'Fiscal year'),
                 const HistoryMenuItem(value: 'all', label: 'All time'),
                 const HistoryMenuItem(
                   value: 'custom',
