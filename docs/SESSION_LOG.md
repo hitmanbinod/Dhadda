@@ -2179,3 +2179,22 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Phone test slip: a mistaken tap opened Add expense (nothing saved). An earlier tap
   landed in the owner's Meet call; those screenshots were deleted.
 - Not pushed.
+
+## 2026-12-18 (Opus + Sonnet workers): History filters and pinned day card
+
+- From the owner's approved working mock `build/mocks/history_live.html` ("card morphs",
+  That day).
+- `6133536` Clear · N chip leads the pills on History and Insights; Category menu follows
+  Type (grouped Expense/Income headers at All types; a mismatched category resets).
+  `e053298` History golden updated (it opens on All time, so the chip shows).
+- `7011076` History's totals card pins under the pills and morphs to [date | Spent |
+  Income] for the day in view (BS dates in BS mode); date flips, figures roll; that
+  day's header hides its total; tap goes to the top. New tokens motion.morphDuration,
+  flipDuration, dayTotalFade.
+- `cb4ad57` the strip's overflow glide is held while pinned: it replayed on every day
+  change and kept History animating ~5 s after a fling (scroll_consistency_test).
+- Full suite before the fix: 1466 pass, 2 fail (bs_ui_test known; scroll_consistency,
+  fixed). Affected files pass after. Phone (Redmi, 120 Hz, arm64 profile): pinned
+  scrolls 6 runs, 1 frame over 12.5 ms; pin moment 0. Clear, Type → Category checked on
+  both screens. Web pending (PARITY rows).
+- Not pushed.

@@ -242,6 +242,13 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   event's spent total (income total for an income-only event) on the entry
   amount grid. A day holding only events shows no day total (no "+रू 0");
   other day totals are right-aligned on the entry amount edge.
+  The Spent · Income · Net card pins under the pills and morphs to
+  [date | Spent | Income] for the day whose header has passed its bottom
+  edge (`MorphingStatStrip` in `lib/widgets/stat_strip.dart`; that day's
+  header hides its total; tap goes to the top). A "Clear · N" chip
+  (`lib/widgets/filter_clear_chip.dart`) leads the pills on History and
+  Insights when filters are off their defaults; the Category menu follows
+  Type (`categoryMenuItems`).
   Day groups start expanded, the Events tab collapsed; History and Ledger
   open Edit/Share/Delete by long-pressing the card (no visible button). Every
   anchored popup (`PopupMenuPlacement`) opens 8dp below its anchor, or above
