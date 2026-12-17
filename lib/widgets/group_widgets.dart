@@ -1,7 +1,6 @@
 // Pieces shared by the group screens: names, the expense tile, the list row
 // and sharing a group's summary as text.
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../app_dates.dart';
@@ -16,6 +15,7 @@ import 'app_icon.dart';
 import 'category_icon.dart';
 import 'category_tile.dart';
 import 'money_label.dart';
+import 'share_fallback.dart';
 
 /// Money as the group screens show it: masked while amounts are hidden.
 extension GroupMoney on ExpenseStore {
@@ -140,11 +140,15 @@ class GroupField extends StatelessWidget {
     required this.label,
     required this.value,
     this.chevron = true,
+    this.chevronIcon = AppIcons.chevronDown,
   });
 
   final String label;
   final String value;
   final bool chevron;
+
+  /// Down for a row that picks a value, right for a row that opens a page.
+  final IconData chevronIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -167,7 +171,7 @@ class GroupField extends StatelessWidget {
         ),
         if (chevron) ...[
           const SizedBox(width: Spacing.xs),
-          Icon(AppIcons.chevronDown, size: 20, color: colors.textSecondary),
+          Icon(chevronIcon, size: 20, color: colors.textSecondary),
         ],
       ],
     );
@@ -181,18 +185,20 @@ class GroupTextField extends StatelessWidget {
     required this.controller,
     required this.hint,
     this.onChanged,
+    this.textCapitalization = TextCapitalization.sentences,
   });
 
   final TextEditingController controller;
   final String hint;
   final ValueChanged<String>? onChanged;
+  final TextCapitalization textCapitalization;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return TextField(
       controller: controller,
-      textCapitalization: TextCapitalization.sentences,
+      textCapitalization: textCapitalization,
       textInputAction: TextInputAction.done,
       onChanged: onChanged,
       cursorColor: colors.accent,
@@ -391,27 +397,5 @@ Future<void> shareGroupSummary(
     // Fall through to the text dialog.
   }
   if (!context.mounted) return;
-  await showDialog<void>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(group.name),
-      content: SizedBox(
-        width: 420,
-        child: SingleChildScrollView(child: SelectableText(summary)),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () async {
-            await Clipboard.setData(ClipboardData(text: summary));
-            if (ctx.mounted) Navigator.of(ctx).pop();
-          },
-          child: const Text('Copy & close'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(),
-          child: const Text('Close'),
-        ),
-      ],
-    ),
-  );
+  await showShareFallback(context, title: group.name, text: summary);
 }

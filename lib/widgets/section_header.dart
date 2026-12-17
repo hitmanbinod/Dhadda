@@ -85,3 +85,43 @@ class SectionHeaderAction extends StatelessWidget {
     );
   }
 }
+
+/// A day or month label above a card of rows, in History's day-label style:
+/// small upper-case caps in text-secondary, 4dp in from the card edge.
+class DayLabel extends StatelessWidget {
+  final String text;
+
+  /// Skip the space above when the label is the first thing under a control.
+  final bool first;
+
+  const DayLabel(this.text, {super.key, this.first = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Semantics(
+      header: true,
+      label: text,
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            Spacing.xs,
+            first ? 0 : DesignTokens.historyDayHeaderTop,
+            Spacing.xs,
+            Spacing.sm,
+          ),
+          child: Text(
+            text.toUpperCase(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppType.captionStrong.copyWith(
+              fontSize: DesignTokens.historyDayLabelSize,
+              letterSpacing: DesignTokens.historyDayLabelSpacing,
+              color: colors.textSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -5,8 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'package:intl/intl.dart';
+
 import '../format.dart';
 import '../store.dart';
+import 'share_fallback.dart';
 
 /// Shares an event as a clean minimal report card (PNG) plus a text
 /// summary. The card is drawn directly on a canvas, so it needs no
@@ -24,45 +26,25 @@ Future<void> shareEventReport(
   try {
     final bytes = await _renderCard(store, p, txns);
     if (bytes != null) {
-      await SharePlus.instance.share(ShareParams(
-        files: [
-          XFile.fromData(
-            bytes,
-            name: 'dhadda-${_safeName(p.name)}.png',
-            mimeType: 'image/png',
-          ),
-        ],
-        text: summary,
-      ));
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(
+              bytes,
+              name: 'dhadda-${_safeName(p.name)}.png',
+              mimeType: 'image/png',
+            ),
+          ],
+          text: summary,
+        ),
+      );
       return;
     }
   } catch (_) {
     // Fall through to the text dialog.
   }
   if (!context.mounted) return;
-  await showDialog<void>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text('${p.name} - summary'),
-      content: SizedBox(
-        width: 420,
-        child: SingleChildScrollView(child: SelectableText(summary)),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () async {
-            await Clipboard.setData(ClipboardData(text: summary));
-            if (ctx.mounted) Navigator.of(ctx).pop();
-          },
-          child: const Text('Copy & close'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(),
-          child: const Text('Close'),
-        ),
-      ],
-    ),
-  );
+  await showShareFallback(context, title: p.name, text: summary);
 }
 
 /// Renders the share card to PNG bytes. [visibleForTesting] hook so the
@@ -82,11 +64,7 @@ String _money(ExpenseStore store, double v) {
   return '${store.currency} ${moneyNumber(v)}';
 }
 
-String _textSummary(
-  ExpenseStore store,
-  Project p,
-  List<Txn> txns,
-) {
+String _textSummary(ExpenseStore store, Project p, List<Txn> txns) {
   final spent = txns.fold(0.0, (s, t) => t.isExpense ? s + t.amount : s);
   final income = txns.fold(0.0, (s, t) => t.isExpense ? s : s + t.amount);
   final b = StringBuffer('${p.name} - event report');
@@ -94,8 +72,10 @@ String _textSummary(
   if (txns.isNotEmpty) {
     b.write('\n${_range(txns)}');
   }
-  b.write('\nSpent ${_money(store, spent)} - Income ${_money(store, income)}'
-      ' - ${txns.length} entries');
+  b.write(
+    '\nSpent ${_money(store, spent)} - Income ${_money(store, income)}'
+    ' - ${txns.length} entries',
+  );
   final cats = _byCategory(store, txns);
   if (cats.isNotEmpty) {
     b.write('\n\nBy category:');
@@ -107,8 +87,9 @@ String _textSummary(
     b.write('\n\nEntries:');
     for (final t in txns.take(15)) {
       b.write(
-          '\n- ${dayStr(t.dateTime)} - ${t.note.isEmpty ? store.categoryOf(t.categoryId).name : t.note}'
-          ' - ${t.isExpense ? '-' : '+'}${_money(store, t.amount)}');
+        '\n- ${dayStr(t.dateTime)} - ${t.note.isEmpty ? store.categoryOf(t.categoryId).name : t.note}'
+        ' - ${t.isExpense ? '-' : '+'}${_money(store, t.amount)}',
+      );
     }
     if (txns.length > 15) b.write('\n- and ${txns.length - 15} more');
   }
@@ -129,10 +110,7 @@ String _range(List<Txn> txns) {
       : '${f.format(oldest)} - ${f.format(newest)}';
 }
 
-List<MapEntry<String, double>> _byCategory(
-  ExpenseStore store,
-  List<Txn> txns,
-) {
+List<MapEntry<String, double>> _byCategory(ExpenseStore store, List<Txn> txns) {
   final m = <String, double>{};
   for (final t in txns) {
     if (!t.isExpense) continue;
@@ -161,17 +139,25 @@ ui.Paragraph _para(
   bool bold = false,
   ui.TextAlign align = ui.TextAlign.left,
 }) {
-  final b = ui.ParagraphBuilder(ui.ParagraphStyle(
-    fontSize: size,
-    fontWeight: bold ? ui.FontWeight.w700 : ui.FontWeight.w400,
-    textAlign: align,
-    maxLines: 1,
-    ellipsis: '…',
-    textDirection: ui.TextDirection.ltr,
-  ))
-    ..pushStyle(ui.TextStyle(color: color, fontSize: size,
-        fontWeight: bold ? ui.FontWeight.w700 : ui.FontWeight.w400))
-    ..addText(s);
+  final b =
+      ui.ParagraphBuilder(
+          ui.ParagraphStyle(
+            fontSize: size,
+            fontWeight: bold ? ui.FontWeight.w700 : ui.FontWeight.w400,
+            textAlign: align,
+            maxLines: 1,
+            ellipsis: '…',
+            textDirection: ui.TextDirection.ltr,
+          ),
+        )
+        ..pushStyle(
+          ui.TextStyle(
+            color: color,
+            fontSize: size,
+            fontWeight: bold ? ui.FontWeight.w700 : ui.FontWeight.w400,
+          ),
+        )
+        ..addText(s);
   final para = b.build();
   para.layout(ui.ParagraphConstraints(width: width));
   return para;
@@ -245,73 +231,108 @@ Future<Uint8List?> _renderCard(
 
   // Background + accent band.
   c.drawRect(
-      ui.Rect.fromLTWH(0, 0, _cardW, h), ui.Paint()..color = ui.Color(0xFFFFFFFF));
+    ui.Rect.fromLTWH(0, 0, _cardW, h),
+    ui.Paint()..color = ui.Color(0xFFFFFFFF),
+  );
   c.drawRect(ui.Rect.fromLTWH(0, 0, _cardW, 12), ui.Paint()..color = accent);
 
-  c.drawParagraph(_para('EVENT REPORT', size: 26, width: inner,
-      color: accent, bold: true), ui.Offset(m, eyebrowY));
-  c.drawParagraph(_para(p.name, size: 58, width: inner, bold: true),
-      ui.Offset(m, nameY));
+  c.drawParagraph(
+    _para('EVENT REPORT', size: 26, width: inner, color: accent, bold: true),
+    ui.Offset(m, eyebrowY),
+  );
+  c.drawParagraph(
+    _para(p.name, size: 58, width: inner, bold: true),
+    ui.Offset(m, nameY),
+  );
   if (noteY != null) {
-    c.drawParagraph(_para(p.note, size: 30, width: inner, color: _muted),
-        ui.Offset(m, noteY));
+    c.drawParagraph(
+      _para(p.note, size: 30, width: inner, color: _muted),
+      ui.Offset(m, noteY),
+    );
   }
   if (rangeY != null) {
-    c.drawParagraph(_para(_range(txns), size: 30, width: inner, color: _muted),
-        ui.Offset(m, rangeY));
+    c.drawParagraph(
+      _para(_range(txns), size: 30, width: inner, color: _muted),
+      ui.Offset(m, rangeY),
+    );
   }
 
   // Totals row: three equal columns.
   final colW = inner / 3;
   void total(String label, String value, int col, Color colr) {
     final x = m + colW * col;
-    c.drawParagraph(_para(label, size: 26, width: colW, color: _muted),
-        ui.Offset(x, totalsY));
     c.drawParagraph(
-        _para(value, size: 44, width: colW, bold: true, color: colr),
-        ui.Offset(x, totalsY + 38));
+      _para(label, size: 26, width: colW, color: _muted),
+      ui.Offset(x, totalsY),
+    );
+    c.drawParagraph(
+      _para(value, size: 44, width: colW, bold: true, color: colr),
+      ui.Offset(x, totalsY + 38),
+    );
   }
 
   total('SPENT', _money(store, spent), 0, _red);
   total('INCOME', _money(store, income), 1, _green);
   total('ENTRIES', '${txns.length}', 2, _ink);
 
-  ui.Paint hair(ui.Color col) => ui.Paint()..color = col ..strokeWidth = 1;
+  ui.Paint hair(ui.Color col) => ui.Paint()
+    ..color = col
+    ..strokeWidth = 1;
   c.drawLine(ui.Offset(m, div1Y), ui.Offset(m + inner, div1Y), hair(_hair));
 
   final maxCat = cats.isEmpty ? 1.0 : cats.first.value;
   if (catsHeadY != null) {
-    c.drawParagraph(_para('BY CATEGORY', size: 26, width: inner,
-        color: _muted, bold: true), ui.Offset(m, catsHeadY));
+    c.drawParagraph(
+      _para('BY CATEGORY', size: 26, width: inner, color: _muted, bold: true),
+      ui.Offset(m, catsHeadY),
+    );
     for (var i = 0; i < cats.length; i++) {
       final e = cats[i];
       final ry = catYs[i];
-      c.drawParagraph(_para(e.key, size: 30, width: inner * 0.6),
-          ui.Offset(m, ry));
       c.drawParagraph(
-          _para(_money(store, e.value), size: 30, width: inner,
-              bold: true, align: ui.TextAlign.right),
-          ui.Offset(m, ry));
+        _para(e.key, size: 30, width: inner * 0.6),
+        ui.Offset(m, ry),
+      );
+      c.drawParagraph(
+        _para(
+          _money(store, e.value),
+          size: 30,
+          width: inner,
+          bold: true,
+          align: ui.TextAlign.right,
+        ),
+        ui.Offset(m, ry),
+      );
       final barY = ry + 44;
       c.drawRRect(
-          ui.RRect.fromRectAndRadius(
-              ui.Rect.fromLTWH(m, barY, inner, 8),
-              const ui.Radius.circular(4)),
-          ui.Paint()..color = _hair);
+        ui.RRect.fromRectAndRadius(
+          ui.Rect.fromLTWH(m, barY, inner, 8),
+          const ui.Radius.circular(4),
+        ),
+        ui.Paint()..color = _hair,
+      );
       if (e.value > 0) {
         c.drawRRect(
-            ui.RRect.fromRectAndRadius(
-                ui.Rect.fromLTWH(
-                    m, barY, (inner * (e.value / maxCat)).clamp(8, inner), 8),
-                const ui.Radius.circular(4)),
-            ui.Paint()..color = accent);
+          ui.RRect.fromRectAndRadius(
+            ui.Rect.fromLTWH(
+              m,
+              barY,
+              (inner * (e.value / maxCat)).clamp(8, inner),
+              8,
+            ),
+            const ui.Radius.circular(4),
+          ),
+          ui.Paint()..color = accent,
+        );
       }
     }
   }
 
   if (entriesHeadY != null) {
-    c.drawParagraph(_para('ENTRIES', size: 26, width: inner, color: _muted,
-        bold: true), ui.Offset(m, entriesHeadY));
+    c.drawParagraph(
+      _para('ENTRIES', size: 26, width: inner, color: _muted, bold: true),
+      ui.Offset(m, entriesHeadY),
+    );
     final df = DateFormat('d MMM');
     for (var i = 0; i < shown.length; i++) {
       final t = shown[i];
@@ -320,31 +341,49 @@ Future<Uint8List?> _renderCard(
           ? store.categoryOf(t.categoryId).name
           : t.note;
       c.drawParagraph(
-          _para('${df.format(t.dateTime)}  ·  $label', size: 30,
-              width: inner * 0.7, color: _ink),
-          ui.Offset(m, ry));
+        _para(
+          '${df.format(t.dateTime)}  ·  $label',
+          size: 30,
+          width: inner * 0.7,
+          color: _ink,
+        ),
+        ui.Offset(m, ry),
+      );
       c.drawParagraph(
-          _para('${t.isExpense ? '-' : '+'}${_money(store, t.amount)}',
-              size: 30,
-              width: inner,
-              bold: true,
-              color: t.isExpense ? _red : _green,
-              align: ui.TextAlign.right),
-          ui.Offset(m, ry));
+        _para(
+          '${t.isExpense ? '-' : '+'}${_money(store, t.amount)}',
+          size: 30,
+          width: inner,
+          bold: true,
+          color: t.isExpense ? _red : _green,
+          align: ui.TextAlign.right,
+        ),
+        ui.Offset(m, ry),
+      );
     }
     if (moreY != null) {
       c.drawParagraph(
-          _para('and ${txns.length - shown.length} more', size: 28,
-              width: inner, color: _muted),
-          ui.Offset(m, moreY));
+        _para(
+          'and ${txns.length - shown.length} more',
+          size: 28,
+          width: inner,
+          color: _muted,
+        ),
+        ui.Offset(m, moreY),
+      );
     }
   }
 
   c.drawLine(ui.Offset(m, div2Y), ui.Offset(m + inner, div2Y), hair(_hair));
   c.drawParagraph(
-      _para('Shared from Dhadda - private by design', size: 26,
-          width: inner, color: _muted),
-      ui.Offset(m, footY));
+    _para(
+      'Shared from Dhadda - private by design',
+      size: 26,
+      width: inner,
+      color: _muted,
+    ),
+    ui.Offset(m, footY),
+  );
 
   final pic = recorder.endRecording();
   try {

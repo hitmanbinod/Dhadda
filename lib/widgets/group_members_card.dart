@@ -97,7 +97,7 @@ class _GroupMembersCardState extends State<GroupMembersCard> {
               ),
               IconButton(
                 key: const Key('group-member-add'),
-                tooltip: 'Add',
+                tooltip: 'Add member',
                 onPressed: _submit,
                 icon: Icon(AppIcons.add, color: colors.accent),
               ),
