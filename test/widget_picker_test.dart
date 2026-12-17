@@ -53,7 +53,11 @@ void main() {
 
     expect(find.text('Widgets'), findsOneWidget);
     expect(find.text('Dhadda · Today'), findsOneWidget);
-    expect(find.text('108×108 dp'), findsOneWidget);
+    expect(find.text('2×2'), findsOneWidget);
+    expect(
+      find.text('Tap one to place it on your home screen.'),
+      findsOneWidget,
+    );
     expect(find.textContaining('does not support'), findsNothing);
 
     await tester.tap(find.text('Dhadda · Today'));

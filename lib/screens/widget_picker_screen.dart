@@ -3,7 +3,6 @@
 // list our AppWidget providers and ask the launcher to pin the chosen one.
 import 'package:flutter/material.dart';
 import '../theme/app_icons.dart';
-import '../theme/icon_tokens.dart';
 
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -11,9 +10,12 @@ import '../theme/typography.dart';
 import '../widget_picker_bridge.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_snack_bar.dart';
+import '../widgets/empty_state.dart';
+import '../widgets/loading_placeholder.dart';
 import '../widgets/page_top_bar.dart';
+import '../widgets/settings_row.dart';
 
-const _manualHint = 'Long-press home screen';
+const _manualHint = 'Long-press your home screen to add a widget.';
 
 const _fallbackDescriptions = <String, String>{
   'TodayWidget': "Today's spending at a glance.",
@@ -42,6 +44,10 @@ IconData _widgetIcon(String component) => switch (_shortName(component)) {
       _ => AppIcons.widgets,
     };
 
+/// Launcher cells from a provider's minimum size in dp: Android sizes a
+/// widget as 70n - 30, so 110dp is two cells.
+int _cells(int dp) => ((dp + 30) / 70).round().clamp(1, 6);
+
 /// Lists all home-screen widgets published by this app and pins the one the
 /// user taps. Nothing is placed without the launcher's confirmation.
 class WidgetPickerScreen extends StatefulWidget {
@@ -53,6 +59,7 @@ class WidgetPickerScreen extends StatefulWidget {
 
 class _WidgetPickerScreenState extends State<WidgetPickerScreen> {
   late final Future<List<WidgetEntry>> _widgets;
+  final ScrollController _scroll = ScrollController();
   bool _supported = false;
   final Set<String> _busy = {};
 
@@ -65,6 +72,12 @@ class _WidgetPickerScreenState extends State<WidgetPickerScreen> {
     });
   }
 
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   Future<void> _pin(WidgetEntry entry) async {
     if (!_busy.add(entry.component)) return;
     try {
@@ -74,7 +87,7 @@ class _WidgetPickerScreenState extends State<WidgetPickerScreen> {
         context,
         ok
             ? 'Approve placing ${entry.label} on your home screen.'
-            : 'This launcher cannot auto-place widgets. $_manualHint',
+            : 'This launcher cannot place widgets for you. $_manualHint',
       );
     } finally {
       _busy.remove(entry.component);
@@ -88,88 +101,91 @@ class _WidgetPickerScreenState extends State<WidgetPickerScreen> {
       backgroundColor: colors.background,
       body: Column(
         children: [
-          const PageTopBar(title: 'Widgets'),
+          PageTopBar(title: 'Widgets', scrollController: _scroll),
           Expanded(
             child: FutureBuilder<List<WidgetEntry>>(
-        future: _widgets,
-        builder: (context, snapshot) {
-          final entries = snapshot.data ?? const <WidgetEntry>[];
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(
-              Spacing.screen,
-              Spacing.sm,
-              Spacing.screen,
-              Spacing.block,
-            ),
-            children: [
-              Text(
-                'Tap to place',
-                style: AppType.body.copyWith(color: colors.textSecondary),
-              ),
-              const SizedBox(height: Spacing.md),
-              if (!_supported)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Spacing.block),
-                  child: AppCard(
-                    child: Text(
-                      _manualHint,
-                      style: AppType.caption.copyWith(color: colors.textSecondary),
+              future: _widgets,
+              builder: (context, snapshot) {
+                final entries = snapshot.data ?? const <WidgetEntry>[];
+                return LoadingGate(
+                  loading: !snapshot.hasData && !snapshot.hasError,
+                  placeholder: (_) => const Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      Spacing.screen,
+                      Spacing.sm,
+                      Spacing.screen,
+                      0,
                     ),
+                    child: LoadingBlock(height: 168, radius: Radii.cardLarge),
                   ),
-                ),
-              for (final entry in entries)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Spacing.block),
-                  child: AppCard(
-                    padding: EdgeInsets.zero,
-                    onTap: () => _pin(entry),
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        radius: AppIconLiterals.widgetPickerAvatarRadius,
-                        backgroundColor: colors.accent.withValues(alpha: 0.14),
-                        child: Icon(
-                          _widgetIcon(entry.component),
-                          color: colors.accent,
-                          size: Sizes.iconGlyph,
-                        ),
-                      ),
-                      title: Text(entry.label, style: AppType.button),
-                      subtitle: Text(
-                        entry.description.isNotEmpty
-                            ? entry.description
-                            : _fallbackDescriptions[_shortName(entry.component)] ??
-                                '',
-                        style: AppType.caption.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                      trailing: Text(
-                        entry.width > 0
-                            ? '${entry.width}×${entry.height} dp'
-                            : '',
-                        style: AppType.caption.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
+                  builder: (context) => ListView(
+                    controller: _scroll,
+                    padding: const EdgeInsets.fromLTRB(
+                      Spacing.screen,
+                      Spacing.sm,
+                      Spacing.screen,
+                      Spacing.block,
                     ),
+                    children: [
+                      if (entries.isEmpty)
+                        EmptyState(
+                          icon: AppIcons.widgets,
+                          title: 'No widgets available',
+                          message: _manualHint,
+                        )
+                      else ...[
+                        AppCard.group(
+                          dividerIndent: kSettingsTextInset,
+                          children: [
+                            for (final entry in entries)
+                              SettingsRow(
+                                key: Key('widget-${_shortName(entry.component)}'),
+                                icon: _widgetIcon(entry.component),
+                                title: entry.label,
+                                subtitle: entry.description.isNotEmpty
+                                    ? entry.description
+                                    : _fallbackDescriptions[
+                                        _shortName(entry.component)
+                                      ],
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (entry.width > 0)
+                                      Text(
+                                        '${_cells(entry.width)}×'
+                                        '${_cells(entry.height)}',
+                                        style: AppType.caption.copyWith(
+                                          color: colors.textSecondary,
+                                        ),
+                                      ),
+                                    const SizedBox(width: Spacing.sm),
+                                    Icon(
+                                      AppIcons.add,
+                                      size: 20,
+                                      color: colors.accent,
+                                    ),
+                                  ],
+                                ),
+                                onTap: () => _pin(entry),
+                              ),
+                          ],
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: Spacing.sm),
+                          child: Text(
+                            _supported
+                                ? 'Tap one to place it on your home screen.'
+                                : _manualHint,
+                            style: AppType.caption.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                ),
-              if (snapshot.hasData && entries.isEmpty)
-                AppCard(
-                  child: Text(
-                    'No widgets are available on this device. '
-                    '$_manualHint',
-                    style: AppType.caption.copyWith(color: colors.textSecondary),
-                  ),
-                ),
-              const SizedBox(height: Spacing.sm),
-              Text(
-                _manualHint,
-                style: AppType.caption.copyWith(color: colors.textSecondary),
-              ),
-            ],
-          );
-        },
+                );
+              },
             ),
           ),
         ],
