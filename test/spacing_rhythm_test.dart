@@ -177,7 +177,15 @@ void main() {
     await pumpShell(tester);
     await open(tester, 'ledger');
     final tabs = rect(tester, visible(find.byType(SegmentedTabs)));
-    final chip = rect(tester, visible(find.byType(AppFilterChip)));
+    // The chip is a 48dp target around a 36dp look: measure the look.
+    final target = rect(tester, visible(find.byType(AppFilterChip)));
+    final inset = (AppFilterChip.targetHeight - AppFilterChip.height) / 2;
+    final chip = Rect.fromLTRB(
+      target.left,
+      target.top + inset,
+      target.right,
+      target.bottom - inset,
+    );
     final cards = [
       for (final e in visible(find.byType(AppCard)).evaluate())
         tester.getRect(find.byWidget(e.widget)),

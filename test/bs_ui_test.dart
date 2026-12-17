@@ -91,7 +91,7 @@ void main() {
     expect(find.text('Kartik 2083'), findsWidgets);
   });
 
-  testWidgets('Insights Current FY pill works in both calendar modes', (
+  testWidgets('Insights Fiscal year range works in both calendar modes', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(420, 1800);
@@ -100,14 +100,20 @@ void main() {
     for (final mode in ['ad', 'bs']) {
       final store = await readyStore();
       await store.setCalendarSystem(mode);
-      await tester.pumpWidget(shell(store, const InsightsScreen()));
+      await tester.pumpWidget(shell(store, InsightsScreen(key: ValueKey(mode))));
       await tester.pumpAndSettle();
 
-      // FY is one tap on the period control.
-      expect(find.text('FY'), findsOneWidget, reason: mode);
-      await tester.tap(find.text('FY'));
+      // Fiscal year lives in the Range pill (the tabs are Month to Year).
+      expect(find.text('FY'), findsNothing, reason: mode);
+      await tester.tap(find.text('Range'));
       await tester.pumpAndSettle();
-      expect(find.text('Spent in Current FY'), findsOneWidget, reason: mode);
+      await tester.tap(find.text('Fiscal year').last);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Spent in Fiscal year'),
+        findsOneWidget,
+        reason: mode,
+      );
       expect(tester.takeException(), isNull, reason: mode);
     }
   });
