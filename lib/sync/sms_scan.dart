@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../format.dart';
 import '../store.dart';
+import '../widgets/app_snack_bar.dart';
 import '../widgets/popup_menu.dart';
 import 'sms.dart';
 
@@ -14,18 +15,16 @@ Future<void> scanSmsNow(BuildContext context, ExpenseStore store) async {
   final allowed = await SmsReader.ensurePermission();
   if (!context.mounted) return;
   if (!allowed) {
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text('SMS permission needed - enable it to scan texts.'),
-      ),
+    AppSnackBar.showOn(
+      messenger,
+      'SMS permission needed - enable it to scan texts.',
     );
     return;
   }
-  messenger.showSnackBar(
-    const SnackBar(
-      content: Text('Reading SMS…'),
-      duration: Duration(seconds: 1),
-    ),
+  AppSnackBar.showOn(
+    messenger,
+    'Reading SMS…',
+    duration: const Duration(seconds: 1),
   );
   final rows = await SmsReader.readInbox(limit: 100);
   if (!context.mounted) return;
@@ -46,9 +45,7 @@ Future<void> scanSmsNow(BuildContext context, ExpenseStore store) async {
     if (c != null) found.add(c);
   }
   if (found.isEmpty) {
-    messenger.showSnackBar(
-      const SnackBar(content: Text('No new bank/wallet SMS found.')),
-    );
+    AppSnackBar.showOn(messenger, 'No new bank/wallet SMS found.');
     return;
   }
   if (!context.mounted) return;
@@ -74,12 +71,9 @@ Future<void> scanSmsNow(BuildContext context, ExpenseStore store) async {
     );
   }
   await SmsReader.markImported(picked.map((c) => c.id));
-  messenger.showSnackBar(
-    SnackBar(
-      content: Text(
-        'Added ${picked.length} entr${picked.length == 1 ? 'y' : 'ies'} from SMS.',
-      ),
-    ),
+  AppSnackBar.showOn(
+    messenger,
+    'Added ${picked.length} entr${picked.length == 1 ? 'y' : 'ies'} from SMS.',
   );
 }
 

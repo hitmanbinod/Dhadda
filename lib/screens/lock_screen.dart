@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_icons.dart';
+
 import '../security.dart';
 import '../theme/icon_tokens.dart';
 
@@ -165,7 +167,7 @@ class _LockScreenState extends State<LockScreen> {
                     width: 72,
                     child: IconButton(
                       onPressed: _back,
-                      icon: const Icon(Icons.backspace_outlined),
+                      icon: const Icon(AppIcons.backspace),
                     ),
                   ),
                 ],

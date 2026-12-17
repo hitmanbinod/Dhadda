@@ -38,8 +38,18 @@ class AppIcons {
   static const IconData merge = Icons.merge_type;
   static const IconData split = Icons.call_split;
   static const IconData refresh = Icons.refresh;
+  static const IconData repayment = Icons.replay;
+  static const IconData topUp = Icons.add_circle_outline;
+  static const IconData minus = Icons.remove;
+  static const IconData pin = Icons.push_pin_outlined;
+  static const IconData stop = Icons.stop_circle_outlined;
+  static const IconData backspace = Icons.backspace_outlined;
 
   // Money and meaning
+  static const IconData arrowOut = Icons.north_east;
+  static const IconData arrowIn = Icons.south_west;
+  static const IconData radioOn = Icons.check_circle;
+  static const IconData radioOff = Icons.radio_button_unchecked;
   static const IconData income = Icons.trending_up;
   static const IconData expense = Icons.trending_down;
   static const IconData arrowUp = Icons.arrow_upward;
@@ -80,6 +90,12 @@ class AppIcons {
   // Security, sync, settings
   static const IconData lock = Icons.lock_outline;
   static const IconData fingerprint = Icons.fingerprint;
+  static const IconData lockOpen = Icons.lock_open_outlined;
+  static const IconData password = Icons.password;
+  static const IconData shield = Icons.shield_outlined;
+  static const IconData oneHanded = Icons.front_hand_outlined;
+  static const IconData newReleases = Icons.new_releases_outlined;
+  static const IconData licences = Icons.description_outlined;
   static const IconData visible = Icons.visibility_outlined;
   static const IconData hidden = Icons.visibility_off_outlined;
   static const IconData sync = Icons.sync;
@@ -95,6 +111,12 @@ class AppIcons {
   static const IconData wallpaper = Icons.wallpaper_outlined;
   static const IconData widgets = Icons.widgets_outlined;
   static const IconData customize = Icons.dashboard_customize_outlined;
+  static const IconData widgetToday = Icons.today_outlined;
+  static const IconData widgetQuickAdd = Icons.add_circle_outline;
+  static const IconData widgetStrip = Icons.view_week_outlined;
+  static const IconData widgetRecent = Icons.history;
+  static const IconData widgetPeople = Icons.people_outline;
+  static const IconData widgetWeek = Icons.show_chart;
   static const IconData backup = Icons.backup_outlined;
   static const IconData sms = Icons.sms_outlined;
   static const IconData block = Icons.block_outlined;

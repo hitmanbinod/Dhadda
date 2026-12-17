@@ -27,6 +27,41 @@ VoidCallback _deletedSnack(
   );
 }
 
+/// The one delete confirmation: [title] ("Delete group", no question mark),
+/// what goes away in [body], a "Cancel" and an `expense` "Delete" button.
+/// True only when the owner confirmed.
+Future<bool> showDeleteConfirm(
+  BuildContext context, {
+  required String title,
+  required String body,
+  Key? confirmKey,
+}) async {
+  final colors = AppColors.of(context);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(title),
+      content: Text(body),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          key: confirmKey,
+          style: FilledButton.styleFrom(
+            backgroundColor: colors.expense,
+            foregroundColor: colors.onAccent,
+          ),
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: const Text('Delete'),
+        ),
+      ],
+    ),
+  );
+  return ok == true;
+}
+
 /// Long-press delete with a confirm step showing what goes away.
 Future<void> confirmDeleteTxn(
     BuildContext context, ExpenseStore store, Txn txn) async {

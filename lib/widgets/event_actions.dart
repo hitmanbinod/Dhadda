@@ -77,22 +77,10 @@ Future<void> confirmDeleteEvent(
   String name,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('Delete event?'),
-      content: Text('"$name" will be removed.'),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(false),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(ctx).pop(true),
-          child: const Text('Delete'),
-        ),
-      ],
-    ),
+  final ok = await showDeleteConfirm(
+    context,
+    title: 'Delete event',
+    body: 'Entries stay in History.',
   );
-  if (ok == true) await deleteEventWithUndo(messenger, store, id);
+  if (ok) await deleteEventWithUndo(messenger, store, id);
 }

@@ -17,10 +17,39 @@ abstract final class AppSnackBar {
 
   /// A message answering the last tap. It takes the place of whatever is
   /// showing, an Undo prompt included, so it never waits in a queue.
-  static void show(BuildContext context, String message) {
-    ScaffoldMessenger.maybeOf(context)
+  static void show(
+    BuildContext context,
+    String message, {
+    String? actionLabel,
+    VoidCallback? onAction,
+    Duration? duration,
+  }) => showOn(
+    ScaffoldMessenger.maybeOf(context),
+    message,
+    actionLabel: actionLabel,
+    onAction: onAction,
+    duration: duration,
+  );
+
+  /// [show] for a messenger captured before an await.
+  static void showOn(
+    ScaffoldMessengerState? messenger,
+    String message, {
+    String? actionLabel,
+    VoidCallback? onAction,
+    Duration? duration,
+  }) {
+    messenger
       ?..removeCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          duration: duration ?? const Duration(seconds: 4),
+          action: actionLabel == null
+              ? null
+              : SnackBarAction(label: actionLabel, onPressed: onAction ?? () {}),
+        ),
+      );
   }
 
   /// "Message" + Undo. Leaves after [undoWindow], or when swiped sideways or

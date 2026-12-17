@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../store.dart';
 import '../sync/backup_crypto.dart';
 import '../sync/file_sync.dart';
+import 'app_snack_bar.dart';
 import 'backup_password.dart';
 
 /// The one backup import: pick a file, ask for the passphrase if it is
@@ -13,8 +14,7 @@ import 'backup_password.dart';
 /// have gained entries; check the store for that).
 Future<bool> importBackupFile(BuildContext context, ExpenseStore store) async {
   final messenger = ScaffoldMessenger.of(context);
-  void say(String msg) =>
-      messenger.showSnackBar(SnackBar(content: Text(msg)));
+  void say(String msg) => AppSnackBar.showOn(messenger, msg);
 
   final raw = await FileSync.importJson();
   if (raw == null) return false; // cancelled
