@@ -5,6 +5,12 @@ Releases + F-Droid only.
 
 ## Unreleased (Phase 2 release 3: Ledger + Settings)
 
+- Tab headers: the icons sit on the title's line (in the scrolled bar they were 4dp high);
+  scrolling Home swaps the three dots for your avatar, which opens the same menu, so every
+  tab's bar ends on the avatar; an avatar whose photo is missing shows your initial instead
+  of an empty circle.
+- Insights: tapping a period no longer stalls (the other periods are worked out while
+  idle), and "6 months" leaves the Range pill reading "Range".
 - Insights periods: the top bar is Month, 3 months, 6 months and Year; the Range pill holds
   Last month, Fiscal year, All time and Custom range. Only one of the two is active at a time:
   picking a Range period clears the tabs (the tab pill fades out) and the pill shows its

@@ -79,6 +79,8 @@ abstract final class TopBarTokens {
   /// this much so the avatar ends on the same edge as the cards.
   static const double actionInset = (actionTap - actionVisual) / 2;
 
-  /// Height of the trailing slot, which fixes its vertical centre.
-  static const double trailingRowHeight = 56;
+  /// How far the 38sp title's cap-height centre sits above its 48dp row's
+  /// centre (measured on the phone: 2.4dp). The actions rise by this much at
+  /// rest and by none in the collapsed bar, where they centre on the bar.
+  static const double titleOpticalLift = 2.4;
 }

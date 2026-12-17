@@ -689,7 +689,9 @@ class _HomeScreenState extends State<HomeScreen>
                 store,
                 key: const Key('home-account-switch-collapsed'),
               ),
-              _moreMenu(),
+              // Scrolled: the avatar takes the 3 dots' slot and opens the
+              // same menu, so every tab's bar ends on the avatar.
+              _moreMenu(avatarStore: store),
             ],
           ),
           slivers: slivers,
@@ -802,9 +804,14 @@ class _HomeScreenState extends State<HomeScreen>
     height: height,
   );
 
-  Widget _moreMenu({Key? buttonKey, double height = TopBarTokens.actionTap}) {
+  Widget _moreMenu({
+    Key? buttonKey,
+    double height = TopBarTokens.actionTap,
+    ExpenseStore? avatarStore,
+  }) {
     return HomeMoreMenu(
       buttonKey: buttonKey,
+      avatarStore: avatarStore,
       height: height,
       onEditHome: _openEditHome,
       onSync: () {

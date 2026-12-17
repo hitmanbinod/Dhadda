@@ -81,6 +81,14 @@ void main() {
         await tester.tap(find.byKey(Key('nav-$tab')));
         await tester.pumpAndSettle();
         for (final collapsed in [false, true]) {
+          if (!collapsed) {
+            // A tab keeps its scroll from the previous pass: back to the top.
+            await tester.dragFrom(
+              const Offset(width / 2, 400),
+              const Offset(0, 1500),
+            );
+            await tester.pumpAndSettle();
+          }
           if (collapsed) {
             await tester.dragFrom(
               const Offset(width / 2, 600),
@@ -94,14 +102,23 @@ void main() {
           expect(
             actionColumns(),
             tab == 'home'
-                ? [firstColumn, lastColumn]
+                // Scrolled, Home's 3 dots give way to the avatar (below).
+                ? (collapsed ? [firstColumn] : [firstColumn, lastColumn])
                 : hidden
                 ? [firstColumn - TopBarTokens.actionTap, firstColumn]
                 : [firstColumn],
             reason: where,
           );
           expectGlyphSizes();
-          if (tab == 'home') continue;
+          if (tab == 'home') {
+            if (collapsed) {
+              // The avatar opens Home's menu from the 3 dots' slot.
+              final avatar = find.byTooltip('More').hitTestable();
+              expect(avatar, findsOneWidget, reason: where);
+              expect(tester.getCenter(avatar).dx, lastColumn, reason: where);
+            }
+            continue;
+          }
           if (hidden) {
             expect(
               tester.getCenter(find.byTooltip('Show amounts')).dx,

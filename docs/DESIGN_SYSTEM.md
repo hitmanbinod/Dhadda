@@ -23,6 +23,12 @@ screen and in every state. A screen never restyles its own copy.
   target, 40dp circle (the avatar's size) only while pressed or open. Actions
   sit edge to edge, so centres are 48dp apart; the last one, or the avatar,
   ends on the 20dp card edge. Nothing in the header scales on collapse.
+  The actions share the title's 48dp row: in the scrolled bar they centre on
+  it (the bar's centre line); at rest they rise `TopBarTokens.titleOpticalLift`
+  (2.4dp) to the 38sp title's cap-height centre. Every tab's scrolled bar ends
+  on the avatar: on Home the avatar takes the three dots' slot and opens the
+  same menu (tooltip "More"). The avatar is never blank: a photo that can't
+  load shows the initial.
   `test/header_consistency_test.dart` enforces this on all four tabs. Pushed
   pages use the same widget: Entry details' pencil and three-dots are
   `TopBarAction`s (the dots through `AppPopupMenu.buttonBuilder`, as Home's more

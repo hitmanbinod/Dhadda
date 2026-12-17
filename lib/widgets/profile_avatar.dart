@@ -63,6 +63,15 @@ class ProfileAvatar extends StatelessWidget {
     return String.fromCharCode(trimmed.runes.first).toUpperCase();
   }
 
+  Widget _initialText(AppColors colors) => Text(
+    initial,
+    style: AppType.title.copyWith(
+      fontSize: size * 0.4,
+      fontWeight: FontWeight.w700,
+      color: colors.textPrimary,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
@@ -98,22 +107,19 @@ class ProfileAvatar extends StatelessWidget {
               style: TextStyle(fontSize: size * 0.5, height: 1),
             ),
           ),
+        // A photo whose file is gone (a restored backup, another install)
+        // shows the initial instead of an empty ring.
         'photo' when photoPath.isNotEmpty => ClipOval(
             child: Image(
               image: avatarPhotoProvider(photoPath),
               width: size,
               height: size,
               fit: BoxFit.cover,
+              errorBuilder: (context, _, _) =>
+                  Center(child: _initialText(colors)),
             ),
           ),
-        _ => Text(
-            initial,
-            style: AppType.title.copyWith(
-              fontSize: size * 0.4,
-              fontWeight: FontWeight.w700,
-              color: colors.textPrimary,
-            ),
-          ),
+        _ => _initialText(colors),
       },
     );
   }
@@ -130,11 +136,17 @@ class AccountAvatarButton extends StatelessWidget {
     required this.store,
     this.onTap,
     this.tapSize = Sizes.minTap,
+    this.tooltip = 'Settings',
+    this.semanticLabel = 'Open settings',
   });
 
   final ExpenseStore store;
   final VoidCallback? onTap;
   final double tapSize;
+
+  /// Home's scrolled bar uses the avatar as its menu button.
+  final String tooltip;
+  final String semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -145,10 +157,10 @@ class AccountAvatarButton extends StatelessWidget {
     final action = onTap;
     if (action == null) return avatar;
     return Tooltip(
-      message: 'Settings',
+      message: tooltip,
       child: Semantics(
         button: true,
-        label: 'Open settings',
+        label: semanticLabel,
         child: SizedBox(
           width: tapSize,
           height: tapSize,
