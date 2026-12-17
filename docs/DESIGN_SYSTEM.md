@@ -373,6 +373,12 @@ Emoji tab before a pick, the preview keeps the selected icon.
 - Pill filters (`app_filter_chip.dart`): 36dp tall, radius 18, 14dp horizontal
   padding, 13sp label, 14dp icon, 8dp gap, flat 10% accent tint, no shadow.
   Shared by History, Insights and Ledger.
+- **Clear chip and category grouping** (`filter_clear_chip.dart`, `categoryMenuItems` in
+  `history_filter_bar.dart`): the first item of History's and Insights' pill row. 36dp, radius 18,
+  `textPrimary` fill, `background` close glyph and "Clear · N" label (N = pills off their default,
+  search excluded). It grows from zero width and fades on `PillTrack.curve`, 300 ms, so the pills
+  glide; reduced motion snaps. The Category menu lists only the Type's kind; at All types it groups
+  Expense and Income under small-caps `HistoryMenuItem.header` rows with a hairline between.
 - **One selected state for every segmented control** (`SegmentedTabs`,
   `FormSegmented`, Settings' `PillSegments`): the selected segment is a pill
   filled with the tone at 16% over the track plus a 40% tone hairline, with a

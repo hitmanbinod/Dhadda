@@ -99,11 +99,13 @@ void main() {
 
     // Filters are pills now: tap the pill, then pick a row from its popup.
     Future<void> pick(String pillLabel, String itemLabel) async {
-      await tester.tap(
-        find.byWidgetPredicate(
-          (w) => w is AppFilterChip && w.label == pillLabel,
-        ),
+      final pill = find.byWidgetPredicate(
+        (w) => w is AppFilterChip && w.label == pillLabel,
       );
+      // The Clear chip leads the row once a filter is on, pushing pills right.
+      await tester.ensureVisible(pill);
+      await tester.pumpAndSettle();
+      await tester.tap(pill);
       await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
@@ -234,11 +236,12 @@ void main() {
       expect(find.text('Momo'), findsNothing);
       expect(find.text('Salary'), findsNothing);
 
-      await tester.tap(
-        find.byWidgetPredicate(
-          (w) => w is AppFilterChip && w.label == 'Travel',
-        ),
+      final travel = find.byWidgetPredicate(
+        (w) => w is AppFilterChip && w.label == 'Travel',
       );
+      await tester.ensureVisible(travel);
+      await tester.pumpAndSettle();
+      await tester.tap(travel);
       await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(

@@ -5,6 +5,11 @@ Releases + F-Droid only.
 
 ## Unreleased (Phase 2 release 3: Ledger + Settings)
 
+- History and Insights: a dark "Clear · N" chip leads the filter pills once N pills differ
+  from the opening ones (search is not counted); it grows in and out on the 300 ms pill glide
+  and one tap resets them. The Category menu follows Type: Expense or Income lists only that
+  kind; All types groups both under Expense and Income headers. Changing Type to the other
+  kind resets a mismatched category silently.
 - Tab headers: the icons sit on the title's line (in the scrolled bar they were 4dp high);
   scrolling Home swaps the three dots for your avatar, which opens the same menu, so every
   tab's bar ends on the avatar; an avatar whose photo is missing shows your initial instead

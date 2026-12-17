@@ -29,6 +29,7 @@ import '../widgets/app_snack_bar.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/entry_actions.dart';
+import '../widgets/filter_clear_chip.dart';
 import '../widgets/hide_amounts_action.dart';
 import '../widgets/history_filter_bar.dart';
 import '../widgets/insight_export.dart';
@@ -458,6 +459,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            FilterClearChip(
+              count: _activeFilterCount(store),
+              onClear: () => _clearFilters(store),
+            ),
             _pill(
               anchorKey: _dateKey,
               colors: colors,
@@ -505,7 +510,15 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 ),
               ],
               selected: _filters.type,
-              onSelected: (v) => _update((f) => f.copyWith(type: v)),
+              onSelected: (v) => _update(
+                (f) => f.copyWith(
+                  type: v,
+                  category:
+                      categoryMismatchesType(store.categories, f.category, v)
+                      ? 'all'
+                      : null,
+                ),
+              ),
             ),
             const SizedBox(width: AppFilterChip.gap),
             _pill(
@@ -515,23 +528,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   ? 'Category'
                   : store.categoryOf(_filters.category).name,
               active: _filters.category != 'all',
-              items: [
-                const HistoryMenuItem(
-                  value: 'all',
-                  label: 'All categories',
-                  icon: menuAllIcon,
-                ),
-                for (final c in store.categories)
-                  HistoryMenuItem(
-                    value: c.id,
-                    label: c.name,
-                    iconWidget: CategoryIcon(
-                      category: c,
-                      size: DesignTokens.menuIcon,
-                      color: c.colorValue,
-                    ),
-                  ),
-              ],
+              items: categoryMenuItems(store.categories, _filters.type),
               selected: _filters.category,
               onSelected: (v) => _update((f) => f.copyWith(category: v)),
             ),
@@ -622,6 +619,18 @@ class _InsightsScreenState extends State<InsightsScreen> {
     return 'All accounts';
   }
 
+  String _defaultAccount(ExpenseStore store) =>
+      store.allAccounts ? 'all' : store.currentLedgerId;
+
+  /// Pills that differ from what Insights opens with: Month, every other
+  /// pill on All (Account on the current ledger).
+  int _activeFilterCount(ExpenseStore store) =>
+      (_filters.date != 'month' ? 1 : 0) +
+      (_filters.type != 'all' ? 1 : 0) +
+      (_filters.category != 'all' ? 1 : 0) +
+      (_filters.payment != 'all' ? 1 : 0) +
+      (_filters.account != _defaultAccount(store) ? 1 : 0);
+
   /// Back to the pills Insights opens with.
   void _clearFilters(ExpenseStore store) {
     Haptics.selection();
@@ -629,7 +638,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
       _customFrom = null;
       _customTo = null;
       _filters = InsightFilters(
-        account: store.allAccounts ? 'all' : store.currentLedgerId,
+        account: _defaultAccount(store),
       );
     });
   }

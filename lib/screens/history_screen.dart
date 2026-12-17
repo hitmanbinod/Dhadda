@@ -25,7 +25,6 @@ import '../widgets/app_card.dart';
 import '../widgets/app_filter_chip.dart';
 import '../widgets/app_list_row.dart';
 import '../widgets/app_screen.dart';
-import '../widgets/category_icon.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/delete.dart';
 import '../widgets/swipe_to_delete.dart';
@@ -34,6 +33,7 @@ import '../widgets/entry_actions.dart';
 import '../widgets/event_actions.dart';
 import '../widgets/event_share.dart';
 import '../widgets/event_thread_card.dart';
+import '../widgets/filter_clear_chip.dart';
 import '../widgets/hide_amounts_action.dart';
 import '../widgets/history_filter_bar.dart';
 import '../widgets/keyboard_builder.dart';
@@ -822,24 +822,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
     ),
   ];
 
-  List<HistoryMenuItem> _categoryItems(ExpenseStore store) => [
-    const HistoryMenuItem(
-      value: 'all',
-      label: 'All categories',
-      icon: menuAllIcon,
-    ),
-    for (final c in store.categories)
-      HistoryMenuItem(
-        value: c.id,
-        label: c.name,
-        iconWidget: CategoryIcon(
-          category: c,
-          size: DesignTokens.menuIcon,
-          color: c.colorValue,
-        ),
-      ),
-  ];
-
   List<HistoryMenuItem> _paymentItems() => [
     const HistoryMenuItem(
       value: 'all',
@@ -896,6 +878,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          FilterClearChip(
+            count: _activeFilterCount,
+            onClear: _clearFilters,
+          ),
           _datePill(colors),
           const SizedBox(width: AppFilterChip.gap),
           _pill(
@@ -927,7 +913,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
             selected: _type,
             onSelected: (value) {
               Haptics.selection();
-              setState(() => _type = value);
+              setState(() {
+                _type = value;
+                if (categoryMismatchesType(store.categories, _cat, value)) {
+                  _cat = 'all';
+                }
+              });
             },
           ),
           const SizedBox(width: AppFilterChip.gap),
@@ -936,7 +927,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             colors: colors,
             label: _cat == 'all' ? 'Category' : store.categoryOf(_cat).name,
             active: _cat != 'all',
-            items: _categoryItems(store),
+            items: categoryMenuItems(store.categories, _type),
             selected: _cat,
             onSelected: (value) {
               Haptics.selection();
@@ -1210,6 +1201,32 @@ class _HistoryScreenState extends State<HistoryScreen> {
     setState(() {
       _query = '';
       _hasSearchText = false;
+    });
+  }
+
+  /// Pills that differ from what History opens with: This month, every
+  /// other pill on All. Search and sort are not counted.
+  int get _activeFilterCount =>
+      (_dateKey != 'month' ? 1 : 0) +
+      (_type != 'all' ? 1 : 0) +
+      (_cat != 'all' ? 1 : 0) +
+      (_payment != 'all' || _paymentMethod != 'all' ? 1 : 0) +
+      (_account != 'all' ? 1 : 0) +
+      (_event != 'all' ? 1 : 0);
+
+  /// The Clear chip: back to the opening pills, leaving search and sort.
+  void _clearFilters() {
+    setState(() {
+      _type = 'all';
+      _cat = 'all';
+      _payment = 'all';
+      _paymentMethod = 'all';
+      _event = 'all';
+      _account = 'all';
+      _dateKey = 'month';
+      _customFrom = null;
+      _customTo = null;
+      _customLabel = null;
     });
   }
 

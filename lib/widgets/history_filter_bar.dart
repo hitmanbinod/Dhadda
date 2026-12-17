@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../models.dart';
 import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
+import '../theme/typography.dart';
+import 'category_icon.dart';
+import 'menu_icons.dart';
 import 'popup_menu.dart';
 
 /// One row of [HistoryMenuCard]. Icons are optional; when present they sit
@@ -19,6 +23,9 @@ class HistoryMenuItem {
   final Color? iconColor;
   final bool dividerBefore;
 
+  /// A small-caps section label: not selectable, never the selected value.
+  final bool isHeader;
+
   const HistoryMenuItem({
     required this.value,
     required this.label,
@@ -26,7 +33,74 @@ class HistoryMenuItem {
     this.iconWidget,
     this.iconColor,
     this.dividerBefore = false,
+    this.isHeader = false,
   });
+
+  const HistoryMenuItem.header(this.label, {this.dividerBefore = false})
+    : value = '',
+      icon = null,
+      iconWidget = null,
+      iconColor = null,
+      isHeader = true;
+}
+
+/// The Category menu for both History and Insights, following the Type pill.
+/// Type Expense lists only expense categories, Income only income; All lists
+/// both under "Expense" and "Income" section headers. "All categories" is
+/// always first.
+List<HistoryMenuItem> categoryMenuItems(
+  Iterable<Category> categories,
+  String type,
+) {
+  Iterable<Category> of(String kind) => categories.where((c) => c.type == kind);
+  HistoryMenuItem row(Category c) => HistoryMenuItem(
+    value: c.id,
+    label: c.name,
+    iconWidget: CategoryIcon(
+      category: c,
+      size: DesignTokens.menuIcon,
+      color: c.colorValue,
+    ),
+  );
+  final items = <HistoryMenuItem>[
+    const HistoryMenuItem(
+      value: 'all',
+      label: 'All categories',
+      icon: menuAllIcon,
+    ),
+  ];
+  if (type == 'all') {
+    var first = true;
+    for (final kind in const ['expense', 'income']) {
+      final group = of(kind).toList();
+      if (group.isEmpty) continue;
+      items.add(
+        HistoryMenuItem.header(
+          kind == 'expense' ? 'Expense' : 'Income',
+          dividerBefore: !first,
+        ),
+      );
+      items.addAll(group.map(row));
+      first = false;
+    }
+  } else {
+    items.addAll(of(type).map(row));
+  }
+  return items;
+}
+
+/// True when [categoryId] (not 'all') is a known category of the other kind
+/// than [type], so changing Type to [type] must reset the category.
+bool categoryMismatchesType(
+  Iterable<Category> categories,
+  String categoryId,
+  String type,
+) {
+  if (categoryId == 'all' || type == 'all') return false;
+  for (final c in categories) {
+    if (c.id == categoryId) return c.type != type;
+  }
+  return false;
 }
 
 /// The one menu card reused by every pill and by the sort button. Popup
@@ -65,7 +139,8 @@ class HistoryMenuCard extends StatelessWidget {
     // padding. Menus with any icon keep the slot on every row so all labels
     // share one left edge.
     final hasIcons = items.any(
-      (item) => item.icon != null || item.iconWidget != null,
+      (item) =>
+          !item.isHeader && (item.icon != null || item.iconWidget != null),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(DesignTokens.menuRadius),
@@ -100,17 +175,30 @@ class HistoryMenuCard extends StatelessWidget {
                           ),
                           const SizedBox(height: Spacing.xs),
                         ],
-                        // One shared row widget for every menu: no tick and
-                        // no selected-row pill, only the accent label.
-                        PopupMenuRow(
-                          icon: item.icon,
-                          iconWidget: item.iconWidget,
-                          iconColor: item.iconColor,
-                          label: item.label,
-                          selected: item.value == selected,
-                          reserveIconSlot: hasIcons,
-                          onTap: () => onSelected(item.value),
-                        ),
+                        if (item.isHeader)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                            child: Text(
+                              item.label.toUpperCase(),
+                              style: AppType.captionStrong.copyWith(
+                                fontSize: 11,
+                                letterSpacing: 0.6,
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                          )
+                        else
+                          // One shared row widget for every menu: no tick and
+                          // no selected-row pill, only the accent label.
+                          PopupMenuRow(
+                            icon: item.icon,
+                            iconWidget: item.iconWidget,
+                            iconColor: item.iconColor,
+                            label: item.label,
+                            selected: item.value == selected,
+                            reserveIconSlot: hasIcons,
+                            onTap: () => onSelected(item.value),
+                          ),
                       ],
                     ],
                   ),
