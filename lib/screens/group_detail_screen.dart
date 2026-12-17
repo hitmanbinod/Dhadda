@@ -10,6 +10,7 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
+import '../widgets/empty_state.dart';
 import '../widgets/app_snack_bar.dart';
 import '../widgets/delete.dart';
 import '../widgets/group_members_card.dart';
@@ -17,6 +18,7 @@ import '../widgets/group_widgets.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/press_scale.dart';
 import '../widgets/profile_avatar.dart';
+import '../widgets/section_header.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/page_top_bar.dart';
 import '../widgets/stat_strip.dart';
@@ -155,7 +157,20 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     if (group == null) {
       return Scaffold(
         backgroundColor: colors.background,
-        body: Center(child: Text('Group not found', style: AppType.body)),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const PageTopBar(title: 'Group'),
+            Expanded(
+              child: EmptyStateFill(
+                icon: AppIcons.group,
+                title: 'Group not found',
+                message: 'It may have been deleted.',
+                bottomInset: Spacing.xl,
+              ),
+            ),
+          ],
+        ),
       );
     }
     final transfers = simplifyDebts(groupBalances(group));
@@ -251,9 +266,6 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     );
   }
 
-  Widget _heading(String text, AppColors colors) =>
-      Text(text, style: AppType.title.copyWith(color: colors.textPrimary));
-
   /// Your overall position.
   Widget _balanceCard(
     Group group,
@@ -276,8 +288,8 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
             settled
                 ? 'Your balance'
                 : net > 0
-                ? 'You are owed'
-                : 'You owe',
+                ? 'To receive'
+                : 'To pay back',
             style: AppType.caption.copyWith(color: colors.textSecondary),
           ),
           const SizedBox(height: Spacing.xs),
@@ -364,13 +376,6 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     );
   }
 
-  Widget _emptyCard(String text, AppColors colors) => AppCard(
-    child: Text(
-      text,
-      style: AppType.body.copyWith(color: colors.textSecondary),
-    ),
-  );
-
   /// Expenses and payments in one newest-first timeline, one card per month.
   List<Widget> _expenses(Group group, AppColors colors) {
     final activity = <(int, Object)>[
@@ -378,7 +383,18 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
       for (final s in group.settlements) (s.createdAt, s),
     ]..sort((a, b) => b.$1.compareTo(a.$1));
     if (activity.isEmpty) {
-      return [_emptyCard('No expenses yet. Add the first one.', colors)];
+      return [
+        AppCard(
+          child: EmptyState(
+            icon: AppIcons.receipt,
+            title: 'No expenses yet',
+            message: 'Add the first one.',
+            actionLabel: 'Add expense',
+            onAction: () => _addExpense(group),
+            padding: EdgeInsets.zero,
+          ),
+        ),
+      ];
     }
     final months = <String, List<Object>>{};
     for (final (at, item) in activity) {
@@ -387,12 +403,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     }
     return [
       for (final (i, month) in months.entries.indexed) ...[
-        if (i > 0) const SizedBox(height: Spacing.block),
-        Text(
-          month.key,
-          style: AppType.captionStrong.copyWith(color: colors.textSecondary),
-        ),
-        const SizedBox(height: Spacing.sm),
+        DayLabel(month.key, first: i == 0),
         AppCard.group(
           dividerIndent: GroupRow.dividerIndent,
           children: [
@@ -413,13 +424,13 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     final date = appDayShort(DateTime.fromMillisecondsSinceEpoch(e.createdAt));
     final (label, value, tone) = effect == null || effect.abs() <= kGroupEpsilon
         ? (
-            effect == null ? 'not involved' : 'no balance',
+            effect == null ? 'Not involved' : 'No balance',
             '',
             colors.textSecondary,
           )
         : effect > 0
-        ? ('you lent', widget.store.showMoney(effect), colors.income)
-        : ('you owe', widget.store.showMoney(-effect), colors.expense);
+        ? ('To receive', widget.store.showMoney(effect), colors.income)
+        : ('To pay back', widget.store.showMoney(-effect), colors.expense);
     return GroupRow(
       key: Key('group-expense-${e.id}'),
       onTap: () => _push(
@@ -439,8 +450,12 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
   }
 
   /// A small label over an amount, right-aligned.
-  Widget _owing(String label, String value, Color tone) =>
-      GroupRowAmount(amount: value, tone: tone, caption: label, captionFirst: true);
+  Widget _owing(String label, String value, Color tone) => GroupRowAmount(
+    amount: value,
+    tone: tone,
+    caption: label,
+    captionFirst: true,
+  );
 
   Widget _paymentRow(Group group, GroupSettlement s, AppColors colors) {
     final date = appDayShort(DateTime.fromMillisecondsSinceEpoch(s.createdAt));
@@ -494,9 +509,9 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
         ],
       ),
       if (transfers.isNotEmpty) ...[
-        const SizedBox(height: AppSpacing.sectionGap),
-        _heading('Suggested payments', colors),
-        const SizedBox(height: AppSpacing.headingToCard),
+        const SizedBox(height: Spacing.section),
+        const SectionHeader('Suggested payments'),
+        const SizedBox(height: Spacing.md),
         AppCard.group(
           dividerIndent: GroupRow.dividerIndent,
           children: [
@@ -505,24 +520,15 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
           ],
         ),
       ],
-      const SizedBox(height: Spacing.block),
-      _button(
-        key: const Key('group-share'),
-        icon: AppIcons.share,
-        label: 'Share summary',
-        fill: colors.accent.withValues(alpha: 0.12),
-        ink: colors.accent,
-        onPressed: () => shareGroupSummary(context, widget.store, group),
-      ),
     ];
   }
 
   Widget _memberBalance(GroupMember member, double net, AppColors colors) {
     final (label, value, tone) = net.abs() <= kGroupEpsilon
-        ? ('settled', '', colors.textSecondary)
+        ? ('Settled', '', colors.textSecondary)
         : net > 0
-        ? ('gets back', widget.store.showMoney(net), colors.income)
-        : ('owes', widget.store.showMoney(-net), colors.expense);
+        ? ('To receive', widget.store.showMoney(net), colors.income)
+        : ('To pay back', widget.store.showMoney(-net), colors.expense);
     return GroupRow(
       key: Key('group-member-balance-${member.id}'),
       leading: ProfileAvatar(
@@ -557,11 +563,27 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
         showRing: false,
       ),
       title: sentence,
-      subtitle: widget.store.showMoney(t.amount),
-      trailing: TonalPillButton(
-        key: Key('settle-pay-$i'),
-        label: 'Settle',
-        onPressed: () => _settleUp(group, i),
+      // The amount keeps its meaning colour: money you pay is an expense,
+      // money you get is income.
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          GroupRowAmount(
+            key: Key('settle-amount-$i'),
+            amount: widget.store.showMoney(t.amount),
+            tone: youPay
+                ? colors.expense
+                : youGet
+                ? colors.income
+                : colors.textPrimary,
+          ),
+          const SizedBox(width: Spacing.md),
+          TonalPillButton(
+            key: Key('settle-pay-$i'),
+            label: 'Settle',
+            onPressed: () => _settleUp(group, i),
+          ),
+        ],
       ),
     );
   }

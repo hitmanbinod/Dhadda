@@ -6,6 +6,7 @@ import 'package:expense/screens/lent_screen.dart';
 import 'package:expense/screens/new_group_screen.dart';
 import 'package:expense/screens/split_bill_screen.dart';
 import 'package:expense/store.dart';
+import 'package:expense/theme/palette.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/widgets/segmented_tabs.dart';
 import 'package:flutter/material.dart';
@@ -217,8 +218,10 @@ void main() {
     await tester.tap(find.text('Groups'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Owed to you'), findsOneWidget);
-    expect(find.text('You owe'), findsOneWidget);
+    // Totals and rows use Ledger's loan words.
+    expect(find.text('To receive'), findsWidgets);
+    expect(find.text('To pay back'), findsOneWidget);
+    expect(find.text('Owed to you'), findsNothing);
     expect(find.byKey(const Key('groups-split-bill')), findsOneWidget);
     expect(find.text('Active'), findsOneWidget);
     expect(find.text('Trip'), findsOneWidget);
@@ -288,13 +291,26 @@ void main() {
       shell(store, GroupDetailScreen(store: store, groupId: id)),
     );
     await tester.pumpAndSettle();
-    expect(find.text('You are owed'), findsOneWidget);
-    expect(find.text('you lent'), findsOneWidget);
+    // The balance card and the expense row both say "To receive".
+    expect(find.text('To receive'), findsNWidgets(2));
+    expect(find.text('You are owed'), findsNothing);
     await tester.tap(find.text('Balances'));
     await tester.pumpAndSettle();
     expect(find.text('Ana owes you'), findsOneWidget);
-    expect(find.text('gets back'), findsOneWidget);
-    expect(find.text('owes'), findsOneWidget);
+    // You get back (the balance card says it too), Ana pays back.
+    expect(find.text('To receive'), findsNWidgets(2));
+    expect(find.text('To pay back'), findsOneWidget);
+    // The suggested payment keeps its meaning colour: money coming in.
+    final amount = find.descendant(
+      of: find.byKey(const Key('settle-amount-0')),
+      matching: find.byType(MoneyLabel),
+    );
+    final context = tester.element(amount);
+    expect(
+      tester.widget<MoneyLabel>(amount).style?.color,
+      AppColors.of(context).income,
+    );
+    expect(find.byKey(const Key('group-share')), findsNothing);
 
     await store.addGroupSettlement(
       groupId: id,

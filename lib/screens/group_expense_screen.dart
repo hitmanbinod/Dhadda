@@ -3,16 +3,17 @@ import 'package:flutter/material.dart';
 import '../format.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
-import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import '../widgets/delete.dart';
+import '../widgets/empty_state.dart';
 import '../widgets/group_widgets.dart';
 import '../widgets/page_top_bar.dart';
 import '../widgets/profile_avatar.dart';
+import '../widgets/section_header.dart';
 import '../widgets/top_bar_action.dart';
 import 'split_bill_screen.dart';
 import '../widgets/money_label.dart';
@@ -95,7 +96,20 @@ class _GroupExpenseScreenState extends State<GroupExpenseScreen> {
     if (group == null || expense == null) {
       return Scaffold(
         backgroundColor: colors.background,
-        body: const SizedBox.shrink(),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const PageTopBar(title: 'Expense details'),
+            Expanded(
+              child: EmptyStateFill(
+                icon: AppIcons.receipt,
+                title: 'Expense not found',
+                message: 'It may have been deleted.',
+                bottomInset: Spacing.xl,
+              ),
+            ),
+          ],
+        ),
       );
     }
     final category = groupExpenseCategory(store, expense);
@@ -188,12 +202,9 @@ class _GroupExpenseScreenState extends State<GroupExpenseScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.sectionGap),
-                  Text(
-                    _methodLabels[expense.splitMethod] ?? 'Split',
-                    style: AppType.title.copyWith(color: colors.textPrimary),
-                  ),
-                  const SizedBox(height: AppSpacing.headingToCard),
+                  const SizedBox(height: Spacing.section),
+                  SectionHeader(_methodLabels[expense.splitMethod] ?? 'Split'),
+                  const SizedBox(height: Spacing.md),
                   AppCard.group(
                     dividerIndent: GroupRow.dividerIndent,
                     children: [
@@ -201,7 +212,7 @@ class _GroupExpenseScreenState extends State<GroupExpenseScreen> {
                         _shareRow(group, s, store.showMoney(s.amount)),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.sectionGap),
+                  const SizedBox(height: Spacing.section),
                 ],
               ),
             ),

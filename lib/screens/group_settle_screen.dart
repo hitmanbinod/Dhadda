@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import '../format.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
-import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
+import '../widgets/empty_state.dart';
+import '../widgets/page_top_bar.dart';
+import '../widgets/section_header.dart';
 import '../widgets/form/form.dart';
 import '../widgets/group_widgets.dart';
 import '../widgets/popup_menu.dart';
@@ -45,16 +47,32 @@ class _GroupSettleScreenState extends State<GroupSettleScreen> {
   late String _to;
   int _picked = 0;
 
-  Group get _group =>
-      widget.store.groups.firstWhere((g) => g.id == widget.groupId);
+  /// Null when the group is gone (deleted while this page was open).
+  Group? get _group {
+    for (final g in widget.store.groups) {
+      if (g.id == widget.groupId) return g;
+    }
+    return null;
+  }
 
-  List<GroupTransfer> get _suggested => simplifyDebts(groupBalances(_group));
+  List<GroupTransfer> get _suggested {
+    final group = _group;
+    return group == null ? const [] : simplifyDebts(groupBalances(group));
+  }
 
   @override
   void initState() {
     super.initState();
     final suggested = _suggested;
     _picked = widget.initial < suggested.length ? widget.initial : 0;
+    if (suggested.isEmpty) {
+      // Nothing left to settle: the form still works for a manual payment.
+      final members = _group?.members ?? const <GroupMember>[];
+      _from = members.isNotEmpty ? members.first.id : kYouMemberId;
+      _to = members.length > 1 ? members[1].id : _from;
+      _picked = -1;
+      return;
+    }
     final first = suggested[_picked];
     _from = first.from;
     _to = first.to;
@@ -71,7 +89,10 @@ class _GroupSettleScreenState extends State<GroupSettleScreen> {
   /// "500" or "333.33": exact to the paisa, grouped like typed text.
   static String _plain(double v) => amountInputText(v);
 
-  String _name(String id) => groupMemberLabel(_group, id);
+  String _name(String id) {
+    final group = _group;
+    return group == null ? '' : groupMemberLabel(group, id);
+  }
 
   void _use(int i, GroupTransfer t) => setState(() {
     _picked = i;
@@ -85,7 +106,7 @@ class _GroupSettleScreenState extends State<GroupSettleScreen> {
     final picked = await showPopupChoice<String>(
       context: context,
       items: [
-        for (final m in _group.members)
+        for (final m in _group?.members ?? const <GroupMember>[])
           PopupItem(
             icon: AppIcons.person,
             label: m.name,
@@ -125,8 +146,8 @@ class _GroupSettleScreenState extends State<GroupSettleScreen> {
   }
 
   String? get _problem {
-    if (_from == _to) return 'Choose two different people';
-    if (readAmount(_amount.text) == null) return 'Enter an amount above 0';
+    if (_from == _to) return 'Choose two different people.';
+    if (readAmount(_amount.text) == null) return 'Enter an amount above 0.';
     return null;
   }
 
@@ -157,6 +178,25 @@ class _GroupSettleScreenState extends State<GroupSettleScreen> {
     final colors = AppColors.of(context);
     final problem = _problem;
     final suggested = _suggested;
+    if (_group == null) {
+      return Scaffold(
+        backgroundColor: colors.background,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const PageTopBar(title: 'Settle up'),
+            Expanded(
+              child: EmptyStateFill(
+                icon: AppIcons.group,
+                title: 'Group not found',
+                message: 'It may have been deleted.',
+                bottomInset: Spacing.xl,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: colors.background,
       body: FormScaffold(
@@ -173,22 +213,18 @@ class _GroupSettleScreenState extends State<GroupSettleScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: Spacing.sm),
-            Text(
-              'Suggested',
-              style: AppType.caption.copyWith(
-                fontWeight: FontWeight.w600,
-                color: colors.textSecondary,
+            if (suggested.isNotEmpty) ...[
+              const SectionHeader('Suggested payments'),
+              const SizedBox(height: Spacing.md),
+              AppCard.group(
+                dividerIndent: GroupRow.dividerIndent,
+                children: [
+                  for (var i = 0; i < suggested.length; i++)
+                    _suggestion(i, suggested[i], colors),
+                ],
               ),
-            ),
-            const SizedBox(height: Spacing.md),
-            AppCard.group(
-              dividerIndent: GroupRow.dividerIndent,
-              children: [
-                for (var i = 0; i < suggested.length; i++)
-                  _suggestion(i, suggested[i], colors),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sectionGap),
+              const SizedBox(height: Spacing.section),
+            ],
             FormGroupCard(
               children: [
                 FormRow(
@@ -231,11 +267,15 @@ class _GroupSettleScreenState extends State<GroupSettleScreen> {
                     key: const Key('settle-show-qr'),
                     icon: AppIcons.qr,
                     onTap: _showQr,
-                    child: const GroupField(label: 'Show my QR', value: ''),
+                    child: const GroupField(
+                      label: 'Show my QR',
+                      value: '',
+                      chevronIcon: AppIcons.chevronRight,
+                    ),
                   ),
               ],
             ),
-            const SizedBox(height: AppSpacing.sectionGap),
+            const SizedBox(height: Spacing.section),
           ],
         ),
       ),

@@ -7,7 +7,6 @@ import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
-import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_filter_chip.dart';
 import '../widgets/choice_grid.dart';
@@ -104,24 +103,34 @@ class _NewGroupScreenState extends State<NewGroupScreen> {
     if (!_canSave || _saving) return;
     _saving = true;
     final editing = widget.editing;
-    if (editing != null) {
-      await widget.store.updateGroup(editing.id, name: _name.text, kind: _kind);
-      if (mounted) Navigator.of(context).pop();
-      return;
+    try {
+      if (editing != null) {
+        await widget.store.updateGroup(
+          editing.id,
+          name: _name.text,
+          kind: _kind,
+        );
+        if (mounted) Navigator.of(context).pop();
+        return;
+      }
+      final typed = _typed.trim();
+      final id = await widget.store.addGroup(
+        _name.text,
+        memberNames: [..._extraNames, if (typed.isNotEmpty) typed],
+        kind: _kind,
+      );
+      if (!mounted) return;
+      // Straight into the new group, where the first expense gets added.
+      await Navigator.of(context).pushReplacement<void, void>(
+        MaterialPageRoute(
+          builder: (_) => GroupDetailScreen(store: widget.store, groupId: id),
+        ),
+      );
+    } catch (_) {
+      // Let the owner try again.
+      _saving = false;
+      rethrow;
     }
-    final typed = _typed.trim();
-    final id = await widget.store.addGroup(
-      _name.text,
-      memberNames: [..._extraNames, if (typed.isNotEmpty) typed],
-      kind: _kind,
-    );
-    if (!mounted) return;
-    // Straight into the new group, where the first expense gets added.
-    await Navigator.of(context).pushReplacement<void, void>(
-      MaterialPageRoute(
-        builder: (_) => GroupDetailScreen(store: widget.store, groupId: id),
-      ),
-    );
   }
 
   @override
@@ -173,20 +182,19 @@ class _NewGroupScreenState extends State<NewGroupScreen> {
                 ),
               ),
               if (suggestions.isNotEmpty) ...[
-                const SizedBox(height: Spacing.block),
-                Text(
-                  'Added before',
-                  style: AppType.caption.copyWith(color: colors.textSecondary),
-                ),
-                const SizedBox(height: Spacing.sm),
+                const SizedBox(height: Spacing.section),
+                const FormSectionTitle('Suggestions'),
+                // The chips carry 6dp of tap area above and below.
+                const SizedBox(height: Spacing.md - 6),
                 Wrap(
                   spacing: AppFilterChip.gap,
-                  runSpacing: AppFilterChip.gap,
+                  runSpacing: 0,
                   children: [
                     for (final name in suggestions)
                       AppFilterChip(
                         key: Key('new-group-suggestion-$name'),
                         label: name,
+                        largeTarget: true,
                         leadingIcon: AppIcons.add,
                         onTap: () => _add(name),
                       ),

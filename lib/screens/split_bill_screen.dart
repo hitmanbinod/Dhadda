@@ -12,6 +12,7 @@ import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import '../widgets/category_grid.dart';
+import '../widgets/check_circle.dart';
 import '../widgets/choice_grid.dart';
 import '../widgets/form/form.dart';
 import '../widgets/group_widgets.dart';
@@ -116,8 +117,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
   /// What was typed for a person: money in amount mode (paisa), a plain
   /// number in percent mode.
   double _typed(String memberId) {
-    final v =
-        double.tryParse(_input(memberId).text.replaceAll(',', '')) ?? 0.0;
+    final v = double.tryParse(_input(memberId).text.replaceAll(',', '')) ?? 0.0;
     return _method == kSplitPercent ? v : roundMoney(v);
   }
 
@@ -203,26 +203,26 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
       _members.fold<double>(0.0, (a, m) => roundMoney(a + _typed(m.id)));
 
   String? get _problem {
-    if (_group == null) return 'Create a group first';
+    if (_group == null) return 'Create a group first.';
     final total = _total;
-    if (total == null) return 'Enter an amount above 0';
+    if (total == null) return 'Enter an amount above 0.';
     switch (_method) {
       case kSplitExact:
         final sum = sumMoney(_shares.values);
         final left = roundMoney(total - sum);
         if (left.abs() > kGroupEpsilon) {
           return left > 0
-              ? '${widget.store.showMoney(left)} still unassigned'
-              : '${widget.store.showMoney(-left)} more than the total';
+              ? '${widget.store.showMoney(left)} still unassigned.'
+              : '${widget.store.showMoney(-left)} more than the total.';
         }
       case kSplitPercent:
         if ((_percentSum - 100).abs() > kGroupEpsilon) {
-          return 'Percentages must add up to 100';
+          return 'Percentages must add up to 100.';
         }
       case kSplitShares:
-        if (_units == 0) return 'Give at least one share';
+        if (_units == 0) return 'Give at least one share.';
       default:
-        if (_included.isEmpty) return 'Choose at least one member';
+        if (_included.isEmpty) return 'Choose at least one member.';
     }
     return null;
   }
@@ -365,7 +365,13 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
     return Scaffold(
       backgroundColor: colors.background,
       body: FormScaffold(
-        title: widget.editing == null ? 'Add expense' : 'Edit expense',
+        // Opened from Ledger's "Split a bill" card (no group yet) it keeps that
+        // name; from a group it is that group's expense.
+        title: widget.editing != null
+            ? 'Edit expense'
+            : widget.groupId == null
+            ? 'Split a bill'
+            : 'Add expense',
         saveLabel: 'Save',
         onSave: problem == null ? _save : null,
         saveBarVisible: _sheetDepth == 0,
@@ -448,7 +454,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.sectionGap),
+            const SizedBox(height: Spacing.section),
             const FormSectionTitle('Split'),
             const SizedBox(height: Spacing.md),
             SegmentedTabs(
@@ -491,32 +497,28 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
 
     if (_method == kSplitEqual) {
       final included = _included.contains(member.id);
-      return Semantics(
-        container: true,
-        checked: included,
-        child: GroupRow(
-          key: Key('split-member-${member.id}'),
-          onTap: () {
-            Haptics.selection();
-            setState(() {
-              if (!_included.remove(member.id)) _included.add(member.id);
-            });
-          },
-          leading: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _check(included, colors),
-              const SizedBox(width: Spacing.md),
-              avatar,
-            ],
-          ),
-          title: member.name,
-          trailing: GroupRowAmount(
-            amount: included && share != null
-                ? widget.store.showMoney(share)
-                : '—',
-            tone: included ? colors.textPrimary : colors.textSecondary,
-          ),
+      return GroupRow(
+        key: Key('split-member-${member.id}'),
+        onTap: () {
+          Haptics.selection();
+          setState(() {
+            if (!_included.remove(member.id)) _included.add(member.id);
+          });
+        },
+        leading: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CheckCircle(checked: included),
+            const SizedBox(width: Spacing.md),
+            avatar,
+          ],
+        ),
+        title: member.name,
+        trailing: GroupRowAmount(
+          amount: included && share != null
+              ? widget.store.showMoney(share)
+              : '—',
+          tone: included ? colors.textPrimary : colors.textSecondary,
         ),
       );
     }
@@ -586,12 +588,13 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
   Widget _valueField(String memberId, bool percent, AppColors colors) {
     final unitStyle = AppType.body.copyWith(color: colors.textSecondary);
     return Container(
-      width: 120,
-      height: 44,
+      // The metrics of the form sheets' filled fields, at the 48dp target.
+      width: 132,
+      height: Sizes.minTap,
       padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
       decoration: BoxDecoration(
-        color: colors.field,
-        borderRadius: Radii.fieldRadius,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(formFieldRadius),
       ),
       child: Row(
         children: [
@@ -641,23 +644,6 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
     );
   }
 
-  Widget _check(bool on, AppColors colors) {
-    return AnimatedContainer(
-      duration: Motion.of(context, Motion.fast),
-      width: 24,
-      height: 24,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: on ? colors.accent : Colors.transparent,
-        border: Border.all(
-          color: on ? colors.accent : colors.textSecondary,
-          width: 1.5,
-        ),
-      ),
-      child: on ? Icon(AppIcons.check, size: 16, color: colors.onAccent) : null,
-    );
-  }
-
   /// One live line: what each person pays, or how much is still to assign.
   Widget _summary(AppColors colors, Map<String, double> shares) {
     final total = _total;
@@ -698,7 +684,8 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
       default:
         final n = _included.length;
         if (n == 0) return const SizedBox.shrink();
-        text = '${widget.store.showMoney(total / n)} each · $n ${n == 1 ? 'person' : 'people'}';
+        text =
+            '${widget.store.showMoney(total / n)} each · $n ${n == 1 ? 'person' : 'people'}';
     }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
