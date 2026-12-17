@@ -327,7 +327,7 @@ void main() {
       expect(store.categoryRules.single.text, 'chai');
       expect(store.categoryRules.single.type.name, 'expense');
 
-      await tester.longPress(find.byKey(ValueKey(store.categoryRules.single.id)));
+      await tester.tap(find.byKey(ValueKey(store.categoryRules.single.id)));
       await tester.pumpAndSettle();
       expectSheet(tester, 'Edit rule', 'Save');
       await tester.tap(find.byKey(const Key('form-sheet-cancel')));

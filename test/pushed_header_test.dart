@@ -134,7 +134,7 @@ void main() {
     await pump(tester, const AccountsScreen());
     expectOneHeader(tester, actions: 1);
     await pump(tester, const CategoryRulesScreen());
-    expectOneHeader(tester, actions: 0);
+    expectOneHeader(tester, actions: 1);
   });
 
   testWidgets('pushed pages use 20dp edges and an 8dp first gap', (

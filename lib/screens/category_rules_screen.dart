@@ -8,11 +8,17 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import '../widgets/app_card.dart';
 import '../widgets/category_icon.dart';
+import '../widgets/category_tile.dart';
+import '../widgets/delete.dart';
+import '../widgets/empty_state.dart';
 import '../widgets/form/form.dart';
 import '../widgets/menu_icons.dart';
 import '../widgets/page_top_bar.dart';
-import '../widgets/delete.dart';
+import '../widgets/reorderable_toggle_list.dart';
+import '../widgets/settings_row.dart';
+import '../widgets/top_bar_action.dart';
 
 /// Ordered note-contains -> category rules, stored per-device only.
 class CategoryRulesScreen extends StatefulWidget {
@@ -24,17 +30,26 @@ class CategoryRulesScreen extends StatefulWidget {
 
 class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
   final _test = TextEditingController();
+  final ScrollController _scroll = ScrollController();
 
   @override
   void dispose() {
     _test.dispose();
+    _scroll.dispose();
     super.dispose();
   }
+
+  static String _typeLabel(CategoryRuleType type) => switch (type) {
+    CategoryRuleType.any => 'Any type',
+    CategoryRuleType.expense => 'Expense',
+    CategoryRuleType.income => 'Income',
+  };
 
   @override
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
     final colors = AppColors.of(context);
+    final rules = store.categoryRules;
     final matching = store.categoryRuleFor(_test.text, 'expense');
 
     return Scaffold(
@@ -45,156 +60,172 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
             PageTopBar(
               backKey: const Key('rules-back'),
               title: 'Auto-category rules',
+              scrollController: _scroll,
+              actions: [
+                TopBarAction(
+                  key: const Key('rules-add'),
+                  icon: AppIcons.add,
+                  tooltip: 'Add rule',
+                  onPressed: () => _editRule(context, store, null),
+                ),
+              ],
             ),
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  Spacing.screen,
-                  Spacing.sm,
-                  Spacing.screen,
-                  Spacing.block,
-                ),
-                children: [
-                  Text(
-                    'First match wins',
-                    style: AppType.caption.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: Spacing.md),
-                  if (store.categoryRules.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: Spacing.xl),
-                      child: Text(
-                        'No rules',
-                        style: AppType.body.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
+              child: rules.isEmpty
+                  ? EmptyStateFill(
+                      icon: AppIcons.sparkle,
+                      title: 'No rules yet',
+                      message: 'A word in a note picks the category.',
+                      actionLabel: 'Add rule',
+                      onAction: () => _editRule(context, store, null),
                     )
-                  else
-                    ReorderableListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      buildDefaultDragHandles: false,
-                      itemCount: store.categoryRules.length,
-                      onReorderItem: (oldIndex, newIndex) =>
-                          store.reorderCategoryRule(oldIndex, newIndex),
-                      itemBuilder: (context, index) {
-                        final rule = store.categoryRules[index];
-                        final orphaned = !store.categories.any(
-                          (c) => c.id == rule.categoryId,
-                        );
-                        final category = store.categoryOf(rule.categoryId);
-                        return ListTile(
-                          key: ValueKey(rule.id),
-                          onLongPress: () => _editRule(context, store, rule),
-                          leading: ReorderableDragStartListener(
-                            index: index,
-                            child: SizedBox(
-                              width: Sizes.minTap,
-                              height: Sizes.minTap,
-                              child: Icon(
-                                AppIcons.dragHandle,
-                                color: colors.textSecondary,
-                              ),
-                            ),
+                  : ListView(
+                      controller: _scroll,
+                      padding: const EdgeInsets.fromLTRB(
+                        Spacing.screen,
+                        Spacing.sm,
+                        Spacing.screen,
+                        Spacing.block,
+                      ),
+                      children: [
+                        ReorderableListView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          buildDefaultDragHandles: true,
+                          itemCount: rules.length,
+                          proxyDecorator: segmentProxyDecorator(
+                            colors,
+                            rules.length,
                           ),
-                          title: Text(
-                            rule.text,
-                            style: AppType.body.copyWith(
-                              fontSize: 15,
-                              color: colors.textPrimary,
-                            ),
+                          onReorderItem: (oldIndex, newIndex) =>
+                              store.reorderCategoryRule(oldIndex, newIndex),
+                          itemBuilder: (context, index) => AppCardSegment(
+                            key: ValueKey(rules[index].id),
+                            first: index == 0,
+                            last: index == rules.length - 1,
+                            dividerIndent: kSettingsTextInset,
+                            child: _row(context, store, colors, rules[index]),
                           ),
-                          subtitle: Text(
-                            orphaned
-                                ? 'Category deleted — rule disabled'
-                                : '${category.name} · ${rule.type.name}',
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: Spacing.sm),
+                          child: Text(
+                            'First match wins',
                             style: AppType.caption.copyWith(
-                              color: orphaned
-                                  ? colors.expense
-                                  : colors.textSecondary,
+                              color: colors.textSecondary,
                             ),
                           ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
+                        ),
+                        const SettingsSectionTitle('Test'),
+                        AppCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Switch(
-                                key: Key('rule-switch-${rule.id}'),
-                                value: rule.enabled && !orphaned,
-                                onChanged: orphaned
-                                    ? null
-                                    : (v) => store.updateCategoryRule(
-                                        rule.id,
-                                        rule.copyWith(enabled: v),
-                                      ),
+                              FormSheetField(
+                                fieldKey: const Key('rules-test'),
+                                label: 'Note',
+                                controller: _test,
+                                onChanged: (_) => setState(() {}),
                               ),
-                              IconButton(
-                                tooltip: 'Delete rule',
-                                icon: Icon(
-                                  AppIcons.delete,
-                                  color: colors.expense,
-                                ),
-                                onPressed: () => deleteCategoryRuleWithUndo(
-                                  context,
-                                  store,
-                                  rule,
+                              const SizedBox(height: Spacing.md),
+                              Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                  matching == null
+                                      ? 'No matching rule'
+                                      : 'Matches: '
+                                            '${store.categoryOf(matching.categoryId).name}',
+                                  style: AppType.body.copyWith(
+                                    color: colors.textSecondary,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
-                        );
-                      },
+                        ),
+                      ],
                     ),
-                  const SizedBox(height: Spacing.md),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: FilledButton.icon(
-                      key: const Key('rules-add'),
-                      onPressed: () => _editRule(context, store, null),
-                      icon: const Icon(AppIcons.add),
-                      label: const Text('Add rule'),
-                    ),
-                  ),
-                  const SizedBox(height: Spacing.xl),
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      'Test a note',
-                      style: AppType.captionStrong.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: Spacing.xs),
-                  TextField(
-                    key: const Key('rules-test'),
-                    controller: _test,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      labelText: 'Note',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: Spacing.sm),
-                  Text(
-                    matching == null
-                        ? 'No matching rule'
-                        : 'Matches: ${store.categoryOf(matching.categoryId).name}',
-                    style: AppType.body.copyWith(color: colors.textSecondary),
-                  ),
-                  const SizedBox(height: Spacing.lg),
-                  Text(
-                    'Local only',
-                    style: AppType.caption.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// One rule: the category's own tile, the note text, "Food · Any type" and
+  /// the on/off switch. A tap edits; Delete lives in the edit sheet.
+  Widget _row(
+    BuildContext context,
+    ExpenseStore store,
+    AppColors colors,
+    CategoryRule rule,
+  ) {
+    final orphaned = !store.categories.any((c) => c.id == rule.categoryId);
+    final category = store.categoryOf(rule.categoryId);
+    final subtitle = orphaned
+        ? 'Category deleted. Rule is off.'
+        : '${category.name} · ${_typeLabel(rule.type)}';
+    return InkWell(
+      onTap: () => _editRule(context, store, rule),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Spacing.lg,
+            vertical: Spacing.sm,
+          ),
+          child: Row(
+            children: [
+              ExcludeSemantics(
+                child: orphaned
+                    ? SettingsIconBadge(AppIcons.sparkle, destructive: true)
+                    : CategoryTile(category: category),
+              ),
+              const SizedBox(width: Spacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      rule.text,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.body.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.caption.copyWith(
+                        color: orphaned
+                            ? colors.expense
+                            : colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Spacing.sm),
+              Semantics(
+                toggled: rule.enabled && !orphaned,
+                label: 'Use rule ${rule.text}',
+                child: Switch(
+                  key: Key('rule-switch-${rule.id}'),
+                  value: rule.enabled && !orphaned,
+                  onChanged: orphaned
+                      ? null
+                      : (v) => store.updateCategoryRule(
+                          rule.id,
+                          rule.copyWith(enabled: v),
+                        ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -211,7 +242,7 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
     }
     String type = rule?.type.name ?? 'any';
     const typeChoices = [
-      ('any', 'Any'),
+      ('any', 'Any type'),
       ('expense', 'Expense'),
       ('income', 'Income'),
     ];
@@ -225,6 +256,11 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
       nameKey: const Key('rule-text'),
       iconSet: FormIconSet.none,
       cta: rule == null ? 'Create' : 'Save',
+      deleteLabel: rule == null ? null : 'Delete',
+      deleteKey: const Key('rule-delete'),
+      onDelete: rule == null
+          ? null
+          : () => deleteCategoryRuleWithUndo(context, store, rule),
       pickers: [
         FormSheetPicker(
           id: 'category',

@@ -171,11 +171,58 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Local only'), findsOneWidget);
+      expect(find.text('Local only'), findsNothing);
+      expect(find.text('First match wins'), findsOneWidget);
       expect(find.byKey(const Key('rules-test')), findsOneWidget);
       await tester.enterText(find.byKey(const Key('rules-test')), 'momo');
       await tester.pumpAndSettle();
       expect(find.text('Matches: Food'), findsOneWidget);
+    });
+
+    Widget rulesApp(ExpenseStore store) =>
+        ChangeNotifierProvider<ExpenseStore>.value(
+          value: store,
+          child: const MaterialApp(home: CategoryRulesScreen()),
+        );
+
+    testWidgets('rows say the category and "Any type"; empty state asks', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(420, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      final store = await ready();
+      await tester.pumpWidget(rulesApp(store));
+      await tester.pumpAndSettle();
+      expect(find.text('No rules yet'), findsOneWidget);
+      expect(find.text('A word in a note picks the category.'), findsOneWidget);
+      expect(find.text('Add rule'), findsWidgets);
+
+      await store.addCategoryRule(text: 'momo', categoryId: 'food');
+      await tester.pumpAndSettle();
+      expect(find.text('No rules yet'), findsNothing);
+      expect(find.text('Food · Any type'), findsOneWidget);
+    });
+
+    testWidgets('Delete in the edit sheet removes the rule and offers Undo', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(420, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      final store = await ready();
+      await store.addCategoryRule(text: 'momo', categoryId: 'food');
+      await tester.pumpWidget(rulesApp(store));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('momo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('rule-delete')));
+      await tester.pumpAndSettle();
+      expect(store.categoryRules, isEmpty);
+      expect(find.text('Rule deleted'), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(store.categoryRules.single.text, 'momo');
     });
   });
 }
