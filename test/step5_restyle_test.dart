@@ -2,6 +2,7 @@ import 'package:expense/format.dart';
 import 'package:expense/screens/lent_screen.dart';
 import 'package:expense/screens/settings_screen.dart';
 import 'package:expense/store.dart';
+import 'package:expense/widgets/loan_row.dart';
 import 'package:expense/sync/link_sync.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -52,18 +53,28 @@ void main() {
 
     final header = find.byKey(Key('loan-header-${store.loans.first.id}'));
     expect(header, findsOneWidget);
-    expect(find.text('Lent ${money(5000)}'), findsNothing);
+    expect(find.byType(LoanLogRow), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsWidgets);
 
     await tester.tap(header);
     await tester.pumpAndSettle();
-    expect(find.text('Lent ${money(5000)}'), findsOneWidget);
+    // The principal and the repayment, each as one history row.
+    expect(find.byType(LoanLogRow), findsNWidgets(2));
+    expect(find.text('Lent'), findsOneWidget);
+    expect(find.text(money(5000)), findsWidgets);
     expect(find.text('Note: Rent share'), findsOneWidget);
-    expect(find.text('Returned ${money(2000)}'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(LoanLogRow),
+        matching: find.text('Repayment'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(money(2000)), findsWidgets);
 
     await tester.tap(header);
     await tester.pumpAndSettle();
-    expect(find.text('Lent ${money(5000)}'), findsNothing);
+    expect(find.byType(LoanLogRow), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

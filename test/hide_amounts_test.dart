@@ -102,7 +102,10 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     final store = await seeded();
-    for (final screen in const [InsightsScreen(), LentScreen()]) {
+    for (final screen in [
+      const InsightsScreen(),
+      LentScreen(onOpenQrCards: () {}),
+    ]) {
       await store.setHideBalance(false);
       await tester.pumpWidget(app(store, screen));
       await tester.pumpAndSettle();

@@ -1,6 +1,7 @@
 import 'package:expense/screens/accounts_screen.dart';
 import 'package:expense/screens/category_rules_screen.dart';
 import 'package:expense/screens/lent_screen.dart';
+import 'package:expense/widgets/tonal_pill_button.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/widgets/form/form_sheet.dart';
@@ -12,6 +13,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Batch 2 gates: the six former AlertDialogs are now shared FormSheets with
 /// the same fields, validation and save logic. Added for this batch only.
+/// A day of this month the date pickers accept in every sheet: after today
+/// (reminders cannot be set in the past) and not today's tomorrow default.
+int pickedDay() {
+  final today = DateTime.now().day;
+  return today <= 25 ? today + 2 : 15;
+}
+
 void main() {
   void prepare(WidgetTester tester) {
     tester.view.physicalSize = const Size(420, 1200);
@@ -68,7 +76,12 @@ void main() {
     expect(labelFinder, findsOneWidget);
     await tester.ensureVisible(labelFinder);
     await tester.tap(
-      find.ancestor(of: labelFinder, matching: find.byType(TextButton)),
+      find.ancestor(
+        of: labelFinder,
+        matching: find.byWidgetPredicate(
+          (w) => w is TonalPillButton || w is TextButton,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
   }
@@ -92,7 +105,7 @@ void main() {
   Future<void> pickDate(WidgetTester tester) async {
     await tester.tap(find.byKey(const Key('form-sheet-date')));
     await tester.pumpAndSettle();
-    final day = DateTime.now().day == 15 ? 16 : 15;
+    final day = pickedDay();
     final cell = find.descendant(
       of: find.byType(DatePickerDialog),
       matching: find.text('$day'),
@@ -155,7 +168,7 @@ void main() {
         date: DateTime(2026, 11, 1),
       );
       await openLoanAction(tester, store, 'Lend more');
-      expectSheet(tester, 'Lent more', 'Save');
+      expectSheet(tester, 'Lend more', 'Save');
       expect(find.text('Ana'), findsWidgets);
       expect(find.byKey(const Key('form-sheet-amount')), findsOneWidget);
       expect(
@@ -195,7 +208,7 @@ void main() {
       final saved = DateTime.fromMillisecondsSinceEpoch(topup.date);
       expect(saved.minute, 45);
       expect(saved.hour, 15);
-      expect(saved.day, DateTime.now().day == 15 ? 16 : 15);
+      expect(saved.day, pickedDay());
     });
 
     testWidgets('Repayment prefills pending, cancels and saves', (tester) async {
@@ -276,7 +289,7 @@ void main() {
       );
       expect(when.minute, 45);
       expect(when.hour, isNot(9));
-      expect(when.day, DateTime.now().day == 15 ? 16 : 15);
+      expect(when.day, pickedDay());
     });
   });
 

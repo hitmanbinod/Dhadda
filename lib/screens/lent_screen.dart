@@ -26,6 +26,9 @@ import '../widgets/app_icon.dart';
 import '../widgets/app_screen.dart';
 import '../widgets/app_snack_bar.dart';
 import '../widgets/loan_row.dart';
+import '../widgets/loading_placeholder.dart';
+import '../widgets/section_header.dart';
+import '../widgets/tonal_pill_button.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/event_actions.dart';
@@ -35,7 +38,6 @@ import '../widgets/form/form.dart';
 import '../widgets/group_widgets.dart';
 import '../widgets/hide_amounts_action.dart';
 import '../widgets/page.dart';
-import '../widgets/popup_menu.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/top_bar_action.dart';
@@ -102,7 +104,7 @@ class LentScreen extends StatefulWidget {
   /// Shortcut request to open the add-loan form preset to "lent".
   final LoanAddRequest? addRequest;
 
-  /// Wired in Part 3 to open the QR cards screen from the three-dots menu.
+  /// Opens the QR cards screen from the header's QR action.
   final VoidCallback? onOpenQrCards;
 
   const LentScreen({
@@ -117,8 +119,8 @@ class LentScreen extends StatefulWidget {
 }
 
 class _LentScreenState extends State<LentScreen> {
-  /// Ledger rhythm: 12dp between related items (Spacing.md), 20dp between
-  /// groups: totals, then tabs, then filters, then the list.
+  /// Ledger rhythm: 12dp between related items (Spacing.md), 16dp between
+  /// blocks: totals, then tabs, then filters, then the list.
   static const double _groupGap = DesignTokens.lentTabsTop;
 
   /// Event cards the user has opened on this tab.
@@ -229,9 +231,7 @@ class _LentScreenState extends State<LentScreen> {
           await showNewEventSheet(context, store);
         case 'groups':
           await Navigator.of(context).push<void>(
-            MaterialPageRoute(
-              builder: (_) => NewGroupScreen(store: store),
-            ),
+            MaterialPageRoute(builder: (_) => NewGroupScreen(store: store)),
           );
           break;
       }
@@ -250,6 +250,14 @@ class _LentScreenState extends State<LentScreen> {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
+    return LoadingGate(
+      loading: !store.loaded,
+      placeholder: (_) => const _LedgerSkeleton(),
+      builder: (context) => _buildLoaded(context, store),
+    );
+  }
+
+  Widget _buildLoaded(BuildContext context, ExpenseStore store) {
     final colors = AppColors.of(context);
     final hPad = math.max(
       Spacing.screen,
@@ -263,8 +271,7 @@ class _LentScreenState extends State<LentScreen> {
       if (_filter == 'pending') return !l.settled;
       if (_filter == 'settled') return l.settled;
       return true;
-    }).toList()
-      ..sort((a, b) => b.dateLent.compareTo(a.dateLent));
+    }).toList()..sort((a, b) => b.dateLent.compareTo(a.dateLent));
     final projects = [...store.projects]
       ..sort((a, b) => b.created.compareTo(a.created));
     final groups = [...store.groups]
@@ -295,11 +302,8 @@ class _LentScreenState extends State<LentScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const HideAmountsAction(),
-          _moreMenu(),
-          AccountAvatarButton(
-            store: store,
-            onTap: widget.onOpenSettings,
-          ),
+          if (widget.onOpenQrCards != null) _qrAction(),
+          AccountAvatarButton(store: store, onTap: widget.onOpenSettings),
         ],
       ),
       slivers: [
@@ -329,19 +333,10 @@ class _LentScreenState extends State<LentScreen> {
             ),
         ],
         if (!store.oneHanded) SliverToBoxAdapter(child: control),
-        if (!store.oneHanded && chips != null)
-          SliverToBoxAdapter(child: chips),
+        if (!store.oneHanded && chips != null) SliverToBoxAdapter(child: chips),
         if (_section == 'loans')
           if (loans.isEmpty)
-            _emptySliver(
-              hPad,
-              icon: AppIcons.loan,
-              iconWidget: _handshakeIcon(colors),
-              title: 'No loans yet',
-              message: 'Money you lend or borrow shows here.',
-              actionLabel: 'Add loan',
-              onAction: () => _openLoanForm(context, store, borrowed: false),
-            )
+            _emptyLoans(store, colors, hPad)
           else
             _loanList(store, loans, hPad)
         else if (_section == 'events')
@@ -351,6 +346,8 @@ class _LentScreenState extends State<LentScreen> {
               icon: AppIcons.event,
               title: 'No events yet',
               message: 'Events you create show here.',
+              actionLabel: 'New event',
+              onAction: () => showNewEventSheet(context, store),
             )
           else
             _eventList(store, projects, hPad)
@@ -363,17 +360,17 @@ class _LentScreenState extends State<LentScreen> {
               message: 'Groups you split costs in show here.',
               actionLabel: 'Create group',
               onAction: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(
-                  builder: (_) => NewGroupScreen(store: store),
-                ),
+                MaterialPageRoute(builder: (_) => NewGroupScreen(store: store)),
               ),
             )
           else if (visibleGroups.isEmpty)
             _emptySliver(
               hPad,
-              icon: AppIcons.group,
-              title: 'No groups here',
-              message: 'Groups with this status show here.',
+              icon: AppIcons.searchOff,
+              title: 'No matches',
+              message: 'Try another filter.',
+              actionLabel: 'Clear filters',
+              onAction: () => setState(() => _groupFilter = 'all'),
             )
           else
             _groupList(store, visibleGroups, hPad),
@@ -397,38 +394,16 @@ class _LentScreenState extends State<LentScreen> {
     );
   }
 
-  /// The app's standard anchored popup, hugging its one optional item.
-  /// Its button is the shared plain three-dots control used by Home's menu,
-  /// so it has no bordered circle; only the menu items are Ledger-specific.
-  Widget _moreMenu() {
-    final items = <PopupItem>[
-      // Budget is left out: the app has no Budget screen (only inline
-      // category budgets). QR cards is wired in Part 3.
-      if (widget.onOpenQrCards != null)
-        PopupItem(
-          itemKey: const Key('ledger-qr-cards'),
-          icon: AppIcons.qr,
-          label: 'QR cards',
-          onTap: widget.onOpenQrCards!,
-        ),
-    ];
-    return AppPopupMenu(
-      items: items,
-      buttonBuilder: (context, open, toggle) => TopBarAction(
-        key: const Key('ledger-more'),
-        icon: AppIcons.moreVertical,
-        tooltip: 'More',
-        onPressed: toggle,
-        open: open,
-      ),
-    );
-  }
+  /// QR cards is the tab's one extra action, so it sits in the header as a
+  /// plain icon like Home's, not behind a one-row menu.
+  Widget _qrAction() => TopBarAction(
+    key: const Key('ledger-qr-cards'),
+    icon: AppIcons.qr,
+    tooltip: 'QR cards',
+    onPressed: widget.onOpenQrCards,
+  );
 
-  Widget _sectionControl(
-    AppColors colors,
-    double hPad, {
-    required bool first,
-  }) {
+  Widget _sectionControl(AppColors colors, double hPad, {required bool first}) {
     final index = switch (_section) {
       'loans' => 0,
       'groups' => 1,
@@ -487,7 +462,9 @@ class _LentScreenState extends State<LentScreen> {
     String? keyPrefix,
   }) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(hPad, Spacing.block, hPad, 0),
+      // The chips carry 6dp of tap area above and below (48dp in all), so
+      // the gap above is 6dp shorter to keep the 16dp look.
+      padding: EdgeInsets.fromLTRB(hPad, Spacing.block - 6, hPad, 0),
       child: Row(
         children: [
           for (final label in labels) ...[
@@ -499,6 +476,7 @@ class _LentScreenState extends State<LentScreen> {
                     : Key('$keyPrefix${label.toLowerCase()}'),
                 label: label,
                 stretch: true,
+                largeTarget: true,
                 active: selected == label.toLowerCase(),
                 onTap: () {
                   Haptics.selection();
@@ -519,7 +497,7 @@ class _LentScreenState extends State<LentScreen> {
         Expanded(
           child: _totalCard(
             colors,
-            label: 'Owed to you',
+            label: 'To receive',
             text: moneyOrHidden(groupsOwedToYou(store.groups), hidden),
             tone: colors.income,
           ),
@@ -528,7 +506,7 @@ class _LentScreenState extends State<LentScreen> {
         Expanded(
           child: _totalCard(
             colors,
-            label: 'You owe',
+            label: 'To pay back',
             text: moneyOrHidden(groupsYouOwe(store.groups), hidden),
             tone: colors.expense,
           ),
@@ -548,7 +526,7 @@ class _LentScreenState extends State<LentScreen> {
     bool active = false,
     VoidCallback? onTap,
   }) {
-    return AppCard(
+    final card = AppCard(
       key: key,
       onTap: onTap,
       color: active
@@ -577,7 +555,7 @@ class _LentScreenState extends State<LentScreen> {
               text,
               maxLines: 1,
               style: AppType.statValue.copyWith(
-                fontSize: 22,
+                fontSize: DesignTokens.lentSummaryAmountSize,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.4,
                 color: tone,
@@ -587,6 +565,9 @@ class _LentScreenState extends State<LentScreen> {
         ],
       ),
     );
+    if (onTap == null) return card;
+    // The loan pair filters the list: announce it as a selectable button.
+    return Semantics(button: true, selected: active, child: card);
   }
 
   Widget _splitBillCard(ExpenseStore store, AppColors colors) {
@@ -594,9 +575,7 @@ class _LentScreenState extends State<LentScreen> {
       key: const Key('groups-split-bill'),
       onTap: () async {
         await Navigator.of(context).push<void>(
-          MaterialPageRoute(
-            builder: (_) => SplitBillScreen(store: store),
-          ),
+          MaterialPageRoute(builder: (_) => SplitBillScreen(store: store)),
         );
       },
       child: Row(
@@ -640,8 +619,14 @@ class _LentScreenState extends State<LentScreen> {
 
   Widget _groupList(ExpenseStore store, List<Group> groups, double hPad) {
     return SliverPadding(
-      // The page's block gap between the controls above and the list.
-      padding: EdgeInsets.fromLTRB(hPad, _groupGap, hPad, 0),
+      // The page's block gap between the controls above and the list (the
+      // filter chips already carry 6dp below them).
+      padding: EdgeInsets.fromLTRB(
+        hPad,
+        store.oneHanded ? _groupGap : _groupGap - 6,
+        hPad,
+        0,
+      ),
       sliver: SliverToBoxAdapter(
         child: AppCard.group(
           dividerIndent: GroupRow.dividerIndent,
@@ -681,8 +666,45 @@ class _LentScreenState extends State<LentScreen> {
       trailing: GroupRowAmount(
         amount: text,
         tone: tone,
-        caption: settled ? null : (net > 0 ? 'you are owed' : 'you owe'),
+        caption: settled ? null : (net > 0 ? 'To receive' : 'To pay back'),
       ),
+    );
+  }
+
+  /// No loans at all: the first-use state. Loans exist but the filters hide
+  /// them: everything settled, or "No matches" with a way back.
+  Widget _emptyLoans(ExpenseStore store, AppColors colors, double hPad) {
+    if (store.loans.isEmpty) {
+      return _emptySliver(
+        hPad,
+        icon: AppIcons.loan,
+        iconWidget: _handshakeIcon(colors),
+        title: 'No loans yet',
+        message: 'Money you lend or borrow shows here.',
+        actionLabel: 'Add loan',
+        onAction: () => _openLoanForm(context, store, borrowed: false),
+      );
+    }
+    if (_filter == 'pending' && _typeFilter == null) {
+      return _emptySliver(
+        hPad,
+        icon: AppIcons.check,
+        title: 'All settled',
+        message: 'Nothing to receive or pay back.',
+        actionLabel: 'Show all',
+        onAction: () => setState(() => _filter = 'all'),
+      );
+    }
+    return _emptySliver(
+      hPad,
+      icon: AppIcons.searchOff,
+      title: 'No matches',
+      message: 'Try another filter.',
+      actionLabel: 'Clear filters',
+      onAction: () => setState(() {
+        _filter = 'pending';
+        _typeFilter = null;
+      }),
     );
   }
 
@@ -765,8 +787,14 @@ class _LentScreenState extends State<LentScreen> {
   /// One card for every loan, newest first.
   Widget _loanList(ExpenseStore store, List<Loan> loans, double hPad) {
     return SliverPadding(
-      // The page's block gap between the controls above and the list.
-      padding: EdgeInsets.fromLTRB(hPad, _groupGap, hPad, 0),
+      // The page's block gap between the controls above and the list (the
+      // filter chips already carry 6dp below them).
+      padding: EdgeInsets.fromLTRB(
+        hPad,
+        store.oneHanded ? _groupGap : _groupGap - 6,
+        hPad,
+        0,
+      ),
       sliver: SliverToBoxAdapter(
         child: AppCard.group(
           dividerIndent: LoanRow.dividerIndent,
@@ -831,9 +859,7 @@ class _LentScreenState extends State<LentScreen> {
               : l.totalLent > 0
               ? (l.totalLent - l.pending) / l.totalLent
               : 0.0,
-          amount: l.settled
-              ? 'Settled'
-              : moneyOrHidden(l.pending, hidden),
+          amount: l.settled ? 'Settled' : moneyOrHidden(l.pending, hidden),
           amountColor: statusColor,
           amountCaption: l.settled
               ? null
@@ -849,140 +875,159 @@ class _LentScreenState extends State<LentScreen> {
             }
           }),
         ),
-    AnimatedSize(
-            duration: Motion.of(context, Motion.base),
-            curve: Motion.ease,
-            alignment: Alignment.topCenter,
-            child: open
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Divider(height: 1, color: colors.hairline),
-                      if (l.note.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            Spacing.lg,
-                            Spacing.md,
-                            Spacing.lg,
-                            0,
-                          ),
-                          child: Text(
-                            'Note: ${l.note}',
-                            style: AppType.body.copyWith(
-                              fontSize: 14,
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      // Principal first: the trail reads top-down.
-                      _loanLine(
-                        colors,
-                        icon: l.isBorrowed
-                            ? AppIcons.arrowDown
-                            : AppIcons.arrowUp,
-                        label:
-                            '${l.isBorrowed ? 'Borrowed' : 'Lent'} '
-                            '${moneyOrHidden(l.lent, hidden)}',
-                        detail: dayStr(
-                          DateTime.fromMillisecondsSinceEpoch(l.dateLent),
-                        ),
-                      ),
-                      for (final r in l.repayments)
-                        _loanLine(
-                          colors,
-                          icon: AppIcons.repayment,
-                          label:
-                              '${l.isBorrowed ? 'Paid back' : 'Returned'} '
-                              '${moneyOrHidden(r.amount, hidden)}',
-                          detail:
-                              '${dayStr(DateTime.fromMillisecondsSinceEpoch(r.date))}${r.note.isEmpty ? '' : ' - ${r.note}'}',
-                        ),
-                      for (final t in l.topups)
-                        _loanLine(
-                          colors,
-                          icon: AppIcons.topUp,
-                          label:
-                              '${l.isBorrowed ? 'Borrowed more' : 'Lent more'} '
-                              '${moneyOrHidden(t.amount, hidden)}',
-                          detail:
-                              '${dayStr(DateTime.fromMillisecondsSinceEpoch(t.date))}${t.note.isEmpty ? '' : ' - ${t.note}'}',
-                        ),
-                      ListTile(
-                        dense: true,
-                        leading: Icon(
-                          AppIcons.reminder,
-                          size: 18,
-                          color: colors.textSecondary,
-                        ),
-                        title: Text(
-                          l.remindAt <= 0
-                              ? 'No reminder'
-                              : 'Once · ${_remindLabel(l.remindAt)}',
-                          style: AppType.body.copyWith(fontSize: 14),
-                        ),
-                        trailing: TextButton(
-                          onPressed: () => _remindDialog(context, store, l),
-                          child: const Text('Change'),
-                        ),
-                      ),
-                      OverflowBar(
-                        children: [
-                          TextButton.icon(
-                            onPressed: () => _topupDialog(context, store, l),
-                            icon: const Icon(AppIcons.add),
-                            label: Text(
-                              l.isBorrowed ? 'Borrow more' : 'Lend more',
-                            ),
-                          ),
-                          if (!l.settled)
-                            TextButton.icon(
-                              onPressed: () =>
-                                  _repaymentDialog(context, store, l),
-                              icon: const Icon(AppIcons.repayment),
-                              label: Text(
-                                l.isBorrowed ? 'Paid back' : 'Repayment',
-                              ),
-                            ),
-                          TextButton.icon(
-                            onPressed: () =>
-                                deleteLoanWithUndo(context, store, l),
-                            icon: Icon(
-                              AppIcons.delete,
-                              color: colors.expense,
-                            ),
-                            label: Text(
-                              'Delete',
-                              style: TextStyle(color: colors.expense),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: Spacing.sm),
-                    ],
-                  )
-                : const SizedBox.shrink(),
-          ),
-        ],
-      );
+        AnimatedSize(
+          duration: Motion.of(context, Motion.base),
+          curve: Motion.ease,
+          alignment: Alignment.topCenter,
+          child: open
+              ? _loanPanel(context, store, l, colors)
+              : const SizedBox.shrink(),
+        ),
+      ],
+    );
   }
 
-  Widget _loanLine(
-    AppColors colors, {
-    required IconData icon,
-    required String label,
-    required String detail,
-  }) {
-    return ListTile(
-      dense: true,
-      leading: Icon(icon, size: 18, color: colors.textSecondary),
-      title: MoneyLabel(label, style: AppType.body.copyWith(fontSize: 14)),
-      subtitle: Text(
-        detail,
-        style: AppType.caption.copyWith(
-          fontSize: 12,
-          color: colors.textSecondary,
+  /// The open loan: its history as rows, the reminder, then the actions.
+  Widget _loanPanel(
+    BuildContext context,
+    ExpenseStore store,
+    Loan l,
+    AppColors colors,
+  ) {
+    final hidden = store.hideBalance;
+    String detail(int ms, String note) => [
+      dayStr(DateTime.fromMillisecondsSinceEpoch(ms)),
+      if (note.isNotEmpty) note,
+    ].join(' · ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Divider(height: 1, color: colors.hairline),
+        if (l.note.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Spacing.lg,
+              Spacing.md,
+              Spacing.lg,
+              0,
+            ),
+            child: Text(
+              'Note: ${l.note}',
+              style: AppType.body.copyWith(
+                fontSize: 14,
+                color: colors.textSecondary,
+              ),
+            ),
+          ),
+        const SizedBox(height: Spacing.xs),
+        // Principal first: the trail reads top-down.
+        LoanLogRow(
+          icon: l.isBorrowed ? AppIcons.arrowDown : AppIcons.arrowUp,
+          tone: colors.accent,
+          title: l.isBorrowed ? 'Borrowed' : 'Lent',
+          detail: dayStr(DateTime.fromMillisecondsSinceEpoch(l.dateLent)),
+          amount: moneyOrHidden(l.lent, hidden),
+          amountColor: colors.textPrimary,
         ),
-      ),
+        for (final r in l.repayments)
+          LoanLogRow(
+            icon: AppIcons.repayment,
+            tone: colors.income,
+            title: 'Repayment',
+            detail: detail(r.date, r.note),
+            amount: moneyOrHidden(r.amount, hidden),
+            amountColor: colors.income,
+          ),
+        for (final t in l.topups)
+          LoanLogRow(
+            icon: AppIcons.topUp,
+            tone: colors.accent,
+            title: 'Top-up',
+            detail: detail(t.date, t.note),
+            amount: moneyOrHidden(t.amount, hidden),
+            amountColor: colors.textPrimary,
+          ),
+        MergeSemantics(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Sizes.minTap),
+            child: Padding(
+              padding: const EdgeInsets.only(left: Spacing.lg),
+              child: Row(
+                children: [
+                  AppIconTile(
+                    style: AppIconTiles.small,
+                    tint: colors.textSecondary,
+                    alwaysFilled: true,
+                    child: AppIcon(
+                      AppIcons.reminder,
+                      size: AppIconSize.chip,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: Spacing.md),
+                  Expanded(
+                    child: Text(
+                      l.remindAt <= 0
+                          ? 'No reminder'
+                          : 'Once · ${_remindLabel(l.remindAt)}',
+                      style: AppType.body.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  SectionHeaderAction(
+                    'Change',
+                    onPressed: () => _remindDialog(context, store, l),
+                  ),
+                  const SizedBox(width: Spacing.sm),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Spacing.lg,
+            Spacing.sm,
+            Spacing.sm,
+            Spacing.md,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: TonalPillButton(
+                  key: Key('loan-topup-${l.id}'),
+                  icon: AppIcons.add,
+                  label: l.isBorrowed ? 'Borrow more' : 'Lend more',
+                  onPressed: () => _topupDialog(context, store, l),
+                ),
+              ),
+              if (!l.settled) ...[
+                const SizedBox(width: Spacing.md),
+                Expanded(
+                  child: TonalPillButton(
+                    key: Key('loan-repayment-${l.id}'),
+                    icon: AppIcons.repayment,
+                    label: 'Repayment',
+                    onPressed: () => _repaymentDialog(context, store, l),
+                  ),
+                ),
+              ],
+              const SizedBox(width: Spacing.xs),
+              SizedBox.square(
+                dimension: Sizes.minTap,
+                child: IconButton(
+                  key: Key('loan-delete-${l.id}'),
+                  tooltip: 'Delete loan',
+                  onPressed: () => deleteLoanWithUndo(context, store, l),
+                  icon: Icon(AppIcons.delete, color: colors.expense),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -1007,7 +1052,7 @@ class _LentScreenState extends State<LentScreen> {
     final now = DateTime.now();
     final choice = await showFormSheet(
       context,
-      title: l.isBorrowed ? 'Borrowed more' : 'Lent more',
+      title: l.isBorrowed ? 'Borrow more' : 'Lend more',
       subtitle: l.person,
       namePlaceholder: '',
       iconSet: FormIconSet.none,
@@ -1116,7 +1161,8 @@ class _LentScreenState extends State<LentScreen> {
     final choice = await showFormSheet(
       context,
       title: 'Repayment',
-      subtitle: l.person,
+      subtitle:
+          '${l.person} · ${moneyOrHidden(l.pending, store.hideBalance)} pending',
       namePlaceholder: '',
       iconSet: FormIconSet.none,
       cta: 'Save',
@@ -1132,5 +1178,30 @@ class _LentScreenState extends State<LentScreen> {
     if (context.mounted && moneyCents(v) >= moneyCents(l.pending)) {
       AppSnackBar.show(context, '${l.person} settled up.');
     }
+  }
+}
+
+/// Ledger's loading placeholder: the two totals, the tabs and a list card, on
+/// the same 20dp edges as the real screen.
+class _LedgerSkeleton extends StatelessWidget {
+  const _LedgerSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return const LoadingScreenFrame(
+      children: [
+        Row(
+          children: [
+            Expanded(child: LoadingBlock(height: 82, radius: Radii.card)),
+            SizedBox(width: Spacing.md),
+            Expanded(child: LoadingBlock(height: 82, radius: Radii.card)),
+          ],
+        ),
+        SizedBox(height: Spacing.block),
+        LoadingBlock(height: 48, radius: Radii.card),
+        SizedBox(height: Spacing.block),
+        LoadingBlock(height: 200, radius: Radii.card),
+      ],
+    );
   }
 }

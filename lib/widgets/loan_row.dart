@@ -4,6 +4,8 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import '../theme/icon_tokens.dart';
+import 'app_icon.dart';
 import 'group_widgets.dart';
 import 'money_label.dart';
 import 'profile_avatar.dart';
@@ -147,6 +149,96 @@ class LoanRow extends StatelessWidget {
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One line of a loan's history inside its open panel: a 32dp tile, what
+/// happened ("Lent", "Repayment", "Top-up"), "Nov 20 · note" and the amount
+/// on the right. Repayments read as income.
+class LoanLogRow extends StatelessWidget {
+  const LoanLogRow({
+    super.key,
+    required this.icon,
+    required this.tone,
+    required this.title,
+    required this.detail,
+    required this.amount,
+    required this.amountColor,
+  });
+
+  final IconData icon;
+
+  /// Tints the tile and its glyph.
+  final Color tone;
+  final String title;
+  final String detail;
+
+  /// May be a masked amount; drawn by [MoneyLabel].
+  final String amount;
+  final Color amountColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return MergeSemantics(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Sizes.minTap),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Spacing.lg,
+            vertical: Spacing.sm,
+          ),
+          child: Row(
+            children: [
+              AppIconTile(
+                style: AppIconTiles.small,
+                tint: tone,
+                alwaysFilled: true,
+                child: AppIcon(icon, size: AppIconSize.chip, color: tone),
+              ),
+              const SizedBox(width: Spacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.body.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      detail,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.caption.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Spacing.md),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 104),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: MoneyLabel(
+                    amount,
+                    maxLines: 1,
+                    style: AppType.amount.copyWith(color: amountColor),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
