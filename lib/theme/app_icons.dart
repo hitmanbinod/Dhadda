@@ -22,6 +22,7 @@ class AppIcons {
   static const IconData search = Icons.search;
   static const IconData searchOff = Icons.search_off;
   static const IconData filter = Icons.tune;
+  static const IconData filterOff = Icons.filter_alt_off_outlined;
   static const IconData sort = Icons.swap_vert;
   static const IconData dragHandle = Icons.drag_handle;
   static const IconData restart = Icons.restart_alt;

@@ -78,7 +78,7 @@ void main() {
 
     expect(find.byType(WelcomeScreen), findsNothing);
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text("What's new"), findsNothing);
+    expect(find.text("What's new in 1.8"), findsNothing);
     expect(store.onboarded, isTrue);
     expect(store.lastSeenVersion, '1.8.0');
 
@@ -124,13 +124,12 @@ void main() {
 
     expect(find.byType(WelcomeScreen), findsNothing);
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text("What's new"), findsOneWidget);
-    expect(find.text('Version 1.8.0'), findsOneWidget);
+    expect(find.text("What's new in 1.8"), findsOneWidget);
     expect(find.text('Share an entry'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('whats-new-done')));
     await tester.pumpAndSettle();
-    expect(find.text("What's new"), findsNothing);
+    expect(find.text("What's new in 1.8"), findsNothing);
     expect(store.lastSeenVersion, '1.8.0');
 
     // Next launch: not again.
@@ -140,6 +139,6 @@ void main() {
     final again = await loadStore(tester);
     expect(again.lastSeenVersion, '1.8.0', reason: 'persisted');
     await boot(tester, again);
-    expect(find.text("What's new"), findsNothing);
+    expect(find.text("What's new in 1.8"), findsNothing);
   });
 }

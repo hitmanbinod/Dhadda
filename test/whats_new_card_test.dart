@@ -1,0 +1,103 @@
+import 'package:expense/theme/app_theme.dart';
+import 'package:expense/whats_new.dart';
+import 'package:expense/widgets/whats_new_sheet.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  Future<void> open(
+    WidgetTester tester, {
+    String version = '1.10.0',
+    bool reduce = false,
+    VoidCallback? onSeeAll,
+    Brightness brightness = Brightness.light,
+  }) async {
+    tester.view.physicalSize = const Size(412, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(const Color(0xFF009688), brightness),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: reduce),
+          child: child!,
+        ),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showWhatsNewSheet(
+                context,
+                version: version,
+                items: whatsNewFor(version)!,
+                onSeeAll: onSeeAll,
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pump();
+  }
+
+  testWidgets('1.10.0 card: title, subtitle, three rows, hero', (tester) async {
+    await open(tester);
+    await tester.pumpAndSettle();
+    expect(find.text("What's new in 1.10"), findsOneWidget);
+    expect(find.text('Dhadda is up to date.'), findsOneWidget);
+    expect(find.text('History follows the day'), findsOneWidget);
+    expect(find.text('Clear filters in one tap'), findsOneWidget);
+    expect(find.text('Smarter Category filter'), findsOneWidget);
+    expect(find.text('Salary'), findsOneWidget); // hero present
+    expect(find.text('See all changes'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dark theme renders', (tester) async {
+    await open(tester, brightness: Brightness.dark);
+    await tester.pumpAndSettle();
+    expect(find.text("What's new in 1.10"), findsOneWidget);
+  });
+
+  testWidgets('Got it closes', (tester) async {
+    await open(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('whats-new-done')));
+    await tester.pumpAndSettle();
+    expect(find.text("What's new in 1.10"), findsNothing);
+  });
+
+  testWidgets('See all changes closes and calls back', (tester) async {
+    var called = 0;
+    await open(tester, onSeeAll: () => called++);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('whats-new-all')));
+    await tester.pumpAndSettle();
+    expect(called, 1);
+    expect(find.text("What's new in 1.10"), findsNothing);
+  });
+
+  testWidgets('reduced motion shows the final state at once', (tester) async {
+    await open(tester, reduce: true);
+    expect(find.text("What's new in 1.10"), findsOneWidget);
+    expect(find.text('Salary'), findsOneWidget);
+    final op = tester.widget<FadeTransition>(
+      find
+          .ancestor(
+            of: find.text('Clear filters in one tap'),
+            matching: find.byType(FadeTransition),
+          )
+          .first,
+    );
+    expect(op.opacity.value, 1.0);
+  });
+
+  testWidgets('a version without a hero omits the panel', (tester) async {
+    await open(tester, version: '1.9.0');
+    await tester.pumpAndSettle();
+    expect(find.text("What's new in 1.9"), findsOneWidget);
+    expect(find.text('Salary'), findsNothing);
+    expect(find.text('Hide amounts everywhere'), findsOneWidget);
+  });
+}
