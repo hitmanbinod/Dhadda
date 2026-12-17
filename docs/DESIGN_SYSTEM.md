@@ -27,8 +27,11 @@ screen and in every state. A screen never restyles its own copy.
   it (the bar's centre line); at rest they rise `TopBarTokens.titleOpticalLift`
   (2.4dp) to the 38sp title's cap-height centre. Every tab's scrolled bar ends
   on the avatar: on Home the avatar takes the three dots' slot and opens the
-  same menu (tooltip "More"). The avatar is never blank: a photo that can't
-  load shows the initial.
+  same menu (tooltip "More": Edit home, QR cards, Scan messages, Link to PC,
+  Settings). The avatar is never blank: a photo that can't load shows the
+  initial. History's search field: search, sort and clear glyphs are one 22dp
+  size (`history.searchLeadingIcon` / `searchTrailingIcon`); in the scrolled bar
+  the search is a 24dp `TopBarAction` in the export button's slot.
   `test/header_consistency_test.dart` enforces this on all four tabs. Pushed
   pages use the same widget: Entry details' pencil and three-dots are
   `TopBarAction`s (the dots through `AppPopupMenu.buttonBuilder`, as Home's more

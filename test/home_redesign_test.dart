@@ -53,7 +53,7 @@ void main() {
     Brightness brightness = Brightness.light,
     VoidCallback? onAdd,
     VoidCallback? onSeeAll,
-    VoidCallback? onOpenSync,
+    VoidCallback? onOpenQrCards,
   }) {
     final add = onAdd ?? () {};
     return ChangeNotifierProvider<ExpenseStore>.value(
@@ -70,7 +70,7 @@ void main() {
           body: HomeScreen(
             onAdd: add,
             onSync: () async => 'Up to date.',
-            onOpenSync: onOpenSync,
+            onOpenQrCards: onOpenQrCards,
             onSeeAll: onSeeAll,
           ),
         ),
@@ -87,14 +87,14 @@ void main() {
     final store = await readyStore();
     var added = 0;
     var seeAll = 0;
-    var openedSync = 0;
+    var openedQr = 0;
 
     await tester.pumpWidget(
       shell(
         store,
         onAdd: () => added++,
         onSeeAll: () => seeAll++,
-        onOpenSync: () => openedSync++,
+        onOpenQrCards: () => openedQr++,
       ),
     );
     await tester.pumpAndSettle();
@@ -140,9 +140,9 @@ void main() {
 
     await tester.tap(find.byKey(const Key('home-more')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sync now'));
+    await tester.tap(find.text('QR cards'));
     await tester.pumpAndSettle();
-    expect(openedSync, 1);
+    expect(openedQr, 1);
 
     await tester.tap(find.byKey(const Key('home-add')));
     expect(added, 1);

@@ -15,7 +15,6 @@ import '../store.dart';
 import '../sync/file_sync.dart';
 import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
-import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
@@ -656,6 +655,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   // ---------- search + filters ----------
 
+  /// (41 - 20) - 22 / 2: see the prefix icon in [_searchField].
+  static const double _searchGlyphInset = 10;
+
   Widget _searchField(AppColors colors) {
     final fieldRadius = BorderRadius.circular(DesignTokens.searchRadius);
     // A 48dp row: the visible 44dp field is painted behind a transparent
@@ -702,14 +704,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 color: colors.textSecondary,
               ),
               // The decorator ignores contentPadding.left when a prefix
-              // exists, so inset the glyph itself. 12dp puts its centre
-              // exactly on the calendar icon centre of the "This month" pill
-              // below (page 20 + pill padding 13 + half of its 16dp icon).
+              // exists, so inset the glyph itself. Search, sort and clear
+              // share one 22dp size. The inset puts the search glyph's centre
+              // exactly on the calendar icon centre of the Range pill below
+              // (page 20 + pill padding 13 + half of its 16dp icon = 41), and
+              // keeps the text where it was (10 + 22 + 10 = 42).
               prefixIcon: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: _searchGlyphInset,
+                ),
                 child: Icon(
                   AppIcons.search,
-                  size: AppIconSize.chip,
+                  size: DesignTokens.historySearchLeadingIcon,
                   color: colors.textSecondary,
                 ),
               ),
@@ -758,7 +764,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       ),
                       icon: Icon(
                         AppIcons.close,
-                        size: AppIconSize.chip,
+                        size: DesignTokens.historySearchTrailingIcon,
                         color: colors.textSecondary,
                       ),
                     ),

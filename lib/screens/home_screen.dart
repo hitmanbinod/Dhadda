@@ -64,9 +64,8 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback onAdd;
   final Future<String> Function()? onSync;
 
-  /// Opens the Sync screen. Falls back to a direct sync when absent
-  /// (tests and embedded uses that do not own a link engine).
-  final VoidCallback? onOpenSync;
+  /// Opens the QR cards page from the more menu.
+  final VoidCallback? onOpenQrCards;
 
   /// Opens Settings from the profile header.
   final VoidCallback? onOpenSettings;
@@ -87,7 +86,7 @@ class HomeScreen extends StatefulWidget {
     super.key,
     required this.onAdd,
     this.onSync,
-    this.onOpenSync,
+    this.onOpenQrCards,
     this.onOpenSettings,
     this.onLinkToPc,
     this.onSeeAll,
@@ -814,14 +813,7 @@ class _HomeScreenState extends State<HomeScreen>
       avatarStore: avatarStore,
       height: height,
       onEditHome: _openEditHome,
-      onSync: () {
-        final open = widget.onOpenSync;
-        if (open != null) {
-          open();
-        } else {
-          _doSync();
-        }
-      },
+      onQrCards: () => widget.onOpenQrCards?.call(),
       onScanMessages: () => scanSmsNow(context, context.read<ExpenseStore>()),
       onLinkToPc: widget.onLinkToPc ?? () {},
       onSettings: () => widget.onOpenSettings?.call(),

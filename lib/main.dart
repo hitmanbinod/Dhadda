@@ -527,7 +527,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     0 => HomeScreen(
       onAdd: _openAdd,
       onSync: () => _link.syncNow(),
-      onOpenSync: _openSync,
+      onOpenQrCards: _openQrCards,
       onOpenSettings: _openSettings,
       onLinkToPc: () => _openSync(autoStart: true),
       onSeeAll: () => _go(1),

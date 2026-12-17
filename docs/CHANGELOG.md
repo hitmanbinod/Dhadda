@@ -9,6 +9,8 @@ Releases + F-Droid only.
   scrolling Home swaps the three dots for your avatar, which opens the same menu, so every
   tab's bar ends on the avatar; an avatar whose photo is missing shows your initial instead
   of an empty circle.
+- Home's more menu: "Sync now" is replaced by "QR cards" (pull down on Home to sync).
+- History search: the search, sort and clear icons share one 22dp size.
 - Insights: tapping a period no longer stalls (the other periods are worked out while
   idle), and "6 months" leaves the Range pill reading "Range".
 - Insights periods: the top bar is Month, 3 months, 6 months and Year; the Range pill holds
