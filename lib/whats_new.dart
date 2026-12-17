@@ -71,6 +71,11 @@ const Map<String, List<WhatsNewItem>> kWhatsNew = {
   ],
 };
 
+/// The newest version that has notes.
+String get latestWhatsNewVersion => kWhatsNew.keys.reduce(
+  (a, b) => versionIsBefore(a, b) ? b : a,
+);
+
 /// The notes for [version], or null when there are none.
 List<WhatsNewItem>? whatsNewFor(String version) => kWhatsNew[version];
 

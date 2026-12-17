@@ -542,7 +542,7 @@ class _MenuScreenState extends State<MenuScreen> {
                 title: 'Dhadda $kAppVersion',
                 subtitle: _builtOn(),
               ),
-              if (whatsNewFor(kAppVersion) != null)
+              if (whatsNewFor(_whatsNewVersion) != null)
                 SettingsRow(
                   key: const Key('settings-whats-new'),
                   icon: AppIcons.newReleases,
@@ -550,8 +550,8 @@ class _MenuScreenState extends State<MenuScreen> {
                   trailing: const SettingsChevron(),
                   onTap: () => showWhatsNewSheet(
                     context,
-                    version: kAppVersion,
-                    items: whatsNewFor(kAppVersion)!,
+                    version: _whatsNewVersion,
+                    items: whatsNewFor(_whatsNewVersion)!,
                   ),
                 ),
               SettingsRow(
@@ -780,3 +780,8 @@ class _MenuScreenState extends State<MenuScreen> {
     }
   }
 }
+
+/// The notes Settings' "What's new" row opens: this version's in a release
+/// build; in a debug build the newest notes written so far, so an unreleased
+/// card can be previewed on the phone before the version is bumped.
+String get _whatsNewVersion => kDebugMode ? latestWhatsNewVersion : kAppVersion;
