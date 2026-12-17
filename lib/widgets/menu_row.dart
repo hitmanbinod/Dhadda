@@ -88,7 +88,10 @@ class MenuRow extends StatelessWidget {
       onTap: onTap,
       child: onTap == null
           ? body
-          : InkWell(onTap: onTap, child: ExcludeSemantics(child: body)),
+          // The Semantics above is the one node; the ripple has none.
+          : ExcludeSemantics(
+              child: InkWell(onTap: onTap, child: body),
+            ),
     );
   }
 }

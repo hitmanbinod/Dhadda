@@ -288,7 +288,9 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
                       isDense: true,
-                      contentPadding: EdgeInsets.zero,
+                      // 13dp above and below the line make the field itself a 48dp
+                      // target; the row stays 56dp.
+                      contentPadding: EdgeInsets.symmetric(vertical: 13),
                     ),
                   );
                 },

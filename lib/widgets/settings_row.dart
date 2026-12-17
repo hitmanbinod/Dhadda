@@ -45,10 +45,7 @@ class SettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppCard.group(
-      dividerIndent: kSettingsTextInset,
-      children: children,
-    );
+    return AppCard.group(dividerIndent: kSettingsTextInset, children: children);
   }
 }
 
@@ -112,6 +109,16 @@ class SettingsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final hasTitle = title != null && title!.isNotEmpty;
+    // At very large text a segmented control no longer fits beside the title:
+    // it moves under it instead of squeezing the row.
+    final dropControl =
+        trailing is PillSegments &&
+        content == null &&
+        MediaQuery.textScalerOf(context).scale(10) > 15;
+    final shownTrailing = dropControl ? null : trailing;
+    final shownContent = dropControl
+        ? Align(alignment: Alignment.centerLeft, child: trailing)
+        : content;
     // 56dp including the padding; only a subtitle or note makes it taller.
     final body = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 56),
@@ -122,11 +129,7 @@ class SettingsRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            SettingsIconBadge(
-              icon,
-              color: iconColor,
-              destructive: destructive,
-            ),
+            SettingsIconBadge(icon, color: iconColor, destructive: destructive),
             const SizedBox(width: Spacing.md),
             Expanded(
               child: Column(
@@ -165,16 +168,16 @@ class SettingsRow extends StatelessWidget {
                       ),
                     ),
                   ],
-                  if (content != null) ...[
+                  if (shownContent != null) ...[
                     if (hasTitle) const SizedBox(height: Spacing.md),
-                    content!,
+                    shownContent,
                   ],
                 ],
               ),
             ),
-            if (trailing != null) ...[
+            if (shownTrailing != null) ...[
               const SizedBox(width: Spacing.sm),
-              trailing!,
+              shownTrailing,
             ],
           ],
         ),
@@ -346,44 +349,49 @@ class PillSegments extends StatelessWidget {
       );
     }
 
-    return Semantics(
-      container: true,
-      child: SizedBox(
-        height: tap,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Center(
-                child: Container(
-                  height: look,
-                  decoration: BoxDecoration(
-                    color: colors.surface2,
-                    borderRadius: Radii.pillRadius,
+    // The pill's height is fixed, so its labels stop growing at 1.5x text
+    // (the rest of the row keeps scaling); the control then still fits.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.5,
+      child: Semantics(
+        container: true,
+        child: SizedBox(
+          height: tap,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Center(
+                  child: Container(
+                    height: look,
+                    decoration: BoxDecoration(
+                      color: colors.surface2,
+                      borderRadius: Radii.pillRadius,
+                    ),
                   ),
                 ),
               ),
-            ),
-            Material(
-              type: MaterialType.transparency,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Radii.segmentInset,
-                ),
-                child: Row(
-                  mainAxisSize: fullWidth
-                      ? MainAxisSize.max
-                      : MainAxisSize.min,
-                  children: [
-                    for (var i = 0; i < labels.length; i++)
-                      if (fullWidth)
-                        Expanded(child: segment(i))
-                      else
-                        segment(i),
-                  ],
+              Material(
+                type: MaterialType.transparency,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Radii.segmentInset,
+                  ),
+                  child: Row(
+                    mainAxisSize: fullWidth
+                        ? MainAxisSize.max
+                        : MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < labels.length; i++)
+                        if (fullWidth)
+                          Expanded(child: segment(i))
+                        else
+                          segment(i),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

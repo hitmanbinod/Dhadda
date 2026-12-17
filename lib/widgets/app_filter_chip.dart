@@ -198,7 +198,7 @@ class AppFilterChip extends StatelessWidget {
     );
     if (!largeTarget) return chip;
     // The strip above and below the chip takes the tap too.
-    return GestureDetector(
+    final target = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: tapped,
       child: Padding(
@@ -207,6 +207,16 @@ class AppFilterChip extends StatelessWidget {
         ),
         child: chip,
       ),
+    );
+    // One 48dp screen-reader node for the chip, not a 36dp one inside it.
+    if (onClose != null) return target;
+    return Semantics(
+      button: true,
+      selected: active,
+      label: label,
+      onTap: tapped,
+      excludeSemantics: true,
+      child: target,
     );
   }
 }

@@ -98,31 +98,36 @@ class _PageTopBarState extends State<PageTopBar> {
                   ),
                 ),
                 Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppType.title.copyWith(
-                            fontSize: DesignTokens.formTitleSize,
-                            color: colors.textPrimary,
-                          ),
-                        ),
-                        if (subtitle != null)
+                  // The bar is a fixed 56dp: its text stops growing at 1.5x
+                  // (1.2x with a subtitle) so the two lines always fit.
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: subtitle == null ? 1.5 : 1.2,
+                    child: Semantics(
+                      header: true,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            subtitle,
+                            widget.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: AppType.caption.copyWith(
-                              color: colors.textSecondary,
+                            style: AppType.title.copyWith(
+                              fontSize: DesignTokens.formTitleSize,
+                              color: colors.textPrimary,
                             ),
                           ),
-                      ],
+                          if (subtitle != null)
+                            Text(
+                              subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppType.caption.copyWith(
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
