@@ -131,9 +131,11 @@ void main() {
   ) async {
     final store = await readyStore();
     var settings = 0;
+    // Tall enough that the lazy card list builds every card at once.
     await pumpApp(
       tester,
       store,
+      size: const Size(420, 4000),
       onOpenSettings: () => settings++,
       onOpenLargest: (_) {},
     );

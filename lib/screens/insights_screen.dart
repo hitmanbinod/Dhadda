@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 
 import '../app_dates.dart';
@@ -41,6 +43,7 @@ import '../widgets/popup_menu.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/range_picker_dialog.dart';
 import '../widgets/rolling_amount.dart';
+import '../widgets/scroll_activity.dart';
 import '../widgets/section_header.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/top_bar_action.dart';
@@ -130,14 +133,33 @@ class _InsightsScreenState extends State<InsightsScreen> {
   DateTime? _customFrom;
   DateTime? _customTo;
 
-  String _cacheKey = '';
-  InsightData? _cached;
+  final Map<String, InsightData> _memo = {};
+  String _memoBase = '';
+  Timer? _warmTimer;
 
   OverlayEntry? _busyEntry;
 
   /// False until the first layout is on screen: only then do cards stagger
   /// in; a card that appears on a period change just fades and glides.
   bool _entered = false;
+
+  /// The filters the last build showed, to spot a switch.
+  Object? _shownKey;
+
+  /// A period or filter switch animates cards under the nav capsule for
+  /// [_Metrics.dataMotion]; its glass goes flat meanwhile, as during a
+  /// scroll, because re-blurring moving content costs most of each frame's
+  /// raster time on slower phones.
+  void _holdGlassOnSwitch(BuildContext context) {
+    final key = _filters.key;
+    final changed = _shownKey != null && _shownKey != key;
+    _shownKey = key;
+    if (!changed) return;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
+    ScrollActivityScope.maybeOf(
+      context,
+    )?.hold(_Metrics.dataMotion + const Duration(milliseconds: 100));
+  }
 
   @override
   void initState() {
@@ -150,6 +172,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   @override
   void dispose() {
+    _warmTimer?.cancel();
     _busyEntry?.remove();
     _scrollCtrl.dispose();
     _pillCtrl.dispose();
@@ -157,27 +180,75 @@ class _InsightsScreenState extends State<InsightsScreen> {
   }
 
   InsightData _data(ExpenseStore store, DateTime now) {
-    final key =
-        '${store.updatedAt}|${store.calendarSystem}|'
-        '${now.year}-${now.month}-${now.day}|${_filters.key}|'
-        '${_filters.compare.index}';
-    if (_cached != null && key == _cacheKey) return _cached!;
+    final data = _dataFor(store, now, _filters);
+    _prewarmPeriods(store, now);
+    return data;
+  }
+
+  String _keyFor(ExpenseStore store, DateTime now, InsightFilters f) =>
+      '${store.updatedAt}|${store.calendarSystem}|'
+      '${now.year}-${now.month}-${now.day}|${f.key}|${f.compare.index}';
+
+  /// Memoised per filter set; entries of older data or another day drop as
+  /// soon as the base part of the key changes.
+  InsightData _dataFor(ExpenseStore store, DateTime now, InsightFilters f) {
+    final key = _keyFor(store, now, f);
+    final base = key.substring(0, key.indexOf('|', key.indexOf('|', key.indexOf('|') + 1) + 1));
+    if (base != _memoBase) {
+      _memo.clear();
+      _memoBase = base;
+    }
+    final hit = _memo[key];
+    if (hit != null) return hit;
     final data = computeInsightData(
       txns: store.transactions,
-      filters: _filters,
+      filters: f,
       now: now,
       categories: store.categories,
       ledgers: store.ledgers(),
       ledgerOf: (t) => t.ledgerId.isEmpty ? store.currentLedgerId : t.ledgerId,
     );
-    _cached = data;
-    _cacheKey = key;
+    _memo[key] = data;
     return data;
+  }
+
+  /// Once Insights has been still for a moment, the other quick periods
+  /// (same filters otherwise) are computed one at a time, so a tap on the
+  /// period bar only rebuilds widgets: computing a period inside the tap's
+  /// frame froze the pill's glide for 20-45 ms on the test phone. Waits while
+  /// anything animates; the timer is cancelled on every build and on dispose.
+  void _prewarmPeriods(ExpenseStore store, DateTime now) {
+    _warmTimer?.cancel();
+    _warmTimer = Timer(
+      const Duration(milliseconds: 400),
+      () => _warmNext(store, now),
+    );
+  }
+
+  void _warmNext(ExpenseStore store, DateTime now) {
+    if (!mounted) return;
+    if (SchedulerBinding.instance.transientCallbackCount > 0) {
+      _prewarmPeriods(store, now);
+      return;
+    }
+    for (final p in _periods) {
+      if (p.$1 == _filters.date) continue;
+      final f = _filters.copyWith(clearCustom: true, date: p.$1);
+      if (_memo.containsKey(_keyFor(store, now, f))) continue;
+      _dataFor(store, now, f);
+      // One period per turn of the event loop keeps each slice short.
+      _warmTimer = Timer(
+        const Duration(milliseconds: 50),
+        () => _warmNext(store, now),
+      );
+      return;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
+    _holdGlassOnSwitch(context);
     return LoadingGate(
       loading: !store.loaded,
       placeholder: (_) => const _InsightsSkeleton(),
@@ -316,20 +387,20 @@ class _InsightsScreenState extends State<InsightsScreen> {
               ),
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 0),
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(height: _Metrics.pillToContent),
-                      ...cards,
-                      const SizedBox(height: Spacing.section),
-                      _CardEntrance(
-                        index: cardIndex,
-                        child: _customizeRow(colors),
-                      ),
-                      const SizedBox(height: _Metrics.bottomExtra),
-                    ],
-                  ),
+                // A lazy list with a repaint boundary per card: while a
+                // period change tweens a chart, only cards on screen lay out
+                // and only the ticking card repaints.
+                sliver: SliverList.list(
+                  children: [
+                    const SizedBox(height: _Metrics.pillToContent),
+                    for (final card in cards) RepaintBoundary(child: card),
+                    const SizedBox(height: Spacing.section),
+                    _CardEntrance(
+                      index: cardIndex,
+                      child: _customizeRow(colors),
+                    ),
+                    const SizedBox(height: _Metrics.bottomExtra),
+                  ],
                 ),
               ),
             ],

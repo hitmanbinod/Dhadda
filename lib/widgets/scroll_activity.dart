@@ -13,6 +13,14 @@ import '../theme/tokens.g.dart';
 /// passed, so a chain of flings reads as one continuous scroll.
 class ScrollMotion {
   final ValueNotifier<bool> moving = ValueNotifier<bool>(false);
+
+  /// Set by the scope: holds the bars flat for a content animation that is
+  /// not a scroll (Insights' period switch), then lets them settle as after a
+  /// scroll. The blur re-renders every frame content moves under it, which is
+  /// most of a frame's raster time on slower GPUs.
+  void Function(Duration)? _hold;
+
+  void hold(Duration duration) => _hold?.call(duration);
 }
 
 /// Tells the frosted bars (nav capsule, collapsing top bar) when their screen
@@ -61,6 +69,39 @@ class _ScrollActivityScopeState extends State<ScrollActivityScope> {
   bool _wanted = false;
 
   @override
+  void initState() {
+    super.initState();
+    _activity._hold = _holdFor;
+  }
+
+  /// A content animation counts as one more active scrollable for
+  /// [duration], so a real scroll during it keeps the bars flat too.
+  void _holdFor(Duration duration) {
+    final token = Object();
+    _active.add(token);
+    _graceTimer?.cancel();
+    _graceTimer = null;
+    _publish(true);
+    Timer(duration, () {
+      if (!mounted) return;
+      _active.remove(token);
+      if (_active.isEmpty) _scheduleSettle();
+    });
+  }
+
+  void _scheduleSettle() {
+    if (!_wanted || _graceTimer != null) return;
+    if (_grace == Duration.zero) {
+      _publish(false);
+      return;
+    }
+    _graceTimer = Timer(_grace, () {
+      _graceTimer = null;
+      if (_active.isEmpty) _publish(false);
+    });
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _grace = ScrollActivityScope.grace(context);
@@ -89,15 +130,8 @@ class _ScrollActivityScopeState extends State<ScrollActivityScope> {
       _graceTimer?.cancel();
       _graceTimer = null;
       _publish(true);
-    } else if (_wanted && _graceTimer == null) {
-      if (_grace == Duration.zero) {
-        _publish(false);
-      } else {
-        _graceTimer = Timer(_grace, () {
-          _graceTimer = null;
-          if (_active.isEmpty) _publish(false);
-        });
-      }
+    } else {
+      _scheduleSettle();
     }
     return false;
   }

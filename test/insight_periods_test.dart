@@ -47,7 +47,7 @@ void main() {
 
   test('range names and old keys stay valid', () {
     expect(const InsightFilters(date: 'month').rangeName, 'Range');
-    expect(const InsightFilters(date: 'last6').rangeName, 'Last 6 months');
+    expect(const InsightFilters(date: 'last6').rangeName, 'Range');
     expect(const InsightFilters(date: 'fy').rangeName, 'Fiscal year');
     expect(const InsightFilters(date: 'lastMonth').rangeName, 'Last month');
     expect(const InsightFilters(date: 'all').rangeName, 'All time');

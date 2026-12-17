@@ -119,8 +119,8 @@ class InsightFilters {
     switch (date) {
       case 'lastMonth':
         return 'Last month';
-      case 'last6':
-        return 'Last 6 months';
+      // 'last6' is the bar's "6 months" now: like Month, 3 months and Year
+      // it leaves the pill reading "Range".
       case 'fy':
         return 'Fiscal year';
       case 'all':
