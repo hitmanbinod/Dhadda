@@ -205,13 +205,13 @@ class _BarContent extends StatelessWidget {
                 ),
               ),
             ),
-            // The actions share the title's 48dp row, so in the scrolled bar
-            // they sit on its centre line with the title (they used to ride
-            // 4dp high); at rest they rise to the large title's cap-height
-            // centre, which sits above its line's centre.
+            // The actions share the title's 48dp row and rise to its
+            // cap-height centre, which sits above the row's centre by an
+            // amount that shrinks with the title (2.4dp at rest, 1.3dp in
+            // the scrolled bar), so icons and letters share one centre line.
             Positioned(
               right: TopBarTokens.horizontalPadding - TopBarTokens.actionInset,
-              bottom: bottomPadding + TopBarTokens.titleOpticalLift * (1 - t),
+              bottom: bottomPadding + TopBarTokens.titleOpticalLift * titleScale,
               height: TopBarTokens.titleLineHeight,
               child: Center(
                 child: header == null

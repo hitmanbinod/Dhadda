@@ -80,7 +80,7 @@ abstract final class TopBarTokens {
   static const double actionInset = (actionTap - actionVisual) / 2;
 
   /// How far the 38sp title's cap-height centre sits above its 48dp row's
-  /// centre (measured on the phone: 2.4dp). The actions rise by this much at
-  /// rest and by none in the collapsed bar, where they centre on the bar.
+  /// centre (measured on the phone: 2.4dp). The actions rise by this much
+  /// times the title's scale: 2.4dp at rest, 1.3dp in the collapsed bar.
   static const double titleOpticalLift = 2.4;
 }

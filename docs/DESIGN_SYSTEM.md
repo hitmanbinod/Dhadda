@@ -23,9 +23,9 @@ screen and in every state. A screen never restyles its own copy.
   target, 40dp circle (the avatar's size) only while pressed or open. Actions
   sit edge to edge, so centres are 48dp apart; the last one, or the avatar,
   ends on the 20dp card edge. Nothing in the header scales on collapse.
-  The actions share the title's 48dp row: in the scrolled bar they centre on
-  it (the bar's centre line); at rest they rise `TopBarTokens.titleOpticalLift`
-  (2.4dp) to the 38sp title's cap-height centre. Every tab's scrolled bar ends
+  The actions share the title's 48dp row and rise to the title's cap-height
+  centre: `TopBarTokens.titleOpticalLift` (2.4dp) times the title's scale, so
+  2.4dp at rest and 1.3dp in the scrolled bar. Every tab's scrolled bar ends
   on the avatar: on Home the avatar takes the three dots' slot and opens the
   same menu (tooltip "More": Edit home, QR cards, Scan messages, Link to PC,
   Settings). The avatar is never blank: a photo that can't load shows the
