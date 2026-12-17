@@ -57,8 +57,9 @@ void main() {
       tester.getRect(field).top - tester.getRect(bar).bottom,
       closeTo(8, 0.5),
     );
-    // 2dp of the 48dp search row lie below the field.
-    expect(restFilters.top, closeTo(tester.getRect(field).bottom + 2, 0.5));
+    // 2dp of the 48dp search row lie below the field, then the 6dp that
+    // scrolls away; the pinned strip's own 8dp gap is inside the strip.
+    expect(restFilters.top, closeTo(tester.getRect(field).bottom + 8, 0.5));
     expect(find.byTooltip('Export CSV').hitTestable(), findsOneWidget);
     expect(searchIcon, findsNothing);
 

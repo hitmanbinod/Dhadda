@@ -61,7 +61,15 @@ abstract final class _Metrics {
   static const double insideWide = 16;
   static const double headingToCard = 12;
   static const double columnGap = 32;
-  static const double pillToContent = Spacing.block;
+  /// The pinned header keeps [TopBarTokens.pinnedStripGap] below the pills;
+  /// this spacer makes up the rest of the 24dp gap to the first card.
+  static const double pillToContent =
+      Spacing.block - TopBarTokens.pinnedStripGap;
+
+  /// How far the list scrolls, once the bar has collapsed, before the pills
+  /// pin: the title gap plus the period tabs' slot under the bar.
+  static const double tuck =
+      TopBarTokens.titleToFirstSection + TopBarTokens.collapsedHeight;
   static const double bottomExtra = 24;
   static const double pillRowHeight = AppFilterChip.height;
   static const double periodToPills = Spacing.block;
@@ -336,15 +344,20 @@ class _InsightsScreenState extends State<InsightsScreen> {
               ],
             ),
             slivers: [
+              // The gap under the title scrolls away with the page, so the
+              // pinned pills keep only the shared strip gap under the bar.
+              const SliverToBoxAdapter(
+                child: SizedBox(height: TopBarTokens.titleToFirstSection),
+              ),
               SliverPersistentHeader(
                 pinned: true,
                 floating: true,
                 delegate: _PinnedPillsDelegate(
                   height:
-                      TopBarTokens.titleToFirstSection +
                       DesignTokens.segmentedHeight +
                       _Metrics.periodToPills +
-                      _Metrics.pillRowHeight,
+                      _Metrics.pillRowHeight +
+                      TopBarTokens.pinnedStripGap,
                   child: PinnedStrip(
                     fillKey: const Key('insights-pill-row'),
                     controller: _scrollCtrl,
@@ -352,24 +365,20 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     // viewport top: its first collapsedHeight dp (the period
                     // tabs) end up behind the bar. Measured in
                     // pinned_glass_strip_test.
-                    pinnedOffset:
-                        TopBarTokens.collapseRange +
-                        TopBarTokens.collapsedHeight,
+                    pinnedOffset: TopBarTokens.collapseRange + _Metrics.tuck,
                     tuckedExtent: TopBarTokens.collapsedHeight,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const SizedBox(
-                          height: TopBarTokens.titleToFirstSection,
-                        ),
                         TuckFade(
                           controller: _scrollCtrl,
                           start: TopBarTokens.collapseRange,
-                          extent: TopBarTokens.collapsedHeight,
+                          extent: _Metrics.tuck,
                           child: _periodTabs(colors),
                         ),
                         const SizedBox(height: _Metrics.periodToPills),
                         SizedBox(
+                          key: const Key('insights-pills'),
                           height: _Metrics.pillRowHeight,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
@@ -417,7 +426,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
     state: this,
     controller: _scrollCtrl,
     start: TopBarTokens.collapseRange,
-    extent: TopBarTokens.collapsedHeight,
+    extent: _Metrics.tuck,
   );
 
   // ---------------------------------------------------------------- pills

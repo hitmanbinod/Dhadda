@@ -141,7 +141,9 @@ void main() {
     await run(
       tester,
       const InsightsScreen(),
-      TopBarTokens.collapseRange + TopBarTokens.collapsedHeight,
+      TopBarTokens.collapseRange +
+          TopBarTokens.titleToFirstSection +
+          TopBarTokens.collapsedHeight,
     );
   });
 
@@ -155,8 +157,11 @@ void main() {
     const bar = TopBarTokens.collapsedHeight;
 
     // Measured: the strip slides until its top is at the viewport top, so
-    // its first collapsedHeight dp are behind the bar.
-    ctrl.jumpTo(TopBarTokens.collapseRange + bar);
+    // its first collapsedHeight dp are behind the bar (the title gap above
+    // it has scrolled away first).
+    ctrl.jumpTo(
+      TopBarTokens.collapseRange + TopBarTokens.titleToFirstSection + bar,
+    );
     await tester.pumpAndSettle();
     final top = tester.getRect(find.byType(PinnedStrip)).top;
     expect(top, closeTo(0, 0.01));
@@ -169,6 +174,11 @@ void main() {
       closeTo(tester.getRect(find.byType(PinnedStrip)).bottom, 0.01),
     );
     expect(blurs, findsNothing, reason: 'solid, never glass');
+    // The pills sit the shared strip gap under the bar, like History's.
+    expect(
+      tester.getRect(find.byKey(const Key('insights-pills'))).top,
+      closeTo(bar + TopBarTokens.pinnedStripGap, 0.5),
+    );
     expect(
       tester
           .getRect(
@@ -246,7 +256,10 @@ void main() {
       )
       .opacity;
 
-  const full = TopBarTokens.collapseRange + TopBarTokens.collapsedHeight;
+  const full =
+      TopBarTokens.collapseRange +
+      TopBarTokens.titleToFirstSection +
+      TopBarTokens.collapsedHeight;
 
   testWidgets('Insights: released at 110 settles at 100, tabs shown', (
     tester,
@@ -257,7 +270,7 @@ void main() {
     expect(tabsOpacity(tester), 1);
   });
 
-  testWidgets('Insights: released at 140 settles at 156, tabs hidden', (
+  testWidgets('Insights: released at 140 settles at 164, tabs hidden', (
     tester,
   ) async {
     final ctrl = await pump(tester, const InsightsScreen(), await readyStore());
@@ -329,7 +342,11 @@ void main() {
       await release(tester, ctrl, 10);
       await tester.pump();
       await tester.pump();
-      expect(ctrl.offset, full);
+      // The harness tucks over collapsedHeight only.
+      expect(
+        ctrl.offset,
+        TopBarTokens.collapseRange + TopBarTokens.collapsedHeight,
+      );
     });
   });
 }

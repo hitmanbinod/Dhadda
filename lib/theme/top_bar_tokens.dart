@@ -33,6 +33,11 @@ abstract final class TopBarTokens {
   /// lower edge plus this 8dp gap.
   static const double titleToFirstSection = AppSpacing.titleToFirstSection;
 
+  /// A pinned control strip (History's and Insights' filter pills) sits this
+  /// far under the collapsed bar, and keeps the same clean band below it
+  /// before scrolling content: Home's bar-to-first-section rhythm.
+  static const double pinnedStripGap = AppSpacing.titleToFirstSection;
+
 
   // --- title --------------------------------------------------------------
   static const double titleFontSize = 38;

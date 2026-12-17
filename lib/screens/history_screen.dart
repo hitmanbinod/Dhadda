@@ -560,6 +560,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     top: TopBarTokens.titleToFirstSection - _searchInset,
                     left: hPad,
                     right: hPad,
+                    // The part of the search-to-pills gap that scrolls away,
+                    // so the pinned pills keep only the shared strip gap.
+                    bottom: _searchToPillsScrolled,
                   ),
                   child: ListenableBuilder(
                     listenable: _listCtrl,
@@ -588,7 +591,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: Spacing.block - _searchInset),
+                      const SizedBox(height: TopBarTokens.pinnedStripGap),
                       // Full bleed: 20 dp at both screen edges, while the
                       // search field and list keep the page margin.
                       Padding(
@@ -659,7 +662,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   /// Gap between the pinned pills and the first scrolling content.
-  static const double _pinnedBottomGap = Spacing.sm;
+  static const double _pinnedBottomGap = TopBarTokens.pinnedStripGap;
 
   // ---------- header ----------
 
@@ -668,7 +671,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
       TopBarTokens.titleToFirstSection -
       _searchInset +
       DesignTokens.searchHeight +
-      2 * _searchInset;
+      2 * _searchInset +
+      _searchToPillsScrolled;
+
+  /// At rest the pills sit [Spacing.block] under the search field (its 2dp
+  /// inset plus this plus the pinned strip's own gap); pinned, only
+  /// [TopBarTokens.pinnedStripGap] stays under the bar.
+  static const double _searchToPillsScrolled =
+      Spacing.block - _searchInset - TopBarTokens.pinnedStripGap;
 
   /// The search row is a 48dp target around the 44dp field: 2dp above and
   /// below, taken from the gaps either side so nothing else moves.
