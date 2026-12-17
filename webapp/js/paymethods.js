@@ -83,7 +83,7 @@
   function archivedRow(a, n) {
     return '<div class="row le-row pm-row pm-old" aria-label="' + esc(a.name) + ', archived">' +
       '<span class="pm-arch" aria-hidden="true">' + icon('archive', 24) + '</span>' +
-      '<div class="t"><b>' + esc(a.name) + '</b><small>' + (n[a.id] || 0) + ' entries · hidden from pickers</small></div>' +
+      '<div class="t"><b>' + esc(a.name) + '</b><small>' + (n[a.id] || 0) + ' entries</small></div>' +
       '<button type="button" class="pm-text" data-pn="pm-unarchive" data-id="' + esc(a.id) + '">Unarchive</button>' +
       '<button type="button" class="pm-text" data-pn="pm-merge-open" data-id="' + esc(a.id) + '">Merge</button>' +
     '</div>';
@@ -91,13 +91,11 @@
 
   function listHtml() {
     var n = counts(), live = active(), old = archived();
-    return '<div class="pm-cap">Payment methods</div>' +
-      (live.length ? '<div class="le-list" id="pm-list">' + live.map(function (a, i) { return activeRow(a, i, n); }).join('') + '</div>'
+    return (live.length ? '<div class="le-list" id="pm-list">' + live.map(function (a, i) { return activeRow(a, i, n); }).join('') + '</div>'
         : '<div class="le-empty">No payment methods</div>') +
       '<button type="button" class="dw-save pm-add" data-pn="pm-add">' + icon('plus', 18) + 'Add</button>' +
-      '<div class="pm-cap pm-cap2">Archive or merge</div>' +
       (old.length ? '<div class="pm-head">Archived</div><div class="le-list">' +
-        old.map(function (a) { return archivedRow(a, n); }).join('') + '</div>' : '');
+        old.map(function (a) { return archivedRow(a, n); }).join('') + '</div><div class="pm-cap" style="margin:8px 0 0">Hidden from pickers</div>' : '');
   }
 
   function open() {

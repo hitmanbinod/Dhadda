@@ -9,7 +9,7 @@
   'use strict';
 
   var S = window.DhaddaStats;
-  var TYPES = [['any', 'Any'], ['expense', 'Expense'], ['income', 'Income']];
+  var TYPES = [['any', 'Any type'], ['expense', 'Expense'], ['income', 'Income']];
   var ui = null; // {mode: 'list'|'form', rules, edit, test, error} while the panel is open
 
   function esc(value) {
@@ -66,7 +66,9 @@
 
   /* ---------- the list ---------- */
 
-  function typeLabel(rule) { return rule.type; }
+  function typeLabel(rule) {
+    return rule.type === 'any' ? 'Any type' : rule.type === 'income' ? 'Income' : 'Expense';
+  }
 
   function listHtml() {
     var L = window.dhaddaListEdit, cats = S.load().cats;
@@ -76,7 +78,7 @@
       return '<div class="row mg-row le-row" draggable="true" data-i="' + i + '">' +
         L.moveHtml(i, ui.rules.length, rule.text, 'ru-move') +
         '<div class="t"><b>' + esc(rule.text) + '</b>' +
-          (orphan ? '<small class="err">Category deleted — rule disabled</small>'
+          (orphan ? '<small class="err">Category deleted. Rule is off.</small>'
             : '<small>' + esc(cat.name + ' · ' + typeLabel(rule)) + '</small>') + '</div>' +
         L.switchHtml(rule.enabled && !orphan, 'Use rule ' + rule.text, 'data-pn="ru-switch" data-i="' + i + '"' + (orphan ? ' disabled' : '')) +
         '<button type="button" class="ib" data-pn="ru-edit" data-i="' + i + '" aria-label="Edit rule ' + esc(rule.text) + '">' + icon('edit', 18) + '</button>' +

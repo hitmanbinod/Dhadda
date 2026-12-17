@@ -1805,7 +1805,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           const SizedBox(width: Spacing.md),
           Expanded(
             child: Text(
-              'Customize insights',
+              'Edit insights',
               style: AppType.body.copyWith(fontSize: 15),
             ),
           ),

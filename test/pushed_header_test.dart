@@ -15,6 +15,7 @@ import 'package:expense/sync/link_sync.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/tokens.g.dart';
 import 'package:expense/theme/top_bar_tokens.dart';
+import 'package:expense/widgets/app_card.dart';
 import 'package:expense/widgets/page_top_bar.dart';
 import 'package:expense/widgets/top_bar_action.dart';
 import 'package:flutter/material.dart';
@@ -127,11 +128,11 @@ void main() {
     await pump(tester, SettingsScreen(engine: engine));
     expectOneHeader(tester, actions: 0);
     await pump(tester, const EditHomeScreen());
-    expectOneHeader(tester, actions: 0);
+    expectOneHeader(tester, actions: 1);
     await pump(tester, const EditInsightsScreen());
-    expectOneHeader(tester, actions: 0);
+    expectOneHeader(tester, actions: 1);
     await pump(tester, const AccountsScreen());
-    expectOneHeader(tester, actions: 0);
+    expectOneHeader(tester, actions: 1);
     await pump(tester, const CategoryRulesScreen());
     expectOneHeader(tester, actions: 0);
   });
@@ -141,7 +142,7 @@ void main() {
   ) async {
     await pump(tester, const AccountsScreen());
     final bar = tester.getBottomLeft(find.byType(PageTopBar)).dy;
-    final first = tester.getTopLeft(find.text('Payment methods').last);
+    final first = tester.getTopLeft(find.byType(AppCardSegment).first);
     expect(first.dx, 20);
     expect(first.dy - bar, 8);
   });

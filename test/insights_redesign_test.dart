@@ -173,7 +173,7 @@ void main() {
     expect(find.text('To pay back'), findsOneWidget);
     expect(find.text('Largest expenses'), findsOneWidget);
     expect(find.text('See all'), findsOneWidget);
-    expect(find.text('Customize insights'), findsOneWidget);
+    expect(find.text('Edit insights'), findsOneWidget);
 
     // Everyday periods are one tap on the segmented control; rarer ranges
     // stay in the Range pill.

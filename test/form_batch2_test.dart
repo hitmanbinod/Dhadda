@@ -342,17 +342,22 @@ void main() {
       final store = await freshStore();
       await tester.pumpWidget(shell(store, const AccountsScreen()));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Merge into another').first);
-      await tester.pumpAndSettle();
-      expectSheet(tester, 'Merge', 'Merge');
+      Future<void> openMerge() async {
+        await tester.tap(find.byTooltip('More for Cash'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Merge'));
+        await tester.pumpAndSettle();
+      }
+
+      await openMerge();
+      expectSheet(tester, 'Merge payment method', 'Merge');
       expect(find.byKey(const Key('merge-target-picker')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('form-sheet-cancel')));
       await tester.pumpAndSettle();
       expect(store.accounts.length, 4);
 
-      await tester.tap(find.byTooltip('Merge into another').first);
-      await tester.pumpAndSettle();
+      await openMerge();
       await tester.tap(find.byKey(const Key('merge-target-picker')));
       await tester.pumpAndSettle();
       final items = find.descendant(

@@ -1,25 +1,46 @@
 import 'package:flutter/material.dart';
-import '../theme/app_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../insight_layout.dart';
 import '../store.dart';
-import '../theme/palette.dart';
-import '../theme/tokens.dart';
-import '../theme/typography.dart';
+import '../theme/app_icons.dart';
 import '../widgets/app_snack_bar.dart';
 import '../widgets/page_top_bar.dart';
+import '../widgets/reorderable_toggle_list.dart';
+import '../widgets/top_bar_action.dart';
 
-/// Pushed Insights editor: drag to reorder, switch cards on or off. Every
+/// Pushed "Edit insights": drag to reorder, switch cards on or off. Every
 /// change is persisted through the store, so the page behind it updates live.
-class EditInsightsScreen extends StatelessWidget {
+/// Reset sits in the header and can be undone.
+class EditInsightsScreen extends StatefulWidget {
   const EditInsightsScreen({super.key});
+
+  @override
+  State<EditInsightsScreen> createState() => _EditInsightsScreenState();
+}
+
+class _EditInsightsScreenState extends State<EditInsightsScreen> {
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _reset(ExpenseStore store) {
+    final before = [...store.insightLayout];
+    store.resetInsightLayout();
+    AppSnackBar.undo(
+      ScaffoldMessenger.of(context),
+      'Insights reset to default.',
+      onUndo: () => store.setInsightLayout(before),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
-    final colors = AppColors.of(context);
-    const gutter = Spacing.screen;
     final layout = store.insightLayout;
 
     return Scaffold(
@@ -29,155 +50,39 @@ class EditInsightsScreen extends StatelessWidget {
           children: [
             PageTopBar(
               backKey: const Key('edit-insights-back'),
-              title: 'Customize insights',
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(gutter, Spacing.sm, gutter, 0),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Drag to reorder',
-                  style: AppType.caption.copyWith(color: colors.textSecondary),
+              title: 'Edit insights',
+              scrollController: _scroll,
+              actions: [
+                TopBarAction(
+                  key: const Key('edit-insights-reset'),
+                  icon: AppIcons.restart,
+                  tooltip: 'Reset',
+                  onPressed: () => _reset(store),
                 ),
-              ),
+              ],
             ),
-            const SizedBox(height: Spacing.md),
             Expanded(
-              child: ReorderableListView.builder(
-                padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, Spacing.sm),
-                buildDefaultDragHandles: false,
-                itemCount: layout.length,
-                proxyDecorator: (child, index, animation) => Material(
-                  color: Colors.transparent,
-                  elevation: 4,
-                  borderRadius: Radii.cardRadius,
-                  shadowColor: colors.shadow.withValues(alpha: 0.3),
-                  child: child,
-                ),
-                onReorderItem: (oldIndex, newIndex) => store.setInsightLayout(
+              child: ReorderableToggleList(
+                controller: _scroll,
+                rowKeyPrefix: 'edit-insight-',
+                switchKeyPrefix: 'edit-insight-switch-',
+                items: [
+                  for (final s in layout)
+                    ToggleListItem(
+                      id: s.card.id,
+                      title: s.card.title,
+                      description: s.card.description,
+                      visible: s.visible,
+                    ),
+                ],
+                onReorder: (oldIndex, newIndex) => store.setInsightLayout(
                   moveInsightCard(layout, oldIndex, newIndex),
                 ),
-                itemBuilder: (context, index) {
-                  final setting = layout[index];
-                  const radius = Radius.circular(Radii.cardLarge);
-                  final border = BorderSide(color: colors.cardBorder);
-                  return Container(
-                    key: ValueKey('edit-insight-${setting.card.id}'),
-                    decoration: BoxDecoration(
-                      color: colors.card,
-                      borderRadius: BorderRadius.vertical(
-                        top: index == 0 ? radius : Radius.zero,
-                        bottom: index == layout.length - 1
-                            ? radius
-                            : Radius.zero,
-                      ),
-                      border: Border(
-                        left: border,
-                        right: border,
-                        top: index == 0 ? border : BorderSide.none,
-                        bottom: index == layout.length - 1
-                            ? border
-                            : BorderSide.none,
-                      ),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            Spacing.xs,
-                            Spacing.sm,
-                            Spacing.sm,
-                            Spacing.sm,
-                          ),
-                          child: Row(
-                            children: [
-                              Semantics(
-                                label: 'Reorder ${setting.card.title}',
-                                button: true,
-                                child: ReorderableDragStartListener(
-                                  index: index,
-                                  child: SizedBox(
-                                    width: Sizes.minTap,
-                                    height: Sizes.minTap,
-                                    child: Icon(
-                                      AppIcons.dragHandle,
-                                      size: 22,
-                                      color: colors.textSecondary,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: Spacing.xs),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      setting.card.title,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppType.title.copyWith(
-                                        fontSize: 15,
-                                        color: colors.textPrimary,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      setting.card.description,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppType.caption.copyWith(
-                                        fontSize: 12,
-                                        color: colors.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: Spacing.xs),
-                              Switch(
-                                key: Key(
-                                  'edit-insight-switch-${setting.card.id}',
-                                ),
-                                value: setting.visible,
-                                onChanged: (value) {
-                                  final next = [...store.insightLayout];
-                                  next[index] =
-                                      next[index].copyWith(visible: value);
-                                  store.setInsightLayout(next);
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (index != layout.length - 1)
-                          Divider(height: 1, thickness: 1, color: colors.hairline),
-                      ],
-                    ),
-                  );
+                onToggle: (index, value) {
+                  final next = [...store.insightLayout];
+                  next[index] = next[index].copyWith(visible: value);
+                  store.setInsightLayout(next);
                 },
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                gutter,
-                Spacing.sm,
-                gutter,
-                Spacing.lg,
-              ),
-              child: SizedBox(
-                width: double.infinity,
-                child: TextButton.icon(
-                  key: const Key('edit-insights-reset'),
-                  onPressed: () {
-                    store.resetInsightLayout();
-                    AppSnackBar.show(context, 'Insights reset to default.');
-                  },
-                  icon: const Icon(AppIcons.restart, size: 20),
-                  label: const Text('Reset to default'),
-                ),
               ),
             ),
           ],

@@ -266,7 +266,7 @@
     });
   }
 
-  /* ---------- Customize insights (lib/screens/edit_insights_screen.dart) ---------- */
+  /* ---------- Edit insights (lib/screens/edit_insights_screen.dart) ---------- */
 
   function editBody() {
     var web = webLayout();
@@ -289,7 +289,7 @@
     function apply(web, focus) { editing.focus = focus || null; saveLayout(mergedLayout(web)); }
     editing = { focus: null };
     P.open({
-      title: 'Customize insights', html: editBody(), onClose: function () { editing = null; },
+      title: 'Edit insights', html: editBody(), onClose: function () { editing = null; },
       onAction: function (act, el) {
         var web = webLayout();
         var i = Number(el.getAttribute('data-i'));
@@ -331,7 +331,7 @@
     var previous = S.analytics(previousRange[0], previousRange[1], null);
     screen.innerHTML = '<div class="page">' +
       '<div class="head"><h1>Insights</h1><div class="ctl">' +
-        '<button type="button" class="edit-pill" data-act="edit-insights">' + icon('edit', 18) + 'Customize insights</button></div></div>' +
+        '<button type="button" class="edit-pill" data-act="edit-insights">' + icon('edit', 18) + 'Edit insights</button></div></div>' +
       '<div class="seg page-tabs">' + PERIODS.map(function (p) {
         return '<button type="button" data-period="' + p.id + '"' +
           (p.id === state.period ? ' class="on"' : '') + '>' + p.label + '</button>';

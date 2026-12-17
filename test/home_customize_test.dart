@@ -318,11 +318,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('edit-home-balance')), findsOneWidget);
-      final balanceSwitch = tester.widget<Switch>(
-        find.byKey(const Key('edit-home-switch-balance')),
-      );
-      expect(balanceSwitch.value, isTrue);
-      expect(balanceSwitch.onChanged, isNull);
+      // The locked row is always on: a label, not a dead switch.
+      expect(find.byKey(const Key('edit-home-switch-balance')), findsNothing);
+      expect(find.text('Always on'), findsOneWidget);
     });
 
     testWidgets('saved order and visibility apply to Home', (tester) async {

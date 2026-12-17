@@ -63,7 +63,9 @@ void main() {
     await tester.pumpWidget(shell(store));
     await tester.pumpAndSettle();
 
-    // Unused account: delete opens a confirm.
+    // Unused account: Delete in the row menu opens a confirm.
+    await tester.tap(find.byTooltip('More for Khalti'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(Key('account-delete-$spare')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('account-delete-confirm')), findsOneWidget);
@@ -72,6 +74,8 @@ void main() {
     expect(store.accounts.any((a) => a.id == spare), isFalse);
 
     // An account with entries explains why it cannot be deleted.
+    await tester.tap(find.byTooltip('More for Cash'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('account-delete-acct_cash')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Has 1 entry'), findsOneWidget);
@@ -98,8 +102,9 @@ void main() {
     expect(find.textContaining('Nabil'), findsWidgets);
 
     // Unarchive returns it to the active list.
-    final unarchive = find.widgetWithText(TextButton, 'Unarchive').first;
-    await tester.tap(unarchive);
+    await tester.tap(find.byTooltip('More for Nabil'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unarchive'));
     await tester.pumpAndSettle();
     expect(store.accountOf(extra).archived, isFalse);
 
@@ -121,8 +126,8 @@ void main() {
     await tester.pumpWidget(shell(store));
     await tester.pumpAndSettle();
 
-    // Long-press the first account row to open its edit sheet.
-    await tester.longPress(find.byType(ListTile).first);
+    // Tap the first account row to open its edit sheet.
+    await tester.tap(find.text('Cash').first);
     await tester.pumpAndSettle();
     expect(find.byType(FormSheet), findsOneWidget);
     expect(find.text('Colour'), findsOneWidget);
@@ -160,7 +165,7 @@ void main() {
     await tester.pumpWidget(shell(store));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+    await tester.tap(find.byKey(const Key('payment-add')));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.text('New payment method'), findsOneWidget);
@@ -176,7 +181,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.accounts.length, 4);
 
-    await tester.longPress(find.byType(ListTile).first);
+    await tester.tap(find.text('Cash').first);
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.text('Edit payment method'), findsOneWidget);

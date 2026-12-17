@@ -7,10 +7,17 @@ import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
-import '../widgets/form/form.dart';
-import '../widgets/page_top_bar.dart';
+import '../widgets/app_card.dart';
 import '../widgets/app_snack_bar.dart';
 import '../widgets/delete.dart';
+import '../widgets/empty_state.dart';
+import '../widgets/form/form.dart';
+import '../widgets/page_top_bar.dart';
+import '../widgets/popup_menu.dart';
+import '../widgets/reorderable_toggle_list.dart';
+import '../widgets/row_menu.dart';
+import '../widgets/settings_row.dart';
+import '../widgets/top_bar_action.dart';
 
 const _types = ['cash', 'bank', 'card', 'wallet', 'other'];
 
@@ -19,9 +26,24 @@ Color accountTint(AppColors colors, Account a) =>
     a.color == 0 ? colors.accent : Color(a.color);
 
 /// Settings > Money > Payment methods. Ordered, per-device labels for how you
-/// pay — no balances are stored or shown here.
-class AccountsScreen extends StatelessWidget {
+/// pay: no balances are stored or shown here. Rows are one grouped card; tap
+/// edits, long-press and drag reorders, the three-dots archives, merges or
+/// deletes.
+class AccountsScreen extends StatefulWidget {
   const AccountsScreen({super.key});
+
+  @override
+  State<AccountsScreen> createState() => _AccountsScreenState();
+}
+
+class _AccountsScreenState extends State<AccountsScreen> {
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,171 +61,149 @@ class AccountsScreen extends StatelessWidget {
           children: [
             PageTopBar(
               title: 'Payment methods',
+              scrollController: _scroll,
+              actions: [
+                TopBarAction(
+                  key: const Key('payment-add'),
+                  icon: AppIcons.add,
+                  tooltip: 'Add payment method',
+                  onPressed: () => _edit(context, store, null),
+                ),
+              ],
             ),
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  Spacing.screen,
-                  Spacing.sm,
-                  Spacing.screen,
-                  Spacing.block,
-                ),
-                children: [
-                  Text(
-                    'Payment methods',
-                    style: AppType.caption.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: Spacing.md),
-                  if (sorted.isEmpty)
-                    Semantics(
-                      label: 'No payment methods',
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: Spacing.lg,
-                        ),
-                        child: Text(
-                          'No payment methods',
-                          style: AppType.body.copyWith(
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ),
+              child: sorted.isEmpty && archived.isEmpty
+                  ? EmptyStateFill(
+                      icon: renderPaymentIcon('wallet'),
+                      title: 'No payment methods',
+                      message: 'Add one to choose it on entries.',
+                      actionLabel: 'Add payment method',
+                      onAction: () => _edit(context, store, null),
                     )
-                  else
-                    ReorderableListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      buildDefaultDragHandles: false,
-                      itemCount: sorted.length,
-                      onReorderItem: (oldIndex, newIndex) =>
-                          store.reorderAccounts(oldIndex, newIndex),
-                      itemBuilder: (context, index) {
-                        final a = sorted[index];
-                        final entries = store.accountEntryCount(a.id);
-                        return Semantics(
-                          key: ValueKey(a.id),
-                          label: '${a.name}, ${a.type}, $entries entries',
-                          child: ListTile(
-                            onLongPress: () => _edit(context, store, a),
-                            leading: ReorderableDragStartListener(
-                              index: index,
-                              child: SizedBox(
-                                width: Sizes.minTap,
-                                height: Sizes.minTap,
-                                child: Icon(
-                                  AppIcons.dragHandle,
-                                  color: colors.textSecondary,
-                                ),
-                              ),
-                            ),
-                            title: Row(
-                              children: [
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  margin: const EdgeInsets.only(right: 8),
-                                  decoration: BoxDecoration(
-                                    color: accountTint(colors, a),
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                Expanded(
-                                  child: Text(a.name, style: AppType.title),
-                                ),
-                              ],
-                            ),
-                            subtitle: Text(
-                              '${_typeLabel(a.type)} · $entries ${entries == 1 ? 'entry' : 'entries'}',
-                              style: AppType.caption,
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  key: Key('account-delete-${a.id}'),
-                                  tooltip: 'Delete',
-                                  icon: const Icon(AppIcons.delete),
-                                  onPressed: () => _delete(context, store, a),
-                                ),
-                                IconButton(
-                                  tooltip: 'Archive',
-                                  icon: const Icon(AppIcons.archive),
-                                  onPressed: lastActive
-                                      ? () => _say(
-                                          context,
-                                          'Keep at least one active payment method.',
-                                        )
-                                      : () => store.archiveAccount(a.id),
-                                ),
-                                IconButton(
-                                  tooltip: 'Merge into another',
-                                  icon: const Icon(AppIcons.merge),
-                                  onPressed: () => _merge(context, store, a),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  const SizedBox(height: Spacing.md),
-                  FilledButton.icon(
-                    onPressed: () => _edit(context, store, null),
-                    icon: const Icon(AppIcons.add),
-                    label: const Text('Add'),
-                  ),
-                  const SizedBox(height: Spacing.lg),
-                  Text(
-                    'Archive or merge',
-                    style: AppType.caption.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                  if (archived.isNotEmpty) ...[
-                    const SizedBox(height: Spacing.md),
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        'Archived',
-                        style: AppType.captionStrong.copyWith(
-                          color: colors.textSecondary,
-                        ),
+                  : ListView(
+                      controller: _scroll,
+                      padding: const EdgeInsets.fromLTRB(
+                        Spacing.screen,
+                        Spacing.sm,
+                        Spacing.screen,
+                        Spacing.block,
                       ),
-                    ),
-                    for (final a in archived)
-                      Semantics(
-                        label: '${a.name}, archived',
-                        child: ListTile(
-                          key: ValueKey('archived-${a.id}'),
-                          leading: Icon(AppIcons.archive,
-                              color: colors.textSecondary),
-                          title: Text(a.name),
-                          subtitle: Text(
-                            '${store.accountEntryCount(a.id)} entries · hidden from pickers',
-                            style: AppType.caption,
-                          ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              TextButton(
-                                onPressed: () => store.updateAccount(
-                                  a.copyWith(archived: false),
+                      children: [
+                        if (sorted.isNotEmpty)
+                          ReorderableListView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            buildDefaultDragHandles: true,
+                            itemCount: sorted.length,
+                            proxyDecorator: segmentProxyDecorator(
+                              colors,
+                              sorted.length,
+                            ),
+                            onReorderItem: (oldIndex, newIndex) =>
+                                store.reorderAccounts(oldIndex, newIndex),
+                            itemBuilder: (context, index) {
+                              final a = sorted[index];
+                              final entries = store.accountEntryCount(a.id);
+                              return AppCardSegment(
+                                key: ValueKey(a.id),
+                                first: index == 0,
+                                last: index == sorted.length - 1,
+                                dividerIndent: kSettingsTextInset,
+                                child: _row(
+                                  context,
+                                  colors,
+                                  account: a,
+                                  subtitle: '${_typeLabel(a.type)} · '
+                                      '${_entries(entries)}',
+                                  semantics: '${a.name}, '
+                                      '${_typeLabel(a.type)}, '
+                                      '${_entries(entries)}',
+                                  onTap: () => _edit(context, store, a),
+                                  menu: [
+                                    PopupItem(
+                                      icon: AppIcons.archive,
+                                      label: 'Archive',
+                                      onTap: lastActive
+                                          ? () => _say(
+                                              context,
+                                              'Keep at least one active '
+                                              'payment method.',
+                                            )
+                                          : () => store.archiveAccount(a.id),
+                                    ),
+                                    PopupItem(
+                                      icon: AppIcons.merge,
+                                      label: 'Merge',
+                                      onTap: () => _merge(context, store, a),
+                                    ),
+                                    PopupItem(
+                                      itemKey: Key('account-delete-${a.id}'),
+                                      icon: AppIcons.delete,
+                                      label: 'Delete',
+                                      color: colors.expense,
+                                      dividerBefore: true,
+                                      onTap: () => _delete(context, store, a),
+                                    ),
+                                  ],
                                 ),
-                                child: const Text('Unarchive'),
+                              );
+                            },
+                          ),
+                        if (sorted.length > 1)
+                          Padding(
+                            padding: const EdgeInsets.only(top: Spacing.sm),
+                            child: Text(
+                              'Drag to reorder',
+                              style: AppType.caption.copyWith(
+                                color: colors.textSecondary,
                               ),
-                              TextButton(
-                                onPressed: () => _merge(context, store, a),
-                                child: const Text('Merge'),
-                              ),
+                            ),
+                          ),
+                        if (archived.isNotEmpty) ...[
+                          const SettingsSectionTitle('Archived'),
+                          AppCard.group(
+                            dividerIndent: kSettingsTextInset,
+                            children: [
+                              for (final a in archived)
+                                _row(
+                                  context,
+                                  colors,
+                                  key: ValueKey('archived-${a.id}'),
+                                  account: a,
+                                  subtitle: _entries(
+                                    store.accountEntryCount(a.id),
+                                  ),
+                                  semantics: '${a.name}, archived',
+                                  dimmed: true,
+                                  menu: [
+                                    PopupItem(
+                                      icon: AppIcons.restart,
+                                      label: 'Unarchive',
+                                      onTap: () => store.updateAccount(
+                                        a.copyWith(archived: false),
+                                      ),
+                                    ),
+                                    PopupItem(
+                                      icon: AppIcons.merge,
+                                      label: 'Merge',
+                                      onTap: () => _merge(context, store, a),
+                                    ),
+                                  ],
+                                ),
                             ],
                           ),
-                        ),
-                      ),
-                  ],
-                ],
-              ),
+                          Padding(
+                            padding: const EdgeInsets.only(top: Spacing.sm),
+                            child: Text(
+                              'Hidden from pickers',
+                              style: AppType.caption.copyWith(
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
             ),
           ],
         ),
@@ -211,12 +211,84 @@ class AccountsScreen extends StatelessWidget {
     );
   }
 
+  /// One method: 40dp tile in its own colour, name, "Bank · 12 entries" and
+  /// the three-dots. A tap runs [onTap]; archived rows have none.
+  Widget _row(
+    BuildContext context,
+    AppColors colors, {
+    Key? key,
+    required Account account,
+    required String subtitle,
+    required String semantics,
+    required List<PopupItem> menu,
+    VoidCallback? onTap,
+    bool dimmed = false,
+  }) {
+    final tint = accountTint(colors, account);
+    final body = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 56),
+      child: Padding(
+        padding: const EdgeInsets.only(left: Spacing.lg),
+        child: Row(
+          children: [
+            ExcludeSemantics(
+              child: SettingsIconBadge(
+                dimmed ? AppIcons.archive : renderPaymentIcon(account.type),
+                color: dimmed ? colors.textSecondary : tint,
+              ),
+            ),
+            const SizedBox(width: Spacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    account.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.body.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: dimmed ? colors.textSecondary : colors.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.caption.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            RowMenu(items: menu, tooltip: 'More for ${account.name}'),
+          ],
+        ),
+      ),
+    );
+    return Semantics(
+      key: key,
+      label: semantics,
+      container: true,
+      button: onTap != null,
+      onTap: onTap,
+      child: onTap == null
+          ? body
+          : InkWell(onTap: onTap, child: ExcludeSemantics(child: body)),
+    );
+  }
+
+  static String _entries(int n) => '$n ${n == 1 ? 'entry' : 'entries'}';
+
   /// The kind under each name, as the Add screen's tiles name it.
   static String _typeLabel(String type) => switch (type) {
     'cash' => 'Cash',
     'bank' => 'Bank',
     'card' => 'Card',
     'wallet' || 'ewallet' => 'E-wallet',
+    'other' => 'Other',
     _ => type,
   };
 
@@ -304,7 +376,7 @@ class AccountsScreen extends StatelessWidget {
     }
     final choice = await showFormSheet(
       context,
-      title: 'Merge',
+      title: 'Merge payment method',
       subtitle: source.name,
       namePlaceholder: '',
       iconSet: FormIconSet.none,
