@@ -210,6 +210,9 @@ class StatStrip extends StatelessWidget {
       glide: glide,
       masked: masked,
       metrics: metrics,
+      // Pinned, the figures change with every day scrolled past: a glide
+      // replayed each time would keep the card moving for seconds.
+      holdGlide: morph,
     );
 
     final last = items.length - 1;
@@ -327,7 +330,12 @@ class _StatCell extends StatefulWidget {
     required this.glide,
     required this.masked,
     required this.metrics,
+    this.holdGlide,
   });
+
+  /// While this animation is above 0 (the pinned, morphed strip) a value
+  /// change does not start a glide.
+  final Animation<double>? holdGlide;
 
   final StatItem item;
   final double scale;
@@ -358,9 +366,17 @@ class _StatCellState extends State<_StatCell>
   double get _hidden => widget.textWidth - widget.viewWidth;
   bool get _overflows => widget.glide && !widget.masked && _hidden > 0.5;
 
+  /// The strip is pinned (or pinning): figures stay still.
+  bool get _held => (widget.holdGlide?.value ?? 0) > 0;
+
+  void _onHold() {
+    if (_held && _c.isAnimating) _reset();
+  }
+
   @override
   void initState() {
     super.initState();
+    widget.holdGlide?.addListener(_onHold);
     WidgetsBinding.instance.addPostFrameCallback((_) => _play());
   }
 
@@ -380,6 +396,10 @@ class _StatCellState extends State<_StatCell>
   @override
   void didUpdateWidget(_StatCell old) {
     super.didUpdateWidget(old);
+    if (old.holdGlide != widget.holdGlide) {
+      old.holdGlide?.removeListener(_onHold);
+      widget.holdGlide?.addListener(_onHold);
+    }
     final oldOverflow =
         old.glide && !old.masked && old.textWidth - old.viewWidth > 0.5;
     if (old.item.value != widget.item.value || oldOverflow != _overflows) {
@@ -396,6 +416,7 @@ class _StatCellState extends State<_StatCell>
 
   @override
   void dispose() {
+    widget.holdGlide?.removeListener(_onHold);
     _c.dispose();
     super.dispose();
   }
@@ -407,7 +428,7 @@ class _StatCellState extends State<_StatCell>
 
   /// Plays the glide once: hold, move to the end, hold, return.
   void _play({double delayMs = 0}) {
-    if (!mounted || !_overflows || !_tickers) return;
+    if (!mounted || !_overflows || !_tickers || _held) return;
     _delayMs = delayMs;
     _moveMs = (_hidden * DesignTokens.motionGlideMsPerDp).clamp(
       DesignTokens.motionGlideMinMove,
