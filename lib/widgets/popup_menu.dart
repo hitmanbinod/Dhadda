@@ -14,8 +14,8 @@ import '../theme/typography.dart';
 import 'page.dart' show tabScrollBottomPadding;
 
 /// One row of [AppPopupMenu] / [AppPopupPanel]. [color] overrides both the
-/// icon and the label (used for destructive actions); [tag] draws a small
-/// trailing badge; [dividerBefore] inserts the menu hairline above the row.
+/// icon and the label (used for destructive actions); [dividerBefore] inserts
+/// the menu hairline above the row.
 class PopupItem {
   /// Either [icon] or [iconWidget] must be supplied. The widget form is used
   /// by account rows so their own glyph/emoji is shown at the menu icon size.
@@ -26,7 +26,6 @@ class PopupItem {
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
   final Color? color;
-  final String? tag;
   final bool dividerBefore;
   final bool selected;
 
@@ -38,7 +37,6 @@ class PopupItem {
     required this.onTap,
     this.onLongPress,
     this.color,
-    this.tag,
     this.dividerBefore = false,
     this.selected = false,
   });
@@ -67,7 +65,6 @@ class PopupMenuRow extends StatelessWidget {
     required this.onTap,
     this.onLongPress,
     this.color,
-    this.tag,
     this.selected = false,
     this.baseWeight = FontWeight.w500,
     this.reserveIconSlot = true,
@@ -83,7 +80,6 @@ class PopupMenuRow extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
   final Color? color;
-  final String? tag;
   final bool selected;
   final FontWeight baseWeight;
   final bool reserveIconSlot;
@@ -155,27 +151,8 @@ class PopupMenuRow extends StatelessWidget {
                   ),
                 ),
                 if (trailing != null) ...[
-                  const SizedBox(width: DesignTokens.detailsSoonTagGap),
+                  const SizedBox(width: DesignTokens.menuTrailingGap),
                   trailing!,
-                ],
-                if (tag != null) ...[
-                  const SizedBox(width: DesignTokens.detailsSoonTagGap),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
-                    decoration: BoxDecoration(
-                      color: colors.field,
-                      borderRadius: BorderRadius.circular(
-                        DesignTokens.detailsSoonTagRadius,
-                      ),
-                    ),
-                    child: Text(
-                      tag!,
-                      style: AppType.caption.copyWith(
-                        fontSize: DesignTokens.detailsSoonTagSize,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ),
                 ],
               ],
             ),
@@ -260,7 +237,6 @@ class AppPopupPanel extends StatelessWidget {
                         iconWidget: item.iconWidget,
                         color: item.color,
                         label: item.label,
-                        tag: item.tag,
                         selected: item.selected,
                         reserveIconSlot: items.any(
                           (i) => i.icon != null || i.iconWidget != null,
@@ -523,7 +499,6 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
                       itemKey: item.itemKey,
                       label: item.label,
                       color: item.color,
-                      tag: item.tag,
                       dividerBefore: item.dividerBefore,
                       selected: item.selected,
                       onLongPress: item.onLongPress == null

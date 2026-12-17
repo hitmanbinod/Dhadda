@@ -124,6 +124,7 @@ abstract final class DesignTokens {
   static const double menuIcon = 20.0;
   static const double menuItemGap = 16.0;
   static const double menuLabelSize = 15.0;
+  static const double menuTrailingGap = 6.0;
   static const double menuDots = 24.0;
   static const double menuDotsTap = 48.0;
   static const double menuShadowBlur = 32.0;
@@ -314,9 +315,6 @@ abstract final class DesignTokens {
   static const double detailsReceiptEmptyHeight = 56.0;
   static const double detailsMenuWidth = 232.0;
   static const double detailsAppBarIcon = 24.0;
-  static const double detailsSoonTagSize = 11.0;
-  static const double detailsSoonTagRadius = 8.0;
-  static const double detailsSoonTagGap = 6.0;
 
   static const double motionHeroCountUp = 600.0;
   static const double motionRowHighlight = 1200.0;

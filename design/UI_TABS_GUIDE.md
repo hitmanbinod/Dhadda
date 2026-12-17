@@ -349,9 +349,8 @@ money on loan → largest expenses.
 - 56 dp bar (like `FormScaffold`): back, 20 sp/600 "Expense details" /
   "Income details", a 24 dp `edit_outlined` (48 dp target) opening the
   prefilled prompt 11 `AddScreen`, and a `more_vert` overflow (48 dp).
-  Overflow: Share, Split expense (+ "Soon" tag), hairline, Delete expense in
-  the expense colour; Share/Split show a "Coming soon" snackbar, Delete closes
-  the page then uses the existing Undo snackbar.
+  Overflow: Share, Split expense, hairline, Delete expense in the expense
+  colour; Delete closes the page then uses the existing Undo snackbar.
 - Hero, centred 20 dp under the bar: 64 dp category-tinted tile (radius 20,
   28 dp icon), 20 sp/600 category name, 48 sp/700 expense/income amount with
   −/+ and a 0.62× symbol, then a 14 sp textSecondary "date · time" caption.

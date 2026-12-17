@@ -15,9 +15,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../home_layout.dart';
 import '../store.dart';
 
-// Cloudflare cloud sync is SHELVED (Prompt 3). Kept for reference only;
-// every entry point is guarded so release builds tree-shake this file.
-const bool kEnableCloudSync = false;
+// Cloudflare cloud sync is SHELVED (Prompt 3) and nothing in the app starts
+// it. Kept only because the store's change-capture tests exercise it
+// (test/change_capture_test.dart, test/pull_no_echo_test.dart).
 
 class CloudSync {
   /// Release defaults. Kept byte-for-byte unchanged.

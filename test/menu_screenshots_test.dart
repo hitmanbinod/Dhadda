@@ -126,7 +126,7 @@ void main() {
       'entry_more',
       [
         PopupItem(icon: Icons.share, label: 'Share', onTap: () {}),
-        PopupItem(icon: Icons.call_split, label: 'Split expense', tag: 'Soon', onTap: () {}),
+        PopupItem(icon: Icons.call_split, label: 'Split expense', onTap: () {}),
         PopupItem(icon: Icons.delete_outline, label: 'Delete expense', dividerBefore: true, onTap: () {}),
       ],
     ),
