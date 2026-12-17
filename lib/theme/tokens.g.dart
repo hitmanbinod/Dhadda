@@ -365,5 +365,8 @@ abstract final class DesignTokens {
   static const double motionGlideCurveX2 = 0.25;
   static const double motionGlideCurveY2 = 1.0;
   static const double motionGlideFade = 16.0;
+  static const double motionMorphDuration = 420.0;
+  static const double motionFlipDuration = 320.0;
+  static const double motionDayTotalFade = 200.0;
 
 }

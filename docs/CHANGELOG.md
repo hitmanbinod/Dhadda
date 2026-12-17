@@ -5,6 +5,10 @@ Releases + F-Droid only.
 
 ## Unreleased (Phase 2 release 3: Ledger + Settings)
 
+- History: the Spent / Income / Net card now pins under the filter pills as you scroll and
+  morphs into [date | Spent | Income] for the day in view: cells slide one slot right over
+  420 ms, Net slips out, the date flips and the figures roll when the day changes, and that
+  day's header total hides while the card shows it. Tap the card to jump back to the top.
 - History and Insights: a dark "Clear · N" chip leads the filter pills once N pills differ
   from the opening ones (search is not counted); it grows in and out on the 300 ms pill glide
   and one tap resets them. The Category menu follows Type: Expense or Income lists only that

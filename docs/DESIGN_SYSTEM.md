@@ -357,6 +357,33 @@ Emoji tab before a pick, the preview keeps the selected icon.
   gradient fades the edge that hides text. Reduced motion: no glide, the text
   shrinks until everything fits. The hidden-balance form never glides. The
   value row has the unscaled height and baseline at every scale.
+- **History pinned totals card** (`StatStrip.leading` + `morph`,
+  `MorphingStatStrip`, `FlipText`; `history_screen.dart` `_pinnedTotals`). The
+  Spent/Income/Net card pins 8dp under the pinned pills while the day list
+  scrolls under it (the page-colour fill reaches 8dp below it; layout at rest
+  is unchanged). Pinned, it morphs into three EQUAL slots
+  [date | Spent | Income]: the two dividers never move and every cell slides
+  one slot right over 420 ms on `Cubic(0.77, 0, 0.175, 1)`
+  (`motion.morphDuration`, `motion.pillCurve*`); Net slides out past the right
+  edge fading, the date cell slides in from the left fading in; scrolling to
+  the top reverses it. Same label (12dp) and value (17/w600) style and the same
+  shared font size in all cells, same card height in both states. Date cell:
+  short weekday over "21 Nov" (BS: BS day and month name, `appDayMonth`).
+  **Day rule:** the day shown is the day whose header has scrolled up to the
+  card's bottom edge; Spent and Income are that day's totals (events included,
+  every filter applied), Net keeps the range's figure while it slides out. When
+  the day changes the date flips vertically over 320 ms (`motion.flipDuration`;
+  new text rises from below scrolling down, from above scrolling up) and the
+  figures roll with `RollingAmount`. That day's header hides its right-hand
+  total (200 ms fade, `motion.dayTotalFade`); other headers keep theirs. Tap
+  on the pinned card scrolls to the top (jump under reduced motion);
+  semantics read "Saturday 21 November: spent ..., income .... Double tap to
+  go to the top." Hidden amounts mask the figures, the date shows. Reduced
+  motion: no slides, flips or rolls. Cost: the day is found once per scroll
+  frame after layout from the built headers' boxes (unpinned: two box reads),
+  held in a `ValueNotifier`; only the card and the headers' total fades
+  rebuild, the screen never does, and the card sits in a `RepaintBoundary`.
+  `test/history_pinned_day_test.dart`.
 - **Pressed rows.** A pressed expense row (`AppListRow`, the entries of an event
   card) paints no box of its own: the tap area is the whole row (outside the
   padding), the pressed highlight is transparent, and the only fill is the

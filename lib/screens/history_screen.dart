@@ -263,6 +263,99 @@ class _HistoryScreenState extends State<HistoryScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
 
+  // ---------- pinned totals card (the day in view) ----------
+
+  /// True once the totals card has pinned under the pills.
+  final ValueNotifier<bool> _pinned = ValueNotifier(false);
+
+  /// Index (in the day list) of the day whose header has passed the pinned
+  /// card's bottom edge. Only the card and the day headers listen to it.
+  final ValueNotifier<int> _focusDay = ValueNotifier(0);
+  late final Listenable _focusChanged = Listenable.merge([_pinned, _focusDay]);
+
+  /// 1 when the day changed while scrolling down, -1 while scrolling up: the
+  /// way the card's date flips.
+  int _flipDir = 1;
+
+  /// The built day headers' contexts by day index (they register themselves).
+  final Map<int, BuildContext> _headerContexts = {};
+  final GlobalKey _spacerKey = GlobalKey();
+  final GlobalKey _cardKey = GlobalKey();
+  bool _probeQueued = false;
+  int _dayCount = 0;
+
+  void _queueProbe() {
+    if (_probeQueued) return;
+    _probeQueued = true;
+    // After this frame's layout, so every box is where the screen shows it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _probeQueued = false;
+      if (mounted) _probe();
+    });
+  }
+
+  /// Works out, once per scroll frame, whether the card is pinned and which
+  /// day header has scrolled up to its bottom edge. The unpinned case is two
+  /// box reads; pinned it reads the handful of built headers (about a screen
+  /// and a half of them), no rebuild of the screen.
+  void _probe() {
+    final card = _cardKey.currentContext?.findRenderObject();
+    final spacer = _spacerKey.currentContext?.findRenderObject();
+    if (card is! RenderBox ||
+        spacer is! RenderBox ||
+        !card.attached ||
+        !spacer.attached ||
+        !card.hasSize ||
+        !spacer.hasSize) {
+      return;
+    }
+    final cardTop = card.localToGlobal(Offset.zero).dy;
+    // The spacer scrolls on under the pills; the card stops where it is.
+    final spacerEnd = spacer.localToGlobal(Offset(0, spacer.size.height)).dy;
+    final pinned = _dayCount > 0 && cardTop - spacerEnd > 0.5;
+    if (!pinned) {
+      if (_pinned.value) _pinned.value = false;
+      return;
+    }
+    final bottom = cardTop + card.size.height;
+    var passed = -1;
+    var first = _dayCount;
+    _headerContexts.forEach((index, context) {
+      final box = context.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize) return;
+      if (index < first) first = index;
+      if (box.localToGlobal(Offset.zero).dy <= bottom + 0.5 && index > passed) {
+        passed = index;
+      }
+    });
+    // Nothing has passed: the headers above have been scrolled out of the
+    // list, so the day before the first built one is in view (or the first
+    // day, while its own header is still below the card).
+    final day = (passed >= 0 ? passed : (first > 0 ? first - 1 : 0))
+        .clamp(0, math.max(0, _dayCount - 1))
+        .toInt();
+    if (day != _focusDay.value) {
+      _flipDir = day > _focusDay.value ? 1 : -1;
+      _focusDay.value = day;
+    }
+    if (!_pinned.value) _pinned.value = true;
+  }
+
+  /// Tapping the pinned card goes back to the top of the list.
+  void _scrollToTop() {
+    if (!_listCtrl.hasClients) return;
+    final offset = _listCtrl.offset;
+    final duration = Motion.of(
+      context,
+      Duration(milliseconds: (300 + offset / 6).clamp(300.0, 700.0).round()),
+    );
+    if (duration == Duration.zero) {
+      _listCtrl.jumpTo(0);
+    } else {
+      _listCtrl.animateTo(0, duration: duration, curve: Motion.ease);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -272,6 +365,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     _hasSearchText = _query.isNotEmpty;
     widget.dayRequest?.addListener(_applyDayRequest);
     widget.searchRequest?.addListener(_applySearchRequest);
+    _listCtrl.addListener(_queueProbe);
     ReceiptStore.ensureIndex();
   }
 
@@ -392,6 +486,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     widget.dayRequest?.removeListener(_applyDayRequest);
     widget.searchRequest?.removeListener(_applySearchRequest);
     _debounce?.cancel();
+    _listCtrl.removeListener(_queueProbe);
+    _pinned.dispose();
+    _focusDay.dispose();
     _listCtrl.dispose();
     _pillCtrl.dispose();
     _searchCtrl.dispose();
@@ -427,6 +524,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
           (constraints.maxWidth - kPageMaxWidth) / 2,
         );
         final days = filtered.isEmpty ? null : _view(store).days;
+        _dayCount = days?.length ?? 0;
+        _queueProbe();
 
         return NotificationListener<ScrollEndNotification>(
           onNotification: (_) {
@@ -505,15 +604,42 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   ),
                 ),
               ),
+              // The rest of the summary's top gap; it scrolls away and the
+              // card below it pins right under the pills (8dp).
               SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(
-                    top: DesignTokens.historySummaryTop - _pinnedBottomGap,
-                    left: Spacing.screen,
-                    right: Spacing.screen,
-                    // The first day header's own top is the whole gap below.
-                  ),
-                  child: _summaryBar(colors, filtered, store.hideBalance),
+                child: SizedBox(
+                  key: _spacerKey,
+                  height: DesignTokens.historySummaryTop - _pinnedBottomGap,
+                ),
+              ),
+              PinnedHeaderSliver(
+                child: Stack(
+                  fit: StackFit.passthrough,
+                  clipBehavior: Clip.none,
+                  children: [
+                    // Rows scroll under the card on the page colour; the fill
+                    // reaches 8dp below it (painted only: the first day
+                    // header's own top is the whole gap in layout).
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      bottom: -_pinnedBottomGap,
+                      child: ColoredBox(color: colors.background),
+                    ),
+                    Padding(
+                      key: _cardKey,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Spacing.screen,
+                      ),
+                      child: _pinnedTotals(
+                        colors,
+                        filtered,
+                        days,
+                        store.hideBalance,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               if (days == null)
@@ -997,33 +1123,104 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  /// Spent / Income / Net over exactly the entries the list shows. [filtered]
-  /// is already after every pill, search and account filter, so a rebuild after
-  /// any of those changes recomputes all three numbers together.
-  Widget _summaryBar(AppColors colors, List<Txn> filtered, bool hidden) {
+  /// Spent and income of [txns].
+  static (double, double) _totalsOf(Iterable<Txn> txns) {
     var spent = 0.0;
     var income = 0.0;
-    for (final t in filtered) {
+    for (final t in txns) {
       if (t.isExpense) {
         spent += t.amount;
       } else {
         income += t.amount;
       }
     }
-    final net = income - spent;
+    return (spent, income);
+  }
 
-    return StatStrip(
-      masked: hidden,
-      items: [
-        StatItem('Spent', spent, colors.expense),
-        StatItem('Income', income, colors.income),
-        StatItem(
-          'Net',
-          net.abs(),
-          net < 0 ? colors.expense : colors.income,
-          negative: net < 0,
-        ),
-      ],
+  /// One day's totals, events included, over the entries already filtered.
+  static (double, double) _dayTotals(_DayGroup day) => _totalsOf([
+    for (final item in day.items)
+      if (item is Txn) item else ...(item as (Project, List<Txn>)).$2,
+  ]);
+
+  /// Spent / Income / Net over exactly the entries the list shows. [filtered]
+  /// is already after every pill, search and account filter, so a rebuild after
+  /// any of those changes recomputes all three numbers together.
+  ///
+  /// Pinned under the pills it morphs into [date | Spent | Income] for the
+  /// day whose header has scrolled up to its bottom edge (the day's totals,
+  /// same filters); only this subtree rebuilds when that changes.
+  Widget _pinnedTotals(
+    AppColors colors,
+    List<Txn> filtered,
+    List<_DayGroup>? days,
+    bool hidden,
+  ) {
+    final (spent, income) = _totalsOf(filtered);
+    final net = income - spent;
+    final range = [
+      StatItem('Spent', spent, colors.expense),
+      StatItem('Income', income, colors.income),
+      StatItem(
+        'Net',
+        net.abs(),
+        net < 0 ? colors.expense : colors.income,
+        negative: net < 0,
+      ),
+    ];
+
+    return RepaintBoundary(
+      child: ListenableBuilder(
+        listenable: _focusChanged,
+        builder: (context, _) {
+          final morphed = days != null && _pinned.value;
+          final day = days == null
+              ? DateTime.now()
+              : days[_focusDay.value.clamp(0, days.length - 1)].date;
+          var items = range;
+          String? label;
+          if (morphed) {
+            final (s, i) = _dayTotals(
+              days[_focusDay.value.clamp(0, days.length - 1)],
+            );
+            items = [
+              StatItem('Spent', s, colors.expense),
+              StatItem('Income', i, colors.income),
+              range[2],
+            ];
+            final date = appIsBs
+                ? appDayStr(day)
+                : DateFormat('EEEE d MMMM').format(day);
+            label =
+                '$date: spent ${moneyOrHidden(s, hidden)}, '
+                'income ${moneyOrHidden(i, hidden)}. '
+                'Double tap to go to the top.';
+          }
+          return Semantics(
+            container: morphed,
+            button: morphed,
+            excludeSemantics: morphed,
+            label: label,
+            onTap: morphed ? _scrollToTop : null,
+            child: GestureDetector(
+              key: const Key('history-totals-card'),
+              behavior: HitTestBehavior.opaque,
+              onTap: morphed ? _scrollToTop : null,
+              child: MorphingStatStrip(
+                masked: hidden,
+                morphed: morphed,
+                items: items,
+                fitItems: range,
+                leading: StatLeading(
+                  label: appWeekdayShort(day),
+                  value: appDayMonth(day),
+                  dir: _flipDir,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -1523,6 +1720,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final indexOfKey = <Key, int>{
       for (var i = 0; i < items.length; i++) items[i].key: i,
     };
+    final dayIndex = <DateTime, int>{};
+    for (final item in items) {
+      if (item.kind == _ListItemKind.header) {
+        dayIndex[item.day!.date] = dayIndex.length;
+      }
+    }
     return SliverList.builder(
       itemCount: items.length,
       findChildIndexCallback: (key) => indexOfKey[key],
@@ -1533,7 +1736,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
           case _ListItemKind.header:
             return KeyedSubtree(
               key: item.key,
-              child: _dayHeader(colors, item.day!, store.hideBalance),
+              child: _HeaderAnchor(
+                index: dayIndex[item.day!.date] ?? 0,
+                registry: _headerContexts,
+                child: _dayHeader(
+                  colors,
+                  item.day!,
+                  store.hideBalance,
+                  dayIndex[item.day!.date] ?? 0,
+                ),
+              ),
             );
           case _ListItemKind.row:
             child = AppCardSegment(
@@ -1557,7 +1769,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Widget _dayHeader(AppColors colors, _DayGroup day, bool hidden) {
+  Widget _dayHeader(
+    AppColors colors,
+    _DayGroup day,
+    bool hidden,
+    int index,
+  ) {
     // A day with one plain entry shows no total (it would only repeat the
     // row); a day of only events has none to total either.
     final plain = day.items.whereType<Txn>().toList();
@@ -1601,15 +1818,32 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ),
               if (total != null) ...[
                 const SizedBox(width: Spacing.md),
-                MoneyLabel(
-                  total,
-                  key: ValueKey('history-day-total-${day.date}'),
-                  maxLines: 1,
-                  textAlign: TextAlign.right,
-                  style: AppType.caption.copyWith(
-                    fontSize: DesignTokens.historyDayNetSize,
-                    color: colors.textSecondary,
-                    fontFeatures: [FontFeature.tabularFigures()],
+                // Hidden while the pinned card shows this very day.
+                ListenableBuilder(
+                  listenable: _focusChanged,
+                  builder: (context, child) => AnimatedOpacity(
+                    key: ValueKey('history-day-total-fade-${day.date}'),
+                    opacity: _pinned.value && _focusDay.value == index
+                        ? 0
+                        : 1,
+                    duration: Motion.of(
+                      context,
+                      Duration(
+                        milliseconds: DesignTokens.motionDayTotalFade.round(),
+                      ),
+                    ),
+                    child: child,
+                  ),
+                  child: MoneyLabel(
+                    total,
+                    key: ValueKey('history-day-total-${day.date}'),
+                    maxLines: 1,
+                    textAlign: TextAlign.right,
+                    style: AppType.caption.copyWith(
+                      fontSize: DesignTokens.historyDayNetSize,
+                      color: colors.textSecondary,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ],
@@ -1759,6 +1993,51 @@ class _HistoryScreenState extends State<HistoryScreen> {
 /// Counts full filter passes; tests use it to prove the cache is hit.
 @visibleForTesting
 int historyFilterPasses = 0;
+
+/// Registers a day header's context by day index while it is built, so the
+/// screen can read where the headers are without walking the tree.
+class _HeaderAnchor extends StatefulWidget {
+  const _HeaderAnchor({
+    required this.index,
+    required this.registry,
+    required this.child,
+  });
+
+  final int index;
+  final Map<int, BuildContext> registry;
+  final Widget child;
+
+  @override
+  State<_HeaderAnchor> createState() => _HeaderAnchorState();
+}
+
+class _HeaderAnchorState extends State<_HeaderAnchor> {
+  @override
+  void initState() {
+    super.initState();
+    widget.registry[widget.index] = context;
+  }
+
+  @override
+  void didUpdateWidget(_HeaderAnchor old) {
+    super.didUpdateWidget(old);
+    if (identical(old.registry[old.index], context)) {
+      old.registry.remove(old.index);
+    }
+    widget.registry[widget.index] = context;
+  }
+
+  @override
+  void dispose() {
+    if (identical(widget.registry[widget.index], context)) {
+      widget.registry.remove(widget.index);
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
 
 enum _ListItemKind { header, row, event }
 

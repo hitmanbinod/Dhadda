@@ -21,6 +21,22 @@ class StatItem {
   final bool negative;
 }
 
+/// The date cell a [StatStrip] can slide in from the left: [label] (short
+/// weekday) over [value] (day and month). [dir] is the way the date flips
+/// when it changes: 1 when the list scrolls down (new text rises from below),
+/// -1 when it scrolls up.
+class StatLeading {
+  const StatLeading({
+    required this.label,
+    required this.value,
+    this.dir = 1,
+  });
+
+  final String label;
+  final String value;
+  final int dir;
+}
+
 /// One card of equal money columns with hairline dividers. Home (Spent,
 /// Income, Lent out), History (Spent, Income, Net) and a group's page all use
 /// it, so the bars always share one size.
@@ -34,10 +50,34 @@ class StatItem {
 /// tapped. Cells that fit stay centred and still. Reduced motion shrinks the
 /// text until everything fits and never glides; the hidden-balance form never
 /// glides. The value row has one height and one baseline at every scale.
+///
+/// A strip given a [leading] cell and a [morph] animation can slide that cell
+/// in from the left: at 0 the [items] fill the slots, at 1 every cell has
+/// moved one slot to the right, the date [leading] has taken the first slot
+/// and the last item has slid out past the edge, fading. The dividers never
+/// move and the strip keeps one height. History uses it for its pinned totals
+/// card (see [MorphingStatStrip]).
 class StatStrip extends StatelessWidget {
-  const StatStrip({super.key, required this.items, this.masked = false});
+  const StatStrip({
+    super.key,
+    required this.items,
+    this.masked = false,
+    this.leading,
+    this.morph,
+    this.fitItems,
+  });
 
   final List<StatItem> items;
+
+  /// The extra first cell (a date) that slides in as [morph] runs to 1.
+  final StatLeading? leading;
+
+  /// 0 = items in their slots, 1 = shifted one slot right. Needs [leading].
+  final Animation<double>? morph;
+
+  /// The amounts that decide the shared font size, when they differ from the
+  /// shown [items] (so a day's smaller figures never change the size).
+  final List<StatItem>? fitItems;
 
   /// Hides every amount (Home's hide-balance eye).
   final bool masked;
@@ -53,7 +93,7 @@ class StatStrip extends StatelessWidget {
           final stripWidth = constraints.maxWidth;
           final cell = (stripWidth - (items.length - 1)) / items.length;
           final avail = cell - 2 * Spacing.lg;
-          final fit = _fitScale(avail);
+          final fit = _fitScale(avail, fitItems ?? items);
           // The floor applies only where a glide can take over.
           final glide = !reduce && !masked;
           final scale = glide
@@ -62,6 +102,20 @@ class StatStrip extends StatelessWidget {
                     : fit)
               : fit;
           final metrics = _Metrics.of();
+          final lead = leading;
+          final morph = this.morph;
+          if (lead != null && morph != null) {
+            return _morphed(
+              colors,
+              cell,
+              scale,
+              avail > 0 ? avail : 0,
+              glide,
+              metrics,
+              lead,
+              morph,
+            );
+          }
           return Row(
             children: [
               for (var i = 0; i < items.length; i++) ...[
@@ -88,6 +142,105 @@ class StatStrip extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+
+  /// The morphing layout: one Stack so every cell is a translation of its own
+  /// slot (no relayout per frame), dividers fixed between the slots.
+  Widget _morphed(
+    AppColors colors,
+    double cell,
+    double scale,
+    double viewWidth,
+    bool glide,
+    _Metrics metrics,
+    StatLeading lead,
+    Animation<double> morph,
+  ) {
+    final pitch = cell + 1;
+    Widget slotted({
+      required int base,
+      required Widget child,
+      required double Function(double p) opacity,
+      required bool Function(double p) excluded,
+    }) {
+      return Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: cell,
+          child: AnimatedBuilder(
+            animation: morph,
+            child: child,
+            builder: (context, child) {
+              final p = morph.value;
+              final o = opacity(p);
+              return Transform.translate(
+                offset: Offset((base + p) * pitch, 0),
+                child: ExcludeSemantics(
+                  excluding: excluded(p),
+                  child: o >= 1 ? child : Opacity(opacity: o, child: child),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+    }
+
+    Widget divider(int k) => Positioned(
+      left: cell + k * pitch,
+      top: 0,
+      bottom: 0,
+      width: 1,
+      child: Center(
+        child: Container(
+          width: 1,
+          height: DesignTokens.homeSectionsStatsDividerHeight,
+          color: colors.hairline,
+        ),
+      ),
+    );
+
+    Widget statCell(StatItem item) => _StatCell(
+      item: item,
+      scale: scale,
+      viewWidth: viewWidth,
+      textWidth: masked ? 0 : _textWidth(item, AppType.statValue, scale),
+      glide: glide,
+      masked: masked,
+      metrics: metrics,
+    );
+
+    final last = items.length - 1;
+    return ClipRect(
+      child: SizedBox(
+        width: cell * items.length + (items.length - 1),
+        child: Stack(
+          children: [
+            slotted(
+              base: -1,
+              child: _DateCell(
+                leading: lead,
+                scale: scale,
+                metrics: metrics,
+                masked: false,
+              ),
+              opacity: (p) => p,
+              excluded: (p) => p < 0.5,
+            ),
+            for (var i = 0; i < items.length; i++)
+              slotted(
+                base: i,
+                child: statCell(items[i]),
+                // The last cell fades out as it slides past the edge.
+                opacity: i == last ? (p) => 1 - p : (p) => 1,
+                excluded: i == last ? (p) => p >= 0.5 : (p) => false,
+              ),
+            divider(0),
+            divider(1),
+          ],
+        ),
       ),
     );
   }
@@ -126,10 +279,10 @@ class StatStrip extends StatelessWidget {
   /// One font-size factor (at most 1) for every cell: the widest amount must
   /// fit its cell. The size comes from the target values, so a rolling amount
   /// never makes it jitter.
-  double _fitScale(double avail) {
-    if (items.isEmpty || avail <= 0) return 1;
+  double _fitScale(double avail, List<StatItem> sized) {
+    if (sized.isEmpty || avail <= 0) return 1;
     var widest = 0.0;
-    for (final item in items) {
+    for (final item in sized) {
       final painter = TextPainter(
         text: TextSpan(text: _text(item), style: AppType.statValue),
         textDirection: TextDirection.ltr,
@@ -356,33 +509,277 @@ class _StatCellState extends State<_StatCell>
         child: _value(style),
       );
     }
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Spacing.lg,
-        vertical: DesignTokens.homeSectionsStatsPadV,
+    return _cellFrame(
+      colors,
+      Text(
+        widget.item.label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: _labelStyle(colors),
       ),
-      child: Column(
-        children: [
-          Text(
-            widget.item.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppType.caption.copyWith(
-              fontSize: DesignTokens.homeSectionsStatsLabelSize,
-              color: colors.textSecondary,
+      widget.metrics,
+      row,
+    );
+  }
+}
+
+/// The one cell frame: 12dp label over the value row, same padding and gap in
+/// every cell of every strip, so a date cell lines up with the money cells.
+Widget _cellFrame(
+  AppColors colors,
+  Widget label,
+  _Metrics metrics,
+  Widget value,
+) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(
+      horizontal: Spacing.lg,
+      vertical: DesignTokens.homeSectionsStatsPadV,
+    ),
+    child: Column(
+      children: [
+        label,
+        const SizedBox(height: DesignTokens.homeSectionsStatsLabelGap),
+        SizedBox(
+          height: metrics.height,
+          child: Baseline(
+            baseline: metrics.baseline,
+            baselineType: TextBaseline.alphabetic,
+            child: value,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+TextStyle _labelStyle(AppColors colors) => AppType.caption.copyWith(
+  fontSize: DesignTokens.homeSectionsStatsLabelSize,
+  color: colors.textSecondary,
+);
+
+/// The date cell: short weekday over day and month, in the same label and
+/// value styles (and the same shared scale) as the money cells. A change
+/// flips vertically (see [FlipText]).
+class _DateCell extends StatelessWidget {
+  const _DateCell({
+    required this.leading,
+    required this.scale,
+    required this.metrics,
+    required this.masked,
+  });
+
+  final StatLeading leading;
+  final double scale;
+  final _Metrics metrics;
+  final bool masked;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final base = AppType.statValue;
+    final style = base.copyWith(
+      color: colors.textPrimary,
+      fontSize: (base.fontSize ?? 17) * scale,
+    );
+    return _cellFrame(
+      colors,
+      FlipText(
+        leading.label,
+        dir: leading.dir,
+        style: _labelStyle(colors),
+        key: const Key('stat-date-label'),
+      ),
+      metrics,
+      OverflowBox(
+        alignment: Alignment.center,
+        minWidth: 0,
+        maxWidth: double.infinity,
+        child: FlipText(
+          leading.value,
+          dir: leading.dir,
+          style: style,
+          key: const Key('stat-date-value'),
+        ),
+      ),
+    );
+  }
+}
+
+/// One line of text that flips vertically when it changes: the old text
+/// leaves and the new text arrives over [DesignTokens.motionFlipDuration],
+/// from below when [dir] is 1 and from above when it is -1, on the app's
+/// standard curve. Reduced motion shows the new text at once. The box takes
+/// the new text's size, so nothing around it moves.
+class FlipText extends StatefulWidget {
+  const FlipText(this.text, {super.key, required this.style, this.dir = 1});
+
+  final String text;
+  final TextStyle style;
+  final int dir;
+
+  @override
+  State<FlipText> createState() => _FlipTextState();
+}
+
+class _FlipTextState extends State<FlipText>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: DesignTokens.motionFlipDuration.round()),
+  );
+  late final CurvedAnimation _eased = CurvedAnimation(
+    parent: _c,
+    curve: const Cubic(
+      DesignTokens.motionPillCurveX1,
+      DesignTokens.motionPillCurveY1,
+      DesignTokens.motionPillCurveX2,
+      DesignTokens.motionPillCurveY2,
+    ),
+  );
+  String _from = '';
+  int _dir = 1;
+
+  @override
+  void didUpdateWidget(FlipText old) {
+    super.didUpdateWidget(old);
+    if (old.text == widget.text) return;
+    _from = old.text;
+    _dir = widget.dir >= 0 ? 1 : -1;
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (reduce) {
+      _c.stop();
+      _c.value = 0;
+    } else {
+      _c.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _eased.dispose();
+    _c.dispose();
+    super.dispose();
+  }
+
+  Widget _line(String text) => RichText(
+    maxLines: 1,
+    textScaler: TextScaler.noScaling,
+    text: TextSpan(text: text, style: widget.style),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final rest = Semantics(
+      label: widget.text,
+      child: ExcludeSemantics(child: _line(widget.text)),
+    );
+    return AnimatedBuilder(
+      animation: _c,
+      child: rest,
+      builder: (context, rest) {
+        if (!_c.isAnimating) return rest!;
+        final t = _eased.value;
+        return ExcludeSemantics(
+          child: ClipRect(
+            child: Stack(
+              children: [
+                FractionalTranslation(
+                  translation: Offset(0, _dir * (1 - t)),
+                  child: Opacity(opacity: t, child: _line(widget.text)),
+                ),
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  child: FractionalTranslation(
+                    translation: Offset(0, -_dir * t),
+                    child: Opacity(
+                      opacity: 1 - t,
+                      child: _line(_from),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: DesignTokens.homeSectionsStatsLabelGap),
-          SizedBox(
-            height: widget.metrics.height,
-            child: Baseline(
-              baseline: widget.metrics.baseline,
-              baselineType: TextBaseline.alphabetic,
-              child: row,
-            ),
-          ),
-        ],
-      ),
+        );
+      },
+    );
+  }
+}
+
+/// A [StatStrip] with a date cell that morphs in and out: [morphed] runs the
+/// slide to the right (and back) over [DesignTokens.motionMorphDuration] on
+/// `Cubic(0.77, 0, 0.175, 1)`; reduced motion jumps. The controller is the
+/// only thing that ticks, inside this widget.
+class MorphingStatStrip extends StatefulWidget {
+  const MorphingStatStrip({
+    super.key,
+    required this.items,
+    required this.leading,
+    required this.morphed,
+    this.fitItems,
+    this.masked = false,
+  });
+
+  final List<StatItem> items;
+  final StatLeading leading;
+  final bool morphed;
+  final List<StatItem>? fitItems;
+  final bool masked;
+
+  @override
+  State<MorphingStatStrip> createState() => _MorphingStatStripState();
+}
+
+class _MorphingStatStripState extends State<MorphingStatStrip>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: Duration(
+      milliseconds: DesignTokens.motionMorphDuration.round(),
+    ),
+    value: widget.morphed ? 1 : 0,
+  );
+  late final CurvedAnimation _eased = CurvedAnimation(
+    parent: _c,
+    curve: const Cubic(
+      DesignTokens.motionPillCurveX1,
+      DesignTokens.motionPillCurveY1,
+      DesignTokens.motionPillCurveX2,
+      DesignTokens.motionPillCurveY2,
+    ),
+  );
+
+  @override
+  void didUpdateWidget(MorphingStatStrip old) {
+    super.didUpdateWidget(old);
+    if (old.morphed == widget.morphed) return;
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (reduce) {
+      _c.value = widget.morphed ? 1 : 0;
+    } else if (widget.morphed) {
+      _c.forward();
+    } else {
+      _c.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _eased.dispose();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StatStrip(
+      items: widget.items,
+      fitItems: widget.fitItems,
+      masked: widget.masked,
+      leading: widget.leading,
+      morph: _eased,
     );
   }
 }

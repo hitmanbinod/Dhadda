@@ -41,6 +41,16 @@ String appDayShort(DateTime d) {
   return '${b.day} ${bs.bsMonthName(b.month)}';
 }
 
+/// Short weekday, "Sat" (the weekday is the same in both calendars).
+String appWeekdayShort(DateTime d) => _weekdayFmt.format(d);
+
+/// Day and month, day first: AD "21 Nov", BS "4 Mangsir".
+String appDayMonth(DateTime d) {
+  if (!_active.isBs) return DateFormat('d MMM').format(d);
+  final b = bs.adToBs(d);
+  return '${b.day} ${bs.bsMonthName(b.month)}';
+}
+
 /// Compact span of two days, in either order. One day: [appDayShort].
 /// Same month: AD "Nov 14 – 16", BS "4 – 6 Mangsir". Otherwise
 /// "Oct 27 – Nov 3" (BS "27 Kartik – 3 Mangsir").
