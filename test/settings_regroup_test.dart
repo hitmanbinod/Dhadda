@@ -1,0 +1,147 @@
+import 'package:expense/screens/settings_screen.dart';
+import 'package:expense/security.dart';
+import 'package:expense/store.dart';
+import 'package:expense/sync/file_sync.dart';
+import 'package:expense/sync/link_sync.dart';
+import 'package:expense/theme/app_theme.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// The regrouped Settings: rows, live Hide amounts, the PIN switch opening the
+/// keypad sheet, no Developer row, and the backup file name.
+void main() {
+  Future<ExpenseStore> pump(
+    WidgetTester tester, {
+    Map<String, Object> prefs = const {},
+  }) async {
+    tester.view.physicalSize = const Size(420, 5200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    SharedPreferences.setMockInitialValues(prefs);
+    final store = ExpenseStore();
+    await store.load();
+    final engine = LinkEngine(store);
+    addTearDown(engine.stop);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ExpenseStore>.value(
+        value: store,
+        child: MaterialApp(
+          theme: AppTheme.build(const Color(0xFF009688), Brightness.light),
+          home: SettingsScreen(engine: engine),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return store;
+  }
+
+  testWidgets('rows in the new groups; Developer and the caption are gone', (
+    tester,
+  ) async {
+    await pump(tester);
+    for (final label in [
+      'Name and avatar',
+      'Display currency',
+      'Calendar',
+      'One-handed mode',
+      'Theme',
+      'Accent colour',
+      'Edit home',
+      'Edit insights',
+      'Widgets',
+      'Payment methods',
+      'Auto-category rules',
+      'Hide amounts',
+      'PIN lock',
+      'Export backup',
+      'Export encrypted backup',
+      'Needs a passphrase',
+      'Import backup',
+      'Receipts',
+      'Link to PC',
+      'SMS import',
+      'Allowed senders',
+      'Scan SMS now',
+      'Private by design',
+      'Your data stays on this phone',
+      'Licences',
+      'Erase all data',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    expect(find.textContaining('Developer'), findsNothing);
+    expect(find.textContaining('example.com'), findsNothing);
+    expect(find.text('Dhadda 1.9.0'), findsOneWidget);
+    expect(find.text('Built Dec 16, 2026'), findsOneWidget);
+    // Change PIN and Fingerprint only appear while the lock is on.
+    expect(find.byKey(const Key('settings-change-pin')), findsNothing);
+    expect(find.byKey(const Key('settings-fingerprint')), findsNothing);
+  });
+
+  testWidgets('Hide amounts changes the live value', (tester) async {
+    final store = await pump(tester);
+    expect(store.hideBalance, isFalse);
+    await tester.tap(find.byKey(const Key('settings-hide-balance')));
+    await tester.pumpAndSettle();
+    expect(store.hideBalance, isTrue);
+  });
+
+  testWidgets('PIN lock switch sets a PIN through the keypad sheet', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settings-pin-lock')));
+    await tester.pumpAndSettle();
+    expect(find.text('Set PIN'), findsOneWidget);
+    for (final d in '2468'.split('')) {
+      await tester.tap(find.text(d));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Repeat PIN'), findsOneWidget);
+    for (final d in '2468'.split('')) {
+      await tester.tap(find.text(d));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('PIN lock enabled.'), findsOneWidget);
+    final vault = await PinVault.open();
+    expect(vault.verify('2468'), isTrue);
+    // Now the lock is on, Change PIN shows.
+    expect(find.byKey(const Key('settings-change-pin')), findsOneWidget);
+  });
+
+  testWidgets('Allowed senders opens a sheet that adds one', (tester) async {
+    final store = await pump(tester);
+    await tester.tap(find.byKey(const Key('settings-sms-senders')));
+    await tester.pumpAndSettle();
+    expect(find.text('Allowed senders'), findsWidgets);
+    await tester.enterText(find.byKey(const Key('sms-sender-field')), 'eSewa');
+    await tester.tap(find.byKey(const Key('sms-sender-add')));
+    await tester.pumpAndSettle();
+    expect(store.smsSenders, contains('eSewa'));
+  });
+
+  testWidgets('Accent sheet applies a swatch live and Done closes it', (
+    tester,
+  ) async {
+    final store = await pump(tester);
+    await tester.tap(find.byKey(const Key('settings-accent')));
+    await tester.pumpAndSettle();
+    expect(find.text('Accent colour'), findsWidgets);
+    await tester.tap(find.byKey(Key('accent-swatch-${0xFFC2185B}')));
+    await tester.pumpAndSettle();
+    expect(store.accent, 0xFFC2185B);
+    await tester.tap(find.byKey(const Key('accent-done')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('accent-done')), findsNothing);
+  });
+
+  test('backup file is dhadda-YYYY-MM-DD.json', () {
+    expect(FileSync.fileNameFor(DateTime(2026, 12, 5)), 'dhadda-2026-12-05.json');
+  });
+}
