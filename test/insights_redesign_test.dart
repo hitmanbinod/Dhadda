@@ -19,7 +19,6 @@ void main() {
     final store = ExpenseStore();
     await store.load();
     await store.setUserName('Ram');
-    await store.setOneHanded(false);
     final now = DateTime.now();
     DateTime day(int monthsAgo, int d) =>
         DateTime(now.year, now.month - monthsAgo, d, 12);

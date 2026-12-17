@@ -45,7 +45,6 @@ void main() {
       'Name and avatar',
       'Display currency',
       'Calendar',
-      'One-handed mode',
       'Theme',
       'Accent colour',
       'Edit home',

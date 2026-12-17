@@ -16,7 +16,6 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final store = ExpenseStore();
     await store.load();
-    await store.setOneHanded(false);
     var n = 0;
     Future<void> add(int day, String note, {String? projectId}) async {
       n++;

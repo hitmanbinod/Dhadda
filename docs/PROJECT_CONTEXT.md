@@ -105,7 +105,7 @@ data into SQLite and seed/update account and icon fields. Snapshot format is
 ### Settings storage
 
 All settings live in the `expense_meta_v1` JSON blob: theme, accent, currency,
-user name/avatar fields, hide balance, one-handed mode, calendar system,
+user name/avatar fields, hide balance, calendar system,
 category rules, Home/Insights layout, payment/ledger selection, SMS mode and
 senders, and LAN link fields. Other keys include `expense_pin_hash_v1`,
 `expense_biometric_v1`, `expense_pin_fails_v1`, `expense_sms_ids_v1`,
@@ -371,7 +371,7 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   done row (calculator keys + round check on an amount box, the check alone on other
   fields); the check applies a valid sum, drops the keyboard and never saves.
 - **Settings** (`settings_screen.dart` → `menu_screen.dart`): avatar/name,
-  theme/accent/Material You, AD/BS calendar, hide balance, one-handed mode,
+  theme/accent/Material You, AD/BS calendar, hide balance,
   Edit Home, widget picker, currency, payment methods, category rules,
   PIN/biometric, Link to PC, receipts usage, backups/export/import, sync,
   SMS import, About, Erase all.

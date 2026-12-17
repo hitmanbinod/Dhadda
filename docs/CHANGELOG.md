@@ -20,6 +20,8 @@ Releases + F-Droid only.
   segmented controls are 48dp targets with names; at the largest text size Settings'
   AD/BS and SMS controls move under their title and pushed page titles stop growing at 1.5x.
 - Web: the entries CSV export is named `dhadda-YYYY-MM.csv` (was `expense-`).
+- Removed: One-handed mode (the Settings row, the bottom-pinned Ledger tabs and chips, and the
+  setting itself). Old backups that still carry its keys import fine; the keys are ignored.
 
 ## 1.9.0 — 2026-12-16 (Phase 2 release 2: History + Insights)
 

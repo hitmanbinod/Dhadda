@@ -22,7 +22,6 @@ class AppScreen extends StatelessWidget {
     this.header,
     required this.slivers,
     this.onRefresh,
-    this.overlay,
     this.bottomPadding = true,
     this.titleScaleAtCollapsed,
   }) : body = null;
@@ -35,7 +34,6 @@ class AppScreen extends StatelessWidget {
     required this.trailing,
     this.header,
     required this.body,
-    this.overlay,
   }) : slivers = null,
        onRefresh = null,
        bottomPadding = false,
@@ -48,9 +46,6 @@ class AppScreen extends StatelessWidget {
   final List<Widget>? slivers;
   final Widget? body;
   final Future<void> Function()? onRefresh;
-
-  /// Controls pinned above the floating bar (for example one-handed tabs).
-  final Widget? overlay;
 
   /// Set false when the last supplied sliver is a
   /// `SliverFillRemaining(hasScrollBody: false)`: it already ends at the
@@ -119,7 +114,7 @@ class AppScreen extends StatelessWidget {
       color: AppColors.of(context).background,
       child: CollapsingTopBarHost(
         controller: controller,
-        child: Stack(children: [view, ?overlay]),
+        child: view,
       ),
     );
   }

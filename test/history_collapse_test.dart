@@ -21,9 +21,6 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final store = ExpenseStore();
     await store.load();
-    // This audit is about the top search block; one-handed placement is
-    // covered separately in one_handed_test.dart.
-    await store.setOneHanded(false);
     // The default History date pillar is "This month", so entries must be
     // dated in the current month to build a scrollable list.
     final now = DateTime.now();

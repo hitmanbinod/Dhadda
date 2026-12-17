@@ -288,7 +288,7 @@ class _LentScreenState extends State<LentScreen> {
       _ => false,
     };
 
-    final control = _sectionControl(colors, hPad, first: !store.oneHanded);
+    final control = _sectionControl(colors, hPad);
     final chips = switch (_section) {
       'loans' => _filterChips(hPad),
       'groups' => _groupChips(hPad),
@@ -332,8 +332,8 @@ class _LentScreenState extends State<LentScreen> {
               ),
             ),
         ],
-        if (!store.oneHanded) SliverToBoxAdapter(child: control),
-        if (!store.oneHanded && chips != null) SliverToBoxAdapter(child: chips),
+        SliverToBoxAdapter(child: control),
+        if (chips != null) SliverToBoxAdapter(child: chips),
         if (_section == 'loans')
           if (loans.isEmpty)
             _emptyLoans(store, colors, hPad)
@@ -377,20 +377,6 @@ class _LentScreenState extends State<LentScreen> {
       ],
       // SliverFillRemaining already ends at the viewport bottom.
       bottomPadding: hasList,
-      overlay: store.oneHanded
-          ? Positioned(
-              left: hPad,
-              right: hPad,
-              bottom: oneHandedBottomPadding(context),
-              child: Padding(
-                padding: const EdgeInsets.only(top: Spacing.sm),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [control, ?chips],
-                ),
-              ),
-            )
-          : null,
     );
   }
 
@@ -403,7 +389,7 @@ class _LentScreenState extends State<LentScreen> {
     onPressed: widget.onOpenQrCards,
   );
 
-  Widget _sectionControl(AppColors colors, double hPad, {required bool first}) {
+  Widget _sectionControl(AppColors colors, double hPad) {
     final index = switch (_section) {
       'loans' => 0,
       'groups' => 1,
@@ -413,7 +399,7 @@ class _LentScreenState extends State<LentScreen> {
       padding: EdgeInsets.fromLTRB(
         hPad,
         // Events has no summary above, so the tabs are the first thing.
-        _section == 'events' && first
+        _section == 'events'
             ? TopBarTokens.titleToFirstSection
             : DesignTokens.lentTabsTop,
         hPad,
@@ -623,7 +609,7 @@ class _LentScreenState extends State<LentScreen> {
       // filter chips already carry 6dp below them).
       padding: EdgeInsets.fromLTRB(
         hPad,
-        store.oneHanded ? _groupGap : _groupGap - 6,
+        _groupGap - 6,
         hPad,
         0,
       ),
@@ -791,7 +777,7 @@ class _LentScreenState extends State<LentScreen> {
       // filter chips already carry 6dp below them).
       padding: EdgeInsets.fromLTRB(
         hPad,
-        store.oneHanded ? _groupGap : _groupGap - 6,
+        _groupGap - 6,
         hPad,
         0,
       ),

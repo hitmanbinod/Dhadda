@@ -9,7 +9,6 @@ const double kPageMargin = 16.0;
 
 // Wide layouts keep the NavigationRail and their existing clearances.
 const double _wideScrollPad = 90.0;
-const double _widePinnedPad = 8.0;
 
 /// The system's bottom inset, read from the view: the `MediaQuery` copy
 /// changes on every frame while the keyboard moves, which would rebuild each
@@ -30,17 +29,6 @@ double tabScrollBottomPadding(BuildContext context) {
       DesignTokens.navHeight +
       DesignTokens.navBottomMargin +
       DesignTokens.navScrollPad;
-}
-
-/// Bottom gap for controls pinned under one-handed mode. They sit above the
-/// floating bar, with its height, bottom margin and system inset cleared.
-double oneHandedBottomPadding(BuildContext context) {
-  if (MediaQuery.widthOf(context) > 900) return _widePinnedPad;
-  final systemBottom = _systemBottom(context);
-  return systemBottom +
-      DesignTokens.navHeight +
-      DesignTokens.navBottomMargin +
-      DesignTokens.navPinnedPad;
 }
 
 /// Full padding for scrollable pages (ListView etc).

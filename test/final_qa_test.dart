@@ -11,7 +11,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   Future<ExpenseStore> readyStore({
     required bool empty,
-    required bool oneHanded,
     required bool hidden,
   }) async {
     SharedPreferences.setMockInitialValues({});
@@ -32,7 +31,6 @@ void main() {
         date: DateTime(2026, 11, 3),
       );
     }
-    if (oneHanded) await store.setOneHanded(true);
     if (hidden) await store.setHideBalance(true);
     return store;
   }
@@ -61,14 +59,13 @@ void main() {
       for (final brightness in Brightness.values) {
         for (final seed in const [Color(0xFF009688), Color(0xFF6750A4)]) {
           for (final config in [
-            (empty: false, oneHanded: false, hidden: false, scaled: false),
-            (empty: true, oneHanded: true, hidden: true, scaled: true),
+            (empty: false, hidden: false, scaled: false),
+            (empty: true, hidden: true, scaled: true),
           ]) {
             tester.platformDispatcher.textScaleFactorTestValue =
                 config.scaled ? 1.15 : 1.0;
             final store = await readyStore(
               empty: config.empty,
-              oneHanded: config.oneHanded,
               hidden: config.hidden,
             );
             await tester.pumpWidget(shell(store, brightness, seed));
@@ -105,7 +102,6 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     final store = await readyStore(
       empty: false,
-      oneHanded: false,
       hidden: false,
     );
     await tester.pumpWidget(shell(store, Brightness.light, const Color(0xFF009688)));

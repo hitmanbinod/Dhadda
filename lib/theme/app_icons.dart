@@ -93,7 +93,6 @@ class AppIcons {
   static const IconData lockOpen = Icons.lock_open_outlined;
   static const IconData password = Icons.password;
   static const IconData shield = Icons.shield_outlined;
-  static const IconData oneHanded = Icons.front_hand_outlined;
   static const IconData newReleases = Icons.new_releases_outlined;
   static const IconData licences = Icons.description_outlined;
   static const IconData visible = Icons.visibility_outlined;

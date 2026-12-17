@@ -17,7 +17,6 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final store = ExpenseStore();
     await store.load();
-    await store.setOneHanded(false);
     final now = DateTime.now();
     for (var i = 0; i < 30; i++) {
       await store.addTransaction(

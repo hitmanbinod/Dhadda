@@ -251,13 +251,6 @@ class _MenuScreenState extends State<MenuScreen> {
                       store.setCalendarSystem(i == 0 ? 'ad' : 'bs'),
                 ),
               ),
-              SettingsSwitchRow(
-                switchKey: const Key('settings-one-handed'),
-                icon: AppIcons.oneHanded,
-                title: 'One-handed mode',
-                value: store.oneHanded,
-                onChanged: (v) => store.setOneHanded(v),
-              ),
             ],
           ),
 

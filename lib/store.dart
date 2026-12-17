@@ -345,13 +345,6 @@ class ExpenseStore extends ChangeNotifier {
     }
   }
 
-  // One-handed layout is off by default; it can be enabled in Settings to
-  // move the top tabs and toggles just above the bottom navigation.
-  bool oneHanded = false;
-
-  /// Guards the one-time default migration: once the user has touched the
-  /// toggle, their persisted choice wins on every later load.
-  bool _oneHandedChosen = false;
   List<HomeSectionSetting> homeLayout = defaultHomeLayout();
 
   /// Card widths (12-column grid) chosen in the computer page's Edit Home,
@@ -1177,11 +1170,6 @@ class ExpenseStore extends ChangeNotifier {
     if (savedReportSections.isNotEmpty) {
       insightReportSections = savedReportSections;
     }
-    _oneHandedChosen = meta['one_handed_choice_v1'] == true;
-    // Off by default. Only an explicit choice recorded by setOneHanded is
-    // honoured from storage; without one, legacy values are ignored so old
-    // installs start in the standard top-tab layout.
-    oneHanded = _oneHandedChosen && meta['one_handed_mode'] == true;
     calendarSystem = meta['calendarSystem'] == 'bs' ? 'bs' : 'ad';
     setAppCalendar(calendarSystem);
     categoryRules = decodeCategoryRules(
@@ -1370,8 +1358,6 @@ class ExpenseStore extends ChangeNotifier {
         'hideBalance': hideBalance,
         'onboarded': onboarded,
         'lastSeenVersion': lastSeenVersion,
-        'one_handed_mode': oneHanded,
-        'one_handed_choice_v1': _oneHandedChosen,
         'calendarSystem': calendarSystem,
         'category_rules_v1': encodeCategoryRules(categoryRules),
         'category_emoji_v1': jsonEncode(categoryEmoji),
@@ -1665,15 +1651,6 @@ class ExpenseStore extends ChangeNotifier {
     // Best-effort repaint. Never block the caller (or the test binding's
     // message loop) on a platform channel: the widget also refresh on resume.
     unawaited(WidgetBridge.refresh());
-  }
-
-  /// Per-device layout toggle: moves top controls toward the thumb.
-  Future<void> setOneHanded(bool value) async {
-    if (oneHanded == value) return;
-    _oneHandedChosen = true;
-    oneHanded = value;
-    _saveAll();
-    notifyListeners();
   }
 
   /// Switches the display/grouping calendar. Stored dates never change.
