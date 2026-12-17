@@ -86,7 +86,7 @@ void main() {
     await tester.tap(find.byKey(const Key('open-avatar-sheet')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Account & avatar'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
     await tester.tap(find.text('Emoji'));
     await tester.pumpAndSettle();
     expect(find.text('Search emoji'), findsNothing);

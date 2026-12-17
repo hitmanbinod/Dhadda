@@ -49,6 +49,8 @@ class FormSheetField extends StatelessWidget {
     this.trailingIconColor,
     this.onChanged,
     this.onSubmitted,
+    this.obscureText = false,
+    this.autofocus = false,
   });
 
   final String label;
@@ -70,6 +72,10 @@ class FormSheetField extends StatelessWidget {
   final Color? trailingIconColor;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+
+  /// Password fields: dots instead of text, no suggestions or autocorrect.
+  final bool obscureText;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -102,6 +108,10 @@ class FormSheetField extends StatelessWidget {
                   child: TextField(
                     key: fieldKey,
                     controller: controller,
+                    obscureText: obscureText,
+                    autofocus: autofocus,
+                    autocorrect: !obscureText,
+                    enableSuggestions: !obscureText,
                     keyboardType: keyboardType,
                     inputFormatters: inputFormatters,
                     textCapitalization: textCapitalization,
@@ -268,7 +278,16 @@ class FormColourSwatches extends StatelessWidget {
     this.useDefaultLabel,
     this.onUseDefault,
     this.useDefaultKey,
+    this.choices = kColorChoices,
+    this.labelFor,
   });
+
+  /// The swatches to offer; the app's 12 colours unless a sheet (Accent
+  /// colour) has its own list.
+  final List<int> choices;
+
+  /// Screen-reader name of a swatch (the colour's name), if it has one.
+  final String Function(int value)? labelFor;
 
   /// `0` means "use the app default" and leaves every swatch unselected.
   final int selected;
@@ -292,7 +311,7 @@ class FormColourSwatches extends StatelessWidget {
           primary: false,
           physics: const NeverScrollableScrollPhysics(),
           children: [
-            for (final value in kColorChoices) _swatch(context, colors, value),
+            for (final value in choices) _swatch(context, colors, value),
           ],
         ),
         if (onUseDefault != null)
@@ -314,22 +333,27 @@ class FormColourSwatches extends StatelessWidget {
 
   Widget _swatch(BuildContext context, AppColors colors, int value) {
     final isSelected = selected != 0 && selected == value;
-    return InkWell(
-      key: Key('$keyPrefix-$value'),
-      onTap: () => onSelected(value),
-      child: SizedBox(
-        width: formSwatchTarget,
-        height: formSwatchTarget,
-        child: Center(
-          child: Container(
-            width: formSwatchSize,
-            height: formSwatchSize,
-            decoration: BoxDecoration(
-              color: Color(value),
-              shape: BoxShape.circle,
-              border: isSelected
-                  ? Border.all(width: 2, color: colors.textPrimary)
-                  : null,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: labelFor?.call(value),
+      child: InkWell(
+        key: Key('$keyPrefix-$value'),
+        onTap: () => onSelected(value),
+        child: SizedBox(
+          width: formSwatchTarget,
+          height: formSwatchTarget,
+          child: Center(
+            child: Container(
+              width: formSwatchSize,
+              height: formSwatchSize,
+              decoration: BoxDecoration(
+                color: Color(value),
+                shape: BoxShape.circle,
+                border: isSelected
+                    ? Border.all(width: 2, color: colors.textPrimary)
+                    : null,
+              ),
             ),
           ),
         ),

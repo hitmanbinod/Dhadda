@@ -58,7 +58,7 @@ class EmojiPicker extends StatelessWidget {
         pages: [
           for (final page in _paged(recent)) _grid(context, page),
         ],
-        semanticLabel: 'Emoji pages',
+        semanticLabel: 'Emoji',
       );
 
   Widget _grid(BuildContext context, List<String> emojis) => GridView.count(

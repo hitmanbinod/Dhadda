@@ -468,7 +468,7 @@ Widget _accountEditor({
             children: [for (final key in page) tile(key)],
           ),
       ],
-      semanticLabel: 'Icon pages',
+      semanticLabel: 'Icon',
     );
   }
 

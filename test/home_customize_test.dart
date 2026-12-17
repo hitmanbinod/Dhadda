@@ -454,7 +454,7 @@ void main() {
       // Avatar style now lives in the unified Account & avatar sheet.
       await tester.tap(find.byKey(const Key('settings-account-card')));
       await tester.pumpAndSettle();
-      expect(find.text('Account & avatar'), findsOneWidget);
+      expect(find.text('Profile'), findsOneWidget);
       await tester.tap(find.text('Character'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('avatar-character-0')));

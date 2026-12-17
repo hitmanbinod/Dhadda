@@ -16,6 +16,8 @@ import 'avatar_name_field.dart';
 import 'avatar_photo_editor.dart';
 import 'character_avatar.dart';
 import 'form/form_sheet.dart';
+import 'form/sheet_style.dart';
+import 'keyboard_builder.dart';
 import 'photo_menu_button.dart';
 import 'emoji_picker.dart';
 import 'profile_avatar.dart';
@@ -51,15 +53,10 @@ Future<void> showAccountAvatarSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: colors.surface2,
-    barrierColor: colors.shadow.withValues(alpha: 0.35),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(DesignTokens.accountSheetRadius),
-      ),
-    ),
+    barrierColor: SheetStyle.scrimOf(context),
+    shape: SheetStyle.shape(context),
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setD) {
-        final media = MediaQuery.of(ctx);
 
         Future<void> handlePhotoAction(PhotoAction action) async {
           if (action == PhotoAction.remove) {
@@ -108,7 +105,9 @@ Future<void> showAccountAvatarSheet(
             );
 
         return ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: media.size.height * 0.92),
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(ctx).height * 0.92,
+          ),
           child: SafeArea(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -128,27 +127,17 @@ Future<void> showAccountAvatarSheet(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Center(
-                          child: Container(
-                            width: AppSpacing.previewTile,
-                            height: AppSpacing.labelToValue,
-                            decoration: BoxDecoration(
-                              color: colors.textSecondary.withValues(
-                                alpha: 0.3,
-                              ),
-                              borderRadius: BorderRadius.circular(
-                                AppSpacing.labelToValue / 2,
-                              ),
-                            ),
-                          ),
-                        ),
+                        SheetStyle.handle(colors),
                         SizedBox(height: AppSpacing.headingToCard),
-                        Text(
-                          'Account & avatar',
-                          style: AppType.title.copyWith(
-                            fontSize: DesignTokens.accountSheetTitleSize,
-                            fontWeight: FontWeight.w600,
-                            color: colors.textPrimary,
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            'Profile',
+                            style: AppType.title.copyWith(
+                              fontSize: DesignTokens.formSheetTitleSize,
+                              fontWeight: FontWeight.w700,
+                              color: colors.textPrimary,
+                            ),
                           ),
                         ),
                         SizedBox(height: AppSpacing.headingToCard),
@@ -299,11 +288,11 @@ Future<void> showAccountAvatarSheet(
                   ),
                 ),
                 Padding(
-                  padding: EdgeInsets.fromLTRB(
+                  padding: const EdgeInsets.fromLTRB(
                     AppSpacing.page,
                     0,
                     AppSpacing.page,
-                    16 + media.viewInsets.bottom,
+                    Spacing.lg,
                   ),
                   child: FormSheetFooter(
                     cta: 'Save',
@@ -313,6 +302,7 @@ Future<void> showAccountAvatarSheet(
                     onSave: () => Navigator.of(ctx).pop(true),
                   ),
                 ),
+                const KeyboardSpacer(),
               ],
             ),
           ),
@@ -487,28 +477,41 @@ Widget _ringSwatches({
   required ValueChanged<String> onPick,
 }) {
   final entries = ExpenseStore.avatarRingColors.entries.toList();
-  Widget swatch(MapEntry<String, int> entry) => GestureDetector(
-        key: Key('avatar-ring-${entry.key}'),
-        onTap: () => onPick(entry.key),
-        child: Container(
-          width: 40,
-          height: 40,
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: entry.key == selected
-                  ? colors.textPrimary
-                  : Colors.transparent,
-              width: 2,
-            ),
-          ),
-          child: Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Color(entry.value),
+  // 40dp look inside a 48dp target.
+  Widget swatch(MapEntry<String, int> entry) => Semantics(
+        button: true,
+        selected: entry.key == selected,
+        label: '${entry.key[0].toUpperCase()}${entry.key.substring(1)} ring',
+        child: GestureDetector(
+          key: Key('avatar-ring-${entry.key}'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onPick(entry.key),
+          child: SizedBox(
+            width: Sizes.minTap,
+            height: Sizes.minTap,
+            child: Center(
+              child: Container(
+                width: 40,
+                height: 40,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: entry.key == selected
+                        ? colors.textPrimary
+                        : Colors.transparent,
+                    width: 2,
+                  ),
+                ),
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color(entry.value),
+                  ),
+                ),
+              ),
             ),
           ),
         ),

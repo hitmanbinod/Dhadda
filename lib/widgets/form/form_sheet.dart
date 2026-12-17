@@ -917,7 +917,7 @@ class _FormSheetState extends State<FormSheet> {
           : renderIcon(_iconFor(_iconValue)),
       tint: tint,
       onSelected: (key) => setState(() => _iconValue = key),
-      semanticLabel: 'Icon pages',
+      semanticLabel: 'Icon',
       keyPrefix: account ? 'account-icon' : 'form-icon',
       keyForWidget: account ? null : (key) => key.replaceFirst('code:', ''),
     );

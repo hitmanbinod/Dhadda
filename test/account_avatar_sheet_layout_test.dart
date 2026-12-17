@@ -139,7 +139,7 @@ void main() {
     await tester.tap(find.byKey(const Key('open-avatar-sheet')));
     await tester.pumpAndSettle();
 
-    final title = find.text('Account & avatar');
+    final title = find.text('Profile');
     final initialTop = tester.getTopLeft(title).dy;
     final swatchesBottom = tester.getBottomLeft(find.text('Ring colour')).dy;
     final saveTop = tester.getTopLeft(

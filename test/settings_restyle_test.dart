@@ -90,18 +90,20 @@ void main() {
     await tester.pumpAndSettle();
 
     for (final title in [
+      'General',
       'Appearance',
-      'Preferences',
+      'Home',
       'Money',
-      'Security',
-      'Data',
+      'Privacy',
+      'Backup',
+      'Computer',
       'SMS',
       'About',
     ]) {
       expect(find.text(title), findsOneWidget, reason: title);
     }
     expect(find.text('Open sync'), findsNothing);
-    expect(find.byType(SettingsSectionTitle), findsNWidgets(7));
+    expect(find.byType(SettingsSectionTitle), findsNWidgets(9));
     expect(find.byKey(const Key('settings-widgets')), findsOneWidget);
     expect(find.byType(SettingsCard), findsWidgets);
     expect(find.byType(SettingsIconBadge), findsWidgets);
@@ -124,7 +126,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('settings-account-card')));
     await tester.pumpAndSettle();
-    expect(find.text('Account & avatar'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
     expect(find.text('Initial'), findsOneWidget);
     expect(find.text('Character'), findsOneWidget);
     expect(find.text('Emoji'), findsOneWidget);

@@ -93,10 +93,13 @@ void main() {
     await tester.pumpAndSettle();
 
     for (final group in [
+      'General',
       'Appearance',
+      'Home',
       'Money',
-      'Security',
-      'Data',
+      'Privacy',
+      'Backup',
+      'Computer',
       'SMS',
       'About',
     ]) {

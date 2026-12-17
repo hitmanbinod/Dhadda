@@ -1,4 +1,3 @@
-import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_icons.dart';
@@ -22,6 +21,11 @@ import '../widgets/profile_avatar.dart';
 import '../widgets/settings_row.dart';
 import '../widgets/backup_import.dart';
 import '../widgets/backup_password.dart';
+import '../widgets/accent_sheet.dart';
+import '../widgets/pin_pad_sheet.dart';
+import '../widgets/sms_senders_sheet.dart';
+import '../widgets/whats_new_sheet.dart';
+import '../whats_new.dart';
 import '../sync/lan_host.dart';
 import '../sync/link_sync.dart';
 import '../sync/backup_crypto.dart';
@@ -29,9 +33,9 @@ import '../sync/file_sync.dart';
 import 'accounts_screen.dart';
 import 'category_rules_screen.dart';
 import 'edit_home_screen.dart';
+import 'edit_insights_screen.dart';
 import 'use_on_computer_screen.dart';
 import 'widget_picker_screen.dart';
-import '../widgets/delete.dart';
 import '../widgets/payment_icon.dart';
 
 /// Menu tab: sync entry, appearance, security, currency, data, about.
@@ -56,7 +60,6 @@ class _MenuScreenState extends State<MenuScreen> {
   LanHostController get _lanHost => widget.host ?? lanHost;
   PinVault? _vault;
   bool _bioSupported = false;
-  final _smsSender = TextEditingController();
 
   /// Created once so store-driven rebuilds (and scrolling back to the row)
   /// never re-open the receipts store just to re-read the same usage.
@@ -78,7 +81,6 @@ class _MenuScreenState extends State<MenuScreen> {
 
   @override
   void dispose() {
-    _smsSender.dispose();
     super.dispose();
   }
 
@@ -171,33 +173,92 @@ class _MenuScreenState extends State<MenuScreen> {
         // Paint a screen ahead so flings don't hit a build spike at the edge.
         scrollCacheExtent: const ScrollCacheExtent.pixels(600),
         children: [
-          // ---------- account ----------
-          AppCard(
-            key: const Key('settings-account-card'),
-            padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
-            onTap: () => _accountDialog(context, store),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Spacing.lg,
-                vertical: Spacing.sm,
-              ),
-              child: Row(
-                children: [
-                  ProfileAvatar.fromStore(store, size: 44),
-                  const SizedBox(width: Spacing.md),
-                  Expanded(
-                    child: Text(
-                      store.userName.isEmpty ? 'Set your name' : store.userName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.title.copyWith(color: colors.textPrimary),
+          // ---------- profile ----------
+          Semantics(
+            button: true,
+            label: 'Edit profile',
+            child: AppCard(
+              key: const Key('settings-account-card'),
+              padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
+              onTap: () => _accountDialog(context, store),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Spacing.lg,
+                  vertical: Spacing.sm,
+                ),
+                child: Row(
+                  children: [
+                    ProfileAvatar.fromStore(store, size: 56),
+                    const SizedBox(width: Spacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            store.userName.isEmpty
+                                ? 'Set your name'
+                                : store.userName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppType.title.copyWith(
+                              color: colors.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            'Name and avatar',
+                            style: AppType.caption.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: Spacing.sm),
-                  Icon(AppIcons.edit, size: 20, color: colors.accent),
-                ],
+                    const SizedBox(width: Spacing.sm),
+                    const SettingsChevron(),
+                  ],
+                ),
               ),
             ),
+          ),
+
+          // ---------- general ----------
+          const SettingsSectionTitle('General'),
+          SettingsCard(
+            children: [
+              SettingsRow(
+                key: const Key('settings-currency'),
+                icon: AppIcons.currency,
+                title: 'Display currency',
+                trailing: _valueWithChevron(colors, store.currency),
+                onTap: () => _currencyDialog(context, store),
+              ),
+              SettingsRow(
+                icon: AppIcons.calendar,
+                title: 'Calendar',
+                note: store.calendarSystem == 'bs'
+                    ? 'Calendar data for 2084 onward is an estimate and may '
+                        'be corrected in an update.'
+                    : null,
+                trailing: PillSegments(
+                  compact: true,
+                  labels: const ['AD', 'BS'],
+                  keys: const [
+                    Key('settings-calendar-ad'),
+                    Key('settings-calendar-bs'),
+                  ],
+                  selected: store.calendarSystem == 'bs' ? 1 : 0,
+                  onChanged: (i) =>
+                      store.setCalendarSystem(i == 0 ? 'ad' : 'bs'),
+                ),
+              ),
+              SettingsSwitchRow(
+                switchKey: const Key('settings-one-handed'),
+                icon: AppIcons.oneHanded,
+                title: 'One-handed mode',
+                value: store.oneHanded,
+                onChanged: (v) => store.setOneHanded(v),
+              ),
+            ],
           ),
 
           // ---------- appearance ----------
@@ -206,6 +267,7 @@ class _MenuScreenState extends State<MenuScreen> {
             children: [
               SettingsRow(
                 icon: AppIcons.theme,
+                title: 'Theme',
                 content: PillSegments(
                   fullWidth: true,
                   labels: const ['Light', 'Auto', 'Dark'],
@@ -215,12 +277,8 @@ class _MenuScreenState extends State<MenuScreen> {
                       store.setThemeMode(const ['light', 'system', 'dark'][i]),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: Spacing.lg),
-          SettingsCard(
-            children: [
               SettingsRow(
+                key: const Key('settings-accent'),
                 icon: AppIcons.palette,
                 title: 'Accent colour',
                 trailing: Row(
@@ -245,7 +303,6 @@ class _MenuScreenState extends State<MenuScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppType.caption.copyWith(
-                          fontSize: 12,
                           color: colors.textSecondary,
                         ),
                       ),
@@ -254,10 +311,9 @@ class _MenuScreenState extends State<MenuScreen> {
                     const SettingsChevron(),
                   ],
                 ),
-                onTap: () => _accentDialog(context, store),
+                onTap: () => showAccentSheet(context),
               ),
-              if (!kIsWeb &&
-                  defaultTargetPlatform == TargetPlatform.android)
+              if (_android)
                 SettingsSwitchRow(
                   icon: AppIcons.wallpaper,
                   title: 'Match wallpaper',
@@ -267,63 +323,35 @@ class _MenuScreenState extends State<MenuScreen> {
             ],
           ),
 
-          // ---------- preferences ----------
-          const SettingsSectionTitle('Preferences'),
+          // ---------- home ----------
+          const SettingsSectionTitle('Home'),
           SettingsCard(
             children: [
-              SettingsRow(
-                icon: AppIcons.calendar,
-                title: 'Calendar',
-                note: store.calendarSystem == 'bs'
-                    ? 'Calendar data for 2084 onward is an estimate and may '
-                        'be corrected in an update.'
-                    : null,
-                trailing: PillSegments(
-                  compact: true,
-                  labels: const ['AD', 'BS'],
-                  keys: const [
-                    Key('settings-calendar-ad'),
-                    Key('settings-calendar-bs'),
-                  ],
-                  selected: store.calendarSystem == 'bs' ? 1 : 0,
-                  onChanged: (i) =>
-                      store.setCalendarSystem(i == 0 ? 'ad' : 'bs'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: Spacing.lg),
-          SettingsCard(
-            children: [
-              SettingsSwitchRow(
-                switchKey: const Key('settings-hide-balance'),
-                icon: AppIcons.hidden,
-                title: 'Hide balance on launch',
-                value: store.hideBalance,
-                onChanged: (v) => store.setHideBalance(v),
-              ),
-              SettingsSwitchRow(
-                switchKey: const Key('settings-one-handed'),
-                icon: AppIcons.oneHanded,
-                title: 'One-handed mode',
-                value: store.oneHanded,
-                onChanged: (v) => store.setOneHanded(v),
-              ),
               SettingsRow(
                 key: const Key('settings-edit-home'),
                 icon: AppIcons.customize,
-                title: 'Edit Home',
+                title: 'Edit home',
                 trailing: const SettingsChevron(),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const EditHomeScreen()),
                 ),
               ),
-              if (!kIsWeb &&
-                  defaultTargetPlatform == TargetPlatform.android)
+              SettingsRow(
+                key: const Key('settings-edit-insights'),
+                icon: AppIcons.insightChart,
+                title: 'Edit insights',
+                trailing: const SettingsChevron(),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const EditInsightsScreen(),
+                  ),
+                ),
+              ),
+              if (_android)
                 SettingsRow(
                   key: const Key('settings-widgets'),
                   icon: AppIcons.widgets,
-                  title: 'Home-screen widgets',
+                  title: 'Widgets',
                   trailing: const SettingsChevron(),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
@@ -338,25 +366,6 @@ class _MenuScreenState extends State<MenuScreen> {
           const SettingsSectionTitle('Money'),
           SettingsCard(
             children: [
-              SettingsRow(
-                icon: AppIcons.currency,
-                title: 'Display currency',
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      store.currency,
-                      style: AppType.caption.copyWith(
-                        fontSize: 12,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(width: Spacing.xs),
-                    const SettingsChevron(),
-                  ],
-                ),
-                onTap: () => _currencyDialog(context, store),
-              ),
               SettingsRow(
                 key: const Key('settings-accounts'),
                 icon: paymentIconForType('wallet'),
@@ -380,20 +389,41 @@ class _MenuScreenState extends State<MenuScreen> {
             ],
           ),
 
-          // ---------- security ----------
-          const SettingsSectionTitle('Security'),
+          // ---------- privacy ----------
+          const SettingsSectionTitle('Privacy'),
           SettingsCard(
             children: [
-              SettingsRow(
-                icon: AppIcons.lock,
-                title: vault == null
-                    ? 'PIN lock'
-                    : (vault.isEnabled ? 'PIN lock is on' : 'PIN lock is off'),
-                trailing: const SettingsChevron(),
-                onTap: vault == null ? null : () => _pinDialog(context, vault),
+              SettingsSwitchRow(
+                switchKey: const Key('settings-hide-balance'),
+                icon: AppIcons.hidden,
+                title: 'Hide amounts',
+                value: store.hideBalance,
+                onChanged: (v) => store.setHideBalance(v),
               ),
+              SettingsSwitchRow(
+                switchKey: const Key('settings-pin-lock'),
+                icon: AppIcons.lock,
+                title: 'PIN lock',
+                value: vault?.isEnabled ?? false,
+                onChanged: (on) {
+                  if (vault == null) return;
+                  _pinSheet(
+                    vault,
+                    on ? PinSheetMode.set : PinSheetMode.disable,
+                  );
+                },
+              ),
+              if (vault != null && vault.isEnabled)
+                SettingsRow(
+                  key: const Key('settings-change-pin'),
+                  icon: AppIcons.password,
+                  title: 'Change PIN',
+                  trailing: const SettingsChevron(),
+                  onTap: () => _pinSheet(vault, PinSheetMode.change),
+                ),
               if (vault != null && vault.isEnabled && _bioSupported)
                 SettingsSwitchRow(
+                  switchKey: const Key('settings-fingerprint'),
                   icon: AppIcons.fingerprint,
                   title: 'Fingerprint',
                   value: vault.biometric,
@@ -402,154 +432,74 @@ class _MenuScreenState extends State<MenuScreen> {
             ],
           ),
 
-          // ---------- data ----------
-          const SettingsSectionTitle('Data'),
+          // ---------- backup ----------
+          const SettingsSectionTitle('Backup'),
           SettingsCard(
             children: [
               SettingsRow(
-                icon: AppIcons.computer,
-                title: 'Link to PC',
-                trailing: const SettingsChevron(),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => UseOnComputerScreen(
-                      host: _lanHost,
-                    ),
-                  ),
-                ),
+                key: const Key('settings-export'),
+                icon: AppIcons.upload,
+                title: 'Export backup',
+                onTap: () => _exportBackup(context, store),
+              ),
+              SettingsRow(
+                key: const Key('settings-export-encrypted'),
+                icon: AppIcons.password,
+                title: 'Export encrypted backup',
+                subtitle: 'Needs a passphrase',
+                onTap: () => _exportEncrypted(context, store),
+              ),
+              SettingsRow(
+                key: const Key('settings-import'),
+                icon: AppIcons.download,
+                title: 'Import backup',
+                onTap: () => importBackupFile(context, store),
               ),
               FutureBuilder(
                 future: _receiptUsage,
                 builder: (context, snapshot) {
                   final usage = snapshot.data;
                   return SettingsRow(
+                    key: const Key('settings-receipts'),
                     icon: AppIcons.receipt,
                     title: 'Receipts',
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          usage == null
-                              ? ''
-                              : '${usage.count} photos · '
-                                  '${formatBytes(usage.bytes)}',
-                          style: AppType.caption.copyWith(
-                            fontSize: 12,
-                            color: colors.textSecondary,
+                    trailing: usage == null
+                        ? null
+                        : _valueWithChevron(
+                            colors,
+                            '${usage.count} photos · '
+                            '${formatBytes(usage.bytes)}',
+                            chevron: usage.count > 0,
                           ),
-                        ),
-                        const SizedBox(width: Spacing.xs),
-                        TextButton(
-                          onPressed: usage == null || usage.count == 0
-                              ? null
-                              : () => _clearReceipts(context),
-                          child: const Text('Clear all'),
-                        ),
-                      ],
-                    ),
+                    onTap: usage == null || usage.count == 0
+                        ? null
+                        : () => _clearReceipts(context),
                   );
                 },
               ),
             ],
           ),
-          const SizedBox(height: Spacing.lg),
+
+          // ---------- computer ----------
+          const SettingsSectionTitle('Computer'),
           SettingsCard(
             children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Spacing.lg,
-                  vertical: Spacing.sm,
-                ),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    // Export shares a column with Import on the row below.
-                    const inset = kSettingsTextInset - Spacing.lg;
-                    final buttonWidth =
-                        (constraints.maxWidth - inset - Spacing.md) / 2;
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            const SettingsIconBadge(AppIcons.backup),
-                            const SizedBox(width: Spacing.md),
-                            Expanded(
-                              child: Text(
-                                'Backup & Import',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppType.body.copyWith(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                  color: colors.textPrimary,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: Spacing.sm),
-                            SizedBox(
-                              width: buttonWidth,
-                              child: FilledButton.icon(
-                                onPressed: () => _exportBackup(context, store),
-                                icon: const Icon(AppIcons.upload),
-                                label: const Text('Export'),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: Spacing.sm),
-                        Padding(
-                          padding: const EdgeInsets.only(left: inset),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: OutlinedButton.icon(
-                                  onPressed: () =>
-                                      _exportEncrypted(context, store),
-                                  icon: const Icon(AppIcons.lock),
-                                  label: const Text(
-                                    'Encrypted export',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 11.5),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: Spacing.md),
-                              Expanded(
-                                child: OutlinedButton.icon(
-                                  onPressed: () => importBackupFile(context, store),
-                                  icon: const Icon(AppIcons.download),
-                                  label: const Text(
-                                    'Import',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: Spacing.xs),
-                        Padding(
-                          padding: const EdgeInsets.only(left: inset),
-                          child: Text(
-                            'Separate passphrase',
-                            style: AppType.caption.copyWith(
-                              fontSize: 11.5,
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
+              SettingsRow(
+                key: const Key('settings-link-pc'),
+                icon: AppIcons.computer,
+                title: 'Link to PC',
+                trailing: const SettingsChevron(),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => UseOnComputerScreen(host: _lanHost),
+                  ),
                 ),
               ),
             ],
           ),
 
-          // ---------- SMS ----------
-          if (!kIsWeb) ...[
+          // ---------- SMS (Android only) ----------
+          if (_android) ...[
             const SettingsSectionTitle('SMS'),
             SettingsCard(
               children: [
@@ -559,53 +509,27 @@ class _MenuScreenState extends State<MenuScreen> {
                   trailing: PillSegments(
                     compact: true,
                     labels: const ['Manual', 'Auto'],
+                    keys: const [
+                      Key('settings-sms-manual'),
+                      Key('settings-sms-auto'),
+                    ],
                     selected: store.smsMode == 'auto' ? 1 : 0,
                     onChanged: (i) =>
                         store.setSmsMode(i == 0 ? 'manual' : 'auto'),
                   ),
                 ),
                 SettingsRow(
+                  key: const Key('settings-sms-senders'),
                   icon: AppIcons.block,
                   title: 'Allowed senders',
-                  trailing: SizedBox(
-                    width: 150,
-                    child: TextField(
-                      controller: _smsSender,
-                      textCapitalization: TextCapitalization.characters,
-                      decoration: InputDecoration(
-                        hintText: 'Senders',
-                        border: const OutlineInputBorder(),
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: Spacing.sm,
-                          vertical: Spacing.sm,
-                        ),
-                        suffixIcon: IconButton(
-                          tooltip: 'Add sender',
-                          icon: const Icon(AppIcons.add, size: 18),
-                          onPressed: () => _addSmsSender(store),
-                        ),
-                      ),
-                      onSubmitted: (_) => _addSmsSender(store),
-                    ),
+                  trailing: _valueWithChevron(
+                    colors,
+                    '${store.smsSenders.length}',
                   ),
-                  content: store.smsSenders.isEmpty
-                      ? null
-                      : Wrap(
-                          spacing: Spacing.sm,
-                          runSpacing: 0,
-                          children: [
-                            for (final s in store.smsSenders)
-                              Chip(
-                                label: Text(s),
-                                deleteIcon: const Icon(AppIcons.close, size: 18),
-                                onDeleted: () =>
-                                    removeSmsSenderWithUndo(context, store, s),
-                              ),
-                          ],
-                        ),
+                  onTap: () => showSmsSendersSheet(context),
                 ),
                 SettingsRow(
+                  key: const Key('settings-sms-scan'),
                   icon: AppIcons.download,
                   title: 'Scan SMS now',
                   trailing: const SettingsChevron(),
@@ -620,32 +544,49 @@ class _MenuScreenState extends State<MenuScreen> {
           SettingsCard(
             children: [
               SettingsRow(
+                key: const Key('settings-version'),
                 icon: AppIcons.info,
-                title: 'Dhadda Expense $kAppVersion',
-                note: 'Built $kBuildStamp',
+                title: 'Dhadda $kAppVersion',
+                subtitle: _builtOn(),
               ),
-              SettingsRow(
-                icon: AppIcons.person,
-                title: 'Developer',
-                trailing: Text(
-                  'Binod Acharya',
-                  style: AppType.caption.copyWith(
-                    fontSize: 12,
-                    color: colors.textSecondary,
+              if (whatsNewFor(kAppVersion) != null)
+                SettingsRow(
+                  key: const Key('settings-whats-new'),
+                  icon: AppIcons.newReleases,
+                  title: "What's new",
+                  trailing: const SettingsChevron(),
+                  onTap: () => showWhatsNewSheet(
+                    context,
+                    version: kAppVersion,
+                    items: whatsNewFor(kAppVersion)!,
                   ),
                 ),
-                content: const SelectableText(
-                  'binod.acharya@example.com',
-                  style: TextStyle(fontSize: 12),
+              SettingsRow(
+                key: const Key('settings-private'),
+                icon: AppIcons.shield,
+                title: 'Private by design',
+                subtitle: 'Your data stays on this phone',
+              ),
+              SettingsRow(
+                key: const Key('settings-licences'),
+                icon: AppIcons.licences,
+                title: 'Licences',
+                trailing: const SettingsChevron(),
+                onTap: () => showLicensePage(
+                  context: context,
+                  applicationName: 'Dhadda',
+                  applicationVersion: kAppVersion,
                 ),
               ),
             ],
           ),
 
-          const SizedBox(height: Spacing.lg),
+          // ---------- erase ----------
+          const SizedBox(height: Spacing.xl),
           SettingsCard(
             children: [
               SettingsRow(
+                key: const Key('settings-erase'),
                 icon: AppIcons.deleteForever,
                 destructive: true,
                 title: 'Erase all data',
@@ -654,13 +595,49 @@ class _MenuScreenState extends State<MenuScreen> {
               ),
             ],
           ),
-          const SizedBox(height: Spacing.xl),
-          Text(
-            'Private by design',
-            style: AppType.caption.copyWith(color: colors.textSecondary),
-          ),
         ],
       ),
+    );
+  }
+
+  bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  /// "Dec 16, 2026" from the build stamp (`YYYY-MM-DD (version+build)`).
+  String _builtOn() {
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    final d = DateTime.tryParse(kBuildStamp.substring(0, 10));
+    if (d == null) return 'Built $kBuildStamp';
+    return 'Built ${months[d.month - 1]} ${d.day}, ${d.year}';
+  }
+
+  /// A secondary value ("NPR", "12 photos · 3.4 MB") then the chevron.
+  Widget _valueWithChevron(
+    AppColors colors,
+    String value, {
+    bool chevron = true,
+  }) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 160),
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.caption.copyWith(color: colors.textSecondary),
+            ),
+          ),
+        ),
+        if (chevron) ...[
+          const SizedBox(width: Spacing.xs),
+          const SettingsChevron(),
+        ],
+      ],
     );
   }
 
@@ -669,102 +646,12 @@ class _MenuScreenState extends State<MenuScreen> {
   Future<void> _accountDialog(BuildContext context, ExpenseStore store) =>
       showAccountAvatarSheet(context, store);
 
-  /// Accent swatches, moved out of the row into a picker sheet.
-  Future<void> _accentDialog(BuildContext context, ExpenseStore store) async {
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Accent colour'),
-        content: Consumer<ExpenseStore>(
-          builder: (ctx, s, _) => SingleChildScrollView(
-            child: Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                if (!ExpenseStore.accentChoices.contains(s.accent))
-                  _swatch(ctx, s, s.accent, true),
-                for (final c in ExpenseStore.accentChoices)
-                  _swatch(ctx, s, c, false),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Close'),
-          ),
-          OutlinedButton.icon(
-            onPressed: () => _pickCustom(ctx, store),
-            icon: const Icon(AppIcons.palette),
-            label: const Text('Custom…'),
-          ),
-        ],
-      ),
-    );
-  }
-
   /// Currency picker: the same card and rows as every other menu.
   Future<void> _currencyDialog(BuildContext context, ExpenseStore store) async {
     final picked = await pickCurrency(context, store);
     if (picked == null || !context.mounted) return;
     await store.setCurrency(picked);
     _say('Currency set to $picked.');
-  }
-
-  /// PIN status plus the existing Set / Change / Disable actions.
-  Future<void> _pinDialog(BuildContext context, PinVault vault) async {
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('PIN lock'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              vault.isEnabled ? 'On · 4 digits' : 'Off',
-              style: AppType.body.copyWith(
-                color: AppColors.of(ctx).textSecondary,
-              ),
-            ),
-            const SizedBox(height: Spacing.md),
-            if (!vault.isEnabled)
-              FilledButton(
-                onPressed: () {
-                  Navigator.of(ctx).pop();
-                  _enablePin(vault);
-                },
-                child: const Text('Set PIN'),
-              )
-            else ...[
-              TextButton.icon(
-                onPressed: () {
-                  Navigator.of(ctx).pop();
-                  _changePin(vault);
-                },
-                icon: const Icon(AppIcons.edit),
-                label: const Text('Change PIN'),
-              ),
-              TextButton.icon(
-                onPressed: () {
-                  Navigator.of(ctx).pop();
-                  _disablePin(vault);
-                },
-                icon: const Icon(AppIcons.lockOpen),
-                label: const Text('Disable PIN'),
-              ),
-            ],
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
   }
 
   Future<void> _clearReceipts(BuildContext context) async {
@@ -816,102 +703,17 @@ class _MenuScreenState extends State<MenuScreen> {
 
   // ---------- PIN (4 digits) ----------
 
-  Future<String?> _askPin(String title) async {
-    final ctrl = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: TextField(
-          controller: ctrl,
-          keyboardType: TextInputType.number,
-          obscureText: true,
-          maxLength: 4,
-          autofocus: true,
-          decoration: const InputDecoration(
-            labelText: '4-digit PIN',
-            border: OutlineInputBorder(),
-            counterText: '',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-    final pin = ctrl.text.trim();
-    if (ok != true) return null;
-    if (pin.length != 4 || int.tryParse(pin) == null) {
-      _say('PIN must be exactly 4 digits.');
-      return null;
-    }
-    return pin;
-  }
-
-  Future<void> _enablePin(PinVault vault) async {
-    final first = await _askPin('Set a 4-digit PIN');
-    if (first == null || !mounted) return;
-    final second = await _askPin('Repeat the PIN');
-    if (second == null || !mounted) return;
-    if (first != second) {
-      _say('PINs do not match.');
-      return;
-    }
-    await vault.setPin(first);
+  /// Set, change or disable through the one PIN sheet; the sheet does the
+  /// vault calls, the checks and the attempt throttle.
+  Future<void> _pinSheet(PinVault vault, PinSheetMode mode) async {
+    final result = await showPinPadSheet(context, vault: vault, mode: mode);
+    if (!mounted || result == null) return;
     setState(() {});
-    _say('PIN lock enabled.');
-  }
-
-  Future<void> _changePin(PinVault vault) async {
-    final cur = await _askPin('Current PIN');
-    if (cur == null || !mounted) return;
-    final throttle = PinThrottle(vault.prefs);
-    if (throttle.delayRemaining() > Duration.zero) {
-      _say('Too many attempts - try again shortly.');
-      return;
-    }
-    if (!vault.verify(cur)) {
-      await throttle.recordFailure();
-      _say('Wrong PIN.');
-      return;
-    }
-    final first = await _askPin('New 4-digit PIN');
-    if (first == null || !mounted) return;
-    final second = await _askPin('Repeat the new PIN');
-    if (second == null || !mounted) return;
-    if (first != second) {
-      _say('PINs do not match.');
-      return;
-    }
-    await vault.setPin(first);
-    setState(() {});
-    _say('PIN changed.');
-  }
-
-  Future<void> _disablePin(PinVault vault) async {
-    final cur = await _askPin('Current PIN to disable lock');
-    if (cur == null || !mounted) return;
-    final throttle = PinThrottle(vault.prefs);
-    if (throttle.delayRemaining() > Duration.zero) {
-      _say('Too many attempts - try again shortly.');
-      return;
-    }
-    if (!vault.verify(cur)) {
-      await throttle.recordFailure();
-      _say('Wrong PIN.');
-      return;
-    }
-    await vault.clear();
-    await vault.setBiometric(false);
-    setState(() {});
-    _say('PIN lock disabled.');
+    _say(switch (result) {
+      PinSheetResult.enabled => 'PIN lock enabled.',
+      PinSheetResult.changed => 'PIN changed.',
+      PinSheetResult.disabled => 'PIN lock disabled.',
+    });
   }
 
   Future<void> _toggleBio(PinVault vault, bool on) async {
@@ -923,98 +725,13 @@ class _MenuScreenState extends State<MenuScreen> {
         );
         if (!ok) return;
       } catch (_) {
-        _say('Fingerprint unavailable - enroll one first.');
+        _say('Fingerprint unavailable. Enrol one first.');
         return;
       }
     }
     await vault.setBiometric(on);
     setState(() {});
     _say(on ? 'Fingerprint unlock on.' : 'Fingerprint unlock off.');
-  }
-
-  /// One fixed-size colour swatch: thin outline always, a primary ring and
-  /// ripple feedback when selected (no tick mark).
-  Widget _swatch(
-    BuildContext context,
-    ExpenseStore store,
-    int color,
-    bool custom,
-  ) {
-    final selected = store.accent == color;
-    return Tooltip(
-      message: custom ? 'Custom colour' : ExpenseStore.accentName(color),
-      child: Material(
-        color: Colors.transparent,
-        shape: CircleBorder(
-          side: BorderSide(
-            color: selected
-                ? Theme.of(context).colorScheme.primary
-                : Theme.of(context).colorScheme.outline.withValues(alpha: 0.6),
-            width: 2,
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(2),
-          child: Material(
-            color: Color(color),
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () =>
-                  custom ? _pickCustom(context, store) : store.setAccent(color),
-              child: const SizedBox.square(dimension: 38),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _pickCustom(BuildContext context, ExpenseStore store) async {
-    var picked = Color(store.accent);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Pick an accent'),
-        content: SingleChildScrollView(
-          child: ColorPicker(
-            color: picked,
-            onColorChanged: (c) => picked = c,
-            pickersEnabled: const <ColorPickerType, bool>{
-              ColorPickerType.both: false,
-              ColorPickerType.primary: false,
-              ColorPickerType.accent: false,
-              ColorPickerType.bw: false,
-              ColorPickerType.custom: false,
-              ColorPickerType.customSecondary: false,
-              ColorPickerType.wheel: true,
-            },
-            enableShadesSelection: true,
-            showColorCode: true,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Use'),
-          ),
-        ],
-      ),
-    );
-    if (ok == true && context.mounted) {
-      await store.setAccent(picked.toARGB32());
-    }
-  }
-
-  Future<void> _addSmsSender(ExpenseStore store) async {
-    final v = _smsSender.text;
-    if (v.trim().length < 2) return;
-    _smsSender.clear();
-    await store.setSmsSenders([...store.smsSenders, v]);
   }
 
   /// Opt-in SMS import: the shared helper is also used by Home's overflow
@@ -1028,7 +745,7 @@ class _MenuScreenState extends State<MenuScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Erase everything?'),
         content: const Text(
-          'All expenses, loans, events and settings on THIS device will be deleted. The other device keeps its copy.',
+          'Everything on this phone will be deleted.',
         ),
         actions: [
           TextButton(

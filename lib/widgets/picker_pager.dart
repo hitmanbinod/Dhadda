@@ -55,7 +55,9 @@ class _PickerPagerState extends State<PickerPager> {
         SizedBox(
           height: height,
           child: Semantics(
-            label: widget.semanticLabel,
+            label:
+                '${widget.semanticLabel}, page ${_page + 1} of '
+                '${widget.pages.length}',
             child: PageView(
               controller: _controller,
               onPageChanged: (page) => setState(() => _page = page),

@@ -13,7 +13,7 @@ class FileSync {
   static String fileNameFor(DateTime when) {
     final d =
         '${when.year.toString().padLeft(4, '0')}-${when.month.toString().padLeft(2, '0')}-${when.day.toString().padLeft(2, '0')}';
-    return 'expense-$d.json';
+    return 'dhadda-$d.json';
   }
 
   /// Shares [json] as a file. Falls back to a copy-paste dialog when
@@ -26,7 +26,7 @@ class FileSync {
           XFile.fromData(Uint8List.fromList(utf8.encode(json)),
               name: filename, mimeType: 'application/json'),
         ],
-        text: 'Expense backup',
+        text: 'Dhadda backup',
       ));
       return;
     } catch (_) {

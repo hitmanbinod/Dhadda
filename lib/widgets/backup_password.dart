@@ -1,85 +1,114 @@
 // Password prompt for encrypted backups (Phase 3, additive).
 // The password is never stored: it lives in these controllers only,
-// goes straight into the KDF, and is discarded with the dialog.
+// goes straight into the KDF, and is discarded with the sheet.
 import 'package:flutter/material.dart';
 
-/// Asks for a backup password. When [confirm] is true (export), asks twice
-/// and only enables the action on a non-empty match. Returns the password,
-/// or null when cancelled/invalid. Shows no strength meter on purpose: any
-/// memorable passphrase beats the 4-digit app PIN by orders of magnitude.
+import '../theme/palette.dart';
+import '../theme/tokens.dart';
+import '../theme/typography.dart';
+import 'form/form_sections.dart';
+import 'form/form_sheet.dart';
+import 'form/sheet_style.dart';
+
+/// Asks for a backup password in the shared form sheet. When [confirm] is
+/// true (export), asks twice and only enables "Encrypt" on a non-empty match,
+/// saying "Passwords do not match." as soon as both fields hold different
+/// text. Returns the password, or null when dismissed. Shows no strength
+/// meter on purpose: any memorable passphrase beats the 4-digit app PIN by
+/// orders of magnitude.
 Future<String?> askBackupPassword(
   BuildContext context, {
   required bool confirm,
-}) async {
-  final first = TextEditingController();
-  final second = TextEditingController();
-  var mismatch = false;
-  final pw = await showDialog<String>(
+}) {
+  return showModalBottomSheet<String>(
     context: context,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setD) {
-        final ok =
-            first.text.isNotEmpty && (!confirm || first.text == second.text);
-        return AlertDialog(
-          title: Text(confirm ? 'Encrypt backup' : 'Decrypt backup'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'Separate passphrase',
-                style: TextStyle(fontSize: 12),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: first,
-                obscureText: true,
-                autofocus: true,
-                autocorrect: false,
-                decoration: const InputDecoration(
-                  labelText: 'Backup password',
-                  border: OutlineInputBorder(),
-                ),
-                onChanged: (_) => setD(() => mismatch = false),
-              ),
-              if (confirm) ...[
-                const SizedBox(height: 12),
-                TextField(
-                  controller: second,
-                  obscureText: true,
-                  autocorrect: false,
-                  decoration: InputDecoration(
-                    labelText: 'Repeat password',
-                    border: const OutlineInputBorder(),
-                    errorText: mismatch ? 'Passwords do not match.' : null,
-                  ),
-                  onChanged: (_) => setD(() => mismatch = false),
-                ),
-              ],
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: !ok
-                  ? null
-                  : () {
-                      if (confirm && first.text != second.text) {
-                        setD(() => mismatch = true);
-                        return;
-                      }
-                      Navigator.of(ctx).pop(first.text);
-                    },
-              child: const Text('Continue'),
-            ),
-          ],
-        );
-      },
-    ),
+    isScrollControlled: true,
+    backgroundColor: AppColors.of(context).surface2,
+    barrierColor: SheetStyle.scrimOf(context),
+    shape: SheetStyle.shape(context),
+    builder: (_) => BackupPasswordSheet(confirm: confirm),
   );
-  first.dispose();
-  second.dispose();
-  return pw;
+}
+
+class BackupPasswordSheet extends StatefulWidget {
+  final bool confirm;
+
+  const BackupPasswordSheet({super.key, required this.confirm});
+
+  @override
+  State<BackupPasswordSheet> createState() => _BackupPasswordSheetState();
+}
+
+class _BackupPasswordSheetState extends State<BackupPasswordSheet> {
+  final _first = TextEditingController();
+  final _second = TextEditingController();
+
+  @override
+  void dispose() {
+    _first.dispose();
+    _second.dispose();
+    super.dispose();
+  }
+
+  bool get _mismatch =>
+      widget.confirm && _second.text.isNotEmpty && _first.text != _second.text;
+
+  bool get _ok =>
+      _first.text.isNotEmpty &&
+      (!widget.confirm || _first.text == _second.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return FormSheetShell(
+      title: widget.confirm ? 'Encrypt backup' : 'Decrypt backup',
+      subtitle: widget.confirm
+          ? 'Use a passphrase you will remember. It is not your PIN.'
+          : null,
+      footer: FormSheetFooter(
+        cta: widget.confirm ? 'Encrypt' : 'Decrypt',
+        enabled: _ok,
+        saveKey: const Key('backup-password-save'),
+        onSave: () => Navigator.of(context).pop(_first.text),
+      ),
+
+      children: [
+        FormSheetField(
+          fieldKey: const Key('backup-password-first'),
+          label: 'Backup password',
+          controller: _first,
+          obscureText: true,
+          autofocus: true,
+          textInputAction:
+              widget.confirm ? TextInputAction.next : TextInputAction.done,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: widget.confirm || !_ok
+              ? null
+              : (_) => Navigator.of(context).pop(_first.text),
+        ),
+        if (widget.confirm) ...[
+          const SizedBox(height: Spacing.md),
+          FormSheetField(
+            fieldKey: const Key('backup-password-second'),
+            label: 'Repeat password',
+            controller: _second,
+            obscureText: true,
+            onChanged: (_) => setState(() {}),
+          ),
+          if (_mismatch)
+            Padding(
+              padding: const EdgeInsets.only(top: Spacing.sm),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  'Passwords do not match.',
+                  key: const Key('backup-password-mismatch'),
+                  style: AppType.caption.copyWith(color: colors.expense),
+                ),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
 }

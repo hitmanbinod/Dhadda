@@ -11,7 +11,7 @@ Future<String?> pickCurrency(BuildContext context, ExpenseStore store) {
     items: [
       for (final c in ExpenseStore.currencySymbols.keys)
         PopupItem(
-          label: '$c - ${ExpenseStore.currencyNames[c]}',
+          label: '$c · ${ExpenseStore.currencyNames[c]}',
           selected: store.currency == c,
           onTap: () => Navigator.of(context).pop(c),
         ),
