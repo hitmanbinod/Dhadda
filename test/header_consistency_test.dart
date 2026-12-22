@@ -140,8 +140,8 @@ void main() {
       }
     }
 
-    // Plan, a pushed page: its "+" ends on the card edge and the eye sits
-    // 48dp left of it, scrolled or not.
+    // Plan, a pushed page: its "+" ends on the card edge, its account sits
+    // 48dp left of it and the eye before that, scrolled or not.
     await tester.tap(find.byKey(const Key('nav-home')));
     await tester.pumpAndSettle();
     await tester.dragFrom(const Offset(width / 2, 400), const Offset(0, 1500));
@@ -157,7 +157,8 @@ void main() {
         await tester.dragFrom(const Offset(width / 2, 600), Offset(0, drag));
         await tester.pumpAndSettle();
         expect(actionColumns(), [
-          if (hidden) lastColumn - TopBarTokens.actionTap,
+          if (hidden) lastColumn - 2 * TopBarTokens.actionTap,
+          lastColumn - TopBarTokens.actionTap,
           lastColumn,
         ], reason: 'plan hidden=$hidden drag=$drag');
         expectGlyphSizes();

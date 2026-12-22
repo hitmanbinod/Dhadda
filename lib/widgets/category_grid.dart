@@ -67,15 +67,7 @@ class CategoryGrid extends StatelessWidget {
         openOnSelected: openOnSelected,
         checkedId: checkedId,
         items: [
-          for (final c in store.categoriesOf(type))
-            ChoiceGridItem(
-              id: c.id,
-              label: c.name,
-              icon: renderIcon(c.iconData),
-              color: c.id == 'other' ? null : c.colorValue,
-              glyph: (size, ink) =>
-                  CategoryIcon(category: c, size: size, color: ink),
-            ),
+          for (final c in store.categoriesOf(type)) categoryChoiceItem(c),
         ],
         selectedId: selectedId,
         onSelect: onSelect,
@@ -95,30 +87,13 @@ class CategoryGrid extends StatelessWidget {
   }
 
   Future<void> _new(BuildContext context) async {
-    final choice = await runSheet(
-      () => showFormSheet(
-        context,
-        title: 'New category',
-        namePlaceholder: 'Category name',
-        iconSet: FormIconSet.category,
-        cta: 'Create',
-        showColorPicker: true,
-        existingNames: store.categoriesOf(type).map((c) => c.name),
-      ),
+    final id = await createCategory(
+      context,
+      store,
+      type: type,
+      runSheet: runSheet,
     );
-    if (choice == null || choice.name.isEmpty || !context.mounted) return;
-    final id = await store.addCategory(choice.name.trim(), type: type);
-    final isEmoji =
-        choice.iconType == kAccountIconTypeEmoji && choice.iconValue.isNotEmpty;
-    if (isEmoji) {
-      // Keep the deterministic code point as a fallback, but show the emoji.
-      await store.setCategoryEmoji(id, choice.iconValue);
-    }
-    final icon = isEmoji ? null : choice.iconCodePoint;
-    if (icon != null || choice.colorValue != null) {
-      await store.updateCategory(id, icon: icon, color: choice.colorValue);
-    }
-    if (context.mounted) onSelect(id);
+    if (id != null && context.mounted) onSelect(id);
   }
 
   Future<void> _edit(BuildContext context, String id) async {
@@ -140,16 +115,56 @@ class CategoryGrid extends StatelessWidget {
   }
 }
 
+/// How a category appears in a grid of choices.
+ChoiceGridItem categoryChoiceItem(Category c) => ChoiceGridItem(
+  id: c.id,
+  label: c.name,
+  icon: renderIcon(c.iconData),
+  color: c.id == 'other' ? null : c.colorValue,
+  glyph: (size, ink) => CategoryIcon(category: c, size: size, color: ink),
+);
+
+/// The "New category" sheet. Returns the new id, or null when dismissed.
+Future<String?> createCategory(
+  BuildContext context,
+  ExpenseStore store, {
+  String type = 'expense',
+  SheetRunner runSheet = _openPlain,
+}) async {
+  final choice = await runSheet(
+    () => showFormSheet(
+      context,
+      title: 'New category',
+      namePlaceholder: 'Category name',
+      iconSet: FormIconSet.category,
+      cta: 'Create',
+      showColorPicker: true,
+      existingNames: store.categoriesOf(type).map((c) => c.name),
+    ),
+  );
+  if (choice == null || choice.name.isEmpty || !context.mounted) return null;
+  final id = await store.addCategory(choice.name.trim(), type: type);
+  final isEmoji =
+      choice.iconType == kAccountIconTypeEmoji && choice.iconValue.isNotEmpty;
+  if (isEmoji) {
+    // Keep the deterministic code point as a fallback, but show the emoji.
+    await store.setCategoryEmoji(id, choice.iconValue);
+  }
+  final icon = isEmoji ? null : choice.iconCodePoint;
+  if (icon != null || choice.colorValue != null) {
+    await store.updateCategory(id, icon: icon, color: choice.colorValue);
+  }
+  return id;
+}
+
 /// The one "Edit category" sheet: rename, re-icon, recolour and budget a
-/// category without changing its id, so past entries keep it. Plan opens it
-/// with [focusBudget].
+/// category without changing its id, so past entries keep it.
 Future<void> editCategorySheet(
   BuildContext context,
   ExpenseStore store,
   Category c, {
   String type = 'expense',
   SheetRunner runSheet = _openPlain,
-  bool focusBudget = false,
 }) async {
     final emoji = CategoryEmoji.of(c.id);
     // The sheet opens on what the tile draws, which for a seed can differ from
@@ -171,7 +186,6 @@ Future<void> editCategorySheet(
         showColorPicker: true,
         initialColorValue: kColorChoices.contains(c.color) ? c.color : 0,
         showBudgetField: true,
-        focusBudget: focusBudget,
         initialBudget: store.budgetFor(c.id),
         existingNames: store
             .categoriesOf(type)

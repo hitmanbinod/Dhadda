@@ -11,6 +11,8 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import 'form/form_sheet.dart' show FormSheetShell;
+import 'form/sheet_style.dart';
 import 'page.dart' show tabScrollBottomPadding;
 
 /// One row of [AppPopupMenu] / [AppPopupPanel]. [color] overrides both the
@@ -164,8 +166,7 @@ class PopupMenuRow extends StatelessWidget {
 }
 
 /// The popup surface itself: surface2 card, card-border, quiet shadow and the
-/// same scale/fade entrance as the Home overflow menu. Reused by anchored
-/// menus and by [showPopupChooser].
+/// same fade entrance as the Home overflow menu, used by anchored menus.
 class AppPopupPanel extends StatelessWidget {
   /// Card hugs its widest row, clamped to [minWidth, screen width - 32].
   /// Row metrics live in [PopupMenuRow] so the shared tokens stay untouched.
@@ -569,28 +570,125 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
   }
 }
 
-/// A small centred popup with the same surface as [AppPopupMenu], used for
-/// choosers (Camera / Gallery) that are not anchored to a bar button.
+/// The one short-list chooser (Camera / Gallery, a currency, who paid): a
+/// bottom sheet of [ChooserRow]s under [title]. A row's [PopupItem.onTap] runs
+/// first; the sheet then closes unless the callback already popped it.
 Future<void> showPopupChooser(
   BuildContext context, {
+  required String title,
   required List<PopupItem> items,
-}) => showPopupChoice<void>(context: context, items: items);
+}) => showPopupChoice<void>(context: context, title: title, items: items);
 
-/// Same centred surface as [showPopupChooser], returning the chosen value.
-/// Used by dialog-style pickers that must share the menu row implementation.
+/// [showPopupChooser] returning the value a row popped with.
 Future<T?> showPopupChoice<T>({
   required BuildContext context,
+  required String title,
   required List<PopupItem> items,
 }) {
-  return showDialog<T>(
+  return showModalBottomSheet<T>(
     context: context,
-    builder: (ctx) => Dialog(
-      backgroundColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      shadowColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: Spacing.screen),
-      // A long list scrolls instead of running off a short screen.
-      child: SingleChildScrollView(child: AppPopupPanel(items: items)),
+    useRootNavigator: true,
+    isScrollControlled: true,
+    backgroundColor: AppColors.of(context).surface2,
+    barrierColor: SheetStyle.scrimOf(context),
+    shape: SheetStyle.shape(context),
+    builder: (sheet) => FormSheetShell(
+      title: title,
+      footer: const SizedBox.shrink(),
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0)
+            Divider(
+              height: 1,
+              thickness: 1,
+              color: AppColors.of(sheet).hairline,
+            ),
+          ChooserRow(item: items[i]),
+        ],
+      ],
     ),
   );
+}
+
+/// One 52dp row of a chooser sheet: the optional icon, the label and a tick on
+/// the current one.
+class ChooserRow extends StatelessWidget {
+  const ChooserRow({super.key, required this.item});
+
+  static const double height = 52;
+
+  final PopupItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final ink = item.color ?? colors.textPrimary;
+    final icon =
+        item.iconWidget ??
+        (item.icon == null
+            ? null
+            : Icon(
+                item.icon,
+                size: PopupMenuRow.iconSize,
+                color: item.color ?? colors.textSecondary,
+              ));
+    void close() {
+      final route = ModalRoute.of(context);
+      if (route != null && route.isCurrent) Navigator.of(context).pop();
+    }
+
+    return Semantics(
+      button: true,
+      selected: item.selected,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          key: item.itemKey,
+          onTap: () {
+            Haptics.selection();
+            item.onTap();
+            if (context.mounted) close();
+          },
+          onLongPress: item.onLongPress == null
+              ? null
+              : () {
+                  Haptics.tap();
+                  close();
+                  item.onLongPress!();
+                },
+          child: ConstrainedBox(
+            // Large text grows the row.
+            constraints: const BoxConstraints(minHeight: height),
+            child: Row(
+              children: [
+                if (icon != null) ...[
+                  SizedBox.square(
+                    dimension: PopupMenuRow.iconSize,
+                    child: icon,
+                  ),
+                  const SizedBox(width: PopupMenuRow.iconGap),
+                ],
+                Expanded(
+                  child: Text(
+                    item.label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.body.copyWith(fontSize: 16, color: ink),
+                  ),
+                ),
+                if (item.selected) ...[
+                  const SizedBox(width: PopupMenuRow.iconGap),
+                  Icon(
+                    AppIcons.check,
+                    size: PopupMenuRow.iconSize,
+                    color: colors.accent,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -330,7 +330,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
-          of: find.byType(AppPopupPanel),
+          of: find.byType(ChooserRow),
           matching: find.text('Expense'),
         ),
       );
@@ -373,10 +373,7 @@ void main() {
       await openMerge();
       await tester.tap(find.byKey(const Key('merge-target-picker')));
       await tester.pumpAndSettle();
-      final items = find.descendant(
-        of: find.byType(AppPopupPanel),
-        matching: find.byType(PopupMenuRow),
-      );
+      final items = find.byType(ChooserRow);
       await tester.tap(items.last);
       await tester.pumpAndSettle();
       await tapCta(tester);

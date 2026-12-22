@@ -198,6 +198,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
   }) async {
     await showPopupChooser(
       context,
+      title: 'Choose photo',
       items: [
         PopupItem(
           icon: AppIcons.camera,
@@ -699,6 +700,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
     if (_receipts.length > 1) {
       final picked = await showPopupChoice<int>(
         context: context,
+        title: 'Choose receipt',
         items: [
           for (var i = 0; i < _receipts.length; i++)
             PopupItem(

@@ -96,6 +96,81 @@ class ChoiceGridItem {
   final bool removable;
 }
 
+/// Icon above label: the same tile component as Payment Method. The icon and
+/// its tint always keep the item's own colour, selected or not, since that
+/// colour is how items are told apart. Selection shows only in the label and
+/// the tile border.
+class ChoiceFace extends StatelessWidget {
+  const ChoiceFace({
+    super.key,
+    required this.item,
+    required this.selected,
+    this.checked = false,
+  });
+
+  final ChoiceGridItem item;
+  final bool selected;
+
+  /// The glyph shows the saved check.
+  final bool checked;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final saved = item.color;
+    final ink = saved == null
+        ? colors.textSecondary
+        : glyphColorOnTile(
+            saved,
+            AppIconTile.fillOf(
+              context,
+              style: AppIconTiles.small,
+              tint: saved,
+              alwaysFilled: true,
+            ),
+            Theme.of(context).brightness,
+          );
+    // Long-press must never turn the label into selectable text (the yellow
+    // underline/handle), on the tile or on the dragged copy.
+    return SelectionContainer.disabled(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          AppIconTile(
+            style: AppIconTiles.small,
+            tint: ink,
+            alwaysFilled: true,
+            child: SavedCheckSwap(
+              checked: checked,
+              size: DesignTokens.formPaymentIconSize,
+              ink: ink,
+              child: item.glyph(DesignTokens.formPaymentIconSize, ink),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                item.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppType.caption.copyWith(
+                  fontSize: DesignTokens.formAmountCaptionSize,
+                  fontWeight: FontWeight.w600,
+                  color: selected ? colors.accent : colors.textPrimary,
+                  decoration: TextDecoration.none,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The one picker for things the owner can add to: a "New" button, four
 /// columns by two rows per page, and a long press to edit and reorder. Used
 /// for categories and for group types. Tile keys are `<keyPrefix>-<id>`.
@@ -237,68 +312,10 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
     return null;
   }
 
-  /// Icon above label: the same tile component as Payment Method. The icon and
-  /// its tint always keep the item's own colour, selected or not, since that
-  /// colour is how items are told apart. Selection shows only in the label and
-  /// the tile border.
-  Widget _content(ChoiceGridItem item, AppColors colors, bool selected) {
-    final saved = item.color;
-    final ink = saved == null
-        ? colors.textSecondary
-        : glyphColorOnTile(
-            saved,
-            AppIconTile.fillOf(
-              context,
-              style: AppIconTiles.small,
-              tint: saved,
-              alwaysFilled: true,
-            ),
-            Theme.of(context).brightness,
-          );
-    // Long-press must never turn the label into selectable text (the yellow
-    // underline/handle), on the tile or on the dragged copy.
-    return SelectionContainer.disabled(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          AppIconTile(
-            style: AppIconTiles.small,
-            tint: ink,
-            alwaysFilled: true,
-            child: SavedCheckSwap(
-              checked: widget.checkedId == item.id,
-              size: DesignTokens.formPaymentIconSize,
-              ink: ink,
-              child: item.glyph(DesignTokens.formPaymentIconSize, ink),
-            ),
-          ),
-          const SizedBox(height: 2),
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                item.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppType.caption.copyWith(
-                  fontSize: DesignTokens.formAmountCaptionSize,
-                  fontWeight: FontWeight.w600,
-                  color: selected ? colors.accent : colors.textPrimary,
-                  decoration: TextDecoration.none,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   /// One 72dp / 16dp-radius tile, identical in normal and edit mode. Edit
   /// mode only adds the red remove badge; a long press starts the drag in the
   /// same gesture (see [_startDrag]).
-  Widget _tile(ChoiceGridItem item, AppColors colors) {
+  Widget _tile(ChoiceGridItem item) {
     final selected = widget.selectedId == item.id;
     final dragging = _dragId == item.id;
     final tile = ChoiceTile(
@@ -311,7 +328,11 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
       onTap: _reordering
           ? () => widget.onEdit(item.id)
           : () => widget.onSelect(item.id),
-      content: _content(item, colors, selected),
+      content: ChoiceFace(
+        item: item,
+        selected: selected,
+        checked: widget.checkedId == item.id,
+      ),
     );
     final body = SizedBox(
       height: DesignTokens.formPaymentTileHeight,
@@ -463,7 +484,11 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
                         BoxShadow(color: colors.shadow, blurRadius: 8),
                       ],
                     ),
-                    child: _content(item, colors, widget.selectedId == id),
+                    child: ChoiceFace(
+                      item: item,
+                      selected: widget.selectedId == id,
+                      checked: widget.checkedId == id,
+                    ),
                   ),
                 ),
               ),
@@ -739,7 +764,7 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
                 top: (j ~/ 4) * (height + gap),
                 width: width,
                 height: height,
-                child: _tile(items[page * 8 + j], colors),
+                child: _tile(items[page * 8 + j]),
               ),
           ],
         );

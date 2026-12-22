@@ -6,6 +6,7 @@ import '../../theme/haptics.dart';
 import '../../theme/palette.dart';
 import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
+import '../keyboard_builder.dart';
 import '../press_scale.dart';
 import '../receipt_viewer.dart' show dropKeyboard;
 
@@ -80,6 +81,27 @@ class CalculatorScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(CalculatorScope old) => host != old.host;
+}
+
+/// A sheet's footer beside an amount box: the [CalculatorKeys] while the
+/// keyboard is up for that box, else [child].
+class CalculatorFooter extends StatelessWidget {
+  const CalculatorFooter({super.key, required this.host, required this.child});
+
+  final CalculatorHost host;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: host,
+    builder: (context, _) => KeyboardBuilder<bool>(
+      select: (height) => height > 0,
+      builder: (context, keyboardUp, _) =>
+          keyboardUp && host.target != null
+          ? CalculatorKeys(host: host)
+          : child,
+    ),
+  );
 }
 
 /// The keyboard's done row, in place of the Save pill while the keyboard is

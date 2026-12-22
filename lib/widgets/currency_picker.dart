@@ -8,6 +8,7 @@ import 'popup_menu.dart';
 Future<String?> pickCurrency(BuildContext context, ExpenseStore store) {
   return showPopupChoice<String>(
     context: context,
+    title: 'Currency',
     items: [
       for (final c in ExpenseStore.currencySymbols.keys)
         PopupItem(

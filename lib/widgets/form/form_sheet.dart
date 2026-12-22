@@ -767,6 +767,7 @@ class _FormSheetState extends State<FormSheet> {
     onTap: () async {
       final picked = await showPopupChoice<String>(
         context: context,
+        title: picker.label,
         items: [
           for (final option in picker.options)
             PopupItem(
@@ -802,6 +803,7 @@ class _FormSheetState extends State<FormSheet> {
     onTap: () async {
       final picked = await showPopupChoice<String>(
         context: context,
+        title: 'Type',
         items: [
           for (final t in widget.typeOptions)
             PopupItem(

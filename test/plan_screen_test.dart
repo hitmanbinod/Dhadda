@@ -1,7 +1,10 @@
 import 'package:expense/app_dates.dart';
+import 'package:expense/models.dart';
 import 'package:expense/plan_math.dart';
 import 'package:expense/screens/add_screen.dart';
 import 'package:expense/screens/plan_screen.dart';
+import 'package:expense/store.dart';
+import 'package:expense/theme/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -204,46 +207,165 @@ void main() {
     expect(due.day, last.day);
   });
 
-  testWidgets('budgets: total, add row, and read-only under All accounts', (
+  Widget budgets(ExpenseStore store) =>
+      planApp(store, home: PlanScreen(now: () => kToday));
+
+  testWidgets('budgets: total, offer of a limit, add through the picker', (
     tester,
   ) async {
     final store = await planStore(tester);
     await tester.runAsync(() => store.setBudget('food', 10000));
-    store.transactions = [txn('a', DateTime(2026, 12, 3), amount: 2500)];
-    await tester.pumpWidget(
-      planApp(store, home: PlanScreen(now: () => kToday)),
-    );
+    store.transactions = [
+      txn('a', DateTime(2026, 12, 3), amount: 2500),
+      txn('b', DateTime(2026, 12, 4), amount: 700, categoryId: 'bills'),
+    ];
+    await tester.pumpWidget(budgets(store));
     await tester.pumpAndSettle();
-    expect(find.textContaining('17 days left'), findsOneWidget);
-    expect(find.text('Add budget'), findsOneWidget);
-    expect(find.byKey(const Key('plan-add')), findsOneWidget);
+    expect(find.text('December budgets'), findsOneWidget);
+    expect(find.textContaining('spent · 17 days'), findsOneWidget);
+    expect(find.text('Set a monthly limit'), findsOneWidget);
+    expect(find.text('Categories'), findsOneWidget);
+    expect(
+      find.textContaining('Other spending, not budgeted'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Add budget'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Travel').last);
+    expect(find.text('Choose category'), findsOneWidget);
+    expect(find.text('Faded ones already have a budget.'), findsOneWidget);
+    // A budgeted category cannot be picked again.
+    await tester.tap(find.byKey(const ValueKey('category-food')));
     await tester.pumpAndSettle();
-    expect(find.text('Edit category'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('form-sheet-cancel')));
+    expect(find.text('Choose category'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('category-travel')));
     await tester.pumpAndSettle();
-
-    await tester.runAsync(store.selectAllAccounts);
-    await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Pick an account to edit budgets'),
-      findsOneWidget,
-    );
-    expect(find.text('Add budget'), findsNothing);
-    expect(find.byKey(const Key('plan-add')), findsNothing);
+    expect(find.text('Travel budget'), findsOneWidget);
+    // Nothing to remove yet.
+    expect(find.byKey(const Key('form-sheet-delete')), findsNothing);
+    await tester.enterText(find.byKey(const Key('amount-input')), '1500');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settle(tester);
+    expect(store.budgetFor('travel', ledgerId: kPersonalLedgerId), 1500);
   });
 
-  testWidgets('budgets empty state', (tester) async {
+  testWidgets('Plan has its own account and never moves Home', (tester) async {
     final store = await planStore(tester);
-    await tester.pumpWidget(
-      planApp(store, home: PlanScreen(now: () => kToday)),
-    );
+    await tester.runAsync(store.selectAllAccounts);
+    await tester.pumpWidget(budgets(store));
+    await settle(tester);
+
+    Future<void> menu() async {
+      await tester.tap(find.byKey(const Key('plan-account')));
+      await tester.pumpAndSettle();
+    }
+
+    await menu();
+    expect(find.byKey(const Key('account-all')), findsNothing);
+    expect(find.byKey(const Key('account-add')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('account-$kBusinessLedgerId')));
+    await settle(tester);
+    expect(store.allAccounts, isTrue);
+
+    await tester.tap(find.text('Add budget'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('category-food')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('amount-input')), '900');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settle(tester);
+    expect(store.budgetsIn(kBusinessLedgerId), {'food': 900});
+    expect(store.budgetsIn(kPersonalLedgerId), isEmpty);
+    expect(store.allAccounts, isTrue);
+
+    // Opened again from All accounts: the last one used here.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(budgets(store));
+    await settle(tester);
+    expect(find.textContaining('900'), findsWidgets);
+  });
+
+  testWidgets('the monthly limit: set, over, removed with Undo', (
+    tester,
+  ) async {
+    final store = await planStore(tester);
+    store.transactions = [txn('a', DateTime(2026, 12, 3), amount: 2500)];
+    await tester.pumpWidget(budgets(store));
     await tester.pumpAndSettle();
     expect(find.text('No budgets yet'), findsOneWidget);
-    expect(find.text('Give a category a monthly limit.'), findsOneWidget);
+
+    await tester.tap(find.text('Set a monthly limit'));
+    await tester.pumpAndSettle();
+    expect(find.text('Monthly limit'), findsOneWidget);
+    expect(find.textContaining('this month · last month'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('amount-input')), '2000');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settle(tester);
+    expect(store.monthlyLimitOf(kPersonalLedgerId), 2000);
+    expect(find.text('December limit'), findsOneWidget);
+    expect(find.text('over'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('plan-limit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('form-sheet-delete')));
+    await settle(tester);
+    expect(store.monthlyLimitOf(kPersonalLedgerId), 0);
+    await tester.tap(find.byKey(const Key('undo-action')));
+    await settle(tester);
+    expect(store.monthlyLimitOf(kPersonalLedgerId), 2000);
+  });
+
+  testWidgets('a budget row opens its sheet and swipes away with Undo', (
+    tester,
+  ) async {
+    final store = await planStore(tester);
+    await tester.runAsync(() => store.setBudget('food', 10000));
+    await tester.pumpWidget(budgets(store));
+    await tester.pumpAndSettle();
+
+    final row = find.byKey(const Key('home-budget-food'));
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.textContaining(' budget'), findsWidgets);
+    expect(find.text('Edit category'), findsNothing);
+    await tester.tap(find.byKey(const Key('form-sheet-cancel')));
+    await tester.pumpAndSettle();
+    expect(store.budgetFor('food'), 10000);
+
+    await tester.drag(row, const Offset(-200, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(AppIcons.delete));
+    await settle(tester);
+    expect(store.budgetFor('food'), 0);
+    await tester.tap(find.byKey(const Key('undo-action')));
+    await settle(tester);
+    expect(store.budgetFor('food'), 10000);
+  });
+
+  testWidgets('Bills: a new bill joins the shown account, with no popup', (
+    tester,
+  ) async {
+    final store = await planStore(tester);
+    await tester.pumpWidget(planApp(store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('plan-account')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('account-$kBusinessLedgerId')));
+    await settle(tester);
+
+    await tester.tap(find.byKey(const Key('plan-add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('bill-name')), 'Rent');
+    await tester.enterText(find.byKey(const Key('amount-input')), '900');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('bill-save')));
+    await settle(tester);
+
+    expect(store.bills.single.ledgerId, kBusinessLedgerId);
+    expect(store.currentLedgerId, kPersonalLedgerId);
+    // The card says it; no snackbar repeats it.
+    expect(find.byKey(const Key('plan-late-reminders')), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
   });
 
   testWidgets('a tapped reminder reuses the open Plan page', (tester) async {

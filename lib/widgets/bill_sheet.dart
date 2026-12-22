@@ -12,13 +12,12 @@ import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
-import 'category_grid.dart';
+import 'category_picker_sheet.dart';
 import 'category_tile.dart';
 import 'delete.dart';
 import 'exact_alarm_prompt.dart';
 import 'form/calculator_keys.dart';
 import 'form/form.dart';
-import 'keyboard_builder.dart';
 import 'payment_tiles.dart';
 import 'popup_menu.dart';
 
@@ -67,13 +66,17 @@ const _reminds = {
 };
 
 /// The New / Edit bill sheet, including what saving and deleting do. [today]
-/// is the default due day of a new bill.
+/// is the default due day of a new bill, [ledgerId] its account (default: the
+/// selected one). [promptAlarms] is false where the page itself says that
+/// reminders may arrive late.
 Future<void> showBillSheet(
   BuildContext context,
   ExpenseStore store, {
   Bill? bill,
   BillPrefill? prefill,
   DateTime? today,
+  String? ledgerId,
+  bool promptAlarms = true,
 }) async {
   final messenger = ScaffoldMessenger.of(context);
   final result = await showModalBottomSheet<({Bill? save, bool delete})>(
@@ -107,6 +110,7 @@ Future<void> showBillSheet(
       cal: draft.cal,
       remindDays: draft.remindDays,
       remindMinute: draft.remindMinute,
+      ledgerId: ledgerId,
     );
   } else {
     // The stored bill, so a skip made meanwhile (a sync) is kept.
@@ -129,7 +133,7 @@ Future<void> showBillSheet(
   }
   if (draft.remindDays < 0) return;
   await _askNotificationsOnce(store);
-  await promptExactAlarms(messenger);
+  if (promptAlarms) await promptExactAlarms(messenger);
 }
 
 /// The first bill saved with a reminder asks for notification permission.
@@ -334,29 +338,10 @@ class _BillSheetState extends State<BillSheet> {
   }
 
   Future<void> _pickCategory() async {
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.of(context).surface2,
-      barrierColor: SheetStyle.scrimOf(context),
-      shape: SheetStyle.shape(context),
-      builder: (context) => FormSheetShell(
-        title: 'Choose category',
-        footer: const SizedBox.shrink(),
-        children: [
-          CategoryGrid(
-            store: _store,
-            type: 'expense',
-            selectedId: _categoryId,
-            openOnSelected: true,
-            onSelect: (id) => Navigator.of(context).pop(id),
-            onRemoved: (id) {
-              if (id == _categoryId) _categoryId = 'other';
-            },
-            onRestored: (_) {},
-          ),
-        ],
-      ),
+    final picked = await showCategoryPicker(
+      context,
+      _store,
+      selectedId: _categoryId,
     );
     if (picked != null && mounted) setState(() => _categoryId = picked);
   }
@@ -379,9 +364,10 @@ class _BillSheetState extends State<BillSheet> {
     setState(() => _picked = picked);
   }
 
-  Future<T?> _choose<T>(Map<T, String> options, T selected) =>
+  Future<T?> _choose<T>(String title, Map<T, String> options, T selected) =>
       showPopupChoice<T>(
         context: context,
+        title: title,
         items: [
           for (final e in options.entries)
             PopupItem(
@@ -393,12 +379,12 @@ class _BillSheetState extends State<BillSheet> {
       );
 
   Future<void> _pickRepeat() async {
-    final picked = await _choose(_repeats, _repeat);
+    final picked = await _choose('Repeats', _repeats, _repeat);
     if (picked != null && mounted) setState(() => _repeat = picked);
   }
 
   Future<void> _pickRemind() async {
-    final picked = await _choose(_reminds, _remindDays);
+    final picked = await _choose('Remind', _reminds, _remindDays);
     if (picked != null && mounted) setState(() => _remindDays = picked);
   }
 
@@ -440,19 +426,13 @@ class _BillSheetState extends State<BillSheet> {
         onDelete: widget.bill == null
             ? null
             : () => Navigator.of(context).pop((save: null, delete: true)),
-        footer: ListenableBuilder(
-          listenable: _calculator,
-          builder: (context, _) => KeyboardBuilder<bool>(
-            select: (height) => height > 0,
-            builder: (context, keyboardUp, _) =>
-                keyboardUp && _calculator.target != null
-                ? CalculatorKeys(host: _calculator)
-                : FormSheetFooter(
-                    cta: widget.bill == null ? 'Create' : 'Save',
-                    enabled: _valid,
-                    onSave: _save,
-                    saveKey: const Key('bill-save'),
-                  ),
+        footer: CalculatorFooter(
+          host: _calculator,
+          child: FormSheetFooter(
+            cta: widget.bill == null ? 'Create' : 'Save',
+            enabled: _valid,
+            onSave: _save,
+            saveKey: const Key('bill-save'),
           ),
         ),
         children: [

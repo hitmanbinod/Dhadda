@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_dates.dart';
 import '../calendar/bs_calendar.dart' as bs;
@@ -21,58 +22,62 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
+import '../widgets/account_picker_menu.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_list_row.dart';
 import '../widgets/app_snack_bar.dart';
 import '../widgets/bill_sheet.dart';
 import '../widgets/budget_row.dart';
-import '../widgets/category_grid.dart';
-import '../widgets/category_icon.dart';
+import '../widgets/budget_sheet.dart';
+import '../widgets/category_picker_sheet.dart';
 import '../widgets/check_circle.dart';
 import '../widgets/delete.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/hide_amounts_action.dart';
+import '../widgets/meter_fill.dart';
 import '../widgets/money_label.dart';
+import '../widgets/money_text.dart' show symbolOverhang;
 import '../widgets/page.dart' show kPageMaxWidth;
 import '../widgets/page_top_bar.dart';
 import '../widgets/popup_menu.dart';
+import '../widgets/rolling_amount.dart';
 import '../widgets/safe_to_spend_card.dart';
 import '../widgets/section_header.dart';
 import '../widgets/segmented_tabs.dart';
+import '../widgets/swipe_to_delete.dart';
 import '../widgets/top_bar_action.dart';
 import 'add_screen.dart';
 
 enum PlanSegment { budgets, bills }
 
-/// "Add budget": pick a category without one, then the category sheet on its
-/// Budget field.
-Future<void> addBudget(BuildContext context, ExpenseStore store) async {
-  final open = [
-    for (final c in store.categoriesOf('expense'))
-      if (store.budgetFor(c.id) <= 0) c,
-  ];
-  if (open.isEmpty) {
-    AppSnackBar.show(context, 'Every category has a budget');
-    return;
-  }
-  final picked = await showPopupChoice<Category>(
-    context: context,
-    items: [
-      for (final c in open)
-        PopupItem(
-          iconWidget: CategoryIcon(
-            category: c,
-            size: PopupMenuRow.iconSize,
-            color: c.colorValue,
-          ),
-          label: c.name,
-          onTap: () => Navigator.of(context).pop(c),
-        ),
-    ],
+/// The account Plan showed last, on this phone only.
+const kPlanAccountKey = 'plan_account';
+
+/// "Add budget": pick a category without one in [ledgerId] (default: the
+/// selected account), then its budget sheet.
+Future<void> addBudget(
+  BuildContext context,
+  ExpenseStore store, {
+  String? ledgerId,
+  DateTime? today,
+}) async {
+  final book = ledgerId ?? store.currentLedgerId;
+  final budgeted = store.budgetsIn(book).keys.toSet();
+  final id = await showCategoryPicker(
+    context,
+    store,
+    disabled: budgeted,
+    caption: budgeted.isEmpty ? null : 'Faded ones already have a budget.',
   );
-  if (picked == null || !context.mounted) return;
-  await editCategorySheet(context, store, picked, focusBudget: true);
+  if (id == null || !context.mounted) return;
+  await showBudgetSheet(
+    context,
+    store,
+    store.categoryOf(id),
+    ledgerId: book,
+    today: today ?? DateTime.now(),
+  );
 }
 
 /// Budgets and bills, on one pushed page.
@@ -130,6 +135,12 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
   bool _paidOpen = false;
   bool _exactAllowed = true;
 
+  /// The account this page shows. It never changes Home's selection.
+  String? _account;
+
+  /// [kPlanAccountKey] as stored ('' = none), or null while it loads.
+  String? _lastAccount;
+
   /// Occurrences being paid: their check is filled and ignores taps.
   final Set<String> _paying = {};
 
@@ -143,6 +154,7 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
     _scrollPending = widget.billId != null;
     WidgetsBinding.instance.addObserver(this);
     _checkAlarms();
+    _readLastAccount();
   }
 
   @override
@@ -171,7 +183,44 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _readLastAccount() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() => _lastAccount = prefs.getString(kPlanAccountKey) ?? '');
+  }
+
+  /// The account to show, or null until it is known: a tapped reminder's bill,
+  /// else Home's account, else (All accounts) the last one used here.
+  String? _accountFor(ExpenseStore store) {
+    if (!store.loaded) return null;
+    final ids = {for (final l in store.ledgers()) l.id};
+    var id = _account;
+    if (id != null && ids.contains(id)) return id;
+    id = _billAccount(store, _highlight);
+    id ??= store.allAccounts ? _lastAccount : store.currentLedgerId;
+    if (id == null) return null;
+    if (!ids.contains(id)) id = kPersonalLedgerId;
+    _useAccount(id);
+    return id;
+  }
+
+  static String? _billAccount(ExpenseStore store, String? billId) {
+    for (final b in store.bills) {
+      if (b.id == billId) return b.ledgerId;
+    }
+    return null;
+  }
+
+  void _useAccount(String id) {
+    _account = id;
+    SharedPreferences.getInstance().then(
+      (prefs) => prefs.setString(kPlanAccountKey, id),
+    );
+  }
+
   void _show(String billId) => setState(() {
+    final account = _billAccount(context.read<ExpenseStore>(), billId);
+    if (account != null) _useAccount(account);
     _segment = PlanSegment.bills;
     _highlight = billId;
     _scrollPending = true;
@@ -183,8 +232,14 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
     final store = context.watch<ExpenseStore>();
     final colors = AppColors.of(context);
     final now = _now;
-    final budgets = _segment == PlanSegment.budgets;
-    final addTooltip = budgets ? 'Add budget' : 'Add bill';
+    final account = _accountFor(store);
+    final (addTooltip, add) = switch (_segment) {
+      PlanSegment.budgets => (
+        'Add budget',
+        () => addBudget(context, store, ledgerId: account, today: now),
+      ),
+      PlanSegment.bills => ('Add bill', () => _addBill(store, account!, now)),
+    };
     final width = MediaQuery.sizeOf(context).width;
     final hPad = math.max(Spacing.screen, (width - kPageMaxWidth) / 2);
 
@@ -198,15 +253,18 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
             scrollController: _scroll,
             actions: [
               const HideAmountsAction(),
-              if (!budgets || !store.allAccounts)
-                TopBarAction(
-                  key: const Key('plan-add'),
-                  icon: AppIcons.add,
-                  tooltip: addTooltip,
-                  onPressed: () => budgets
-                      ? addBudget(context, store)
-                      : showBillSheet(context, store, today: now),
-                ),
+              AccountPickerButton(
+                key: const Key('plan-account'),
+                store: store,
+                ledgerId: account ?? kPersonalLedgerId,
+                onSelected: (id) => setState(() => _useAccount(id)),
+              ),
+              TopBarAction(
+                key: const Key('plan-add'),
+                icon: AppIcons.add,
+                tooltip: addTooltip,
+                onPressed: account == null ? null : add,
+              ),
             ],
           ),
           Expanded(
@@ -230,10 +288,16 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
                         setState(() => _segment = PlanSegment.values[i]),
                   ),
                   const SizedBox(height: Spacing.block),
-                  if (store.loaded)
-                    ...(budgets
-                        ? _budgets(store, colors, now)
-                        : _bills(store, colors, now)),
+                  if (account != null)
+                    ...switch (_segment) {
+                      PlanSegment.budgets => _budgets(
+                        store,
+                        colors,
+                        now,
+                        account,
+                      ),
+                      PlanSegment.bills => _bills(store, colors, now, account),
+                    },
                 ],
               ),
             ),
@@ -253,67 +317,233 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
 
   // ---------- budgets ----------
 
-  List<Widget> _budgets(ExpenseStore store, AppColors colors, DateTime now) {
-    final all = store.allAccounts;
+  List<Widget> _budgets(
+    ExpenseStore store,
+    AppColors colors,
+    DateTime now,
+    String account,
+  ) {
+    final budgets = store.budgetsIn(account);
     final rows = [
       for (final c in store.categories)
-        if (store.budgetFor(c.id) > 0) c,
+        if (budgets.containsKey(c.id)) c,
     ];
-    if (rows.isEmpty) {
-      return [
-        if (all) _caption(colors, 'Pick an account to edit budgets'),
-        AppCard(
-          child: EmptyState(
-            icon: AppIcons.monthlyPlan,
-            title: 'No budgets yet',
-            message: 'Give a category a monthly limit.',
-            actionLabel: all ? null : 'Add budget',
-            onAction: all ? null : () => addBudget(context, store),
-            padding: EdgeInsets.zero,
-          ),
-        ),
-      ];
-    }
-    final safe = safeToSpendFor(store, now);
     final period = planPeriod(now);
-    final used = <String, double>{};
-    for (final t in store.ledgerTransactions) {
-      if (!t.isExpense || !period.contains(t.dateTime)) continue;
-      used[t.categoryId] = (used[t.categoryId] ?? 0) + t.amount;
+    final used = <String, int>{};
+    var other = 0;
+    for (final t in store.transactions) {
+      if (t.ledgerId != account || !t.isExpense) continue;
+      if (!period.contains(t.dateTime)) continue;
+      final cents = moneyCents(t.amount);
+      if (budgets.containsKey(t.categoryId)) {
+        used[t.categoryId] = (used[t.categoryId] ?? 0) + cents;
+      } else {
+        other += cents;
+      }
     }
     final hidden = store.hideBalance;
-    final total =
-        '${moneyOrHidden(safe.spent, hidden)} of '
-        '${moneyOrHidden(safe.plan, hidden)} · '
-        '${safe.daysLeft} ${safe.daysLeft == 1 ? 'day' : 'days'} left';
     return [
-      _caption(colors, all ? '$total\nPick an account to edit budgets' : total),
+      _limitCard(store, colors, now, account),
+      const SizedBox(height: Spacing.section),
+      const SectionHeader('Categories'),
+      const SizedBox(height: AppSpacing.headingToCard),
       AppCard.group(
         children: [
           for (final c in rows)
-            BudgetRow(
-              category: c,
-              budget: store.budgetFor(c.id),
-              used: used[c.id] ?? 0,
-              masked: hidden,
-              onTap: all
-                  ? null
-                  : () =>
-                        editCategorySheet(context, store, c, focusBudget: true),
+            SwipeToDelete(
+              key: ValueKey('plan-budget-$account-${c.id}'),
+              onDelete: () => removeBudgetWithUndo(
+                ScaffoldMessenger.of(context),
+                store,
+                c,
+                ledgerId: account,
+              ),
+              child: BudgetRow(
+                category: c,
+                budget: budgets[c.id]!,
+                used: (used[c.id] ?? 0) / 100,
+                masked: hidden,
+                onTap: () => showBudgetSheet(
+                  context,
+                  store,
+                  c,
+                  ledgerId: account,
+                  today: now,
+                ),
+              ),
             ),
-          if (!all)
-            _PlanRow(
-              key: const Key('plan-add-budget-row'),
-              icon: AppIcons.add,
-              title: 'Add budget',
-              titleColor: colors.accent,
-              // Under budget rows: their tile and inset.
-              compact: true,
-              onTap: () => addBudget(context, store),
-            ),
+          _PlanRow(
+            key: const Key('plan-add-budget-row'),
+            icon: AppIcons.add,
+            title: 'Add budget',
+            titleColor: colors.accent,
+            // Under budget rows: their tile and inset.
+            compact: true,
+            onTap: () =>
+                addBudget(context, store, ledgerId: account, today: now),
+          ),
         ],
       ),
+      if (rows.isNotEmpty && other > 0) ...[
+        const SizedBox(height: Spacing.md),
+        _caption(
+          colors,
+          'Other spending, not budgeted: '
+          '${moneyOrHidden(other / 100, hidden)}',
+        ),
+      ],
     ];
+  }
+
+  /// The month at a glance: what is left of the limit, or without one the
+  /// budgeted total and the offer to set a limit.
+  Widget _limitCard(
+    ExpenseStore store,
+    AppColors colors,
+    DateTime now,
+    String account,
+  ) {
+    final limit = store.monthlyLimitOf(account);
+    final data = safeToSpendFor(store, now, ledgerId: account);
+    final month = _monthName(planPeriod(now).start);
+    final hidden = store.hideBalance;
+    final days = '${data.daysLeft} ${data.daysLeft == 1 ? 'day' : 'days'}';
+    void edit() =>
+        showMonthlyLimitSheet(context, store, ledgerId: account, today: now);
+
+    if (limit <= 0 && !data.hasPlan) {
+      return AppCard(
+        child: EmptyState(
+          icon: AppIcons.monthlyPlan,
+          title: 'No budgets yet',
+          message: 'Set a limit for the month, or budget single categories.',
+          actionLabel: 'Set a monthly limit',
+          onAction: edit,
+          padding: EdgeInsets.zero,
+        ),
+      );
+    }
+
+    final captionStyle = AppType.caption.copyWith(color: colors.textSecondary);
+    // Without a limit the card totals the budgets. With one, "left" is the same
+    // figure as Home's: what is not spent and not owed to a bill.
+    final hasLimit = limit > 0;
+    final leftCents = moneyCents(data.left);
+    final over = hasLimit && leftCents < 0;
+    final value = hasLimit ? leftCents.abs() / 100 : data.plan;
+    final unit = !hasLimit
+        ? 'budgeted'
+        : over
+        ? 'over'
+        : 'left';
+    final hero = AppType.largeTitle.copyWith(
+      fontWeight: FontWeight.w700,
+      fontFeatures: AppType.tabular,
+      color: over ? colors.expense : colors.textPrimary,
+    );
+
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                hasLimit ? '$month limit' : '$month budgets',
+                style: captionStyle,
+              ),
+            ),
+            if (hasLimit)
+              Icon(AppIcons.edit, size: 18, color: colors.textSecondary),
+          ],
+        ),
+        const SizedBox(height: Spacing.xs),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Flexible(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: symbolOverhang(displaySymbol(), hero.fontSize!),
+                ),
+                child: hidden
+                    ? MoneyLabel(hiddenMoney(), maxLines: 1, style: hero)
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: RollingAmount(value: value, digitsStyle: hero),
+                      ),
+              ),
+            ),
+            const SizedBox(width: Spacing.xs),
+            Text(
+              unit,
+              style: AppType.body.copyWith(
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+                color: over ? colors.expense : colors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+        if (hasLimit) ...[
+          const SizedBox(height: Spacing.sm),
+          ExcludeSemantics(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(Spacing.xs),
+              child: MeterFill(
+                meterKey: 'plan-limit-$account',
+                value: 1,
+                builder: (context, shown) {
+                  final spent = (data.spent / limit).clamp(0.0, 1.0);
+                  final reserved = (data.reserved / limit).clamp(
+                    0.0,
+                    1.0 - spent,
+                  );
+                  return SizedBox(
+                    height: Spacing.sm,
+                    width: double.infinity,
+                    child: CustomPaint(
+                      painter: PlanBarPainter(
+                        spent: spent * shown,
+                        reserved: reserved * shown,
+                        spentColor: over ? colors.expense : colors.accent,
+                        reservedColor: colors.warn,
+                        track: colors.track,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: Spacing.sm),
+        MoneyLabel(
+          hasLimit
+              ? '${moneyOrHidden(data.spent, hidden)} spent of '
+                    '${moneyOrHidden(limit, hidden)}'
+                    '${data.reserved > 0 ? ' · ${moneyOrHidden(data.reserved, hidden)} in bills' : ''}'
+                    ' · $days'
+              : '${moneyOrHidden(data.spent, hidden)} spent · $days',
+          style: captionStyle,
+        ),
+        if (!hasLimit)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SectionHeaderAction('Set a monthly limit', onPressed: edit),
+          ),
+      ],
+    );
+    final card = AppCard(
+      key: const Key('plan-limit'),
+      padding: const EdgeInsets.all(Spacing.screen),
+      onTap: hasLimit ? edit : null,
+      child: body,
+    );
+    if (!hasLimit) return card;
+    return Semantics(button: true, hint: 'Edit the monthly limit', child: card);
   }
 
   // ---------- bills ----------
@@ -322,15 +552,37 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
       ? bs.bsMonthName(bs.adToBs(start).month)
       : DateFormat.MMMM().format(start);
 
-  List<Widget> _bills(ExpenseStore store, AppColors colors, DateTime now) {
+  /// The new or edit bill sheet, on this page's account. The page's own card
+  /// says when reminders may arrive late, so no popup does.
+  Future<void> _addBill(
+    ExpenseStore store,
+    String account,
+    DateTime today, {
+    Bill? bill,
+    BillPrefill? prefill,
+  }) => showBillSheet(
+    context,
+    store,
+    bill: bill,
+    prefill: prefill,
+    today: today,
+    ledgerId: account,
+    promptAlarms: false,
+  );
+
+  List<Widget> _bills(
+    ExpenseStore store,
+    AppColors colors,
+    DateTime now,
+    String account,
+  ) {
     final today = DateTime(now.year, now.month, now.day);
     final period = planPeriod(today);
-    var bills = store.ledgerBills.toList();
-    // A tapped reminder may be for another account's bill.
-    for (final b in store.bills) {
-      if (b.id == _highlight && !bills.any((x) => x.id == b.id)) bills.add(b);
-    }
-    if (bills.isEmpty) return _emptyBills(store, colors, now);
+    final bills = [
+      for (final b in store.bills)
+        if (b.ledgerId == account) b,
+    ];
+    if (bills.isEmpty) return _emptyBills(store, colors, now, account);
 
     final horizon = DateTime(today.year, today.month, today.day + 60);
     final lastDay = DateTime(
@@ -380,10 +632,6 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
 
     var reserved = 0;
     for (final d in [...overdue, ...month]) {
-      // Not another account's bill, shown here only because it was tapped.
-      if (!store.allAccounts && d.bill.ledgerId != store.currentLedgerId) {
-        continue;
-      }
       reserved += moneyCents(d.bill.amount);
     }
     final hidden = store.hideBalance;
@@ -401,13 +649,12 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
         amount: moneyOrHidden(d.bill.amount, hidden),
         checked: _paying.contains(key),
         onPay: () => _pay(store, d, key),
-        onEdit: () => showBillSheet(context, store, bill: d.bill, today: today),
+        onEdit: () => _addBill(store, account, today, bill: d.bill),
         menu: [
           PopupItem(
             icon: AppIcons.edit,
             label: 'Edit bill',
-            onTap: () =>
-                showBillSheet(context, store, bill: d.bill, today: today),
+            onTap: () => _addBill(store, account, today, bill: d.bill),
           ),
           PopupItem(
             icon: AppIcons.pay,
@@ -604,8 +851,16 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
     ];
   }
 
-  List<Widget> _emptyBills(ExpenseStore store, AppColors colors, DateTime now) {
-    final entries = store.ledgerTransactions;
+  List<Widget> _emptyBills(
+    ExpenseStore store,
+    AppColors colors,
+    DateTime now,
+    String account,
+  ) {
+    final entries = [
+      for (final t in store.transactions)
+        if (t.ledgerId == account) t,
+    ];
     final suggestions = computeRecurringSpends(
       txns: entries,
       now: now,
@@ -620,7 +875,7 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
           title: 'No bills yet',
           message: 'Add the payments you make every month.',
           actionLabel: 'Add bill',
-          onAction: () => showBillSheet(context, store, today: now),
+          onAction: () => _addBill(store, account, now),
           padding: EdgeInsets.zero,
         ),
       ),
@@ -630,7 +885,8 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
         const SizedBox(height: AppSpacing.headingToCard),
         AppCard.group(
           children: [
-            for (final s in suggestions) _suggestion(store, s, hidden, now),
+            for (final s in suggestions)
+              _suggestion(store, s, entries, account, hidden, now),
           ],
         ),
       ],
@@ -640,12 +896,14 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
   Widget _suggestion(
     ExpenseStore store,
     RecurringSpend spend,
+    List<Txn> entries,
+    String account,
     bool hidden,
     DateTime now,
   ) {
     final wanted = spend.name.toLowerCase();
     Txn? latest;
-    for (final t in store.ledgerTransactions) {
+    for (final t in entries) {
       final merchant = (t.merchant ?? '').trim();
       final label = merchant.isNotEmpty ? merchant : t.note.trim();
       if (!t.isExpense || label.toLowerCase() != wanted) continue;
@@ -672,10 +930,10 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
         from: next.isAfter(now) ? next : now,
       );
     }
-    void add() => showBillSheet(
-      context,
+    void add() => _addBill(
       store,
-      today: now,
+      account,
+      now,
       prefill: (
         name: spend.name,
         amount: amount,

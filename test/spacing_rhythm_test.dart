@@ -242,7 +242,8 @@ void main() {
 
     await tester.tap(find.text('Budgets').hitTestable());
     await tester.pumpAndSettle();
-    final total = rect(tester, find.textContaining('days left').hitTestable());
+    final total = rect(tester, find.byKey(const Key('plan-limit')));
     expect(total.top - tabs.bottom, Spacing.block, reason: 'tabs to total');
+    expect((total.left, total.right), (20.0, 392.0), reason: 'limit edges');
   });
 }

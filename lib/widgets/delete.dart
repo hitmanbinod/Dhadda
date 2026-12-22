@@ -226,6 +226,38 @@ Future<void> deleteCategoryWithUndo(
   );
 }
 
+/// One account's budget for a category; the category itself stays.
+Future<void> removeBudgetWithUndo(
+  ScaffoldMessengerState messenger,
+  ExpenseStore store,
+  Category category, {
+  required String ledgerId,
+}) async {
+  final old = store.budgetFor(category.id, ledgerId: ledgerId);
+  if (old <= 0) return;
+  await store.setBudget(category.id, 0, ledgerId: ledgerId);
+  _deletedSnack(
+    messenger,
+    '${category.name.trim()} budget removed',
+    onUndo: () => store.setBudget(category.id, old, ledgerId: ledgerId),
+  );
+}
+
+Future<void> removeMonthlyLimitWithUndo(
+  ScaffoldMessengerState messenger,
+  ExpenseStore store, {
+  required String ledgerId,
+}) async {
+  final old = store.monthlyLimitOf(ledgerId);
+  if (old <= 0) return;
+  await store.setMonthlyLimit(0, ledgerId: ledgerId);
+  _deletedSnack(
+    messenger,
+    'Monthly limit removed',
+    onUndo: () => store.setMonthlyLimit(old, ledgerId: ledgerId),
+  );
+}
+
 void deleteGroupKindWithUndo(
   BuildContext context,
   ExpenseStore store,

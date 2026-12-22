@@ -145,6 +145,7 @@ class _ReceiptFieldState extends State<ReceiptField> {
   }) async {
     await showPopupChooser(
       context,
+      title: 'Choose photo',
       items: [
         PopupItem(
           icon: AppIcons.camera,
@@ -167,6 +168,7 @@ class _ReceiptFieldState extends State<ReceiptField> {
     if (_paths.length > 1) {
       final picked = await showPopupChoice<int>(
         context: context,
+        title: 'Choose receipt',
         items: [
           for (var i = 0; i < _paths.length; i++)
             PopupItem(

@@ -105,6 +105,7 @@ class _GroupSettleScreenState extends State<GroupSettleScreen> {
     final current = from ? _from : _to;
     final picked = await showPopupChoice<String>(
       context: context,
+      title: from ? 'Paid by' : 'Paid to',
       items: [
         for (final m in _group?.members ?? const <GroupMember>[])
           PopupItem(

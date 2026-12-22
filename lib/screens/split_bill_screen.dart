@@ -302,6 +302,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
     ];
     final picked = await showPopupChoice<String>(
       context: context,
+      title: 'Group',
       items: items,
     );
     if (picked != null && mounted) {
@@ -328,6 +329,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
     ];
     final picked = await showPopupChoice<String>(
       context: context,
+      title: 'Paid by',
       items: items,
     );
     if (picked != null && mounted) setState(() => _payerId = picked);

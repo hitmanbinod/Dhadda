@@ -108,6 +108,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     final colors = AppColors.of(context);
     final choice = await showPopupChoice<String>(
       context: context,
+      title: 'Payment',
       items: [
         PopupItem(
           itemKey: const Key('group-payment-delete'),

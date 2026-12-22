@@ -127,8 +127,9 @@ abstract final class AppTheme {
         actionTextColor: colors.accent,
         elevation: 0,
         behavior: SnackBarBehavior.floating,
+        // A fixed radius: a message of several lines is never an oval.
         shape: RoundedRectangleBorder(
-          borderRadius: Radii.chipRadius,
+          borderRadius: Radii.fieldRadius,
           side: BorderSide(color: colors.cardBorder),
         ),
         insetPadding: const EdgeInsets.fromLTRB(

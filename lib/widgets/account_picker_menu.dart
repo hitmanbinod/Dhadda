@@ -25,12 +25,19 @@ class AccountPickerButton extends StatelessWidget {
   const AccountPickerButton({
     super.key,
     required this.store,
+    this.ledgerId,
+    this.onSelected,
     this.semanticKey,
     this.keyed = false,
     this.height = TopBarTokens.actionTap,
   });
 
   final ExpenseStore store;
+
+  /// With [onSelected], the account a screen shows for itself: the menu lists
+  /// only accounts and picking one leaves Home's selection alone.
+  final String? ledgerId;
+  final ValueChanged<String>? onSelected;
 
   /// Key for the expanded copy; the faded collapsed copy stays unkeyed.
   final Key? semanticKey;
@@ -43,9 +50,10 @@ class AccountPickerButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final selection = store.accountSelection;
-    final isAll = selection.isAll;
-    final Ledger? ledger = isAll ? null : store.ledgerOf(selection.ledgerId!);
-    final mode = isAll ? AccountMode.all : accountModeOf(selection.ledgerId);
+    final shown = onSelected == null ? selection.ledgerId : ledgerId;
+    final isAll = onSelected == null && selection.isAll;
+    final Ledger? ledger = isAll ? null : store.ledgerOf(shown!);
+    final mode = isAll ? AccountMode.all : accountModeOf(shown);
     final glyphKey = keyed && mode != null
         ? Key('account-mode-${mode.name}')
         : null;
@@ -93,6 +101,20 @@ class AccountPickerButton extends StatelessWidget {
       size: DesignTokens.menuIcon,
       color: colors.textSecondary,
     );
+
+    final onSelected = this.onSelected;
+    if (onSelected != null) {
+      return [
+        for (final ledger in store.ledgers())
+          PopupItem(
+            itemKey: ValueKey('account-${ledger.id}'),
+            iconWidget: iconFor(ledger),
+            label: ledger.name,
+            selected: selected(ledger),
+            onTap: () => onSelected(ledger.id),
+          ),
+      ];
+    }
 
     return [
       PopupItem(
