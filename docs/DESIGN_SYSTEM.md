@@ -569,7 +569,9 @@ Emoji tab before a pick, the preview keeps the selected icon.
   `Easing.emphasizedDecelerate`: scrim and blur fade, card scales from 0.94,
   phones rise 60ms apart, rows fade up; reduced motion shows it at once.
   Large text scrolls the body; the buttons stay. The old bottom sheet is in
-  git: `git revert 5ec473a` restores it.
+  git: `git revert 5ec473a` restores it. The card always shows what is new in
+  the version being shipped: when a release gains a user-facing feature, update
+  `kWhatsNew` and the hero with it.
 - **New-ledger Home:** header, month, Balance and money bar, then one section
   `AppCard` with `EmptyState` ("No entries yet" / "Your month fills in as you
   add." / "Add expense").

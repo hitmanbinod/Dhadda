@@ -20,19 +20,19 @@ class WhatsNewItem {
 const Map<String, List<WhatsNewItem>> kWhatsNew = {
   '1.10.0': [
     WhatsNewItem(
+      icon: AppIcons.monthlyPlan,
+      title: 'Safe to spend',
+      caption: 'What you can spend each day, on Home.',
+    ),
+    WhatsNewItem(
+      icon: AppIcons.bill,
+      title: 'Bills with reminders',
+      caption: 'Mark them paid in one tap, in BS or AD.',
+    ),
+    WhatsNewItem(
       icon: AppIcons.calendar,
       title: 'History follows the day',
       caption: "Scroll, and the totals card shows the day you're reading.",
-    ),
-    WhatsNewItem(
-      icon: AppIcons.filterOff,
-      title: 'Clear filters in one tap',
-      caption: 'On History and Insights.',
-    ),
-    WhatsNewItem(
-      icon: AppIcons.category,
-      title: 'Smarter Category filter',
-      caption: 'Pick Income and it lists only income categories.',
     ),
   ],
   '1.9.0': [
@@ -72,9 +72,8 @@ const Map<String, List<WhatsNewItem>> kWhatsNew = {
 };
 
 /// The newest version that has notes.
-String get latestWhatsNewVersion => kWhatsNew.keys.reduce(
-  (a, b) => versionIsBefore(a, b) ? b : a,
-);
+String get latestWhatsNewVersion =>
+    kWhatsNew.keys.reduce((a, b) => versionIsBefore(a, b) ? b : a);
 
 /// The notes for [version], or null when there are none.
 List<WhatsNewItem>? whatsNewFor(String version) => kWhatsNew[version];

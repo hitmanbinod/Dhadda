@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/palette.dart';
 import '../theme/typography.dart';
 import 'app_icon.dart';
+import 'safe_to_spend_card.dart';
 import '../theme/app_icons.dart';
 
 /// Builds the three mini phone screens (left, centre, right) of a release's
@@ -12,16 +13,18 @@ typedef WhatsNewHero = List<Widget> Function(BuildContext context);
 
 const Map<String, WhatsNewHero> kWhatsNewHeroes = {'1.10.0': whatsNewHero110};
 
-/// 1.10: Clear chip, pinned day card, Income-only Category menu.
+/// 1.10: the Plan page's bills, Safe to spend on Home, the pinned day card.
 List<Widget> whatsNewHero110(BuildContext context) => const [
   _MiniBody(
-    title: 'History',
+    title: 'Plan',
     pills: [
-      _Pill('Clear · 2', kind: _PillKind.clear),
-      _Pill('All time', kind: _PillKind.selected),
+      _Pill('Budgets'),
+      _Pill('Bills', kind: _PillKind.selected),
     ],
     rows: 3,
+    paid: 1,
   ),
+  _MiniBody(title: 'Poush 2083', safe: true, rows: 4),
   _MiniBody(
     title: 'History',
     pills: [
@@ -30,15 +33,7 @@ List<Widget> whatsNewHero110(BuildContext context) => const [
       _Pill('Type'),
     ],
     stat: true,
-    rows: 4,
-  ),
-  _MiniBody(
-    title: 'Insights',
-    pills: [
-      _Pill('Income', kind: _PillKind.selected),
-      _Pill('Category'),
-    ],
-    menu: true,
+    rows: 2,
   ),
 ];
 
@@ -86,17 +81,22 @@ class WhatsNewMiniPhone extends StatelessWidget {
 class _MiniBody extends StatelessWidget {
   const _MiniBody({
     required this.title,
-    required this.pills,
+    this.pills = const [],
     this.stat = false,
+    this.safe = false,
     this.rows = 0,
-    this.menu = false,
+    this.paid,
   });
 
   final String title;
   final List<_Pill> pills;
   final bool stat;
   final int rows;
-  final bool menu;
+
+  /// When set, rows are bills: each ends in a check circle, the first [paid]
+  /// of them filled.
+  final int? paid;
+  final bool safe;
 
   @override
   Widget build(BuildContext context) {
@@ -117,25 +117,27 @@ class _MiniBody extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 7),
-            SizedBox(
-              width: double.infinity,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Row(
-                  children: [
-                    for (final p in pills) ...[
-                      _pill(colors, p),
-                      const SizedBox(width: 3),
+            if (safe) ...[_safeCard(colors), const SizedBox(height: 6)],
+            if (pills.isNotEmpty)
+              SizedBox(
+                width: double.infinity,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    children: [
+                      for (final p in pills) ...[
+                        _pill(colors, p),
+                        const SizedBox(width: 3),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 6),
+            if (pills.isNotEmpty) const SizedBox(height: 6),
             if (stat) ...[_statCard(colors), const SizedBox(height: 6)],
-            for (var i = 0; i < rows; i++) _row(colors),
-            if (menu) _menu(colors),
+            for (var i = 0; i < rows; i++)
+              _row(colors, check: paid == null ? null : i < paid!),
           ],
         ),
       ),
@@ -244,7 +246,57 @@ class _MiniBody extends StatelessWidget {
     );
   }
 
-  Widget _row(AppColors colors) {
+  Widget _safeCard(AppColors colors) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Safe to spend',
+            style: AppType.caption.copyWith(
+              fontSize: 6,
+              height: 1.2,
+              color: colors.textSecondary,
+            ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              'रू 1,240 / day',
+              style: AppType.body.copyWith(
+                fontSize: 11,
+                height: 1.5,
+                fontWeight: FontWeight.w700,
+                color: colors.textPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(height: 3),
+          SizedBox(
+            width: double.infinity,
+            height: 4,
+            child: CustomPaint(
+              painter: PlanBarPainter(
+                spent: 0.34,
+                reserved: 0.22,
+                spentColor: colors.expense,
+                reservedColor: colors.warn,
+                track: colors.track,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _row(AppColors colors, {bool? check}) {
     return Container(
       height: 22,
       margin: const EdgeInsets.only(bottom: 5),
@@ -275,52 +327,21 @@ class _MiniBody extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Container(
-            width: 18,
+            width: check == null ? 18 : 12,
             height: 4,
             decoration: BoxDecoration(
               color: colors.expense.withValues(alpha: 0.7),
               borderRadius: BorderRadius.circular(2),
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _menu(AppColors colors) {
-    final item = AppType.caption.copyWith(
-      fontSize: 7,
-      height: 13 / 7,
-      color: colors.textPrimary,
-    );
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(7),
-        boxShadow: [
-          BoxShadow(
-            color: colors.shadow.withValues(alpha: 0.15),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'INCOME',
-            style: AppType.caption.copyWith(
-              fontSize: 5.5,
-              height: 13 / 5.5,
-              letterSpacing: 0.5,
-              color: colors.textSecondary,
+          if (check != null) ...[
+            const SizedBox(width: 4),
+            AppIcon(
+              check ? AppIcons.radioOn : AppIcons.radioOff,
+              size: 9,
+              color: check ? colors.accent : colors.textSecondary,
             ),
-          ),
-          for (final s in const ['Salary', 'Business', 'Freelance', 'Gift'])
-            Text(s, style: item),
+          ],
         ],
       ),
     );

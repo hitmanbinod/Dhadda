@@ -172,7 +172,6 @@ class SafeToSpendCard extends StatelessWidget {
 
 /// The plan split into spent, bills reserved (hatched) and left (track).
 /// [spent] and [reserved] are shares of the whole width.
-@visibleForTesting
 class PlanBarPainter extends CustomPainter {
   const PlanBarPainter({
     required this.spent,

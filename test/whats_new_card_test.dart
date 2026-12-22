@@ -1,4 +1,5 @@
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/version.dart';
 import 'package:expense/whats_new.dart';
 import 'package:expense/widgets/whats_new_sheet.dart';
 import 'package:flutter/material.dart';
@@ -46,12 +47,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text("What's new in 1.10"), findsOneWidget);
     expect(find.text('Dhadda is up to date.'), findsOneWidget);
+    // The hero's Home phone repeats the first highlight's title.
+    expect(find.text('Safe to spend'), findsNWidgets(2));
+    expect(find.text('Bills with reminders'), findsOneWidget);
     expect(find.text('History follows the day'), findsOneWidget);
-    expect(find.text('Clear filters in one tap'), findsOneWidget);
-    expect(find.text('Smarter Category filter'), findsOneWidget);
-    expect(find.text('Salary'), findsOneWidget); // hero present
+    expect(find.text('रू 1,240 / day'), findsOneWidget);
     expect(find.text('See all changes'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  // The card must say what is new in the version being shipped.
+  test('the shipped version has its own notes', () {
+    expect(latestWhatsNewVersion, kAppVersion);
   });
 
   testWidgets('dark theme renders', (tester) async {
@@ -81,11 +88,11 @@ void main() {
   testWidgets('reduced motion shows the final state at once', (tester) async {
     await open(tester, reduce: true);
     expect(find.text("What's new in 1.10"), findsOneWidget);
-    expect(find.text('Salary'), findsOneWidget);
+    expect(find.text('रू 1,240 / day'), findsOneWidget);
     final op = tester.widget<FadeTransition>(
       find
           .ancestor(
-            of: find.text('Clear filters in one tap'),
+            of: find.text('Bills with reminders'),
             matching: find.byType(FadeTransition),
           )
           .first,
