@@ -2252,4 +2252,4 @@ Branch `feat/motion-foundation`, one session, separate commits:
     of the monthly limit.
 - Not pushed.
 
-- 2026-12-22 build check: full `flutter test` 1601 pass, 1 fail (`bs_ui_test` "BS pager swipes", depends on today's date; known). `sync_tokens --check` in sync. arm64 profile APK built (58 MB), not installed yet.
+- 2026-12-22 build check: full `flutter test` 1601 pass, 1 fail (`bs_ui_test` "BS pager swipes", depends on today's date; known). `sync_tokens --check` in sync. arm64 profile APK built (58 MB) and installed on Dhadda Dev at 14:29; not yet checked on the phone.
