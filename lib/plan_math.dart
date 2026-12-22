@@ -3,7 +3,7 @@
 import 'calendar/bs_calendar.dart' as bs;
 import 'calendar/bs_data.dart' as bsdata;
 import 'calendar/period.dart';
-import 'models.dart' show Bill, Txn;
+import 'models.dart' show Bill, GoalMove, Txn;
 import 'money_math.dart';
 
 /// Overdue occurrences older than this are no longer carried.
@@ -62,15 +62,28 @@ DateTime? _anchorDate(Bill bill) {
   return p == null ? null : _monthStep(p, 0, bill.cal == 'bs');
 }
 
+/// The N of "every N weeks / months"; the other repeats have no N.
+int _everyOf(Bill bill) =>
+    (bill.repeat == 'week' || bill.repeat == 'month') && bill.every > 1
+    ? bill.every
+    : 1;
+
+int _searchDays(Bill bill) => _kSearchDays + 31 * _everyOf(bill);
+
 /// Due dates of [bill] from [from] to [to], both inclusive, oldest first.
-/// Each is computed from the anchor, never from the previous one. Ignores
+/// Each is computed from the anchor, never from the previous one. Stops at the
+/// bill's end (`endDate`, or `endCount` cycles from the anchor). Ignores
 /// `active`, payments and skips.
 List<DateTime> billOccurrences(Bill bill, DateTime from, DateTime to) {
   final parts = _parts(bill.anchor);
   final first = _anchorDate(bill);
   if (parts == null || first == null) return const [];
   final isBs = bill.cal == 'bs';
-  final start = _day(from), end = _day(to);
+  final until = bill.endDate == null ? null : parseIsoDay(bill.endDate!);
+  final count = bill.endCount;
+  final start = _day(from);
+  final end = until != null && until.isBefore(_day(to)) ? until : _day(to);
+  final every = _everyOf(bill);
   final out = <DateTime>[];
 
   switch (bill.repeat) {
@@ -78,8 +91,13 @@ List<DateTime> billOccurrences(Bill bill, DateTime from, DateTime to) {
       if (!first.isBefore(start) && !first.isAfter(end)) out.add(first);
     case 'week':
       final gap = daysBetween(first, start);
-      for (var n = gap <= 0 ? 0 : (gap + 6) ~/ 7; ; n++) {
-        final date = _addDays(first, 7 * n);
+      final span = 7 * every;
+      for (
+        var n = gap <= 0 ? 0 : (gap + span - 1) ~/ span;
+        count == null || n < count;
+        n++
+      ) {
+        final date = _addDays(first, span * n);
         if (date.isAfter(end) || (isBs && !bs.isSupported(date))) break;
         out.add(date);
       }
@@ -87,10 +105,10 @@ List<DateTime> billOccurrences(Bill bill, DateTime from, DateTime to) {
       final step = switch (bill.repeat) {
         'quarter' => 3,
         'year' => 12,
-        _ => 1,
+        _ => every,
       };
-      for (var n = 0; ; n += step) {
-        final date = _monthStep(parts, n, isBs);
+      for (var n = 0; count == null || n < count; n++) {
+        final date = _monthStep(parts, n * step, isBs);
         if (date == null || date.isAfter(end)) break;
         if (!date.isBefore(start)) out.add(date);
       }
@@ -104,7 +122,9 @@ String billCycleKey(Bill bill, DateTime due) {
   if (bill.repeat == 'once') return 'once';
   if (bill.repeat == 'week') {
     final first = _anchorDate(bill);
-    if (first != null) return 'w${(daysBetween(first, due) / 7).floor()}';
+    if (first != null) {
+      return 'w${(daysBetween(first, due) / (7 * _everyOf(bill))).floor()}';
+    }
   }
   var year = due.year, month = due.month, tag = 'ad';
   if (bill.cal == 'bs' && bs.isSupported(due)) {
@@ -199,11 +219,66 @@ DateTime? nextOpenDue(
   for (final due in billOccurrences(
     bill,
     from ?? _addDays(today, -kBillOverdueDays),
-    _addDays(base, _kSearchDays),
+    _addDays(base, _searchDays(bill)),
   )) {
     if (!closed.contains(billCycleKey(bill, due))) return due;
   }
   return null;
+}
+
+/// True when [bill] has nothing left to pay: it has ended, or it was a
+/// one-off that is paid, skipped or too old to carry.
+bool isBillFinished(Bill bill, Iterable<Txn> txns, {required DateTime today}) =>
+    nextOpenDue(bill, txns, today: today) == null;
+
+/// What [bill] is expected to cost: its amount, or for a varying bill the
+/// last amount paid for it.
+double billEstimate(Bill bill, Iterable<Txn> txns) {
+  if (!bill.varies) return bill.amount;
+  Txn? last;
+  for (final t in txns) {
+    if (t.billId != bill.id || !t.isExpense) continue;
+    if (last == null ||
+        t.date > last.date ||
+        (t.date == last.date &&
+            (t.billDue ?? '').compareTo(last.billDue ?? '') > 0)) {
+      last = t;
+    }
+  }
+  return last?.amount ?? bill.amount;
+}
+
+/// One closed cycle of a bill: paid by [payment], or skipped.
+class BillHistoryEntry {
+  final DateTime due;
+  final Txn? payment;
+  const BillHistoryEntry(this.due, [this.payment]);
+  bool get skipped => payment == null;
+}
+
+/// The paid and skipped cycles of [bill], newest first. A skipped cycle that
+/// was paid after all shows as paid only.
+List<BillHistoryEntry> billHistory(Bill bill, Iterable<Txn> txns) {
+  final out = <BillHistoryEntry>[];
+  final paid = <String>{};
+  for (final t in txns) {
+    if (t.billId != bill.id || !t.isExpense || t.billDue == null) continue;
+    final due = parseIsoDay(t.billDue!);
+    if (due == null) continue;
+    paid.add(billCycleKey(bill, due));
+    out.add(BillHistoryEntry(due, t));
+  }
+  for (final s in bill.skips) {
+    final due = parseIsoDay(s);
+    if (due != null && !paid.contains(billCycleKey(bill, due))) {
+      out.add(BillHistoryEntry(due));
+    }
+  }
+  out.sort((a, b) {
+    final c = b.due.compareTo(a.due);
+    return c != 0 ? c : (b.payment?.date ?? 0).compareTo(a.payment?.date ?? 0);
+  });
+  return out;
 }
 
 /// The next reminder of [bill] that is still ahead of [now]: the first open
@@ -222,7 +297,7 @@ DateTime? nextOpenDue(
   for (final due in billOccurrences(
     bill,
     today,
-    _addDays(first.isAfter(today) ? first : today, _kSearchDays),
+    _addDays(first.isAfter(today) ? first : today, _searchDays(bill)),
   )) {
     if (closed.contains(billCycleKey(bill, due))) continue;
     // Built from calendar fields, not a Duration, so DST cannot shift it.
@@ -276,6 +351,10 @@ class SafeToSpend {
 /// [period] are summed). [paidFrom] is where bill payments are looked up when
 /// that is wider than [expenses] (an entry moved to another book still paid
 /// its bill).
+///
+/// [plan] is the monthly limit, and everything counts against it. Without a
+/// limit it is the sum of category budgets and [categories] names them: only
+/// their spending and bills count.
 SafeToSpend computeSafeToSpend({
   required double plan,
   required Iterable<Txn> expenses,
@@ -283,26 +362,67 @@ SafeToSpend computeSafeToSpend({
   required Period period,
   required DateTime today,
   Iterable<Txn>? paidFrom,
+  Set<String>? categories,
 }) {
   final day = _day(today);
+  bool counts(String id) => categories == null || categories.contains(id);
   var spent = 0;
   var everyday = 0;
   for (final t in expenses) {
     if (!t.isExpense || !period.contains(t.dateTime)) continue;
+    if (!counts(t.categoryId)) continue;
     final cents = moneyCents(t.amount);
     spent += cents;
     if (t.billId == null && _day(t.dateTime) == day) everyday += cents;
   }
   var reserved = 0;
+  final payments = paidFrom ?? expenses;
   for (final open in openBillDues(
     bills,
-    paidFrom ?? expenses,
+    payments,
     today: day,
     through: _addDays(period.end, -1),
   )) {
-    reserved += moneyCents(open.bill.amount);
+    if (!counts(open.bill.categoryId)) continue;
+    reserved += moneyCents(billEstimate(open.bill, payments));
   }
-  final planCents = moneyCents(plan);
+  return _reckon(
+    moneyCents(plan),
+    spent,
+    reserved,
+    everyday,
+    period,
+    day,
+  );
+}
+
+/// The combined figure of several accounts, each reckoned on its own rules:
+/// their plans, spending and reserved bills added up.
+SafeToSpend combineSafeToSpend(
+  Iterable<SafeToSpend> parts, {
+  required Period period,
+  required DateTime today,
+}) {
+  var plan = 0, spent = 0, reserved = 0, everyday = 0;
+  for (final p in parts) {
+    if (!p.hasPlan) continue;
+    plan += moneyCents(p.plan);
+    spent += moneyCents(p.spent);
+    reserved += moneyCents(p.reserved);
+    everyday += moneyCents(p.everydayToday);
+  }
+  return _reckon(plan, spent, reserved, everyday, period, _day(today));
+}
+
+/// The figures that follow from the four sums, all in whole paisa.
+SafeToSpend _reckon(
+  int planCents,
+  int spent,
+  int reserved,
+  int everyday,
+  Period period,
+  DateTime day,
+) {
   final left = planCents - spent - reserved;
   final daysLeft = daysBetween(day, period.end).clamp(1, period.daysInPeriod);
   final base = left + everyday;
@@ -317,4 +437,36 @@ SafeToSpend computeSafeToSpend({
     over: base < 0,
     hasPlan: planCents > 0,
   );
+}
+
+/// What is in a goal: the sum of its moves, never below 0.
+double goalSaved(String goalId, Iterable<GoalMove> moves) {
+  var cents = 0;
+  for (final m in moves) {
+    if (m.goalId == goalId) cents += moneyCents(m.amount);
+  }
+  return cents <= 0 ? 0 : cents / 100;
+}
+
+/// What to set aside each month to reach [target] by [targetDate] (AD
+/// 'yyyy-mm-dd'), rounded up to the paisa. Months are counted in the app
+/// calendar ([isBs]) and are at least 1. Null without a date, or once reached.
+double? goalMonthlyNeeded({
+  required double target,
+  required double saved,
+  required String? targetDate,
+  required DateTime today,
+  bool isBs = false,
+}) {
+  final date = targetDate == null ? null : parseIsoDay(targetDate);
+  final left = moneyCents(target) - moneyCents(saved);
+  if (date == null || left <= 0) return null;
+  int monthOf(DateTime d) => d.year * 12 + d.month;
+  var months = monthOf(date) - monthOf(today);
+  if (isBs && bs.isSupported(date) && bs.isSupported(today)) {
+    final to = bs.adToBs(date), from = bs.adToBs(today);
+    months = to.year * 12 + to.month - (from.year * 12 + from.month);
+  }
+  if (months < 1) months = 1;
+  return (left + months - 1) ~/ months / 100;
 }

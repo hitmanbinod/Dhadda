@@ -284,6 +284,10 @@ Future<void> deleteLedgerWithUndo(
     for (final b in store.bills)
       if (b.ledgerId == id) b.id,
   };
+  final goals = {
+    for (final g in store.goals)
+      if (g.ledgerId == id) g.id,
+  };
   final wasCurrent = store.currentLedgerId == id;
   if (!await store.deleteLedger(id)) return;
   _deletedSnack(
@@ -296,6 +300,7 @@ Future<void> deleteLedgerWithUndo(
       entryIds: entries,
       loanIds: loans,
       billIds: bills,
+      goalIds: goals,
       wasCurrent: wasCurrent,
     ),
   );

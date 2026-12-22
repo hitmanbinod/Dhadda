@@ -103,4 +103,35 @@ void main() {
     expect(categorizeSms(merchant: '', body: '', candidates: []),
         '');
   });
+
+  test('bill payment pick: newer expense only, never a used or failed one', () {
+    final tap = DateTime(2026, 10, 1, 12);
+    SmsCandidate at(String id, int minutes, String body) => parseSms(
+      id: id,
+      sender: 'eSewa',
+      body: body,
+      dateMs: tap.add(Duration(minutes: minutes)).millisecondsSinceEpoch,
+    )!;
+    final found = [
+      at('old', -5, 'Rs.900 debited for NEA.'),
+      at('in', 1, 'Rs.900 credited to your wallet.'),
+      at('otp', 2, 'OTP 1234 for payment of Rs.900. Do not share.'),
+      at('fail', 3, 'Payment of Rs.900 failed.'),
+      at('other', 4, 'Rs.100 debited for topup.'),
+      at('bill', 6, 'Rs.900 debited for NEA.'),
+    ];
+    String? pick({Set<String> used = const {}, double? expected}) =>
+        pickBillPayment(
+          found,
+          tappedAt: tap,
+          importedIds: used,
+          expected: expected,
+        )?.id;
+
+    expect(pick(expected: 900), 'bill');
+    expect(pick(), 'other');
+    expect(pick(expected: 555), 'other');
+    expect(pick(expected: 900, used: {'bill'}), 'other');
+    expect(pick(used: {'bill', 'other'}), isNull);
+  });
 }

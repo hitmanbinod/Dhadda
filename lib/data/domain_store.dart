@@ -22,6 +22,10 @@ class DomainData {
   /// Optional so existing callers stay unchanged.
   final List<Bill> bills;
 
+  /// Savings goals and their moves. Optional, as [bills].
+  final List<Goal> goals;
+  final List<GoalMove> goalMoves;
+
   /// Phone-local bill groups. Optional so existing callers stay unchanged.
   final List<Group> groups;
 
@@ -36,6 +40,8 @@ class DomainData {
     required this.loans,
     required this.projects,
     this.bills = const [],
+    this.goals = const [],
+    this.goalMoves = const [],
     this.groups = const [],
     this.qrCards = const [],
   });
@@ -60,9 +66,16 @@ class DomainData {
     for (final b in bills) {
       billTotal += b.amount;
     }
+    var moveTotal = 0.0;
+    for (final m in goalMoves) {
+      moveTotal += m.amount;
+    }
     return DomainSummary(
       billCount: bills.length,
       billAmountSum: billTotal,
+      goalCount: goals.length,
+      goalMoveCount: goalMoves.length,
+      goalMoveSum: moveTotal,
       categoryCount: categories.length,
       transactionCount: transactions.length,
       loanCount: loans.length,
@@ -89,10 +102,16 @@ class DomainSummary {
   final List<String> transactionIds;
   final int billCount;
   final double billAmountSum;
+  final int goalCount;
+  final int goalMoveCount;
+  final double goalMoveSum;
 
   const DomainSummary({
     this.billCount = 0,
     this.billAmountSum = 0,
+    this.goalCount = 0,
+    this.goalMoveCount = 0,
+    this.goalMoveSum = 0,
     required this.categoryCount,
     required this.transactionCount,
     required this.loanCount,
@@ -112,6 +131,9 @@ class DomainSummary {
       loanPendingSum == other.loanPendingSum &&
       billCount == other.billCount &&
       billAmountSum == other.billAmountSum &&
+      goalCount == other.goalCount &&
+      goalMoveCount == other.goalMoveCount &&
+      goalMoveSum == other.goalMoveSum &&
       _sameOrder(categoryOrder, other.categoryOrder) &&
       _sameOrder(transactionIds, other.transactionIds);
 
@@ -199,6 +221,10 @@ abstract class DomainStore {
   Future<void> deleteProject(String id);
   Future<void> upsertBill(Bill bill, {int? rev, String? by});
   Future<void> deleteBill(String id);
+  Future<void> upsertGoal(Goal goal, {int? rev, String? by});
+  Future<void> deleteGoal(String id);
+  Future<void> upsertGoalMove(GoalMove move, {int? rev, String? by});
+  Future<void> deleteGoalMove(String id);
   Future<Map<String, int>> counts();
   Future<void> close();
 
@@ -275,6 +301,8 @@ DomainData decodeLegacyDomain({
   required String? loans,
   required String? projects,
   String? bills,
+  String? goals,
+  String? goalMoves,
   String? groups,
   String? qrCards,
 }) => DomainData(
@@ -287,6 +315,8 @@ DomainData decodeLegacyDomain({
   loans: _decodeList(loans, Loan.fromJson),
   projects: _decodeList(projects, Project.fromJson),
   bills: _decodeList(bills, Bill.fromJson),
+  goals: _decodeList(goals, Goal.fromJson),
+  goalMoves: _decodeList(goalMoves, GoalMove.fromJson),
   groups: _decodeGroupsRaw(groups),
   qrCards: _decodeQrCardsRaw(qrCards),
 );

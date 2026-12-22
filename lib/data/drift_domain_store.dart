@@ -27,6 +27,8 @@ const _tables = {
   SyncType.topup: 'loan_topups',
   SyncType.repay: 'loan_repayments',
   SyncType.bill: 'bills',
+  SyncType.goal: 'goals',
+  SyncType.goalMove: 'goal_moves',
 };
 
 class DriftDomainStore implements DomainStore {
@@ -126,6 +128,7 @@ class DriftDomainStore implements DomainStore {
       iconType: r.iconType,
       iconValue: r.iconValue,
       budgets: budgets,
+      monthlyLimit: r.monthlyLimit,
     );
   }
 
@@ -142,6 +145,7 @@ class DriftDomainStore implements DomainStore {
         iconType: Value(l.iconType),
         iconValue: Value(l.effectiveIconValue),
         budgets: Value(l.budgets.isEmpty ? '' : jsonEncode(l.budgets)),
+        monthlyLimit: Value(l.monthlyLimit),
       );
 
   TransactionsCompanion _txnCompanion(Txn t, int rev, String by) =>
@@ -195,17 +199,80 @@ class DriftDomainStore implements DomainStore {
     active: Value(b.active ? 1 : 0),
     createdAt: Value(b.createdAt),
     skips: Value(b.skips.isEmpty ? '' : jsonEncode(b.skips)),
+    note: Value(b.note),
+    every: Value(b.every),
+    endDate: Value(b.endDate),
+    endCount: Value(b.endCount),
+    varies: Value(b.varies ? 1 : 0),
+    kind: Value(b.kind),
+    details: Value(
+      b.details.isEmpty
+          ? ''
+          : jsonEncode([for (final d in b.details) d.toJson()]),
+    ),
+    payApp: Value(b.payApp),
     rev: Value(rev),
     revBy: Value(by),
   );
 
-  Bill _toBill(BillRow r) {
-    Object? skips;
-    if (r.skips.isNotEmpty) {
-      try {
-        skips = jsonDecode(r.skips);
-      } catch (_) {}
+  GoalsCompanion _goalCompanion(Goal g, int rev, String by) => GoalsCompanion(
+    id: Value(g.id),
+    ledgerId: Value(g.ledgerId),
+    name: Value(g.name),
+    iconType: Value(g.iconType),
+    iconValue: Value(g.iconValue),
+    color: Value(g.color),
+    target: Value(g.target),
+    targetDate: Value(g.targetDate),
+    createdAt: Value(g.createdAt),
+    archived: Value(g.archived ? 1 : 0),
+    rev: Value(rev),
+    revBy: Value(by),
+  );
+
+  Goal _toGoal(GoalRow r) => Goal.fromJson({
+    'id': r.id,
+    'ledgerId': r.ledgerId,
+    'name': r.name,
+    'iconType': r.iconType,
+    'iconValue': r.iconValue,
+    'color': r.color,
+    'target': r.target,
+    'targetDate': r.targetDate,
+    'createdAt': r.createdAt,
+    'archived': r.archived != 0,
+  });
+
+  GoalMovesCompanion _moveCompanion(GoalMove m, int rev, String by) =>
+      GoalMovesCompanion(
+        id: Value(m.id),
+        goalId: Value(m.goalId),
+        amount: Value(m.amount),
+        date: Value(m.date),
+        note: Value(m.note),
+        rev: Value(rev),
+        revBy: Value(by),
+      );
+
+  GoalMove _toGoalMove(GoalMoveRow r) => GoalMove(
+    id: r.id,
+    goalId: r.goalId,
+    amount: r.amount,
+    date: r.date,
+    note: r.note,
+  );
+
+  Object? _jsonOrNull(String raw) {
+    if (raw.isEmpty) return null;
+    try {
+      return jsonDecode(raw);
+    } catch (_) {
+      return null;
     }
+  }
+
+  Bill _toBill(BillRow r) {
+    final skips = _jsonOrNull(r.skips);
     // Through fromJson so a hand-edited row gets the same leniency.
     return Bill.fromJson({
       'id': r.id,
@@ -223,6 +290,14 @@ class DriftDomainStore implements DomainStore {
       'active': r.active != 0,
       'createdAt': r.createdAt,
       'skips': skips,
+      'note': r.note,
+      'every': r.every,
+      'endDate': r.endDate,
+      'endCount': r.endCount,
+      'varies': r.varies != 0,
+      'kind': r.kind,
+      'details': _jsonOrNull(r.details),
+      'payApp': r.payApp,
     });
   }
 
@@ -551,6 +626,8 @@ class DriftDomainStore implements DomainStore {
     final projects = await db.select(db.projects).get();
     final loans = await _readLoans();
     final bills = await db.select(db.bills).get();
+    final goals = await db.select(db.goals).get();
+    final goalMoves = await db.select(db.goalMoves).get();
     final groups = await _readGroups();
     final qrCards = await _readQrCards();
     return DomainData(
@@ -561,6 +638,8 @@ class DriftDomainStore implements DomainStore {
       loans: loans,
       projects: [for (final r in projects) _toProject(r)],
       bills: [for (final r in bills) _toBill(r)],
+      goals: [for (final r in goals) _toGoal(r)],
+      goalMoves: [for (final r in goalMoves) _toGoalMove(r)],
       groups: groups,
       qrCards: qrCards,
     );
@@ -579,6 +658,8 @@ class DriftDomainStore implements DomainStore {
     await db.delete(db.loans).go();
     await db.delete(db.projects).go();
     await db.delete(db.bills).go();
+    await db.delete(db.goalMoves).go();
+    await db.delete(db.goals).go();
     await db.delete(db.categories).go();
     await db.delete(db.accounts).go();
     await db.delete(db.ledgers).go();
@@ -616,6 +697,14 @@ class DriftDomainStore implements DomainStore {
     for (final b in data.bills) {
       final m = at(SyncType.bill, b.id);
       await db.into(db.bills).insert(_billCompanion(b, m.rev, m.by));
+    }
+    for (final g in data.goals) {
+      final m = at(SyncType.goal, g.id);
+      await db.into(db.goals).insert(_goalCompanion(g, m.rev, m.by));
+    }
+    for (final move in data.goalMoves) {
+      final m = at(SyncType.goalMove, move.id);
+      await db.into(db.goalMoves).insert(_moveCompanion(move, m.rev, m.by));
     }
     await _writeGroups(data.groups);
     await _writeQrCards(data.qrCards);
@@ -753,6 +842,37 @@ class DriftDomainStore implements DomainStore {
   });
 
   @override
+  Future<void> upsertGoal(Goal goal, {int? rev, String? by}) => _tx(() async {
+    final m = (rev == null)
+        ? await _rowMeta(_tables[SyncType.goal]!, goal.id)
+        : RecordMeta(rev: rev, by: by ?? '');
+    await db
+        .into(db.goals)
+        .insertOnConflictUpdate(_goalCompanion(goal, m.rev, m.by));
+  });
+
+  @override
+  Future<void> deleteGoal(String id) => _tx(() async {
+    await (db.delete(db.goals)..where((t) => t.id.equals(id))).go();
+  });
+
+  @override
+  Future<void> upsertGoalMove(GoalMove move, {int? rev, String? by}) =>
+      _tx(() async {
+        final m = (rev == null)
+            ? await _rowMeta(_tables[SyncType.goalMove]!, move.id)
+            : RecordMeta(rev: rev, by: by ?? '');
+        await db
+            .into(db.goalMoves)
+            .insertOnConflictUpdate(_moveCompanion(move, m.rev, m.by));
+      });
+
+  @override
+  Future<void> deleteGoalMove(String id) => _tx(() async {
+    await (db.delete(db.goalMoves)..where((t) => t.id.equals(id))).go();
+  });
+
+  @override
   Future<Map<String, int>> counts() async {
     final cats = await db.managers.categories.count();
     final txns = await db.managers.transactions.count();
@@ -794,6 +914,8 @@ class DriftDomainStore implements DomainStore {
     await read('loan_topups', SyncType.topup);
     await read('loan_repayments', SyncType.repay);
     await read('bills', SyncType.bill);
+    await read('goals', SyncType.goal);
+    await read('goal_moves', SyncType.goalMove);
     return out;
   }
 
@@ -855,6 +977,8 @@ class DriftDomainStore implements DomainStore {
       'UPDATE loan_topups SET rev = 0, rev_by = \'\'',
       'UPDATE loan_repayments SET rev = 0, rev_by = \'\'',
       'UPDATE bills SET rev = 0, rev_by = \'\'',
+      'UPDATE goals SET rev = 0, rev_by = \'\'',
+      'UPDATE goal_moves SET rev = 0, rev_by = \'\'',
     ]) {
       await db.customStatement(stmt);
     }
@@ -875,6 +999,8 @@ class DriftDomainStore implements DomainStore {
     await db.delete(db.loans).go();
     await db.delete(db.projects).go();
     await db.delete(db.bills).go();
+    await db.delete(db.goalMoves).go();
+    await db.delete(db.goals).go();
     await db.delete(db.categories).go();
     await db.delete(db.accounts).go();
     await db.delete(db.ledgers).go();
@@ -912,6 +1038,14 @@ class DriftDomainStore implements DomainStore {
     for (final b in data.bills) {
       final m = at(SyncType.bill, b.id);
       await db.into(db.bills).insert(_billCompanion(b, m.rev, m.by));
+    }
+    for (final g in data.goals) {
+      final m = at(SyncType.goal, g.id);
+      await db.into(db.goals).insert(_goalCompanion(g, m.rev, m.by));
+    }
+    for (final move in data.goalMoves) {
+      final m = at(SyncType.goalMove, move.id);
+      await db.into(db.goalMoves).insert(_moveCompanion(move, m.rev, m.by));
     }
     for (final tomb in tombs) {
       await db

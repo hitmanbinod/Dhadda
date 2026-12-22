@@ -551,6 +551,10 @@ class Ledger {
   /// Monthly budgets for this book, keyed by category id.
   final Map<String, double> budgets;
 
+  /// What this book may spend in a month; 0 = no limit. Always written to
+  /// JSON, so a record without the key comes from a peer that has no limits.
+  final double monthlyLimit;
+
   const Ledger({
     required this.id,
     required this.name,
@@ -561,6 +565,7 @@ class Ledger {
     this.iconType = kAccountIconTypeIcon,
     this.iconValue = '',
     this.budgets = const {},
+    this.monthlyLimit = 0,
   });
 
   /// Migrated icon value, never empty for a well-formed ledger.
@@ -579,10 +584,12 @@ class Ledger {
             : kAccountIconTypeIcon,
         'iconValue': effectiveIconValue,
         'budgets': budgets,
+        'monthlyLimit': monthlyLimit,
       };
 
   factory Ledger.fromJson(Map<String, dynamic> json) {
     final raw = json['budgets'];
+    final limit = json['monthlyLimit'];
     final budgets = <String, double>{};
     if (raw is Map) {
       for (final entry in raw.entries) {
@@ -602,6 +609,9 @@ class Ledger {
           : kAccountIconTypeIcon,
       iconValue: '${json['iconValue'] ?? ''}',
       budgets: budgets,
+      monthlyLimit: limit is num && limit.isFinite && limit > 0
+          ? limit.toDouble()
+          : 0,
     );
   }
 
@@ -614,6 +624,7 @@ class Ledger {
     String? iconType,
     String? iconValue,
     Map<String, double>? budgets,
+    double? monthlyLimit,
   }) => Ledger(
         id: id,
         name: name ?? this.name,
@@ -624,6 +635,7 @@ class Ledger {
         iconType: iconType ?? this.iconType,
         iconValue: iconValue ?? this.iconValue,
         budgets: budgets ?? this.budgets,
+        monthlyLimit: monthlyLimit ?? this.monthlyLimit,
       );
 
   /// Legacy Material icon for code that still needs an [IconData]. The shared
@@ -653,6 +665,7 @@ class Ledger {
       other.icon == icon &&
       other.iconType == iconType &&
       other.effectiveIconValue == effectiveIconValue &&
+      other.monthlyLimit == monthlyLimit &&
       _sameBudgets(other.budgets, budgets);
 
   @override
@@ -665,6 +678,7 @@ class Ledger {
         icon,
         iconType,
         effectiveIconValue,
+        monthlyLimit,
     Object.hashAllUnordered(
       budgets.entries.map((e) => Object.hash(e.key, e.value)),
     ),
@@ -778,6 +792,7 @@ List<Ledger> normalizeLedgers(Iterable<Ledger> source) {
             ? builtIn.iconValue
             : current.iconValue,
         budgets: current.budgets,
+        monthlyLimit: current.monthlyLimit,
       );
     }
   }
@@ -908,6 +923,62 @@ List<String> normalizedSkips(Iterable<Object?> raw) {
       : out;
 }
 
+/// What a bill is for; '' when the owner chose none.
+const kBillKinds = ['', 'electricity', 'water', 'other'];
+
+/// The largest "every N weeks / months".
+const kBillMaxEvery = 99;
+
+/// One customer detail of a bill ("Customer ID" / "12345"). Free text.
+class BillDetail {
+  final String label;
+  final String value;
+  const BillDetail(this.label, this.value);
+
+  Map<String, dynamic> toJson() => {'label': label, 'value': value};
+
+  @override
+  bool operator ==(Object other) =>
+      other is BillDetail && other.label == label && other.value == value;
+
+  @override
+  int get hashCode => Object.hash(label, value);
+}
+
+/// Trimmed rows that carry a value; anything else is dropped.
+List<BillDetail> normalizedBillDetails(Object? raw) {
+  if (raw is! List) return const [];
+  final out = <BillDetail>[];
+  for (final row in raw) {
+    final String label, value;
+    if (row is BillDetail) {
+      label = row.label.trim();
+      value = row.value.trim();
+    } else if (row is Map) {
+      label = '${row['label'] ?? ''}'.trim();
+      value = '${row['value'] ?? ''}'.trim();
+    } else {
+      continue;
+    }
+    if (value.isNotEmpty) out.add(BillDetail(label, value));
+  }
+  return out;
+}
+
+/// A real 'yyyy-mm-dd' Gregorian date, else null.
+String? optionalIsoDate(Object? value) {
+  if (value is! String) return null;
+  final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(value);
+  if (m == null) return null;
+  final month = int.parse(m[2]!), day = int.parse(m[3]!);
+  final date = DateTime(int.parse(m[1]!), month, day);
+  return date.month == month && date.day == day ? value : null;
+}
+
+/// Marks a [Bill.copyWith] / [Goal.copyWith] argument that was not passed, so
+/// that null can mean "clear it".
+const Object _unchanged = Object();
+
 /// A repeating (or one-off) payment the owner expects. Paid state is derived
 /// from entries carrying [Txn.billId]; nothing here records it.
 class Bill {
@@ -943,6 +1014,27 @@ class Bill {
   /// AD 'yyyy-mm-dd' due dates the owner skipped.
   final List<String> skips;
 
+  final String note;
+
+  /// With [repeat] `week` or `month`: every N of them.
+  final int every;
+
+  /// AD 'yyyy-mm-dd': nothing is due after this day. Null = no end date.
+  final String? endDate;
+
+  /// Ends after this many cycles, skipped ones included. Null = no limit.
+  final int? endCount;
+
+  /// The amount changes every time; [amount] is then an estimate.
+  final bool varies;
+
+  /// One of [kBillKinds].
+  final String kind;
+  final List<BillDetail> details;
+
+  /// Android package of the app that pays this bill; '' = none.
+  final String payApp;
+
   const Bill({
     required this.id,
     this.ledgerId = kPersonalLedgerId,
@@ -959,11 +1051,20 @@ class Bill {
     this.active = true,
     this.createdAt = 0,
     this.skips = const [],
+    this.note = '',
+    this.every = 1,
+    this.endDate,
+    this.endCount,
+    this.varies = false,
+    this.kind = '',
+    this.details = const [],
+    this.payApp = '',
   });
 
   String get effectiveAccountId =>
       accountId.isEmpty ? accountIdForMode(mode) : accountId;
 
+  /// [endDate] and [endCount] are cleared by passing null.
   Bill copyWith({
     String? ledgerId,
     String? name,
@@ -979,6 +1080,14 @@ class Bill {
     bool? active,
     int? createdAt,
     List<String>? skips,
+    String? note,
+    int? every,
+    Object? endDate = _unchanged,
+    Object? endCount = _unchanged,
+    bool? varies,
+    String? kind,
+    List<BillDetail>? details,
+    String? payApp,
   }) => Bill(
         id: id,
         ledgerId: ledgerId ?? this.ledgerId,
@@ -995,8 +1104,22 @@ class Bill {
         active: active ?? this.active,
         createdAt: createdAt ?? this.createdAt,
         skips: skips ?? this.skips,
+        note: note ?? this.note,
+        every: every ?? this.every,
+        endDate: identical(endDate, _unchanged)
+            ? this.endDate
+            : endDate as String?,
+        endCount: identical(endCount, _unchanged)
+            ? this.endCount
+            : endCount as int?,
+        varies: varies ?? this.varies,
+        kind: kind ?? this.kind,
+        details: details ?? this.details,
+        payApp: payApp ?? this.payApp,
       );
 
+  /// Every key is always written: a record without one comes from a peer
+  /// that does not know it, and sync keeps this device's value.
   Map<String, dynamic> toJson() => {
         'id': id,
         'ledgerId': ledgerId,
@@ -1013,6 +1136,14 @@ class Bill {
         'active': active,
         'createdAt': createdAt,
         'skips': skips,
+        'note': note,
+        'every': every,
+        'endDate': endDate,
+        'endCount': endCount,
+        'varies': varies,
+        'kind': kind,
+        'details': [for (final d in details) d.toJson()],
+        'payApp': payApp,
       };
 
   factory Bill.fromJson(Map<String, dynamic> json) {
@@ -1020,6 +1151,9 @@ class Bill {
     final days = json['remindDays'];
     final minute = json['remindMinute'];
     final skips = json['skips'];
+    final every = json['every'];
+    final endCount = json['endCount'];
+    final kind = '${json['kind'] ?? ''}';
     return Bill(
       id: '${json['id'] ?? ''}',
       ledgerId: ledgerIdFromJson(json['ledgerId']),
@@ -1038,6 +1172,14 @@ class Bill {
       active: json['active'] != false,
       createdAt: json['createdAt'] is int ? json['createdAt'] as int : 0,
       skips: skips is List ? normalizedSkips(skips) : const [],
+      note: '${json['note'] ?? ''}',
+      every: every is int ? every.clamp(1, kBillMaxEvery) : 1,
+      endDate: optionalIsoDate(json['endDate']),
+      endCount: endCount is int && endCount > 0 ? endCount : null,
+      varies: json['varies'] == true,
+      kind: kBillKinds.contains(kind) ? kind : 'other',
+      details: normalizedBillDetails(json['details']),
+      payApp: '${json['payApp'] ?? ''}',
     );
   }
 
@@ -1058,10 +1200,26 @@ class Bill {
       other.remindMinute == remindMinute &&
       other.active == active &&
       other.createdAt == createdAt &&
-      other.skips.join(',') == skips.join(',');
+      other.skips.join(',') == skips.join(',') &&
+      other.note == note &&
+      other.every == every &&
+      other.endDate == endDate &&
+      other.endCount == endCount &&
+      other.varies == varies &&
+      other.kind == kind &&
+      _sameDetails(other.details, details) &&
+      other.payApp == payApp;
+
+  static bool _sameDetails(List<BillDetail> a, List<BillDetail> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
         id,
         ledgerId,
         name,
@@ -1077,7 +1235,182 @@ class Bill {
         active,
         createdAt,
         skips.join(','),
-      );
+        note,
+        every,
+        endDate,
+        endCount,
+        varies,
+        kind,
+        ...details,
+        payApp,
+      ]);
+}
+
+/// Money set aside toward something. Its moves are never expenses or income.
+class Goal {
+  final String id;
+
+  /// Whose books (Account).
+  final String ledgerId;
+  final String name;
+
+  /// `icon` or `emoji`, as ledgers.
+  final String iconType;
+
+  /// Named icon key or a single emoji.
+  final String iconValue;
+  final int color;
+  final double target;
+
+  /// AD 'yyyy-mm-dd', or null for no date.
+  final String? targetDate;
+
+  /// Epoch milliseconds.
+  final int createdAt;
+  final bool archived;
+
+  const Goal({
+    required this.id,
+    this.ledgerId = kPersonalLedgerId,
+    required this.name,
+    this.iconType = kAccountIconTypeIcon,
+    this.iconValue = '',
+    this.color = 0,
+    required this.target,
+    this.targetDate,
+    this.createdAt = 0,
+    this.archived = false,
+  });
+
+  /// [targetDate] is cleared by passing null.
+  Goal copyWith({
+    String? ledgerId,
+    String? name,
+    String? iconType,
+    String? iconValue,
+    int? color,
+    double? target,
+    Object? targetDate = _unchanged,
+    bool? archived,
+  }) => Goal(
+    id: id,
+    ledgerId: ledgerId ?? this.ledgerId,
+    name: name ?? this.name,
+    iconType: iconType ?? this.iconType,
+    iconValue: iconValue ?? this.iconValue,
+    color: color ?? this.color,
+    target: target ?? this.target,
+    targetDate: identical(targetDate, _unchanged)
+        ? this.targetDate
+        : targetDate as String?,
+    createdAt: createdAt,
+    archived: archived ?? this.archived,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'ledgerId': ledgerId,
+    'name': name,
+    'iconType': iconType,
+    'iconValue': iconValue,
+    'color': color,
+    'target': target,
+    'targetDate': targetDate,
+    'createdAt': createdAt,
+    'archived': archived,
+  };
+
+  factory Goal.fromJson(Map<String, dynamic> json) => Goal(
+    id: '${json['id'] ?? ''}',
+    ledgerId: ledgerIdFromJson(json['ledgerId']),
+    name: '${json['name'] ?? ''}',
+    iconType: json['iconType'] == kAccountIconTypeEmoji
+        ? kAccountIconTypeEmoji
+        : kAccountIconTypeIcon,
+    iconValue: '${json['iconValue'] ?? ''}',
+    color: json['color'] is int ? json['color'] as int : 0,
+    target: json['target'] is num ? (json['target'] as num).toDouble() : 0,
+    targetDate: optionalIsoDate(json['targetDate']),
+    createdAt: json['createdAt'] is int ? json['createdAt'] as int : 0,
+    archived: json['archived'] == true,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is Goal &&
+      other.id == id &&
+      other.ledgerId == ledgerId &&
+      other.name == name &&
+      other.iconType == iconType &&
+      other.iconValue == iconValue &&
+      other.color == color &&
+      other.target == target &&
+      other.targetDate == targetDate &&
+      other.createdAt == createdAt &&
+      other.archived == archived;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    ledgerId,
+    name,
+    iconType,
+    iconValue,
+    color,
+    target,
+    targetDate,
+    createdAt,
+    archived,
+  );
+}
+
+/// Money put into a goal, or taken out (negative [amount]).
+class GoalMove {
+  final String id;
+  final String goalId;
+  final double amount;
+
+  /// Epoch milliseconds.
+  final int date;
+  final String note;
+
+  const GoalMove({
+    required this.id,
+    required this.goalId,
+    required this.amount,
+    required this.date,
+    this.note = '',
+  });
+
+  DateTime get dateTime => DateTime.fromMillisecondsSinceEpoch(date);
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'goalId': goalId,
+    'amount': amount,
+    'date': date,
+    'note': note,
+  };
+
+  factory GoalMove.fromJson(Map<String, dynamic> json) => GoalMove(
+    id: '${json['id'] ?? ''}',
+    goalId: '${json['goalId'] ?? ''}',
+    amount: json['amount'] is num ? (json['amount'] as num).toDouble() : 0,
+    date: json['date'] is int ? json['date'] as int : 0,
+    note: '${json['note'] ?? ''}',
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is GoalMove &&
+      other.id == id &&
+      other.goalId == goalId &&
+      other.amount == amount &&
+      other.date == date &&
+      other.note == note;
+
+  @override
+  int get hashCode => Object.hash(id, goalId, amount, date, note);
 }
 
 /// Optional merchant names are stored trimmed. Empty (or non-string) values
@@ -1405,6 +1738,10 @@ class Snapshot {
   /// Additive: written only when non-empty; old backups decode to none.
   final List<Bill> bills;
 
+  /// Additive, as [bills]: savings goals and the moves in and out of them.
+  final List<Goal> goals;
+  final List<GoalMove> goalMoves;
+
   /// Phone-local bill groups. Additive: old backups decode to an empty list.
   /// They travel in backups only, never in sync revisions.
   final List<Group> groups;
@@ -1446,6 +1783,8 @@ class Snapshot {
     required this.loans,
     required this.projects,
     this.bills = const [],
+    this.goals = const [],
+    this.goalMoves = const [],
     this.groups = const [],
     this.groupKinds = const [],
     this.qrCards = const [],
@@ -1478,6 +1817,9 @@ class Snapshot {
         'loans': loans.map((l) => l.toJson()).toList(),
         'projects': projects.map((p) => p.toJson()).toList(),
         if (bills.isNotEmpty) 'bills': bills.map((b) => b.toJson()).toList(),
+        if (goals.isNotEmpty) 'goals': goals.map((g) => g.toJson()).toList(),
+        if (goalMoves.isNotEmpty)
+          'goalMoves': goalMoves.map((m) => m.toJson()).toList(),
         'groups': groups.map((g) => g.toJson()).toList(),
         if (groupKinds.isNotEmpty)
           'groupKinds': groupKinds.map((k) => k.toJson()).toList(),
@@ -1544,6 +1886,8 @@ class Snapshot {
       loans: listOf(json['loans'], Loan.fromJson),
       projects: listOf(json['projects'], Project.fromJson),
       bills: listOf(json['bills'], Bill.fromJson),
+      goals: listOf(json['goals'], Goal.fromJson),
+      goalMoves: listOf(json['goalMoves'], GoalMove.fromJson),
       // Missing in older exports, so old backups stay importable.
       groups: listOf(json['groups'], Group.fromJson),
       groupKinds: decodeGroupKinds(json['groupKinds']),

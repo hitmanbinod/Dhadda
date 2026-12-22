@@ -17,6 +17,8 @@ class PrefsDomainStore implements DomainStore {
   static const kLoans = 'expense_loans_v1';
   static const kProjects = 'expense_projects_v1';
   static const kBills = 'expense_bills_v1';
+  static const kGoals = 'expense_goals_v1';
+  static const kGoalMoves = 'expense_goal_moves_v1';
 
   /// Part 2 bill groups are nested JSON, one key for the whole collection.
   static const kGroups = 'expense_groups_v1';
@@ -55,6 +57,8 @@ class PrefsDomainStore implements DomainStore {
     loans: prefs.getString(kLoans),
     projects: prefs.getString(kProjects),
     bills: prefs.getString(kBills),
+    goals: prefs.getString(kGoals),
+    goalMoves: prefs.getString(kGoalMoves),
     groups: prefs.getString(kGroups),
     qrCards: prefs.getString(kQrCards),
   );
@@ -89,6 +93,8 @@ class PrefsDomainStore implements DomainStore {
       jsonEncode([for (final p in data.projects) p.toJson()]),
     );
     await _saveBills(data.bills);
+    await _saveGoals(data.goals);
+    await _saveGoalMoves(data.goalMoves);
     await _put(kGroups, encodeGroups(data.groups));
     await _put(kQrCards, encodeQrCards(data.qrCards));
   }
@@ -235,6 +241,56 @@ class PrefsDomainStore implements DomainStore {
     await _saveBills(current);
   }
 
+  Future<void> _saveGoals(List<Goal> goals) =>
+      _put(kGoals, jsonEncode([for (final g in goals) g.toJson()]));
+
+  Future<void> _saveGoalMoves(List<GoalMove> moves) =>
+      _put(kGoalMoves, jsonEncode([for (final m in moves) m.toJson()]));
+
+  @override
+  Future<void> upsertGoal(Goal goal, {int? rev, String? by}) async {
+    final current = (await loadDomain()).goals;
+    final i = current.indexWhere((g) => g.id == goal.id);
+    if (i < 0) {
+      current.add(goal);
+    } else {
+      current[i] = goal;
+    }
+    await _saveGoals(current);
+    if (rev != null) {
+      await saveRecordMeta('goal', goal.id, rev, by ?? '');
+    }
+  }
+
+  @override
+  Future<void> deleteGoal(String id) async {
+    final current = (await loadDomain()).goals;
+    current.removeWhere((g) => g.id == id);
+    await _saveGoals(current);
+  }
+
+  @override
+  Future<void> upsertGoalMove(GoalMove move, {int? rev, String? by}) async {
+    final current = (await loadDomain()).goalMoves;
+    final i = current.indexWhere((m) => m.id == move.id);
+    if (i < 0) {
+      current.add(move);
+    } else {
+      current[i] = move;
+    }
+    await _saveGoalMoves(current);
+    if (rev != null) {
+      await saveRecordMeta('goalmove', move.id, rev, by ?? '');
+    }
+  }
+
+  @override
+  Future<void> deleteGoalMove(String id) async {
+    final current = (await loadDomain()).goalMoves;
+    current.removeWhere((m) => m.id == id);
+    await _saveGoalMoves(current);
+  }
+
   @override
   Future<Map<String, int>> counts() async {
     final d = await loadDomain();
@@ -353,6 +409,8 @@ class PrefsDomainStore implements DomainStore {
        loans: data.loans,
        projects: data.projects,
        bills: data.bills,
+       goals: data.goals,
+       goalMoves: data.goalMoves,
        groups: localGroups,
       qrCards: local.qrCards,
      ),

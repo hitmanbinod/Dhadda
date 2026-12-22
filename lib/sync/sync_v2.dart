@@ -28,6 +28,10 @@ class SyncType {
   static const ledger = 'led';
   /// Old peers skip this one too.
   static const bill = 'bill';
+
+  /// Savings goals and their moves. Old peers skip both.
+  static const goal = 'goal';
+  static const goalMove = 'goalmove';
   static const known = {
     txn,
     cat,
@@ -38,6 +42,8 @@ class SyncType {
     repay,
     ledger,
     bill,
+    goal,
+    goalMove,
   };
 }
 

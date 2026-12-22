@@ -124,6 +124,16 @@ class _ThrowingBackend implements DomainStore {
   @override
   Future<void> deleteBill(String id) => inner.deleteBill(id);
   @override
+  Future<void> upsertGoal(Goal goal, {int? rev, String? by}) =>
+      inner.upsertGoal(goal, rev: rev, by: by);
+  @override
+  Future<void> deleteGoal(String id) => inner.deleteGoal(id);
+  @override
+  Future<void> upsertGoalMove(GoalMove move, {int? rev, String? by}) =>
+      inner.upsertGoalMove(move, rev: rev, by: by);
+  @override
+  Future<void> deleteGoalMove(String id) => inner.deleteGoalMove(id);
+  @override
   Future<void> saveAccounts(List<Account> accounts) async {}
   @override
   Future<void> saveLedgers(List<Ledger> ledgers) async {}
@@ -219,6 +229,16 @@ class _FailingBackend implements DomainStore {
       inner.upsertBill(bill, rev: rev, by: by);
   @override
   Future<void> deleteBill(String id) => inner.deleteBill(id);
+  @override
+  Future<void> upsertGoal(Goal goal, {int? rev, String? by}) =>
+      inner.upsertGoal(goal, rev: rev, by: by);
+  @override
+  Future<void> deleteGoal(String id) => inner.deleteGoal(id);
+  @override
+  Future<void> upsertGoalMove(GoalMove move, {int? rev, String? by}) =>
+      inner.upsertGoalMove(move, rev: rev, by: by);
+  @override
+  Future<void> deleteGoalMove(String id) => inner.deleteGoalMove(id);
   @override
   Future<void> saveAccounts(List<Account> accounts) async {}
   @override
@@ -342,6 +362,16 @@ class _UnopenableBackend implements DomainStore {
       inner.upsertBill(bill, rev: rev, by: by);
   @override
   Future<void> deleteBill(String id) => inner.deleteBill(id);
+  @override
+  Future<void> upsertGoal(Goal goal, {int? rev, String? by}) =>
+      inner.upsertGoal(goal, rev: rev, by: by);
+  @override
+  Future<void> deleteGoal(String id) => inner.deleteGoal(id);
+  @override
+  Future<void> upsertGoalMove(GoalMove move, {int? rev, String? by}) =>
+      inner.upsertGoalMove(move, rev: rev, by: by);
+  @override
+  Future<void> deleteGoalMove(String id) => inner.deleteGoalMove(id);
   @override
   Future<void> saveAccounts(List<Account> accounts) async {}
   @override

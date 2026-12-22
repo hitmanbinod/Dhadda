@@ -47,6 +47,9 @@ class Ledgers extends Table {
   /// Named icon key or a single emoji; old rows are backfilled in v6.
   TextColumn get iconValue => text().withDefault(const Constant(''))();
   TextColumn get budgets => text().withDefault(const Constant(''))();
+
+  /// What the book may spend in a month; 0 = no limit.
+  RealColumn get monthlyLimit => real().withDefault(const Constant(0))();
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -279,6 +282,64 @@ class Bills extends Table {
 
   /// JSON list of skipped due dates.
   TextColumn get skips => text().withDefault(const Constant(''))();
+  TextColumn get note => text().withDefault(const Constant(''))();
+
+  /// "Every N weeks / months".
+  IntColumn get every => integer().withDefault(const Constant(1))();
+
+  /// AD 'yyyy-mm-dd'; NULL = no end date.
+  TextColumn get endDate => text().nullable()();
+
+  /// Ends after this many cycles; NULL = no limit.
+  IntColumn get endCount => integer().nullable()();
+
+  /// The amount changes every time.
+  IntColumn get varies => integer().withDefault(const Constant(0))();
+  TextColumn get kind => text().withDefault(const Constant(''))();
+
+  /// JSON list of {label, value}.
+  TextColumn get details => text().withDefault(const Constant(''))();
+
+  /// Android package of the payment app; '' = none.
+  TextColumn get payApp => text().withDefault(const Constant(''))();
+  IntColumn get rev => integer().withDefault(const Constant(0))();
+  TextColumn get revBy => text().withDefault(const Constant(''))();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Savings goals. What is saved is derived from [GoalMoves].
+@DataClassName('GoalRow')
+class Goals extends Table {
+  TextColumn get id => text()();
+  TextColumn get ledgerId =>
+      text().withDefault(const Constant(kPersonalLedgerId))();
+  TextColumn get name => text()();
+  TextColumn get iconType =>
+      text().withDefault(const Constant(kAccountIconTypeIcon))();
+  TextColumn get iconValue => text().withDefault(const Constant(''))();
+  IntColumn get color => integer().withDefault(const Constant(0))();
+  RealColumn get target => real()();
+
+  /// AD 'yyyy-mm-dd'; NULL = no date.
+  TextColumn get targetDate => text().nullable()();
+  IntColumn get createdAt => integer().withDefault(const Constant(0))();
+  IntColumn get archived => integer().withDefault(const Constant(0))();
+  IntColumn get rev => integer().withDefault(const Constant(0))();
+  TextColumn get revBy => text().withDefault(const Constant(''))();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Money in (positive) or out (negative) of a goal. No foreign key: a sync
+/// merge decides which moves still have a goal.
+@DataClassName('GoalMoveRow')
+class GoalMoves extends Table {
+  TextColumn get id => text()();
+  TextColumn get goalId => text()();
+  RealColumn get amount => real()();
+  IntColumn get date => integer()();
+  TextColumn get note => text().withDefault(const Constant(''))();
   IntColumn get rev => integer().withDefault(const Constant(0))();
   TextColumn get revBy => text().withDefault(const Constant(''))();
   @override
@@ -348,6 +409,8 @@ Future<void> _ensureColumns(
     GroupSettlements,
     QrCards,
     Bills,
+    Goals,
+    GoalMoves,
     Tombstones,
   ],
 )
@@ -364,9 +427,10 @@ class AppDb extends _$AppDb {
   /// existing table or column is changed); v11 adds an expense's category,
   /// a share's count and a payment's note; v12 adds a group's type; v13 adds
   /// the nullable `splitOf` link on loans; v14 adds the bills table and the
-  /// nullable `billId` / `billDue` pair on transactions. All have defaults or
-  /// are nullable.
-  static const dbSchemaVersion = 14;
+  /// nullable `billId` / `billDue` pair on transactions; v15 adds the richer
+  /// bill columns, a book's monthly limit and the goals and goal-moves tables.
+  /// All have defaults or are nullable.
+  static const dbSchemaVersion = 15;
 
   @override
   int get schemaVersion => dbSchemaVersion;
@@ -569,6 +633,28 @@ class AppDb extends _$AppDb {
           transactions.billId,
           transactions.billDue,
         ]);
+      }
+      if (from < 15) {
+        // Additive. The v14 step above creates `bills` with these columns
+        // already, so each one is added only when missing.
+        await _ensureColumns(m, bills, [
+          bills.note,
+          bills.every,
+          bills.endDate,
+          bills.endCount,
+          bills.varies,
+          bills.kind,
+          bills.details,
+          bills.payApp,
+        ]);
+        await _ensureColumns(m, ledgers, [ledgers.monthlyLimit]);
+        final tables = await _existingTables(m);
+        if (!tables.contains(goals.actualTableName)) {
+          await m.createTable(goals);
+        }
+        if (!tables.contains(goalMoves.actualTableName)) {
+          await m.createTable(goalMoves);
+        }
       }
     },
   );

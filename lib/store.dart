@@ -11,6 +11,7 @@ import 'app_dates.dart';
 import 'category_rules.dart';
 import 'format.dart';
 import 'analytics.dart';
+import 'calendar/period.dart';
 import 'home_layout.dart';
 import 'insight_layout.dart';
 import 'insights.dart';
@@ -151,6 +152,10 @@ class ExpenseStore extends ChangeNotifier {
 
   /// Expected payments, every book. See [ledgerBills].
   List<Bill> bills = [];
+
+  /// Savings goals and the money moved into and out of them, every book.
+  List<Goal> goals = [];
+  List<GoalMove> goalMoves = [];
 
   /// Phone-local bill groups. Never part of sync or expense analytics.
   List<Group> groups = [];
@@ -562,6 +567,8 @@ class ExpenseStore extends ChangeNotifier {
       loans = d.loans;
       projects = d.projects;
       bills = d.bills;
+      goals = d.goals;
+      goalMoves = d.goalMoves;
       groups = d.groups;
       qrCards = d.qrCards;
       return true;
@@ -699,7 +706,9 @@ class ExpenseStore extends ChangeNotifier {
       _legacyKeyReadable(p.getString(_kTxns)) &&
       _legacyKeyReadable(p.getString(_kLoans)) &&
       _legacyKeyReadable(p.getString(_kProjects)) &&
-      _legacyKeyReadable(p.getString(PrefsDomainStore.kBills));
+      _legacyKeyReadable(p.getString(PrefsDomainStore.kBills)) &&
+      _legacyKeyReadable(p.getString(PrefsDomainStore.kGoals)) &&
+      _legacyKeyReadable(p.getString(PrefsDomainStore.kGoalMoves));
 
   /// Duplicate IDs decode into lists without complaint, but PRIMARY KEYs
   /// cannot store them without silently dropping records — so they refuse
@@ -719,6 +728,8 @@ class ExpenseStore extends ChangeNotifier {
     if (!uniqueIds([for (final l in loans) l.id])) return false;
     if (!uniqueIds([for (final p in projects) p.id])) return false;
     if (!uniqueIds([for (final b in bills) b.id])) return false;
+    if (!uniqueIds([for (final g in goals) g.id])) return false;
+    if (!uniqueIds([for (final m in goalMoves) m.id])) return false;
     final topupIds = <String>[];
     final repaymentIds = <String>[];
     for (final l in loans) {
@@ -743,6 +754,8 @@ class ExpenseStore extends ChangeNotifier {
       loans: List.of(loans),
       projects: List.of(projects),
       bills: List.of(bills),
+      goals: List.of(goals),
+      goalMoves: List.of(goalMoves),
       qrCards: List.of(qrCards),
     );
     try {
@@ -933,6 +946,8 @@ class ExpenseStore extends ChangeNotifier {
     loans: List.of(loans),
     projects: List.of(projects),
     bills: List.of(bills),
+    goals: List.of(goals),
+    goalMoves: List.of(goalMoves),
     groups: List.of(groups),
     qrCards: List.of(qrCards),
   );
@@ -947,6 +962,8 @@ class ExpenseStore extends ChangeNotifier {
     loans = snap.loans;
     projects = snap.projects;
     bills = snap.bills;
+    goals = snap.goals;
+    goalMoves = snap.goalMoves;
     groups = snap.groups;
     qrCards = snap.qrCards;
     updatedAt = prevUpdatedAt;
@@ -972,6 +989,8 @@ class ExpenseStore extends ChangeNotifier {
       loans = fresh.loans;
       projects = fresh.projects;
       bills = fresh.bills;
+      goals = fresh.goals;
+      goalMoves = fresh.goalMoves;
       groups = fresh.groups;
       qrCards = fresh.qrCards;
       _sortTxns();
@@ -1277,6 +1296,11 @@ class ExpenseStore extends ChangeNotifier {
     loans = _decodeList(p.getString(_kLoans), Loan.fromJson);
     projects = _decodeList(p.getString(_kProjects), Project.fromJson);
     bills = _decodeList(p.getString(PrefsDomainStore.kBills), Bill.fromJson);
+    goals = _decodeList(p.getString(PrefsDomainStore.kGoals), Goal.fromJson);
+    goalMoves = _decodeList(
+      p.getString(PrefsDomainStore.kGoalMoves),
+      GoalMove.fromJson,
+    );
     if (p.getString(_kCats) == null) {
       // First run: seed defaults.
       categories = defaultCategories();
@@ -1829,6 +1853,8 @@ class ExpenseStore extends ChangeNotifier {
     loans = [];
     projects = [];
     bills = [];
+    goals = [];
+    goalMoves = [];
     _revs = {};
     _tombs = {};
     _v2ready = false;
@@ -2205,6 +2231,7 @@ class ExpenseStore extends ChangeNotifier {
     required Set<String> entryIds,
     required Set<String> loanIds,
     Set<String> billIds = const {},
+    Set<String> goalIds = const {},
     required bool wasCurrent,
   }) async {
     if (_ledgers.any((l) => l.id == ledger.id)) return;
@@ -2250,6 +2277,10 @@ class ExpenseStore extends ChangeNotifier {
       (b) => billIds.contains(b.id) && b.ledgerId == kPersonalLedgerId,
       (b) => b.copyWith(ledgerId: ledger.id),
     );
+    final movedGoals = _moveGoals(
+      (g) => goalIds.contains(g.id) && g.ledgerId == kPersonalLedgerId,
+      ledger.id,
+    );
     if (wasCurrent) currentLedgerId = ledger.id;
     _touch();
     await _persistDomain(before, prevUpdated, (d) async {
@@ -2267,6 +2298,7 @@ class ExpenseStore extends ChangeNotifier {
         await d.upsertLoan(l, rev: lm.rev, by: lm.by);
       }
       await _saveMovedBills(d, movedBills);
+      await _saveMovedGoals(d, movedGoals);
     });
     notifyListeners();
     if (movedBills.isNotEmpty) _billsChanged();
@@ -2809,6 +2841,7 @@ class ExpenseStore extends ChangeNotifier {
       (b) => b.ledgerId == id,
       (b) => b.copyWith(ledgerId: kPersonalLedgerId),
     );
+    final movedGoals = _moveGoals((g) => g.ledgerId == id, kPersonalLedgerId);
     if (currentLedgerId == id) currentLedgerId = kPersonalLedgerId;
     _touch();
     await _persistDomain(before, prevUpdated, (d) async {
@@ -2828,6 +2861,7 @@ class ExpenseStore extends ChangeNotifier {
         await d.upsertLoan(l, rev: lm.rev, by: lm.by);
       }
       await _saveMovedBills(d, movedBills);
+      await _saveMovedGoals(d, movedGoals);
     });
     notifyListeners();
     if (movedBills.isNotEmpty) _billsChanged();
@@ -2936,10 +2970,80 @@ class ExpenseStore extends ChangeNotifier {
     return 0;
   }
 
-  Future<void> setBudget(String id, double budget) async {
+  /// The budgets set in one book (positive ones only), by category id.
+  Map<String, double> budgetsIn(String ledgerId) => {
+    for (final c in categories)
+      if (c.type != 'income' && _budgetInLedger(c.id, ledgerId) > 0)
+        c.id: _budgetInLedger(c.id, ledgerId),
+  };
+
+  /// What a book may spend in a month; 0 = no limit.
+  double monthlyLimitOf(String ledgerId) {
+    for (final l in _ledgers) {
+      if (l.id == ledgerId) return l.monthlyLimit;
+    }
+    return 0;
+  }
+
+  /// Sets or (with 0) removes a book's monthly limit, without changing the
+  /// selected book. [ledgerId] defaults to the current one.
+  Future<void> setMonthlyLimit(double limit, {String? ledgerId}) async {
+    final id = ledgerId ?? currentLedgerId;
+    if (!_ledgers.any((l) => l.id == id)) return;
+    final value = limit > 0 ? roundMoney(limit) : 0.0;
+    if (monthlyLimitOf(id) == value) return;
+    await _writeLedgers(
+      [
+        for (final l in _ledgers)
+          l.id == id ? l.copyWith(monthlyLimit: value) : l,
+      ],
+      (d) async {
+        final rm = _bumpRev(SyncType.ledger, id);
+        await d.saveRecordMeta(SyncType.ledger, id, rm.rev, rm.by);
+      },
+    );
+  }
+
+  /// Safe to spend in [period] for one book, or (no [ledgerId]) for the
+  /// selection: All accounts adds up each book's own figure. A book with a
+  /// monthly limit counts everything against it; one without counts only its
+  /// budgeted categories.
+  SafeToSpend safeToSpend({
+    required Period period,
+    required DateTime today,
+    String? ledgerId,
+  }) {
+    SafeToSpend of(String id) {
+      final limit = monthlyLimitOf(id);
+      final budgets = limit > 0 ? const <String, double>{} : budgetsIn(id);
+      return computeSafeToSpend(
+        plan: limit > 0 ? limit : sumMoney(budgets.values),
+        categories: limit > 0 ? null : budgets.keys.toSet(),
+        expenses: transactions.where((t) => t.ledgerId == id),
+        bills: bills.where((b) => b.ledgerId == id),
+        period: period,
+        today: today,
+        paidFrom: transactions,
+      );
+    }
+
+    if (ledgerId != null) return of(ledgerId);
+    if (!_allAccounts) return of(currentLedgerId);
+    return combineSafeToSpend(
+      [for (final l in _ledgers) of(l.id)],
+      period: period,
+      today: today,
+    );
+  }
+
+  /// Sets or (with 0) removes a category budget in one book, without changing
+  /// the selected book. [ledgerId] defaults to the current one.
+  Future<void> setBudget(String id, double budget, {String? ledgerId}) async {
     if (!categories.any((c) => c.id == id)) return;
-    if (currentLedgerId != kPersonalLedgerId) {
-      final ledger = ledgerOf(currentLedgerId);
+    final book = ledgerId ?? currentLedgerId;
+    if (book != kPersonalLedgerId) {
+      if (!_ledgers.any((l) => l.id == book)) return;
+      final ledger = ledgerOf(book);
       final budgets = {...ledger.budgets};
       if (budget <= 0) {
         budgets.remove(id);
@@ -2968,6 +3072,7 @@ class ExpenseStore extends ChangeNotifier {
       icon: c.icon,
       color: c.color,
       budget: budget,
+      type: c.type,
     );
     _touch();
     await _persistDomain(before, prevUpdated, (d) async {
@@ -3425,10 +3530,18 @@ class ExpenseStore extends ChangeNotifier {
     int remindDays = 1,
     int remindMinute = kBillDefaultRemindMinute,
     String? ledgerId,
+    String note = '',
+    int every = 1,
+    String? endDate,
+    int? endCount,
+    bool varies = false,
+    String kind = '',
+    List<BillDetail> details = const [],
+    String payApp = '',
   }) async {
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
-    final bill = Bill(
+    var bill = Bill(
       id: _uuid.v4(),
       ledgerId: ledgerId ?? currentLedgerId,
       name: name,
@@ -3442,7 +3555,16 @@ class ExpenseStore extends ChangeNotifier {
       remindDays: remindDays,
       remindMinute: remindMinute,
       createdAt: DateTime.now().millisecondsSinceEpoch,
+      note: note.trim(),
+      every: every,
+      endDate: endDate,
+      endCount: endCount,
+      varies: varies,
+      kind: kind,
+      details: details,
+      payApp: payApp,
     );
+    bill = _cleanBill(bill);
     bills.add(bill);
     _touch();
     final ok = await _persistDomain(before, prevUpdated, (d) {
@@ -3454,10 +3576,27 @@ class ExpenseStore extends ChangeNotifier {
     return ok ? bill.id : null;
   }
 
+  Bill _cleanBill(Bill b) => b.copyWith(
+    every: b.every.clamp(1, kBillMaxEvery),
+    endDate: optionalIsoDate(b.endDate),
+    endCount: (b.endCount ?? 0) > 0 ? b.endCount : null,
+    kind: kBillKinds.contains(b.kind) ? b.kind : 'other',
+    details: normalizedBillDetails(b.details),
+  );
+
+  /// The paid and skipped cycles of a bill, newest first.
+  List<BillHistoryEntry> billHistoryOf(String id) {
+    for (final b in bills) {
+      if (b.id == id) return billHistory(b, transactions);
+    }
+    return const [];
+  }
+
   /// Replaces the bill with the same id. False when unknown or not saved.
-  Future<bool> updateBill(Bill bill) async {
-    final i = bills.indexWhere((b) => b.id == bill.id);
+  Future<bool> updateBill(Bill next) async {
+    final i = bills.indexWhere((b) => b.id == next.id);
     if (i < 0) return false;
+    final bill = _cleanBill(next);
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     bills[i] = bill;
@@ -3547,7 +3686,7 @@ class ExpenseStore extends ChangeNotifier {
     final ok = await addTransaction(
       id: txnId,
       type: 'expense',
-      amount: amount ?? bill.amount,
+      amount: amount ?? billEstimate(bill, transactions),
       categoryId: bill.categoryId,
       date: date ?? DateTime.now(),
       note: bill.name,
@@ -3558,6 +3697,266 @@ class ExpenseStore extends ChangeNotifier {
       billDue: isoDay(due),
     );
     return ok ? txnId : null;
+  }
+
+  // ---------- goals ----------
+
+  /// Goals of the active books (all books when All accounts is active).
+  List<Goal> get ledgerGoals => _sortedGoals(
+    (g) => _allAccounts || g.ledgerId == currentLedgerId,
+  );
+
+  /// One book's goals, oldest first.
+  List<Goal> goalsFor(String ledgerId) =>
+      _sortedGoals((g) => g.ledgerId == ledgerId);
+
+  List<Goal> _sortedGoals(bool Function(Goal) test) =>
+      [
+        for (final g in goals)
+          if (!g.archived && test(g)) g,
+      ]..sort((a, b) {
+        final c = a.createdAt.compareTo(b.createdAt);
+        return c != 0 ? c : a.id.compareTo(b.id);
+      });
+
+  /// A goal's moves, newest first.
+  List<GoalMove> movesOf(String goalId) =>
+      [
+        for (final m in goalMoves)
+          if (m.goalId == goalId) m,
+      ]..sort((a, b) {
+        final c = b.date.compareTo(a.date);
+        return c != 0 ? c : b.id.compareTo(a.id);
+      });
+
+  double goalSavedOf(String goalId) => goalSaved(goalId, goalMoves);
+
+  /// What to set aside each month, in the app calendar. Null when the goal is
+  /// unknown, has no date or is reached.
+  double? goalMonthlyNeededOf(String goalId, {DateTime? today}) {
+    for (final g in goals) {
+      if (g.id != goalId) continue;
+      return goalMonthlyNeeded(
+        target: g.target,
+        saved: goalSavedOf(goalId),
+        targetDate: g.targetDate,
+        today: today ?? DateTime.now(),
+        isBs: calendarSystem == 'bs',
+      );
+    }
+    return null;
+  }
+
+  /// Returns the new goal's id, or null when the name is empty, the target is
+  /// not above 0 or saving failed.
+  Future<String?> addGoal({
+    required String name,
+    required double target,
+    String? ledgerId,
+    String iconType = kAccountIconTypeIcon,
+    String iconValue = '',
+    int color = 0,
+    String? targetDate,
+  }) async {
+    final clean = name.trim();
+    if (clean.isEmpty || moneyCents(target) <= 0) return null;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    final goal = Goal(
+      id: _uuid.v4(),
+      ledgerId: ledgerId ?? currentLedgerId,
+      name: clean,
+      iconType: iconType,
+      iconValue: iconValue,
+      color: color,
+      target: roundMoney(target),
+      targetDate: optionalIsoDate(targetDate),
+      createdAt: DateTime.now().millisecondsSinceEpoch,
+    );
+    goals = [...goals, goal];
+    _touch();
+    final ok = await _persistDomain(before, prevUpdated, (d) {
+      final rm = _bumpRev(SyncType.goal, goal.id);
+      return d.upsertGoal(goal, rev: rm.rev, by: rm.by);
+    });
+    notifyListeners();
+    return ok ? goal.id : null;
+  }
+
+  /// Replaces the goal with the same id. False when unknown, invalid or not
+  /// saved.
+  Future<bool> updateGoal(Goal goal) async {
+    final i = goals.indexWhere((g) => g.id == goal.id);
+    if (i < 0 || goal.name.trim().isEmpty || moneyCents(goal.target) <= 0) {
+      return false;
+    }
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    goals = [...goals]..[i] = goal;
+    _touch();
+    final ok = await _persistDomain(before, prevUpdated, (d) {
+      final rm = _bumpRev(SyncType.goal, goal.id);
+      return d.upsertGoal(goal, rev: rm.rev, by: rm.by);
+    });
+    notifyListeners();
+    return ok;
+  }
+
+  /// Deletes a goal and its moves. Read [movesOf] first to offer Undo.
+  Future<void> deleteGoal(String id) async {
+    if (!goals.any((g) => g.id == id)) return;
+    final moves = movesOf(id);
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    goals = [
+      for (final g in goals)
+        if (g.id != id) g,
+    ];
+    goalMoves = [
+      for (final m in goalMoves)
+        if (m.goalId != id) m,
+    ];
+    _touch();
+    await _persistDomain(before, prevUpdated, (d) async {
+      // Tombstones first, then the rows -- see deleteTransaction.
+      await d.saveTombstone(_makeTomb(SyncType.goal, id));
+      await d.deleteGoal(id);
+      for (final m in moves) {
+        await d.saveTombstone(_makeTomb(SyncType.goalMove, m.id));
+        await d.deleteGoalMove(m.id);
+      }
+    });
+    notifyListeners();
+  }
+
+  /// Undo of [deleteGoal].
+  Future<void> restoreGoal(
+    Goal goal, {
+    required int index,
+    List<GoalMove> moves = const [],
+  }) async {
+    if (goals.any((g) => g.id == goal.id)) return;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    goals = [...goals];
+    _insertAt(goals, index, goal);
+    goalMoves = [...goalMoves, ...moves];
+    _touch();
+    await _persistDomain(before, prevUpdated, (d) async {
+      final rm = _reviveRev(SyncType.goal, goal.id);
+      await d.upsertGoal(goal, rev: rm.rev, by: rm.by);
+      await d.deleteTombstone(SyncType.goal, goal.id);
+      for (final m in moves) {
+        final mm = _reviveRev(SyncType.goalMove, m.id);
+        await d.upsertGoalMove(m, rev: mm.rev, by: mm.by);
+        await d.deleteTombstone(SyncType.goalMove, m.id);
+      }
+    });
+    notifyListeners();
+  }
+
+  /// The goal's balance in paisa, without the never-below-0 floor.
+  int _goalCents(String goalId, {String? without}) {
+    var cents = 0;
+    for (final m in goalMoves) {
+      if (m.goalId == goalId && m.id != without) cents += moneyCents(m.amount);
+    }
+    return cents;
+  }
+
+  /// Puts money in (positive [amount]) or takes it out (negative). Returns the
+  /// move's id, or null when the goal is unknown, the amount is 0, taking out
+  /// more than is saved, or saving failed. Never an expense or income.
+  Future<String?> addGoalMove(
+    String goalId,
+    double amount, {
+    DateTime? date,
+    String note = '',
+  }) async {
+    final cents = moneyCents(amount);
+    if (cents == 0 || !goals.any((g) => g.id == goalId)) return null;
+    if (cents < 0 && moneyCents(goalSavedOf(goalId)) + cents < 0) return null;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    final move = GoalMove(
+      id: _uuid.v4(),
+      goalId: goalId,
+      amount: cents / 100,
+      date: (date ?? DateTime.now()).millisecondsSinceEpoch,
+      note: note.trim(),
+    );
+    goalMoves = [...goalMoves, move];
+    _touch();
+    final ok = await _persistDomain(before, prevUpdated, (d) {
+      final rm = _bumpRev(SyncType.goalMove, move.id);
+      return d.upsertGoalMove(move, rev: rm.rev, by: rm.by);
+    });
+    notifyListeners();
+    return ok ? move.id : null;
+  }
+
+  /// False when unknown, when removing it would leave less than was taken out,
+  /// or when not saved.
+  Future<bool> deleteGoalMove(String id) async {
+    final i = goalMoves.indexWhere((m) => m.id == id);
+    if (i < 0) return false;
+    if (_goalCents(goalMoves[i].goalId, without: id) < 0) return false;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    goalMoves = [
+      for (final m in goalMoves)
+        if (m.id != id) m,
+    ];
+    _touch();
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
+      await d.saveTombstone(_makeTomb(SyncType.goalMove, id));
+      await d.deleteGoalMove(id);
+    });
+    notifyListeners();
+    return ok;
+  }
+
+  /// Undo of [deleteGoalMove].
+  Future<bool> restoreGoalMove(GoalMove move) async {
+    if (goalMoves.any((m) => m.id == move.id)) return false;
+    if (!goals.any((g) => g.id == move.goalId)) return false;
+    if (_goalCents(move.goalId) + moneyCents(move.amount) < 0) return false;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    goalMoves = [...goalMoves, move];
+    _touch();
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
+      final rm = _reviveRev(SyncType.goalMove, move.id);
+      await d.upsertGoalMove(move, rev: rm.rev, by: rm.by);
+      await d.deleteTombstone(SyncType.goalMove, move.id);
+    });
+    notifyListeners();
+    return ok;
+  }
+
+  /// Moves the goals [test] picks to another book, in memory. Returns the new
+  /// versions for [_saveMovedGoals].
+  List<Goal> _moveGoals(bool Function(Goal) test, String ledgerId) {
+    final moved = <Goal>[];
+    goals = [
+      for (final g in goals)
+        if (test(g))
+          () {
+            final next = g.copyWith(ledgerId: ledgerId);
+            moved.add(next);
+            return next;
+          }()
+        else
+          g,
+    ];
+    return moved;
+  }
+
+  Future<void> _saveMovedGoals(DomainStore d, List<Goal> moved) async {
+    for (final g in moved) {
+      final rm = _bumpRev(SyncType.goal, g.id);
+      await d.upsertGoal(g, rev: rm.rev, by: rm.by);
+    }
   }
 
   // ---------- split with ----------
@@ -4378,6 +4777,8 @@ class ExpenseStore extends ChangeNotifier {
     loans: List<Loan>.from(loans),
     projects: List<Project>.from(projects),
     bills: List<Bill>.from(bills),
+    goals: List<Goal>.from(goals),
+    goalMoves: List<GoalMove>.from(goalMoves),
     groups: List<Group>.from(groups),
     groupKinds: List<GroupKind>.from(_groupKinds),
     qrCards: List<QrCard>.from(qrCards),
@@ -4429,7 +4830,9 @@ class ExpenseStore extends ChangeNotifier {
           case 'ledgers':
             // Remote deletes never remove a built-in book.
             if (!deleted) {
-              final v = Ledger.fromJson(data);
+              // A row without a key this device knows keeps its value.
+              final old = _ledgers.where((x) => x.id == id).firstOrNull;
+              final v = Ledger.fromJson({...?old?.toJson(), ...data});
               if (v.id.isNotEmpty) {
                 _ledgers.removeWhere((x) => x.id == id);
                 _ledgers.add(v);
@@ -4488,6 +4891,8 @@ class ExpenseStore extends ChangeNotifier {
           loans: loans,
           projects: projects,
           bills: bills,
+          goals: goals,
+          goalMoves: goalMoves,
           groups: groups,
           qrCards: qrCards,
         ),
@@ -4549,6 +4954,11 @@ class ExpenseStore extends ChangeNotifier {
     // Written only when non-empty, so a file without the key (every old
     // backup) leaves the bills here alone.
     if (remote.bills.isNotEmpty) bills = [...remote.bills];
+    // The same for goals, with their moves.
+    if (remote.goals.isNotEmpty) {
+      goals = [...remote.goals];
+      goalMoves = [...remote.goalMoves];
+    }
     // Additive field: old backups carry no groups, so they restore empty.
     groups = remote.groups;
     // Backups made before types could be edited carry none: keep these.
@@ -4574,6 +4984,8 @@ class ExpenseStore extends ChangeNotifier {
       for (final t in transactions) _mkey(SyncType.txn, t.id),
       for (final p in projects) _mkey(SyncType.proj, p.id),
       for (final b in bills) _mkey(SyncType.bill, b.id),
+      for (final g in goals) _mkey(SyncType.goal, g.id),
+      for (final m in goalMoves) _mkey(SyncType.goalMove, m.id),
       for (final l in loans) ...[
         _mkey(SyncType.loan, l.id),
         for (final t in l.topups) _mkey(SyncType.topup, t.id),
@@ -4620,6 +5032,14 @@ class ExpenseStore extends ChangeNotifier {
         for (final b in bills)
           if (!tombed(SyncType.bill, b.id)) b,
       ];
+      goals = [
+        for (final g in goals)
+          if (!tombed(SyncType.goal, g.id)) g,
+      ];
+      goalMoves = [
+        for (final m in goalMoves)
+          if (!tombed(SyncType.goalMove, m.id)) m,
+      ];
       loans = [
         for (final l in loans)
           if (!tombed(SyncType.loan, l.id))
@@ -4655,6 +5075,15 @@ class ExpenseStore extends ChangeNotifier {
           ledgerIds: {for (final l in _ledgers) l.id},
         ),
     ];
+    goals = [
+      for (final g in goals)
+        _attachGoal(g, ledgerIds: {for (final l in _ledgers) l.id}),
+    ];
+    final goalIds = {for (final g in goals) g.id};
+    goalMoves = [
+      for (final m in goalMoves)
+        if (goalIds.contains(m.goalId)) m,
+    ];
     final d = _domain;
     if (d != null) {
       try {
@@ -4667,6 +5096,8 @@ class ExpenseStore extends ChangeNotifier {
             loans: List.of(loans),
             projects: List.of(projects),
             bills: List.of(bills),
+            goals: List.of(goals),
+            goalMoves: List.of(goalMoves),
             groups: List.of(groups),
             qrCards: List.of(qrCards),
           ),
@@ -4813,6 +5244,8 @@ class ExpenseStore extends ChangeNotifier {
       for (final t in remote.transactions) '${SyncType.txn}/${t.id}',
       for (final p in remote.projects) '${SyncType.proj}/${p.id}',
       for (final b in remote.bills) '${SyncType.bill}/${b.id}',
+      for (final g in remote.goals) '${SyncType.goal}/${g.id}',
+      for (final m in remote.goalMoves) '${SyncType.goalMove}/${m.id}',
       for (final l in remote.loans) ...[
         '${SyncType.loan}/${l.id}',
         for (final t in l.topups) '${SyncType.topup}/${t.id}',
@@ -4923,6 +5356,8 @@ class ExpenseStore extends ChangeNotifier {
     final projs = List<Project>.of(projects);
     final loanList = List<Loan>.of(loans);
     final billList = List<Bill>.of(bills);
+    final goalList = List<Goal>.of(goals);
+    final moveList = List<GoalMove>.of(goalMoves);
     for (final t in txns) {
       final m = _metaFor(SyncType.txn, t.id);
       out.add(
@@ -4998,6 +5433,30 @@ class ExpenseStore extends ChangeNotifier {
           rev: m.rev,
           by: m.by,
           data: b.toJson(),
+        ),
+      );
+    }
+    for (final g in goalList) {
+      final m = _metaFor(SyncType.goal, g.id);
+      out.add(
+        SyncRecord(
+          type: SyncType.goal,
+          id: g.id,
+          rev: m.rev,
+          by: m.by,
+          data: g.toJson(),
+        ),
+      );
+    }
+    for (final move in moveList) {
+      final m = _metaFor(SyncType.goalMove, move.id);
+      out.add(
+        SyncRecord(
+          type: SyncType.goalMove,
+          id: move.id,
+          rev: m.rev,
+          by: m.by,
+          data: move.toJson(),
         ),
       );
     }
@@ -5101,6 +5560,22 @@ class ExpenseStore extends ChangeNotifier {
       for (final b in bills) {
         if (billIds.contains(b.id)) {
           out.add(rec(SyncType.bill, b.id, b.toJson()));
+        }
+      }
+    }
+    final goalWanted = wanted[SyncType.goal];
+    if (goalWanted != null) {
+      for (final g in goals) {
+        if (goalWanted.contains(g.id)) {
+          out.add(rec(SyncType.goal, g.id, g.toJson()));
+        }
+      }
+    }
+    final moveWanted = wanted[SyncType.goalMove];
+    if (moveWanted != null) {
+      for (final m in goalMoves) {
+        if (moveWanted.contains(m.id)) {
+          out.add(rec(SyncType.goalMove, m.id, m.toJson()));
         }
       }
     }
@@ -5212,6 +5687,28 @@ class ExpenseStore extends ChangeNotifier {
         ),
       );
     }
+    for (final g in snap.goals) {
+      out.add(
+        SyncRecord(
+          type: SyncType.goal,
+          id: g.id,
+          rev: 0,
+          by: '',
+          data: g.toJson(),
+        ),
+      );
+    }
+    for (final m in snap.goalMoves) {
+      out.add(
+        SyncRecord(
+          type: SyncType.goalMove,
+          id: m.id,
+          rev: 0,
+          by: '',
+          data: m.toJson(),
+        ),
+      );
+    }
     for (final l in snap.loans) {
       out.add(
         SyncRecord(
@@ -5264,6 +5761,30 @@ class ExpenseStore extends ChangeNotifier {
         : '',
     ledgerId: ledgerIds.contains(b.ledgerId) ? null : kPersonalLedgerId,
   );
+
+  static Goal _attachGoal(Goal g, {required Set<String> ledgerIds}) =>
+      ledgerIds.contains(g.ledgerId)
+      ? g
+      : g.copyWith(ledgerId: kPersonalLedgerId);
+
+  /// A peer (or an older copy of the web page) that does not know a field of a
+  /// bill or an account sends the record without that key. It keeps this
+  /// device's value, in this device's key order so an unchanged record still
+  /// compares as unchanged.
+  static SyncRecord _keepUnknownFields(SyncRecord r, SyncRecord? local) {
+    final data = r.data, mine = local?.data;
+    if (r.dead || data == null || mine == null) return r;
+    if (r.type != SyncType.bill && r.type != SyncType.ledger) return r;
+    if (mine.keys.every(data.containsKey)) return r;
+    return SyncRecord(
+      type: r.type,
+      id: r.id,
+      rev: r.rev,
+      by: r.by,
+      parent: r.parent,
+      data: {...mine, ...data},
+    );
+  }
 
   /// Materializes a merge result into domain state with the invariant pass:
   /// deterministic category order (`other` forced last, re-seeded if
@@ -5497,6 +6018,30 @@ class ExpenseStore extends ChangeNotifier {
       );
       meta[_mkey(r.type, r.id)] = RecordMeta(rev: r.rev, by: r.by);
     }
+    final mergedGoals = <Goal>[];
+    for (final r in result.records.values) {
+      if (r.type != SyncType.goal || r.dead) continue;
+      mergedGoals.add(
+        _attachGoal(
+          Goal.fromJson({...?r.data, 'id': r.id}),
+          ledgerIds: ledgerIds,
+        ),
+      );
+      meta[_mkey(r.type, r.id)] = RecordMeta(rev: r.rev, by: r.by);
+    }
+    // A move whose goal lost (deleted) goes with it, as loan children do.
+    final mergedGoalIds = {for (final g in mergedGoals) g.id};
+    final mergedMoves = <GoalMove>[];
+    for (final r in result.records.values) {
+      if (r.type != SyncType.goalMove || r.dead) continue;
+      final move = GoalMove.fromJson({...?r.data, 'id': r.id});
+      if (!mergedGoalIds.contains(move.goalId)) {
+        skippedOrphans++;
+        continue;
+      }
+      mergedMoves.add(move);
+      meta[_mkey(r.type, r.id)] = RecordMeta(rev: r.rev, by: r.by);
+    }
     for (final r in acctRecs) {
       meta[_mkey(SyncType.acct, r.id)] = RecordMeta(rev: r.rev, by: r.by);
     }
@@ -5517,6 +6062,8 @@ class ExpenseStore extends ChangeNotifier {
         loans: loans,
         projects: projects,
         bills: mergedBills,
+        goals: mergedGoals,
+        goalMoves: mergedMoves,
         groups: groups,
         qrCards: qrCards,
       ),
@@ -5571,7 +6118,7 @@ class ExpenseStore extends ChangeNotifier {
     final result = mergeRecords(
       localRecords: local,
       localTombs: localTombs,
-      remote: remote,
+      remote: [for (final r in remote) _keepUnknownFields(r, local[r.key])],
     );
     if (!result.changed) {
       return (changed: false, adopted: 0, tombs: 0, error: null);
@@ -5601,6 +6148,8 @@ class ExpenseStore extends ChangeNotifier {
       loans = mat.data.loans;
       projects = mat.data.projects;
       bills = mat.data.bills;
+      goals = mat.data.goals;
+      goalMoves = mat.data.goalMoves;
       _revs = mat.meta;
       _tombs = {for (final t in mat.tombs) t.key: t};
       _sortTxns();

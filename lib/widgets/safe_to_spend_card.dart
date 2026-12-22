@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../app_dates.dart';
@@ -26,20 +24,18 @@ Period planPeriod(DateTime day) {
   return cal.periodOf(day);
 }
 
-/// The one "safe to spend" reckoning of the active books, so Home's card, the
-/// Today card and Plan always agree. The plan is the sum of category budgets.
-SafeToSpend safeToSpendFor(ExpenseStore store, DateTime now) =>
-    computeSafeToSpend(
-      plan: store.categories.fold<double>(
-        0,
-        (sum, c) => sum + math.max(0.0, store.budgetFor(c.id)),
-      ),
-      expenses: store.ledgerTransactions,
-      bills: store.ledgerBills,
-      period: planPeriod(now),
-      today: now,
-      paidFrom: store.transactions,
-    );
+/// The one "safe to spend" reckoning, so Home's card, the Today card and Plan
+/// always agree. Without [ledgerId] it follows the selected account. See
+/// [ExpenseStore.safeToSpend] for what counts.
+SafeToSpend safeToSpendFor(
+  ExpenseStore store,
+  DateTime now, {
+  String? ledgerId,
+}) => store.safeToSpend(
+  period: planPeriod(now),
+  today: now,
+  ledgerId: ledgerId,
+);
 
 /// Home's "Safe to spend": one figure per day, the plan as a bar (spent,
 /// bills reserved, left) and a caption. Without a plan it asks for one and
