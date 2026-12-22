@@ -7,6 +7,7 @@ import 'package:expense/main.dart';
 import 'package:expense/models.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/tokens.g.dart';
 import 'package:expense/widgets/app_screen.dart';
 import 'package:expense/widgets/collapsing_top_bar.dart';
 import 'package:flutter/material.dart';
@@ -138,18 +139,33 @@ void main() {
       await toTop();
       final sw = Stopwatch()..start();
       var frames = 0;
+      var scrollFrames = 0; // up to the last frame that moved the content
+      var last = offset();
       await tester.flingFrom(centre(), const Offset(0, -150), 3000);
       while (tester.binding.hasScheduledFrame && frames < 600) {
         await tester.pump(const Duration(milliseconds: 16));
         frames++;
+        if (offset() != last) {
+          last = offset();
+          scrollFrames = frames;
+        }
       }
       sw.stop();
       out.writeln(
-        '  fling 3000px/s: travelled=${offset().round()} frames=$frames bar=${bar().round()}',
+        '  fling 3000px/s: travelled=${offset().round()} frames=$frames scroll=$scrollFrames bar=${bar().round()}',
       );
       // A short tab (Home's dashboard) stops at its end; compare the rest.
       final maxExtent = vertical().first.position.maxScrollExtent;
-      if (maxExtent > 2000) r['fling'] = '${offset().round()}/$frames';
+      if (maxExtent > 2000) {
+        r['fling'] = '${offset().round()}/$scrollFrames';
+      }
+      // A day total may still be rolling to its new number when the scroll
+      // stops (that depends on the time of day), but nothing runs longer.
+      expect(
+        (frames - scrollFrames) * 16,
+        lessThanOrEqualTo(DesignTokens.motionRollDuration + 48),
+        reason: '$tab keeps animating after the fling',
+      );
 
       // Overscroll at the top.
       await toTop();
