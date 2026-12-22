@@ -2224,5 +2224,7 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - `97a9794` scroll test no longer depends on the time of day.
 - Full suite: 1560 pass, 1 fail (`bs_ui_test` BS pager, hard-coded to Mangsir 2083).
 - Goals and the calendar are release 2; the Goals tab is not shown yet.
-- Open: owner's choice of What's new card, test build, phone test (loan and bill
+- What's new card shows Safe to spend and Bills (owner's choice; rule: it always shows
+  what is new). Debug arm64 build passes.
+- Open: phone test (loan and bill
   reminders, both after a restart, reminder tap, exact-alarm Allow). Not pushed.
