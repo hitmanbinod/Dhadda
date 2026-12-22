@@ -507,7 +507,7 @@ void main() {
     // Hold a tile for edit mode, then tap it to edit.
     await tester.longPress(find.byKey(const ValueKey('group-kind-trip')));
     await tester.pumpAndSettle();
-    expect(find.text('Drag to reorder'), findsOneWidget);
+    expect(find.text('Tap to edit · Drag to reorder'), findsOneWidget);
     expect(find.byKey(const Key('group-kind-remove-other')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('group-kind-trip')));
     await tester.pumpAndSettle();

@@ -662,7 +662,9 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
           Padding(
             padding: const EdgeInsets.only(bottom: Spacing.sm),
             child: Text(
-              'Drag to reorder',
+              'Tap to edit · Drag to reorder',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: AppType.caption.copyWith(color: colors.textSecondary),
             ),
           ),

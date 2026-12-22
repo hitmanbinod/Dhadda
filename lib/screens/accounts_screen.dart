@@ -281,7 +281,6 @@ class _AccountsScreenState extends State<AccountsScreen> {
       showColorPicker: true,
       initialColorValue: account?.color ?? 0,
       colorKeyPrefix: 'account-color',
-      useDefaultLabel: 'Use default colour',
       onUseDefault: () {},
     );
     if (choice == null || choice.name.isEmpty) return;

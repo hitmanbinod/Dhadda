@@ -170,7 +170,7 @@ void main() {
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.text('New payment method'), findsOneWidget);
     expect(find.text('Cancel'), findsOneWidget);
-    expect(find.text('Use default colour'), findsOneWidget);
+    expect(find.text('Use default'), findsOneWidget);
     expect(find.byKey(const Key('account-type-picker')), findsOneWidget);
     expect(
       tester.widget<FilledButton>(find.byKey(const Key('form-sheet-cta')))

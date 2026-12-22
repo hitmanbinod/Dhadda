@@ -138,7 +138,7 @@ void main() {
       );
       await tester.longPress(find.byKey(const ValueKey('category-food')));
       await tester.pumpAndSettle();
-      expect(find.text('Drag to reorder'), findsOneWidget);
+      expect(find.text('Tap to edit · Drag to reorder'), findsOneWidget);
       await write(tester, key, 'add_badge', brightness);
     });
 

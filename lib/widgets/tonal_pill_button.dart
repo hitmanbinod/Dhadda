@@ -15,6 +15,9 @@ class TonalPillButton extends StatelessWidget {
   /// Draws the pressed-in "on" look (e.g. the torch is lit).
   final bool selected;
 
+  /// The tint behind the label, shared with [TonalRoundButton].
+  static const double tintAlpha = 0.14;
+
   const TonalPillButton({
     super.key,
     this.icon,
@@ -44,7 +47,7 @@ class TonalPillButton extends StatelessWidget {
     final style = FilledButton.styleFrom(
           backgroundColor: selected
               ? colors.accent
-              : colors.accent.withValues(alpha: 0.14),
+              : colors.accent.withValues(alpha: tintAlpha),
           foregroundColor: selected ? colors.onAccent : colors.accent,
           disabledBackgroundColor: colors.field,
           disabledForegroundColor: colors.textSecondary,
@@ -63,4 +66,40 @@ class TonalPillButton extends StatelessWidget {
             label: text,
           );
   }
+}
+
+/// The icon-only companion of [TonalPillButton]: a circle of the same height,
+/// tinted with [color], inside a 48dp target.
+class TonalRoundButton extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  const TonalRoundButton({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  /// How far the 48dp target reaches past the circle on each side.
+  static const double overhang = (Sizes.minTap - Spacing.tapCompact) / 2;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: tooltip,
+    onPressed: onPressed,
+    style: IconButton.styleFrom(
+      backgroundColor: color.withValues(alpha: TonalPillButton.tintAlpha),
+      foregroundColor: color,
+      fixedSize: const Size.square(Spacing.tapCompact),
+      minimumSize: const Size.square(Spacing.tapCompact),
+      padding: EdgeInsets.zero,
+      tapTargetSize: MaterialTapTargetSize.padded,
+      visualDensity: VisualDensity.standard,
+    ),
+    icon: Icon(icon, size: 20),
+  );
 }

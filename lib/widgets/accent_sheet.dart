@@ -4,8 +4,6 @@ import 'package:provider/provider.dart';
 
 import '../store.dart';
 import '../theme/palette.dart';
-import '../theme/tokens.dart';
-import '../theme/typography.dart';
 import 'form/form_sections.dart';
 import 'form/form_sheet.dart';
 import 'form/sheet_style.dart';
@@ -49,7 +47,6 @@ class _AccentSheetState extends State<AccentSheet> {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
-    final colors = AppColors.of(context);
     if (_custom) {
       return FormSheetShell(
         title: 'Custom colour',
@@ -62,25 +59,12 @@ class _AccentSheetState extends State<AccentSheet> {
             if (context.mounted) Navigator.of(context).pop();
           },
           // Cancel here only steps back; it must not close the sheet.
-          showCancel: false,
-          secondary: [
-            TextButton(
-              key: const Key('accent-custom-cancel'),
-              onPressed: () => setState(() => _custom = false),
-              style: TextButton.styleFrom(
-                foregroundColor: colors.accent,
-                minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-                padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: Text(
-                'Cancel',
-                style: AppType.button.copyWith(color: colors.accent),
-              ),
-            ),
-          ],
+          leftAction: (
+            key: const Key('accent-custom-cancel'),
+            label: 'Cancel',
+            onPressed: () => setState(() => _custom = false),
+          ),
         ),
-
         children: [
           ColorPicker(
             color: _picked,
@@ -110,26 +94,13 @@ class _AccentSheetState extends State<AccentSheet> {
         cta: 'Done',
         enabled: true,
         saveKey: const Key('accent-done'),
-        showCancel: false,
         onSave: () => Navigator.of(context).pop(),
-        secondary: [
-          TextButton(
-            key: const Key('accent-custom'),
-            onPressed: () => _openCustom(store),
-            style: TextButton.styleFrom(
-              foregroundColor: colors.accent,
-              minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-              padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: Text(
-              'Custom',
-              style: AppType.button.copyWith(color: colors.accent),
-            ),
-          ),
-        ],
+        leftAction: (
+          key: const Key('accent-custom'),
+          label: 'Custom',
+          onPressed: () => _openCustom(store),
+        ),
       ),
-
       children: [
         FormColourSwatches(
           keyPrefix: 'accent-swatch',

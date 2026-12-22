@@ -40,7 +40,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await gesture.up();
     await tester.pumpAndSettle();
-    expect(find.text('Drag to reorder'), findsOneWidget);
+    expect(find.text('Tap to edit · Drag to reorder'), findsOneWidget);
   }
 
   testWidgets(
@@ -71,7 +71,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Edit category'), findsOneWidget);
     expect(find.byType(FormSheet), findsOneWidget);
-    expect(find.byKey(const Key('form-sheet-delete')), findsOneWidget);
+    expect(find.byKey(const Key('form-sheet-delete')), findsNothing);
     expect(
       tester
           .widget<TextField>(find.byKey(const Key('form-sheet-name')))
@@ -128,7 +128,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Cancel'), findsOneWidget);
-    expect(find.byKey(const Key('form-sheet-delete')), findsOneWidget);
+    expect(find.byKey(const Key('form-sheet-delete')), findsNothing);
     expect(
       find.ancestor(
         of: find.text('Icons'),
@@ -213,7 +213,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('sheet Delete uses the existing category delete flow', (
+  testWidgets('the tile badge uses the existing category delete flow', (
     tester,
   ) async {
     final store = await freshStore();
@@ -228,9 +228,7 @@ void main() {
     );
     await pumpAdd(tester, store);
     await enterEdit(tester);
-    await tester.tap(find.byKey(const ValueKey('category-food')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('form-sheet-delete')));
+    await tester.tap(find.byKey(const Key('category-remove-food')));
     await tester.pumpAndSettle();
 
     expect(store.categories.any((c) => c.id == 'food'), isFalse);

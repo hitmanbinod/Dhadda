@@ -151,7 +151,6 @@ class CategoryGrid extends StatelessWidget {
             .categoriesOf(type)
             .where((other) => other.id != c.id)
             .map((other) => other.name),
-        onDelete: () => unawaited(_delete(context, c.id)),
       ),
     );
     if (choice == null || choice.name.isEmpty || !context.mounted) return;

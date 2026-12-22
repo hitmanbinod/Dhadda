@@ -275,9 +275,6 @@ class FormColourSwatches extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.keyPrefix = 'form-color',
-    this.useDefaultLabel,
-    this.onUseDefault,
-    this.useDefaultKey,
     this.choices = kColorChoices,
     this.labelFor,
   });
@@ -293,41 +290,18 @@ class FormColourSwatches extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onSelected;
   final String keyPrefix;
-  final String? useDefaultLabel;
-  final VoidCallback? onUseDefault;
-  final Key? useDefaultKey;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        GridView.count(
-          crossAxisCount: 6,
-          crossAxisSpacing: Spacing.sm,
-          mainAxisSpacing: Spacing.sm,
-          shrinkWrap: true,
-          primary: false,
-          physics: const NeverScrollableScrollPhysics(),
-          children: [
-            for (final value in choices) _swatch(context, colors, value),
-          ],
-        ),
-        if (onUseDefault != null)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              key: useDefaultKey ?? const Key('form-color-use-default'),
-              onPressed: onUseDefault,
-              style: TextButton.styleFrom(
-                foregroundColor: colors.accent,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: Text(useDefaultLabel ?? 'Use default'),
-            ),
-          ),
-      ],
+    return GridView.count(
+      crossAxisCount: 6,
+      crossAxisSpacing: Spacing.sm,
+      mainAxisSpacing: Spacing.sm,
+      shrinkWrap: true,
+      primary: false,
+      physics: const NeverScrollableScrollPhysics(),
+      children: [for (final value in choices) _swatch(context, colors, value)],
     );
   }
 

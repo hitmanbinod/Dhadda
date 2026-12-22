@@ -5,6 +5,11 @@ Releases + F-Droid only.
 
 ## Unreleased (Phase 2 release 3: Ledger + Settings)
 
+- Edit sheets: the bottom row is now just Cancel on the left and Save on the right. Delete is
+  a trash icon beside the title (edit rule, edit account); Edit category and Edit type no
+  longer repeat it, since the X on each tile deletes. "Use default" moved to the Colour
+  heading, and an open loan's delete is a round button in line with Lend more and Repayment.
+- Holding a category or group type now says "Tap to edit · Drag to reorder".
 - What's new is now a centred card over a softly blurred screen, with a picture of the
   release's new screens, up to three highlights and a Got it button.
 - History and Insights: scrolled, the filter pills sit 8dp under the bar (were 14 and

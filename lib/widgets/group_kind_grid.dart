@@ -110,9 +110,6 @@ class GroupKindGrid extends StatelessWidget {
         existingNames: store.groupKinds
             .where((k) => k.id != kind.id)
             .map((k) => k.name),
-        onDelete: kind.id == kGroupOther
-            ? null
-            : () => deleteGroupKindWithUndo(context, store, kind),
       ),
     );
     if (choice == null || choice.name.isEmpty || !context.mounted) return;

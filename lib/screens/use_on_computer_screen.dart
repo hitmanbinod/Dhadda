@@ -215,24 +215,12 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
           cta: 'Allow',
           enabled: true,
           saveKey: const Key('link-allow'),
-          showCancel: false,
           onSave: () => Navigator.of(context).pop(true),
-          secondary: [
-            TextButton(
-              key: const Key('link-deny'),
-              onPressed: () => Navigator.of(context).pop(false),
-              style: TextButton.styleFrom(
-                foregroundColor: colors.accent,
-                minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-                padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: Text(
-                'Deny',
-                style: AppType.button.copyWith(color: colors.accent),
-              ),
-            ),
-          ],
+          leftAction: (
+            key: const Key('link-deny'),
+            label: 'Deny',
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
         ),
         children: [
           // The PC's name comes from the other device: one or two lines.

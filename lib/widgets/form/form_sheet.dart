@@ -8,8 +8,10 @@ import '../../theme/palette.dart';
 import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
+import '../app_icon.dart';
 import '../emoji_picker.dart';
 import '../popup_menu.dart';
+import '../section_header.dart';
 import 'amount_field.dart';
 import 'form_sections.dart';
 import 'sheet_style.dart';
@@ -127,10 +129,8 @@ Future<FormSheetValue?> showFormSheet(
   String initialType = '',
   List<String> typeOptions = const [],
   Key? typeKey,
-  String? useDefaultLabel,
   VoidCallback? onUseDefault,
   Key? useDefaultKey,
-  String? deleteLabel,
   VoidCallback? onDelete,
   Key? deleteKey,
   String? subtitle,
@@ -186,10 +186,8 @@ Future<FormSheetValue?> showFormSheet(
       initialType: initialType,
       typeOptions: typeOptions,
       typeKey: typeKey,
-      useDefaultLabel: useDefaultLabel,
       onUseDefault: onUseDefault,
       useDefaultKey: useDefaultKey,
-      deleteLabel: deleteLabel,
       onDelete: onDelete,
       deleteKey: deleteKey,
       subtitle: subtitle,
@@ -244,10 +242,8 @@ class FormSheet extends StatefulWidget {
     this.initialType = '',
     this.typeOptions = const [],
     this.typeKey,
-    this.useDefaultLabel,
     this.onUseDefault,
     this.useDefaultKey,
-    this.deleteLabel,
     this.onDelete,
     this.deleteKey,
     this.subtitle,
@@ -303,11 +299,11 @@ class FormSheet extends StatefulWidget {
   final String initialType;
   final List<String> typeOptions;
   final Key? typeKey;
-  final String? useDefaultLabel;
+  /// Shows "Use default" at the end of the "Colour" heading.
   final VoidCallback? onUseDefault;
   final Key? useDefaultKey;
 
-  final String? deleteLabel;
+  /// Shows the trash button on the title row.
   final VoidCallback? onDelete;
   final Key? deleteKey;
 
@@ -510,7 +506,14 @@ class _FormSheetState extends State<FormSheet> {
     return FormSheetShell(
       title: widget.title,
       subtitle: widget.subtitle,
-      footer: _footer(colors, enabled),
+      onDelete: widget.onDelete == null
+          ? null
+          : () {
+              widget.onDelete!();
+              Navigator.of(context).pop();
+            },
+      deleteKey: widget.deleteKey,
+      footer: _footer(enabled),
       children: [
         if (widget.showNameField)
           Row(
@@ -602,8 +605,26 @@ class _FormSheetState extends State<FormSheet> {
         ],
         if (widget.showColorPicker) ...[
           const SizedBox(height: Spacing.md),
-          _sectionLabel('Colour', colors),
-          const SizedBox(height: Spacing.xs),
+          if (widget.onUseDefault == null) ...[
+            _sectionLabel('Colour', colors),
+            const SizedBox(height: Spacing.xs),
+          ] else
+            Row(
+              children: [
+                Expanded(child: _sectionLabel('Colour', colors)),
+                SectionHeaderAction(
+                  'Use default',
+                  key:
+                      widget.useDefaultKey ??
+                      const Key('form-color-use-default'),
+                  flushEnd: true,
+                  onPressed: () {
+                    setState(() => _colorValue = 0);
+                    widget.onUseDefault!();
+                  },
+                ),
+              ],
+            ),
           FormColourSwatches(
             selected: _colorValue,
             onSelected: (value) => setState(() => _colorValue = value),
@@ -614,50 +635,12 @@ class _FormSheetState extends State<FormSheet> {
     );
   }
 
-  Widget _footer(AppColors colors, bool enabled) {
-    return FormSheetFooter(
-      cta: widget.cta,
-      enabled: enabled,
-      saveKey: widget.ctaKey ?? const Key('form-sheet-cta'),
-      onSave: _submit,
-      secondary: [
-        if (widget.onUseDefault != null)
-          TextButton(
-            key: widget.useDefaultKey ?? const Key('form-color-use-default'),
-            onPressed: () {
-              setState(() => _colorValue = 0);
-              widget.onUseDefault!();
-            },
-            style: TextButton.styleFrom(
-              foregroundColor: colors.textSecondary,
-              minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: Text(
-              widget.useDefaultLabel ?? 'Use default',
-              style: AppType.button.copyWith(color: colors.textSecondary),
-            ),
-          ),
-      ],
-      delete: widget.onDelete == null
-          ? null
-          : TextButton(
-              key: widget.deleteKey ?? const Key('form-sheet-delete'),
-              onPressed: () {
-                widget.onDelete!();
-                Navigator.of(context).pop();
-              },
-              style: TextButton.styleFrom(
-                foregroundColor: colors.expense,
-                minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: Text(widget.deleteLabel ?? 'Delete'),
-            ),
-    );
-  }
+  Widget _footer(bool enabled) => FormSheetFooter(
+    cta: widget.cta,
+    enabled: enabled,
+    saveKey: widget.ctaKey ?? const Key('form-sheet-cta'),
+    onSave: _submit,
+  );
 
   Widget _sectionLabel(String label, AppColors colors) => Semantics(
     header: true,
@@ -924,9 +907,9 @@ class _FormSheetState extends State<FormSheet> {
   }
 }
 
-/// The footer shared by every form sheet: Cancel text on the left, optional
-/// secondary text actions beside it, and a filled accent pill CTA on the
-/// right. Disabled CTA keeps the neutral field fill.
+/// The footer shared by every form sheet: one text action on the left edge
+/// (Cancel unless [leftAction] replaces it) and a filled accent pill CTA on
+/// the right edge, nothing else. Disabled CTA keeps the neutral field fill.
 class FormSheetFooter extends StatelessWidget {
   const FormSheetFooter({
     super.key,
@@ -934,8 +917,7 @@ class FormSheetFooter extends StatelessWidget {
     required this.enabled,
     required this.onSave,
     required this.saveKey,
-    this.delete,
-    this.secondary,
+    this.leftAction,
     this.cancelKey,
     this.showCancel = true,
   });
@@ -948,46 +930,45 @@ class FormSheetFooter extends StatelessWidget {
   final VoidCallback? onSave;
   final Key saveKey;
 
-  /// Destructive text action (Delete) in edit sheets.
-  final Widget? delete;
-
-  /// Extra text actions (e.g. "Use default colour") beside Cancel.
-  final List<Widget>? secondary;
+  /// A sheet's own left action (Custom, Deny) in place of Cancel.
+  final ({Key key, String label, VoidCallback onPressed})? leftAction;
   final Key? cancelKey;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final actions = <Widget>[
-      if (showCancel)
-        TextButton(
-          key: cancelKey ?? const Key('form-sheet-cancel'),
-          onPressed: () => Navigator.of(context).pop(),
-          style: TextButton.styleFrom(
-            foregroundColor: colors.accent,
-            minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-          child: Text(
-            'Cancel',
-            style: AppType.button.copyWith(color: colors.accent),
-          ),
-        ),
-      ?delete,
-      ...?secondary,
-    ];
+    final action =
+        leftAction ??
+        (showCancel
+            ? (
+                key: cancelKey ?? const Key('form-sheet-cancel'),
+                label: 'Cancel',
+                onPressed: () => Navigator.of(context).pop(),
+              )
+            : null);
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(
           child: Align(
             alignment: Alignment.centerLeft,
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: Spacing.sm,
-              children: actions,
-            ),
+            child: action == null
+                ? null
+                : TextButton(
+                    key: action.key,
+                    onPressed: action.onPressed,
+                    // No side padding: the text starts on the sheet's edge.
+                    style: TextButton.styleFrom(
+                      foregroundColor: colors.accent,
+                      minimumSize: const Size(Sizes.minTap, Sizes.minTap),
+                      padding: EdgeInsets.zero,
+                      alignment: Alignment.centerLeft,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: Text(
+                      action.label,
+                      style: AppType.button.copyWith(color: colors.accent),
+                    ),
+                  ),
           ),
         ),
         FilledButton(
@@ -1011,8 +992,8 @@ class FormSheetFooter extends StatelessWidget {
 }
 
 /// The chrome every form sheet shares: safe area, 92% max height, scroll,
-/// 20dp side padding with the keyboard inset, the handle, the title with an
-/// optional 14sp caption, the [children], then the [footer] (normally a
+/// 20dp side padding with the keyboard inset, the handle, the
+/// [FormSheetTitle] with an optional 14sp caption, the [children], then the [footer] (normally a
 /// [FormSheetFooter]). [FormSheet] and the Split sheet are both built on it.
 class FormSheetShell extends StatelessWidget {
   const FormSheetShell({
@@ -1021,12 +1002,16 @@ class FormSheetShell extends StatelessWidget {
     required this.children,
     required this.footer,
     this.subtitle,
+    this.onDelete,
+    this.deleteKey,
   });
 
   final String title;
   final String? subtitle;
   final List<Widget> children;
   final Widget footer;
+  final VoidCallback? onDelete;
+  final Key? deleteKey;
 
   @override
   Widget build(BuildContext context) {
@@ -1050,26 +1035,14 @@ class FormSheetShell extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SheetStyle.handle(colors),
-                const SizedBox(height: Spacing.md),
-                Text(
+                const SizedBox(height: Spacing.xs),
+                FormSheetTitle(
                   title,
-                  style: AppType.title.copyWith(
-                    fontSize: DesignTokens.formSheetTitleSize,
-                    fontWeight: FontWeight.w700,
-                    color: colors.textPrimary,
-                  ),
+                  subtitle: subtitle,
+                  onDelete: onDelete,
+                  deleteKey: deleteKey,
                 ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle!,
-                    style: AppType.body.copyWith(
-                      fontSize: 14,
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: Spacing.md),
+                SizedBox(height: subtitle == null ? Spacing.xs : Spacing.md),
                 ...children,
                 const SizedBox(height: Spacing.md),
                 footer,
@@ -1078,6 +1051,86 @@ class FormSheetShell extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A sheet's title row, with the optional delete button. The row is at least
+/// 48dp tall with or without the button, so the title never moves, and the
+/// trash glyph ends on the sheet's right edge.
+class FormSheetTitle extends StatelessWidget {
+  const FormSheetTitle(
+    this.title, {
+    super.key,
+    this.subtitle,
+    this.onDelete,
+    this.deleteKey,
+  });
+
+  final String title;
+
+  /// A 14sp caption directly under the title.
+  final String? subtitle;
+  final VoidCallback? onDelete;
+  final Key? deleteKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final style = AppType.title.copyWith(
+      fontSize: DesignTokens.formSheetTitleSize,
+      fontWeight: FontWeight.w700,
+      color: colors.textPrimary,
+    );
+    final line =
+        MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!;
+    final inset = line < Sizes.minTap ? (Sizes.minTap - line) / 2 : 0.0;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(
+              top: inset,
+              bottom: subtitle == null ? inset : 0,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: onDelete == null ? 2 : 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: style,
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    style: AppType.body.copyWith(
+                      fontSize: 14,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        if (onDelete != null) ...[
+          const SizedBox(width: Spacing.sm),
+          SizedBox(
+            width: Sizes.minTap,
+            height: line + inset * 2,
+            child: IconButton(
+              key: deleteKey ?? const Key('form-sheet-delete'),
+              tooltip: 'Delete',
+              onPressed: onDelete,
+              padding: EdgeInsets.zero,
+              alignment: Alignment.centerRight,
+              icon: AppIcon(AppIcons.delete, color: colors.expense),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

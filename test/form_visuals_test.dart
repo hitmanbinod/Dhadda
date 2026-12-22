@@ -136,7 +136,6 @@ void main() {
     initialBudget: 5000,
     showColorPicker: true,
     initialColorValue: kColorChoices[0],
-    onDelete: () {},
   );
 
   FormSheet paymentMethod() => FormSheet(
@@ -148,7 +147,6 @@ void main() {
     initialType: 'cash',
     typeOptions: const ['cash', 'bank', 'card', 'wallet', 'other'],
     showColorPicker: true,
-    useDefaultLabel: 'Use default colour',
     onUseDefault: () {},
   );
 

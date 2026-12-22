@@ -976,7 +976,8 @@ class _LentScreenState extends State<LentScreen> {
           padding: const EdgeInsets.fromLTRB(
             Spacing.lg,
             Spacing.sm,
-            Spacing.sm,
+            // The trash circle, not its wider target, ends on the 16dp inset.
+            Spacing.lg - TonalRoundButton.overhang,
             Spacing.md,
           ),
           child: Row(
@@ -1000,15 +1001,13 @@ class _LentScreenState extends State<LentScreen> {
                   ),
                 ),
               ],
-              const SizedBox(width: Spacing.xs),
-              SizedBox.square(
-                dimension: Sizes.minTap,
-                child: IconButton(
-                  key: Key('loan-delete-${l.id}'),
-                  tooltip: 'Delete loan',
-                  onPressed: () => deleteLoanWithUndo(context, store, l),
-                  icon: Icon(AppIcons.delete, color: colors.expense),
-                ),
+              const SizedBox(width: Spacing.md - TonalRoundButton.overhang),
+              TonalRoundButton(
+                key: Key('loan-delete-${l.id}'),
+                icon: AppIcons.delete,
+                color: colors.expense,
+                tooltip: 'Delete loan',
+                onPressed: () => deleteLoanWithUndo(context, store, l),
               ),
             ],
           ),

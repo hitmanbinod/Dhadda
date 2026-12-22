@@ -256,7 +256,6 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
       nameKey: const Key('rule-text'),
       iconSet: FormIconSet.none,
       cta: rule == null ? 'Create' : 'Save',
-      deleteLabel: rule == null ? null : 'Delete',
       deleteKey: const Key('rule-delete'),
       onDelete: rule == null
           ? null

@@ -156,8 +156,6 @@ class _ReferenceSheet extends StatelessWidget {
           FormColourSwatches(
             selected: kColorChoices[0],
             onSelected: (_) {},
-            useDefaultLabel: 'Use default',
-            onUseDefault: () {},
           ),
           const SizedBox(height: 20),
           const Text('ProfileAvatar', style: TextStyle(fontSize: 16)),

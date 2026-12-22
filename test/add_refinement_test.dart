@@ -193,7 +193,7 @@ void main() {
       // Long press enters edit mode: Done replaces New and the hint appears.
       await tester.longPress(tiles.first);
       await tester.pumpAndSettle();
-      expect(find.text('Drag to reorder'), findsOneWidget);
+      expect(find.text('Tap to edit · Drag to reorder'), findsOneWidget);
       expect(find.text('Done'), findsOneWidget);
     });
 

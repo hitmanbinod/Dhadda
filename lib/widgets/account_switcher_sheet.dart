@@ -552,16 +552,15 @@ Future<void> showAccountEditSheet(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _sheetHandle(colors),
-                  const SizedBox(height: Spacing.md),
-                  Text(
+                  const SizedBox(height: Spacing.xs),
+                  FormSheetTitle(
                     'Edit account',
-                    style: AppType.title.copyWith(
-                      fontSize: DesignTokens.accountSheetTitleSize,
-                      fontWeight: FontWeight.w600,
-                      color: colors.textPrimary,
-                    ),
+                    deleteKey: const Key('account-delete'),
+                    onDelete: isBuiltInLedgerId(ledger.id)
+                        ? null
+                        : () => Navigator.of(ctx).pop('delete'),
                   ),
-                  const SizedBox(height: Spacing.md),
+                  const SizedBox(height: Spacing.xs),
                   _accountEditor(
                     colors: colors,
                     nameCtrl: nameCtrl,
@@ -586,20 +585,6 @@ Future<void> showAccountEditSheet(
                     saveKey: const Key('account-edit-save'),
                     cancelKey: const Key('account-edit-cancel'),
                     onSave: () => Navigator.of(ctx).pop('save'),
-                    delete: isBuiltInLedgerId(ledger.id)
-                        ? null
-                        : TextButton(
-                        key: const Key('account-delete'),
-                        onPressed: () => Navigator.of(ctx).pop('delete'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: colors.expense,
-                              minimumSize: const Size(
-                                Sizes.minTap,
-                                Sizes.minTap,
-                        ),
-                      ),
-                            child: const Text('Delete'),
-                    ),
                   ),
                 ],
               ),

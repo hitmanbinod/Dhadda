@@ -65,7 +65,15 @@ class SectionHeaderAction extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
 
-  const SectionHeaderAction(this.label, {super.key, this.onPressed});
+  /// The text ends exactly on the row's end (a form sheet's 20dp edge).
+  final bool flushEnd;
+
+  const SectionHeaderAction(
+    this.label, {
+    super.key,
+    this.onPressed,
+    this.flushEnd = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +82,11 @@ class SectionHeaderAction extends StatelessWidget {
       onPressed: onPressed,
       style: TextButton.styleFrom(
         foregroundColor: colors.accent,
-        padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
+        padding: EdgeInsets.only(
+          left: Spacing.xs,
+          right: flushEnd ? 0 : Spacing.xs,
+        ),
+        alignment: flushEnd ? Alignment.centerRight : null,
         minimumSize: const Size(Sizes.minTap, Sizes.minTap),
         textStyle: AppType.body.copyWith(
           fontSize: DesignTokens.homeSectionsSeeAllSize,

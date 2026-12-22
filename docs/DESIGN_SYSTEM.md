@@ -456,9 +456,18 @@ Emoji tab before a pick, the preview keeps the selected icon.
   sheets (`lib/widgets/form/` with pinned save bar). The
   Batch 1 `FormSheet` uses a 28dp top-corner sheet with a 40x4dp handle, 92%
   max height, accent w600 Cancel text and a filled accent pill CTA (14dp
-  vertical / 32dp horizontal padding) disabled until valid. Secondary text
-  actions sit beside Cancel on the left: error-coloured Delete on edit and
-  "Use default colour" in the secondary text colour for payment methods. Its
+  vertical / 32dp horizontal padding) disabled until valid. **The footer rule:**
+  one text action on the left edge (Cancel, or the sheet's own `leftAction`:
+  Custom, Deny) and the pill on the right edge, nothing else; the left text
+  starts exactly on the 20dp edge inside a 48dp target. **Delete** goes on the
+  title row (`FormSheetTitle`): an `expense` trash icon, tooltip "Delete", 48dp
+  target, glyph ending on the right edge and centred on a title that ellipsizes;
+  the row is 48dp with or without it, so titles never move. Where another
+  control already deletes (the X badges on category and group-type tiles) the
+  sheet has no Delete. Payment methods' "Use default" is a
+  `SectionHeaderAction(flushEnd: true)` at the end of the "Colour" heading. The
+  ledger loan card's delete is `TonalRoundButton`: a 44dp `expense` circle at
+  the pills' tint, 12dp from them, ending on the card's 16dp inset. Its
   shared fields are 60dp with a 14dp radius, surface-variant fill, a 12sp label
   above a 16sp value and an optional trailing chevron. The icon grid uses
   6 columns of 48dp cells (12 per page, 14dp selected tile with an 18% light /
@@ -490,8 +499,10 @@ Emoji tab before a pick, the preview keeps the selected icon.
   underline appears. No edge glow, gradient or chevron: the target page dot
   grows to 18x8 and a light haptic marks pick-up, slot changes and page
   switches. Tile slots animate in ~200ms (`easeOutBack`). Edit sheets centre
-  the Icons/Emoji labels in their segments and use Cancel + Delete on the left
-  with Save on the right; chosen emoji render on category tiles.
+  the Icons/Emoji labels in their segments and use Cancel on the left with Save
+  on the right (no Delete: the tiles' badges do that); chosen emoji render on
+  category tiles. The grid's edit-mode caption is "Tap to edit · Drag to
+  reorder" (wraps to two lines at large text).
 - Scanner (`scan_screen.dart`): full-bleed camera, `shadow` scrim at 54% outside a
   centred 240dp frame (radius 20, 2dp accent border, 40% down the screen), back +
   title in `lightSurface` over the camera, bottom `card` panel (hint, optional
@@ -648,7 +659,8 @@ buttons are single verbs (Create, Done, Cancel, Save, Delete). Input fields
 use plain nouns as placeholders — "Category name", "Event name", "Account
 name", "Merchant", "Note" — with no examples, parenthetical hints or
 explanatory sentences. The merchant add row reads "Add “text”". The reorder
-helper reads "Drag to reorder"; no other helper text is added. The standalone
+helper reads "Drag to reorder" (the category and group-type grids, where a tap
+also edits, read "Tap to edit · Drag to reorder"); no other helper text is added. The standalone
 PWA follows the same wording.
 
 Say "Transaction" where the type does not matter: "Add transaction" on empty

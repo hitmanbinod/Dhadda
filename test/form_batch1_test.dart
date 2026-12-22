@@ -60,7 +60,7 @@ void main() {
     bool colour = false,
     bool type = false,
     String colorPrefix = 'category-color',
-    String? deleteLabel,
+    bool delete = false,
   }) async {
     await pumpHost(
       tester,
@@ -74,13 +74,11 @@ void main() {
         showBudgetField: budget,
         showColorPicker: colour,
         colorKeyPrefix: colorPrefix,
-        useDefaultLabel: colour ? 'Use default colour' : null,
         onUseDefault: colour ? () {} : null,
         showTypePicker: type,
         typeOptions: const ['cash', 'bank', 'card', 'wallet', 'other'],
         typeKey: type ? const Key('account-type-picker') : null,
-        deleteLabel: deleteLabel,
-        onDelete: deleteLabel == null ? null : () {},
+        onDelete: delete ? () {} : null,
       ),
     );
   }
@@ -192,7 +190,7 @@ void main() {
           iconSet: FormIconSet.category,
           budget: true,
           colour: true,
-          deleteLabel: 'Delete',
+          delete: true,
         );
         expect(find.byType(BottomSheet), findsOneWidget);
         expectFooter(tester, 'Save');
@@ -221,7 +219,7 @@ void main() {
       expectFooter(tester, 'Create');
       expect(find.byKey(const Key('account-type-picker')), findsOneWidget);
       expect(find.text('cash'), findsOneWidget);
-      expect(find.text('Use default colour'), findsOneWidget);
+      expect(find.text('Use default'), findsOneWidget);
       for (final value in kColorChoices) {
         expect(find.byKey(Key('account-color-$value')), findsOneWidget);
       }
@@ -349,7 +347,7 @@ void main() {
   });
 
   group('footer contract', () {
-    testWidgets('Cancel and secondary actions sit left of the pill CTA', (
+    testWidgets('Cancel is the only footer action beside the pill CTA', (
       tester,
     ) async {
       await openSheet(
@@ -359,7 +357,7 @@ void main() {
         iconSet: FormIconSet.category,
         budget: true,
         colour: true,
-        deleteLabel: 'Delete',
+        delete: true,
       );
       final colors = AppColors.of(tester.element(find.byType(FormSheet)));
       final cancel = find.byKey(const Key('form-sheet-cancel'));
@@ -367,13 +365,13 @@ void main() {
       final useDefault = find.byKey(const Key('form-color-use-default'));
       final cta = find.byKey(const Key('form-sheet-cta'));
 
-      // Secondary actions may wrap on narrow widths, but they always stay in
-      // the left region; the filled pill owns the right edge.
+      // Delete sits on the title row and Use default on the Colour heading;
+      // the footer holds only Cancel and the pill.
       expect(tester.getRect(cancel).right, lessThanOrEqualTo(tester.getRect(cta).left));
-      expect(tester.getRect(delete).right, lessThanOrEqualTo(tester.getRect(cta).left));
+      expect(tester.getRect(delete).bottom, lessThan(tester.getRect(cta).top));
       expect(
-        tester.getRect(useDefault).right,
-        lessThanOrEqualTo(tester.getRect(cta).left),
+        tester.getRect(useDefault).bottom,
+        lessThan(tester.getRect(cta).top),
       );
 
       final cancelText = tester.widget<Text>(

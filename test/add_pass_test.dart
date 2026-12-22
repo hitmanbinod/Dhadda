@@ -430,7 +430,7 @@ void main() {
     final gesture = await tester.startGesture(first);
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
-    expect(find.text('Drag to reorder'), findsOneWidget);
+    expect(find.text('Tap to edit · Drag to reorder'), findsOneWidget);
     await gesture.moveTo(second);
     await tester.pumpAndSettle();
     await gesture.up();
@@ -558,7 +558,7 @@ void main() {
     await tester.longPress(find.byKey(const ValueKey('category-food')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Drag to reorder'), findsOneWidget);
+    expect(find.text('Tap to edit · Drag to reorder'), findsOneWidget);
     expect(tester.getSize(tile), normalSize);
 
     final badges = find.byWidgetPredicate(
