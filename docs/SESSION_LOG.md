@@ -2253,3 +2253,5 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Not pushed.
 
 - 2026-12-22 build check: full `flutter test` 1601 pass, 1 fail (`bs_ui_test` "BS pager swipes", depends on today's date; known). `sync_tokens --check` in sync. arm64 profile APK built (58 MB) and installed on Dhadda Dev at 14:29; not yet checked on the phone.
+- 2026-12-22 phone check (Redmi Note 13, Dhadda Dev): budgets, budget sheet, category picker, bills list and pages, goals incl. reached state, eSewa opening, "Did you pay?" on return and the details notification all worked; 406 of 419 frames at 120 Hz, none dropped; no crash. Fault: the notification's copy actions did nothing while eSewa was in front (HyperOS ignores background clipboard writes). Fixed with a see-through activity; also hid "0 in bills" on the Safe to spend card and let detail values use the free width. Fixed build not installed or re-checked yet. Not tried on the phone: a real payment text, the question after a restart, Khalti.
+

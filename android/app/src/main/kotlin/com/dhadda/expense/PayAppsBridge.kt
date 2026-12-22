@@ -1,9 +1,9 @@
 package com.dhadda.expense
 
+import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -130,25 +130,35 @@ class PayAppsBridge(private val context: Context) {
         }
         copies.take(2).forEachIndexed { i, copy ->
             val label = copy["label"] ?: return@forEachIndexed
-            val intent = Intent(context, BillDetailCopyReceiver::class.java)
+            val intent = Intent(context, BillDetailCopyActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 // Makes each action its own PendingIntent.
                 .setData(Uri.parse("dhadda-copy://${Uri.encode(billId)}/$i"))
                 .putExtra(EXTRA_LABEL, label)
                 .putExtra(EXTRA_VALUE, copy["value"] ?: "")
-            builder.addAction(0, label, PendingIntent.getBroadcast(context, 0, intent, flags))
+            builder.addAction(0, label, PendingIntent.getActivity(context, 0, intent, flags))
         }
         manager.notify(TAG, billId.hashCode(), builder.build())
     }
 }
 
-/** A notification's copy action: puts one bill detail on the clipboard. */
-class BillDetailCopyReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        val value = intent.getStringExtra(EXTRA_VALUE) ?: return
-        val clipboard =
-            context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(
-            ClipData.newPlainText(intent.getStringExtra(EXTRA_LABEL) ?: "Bill detail", value),
-        )
+/**
+ * A notification's copy action: puts one bill detail on the clipboard. It has
+ * to be an activity, shown for a moment and see-through: phones such as
+ * HyperOS ignore a clipboard write made from the background, which is where a
+ * receiver runs while the payment app is in front.
+ */
+class BillDetailCopyActivity : Activity() {
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus || isFinishing) return
+        intent.getStringExtra(EXTRA_VALUE)?.let {
+            val clipboard =
+                getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(
+                ClipData.newPlainText(intent.getStringExtra(EXTRA_LABEL) ?: "Bill detail", it),
+            )
+        }
+        finish()
     }
 }

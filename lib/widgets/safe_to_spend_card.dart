@@ -86,7 +86,11 @@ class SafeToSpendCard extends StatelessWidget {
     );
     final spent = (data.spent / data.plan).clamp(0.0, 1.0);
     final reserved = (data.reserved / data.plan).clamp(0.0, 1.0 - spent);
-    final bills = '${moneyOrHidden(data.reserved, hidden)} in bills';
+    // Left out when nothing is held for bills: "0 in bills" reads as if no
+    // bill were due, and a bill outside the budgets is not held.
+    final bills = data.reserved > 0
+        ? ' · ${moneyOrHidden(data.reserved, hidden)} in bills'
+        : '';
     final days = '${data.daysLeft} ${data.daysLeft == 1 ? 'day' : 'days'} left';
 
     return AppCard(
@@ -156,8 +160,8 @@ class SafeToSpendCard extends StatelessWidget {
           const SizedBox(height: Spacing.sm),
           MoneyLabel(
             over
-                ? '$days · $bills'
-                : '${moneyOrHidden(data.left, hidden)} left this month · $bills',
+                ? '$days$bills'
+                : '${moneyOrHidden(data.left, hidden)} left this month$bills',
             style: captionStyle,
           ),
         ],

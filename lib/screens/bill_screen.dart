@@ -524,7 +524,11 @@ class _BillScreenState extends State<BillScreen> with WidgetsBindingObserver {
             ),
             child: Row(
               children: [
-                Flexible(
+                // The label takes what it needs, up to 40%; the value the rest.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+                  ),
                   child: Text(
                     label,
                     style: AppType.body.copyWith(

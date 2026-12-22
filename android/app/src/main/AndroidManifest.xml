@@ -87,9 +87,14 @@
                 android:resource="@xml/file_paths" />
         </provider>
         <!-- The "Copy" actions of the bill details notification. -->
-        <receiver
-            android:name=".BillDetailCopyReceiver"
-            android:exported="false" />
+        <!-- Its own empty task, so closing it returns to the payment app. -->
+        <activity
+            android:name=".BillDetailCopyActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- flutter_local_notifications: shows a scheduled reminder when its
              alarm fires; without it nothing scheduled ever appears. -->
         <receiver
