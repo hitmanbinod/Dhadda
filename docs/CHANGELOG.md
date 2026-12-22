@@ -5,17 +5,31 @@ Releases + F-Droid only.
 
 ## Unreleased (1.10.0: Planning)
 
-- New Plan page (Home menu, or "See all" on Budgets) with Budgets and Bills.
-- Bills: add rent, internet and other repeating payments with a due day in BS or AD and a
-  reminder. The round check marks one paid and adds the expense; hold a bill to edit it,
-  pay a different amount, skip it or delete it. Every step can be undone. A bill reminder
-  opens straight to its bill.
-- Home: a "Safe to spend" card after the totals shows what you can spend per day once your
-  categories have budgets. Turn it off or move it in Edit home.
+- New Plan page (Home menu, or "See all" on Budgets) with Budgets, Bills and Goals. It has
+  its own account button, so looking at another account there leaves Home as it is.
+- Budgets: set a monthly limit for an account, or budget single categories. Editing a
+  budget opens a small sheet with this month's and last month's spending.
+- Bills: add rent, internet, electricity, water and other payments with a due day in BS or
+  AD and a reminder, repeating every few weeks or months and ending on a date or after a
+  number of payments. An amount that changes every time is estimated from the last one.
+  Each bill has its own page with customer details to copy and a history. Pay, skip or
+  delete, with Undo. A bill reminder opens straight to its bill.
+- Paying: a bill can open eSewa, Khalti or your bank app. Dhadda copies the customer ID,
+  keeps the bill's details in a silent notification and asks "Did you pay?" when you come
+  back. If SMS access is already allowed it offers the payment text. Nothing is recorded
+  until you tap.
+- Goals: set a target, add or take out money and see what a month needs to reach it on
+  time. Money in a goal is set aside, not spent.
+- Home: a "Safe to spend" card after the totals shows what you can spend per day. With a
+  monthly limit all spending counts; with category budgets only those categories count.
+  Turn it off or move it in Edit home.
 - Today's allowance now matches Safe to spend, so bill payments no longer count against
   the day.
+- Short lists (account, payment, currency and others) now open as a sheet from the bottom.
 - A payment method that a bill still to come uses cannot be deleted until the bill is changed.
 - Name fields grow with very large text instead of clipping.
+- Fixed: imported e-wallet texts were filed under Cash.
+- Fixed: a long message at the bottom of the screen was drawn as an oval.
 
 ## Unreleased (1.10.0: Ledger + Settings)
 

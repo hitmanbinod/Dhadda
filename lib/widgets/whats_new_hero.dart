@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/palette.dart';
 import '../theme/typography.dart';
-import 'app_icon.dart';
+import 'goal_card.dart' show GoalRingPainter;
 import 'safe_to_spend_card.dart';
-import '../theme/app_icons.dart';
 
 /// Builds the three mini phone screens (left, centre, right) of a release's
 /// hero. The card frames, tilts and animates them. A version with no entry
@@ -13,37 +12,12 @@ typedef WhatsNewHero = List<Widget> Function(BuildContext context);
 
 const Map<String, WhatsNewHero> kWhatsNewHeroes = {'1.10.0': whatsNewHero110};
 
-/// 1.10: the Plan page's bills, Safe to spend on Home, the pinned day card.
+/// 1.10: Plan's bills, Safe to spend on Home, Plan's goals.
 List<Widget> whatsNewHero110(BuildContext context) => const [
-  _MiniBody(
-    title: 'Plan',
-    pills: [
-      _Pill('Budgets'),
-      _Pill('Bills', kind: _PillKind.selected),
-    ],
-    rows: 3,
-    paid: 1,
-  ),
+  _MiniBody(title: 'Plan', segment: 1, rows: 3),
   _MiniBody(title: 'Poush 2083', safe: true, rows: 4),
-  _MiniBody(
-    title: 'History',
-    pills: [
-      _Pill('Clear · 1', kind: _PillKind.clear),
-      _Pill('All time', kind: _PillKind.selected),
-      _Pill('Type'),
-    ],
-    stat: true,
-    rows: 2,
-  ),
+  _MiniBody(title: 'Plan', segment: 2, rows: 3),
 ];
-
-enum _PillKind { plain, selected, clear }
-
-class _Pill {
-  const _Pill(this.label, {this.kind = _PillKind.plain});
-  final String label;
-  final _PillKind kind;
-}
 
 /// Frame of one mini phone: 104x196, rounded, outlined in the text colour.
 class WhatsNewMiniPhone extends StatelessWidget {
@@ -81,22 +55,22 @@ class WhatsNewMiniPhone extends StatelessWidget {
 class _MiniBody extends StatelessWidget {
   const _MiniBody({
     required this.title,
-    this.pills = const [],
-    this.stat = false,
+    this.segment,
     this.safe = false,
-    this.rows = 0,
-    this.paid,
+    required this.rows,
   });
 
   final String title;
-  final List<_Pill> pills;
-  final bool stat;
-  final int rows;
 
-  /// When set, rows are bills: each ends in a check circle, the first [paid]
-  /// of them filled.
-  final int? paid;
+  /// The chosen Plan segment: 1 draws bill rows, 2 goal rows. Null is Home.
+  final int? segment;
+  final int rows;
   final bool safe;
+
+  static const _segments = ['Budgets', 'Bills', 'Goals'];
+
+  /// How far along each mini goal is.
+  static const _progress = [0.7, 0.45, 0.2];
 
   @override
   Widget build(BuildContext context) {
@@ -118,129 +92,56 @@ class _MiniBody extends StatelessWidget {
             ),
             const SizedBox(height: 7),
             if (safe) ...[_safeCard(colors), const SizedBox(height: 6)],
-            if (pills.isNotEmpty)
-              SizedBox(
-                width: double.infinity,
+            if (segment != null) ...[
+              _segmented(colors, segment!),
+              const SizedBox(height: 6),
+            ],
+            for (var i = 0; i < rows; i++)
+              segment == 2
+                  ? _goalRow(colors, _progress[i % _progress.length])
+                  : _row(colors, pay: segment == 1),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Plan's segmented control: one track, the chosen segment tinted.
+  Widget _segmented(AppColors colors, int selected) {
+    return Container(
+      height: 13,
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < _segments.length; i++)
+            Expanded(
+              child: Container(
+                margin: const EdgeInsets.all(1),
+                alignment: Alignment.center,
+                decoration: i == selected
+                    ? BoxDecoration(
+                        color: colors.accent.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(4),
+                      )
+                    : null,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Row(
-                    children: [
-                      for (final p in pills) ...[
-                        _pill(colors, p),
-                        const SizedBox(width: 3),
-                      ],
-                    ],
+                  child: Text(
+                    _segments[i],
+                    style: AppType.caption.copyWith(
+                      fontSize: 6.5,
+                      height: 1,
+                      color: i == selected
+                          ? colors.accent
+                          : colors.textSecondary,
+                    ),
                   ),
                 ),
               ),
-            if (pills.isNotEmpty) const SizedBox(height: 6),
-            if (stat) ...[_statCard(colors), const SizedBox(height: 6)],
-            for (var i = 0; i < rows; i++)
-              _row(colors, check: paid == null ? null : i < paid!),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _pill(AppColors colors, _Pill p) {
-    final Color fill;
-    final Color line;
-    final Color text;
-    switch (p.kind) {
-      case _PillKind.clear:
-        fill = colors.textPrimary;
-        line = colors.textPrimary;
-        text = colors.background;
-      case _PillKind.selected:
-        fill = colors.accent.withValues(alpha: 0.16);
-        line = colors.accent;
-        text = colors.accent;
-      case _PillKind.plain:
-        fill = const Color(0x00000000);
-        line = colors.textSecondary.withValues(alpha: 0.42);
-        text = colors.textSecondary;
-    }
-    return Container(
-      height: 11,
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: line, width: 0.8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (p.kind == _PillKind.clear) ...[
-            AppIcon(AppIcons.close, size: 6, color: text),
-            const SizedBox(width: 1),
-          ],
-          Text(
-            p.label,
-            style: AppType.caption.copyWith(
-              fontSize: 6.5,
-              height: 1,
-              color: text,
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _statCard(AppColors colors) {
-    Widget cell(String a, String b, Color? tint, {bool first = false}) {
-      return Expanded(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: first
-                ? null
-                : Border(left: BorderSide(color: colors.hairline)),
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  a,
-                  style: AppType.caption.copyWith(
-                    fontSize: 6,
-                    height: 1.1,
-                    color: colors.textSecondary,
-                  ),
-                ),
-                Text(
-                  b,
-                  style: AppType.caption.copyWith(
-                    fontSize: 7.5,
-                    height: 1.2,
-                    fontWeight: FontWeight.w600,
-                    color: tint ?? colors.textPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      height: 30,
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(7),
-      ),
-      child: Row(
-        children: [
-          cell('Thu', '17 Dec', null, first: true),
-          cell('Spent', 'रू 50.65', colors.expense),
-          cell('Income', 'रू 0', colors.income),
         ],
       ),
     );
@@ -296,54 +197,91 @@ class _MiniBody extends StatelessWidget {
     );
   }
 
-  Widget _row(AppColors colors, {bool? check}) {
-    return Container(
-      height: 22,
-      margin: const EdgeInsets.only(bottom: 5),
-      padding: const EdgeInsets.symmetric(horizontal: 5),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(7),
+  Widget _line(Color color, {double? width}) => Container(
+    width: width,
+    height: 4,
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(2),
+    ),
+  );
+
+  Widget _rowBox(AppColors colors, List<Widget> children) => Container(
+    height: 22,
+    margin: const EdgeInsets.only(bottom: 5),
+    padding: const EdgeInsets.symmetric(horizontal: 5),
+    decoration: BoxDecoration(
+      color: colors.card,
+      borderRadius: BorderRadius.circular(7),
+    ),
+    child: Row(children: children),
+  );
+
+  /// An entry or a bill; a bill ([pay]) ends in the small "Pay" pill.
+  Widget _row(AppColors colors, {required bool pay}) {
+    return _rowBox(colors, [
+      Container(
+        width: 12,
+        height: 12,
+        decoration: BoxDecoration(
+          color: colors.accent.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(4),
+        ),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 12,
-            height: 12,
-            decoration: BoxDecoration(
-              color: colors.accent.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(4),
+      const SizedBox(width: 4),
+      Expanded(child: _line(colors.hairline)),
+      const SizedBox(width: 4),
+      _line(colors.expense.withValues(alpha: 0.7), width: pay ? 12 : 18),
+      if (pay) ...[
+        const SizedBox(width: 4),
+        Container(
+          height: 11,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: colors.accent.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(
+            'Pay',
+            style: AppType.caption.copyWith(
+              fontSize: 6.5,
+              height: 1,
+              fontWeight: FontWeight.w600,
+              color: colors.accent,
             ),
           ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Container(
-              height: 4,
-              decoration: BoxDecoration(
-                color: colors.hairline,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
+        ),
+      ],
+    ]);
+  }
+
+  /// A goal: its progress ring, then name and amount.
+  Widget _goalRow(AppColors colors, double progress) {
+    return _rowBox(colors, [
+      SizedBox.square(
+        dimension: 14,
+        child: CustomPaint(
+          painter: GoalRingPainter(
+            progress: progress,
+            color: colors.accent,
+            track: colors.track,
+            stroke: 2.5,
           ),
-          const SizedBox(width: 4),
-          Container(
-            width: check == null ? 18 : 12,
-            height: 4,
-            decoration: BoxDecoration(
-              color: colors.expense.withValues(alpha: 0.7),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          if (check != null) ...[
-            const SizedBox(width: 4),
-            AppIcon(
-              check ? AppIcons.radioOn : AppIcons.radioOff,
-              size: 9,
-              color: check ? colors.accent : colors.textSecondary,
-            ),
+        ),
+      ),
+      const SizedBox(width: 5),
+      Expanded(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _line(colors.hairline, width: 40),
+            const SizedBox(height: 3),
+            _line(colors.hairline, width: 26),
           ],
-        ],
+        ),
       ),
-    );
+    ]);
   }
 }

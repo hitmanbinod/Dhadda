@@ -49,8 +49,11 @@ void main() {
     expect(find.text('Dhadda is up to date.'), findsOneWidget);
     // The hero's Home phone repeats the first highlight's title.
     expect(find.text('Safe to spend'), findsNWidgets(2));
-    expect(find.text('Bills with reminders'), findsOneWidget);
-    expect(find.text('History follows the day'), findsOneWidget);
+    expect(find.text('Pay bills'), findsOneWidget);
+    // The third row's title, and the segment in both Plan phones.
+    expect(find.text('Goals'), findsNWidgets(3));
+    // The Bills phone's three rows end in a pill.
+    expect(find.text('Pay'), findsNWidgets(3));
     expect(find.text('रू 1,240 / day'), findsOneWidget);
     expect(find.text('See all changes'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -92,7 +95,7 @@ void main() {
     final op = tester.widget<FadeTransition>(
       find
           .ancestor(
-            of: find.text('Bills with reminders'),
+            of: find.text('Pay bills'),
             matching: find.byType(FadeTransition),
           )
           .first,

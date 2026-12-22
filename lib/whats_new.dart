@@ -26,13 +26,13 @@ const Map<String, List<WhatsNewItem>> kWhatsNew = {
     ),
     WhatsNewItem(
       icon: AppIcons.bill,
-      title: 'Bills with reminders',
-      caption: 'Mark them paid in one tap, in BS or AD.',
+      title: 'Pay bills',
+      caption: 'Pay electricity and water from eSewa or your bank.',
     ),
     WhatsNewItem(
-      icon: AppIcons.calendar,
-      title: 'History follows the day',
-      caption: "Scroll, and the totals card shows the day you're reading.",
+      icon: AppIcons.goal,
+      title: 'Goals',
+      caption: 'Put money aside and see how far you are.',
     ),
   ],
   '1.9.0': [

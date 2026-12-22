@@ -2228,3 +2228,26 @@ Branch `feat/motion-foundation`, one session, separate commits:
   what is new). Debug arm64 build passes.
 - Open: phone test (loan and bill
   reminders, both after a restart, reminder tap, exact-alarm Allow). Not pushed.
+
+## 2026-12-22 (Opus + Sonnet workers): Plan round 2 (1.10.0)
+
+- Spec `docs/PLAN_ROUND2_SPEC.md` (owner: "Build it"). `f6319b8` data for goals, richer
+  bills and monthly limits (schema v15). `cd5796a` Plan's own account switch, monthly
+  limit, budget sheet, one category picker, choosers as bottom sheets. `712254b` bill
+  page, paying from a wallet or bank app, "Did you pay?", e-wallet texts no longer filed
+  under Cash. `8b0fd9f` goals.
+- Finish: What's new card and hero show Safe to spend, Pay bills and Goals;
+  docs, PARITY rows and the F-Droid note.
+- Checks for this step: `whats_new_card_test`, `first_run_test`, `home_add_a11y_test` pass
+  (24); analyze of `lib` has no errors or warnings. No full suite, no APK build.
+- Not yet verified on a phone: opening eSewa and Khalti (and "Another app…"), the
+  notification's Copy buttons, matching against real payment texts, reminders after a
+  HyperOS restart, smoothness.
+- Known follow-ups:
+  - `_snapshotDomain` omits payment methods.
+  - `loadRecordMeta` never reads payment method revisions.
+  - Budgets merged into Personal on account deletion are invisible.
+  - `FormSheetField` has a 20dp tap target.
+  - Safe to spend's empty card still speaks only of category budgets ("Add budget"), not
+    of the monthly limit.
+- Not pushed.

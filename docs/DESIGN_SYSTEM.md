@@ -477,8 +477,8 @@ Emoji tab before a pick, the preview keeps the selected icon.
   settle up, rules and merge: an optional 14sp secondary caption sits under the
   title; amount fields keep the numeric keyboard and currency prefix; Date and
   Time are side-by-side shared fields with calendar/clock trailing icons; and
-  picker rows use the same shared field with a chevron opening the shared popup
-  menu. All metrics are local to `form_sections.dart` / `form_sheet.dart` —
+  picker rows use the same shared field with a chevron opening the shared chooser
+  sheet (Planning, below). All metrics are local to `form_sections.dart` / `form_sheet.dart` —
   no token file or `AppSpacing` changed in either batch.
 - **Split sheet and "Split with"** (`widgets/split_sheet.dart`,
   `widgets/split_with_section.dart`). The sheet is built on `FormSheetShell` (the chrome
@@ -656,16 +656,43 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
 ### Planning (2026-12, 1.10.0)
 
 - **Plan** (`lib/screens/plan_screen.dart`): a pushed page on `PageTopBar` with
-  `SegmentedTabs` (Budgets, Bills). Header: the hidden-amounts eye, then "+" for the
-  segment (none on Budgets under All accounts). Sections are `SectionHeader` +
-  `AppCard.group`, 24 apart; 16 under the tabs.
+  `SegmentedTabs` (Budgets, Bills, Goals). Header: the hidden-amounts eye,
+  `AccountPickerButton` (with `ledgerId` / `onSelected` it lists accounts only and leaves
+  Home's alone), then "+". Sections are `SectionHeader` + `AppCard.group`, 24 apart; 16
+  under the tabs. Each tab opens with a summary card: `largeTitle` tabular figure and,
+  for the limit and bills, an 8dp bar (limit: spent accent, `expense` when over, bills
+  `warn` hatched; bills: paid `income`).
 - **BudgetRow** (`lib/widgets/budget_row.dart`): the one budget row of Home and Plan.
-- **Bill row:** `AppListRow` with a `CheckCircle` in a 48dp target after the amount, its ring
-  on the row's edge; overdue captions use `expense` (`subtitleColor`). Tap edits, long press
-  opens `AppPopupMenu`. Paying uses the Undo prompt with a check icon
-  (`AppSnackBar.undo(icon:)`).
-- **Bill sheet** (`lib/widgets/bill_sheet.dart`): `FormSheetShell`, Delete on the title row,
-  `PaymentTiles` (shared with Add), two-up fields that stack above 1.3x text.
+- **Bill row:** `AppListRow` with a compact `TonalPillButton` ("Pay", or "Answer" while
+  "Did you pay?" waits); Upcoming rows have none. Overdue captions use `expense`, a
+  waiting question accent. Tap opens the bill page, long press `AppPopupMenu`. Paying uses
+  the Undo prompt with a check icon (`AppSnackBar.undo(icon:)`).
+- **TonalPillButton:** `compact` is the 36dp pill inside a 48dp target for list rows;
+  `neutral` is the quieter second of a pair (field fill, primary ink: "Take out").
+- **Bill page** (`lib/screens/bill_screen.dart`): head card with a 52dp stadium
+  `FilledButton` and text actions under it, then `AppCard.group`s for details, facts and
+  history (`SwipeToDelete`).
+- **Bill sheet** (`lib/widgets/bill_sheet.dart`): `FormSheetShell`, Delete on the title
+  row, `AppFilterChip` kinds, two-up `SheetPair` fields that stack above 1.3x text.
+- **Sheet fields** (`lib/widgets/form/sheet_pick_row.dart`): `SheetPickRow` (a field that
+  opens a picker) and `SheetPair`.
+- **Chooser sheet** (`showPopupChoice` / `showPopupChooser`, `popup_menu.dart`): every
+  short list is a bottom sheet of 52dp `ChooserRow`s with hairlines between, an accent
+  tick on the current one and an optional caption. Anchored menus (overflow, account,
+  filters) are unchanged.
+- **Category picker sheet** (`lib/widgets/category_picker_sheet.dart`): "Choose category",
+  every category in four scrolling columns of the shared `ChoiceTile`, then "New";
+  unavailable ones at 40% with a caption saying why. The Add screen keeps its inline grid.
+- **Budget sheet** (`lib/widgets/budget_sheet.dart`): category budget and monthly limit:
+  Delete on the title row, `AmountField`, one caption, Cancel / Save.
+- **Goal card** (`lib/widgets/goal_card.dart`): `AppCard` with a 48dp `GoalRing` (5dp
+  stroke) around the glyph, name, saved of target, the monthly pace and a chevron. The
+  goal page's ring is 148dp with a 12dp stroke and shows the saved check when reached.
+  The ring fills with `MeterFill`.
+- **Sheet icon grid** (`SheetIconGrid`, `widgets/form/form_sheet.dart`): the paged icon
+  grid of the shared form sheet, also used by the goal sheet.
+- **Snackbars** use a fixed 12dp radius (`Radii.fieldRadius`), so a message of several
+  lines is never an oval.
 - **Safe to spend card** (`lib/widgets/safe_to_spend_card.dart`): hero in `largeTitle`
   tabular figures, an 8dp `MeterFill` bar (spent `expense`, bills `warn` hatched, rest
   `track`); over plan turns the figure `expense`; without budgets it is an `EmptyState`.

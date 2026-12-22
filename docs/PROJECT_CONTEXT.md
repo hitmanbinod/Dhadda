@@ -25,8 +25,8 @@ not verified is marked `UNVERIFIED:`. The older large context file is kept at
 |---|---|---|
 | UI | Flutter, Dart 3, Material 3 | `lib/`, theme in `lib/theme/` |
 | State | one `ExpenseStore extends ChangeNotifier` + short-lived notifiers | `lib/store.dart`, `lib/main.dart` |
-| Persistence | Drift/SQLite (schema **v10**) on Android/desktop; SharedPreferences JSON fallback on web/tests | `lib/data/app_db.dart`, `drift_domain_store.dart`, `prefs_domain_store.dart` |
-| Native Android | Kotlin: widgets, LAN foreground service, mDNS, SMS, brightness, shortcuts | `android/app/src/main/kotlin/com/dhadda/expense/` |
+| Persistence | Drift/SQLite (schema **v15**) on Android/desktop; SharedPreferences JSON fallback on web/tests | `lib/data/app_db.dart`, `drift_domain_store.dart`, `prefs_domain_store.dart` |
+| Native Android | Kotlin: widgets, LAN foreground service, mDNS, SMS, brightness, shortcuts, payment apps | `android/app/src/main/kotlin/com/dhadda/expense/` |
 | Web UI | plain JS/CSS PWA, hash router, vendored crypto + QR | `webapp/` |
 | Servers | phone-hosted LAN server (live); Cloudflare Worker (shelved) | `lib/sync/lan_server.dart`, `archive/cloudflare-sync/` |
 | Sync | record-level v2 merge, link/relay, direct WiFi, LAN pairing | `lib/sync/` |
@@ -59,11 +59,12 @@ Every entry has **both** fields. Home/History/Insights/Ledger filter by the
 active book; "All accounts" aggregates each record once. Reports by Account and
 by Payment are separate.
 
-### Tables (schema v14)
+### Tables (schema v15)
 
 `accounts`, `ledgers`, `receipts`, `categories`, `transactions`, `projects`,
 `loans`, `loan_topups`, `loan_repayments`, `groups`, `group_members`,
 `group_expenses`, `group_expense_shares`, `group_settlements`, `qr_cards`, `bills`,
+`goals`, `goal_moves`,
 `tombstones` (composite key `type` + `recordId`). Money is stored as REAL.
 `transactions` is indexed by date, category, project, account and ledger.
 
@@ -97,6 +98,10 @@ Group types (name, icon or emoji, colour, order) are the setting
   transaction a loan was split from. Old rows and peers without the field read null;
   it travels in snapshots/backups (`Loan.toJson`, written only when set), sync v2
   loan records and the LAN/web payload.
+- **v13→14:** `bills`; nullable `transactions.billId` / `billDue`.
+- **v14→15:** bill columns `note`, `every`, `endDate`, `endCount`, `varies`, `kind`,
+  `details`, `payApp`; `ledgers.monthlyLimit`; tables `goals` and `goal_moves`. All
+  additive, defaulted or nullable.
 
 Extra Dart-side migrations in `lib/store.dart` move legacy SharedPreferences
 data into SQLite and seed/update account and icon fields. Snapshot format is
@@ -392,18 +397,63 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
 
 ### Planning (2026-12, 1.10.0)
 
-- **Plan** page (Home menu second item; "See all" on Home's Budgets): Budgets and Bills.
-  Budgets shows spent of planned and days left; "Add budget" picks a category without one
-  and opens the category sheet on Budget. All accounts sums the books and is read-only.
-- **Bills** (`bills` table, synced; expenses carry `billId` / `billDue`): Overdue, this
-  month, Later (next open due of each other bill), and "Paid · N" for this period. Paid
-  state is derived from entries. "Pay a different amount" opens Add prefilled. With no
-  bills, up to three recurring spends offer "Add as bill". The due day keeps its calendar
-  (`bs` or `ad`) until it is changed.
-- **Safe to spend** (Home section `safeToSpend`, after Stats; added visible to older saved
-  layouts, current month only): category budgets minus spending and bills still due, per
-  day left (`computeSafeToSpend`, `lib/plan_math.dart`). Today's allowance uses the same
-  figure and leaves bill payments out of today.
+- **Plan** page (Home menu second item; "See all" on Home's Budgets): Budgets, Bills and
+  Goals. It shows one account, chosen with its own header button (no "All accounts");
+  changing it never changes Home's. It opens on Home's account, or under All accounts on
+  the last one used in Plan (preference `plan_account`, phone only), else Personal.
+- **Budgets:** a limit card, the budgeted categories, "Add budget" and "Other spending,
+  not budgeted". The budget and monthly limit sheets (`widgets/budget_sheet.dart`) have
+  one amount, "spent this month · last month" and a trash with Undo; budget rows also
+  swipe to remove. `setBudget(id, amount, ledgerId:)` and `setMonthlyLimit` work on any
+  account without selecting it. "Add budget" and the bill sheet share one category picker.
+- **Monthly limit** (`Ledger.monthlyLimit`, 0 = none; per account, Personal too; synced
+  and backed up with the account).
+- **Safe to spend** (`computeSafeToSpend`, `lib/plan_math.dart`; Home section
+  `safeToSpend`, after Stats, current month only):
+  - with a limit: the plan is the limit; all of the account's spending counts, and every
+    unpaid bill due this period is reserved.
+  - without one: the plan is the sum of category budgets; spending, today's spending and
+    reserved bills count only categories that have a budget.
+  Under All accounts each account is worked out by its own rule and the results added;
+  accounts with no plan are left out. Today's allowance shows the same daily figure and
+  leaves bill payments out of today.
+- **Bills** (`bills` table, synced; expenses carry `billId` / `billDue`): a "Left to pay"
+  card, then Overdue (up to 60 days) and Due this month (each with a Pay pill), Upcoming
+  (every other live bill's next due, no pill), "Paid in <month>" and "Finished" (both
+  collapsed). Paid state is derived from entries. Long press: edit, pay a different amount
+  (opens Add prefilled), skip, delete. With no bills, up to three recurring spends offer
+  "Add as bill". The due day keeps its calendar (`bs` or `ad`) until it is changed.
+- **Bill fields** beyond name, amount, category, account, payment, repeat, calendar and
+  reminder: `note`, `every` (every N weeks or months), `endDate` or `endCount` (skipped
+  cycles count), `varies` (the estimate shown and reserved is the last paid amount),
+  `kind` ('', `electricity`, `water`, `other`), `details` (free-text label and value
+  rows) and `payApp` (Android package, '' = none).
+- **Bill page** (`screens/bill_screen.dart`): next due, Pay, Skip this time, customer
+  details with copy, facts, and history (paid and skipped cycles; swipe to undo).
+- **Paying** (`widgets/bill_pay_sheets.dart`): the Pay sheet (amount, date, payment
+  method) records one expense, with Undo. A bill with a payment app opens it instead:
+  the Customer ID (else the first detail) is copied, a silent "bill details"
+  notification is shown (private on the lock screen, up to two Copy actions, left out
+  without notification permission) and the app is launched. Dhadda passes it nothing.
+  The app is chosen on the bill page (eSewa or Khalti when installed, or any launcher
+  app); "Pay with app" is offered when the bill has a kind or details. An app that is
+  gone is reported on the bill.
+- **Did you pay?** (`sync/bill_pay.dart`, preference `bill_pay_pending`, phone only):
+  opening a payment app leaves a pending question that survives the app being killed. It
+  opens on return (again within 30 minutes of the tap) and stays on the bill's row and
+  page until answered or "Didn't pay". If SMS permission is already granted (never asked
+  here), a matching expense text newer than the tap is offered (same amount first);
+  otherwise the sheet asks. Nothing is recorded without a tap. Automatic SMS import
+  leaves that text alone for 3 days, and a text used for a bill is marked imported.
+- **Payment-app channel** `expense/pay_apps` (`PayAppsBridge.kt`): `list`, `label`,
+  `open`, `showDetails`, `cancelDetails`; `BillDetailCopyReceiver` (not exported) does
+  the copying. The manifest `<queries>` adds `com.f1soft.esewa`, `com.khalti` and the
+  MAIN/LAUNCHER intent (for "Another app…"). `SmsBridge` gained `hasPermission`.
+- **Goals** (`goals` and `goal_moves` tables): name, icon or emoji, colour, target,
+  optional target date, account. Saved is the sum of moves (negative = take out), never
+  below 0; taking out more than is saved is refused. A month's share is what is left
+  divided by the calendar months to the date (app calendar, at least 1), rounded up to
+  the paisa. Moves are never expenses or income. `archived` is stored; no screen sets it.
 - A tapped bill reminder opens Plan > Bills on that bill. A payment method cannot be
   deleted while a bill still to come uses it; finished one-off bills do not count.
 
@@ -496,6 +546,10 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
 - **Record-level v2 merge** (`lib/sync/sync_v2.dart`): each record carries
   `{t,id,rev,by,dead,parent,d}`. Higher revision wins; ties are broken by the
   larger device id. No wall-clock decision. Deletes write tombstones.
+  Goals travel as types `goal` and `goalmove`, which older peers skip. A bill or
+  account record missing a key (an older peer) keeps this device's value. Snapshots and
+  backups add optional `goals` / `goalMoves` keys; a file without them leaves the
+  phone's goals alone. Deleting an account moves its goals to Personal, as bills.
 - **Link/relay** (`link_sync.dart`, `link_store.dart`, `relay_client.dart`):
   codes + PINs, mailboxes on a PC relay or the phone; auto-sync after changes,
   on a timer and on resume. The high-entropy link secret travels in the QR,

@@ -1,4 +1,7 @@
-New Plan page: category budgets and bills in one place.
-Bills: due days in BS or AD, reminders, mark paid in one tap.
+New Plan page: budgets, a monthly limit, bills and goals.
+Bills: BS or AD due days, reminders, customer details and history.
+Pay from a bill: open eSewa, Khalti or your bank, then confirm.
+Goals: set money aside and see how far you are.
 Home: Safe to spend shows what you can spend per day.
 History: the totals card follows the day you're reading.
+Fixes: e-wallet texts filed under Cash; long messages shown as an oval.

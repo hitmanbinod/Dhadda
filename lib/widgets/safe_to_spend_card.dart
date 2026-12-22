@@ -66,7 +66,7 @@ class SafeToSpendCard extends StatelessWidget {
           icon: AppIcons.monthlyPlan,
           title: 'Set a monthly plan',
           message:
-              'Give categories a budget and Dhadda works out a daily '
+              'Set a monthly limit or budget categories to get a daily '
               'amount.',
           actionLabel: onAddBudget == null ? null : 'Add budget',
           onAction: onAddBudget,
