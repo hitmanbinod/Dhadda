@@ -1,6 +1,7 @@
 # Phase 3: Planning (plan)
 
-Status: **draft, waiting for the owner's approval.** Nothing is built.
+Status: **plan approved by the owner on 2026-12-22**; each release's mocks
+get the owner's OK before that release is built. Nothing is built yet.
 Mocks: `build/mocks/planning.html` (git-ignored; serve with the `mocks` entry
 in `.claude/launch.json`, port 8098). Branch: the owner decides whether Phase 3
 gets its own branch (suggested `feat/planning`, cut from master once
@@ -68,7 +69,7 @@ reuses a shared widget; nothing gets its own style.
 - Period review: a pushed page, reached from a Home card in the first days of
   a new period and from Insights.
 
-**Owner decision A:** pushed Plan page (recommended) or a fifth nav tab.
+**Decided (A):** a pushed Plan page; the nav stays at four tabs.
 
 ## Features, in build order
 
@@ -97,14 +98,15 @@ payment, repeat, due day, reminder.
   of this period drop into a collapsed "Paid · 3" row at the end.
 - **Row** = `AppListRow`: category tile, name, caption "Due Poush 15 · Bank"
   (or "Due tomorrow", "Due today"), amount right-aligned on the shared amount
-  edge. A 40dp round check button sits left of the amount: **tap = Mark
-  paid**. Tap the row = Edit bill. Long-press = Skip this time / Delete (with
-  Undo).
+  edge. A 40dp round check button sits right of the amount: **tap = Mark
+  paid**. Tap the row = Edit bill. Long-press = Edit bill / Pay a different amount /
+  Skip this time / Delete (with Undo).
 - **Mark paid** records an expense at once (amount, category, payment,
   Account, note = bill name, date = today) with the saved check, one
   `Haptics.confirm()` and `AppSnackBar.undo` "Internet paid" (Undo deletes
   the entry, the bill turns unpaid again). If the amount differs this month,
-  "Edit amount" in the snackbar opens the entry in Add. No dialog.
+  long-press > "Pay a different amount" opens Add with the bill filled in
+  (the Undo prompt keeps its single action, as everywhere). No dialog.
 - **New / Edit bill** on the shared `FormSheetShell`: Name, Amount (amount
   box with sums), Category (expense categories, shared grid), Payment (the
   shared tiles), Repeats (Monthly · Every 3 months · Yearly · Weekly · Once),
@@ -122,15 +124,15 @@ payment, repeat, due day, reminder.
 - **Reminders:** a second channel "Bill reminders" in `Reminders`, one pending
   notification per active bill (its next unpaid due), rescheduled on start,
   resume, bill change, Mark paid and sync merge (same diff-based refresh as
-  loans). Title "Internet due tomorrow", body "रू 1,500 · Bank". Private on the
-  lock screen; with Hide amounts on the body leaves the amount out. Tapping it
+  loans). Title "Internet due tomorrow", body "रू 1,500 · Bank". Private: a locked
+  phone shows only "Contents hidden", not the bill or the amount; with Hide amounts on the body leaves the amount out. Tapping it
   opens Plan > Bills with that bill highlighted. Exact alarms when allowed,
   inexact otherwise (as loans). The Bills segment shows a quiet row
   "Reminders may arrive late · Allow" only while exact alarms are denied.
 - **After a restart:** add the plugin's own `ScheduledNotificationBootReceiver`
   and `RECEIVE_BOOT_COMPLETED` to the manifest so loan and bill reminders
   survive a reboot. No new dependency (it ships in
-  `flutter_local_notifications`). **Owner decision B:** OK to add the boot
+  `flutter_local_notifications`). **Decided (B):** add the boot
   permission.
 - No notification action buttons (Mark paid from the shade would need a
   background isolate writing the database; left out on purpose).
@@ -143,8 +145,10 @@ period without breaking your plan.
 - **Rule** (period = the app calendar's month, active Account):
   `plan = sum of category budgets`;
   `left = plan − spent this period − unpaid bills still due this period`;
-  `per day = left / days left including today`, rounded down to the
-  whole currency unit.
+  `per day = left this morning / days left including today`, rounded down to
+  the whole currency unit. "Left this morning" adds back today's everyday
+  spend (bill payments excluded), so the figure stays the same all day,
+  equals the Today card's allowance, and paying a bill never moves it.
   Paid bills are already in "spent"; a bill is never counted twice. Below
   zero the card says "रू 2,300 over plan" in the expense colour, per day
   hidden. Pure function `computeSafeToSpend` in `lib/plan_math.dart`, whole
@@ -154,7 +158,7 @@ period without breaking your plan.
   hero `RollingAmount` "रू 1,240" with "/ day" muted, then one 8dp
   `MeterFill` bar of the plan split into spent (expense) · bills reserved
   (warn, hatched) · left (track), and one caption line
-  "रू 14,880 left for 12 days · रू 4,500 in bills". Tap opens Plan.
+  "रू 14,880 left this month · रू 4,500 in bills". Tap opens Plan.
 - **No budgets:** the card shows "Set a monthly plan" / "Give categories a
   budget and Dhadda works out a daily amount." / "Add budget" (`EmptyState`
   inline), never a fake number.
@@ -164,8 +168,7 @@ period without breaking your plan.
   its projection and compares it with `plan` as today.
 - Hide amounts masks the hero and caption; the bar shape stays.
 
-**Owner decision C:** plan = budgets only (recommended, uses data you already
-keep) or also an "income-based" option (income received − bills − spent).
+**Decided (C):** plan = budgets only.
 
 ### 4. Spending calendar (release 2)
 
@@ -179,7 +182,7 @@ keep) or also an "income-based" option (income received − bills − spent).
   busiest day (no colour for zero spend, so no-spend days read as blank);
   a 5dp warn dot in the cell's top-right corner when a bill is due; today outlined; future
   days in `text3`. The AD date is the small caption under the BS number when
-  in BS mode (owner decision D).
+  in BS mode (decided, D).
 - Under the grid: a one-line legend "Less ▢▢▢▢ More · ● Bill due" and the
   selected day's line "Poush 9 · Wed · रू 2,340 · 4 entries" with a chevron.
   Tap a day selects it (accent ring glides between cells); tap the line opens
@@ -192,8 +195,8 @@ keep) or also an "income-based" option (income received − bills − spent).
 ### 5. Savings goals (release 2)
 
 - **Goals segment:** one card per goal: 48dp ring (`MeterFill` style, fills
-  once), name, "रू 32,000 of रू 80,000", caption "रू 6,000 / month to reach
-  it by Asoj 2083" (or "No date" / "Reached"). Tap opens the goal page.
+  once), name, "रू 32,000 of रू 80,000", caption "रू 12,000 / month ·
+  by Chaitra 2083" (or "No date" / "Reached"). Tap opens the goal page.
 - **Goal page** (pushed): hero ring + saved amount, target, date, then
   "Add money" and "Take out" tonal pills, then the history of moves (date,
   note, amount) with swipe to delete + Undo.
@@ -205,8 +208,7 @@ keep) or also an "income-based" option (income received − bills − spent).
   are a private tally of money you set aside elsewhere.
 - New / Edit goal on the shared sheet: name, icon and colour (Icons|Emoji as
   events), target, optional target date (app calendar picker), Account.
-- **Owner decision E:** should Safe to spend subtract a goal's monthly need?
-  Recommended: no (keeps the rule simple; goals are informational).
+- **Decided (E):** Safe to spend does not subtract a goal's monthly need.
 
 ### 6. Period review (release 3)
 
@@ -227,7 +229,7 @@ keep) or also an "income-based" option (income received − bills − spent).
   page; × dismisses it for that period (stored per device, never synced).
 - **Insights:** in Last month, a "Review" `SectionHeaderAction` on Summary.
 - **Optional notification** "Your Mangsir review is ready" on day 1 at 9:00,
-  Settings switch "Monthly review", off by default (owner decision F).
+  Settings switch "Monthly review" (Home section), off by default (decided, F).
 - Built only from existing data (`computeInsightData` for the period plus
   bills and goals); nothing new is stored except the dismissed period.
 
@@ -310,12 +312,12 @@ Bank or SMS-driven bill detection (Phase 4 may suggest bills from SMS),
 notification action buttons, challenges, envelopes, rollover budgets,
 net worth and balances, shared goals, cloud anything, any new dependency.
 
-## Owner decisions
+## Owner decisions (approved as proposed, 2026-12-22)
 
-- **A** Plan as a pushed page from Home (recommended) or a fifth tab.
-- **B** OK to add `RECEIVE_BOOT_COMPLETED` so reminders survive a restart.
-- **C** Safe to spend from budgets only (recommended) or also income-based.
-- **D** Calendar cells in BS mode show the AD day as a small caption (yes/no).
-- **E** Goals stay outside Safe to spend (recommended).
-- **F** Monthly review notification: offer it, off by default (recommended).
-- **G** Branch for Phase 3 (`feat/planning` after `feat/ledger-settings` is merged?).
+- **A** Plan is a page pushed from Home, not a fifth tab.
+- **B** Add `RECEIVE_BOOT_COMPLETED` so reminders survive a restart.
+- **C** Safe to spend uses budgets only.
+- **D** In BS mode calendar cells show the AD day as a small caption.
+- **E** Goals stay outside Safe to spend.
+- **F** Monthly review notification: a Settings switch, off by default.
+- **G** Open: the branch for Phase 3. The owner creates or switches it.

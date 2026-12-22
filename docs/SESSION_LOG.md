@@ -2198,3 +2198,15 @@ Branch `feat/motion-foundation`, one session, separate commits:
   scrolls 6 runs, 1 frame over 12.5 ms; pin moment 0. Clear, Type → Category checked on
   both screens. Web pending (PARITY rows).
 - Not pushed.
+
+## 2026-12-22 (Opus): Phase 3 Planning, plan approved and mocks completed
+
+- Plan `docs/PHASE3_PLANNING_PLAN.md` approved by the owner (decisions A-F as proposed;
+  G, the branch, is open). Docs and mocks only, no app code.
+- Mocks `build/mocks/planning.html` (not in git), grouped by release: added the Plan menu
+  row, Today and over-plan states, bill menu, Edit bill, all paid, All accounts budgets,
+  this month's calendar, New goal, Insights Review link and the Settings switch.
+- Plan changes found while mocking: the daily figure is fixed each morning so it equals the
+  Today card; a different amount is paid from the long-press menu, not the Undo prompt.
+- Next: owner's OK on the release 1 mocks and the branch, then build release 1 (1.10.0).
+- Not pushed.
