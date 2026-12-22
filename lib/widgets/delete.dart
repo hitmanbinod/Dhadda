@@ -370,6 +370,46 @@ Future<void> deleteLoanWithUndo(
   );
 }
 
+/// A goal and its moves. Never an entry: no money is touched.
+Future<void> deleteGoalWithUndo(
+  ScaffoldMessengerState messenger,
+  ExpenseStore store,
+  Goal goal,
+) async {
+  final index = store.goals.indexWhere((g) => g.id == goal.id);
+  if (index < 0) return;
+  // The stored goal: it may be newer than the caller's copy.
+  final stored = store.goals[index];
+  final moves = store.movesOf(stored.id);
+  await store.deleteGoal(stored.id);
+  _deletedSnack(
+    messenger,
+    _named(stored.name, 'Goal'),
+    onUndo: () => store.restoreGoal(stored, index: index, moves: moves),
+  );
+}
+
+/// One move of a goal. Refused when money from it was already taken out, so
+/// the saved amount never drops below zero.
+Future<void> deleteGoalMoveWithUndo(
+  ScaffoldMessengerState messenger,
+  ExpenseStore store,
+  GoalMove move,
+) async {
+  if (!await store.deleteGoalMove(move.id)) {
+    AppSnackBar.showOn(
+      messenger,
+      "Can't delete this. Some of it was already taken out.",
+    );
+    return;
+  }
+  _deletedSnack(
+    messenger,
+    move.amount < 0 ? 'Take out deleted' : 'Added money deleted',
+    onUndo: () => store.restoreGoalMove(move),
+  );
+}
+
 /// The entries a bill already paid are kept.
 Future<void> deleteBillWithUndo(
   ScaffoldMessengerState messenger,

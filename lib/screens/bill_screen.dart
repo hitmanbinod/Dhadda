@@ -17,6 +17,7 @@ import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/top_bar_tokens.dart';
+import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_icon.dart';
@@ -677,11 +678,22 @@ class _BillScreenState extends State<BillScreen> with WidgetsBindingObserver {
                 ),
               ),
               const SizedBox(width: Spacing.md),
-              MoneyLabel(
-                paid == null
-                    ? '—'
-                    : moneyOrHidden(paid.amount, store.hideBalance),
-                style: AppType.amount.copyWith(color: colors.textPrimary),
+              // Capped as the list row's amount; large figures shrink.
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: DesignTokens.listAmountMax,
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: MoneyLabel(
+                    paid == null
+                        ? '—'
+                        : moneyOrHidden(paid.amount, store.hideBalance),
+                    maxLines: 1,
+                    style: AppType.amount.copyWith(color: colors.textPrimary),
+                  ),
+                ),
               ),
             ],
           ),

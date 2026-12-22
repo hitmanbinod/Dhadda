@@ -2,6 +2,7 @@ import 'package:expense/main.dart';
 import 'package:expense/models.dart';
 import 'package:expense/plan_math.dart';
 import 'package:expense/screens/plan_screen.dart';
+import 'package:expense/widgets/goal_card.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/tokens.dart';
@@ -246,5 +247,24 @@ void main() {
     final total = rect(tester, find.byKey(const Key('plan-limit')));
     expect(total.top - tabs.bottom, Spacing.block, reason: 'tabs to total');
     expect((total.left, total.right), (20.0, 392.0), reason: 'limit edges');
+
+    await tester.runAsync(() async {
+      await store.addGoal(name: 'Phone', target: 60000);
+      await store.addGoal(name: 'Trip', target: 20000);
+    });
+    await tester.tap(find.text('Goals').hitTestable());
+    await tester.pumpAndSettle();
+    final sum = rect(tester, find.byKey(const Key('plan-goals-total')));
+    expect(sum.top - tabs.bottom, Spacing.block, reason: 'tabs to goals');
+    final goals = [
+      for (final e in visible(find.byType(GoalCard)).evaluate())
+        tester.getRect(find.byWidget(e.widget)),
+    ];
+    expect(goals, hasLength(2));
+    for (final card in [sum, ...goals]) {
+      expect((card.left, card.right), (20.0, 392.0), reason: 'goal edges');
+    }
+    expect(goals[0].top - sum.bottom, Spacing.block, reason: 'total to goal');
+    expect(goals[1].top - goals[0].bottom, Spacing.md, reason: 'goal gap');
   });
 }

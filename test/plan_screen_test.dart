@@ -12,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'plan_support.dart';
 
 void main() {
-  testWidgets('two segments only, bills grouped under their headings', (
+  testWidgets('three segments, bills grouped under their headings', (
     tester,
   ) async {
     final store = await planStore(tester);
@@ -24,7 +24,7 @@ void main() {
 
     expect(find.text('Budgets'), findsOneWidget);
     expect(find.text('Bills'), findsOneWidget);
-    expect(find.text('Goals'), findsNothing);
+    expect(find.text('Goals'), findsOneWidget);
     expect(find.text('Overdue'), findsOneWidget);
     expect(find.text('Due this month'), findsOneWidget);
     expect(find.text('Upcoming'), findsOneWidget);

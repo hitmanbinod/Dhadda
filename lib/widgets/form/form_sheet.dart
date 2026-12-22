@@ -850,26 +850,66 @@ class _FormSheetState extends State<FormSheet> {
           : null,
       icon: widget.iconSet == FormIconSet.none
           ? renderPaymentIcon(_paymentType)
-          : _iconFor(value),
+          : formIconFor(value),
       tint: tint,
       accountKeyValue: account || showEmoji ? value : null,
       iconType: showEmoji ? kAccountIconTypeEmoji : kAccountIconTypeIcon,
     );
   }
 
-  IconData _iconFor(String value) {
-    final code = int.tryParse(value.replaceFirst('code:', ''));
-    if (code != null) {
-      return renderIcon(resolveStoredIcon(code, fallback: AppIcons.category));
-    }
-    return renderIcon(accountIconDataForKey(value) ?? AppIcons.category);
-  }
-
-  Widget _iconGrid(AppColors colors) {
-    final tint = widget.showColorPicker && _colorValue != 0
+  Widget _iconGrid(AppColors colors) => SheetIconGrid(
+    account: widget.iconSet == FormIconSet.account,
+    selected: _iconValue,
+    isEmoji: _isEmoji,
+    initialValue: widget.initialIconValue,
+    initialSymbol: widget.initialSymbol,
+    recentIcons: widget.recentIcons,
+    tint: widget.showColorPicker && _colorValue != 0
         ? Color(_colorValue)
-        : colors.accent;
-    final account = widget.iconSet == FormIconSet.account;
+        : colors.accent,
+    onSelected: (key) => setState(() => _iconValue = key),
+  );
+}
+
+/// The glyph a picker value draws: `code:<codePoint>` or a named account key.
+IconData formIconFor(String value) {
+  final code = int.tryParse(value.replaceFirst('code:', ''));
+  if (code != null) {
+    return renderIcon(resolveStoredIcon(code, fallback: AppIcons.category));
+  }
+  return renderIcon(accountIconDataForKey(value) ?? AppIcons.category);
+}
+
+/// The paged icon grid of a sheet: the named account set, else the category and
+/// event set as `code:<codePoint>` values.
+class SheetIconGrid extends StatelessWidget {
+  const SheetIconGrid({
+    super.key,
+    required this.selected,
+    required this.tint,
+    required this.onSelected,
+    this.account = false,
+    this.isEmoji = false,
+    this.initialValue,
+    this.initialSymbol,
+    this.recentIcons = const [],
+  });
+
+  final String selected;
+  final Color tint;
+  final ValueChanged<String> onSelected;
+  final bool account;
+
+  /// An emoji is chosen instead: no icon is highlighted.
+  final bool isEmoji;
+
+  /// The value the sheet opened with; it always has a tile.
+  final String? initialValue;
+  final String? initialSymbol;
+  final List<String> recentIcons;
+
+  @override
+  Widget build(BuildContext context) {
     // Categories and events now pick from the same eight-page outlined set as
     // accounts. Keys stay `code:<codePoint>`; selections are still stored as
     // a code point by the callers.
@@ -879,15 +919,13 @@ class _FormSheetState extends State<FormSheet> {
               .expand((page) => page)
               .map((icon) => 'code:${icon.codePoint}')
               .toList();
-    final current = widget.initialIconValue;
+    final current = initialValue;
     if (!account && current != null && current.startsWith('code:')) {
-      final upgraded = renderIcon(_iconFor(current));
+      final upgraded = renderIcon(formIconFor(current));
       final upgradedKey = 'code:${upgraded.codePoint}';
       if (!values.contains(upgradedKey)) values.insert(0, upgradedKey);
     }
-    final ordered = account
-        ? orderedAccountIconKeys(widget.recentIcons)
-        : values;
+    final ordered = account ? orderedAccountIconKeys(recentIcons) : values;
     return FormIconGrid(
       choices: [
         for (final key in ordered)
@@ -896,19 +934,17 @@ class _FormSheetState extends State<FormSheet> {
             icon: account
                 ? (accountIconDataForKey(key) ??
                       Icons.account_balance_wallet_outlined)
-                : _iconFor(key),
-            symbol: key == widget.initialIconValue
-                ? widget.initialSymbol
-                : null,
+                : formIconFor(key),
+            symbol: key == initialValue ? initialSymbol : null,
           ),
       ],
-      selectedKey: _isEmoji ? '' : _iconValue,
+      selectedKey: isEmoji ? '' : selected,
       // Old filled code points must still highlight their new outlined tile.
-      selectedIcon: account || _isEmoji
+      selectedIcon: account || isEmoji
           ? null
-          : renderIcon(_iconFor(_iconValue)),
+          : renderIcon(formIconFor(selected)),
       tint: tint,
-      onSelected: (key) => setState(() => _iconValue = key),
+      onSelected: onSelected,
       semanticLabel: 'Icon',
       keyPrefix: account ? 'account-icon' : 'form-icon',
       keyForWidget: account ? null : (key) => key.replaceFirst('code:', ''),

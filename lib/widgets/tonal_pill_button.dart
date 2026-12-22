@@ -24,6 +24,10 @@ class TonalPillButton extends StatelessWidget {
   /// In a list row (a bill's "Pay"): a 36dp pill inside a 48dp target.
   final bool compact;
 
+  /// The quieter second action of a pair (a goal's "Take out"): field fill,
+  /// primary ink.
+  final bool neutral;
+
   const TonalPillButton({
     super.key,
     this.icon,
@@ -31,6 +35,7 @@ class TonalPillButton extends StatelessWidget {
     required this.onPressed,
     this.selected = false,
     this.compact = false,
+    this.neutral = false,
   });
 
   @override
@@ -55,8 +60,14 @@ class TonalPillButton extends StatelessWidget {
     final style = FilledButton.styleFrom(
           backgroundColor: selected
               ? colors.accent
+              : neutral
+              ? colors.field
               : colors.accent.withValues(alpha: tintAlpha),
-          foregroundColor: selected ? colors.onAccent : colors.accent,
+          foregroundColor: selected
+              ? colors.onAccent
+              : neutral
+              ? colors.textPrimary
+              : colors.accent,
           disabledBackgroundColor: colors.field,
           disabledForegroundColor: colors.textSecondary,
           minimumSize: compact

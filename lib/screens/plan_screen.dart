@@ -33,6 +33,8 @@ import '../widgets/budget_sheet.dart';
 import '../widgets/category_picker_sheet.dart';
 import '../widgets/delete.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/goal_card.dart';
+import '../widgets/goal_sheet.dart';
 import '../widgets/hide_amounts_action.dart';
 import '../widgets/meter_fill.dart';
 import '../widgets/money_label.dart';
@@ -49,8 +51,9 @@ import '../widgets/tonal_pill_button.dart';
 import '../widgets/top_bar_action.dart';
 import 'add_screen.dart';
 import 'bill_screen.dart';
+import 'goal_screen.dart';
 
-enum PlanSegment { budgets, bills }
+enum PlanSegment { budgets, bills, goals }
 
 /// The account Plan showed last, on this phone only.
 const kPlanAccountKey = 'plan_account';
@@ -81,7 +84,7 @@ Future<void> addBudget(
   );
 }
 
-/// Budgets and bills, on one pushed page.
+/// Budgets, bills and goals, on one pushed page.
 class PlanScreen extends StatefulWidget {
   const PlanScreen({
     super.key,
@@ -246,6 +249,7 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
         () => addBudget(context, store, ledgerId: account, today: now),
       ),
       PlanSegment.bills => ('Add bill', () => _addBill(store, account!, now)),
+      PlanSegment.goals => ('Add goal', () => _addGoal(store, account!, now)),
     };
     final width = MediaQuery.sizeOf(context).width;
     final hPad = math.max(Spacing.screen, (width - kPageMaxWidth) / 2);
@@ -288,7 +292,7 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SegmentedTabs(
-                    labels: const ['Budgets', 'Bills'],
+                    labels: const ['Budgets', 'Bills', 'Goals'],
                     selectedIndex: _segment.index,
                     centerLabels: true,
                     onChanged: (i) =>
@@ -304,6 +308,7 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
                         account,
                       ),
                       PlanSegment.bills => _bills(store, colors, now, account),
+                      PlanSegment.goals => _goals(store, colors, now, account),
                     },
                 ],
               ),
@@ -1038,6 +1043,84 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
         child: Text('Add as bill', semanticsLabel: 'Add ${spend.name} as bill'),
       ),
     );
+  }
+
+  // ---------- goals ----------
+
+  Future<void> _addGoal(ExpenseStore store, String account, DateTime today) =>
+      showGoalSheet(context, store, ledgerId: account, today: today);
+
+  /// The total set aside, then one card per goal of the account.
+  List<Widget> _goals(
+    ExpenseStore store,
+    AppColors colors,
+    DateTime now,
+    String account,
+  ) {
+    final goals = store.goalsFor(account);
+    if (goals.isEmpty) {
+      return [
+        AppCard(
+          child: EmptyState(
+            icon: AppIcons.goal,
+            title: 'No goals yet',
+            message: 'Put money aside for something you want.',
+            actionLabel: 'New goal',
+            onAction: () => _addGoal(store, account, now),
+            padding: EdgeInsets.zero,
+          ),
+        ),
+      ];
+    }
+    final hidden = store.hideBalance;
+    final saved = <String, double>{};
+    var savedCents = 0;
+    var targetCents = 0;
+    for (final g in goals) {
+      final value = store.goalSavedOf(g.id);
+      saved[g.id] = value;
+      savedCents += moneyCents(value);
+      targetCents += moneyCents(g.target);
+    }
+    final style = AppType.caption.copyWith(color: colors.textSecondary);
+    return [
+      AppCard(
+        key: const Key('plan-goals-total'),
+        padding: const EdgeInsets.all(Spacing.screen),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Saved across ${goals.length} '
+              '${goals.length == 1 ? 'goal' : 'goals'}',
+              style: style,
+            ),
+            const SizedBox(height: Spacing.xs),
+            _figure(colors, savedCents / 100, hidden),
+            const SizedBox(height: Spacing.xs),
+            MoneyLabel(
+              'of ${moneyOrHidden(targetCents / 100, hidden)}',
+              style: style,
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: Spacing.block),
+      for (var i = 0; i < goals.length; i++) ...[
+        if (i > 0) const SizedBox(height: Spacing.md),
+        GoalCard(
+          key: ValueKey('goal-${goals[i].id}'),
+          goal: goals[i],
+          saved: saved[goals[i].id]!,
+          monthly: store.goalMonthlyNeededOf(goals[i].id, today: now),
+          today: now,
+          hidden: hidden,
+          onTap: () => Navigator.of(
+            context,
+          ).push(GoalScreen.route(goals[i].id, now: widget.now)),
+        ),
+      ],
+    ];
   }
 
   // ---------- actions ----------

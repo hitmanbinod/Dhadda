@@ -85,6 +85,7 @@ class AppIcons {
   static const IconData plan = Icons.event_note_outlined;
   static const IconData bill = Icons.event_repeat_outlined;
   static const IconData monthlyPlan = Icons.savings_outlined;
+  static const IconData goal = Icons.savings_outlined;
   static const IconData allPaid = Icons.done_all;
   static const IconData skip = Icons.event_busy_outlined;
   static const IconData pay = Icons.payments_outlined;
