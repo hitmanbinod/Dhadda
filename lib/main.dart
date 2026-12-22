@@ -219,6 +219,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   final TextEditingController _topSearch = TextEditingController();
   bool _smsBootDone = false;
   bool _receiptsCleaned = false;
+  bool _remindersBooted = false;
   bool _smsBusy = false;
   bool _lockChecked = false;
   bool _locked = false;
@@ -241,9 +242,15 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     _link = LinkEngine(store);
     _link.start();
     store.onLoansChanged = () => Reminders.refresh(store);
+    store.onBillsChanged = () =>
+        Reminders.refresh(store, askPermission: false);
+    Reminders.openBill.addListener(_onOpenBill);
     // Off the first frame: reminders are not visible and refresh does I/O.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) Reminders.refresh(store);
+      if (!mounted) return;
+      store.addListener(_maybeBootReminders);
+      _maybeBootReminders();
+      Reminders.checkLaunch();
     });
     store.addListener(_maybeAutoSms);
     store.addListener(_maybeCleanReceipts);
@@ -269,6 +276,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   /// A widget tap or launcher shortcut never bypasses the PIN gate: it waits
   /// until unlock. Unknown routes are ignored so the app stays on Home.
   void _applyQuickAction() {
+    _onOpenBill();
     final action = _quickAction;
     if (action == null || !mounted || _locked) return;
     _quickAction = null;
@@ -309,6 +317,27 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       case AppShortcutRoute.home:
         break;
     }
+  }
+
+  /// A tapped bill reminder waits behind the PIN gate like a shortcut does.
+  void _onOpenBill() {
+    final billId = Reminders.openBill.value;
+    if (billId == null || !mounted || !_lockChecked || _locked) return;
+    Reminders.openBill.value = null;
+    _openBill(billId);
+  }
+
+  /// Plan > Bills does not exist yet, so this only goes to Home.
+  void _openBill(String billId) => _go(0);
+
+  /// First store load done: schedule reminders from the loaded data.
+  void _maybeBootReminders() {
+    if (_remindersBooted) return;
+    final store = context.read<ExpenseStore>();
+    if (!store.loaded) return;
+    _remindersBooted = true;
+    store.removeListener(_maybeBootReminders);
+    Reminders.refresh(store);
   }
 
   /// Runs the orphan-receipt cleanup once, after the store has loaded. Before
@@ -425,10 +454,12 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     if (LoanAddRequest.current == _loanAdd) LoanAddRequest.current = null;
     _loanAdd.dispose();
     _topSearch.dispose();
+    Reminders.openBill.removeListener(_onOpenBill);
     try {
       final store = context.read<ExpenseStore>();
       store.removeListener(_maybeAutoSms);
       store.removeListener(_maybeCleanReceipts);
+      store.removeListener(_maybeBootReminders);
     } catch (_) {}
     super.dispose();
   }
@@ -480,7 +511,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     });
     // A cold-start shortcut was held while the PIN state was unknown. Now
     // that it is known, re-run it: it stays held when the vault is enabled.
-    if (_quickAction != null) {
+    if (_quickAction != null || Reminders.openBill.value != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _applyQuickAction());
     }
     // Biometric fast-path: fingerprint/face instead of typing the PIN.

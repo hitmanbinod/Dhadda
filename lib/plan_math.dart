@@ -206,6 +206,38 @@ DateTime? nextOpenDue(
   return null;
 }
 
+/// The next reminder of [bill] that is still ahead of [now]: the first open
+/// occurrence from today on whose moment (due day less `remindDays`, at
+/// `remindMinute`, local wall time) has not passed. Null when there is none.
+({DateTime due, DateTime at})? nextBillReminder(
+  Bill bill,
+  Iterable<Txn> txns, {
+  required DateTime now,
+}) {
+  if (!bill.active || bill.remindDays < 0) return null;
+  final first = _anchorDate(bill);
+  if (first == null) return null;
+  final today = _day(now);
+  final closed = _closedKeys(bill, txns);
+  for (final due in billOccurrences(
+    bill,
+    today,
+    _addDays(first.isAfter(today) ? first : today, _kSearchDays),
+  )) {
+    if (closed.contains(billCycleKey(bill, due))) continue;
+    // Built from calendar fields, not a Duration, so DST cannot shift it.
+    final at = DateTime(
+      due.year,
+      due.month,
+      due.day - bill.remindDays,
+      bill.remindMinute ~/ 60,
+      bill.remindMinute % 60,
+    );
+    if (at.isAfter(now)) return (due: due, at: at);
+  }
+  return null;
+}
+
 class SafeToSpend {
   final double plan;
   final double spent;

@@ -1659,6 +1659,8 @@ class ExpenseStore extends ChangeNotifier {
     if (hideBalance == v) return;
     hideBalance = v;
     notifyListeners();
+    // A pending bill reminder carries the amount in its body.
+    _billsChanged();
     await _saveAll();
     // Best-effort repaint. Never block the caller (or the test binding's
     // message loop) on a platform channel: the widget also refresh on resume.

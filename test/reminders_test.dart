@@ -1,7 +1,11 @@
 // Phase 7: reminder scheduling integration (store -> Reminders ->
 // notification plugin channel, mocked) + timezone data the app relies on.
-// Synthetic loans only. Actual OS delivery stays a manual procedure
+// Synthetic loans and bills only. Actual OS delivery stays a manual procedure
 // (documented in docs/TESTING.md).
+import 'dart:io';
+
+import 'package:expense/format.dart';
+import 'package:expense/plan_math.dart';
 import 'package:expense/store.dart';
 import 'package:expense/sync/reminders.dart';
 import 'package:flutter/foundation.dart';
@@ -23,6 +27,9 @@ class FakeAndroidNotifications extends AndroidFlutterLocalNotificationsPlugin
   var cancelAllCount = 0;
   var exactAllowed = true;
   var exactAccessRequests = 0;
+  var permissionRequests = 0;
+  var pending = <PendingNotificationRequest>[];
+  NotificationAppLaunchDetails? launch;
 
   void reset() {
     scheduled.clear();
@@ -30,7 +37,18 @@ class FakeAndroidNotifications extends AndroidFlutterLocalNotificationsPlugin
     cancelAllCount = 0;
     exactAllowed = true;
     exactAccessRequests = 0;
+    permissionRequests = 0;
+    pending = [];
+    launch = null;
   }
+
+  @override
+  Future<List<PendingNotificationRequest>> pendingNotificationRequests() async =>
+      pending;
+
+  @override
+  Future<NotificationAppLaunchDetails?>
+  getNotificationAppLaunchDetails() async => launch;
 
   @override
   Future<bool?> canScheduleExactNotifications() async => exactAllowed;
@@ -60,6 +78,8 @@ class FakeAndroidNotifications extends AndroidFlutterLocalNotificationsPlugin
       'mode': scheduleMode,
       'visibility': notificationDetails?.visibility,
       'importance': notificationDetails?.importance,
+      'channel': notificationDetails?.channelId,
+      'payload': payload,
     });
   }
 
@@ -74,7 +94,10 @@ class FakeAndroidNotifications extends AndroidFlutterLocalNotificationsPlugin
   }
 
   @override
-  Future<bool?> requestNotificationsPermission() async => true;
+  Future<bool?> requestNotificationsPermission() async {
+    permissionRequests++;
+    return true;
+  }
 }
 
 void main() {
@@ -125,6 +148,12 @@ void main() {
   }
 
   List<Map<String, Object?>> scheduled() => fake.scheduled;
+
+  test('the first refresh cancels reminders an earlier run left', () async {
+    fake.pending = [const PendingNotificationRequest(4242, null, null, null)];
+    await Reminders.refresh(await loanStore());
+    expect(fake.cancelledIds, contains(4242));
+  });
 
   test('idFor is stable and a valid positive Android id', () {
     expect(Reminders.idFor('abc'), Reminders.idFor('abc'));
@@ -290,5 +319,239 @@ void main() {
     final ny = tz.getLocation('America/New_York');
     expect(offsetMs(ny, 2026, 1), -5 * 3600 * 1000); // EST
     expect(offsetMs(ny, 2026, 7), -4 * 3600 * 1000); // EDT
+  });
+
+  // ---------- bills ----------
+
+  Future<String> addBill(
+    ExpenseStore s, {
+    String name = 'Internet',
+    int remindDays = 1,
+  }) async => (await s.addBill(
+    name: name,
+    amount: 1500,
+    categoryId: 'bills',
+    mode: 'bank',
+    accountId: 'acct_bank',
+    remindDays: remindDays,
+    anchor: isoDay(DateTime.now().add(const Duration(days: 20))),
+  ))!;
+
+  List<Map<String, Object?>> billsScheduled() =>
+      scheduled().where((e) => e['channel'] == 'bill_reminders').toList();
+
+  int billIdOf(String id) => Reminders.idFor('bill:$id');
+
+  group('nextBillReminder', () {
+    Bill bill({
+      String anchor = '2026-09-15',
+      String repeat = 'month',
+      String cal = 'ad',
+      int remindDays = 1,
+      bool active = true,
+      List<String> skips = const [],
+    }) => Bill(
+      id: 'b',
+      name: 'Internet',
+      amount: 1500,
+      categoryId: 'bills',
+      anchor: anchor,
+      repeat: repeat,
+      cal: cal,
+      remindDays: remindDays,
+      active: active,
+      skips: skips,
+    );
+    final now = DateTime(2026, 9, 10, 12);
+
+    test('picks the next unpaid due, at the reminder time', () {
+      final next = nextBillReminder(bill(), const [], now: now)!;
+      expect(next.due, DateTime(2026, 9, 15));
+      expect(next.at, DateTime(2026, 9, 14, 9));
+    });
+
+    test('a passed moment moves to the next cycle', () {
+      final next = nextBillReminder(
+        bill(),
+        const [],
+        now: DateTime(2026, 9, 14, 9),
+      )!;
+      expect(next.due, DateTime(2026, 10, 15));
+      final sameDay = nextBillReminder(
+        bill(remindDays: 0),
+        const [],
+        now: DateTime(2026, 9, 15, 8),
+      )!;
+      expect(sameDay.at, DateTime(2026, 9, 15, 9));
+    });
+
+    test('paid and skipped cycles are passed over', () {
+      final paid = Txn(
+        id: 't',
+        type: 'expense',
+        amount: 1500,
+        categoryId: 'bills',
+        date: DateTime(2026, 9, 1).millisecondsSinceEpoch,
+        billId: 'b',
+        billDue: '2026-09-15',
+      );
+      expect(
+        nextBillReminder(bill(), [paid], now: now)!.due,
+        DateTime(2026, 10, 15),
+      );
+      expect(
+        nextBillReminder(
+          bill(skips: ['2026-09-15']),
+          const [],
+          now: now,
+        )!.due,
+        DateTime(2026, 10, 15),
+      );
+    });
+
+    test('off, inactive, and a past one-off give none', () {
+      expect(nextBillReminder(bill(remindDays: -1), [], now: now), isNull);
+      expect(nextBillReminder(bill(active: false), [], now: now), isNull);
+      expect(
+        nextBillReminder(
+          bill(repeat: 'once', anchor: '2026-09-01'),
+          [],
+          now: now,
+        ),
+        isNull,
+      );
+    });
+
+    test('a BS bill reminds before its BS day', () {
+      final b = bill(cal: 'bs', anchor: '2083-06-01');
+      final next = nextBillReminder(b, const [], now: now)!;
+      expect(next.due, billOccurrences(b, now, DateTime(2026, 12, 31)).first);
+      expect(
+        next.at,
+        DateTime(next.due.year, next.due.month, next.due.day - 1, 9),
+      );
+    });
+  });
+
+  test('a bill schedules on its own private channel with a payload', () async {
+    final s = await loanStore();
+    final id = await addBill(s);
+    await Reminders.refresh(s);
+    final e = billsScheduled().single;
+    expect(e['id'], billIdOf(id));
+    expect(e['title'], 'Internet due tomorrow');
+    expect(e['body'], '${money(1500)} · ${s.accountName('acct_bank')}');
+    expect(e['payload'], 'bill:$id');
+    expect(e['visibility'], NotificationVisibility.private);
+    expect(e['importance'], Importance.max);
+  });
+
+  test('titles name each lead time', () async {
+    final s = await loanStore();
+    for (final days in [0, 1, 3, 7]) {
+      await addBill(s, name: 'B$days', remindDays: days);
+    }
+    await Reminders.refresh(s);
+    expect(billsScheduled().map((e) => e['title']).toSet(), {
+      'B0 due today',
+      'B1 due tomorrow',
+      'B3 due in 3 days',
+      'B7 due in 1 week',
+    });
+  });
+
+  test('hidden amounts leave only the payment method in the body', () async {
+    final s = await loanStore();
+    await addBill(s);
+    await s.setHideBalance(true);
+    await Reminders.refresh(s);
+    expect(billsScheduled().single['body'], s.accountName('acct_bank'));
+  });
+
+  test('bill changes fire the hook, including the hide-amounts eye', () async {
+    final s = await loanStore();
+    var fired = 0;
+    s.onBillsChanged = () => fired++;
+    await addBill(s);
+    await s.setHideBalance(true);
+    expect(fired, 2);
+  });
+
+  test('a deleted bill is cancelled and loan reminders stay', () async {
+    final s = await loanStore();
+    await s.addLoan(person: 'Asha', amount: 5000, date: DateTime(2026, 1, 1));
+    final loanId = s.loans.single.id;
+    await s.setReminderAt(loanId, DateTime.now().add(const Duration(days: 2)));
+    final id = await addBill(s);
+    await Reminders.refresh(s);
+    expect(scheduled(), hasLength(2));
+    await s.deleteBill(id);
+    fake.reset();
+    await Reminders.refresh(s, askPermission: false);
+    expect(fake.cancelledIds, contains(billIdOf(id)));
+    expect(fake.cancelledIds, isNot(contains(Reminders.idFor(loanId))));
+    expect(scheduled().single['id'], Reminders.idFor(loanId));
+    expect(scheduled().single['payload'], isNull);
+    expect(fake.permissionRequests, 0);
+  });
+
+  test('colliding ids step to the next free one', () {
+    final taken = <int>{};
+    final first = Reminders.freeId('bill:x', taken);
+    expect(Reminders.freeId('bill:x', taken), first + 1);
+    expect(Reminders.freeId('bill:x', taken), first + 2);
+  });
+
+  test('overlapping refreshes end on the latest data', () async {
+    final s = await loanStore();
+    final id = await addBill(s);
+    final first = Reminders.refresh(s);
+    await s.deleteBill(id);
+    final second = Reminders.refresh(s);
+    await Future.wait([first, second]);
+    // Whatever the first run scheduled, the second one took back.
+    if (billsScheduled().isNotEmpty) {
+      expect(fake.cancelledIds, contains(billIdOf(id)));
+    }
+    fake.reset();
+    await Reminders.refresh(s);
+    expect(billsScheduled(), isEmpty);
+  });
+
+  test('nothing is cancelled before the data has loaded', () async {
+    await Reminders.refresh(ExpenseStore());
+    expect(fake.cancelledIds, isEmpty);
+    expect(scheduled(), isEmpty);
+  });
+
+  test('a tap that launched the app asks for its bill, once', () async {
+    fake.launch = const NotificationAppLaunchDetails(
+      true,
+      notificationResponse: NotificationResponse(
+        notificationResponseType:
+            NotificationResponseType.selectedNotification,
+        payload: 'bill:abc',
+      ),
+    );
+    await Reminders.checkLaunch();
+    expect(Reminders.openBill.value, 'abc');
+    Reminders.openBill.value = null;
+    await Reminders.checkLaunch();
+    expect(Reminders.openBill.value, isNull);
+  });
+
+  test('manifest keeps the receivers scheduled reminders need', () {
+    final xml = File(
+      'android/app/src/main/AndroidManifest.xml',
+    ).readAsStringSync();
+    for (final needed in [
+      'android.permission.RECEIVE_BOOT_COMPLETED',
+      'flutterlocalnotifications.ScheduledNotificationReceiver"',
+      'flutterlocalnotifications.ScheduledNotificationBootReceiver"',
+      'android.intent.action.BOOT_COMPLETED',
+      'android.intent.action.MY_PACKAGE_REPLACED',
+    ]) {
+      expect(xml, contains(needed));
+    }
   });
 }
