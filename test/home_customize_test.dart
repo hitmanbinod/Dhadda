@@ -205,9 +205,10 @@ void main() {
       final moved = moveHomeSectionInLayout(layout, 1, 3);
       expect(moved.map((s) => s.section).toList(), [
         HomeSection.balance,
+        HomeSection.safeToSpend,
         HomeSection.categories,
-        HomeSection.budgets,
         HomeSection.stats,
+        HomeSection.budgets,
         HomeSection.events,
         HomeSection.recent,
         HomeSection.todayRing,
@@ -217,7 +218,7 @@ void main() {
       final above = moveHomeSectionInLayout(layout, 2, 0);
       expect(above.map((s) => s.section).take(3).toList(), [
         HomeSection.balance,
-        HomeSection.categories,
+        HomeSection.safeToSpend,
         HomeSection.stats,
       ]);
       expect(
@@ -284,9 +285,10 @@ void main() {
         find.bySemanticsLabel('Balance ${money(1200)}'),
         findsNothing,
       );
-      // Every amount masks: hero, three stat cells, the budget line and the
-      // category and Today amounts (the eye is complete since 1.9).
-      expect(find.text(hiddenMoney()), findsNWidgets(6));
+      // Every amount masks: hero, three stat cells, Safe to spend, the budget
+      // line and the category and Today amounts (the eye is complete since
+      // 1.9).
+      expect(find.text(hiddenMoney()), findsNWidgets(7));
       expect(find.textContaining('Over by ${hiddenMoney()}'), findsOneWidget);
       expect(find.text(money(500)), findsNothing);
       expect(find.byTooltip('Show balance'), findsOneWidget);

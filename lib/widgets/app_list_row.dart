@@ -20,6 +20,9 @@ class AppListRow extends StatefulWidget {
   final Category category;
   final String title;
   final String? subtitle;
+
+  /// Defaults to text-secondary; an overdue bill passes the expense role.
+  final Color? subtitleColor;
   final String amount;
 
   /// Pass the expense/income role from the caller; defaults to primary text.
@@ -40,6 +43,7 @@ class AppListRow extends StatefulWidget {
     required this.category,
     required this.title,
     this.subtitle,
+    this.subtitleColor,
     required this.amount,
     this.amountColor,
     this.trailing,
@@ -232,7 +236,7 @@ class _AppListRowState extends State<AppListRow>
                   overflow: TextOverflow.ellipsis,
                   style: AppType.caption.copyWith(
                     fontSize: DesignTokens.listSubtitleSize,
-                    color: colors.textSecondary,
+                    color: widget.subtitleColor ?? colors.textSecondary,
                   ),
                 ),
             ],

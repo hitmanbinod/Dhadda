@@ -213,6 +213,21 @@ void main() {
     expect(s.ledgerBills, hasLength(1));
   });
 
+  test('a finished one-off bill does not hold its payment method', () async {
+    final s = await _store(null, 'A');
+    await s.addBill(
+      name: 'Old',
+      amount: 10,
+      categoryId: 'bills',
+      anchor: '2020-01-05',
+      repeat: 'once',
+      mode: 'bank',
+      accountId: 'acct_bank',
+    );
+    expect(s.accountPaysBill('acct_bank'), isFalse);
+    expect(await s.deleteAccount('acct_bank'), isTrue);
+  });
+
   test('erase all clears bills', () async {
     final s = await _store(_db(), 'a');
     await _add(s);

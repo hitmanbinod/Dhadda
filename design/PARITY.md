@@ -77,6 +77,11 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | Payment methods and Rules copy (duplicate caption dropped, "Any type" label) | `lib/screens/{accounts,category_rules}_screen.dart` | `webapp/js/paymethods.js`, `webapp/js/rules.js` | web pending: wording only, no data change; the phone copy is the reference. |
 | Backup / export file names: phone backup `dhadda-YYYY-MM-DD.json`, share text "Dhadda backup"; web CSV export `dhadda-YYYY-MM.csv` (was `expense-`) | `lib/sync/file_sync.dart` | `webapp/js/export.js` | done: the web CSV now carries the same `dhadda-` prefix. |
 | Release 3 accessibility (`ledger_settings_a11y_test`: tap targets, labels, contrast, 2x text on Settings, Ledger, Group detail, Add loan, Split bill, Payment methods, Rules, Link to PC) | `lib/widgets/{app_filter_chip,menu_row,page_top_bar,settings_row}.dart`, `lib/screens/add_loan_screen.dart` | — | phone only: Android accessibility guidelines. |
+| Safe to spend on Home (1.10.0) | web pending | Needs a `plan_math` port for one read-only figure. A layout saved on the computer keeps the phone's Safe to spend row (place and switch): the web only rewrites the ids it knows. The web Home shows no daily allowance, so nothing there differs from the phone's Today card |
+| Plan: Budgets (total line, add budget) | web pending | The web has no category budget editor (it only keeps a budget it was sent), so there is nothing to extend yet |
+| Plan: Bills list, Mark paid, New / Edit bill | web pending | Bills are sync records and reach the computer from 1.10.0, but the web pages do not read them yet; a read-only list comes first. A web edit of a paid entry keeps its bill link |
+| Bill reminders | phone only | Notifications live on the phone |
+| Delete a payment method a bill uses (refused with the reason) | web pending | The phone refuses and says to change the bill; the web's own delete check was not changed |
 
 ## History
 

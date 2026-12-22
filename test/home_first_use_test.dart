@@ -59,6 +59,10 @@ void main() {
       categoryId: 'food',
       date: DateTime(now.year - 1, now.month, 10),
     );
+    // Tall enough that Recent, under the Safe to spend card, is built.
+    tester.view.physicalSize = const Size(412, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await pumpHome(tester, store);
 
     expect(find.byKey(const Key('home-first-use')), findsNothing);

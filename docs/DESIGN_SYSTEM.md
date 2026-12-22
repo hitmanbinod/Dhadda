@@ -651,6 +651,24 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
   contrast (light and dark) and 2x text on Settings, Ledger (three segments), Group detail,
   Add loan, Split bill, Payment methods, Rules and Link to PC.
 
+### Planning (2026-12, 1.10.0)
+
+- **Plan** (`lib/screens/plan_screen.dart`): a pushed page on `PageTopBar` with
+  `SegmentedTabs` (Budgets, Bills). Header: the hidden-amounts eye, then "+" for the
+  segment (none on Budgets under All accounts). Sections are `SectionHeader` +
+  `AppCard.group`, 24 apart; 16 under the tabs.
+- **BudgetRow** (`lib/widgets/budget_row.dart`): the one budget row of Home and Plan.
+- **Bill row:** `AppListRow` with a `CheckCircle` in a 48dp target after the amount, its ring
+  on the row's edge; overdue captions use `expense` (`subtitleColor`). Tap edits, long press
+  opens `AppPopupMenu`. Paying uses the Undo prompt with a check icon
+  (`AppSnackBar.undo(icon:)`).
+- **Bill sheet** (`lib/widgets/bill_sheet.dart`): `FormSheetShell`, Delete on the title row,
+  `PaymentTiles` (shared with Add), two-up fields that stack above 1.3x text.
+- **Safe to spend card** (`lib/widgets/safe_to_spend_card.dart`): hero in `largeTitle`
+  tabular figures, an 8dp `MeterFill` bar (spent `expense`, bills `warn` hatched, rest
+  `track`); over plan turns the figure `expense`; without budgets it is an `EmptyState`.
+  The whole card opens Plan.
+
 ## Copy
 
 User-facing text is minimal and never carries icons, colours or spacing of its

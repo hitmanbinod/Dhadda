@@ -3,6 +3,20 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased (1.10.0: Planning)
+
+- New Plan page (Home menu, or "See all" on Budgets) with Budgets and Bills.
+- Bills: add rent, internet and other repeating payments with a due day in BS or AD and a
+  reminder. The round check marks one paid and adds the expense; hold a bill to edit it,
+  pay a different amount, skip it or delete it. Every step can be undone. A bill reminder
+  opens straight to its bill.
+- Home: a "Safe to spend" card after the totals shows what you can spend per day once your
+  categories have budgets. Turn it off or move it in Edit home.
+- Today's allowance now matches Safe to spend, so bill payments no longer count against
+  the day.
+- A payment method that a bill uses cannot be deleted until the bill is changed.
+- Name fields grow with very large text instead of clipping.
+
 ## Unreleased (Phase 2 release 3: Ledger + Settings)
 
 - Edit sheets: the bottom row is now just Cancel on the left and Save on the right. Delete is

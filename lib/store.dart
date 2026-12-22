@@ -2512,8 +2512,7 @@ class ExpenseStore extends ChangeNotifier {
     final a = accountOf(id);
     if (a.archived == false && activeAccounts.length <= 1) return false;
     if (transactions.any((t) => t.effectiveAccountId == a.id)) return false;
-    // A bill that is paid this way keeps the method, like an entry does.
-    if (bills.any((b) => b.effectiveAccountId == a.id)) return false;
+    if (accountPaysBill(a.id)) return false;
     final next = [
       for (final acc in accounts)
         if (acc.id != a.id) acc,
@@ -3366,6 +3365,14 @@ class ExpenseStore extends ChangeNotifier {
   /// Bills of the active books (all books when All accounts is active).
   List<Bill> get ledgerBills => List<Bill>.unmodifiable(
     _allAccounts ? bills : bills.where((b) => b.ledgerId == currentLedgerId),
+  );
+
+  /// Whether a bill still to come is paid with this method, which keeps it. A
+  /// finished bill does not: it is no longer listed, so it could not be changed.
+  bool accountPaysBill(String accountId) => bills.any(
+    (b) =>
+        b.effectiveAccountId == accountId &&
+        nextOpenDue(b, transactions, today: DateTime.now()) != null,
   );
 
   /// Fired after anything that can change what is due, so the UI can refresh

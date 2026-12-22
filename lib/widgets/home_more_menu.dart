@@ -15,6 +15,7 @@ class HomeMoreMenu extends StatefulWidget {
   const HomeMoreMenu({
     super.key,
     required this.onEditHome,
+    required this.onPlan,
     required this.onQrCards,
     required this.onScanMessages,
     required this.onLinkToPc,
@@ -35,6 +36,7 @@ class HomeMoreMenu extends StatefulWidget {
   final double height;
 
   final VoidCallback onEditHome;
+  final VoidCallback onPlan;
 
   /// Opens the pinned QR cards. Syncing is a pull on Home (and the web
   /// follows live), so the menu has no Sync item.
@@ -74,6 +76,7 @@ class _HomeMoreMenuState extends State<HomeMoreMenu> {
           label: 'Edit home',
           onTap: widget.onEditHome,
         ),
+        PopupItem(icon: AppIcons.plan, label: 'Plan', onTap: widget.onPlan),
         PopupItem(
           icon: AppIcons.qr,
           label: 'QR cards',

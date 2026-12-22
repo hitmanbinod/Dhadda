@@ -90,6 +90,10 @@ void main() {
       note: 'Lunch',
       mode: 'cash',
     );
+    // Tall enough that Recent, under the Safe to spend card, is built.
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ChangeNotifierProvider<ExpenseStore>.value(
         value: store,

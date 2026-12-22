@@ -1,0 +1,307 @@
+import 'package:expense/app_dates.dart';
+import 'package:expense/plan_math.dart';
+import 'package:expense/screens/add_screen.dart';
+import 'package:expense/screens/plan_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'plan_support.dart';
+
+void main() {
+  testWidgets('two segments only, bills grouped under their headings', (
+    tester,
+  ) async {
+    final store = await planStore(tester);
+    await addBill(tester, store, 'Top-up', '2026-12-13');
+    await addBill(tester, store, 'इन्टरनेट', '2026-12-16');
+    await addBill(tester, store, 'Insurance', '2027-01-20', repeat: 'year');
+    await tester.pumpWidget(planApp(store));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Budgets'), findsOneWidget);
+    expect(find.text('Bills'), findsOneWidget);
+    expect(find.text('Goals'), findsNothing);
+    expect(find.text('Overdue'), findsOneWidget);
+    expect(find.text('December'), findsOneWidget);
+    expect(find.text('Later'), findsOneWidget);
+    expect(find.text('2 days late'), findsOneWidget);
+    expect(find.text('Due tomorrow'), findsOneWidget);
+    expect(find.text('Due Jan 20 · yearly'), findsOneWidget);
+    // Overdue above this month above later.
+    double top(String t) => tester.getTopLeft(find.text(t)).dy;
+    expect(top('Overdue'), lessThan(top('December')));
+    expect(top('December'), lessThan(top('Later')));
+  });
+
+  testWidgets('a weekly bill lists once under Later', (tester) async {
+    final store = await planStore(tester);
+    await addBill(tester, store, 'Milk', '2027-01-05', repeat: 'week');
+    await tester.pumpWidget(planApp(store));
+    await tester.pumpAndSettle();
+    expect(find.text('Milk'), findsOneWidget);
+  });
+
+  testWidgets('BS months head the list by their Nepali name', (tester) async {
+    final store = await planStore(tester);
+    setAppCalendar('bs');
+    await addBill(tester, store, 'Rent', '2083-08-29', cal: 'bs');
+    await tester.pumpWidget(planApp(store));
+    await tester.pumpAndSettle();
+    expect(find.text('Mangsir'), findsOneWidget);
+    expect(find.text('Due today'), findsOneWidget);
+  });
+
+  testWidgets('a double tap pays once, and Undo takes it back', (tester) async {
+    final store = await planStore(tester);
+    final id = await addBill(tester, store, 'Internet', '2026-12-16');
+    await tester.pumpWidget(planApp(store));
+    await tester.pumpAndSettle();
+
+    final check = find.byKey(const Key('bill-check'));
+    await tester.tap(check);
+    await tester.pump();
+    await tester.tap(check);
+    await settle(tester);
+
+    final paid = store.transactions.where((t) => t.billId == id).toList();
+    expect(paid, hasLength(1));
+    expect(paid.single.billDue, '2026-12-16');
+    expect(paid.single.note, 'Internet');
+    expect(find.text('Internet paid'), findsOneWidget);
+    expect(find.text('All paid for December'), findsOneWidget);
+    expect(find.text('Paid · 1'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('undo-action')));
+    await settle(tester);
+    expect(store.transactions.where((t) => t.billId == id), isEmpty);
+    expect(find.byKey(const Key('bill-check')), findsOneWidget);
+  });
+
+  testWidgets('the paid row opens and closes', (tester) async {
+    final store = await planStore(tester);
+    await addBill(tester, store, 'Internet', '2026-12-16');
+    await tester.pumpWidget(planApp(store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('bill-check')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('plan-paid')));
+    await tester.pumpAndSettle();
+    expect(find.text('Paid Dec 15 · Bank'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('plan-paid-hide')));
+    await tester.pumpAndSettle();
+    expect(find.text('Paid Dec 15 · Bank'), findsNothing);
+  });
+
+  testWidgets('long press: the menu, skip with Undo, delete with Undo', (
+    tester,
+  ) async {
+    final store = await planStore(tester);
+    await addBill(tester, store, 'Internet', '2026-12-16');
+    await tester.pumpWidget(planApp(store));
+    await tester.pumpAndSettle();
+
+    Future<void> menu() async {
+      await tester.longPress(find.text('Internet'));
+      await settle(tester);
+    }
+
+    await menu();
+    for (final label in const [
+      'Edit bill',
+      'Pay a different amount',
+      'Skip this time',
+      'Delete',
+    ]) {
+      expect(find.text(label), findsOneWidget);
+    }
+    await tester.tap(find.text('Skip this time'));
+    await settle(tester);
+    expect(store.bills.single.skips, ['2026-12-16']);
+    expect(find.text('Internet skipped'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('undo-action')));
+    await settle(tester);
+    expect(store.bills.single.skips, isEmpty);
+
+    await menu();
+    await tester.tap(find.text('Delete'));
+    await settle(tester);
+    expect(store.bills, isEmpty);
+    expect(find.text('Internet deleted'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('undo-action')));
+    await settle(tester);
+    expect(store.bills.single.name, 'Internet');
+  });
+
+  testWidgets('a different amount goes through Add and still pays the bill', (
+    tester,
+  ) async {
+    final store = await planStore(tester);
+    final id = await addBill(tester, store, 'Electricity', '2026-12-16');
+    await tester.pumpWidget(planApp(store));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('Electricity'));
+    await settle(tester);
+    await tester.tap(find.text('Pay a different amount'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AddScreen), findsOneWidget);
+    expect(find.text('1,500'), findsWidgets);
+
+    await tester.enterText(find.byKey(const Key('amount-input')), '1340');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('add-save')));
+    await settle(tester);
+    await settle(tester);
+
+    final entry = store.transactions.single;
+    expect(entry.amount, 1340);
+    expect(entry.billId, id);
+    expect(entry.billDue, '2026-12-16');
+    expect(entry.effectiveAccountId, 'acct_bank');
+    expect(entry.categoryId, 'bills');
+    expect(find.byType(AddScreen), findsNothing);
+    expect(
+      isBillPaid(store.bills.single, DateTime(2026, 12, 16), [entry]),
+      isTrue,
+    );
+  });
+
+  testWidgets('empty Bills suggests recurring spends, never adds one', (
+    tester,
+  ) async {
+    final store = await planStore(tester);
+    store.transactions = [
+      for (var m = 0; m < 5; m++)
+        txn(
+          'n$m',
+          DateTime(2026, 12 - m, 3),
+          amount: 1500,
+          note: 'Worldlink',
+          categoryId: 'bills',
+        ),
+    ];
+    await tester.pumpWidget(planApp(store));
+    await tester.pumpAndSettle();
+    expect(find.text('No bills yet'), findsOneWidget);
+    expect(find.text('From your entries'), findsOneWidget);
+    expect(find.textContaining('5 of 6 months'), findsOneWidget);
+    expect(store.bills, isEmpty);
+
+    await tester.tap(find.byKey(const Key('plan-suggest-Worldlink')));
+    await tester.pumpAndSettle();
+    expect(find.text('New bill'), findsOneWidget);
+    expect(find.text('Worldlink'), findsWidgets);
+    await tester.tap(find.byKey(const Key('bill-save')));
+    await settle(tester);
+    expect(store.bills.single.name, 'Worldlink');
+    expect(store.bills.single.amount, 1500);
+    // Already paid this month: due a month after the last payment.
+    final last = store.transactions
+        .where((t) => t.note == 'Worldlink' || t.merchant == 'Worldlink')
+        .map((t) => t.dateTime)
+        .reduce((a, b) => a.isAfter(b) ? a : b);
+    final due = parseIsoDay(store.bills.single.anchor)!;
+    expect(due.isAfter(last) && !due.isBefore(DateTime(2026, 12, 15)), isTrue);
+    expect(due.day, last.day);
+  });
+
+  testWidgets('budgets: total, add row, and read-only under All accounts', (
+    tester,
+  ) async {
+    final store = await planStore(tester);
+    await tester.runAsync(() => store.setBudget('food', 10000));
+    store.transactions = [txn('a', DateTime(2026, 12, 3), amount: 2500)];
+    await tester.pumpWidget(
+      planApp(store, home: PlanScreen(now: () => kToday)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('17 days left'), findsOneWidget);
+    expect(find.text('Add budget'), findsOneWidget);
+    expect(find.byKey(const Key('plan-add')), findsOneWidget);
+
+    await tester.tap(find.text('Add budget'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Travel').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Edit category'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('form-sheet-cancel')));
+    await tester.pumpAndSettle();
+
+    await tester.runAsync(store.selectAllAccounts);
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Pick an account to edit budgets'),
+      findsOneWidget,
+    );
+    expect(find.text('Add budget'), findsNothing);
+    expect(find.byKey(const Key('plan-add')), findsNothing);
+  });
+
+  testWidgets('budgets empty state', (tester) async {
+    final store = await planStore(tester);
+    await tester.pumpWidget(
+      planApp(store, home: PlanScreen(now: () => kToday)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No budgets yet'), findsOneWidget);
+    expect(find.text('Give a category a monthly limit.'), findsOneWidget);
+  });
+
+  testWidgets('a tapped reminder reuses the open Plan page', (tester) async {
+    final store = await planStore(tester);
+    final id = await addBill(tester, store, 'Internet', '2026-12-16');
+    expect(PlanScreen.showBill(id), isFalse);
+    await tester.pumpWidget(
+      planApp(store, home: PlanScreen(now: () => kToday)),
+    );
+    await tester.pumpAndSettle();
+    expect(PlanScreen.showBill(id), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.byType(PlanScreen), findsOneWidget);
+    expect(find.text('Internet'), findsOneWidget);
+    // A bill that is gone just shows Bills.
+    expect(PlanScreen.showBill('gone'), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.text('Internet'), findsOneWidget);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('targets, labels and contrast ($brightness)', (tester) async {
+      final handle = tester.ensureSemantics();
+      final store = await planStore(tester);
+      await tester.runAsync(() => store.setBudget('food', 10000));
+      await addBill(tester, store, 'Top-up', '2026-12-13', remindDays: 1);
+      await addBill(tester, store, 'Internet', '2026-12-16');
+      await tester.pumpWidget(planApp(store, brightness: brightness));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Mark Internet paid'), findsOneWidget);
+      for (final segment in const ['Bills', 'Budgets']) {
+        await tester.tap(find.text(segment));
+        await tester.pumpAndSettle();
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+      }
+      handle.dispose();
+    });
+  }
+
+  testWidgets('2x text on a 360dp phone does not overflow', (tester) async {
+    final store = await planStore(tester, size: const Size(360, 740));
+    await tester.runAsync(() => store.setBudget('food', 10000000));
+    await addBill(
+      tester,
+      store,
+      'विद्यालय शुल्क र बस भाडा',
+      '2026-12-13',
+      amount: 12345678.5,
+      remindDays: 1,
+    );
+    await addBill(tester, store, 'Internet', '2027-01-16');
+    await tester.pumpWidget(planApp(store, textScale: 2));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Budgets'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+}

@@ -82,13 +82,21 @@ class FormSheetField extends StatelessWidget {
     final colors = AppColors.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      height: formFieldHeight,
-      padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
+      // Large text grows the field instead of clipping inside it.
+      height: MediaQuery.textScalerOf(context).scale(1) > 1.3
+          ? null
+          : formFieldHeight,
+      constraints: const BoxConstraints(minHeight: formFieldHeight),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Spacing.lg,
+        vertical: Spacing.xs,
+      ),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(formFieldRadius),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -101,7 +109,7 @@ class FormSheetField extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           SizedBox(
-            height: 20,
+            height: MediaQuery.textScalerOf(context).scale(20),
             child: Row(
               children: [
                 Expanded(

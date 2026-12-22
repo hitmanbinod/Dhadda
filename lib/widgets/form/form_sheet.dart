@@ -125,6 +125,7 @@ Future<FormSheetValue?> showFormSheet(
   bool showBudgetField = false,
   double initialBudget = 0,
   Key? budgetKey,
+  bool focusBudget = false,
   bool showTypePicker = false,
   String initialType = '',
   List<String> typeOptions = const [],
@@ -182,6 +183,7 @@ Future<FormSheetValue?> showFormSheet(
       showBudgetField: showBudgetField,
       initialBudget: initialBudget,
       budgetKey: budgetKey,
+      focusBudget: focusBudget,
       showTypePicker: showTypePicker,
       initialType: initialType,
       typeOptions: typeOptions,
@@ -238,6 +240,7 @@ class FormSheet extends StatefulWidget {
     this.showBudgetField = false,
     this.initialBudget = 0,
     this.budgetKey,
+    this.focusBudget = false,
     this.showTypePicker = false,
     this.initialType = '',
     this.typeOptions = const [],
@@ -295,6 +298,9 @@ class FormSheet extends StatefulWidget {
   final bool showBudgetField;
   final double initialBudget;
   final Key? budgetKey;
+
+  /// Opens with the keyboard on the Budget field.
+  final bool focusBudget;
   final bool showTypePicker;
   final String initialType;
   final List<String> typeOptions;
@@ -551,6 +557,7 @@ class _FormSheetState extends State<FormSheet> {
             label: 'Budget',
             controller: _budget,
             fieldKey: widget.budgetKey ?? const Key('form-sheet-budget'),
+            autofocus: widget.focusBudget,
             prefixText: '${displaySymbol()} ',
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: const [AmountInputFormatter()],

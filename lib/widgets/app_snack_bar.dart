@@ -63,6 +63,7 @@ abstract final class AppSnackBar {
     String message, {
     required FutureOr<void> Function() onUndo,
     VoidCallback? onExpire,
+    IconData icon = AppIcons.delete,
   }) {
     // The newest delete takes the place of the last one.
     messenger.removeCurrentSnackBar();
@@ -83,6 +84,7 @@ abstract final class AppSnackBar {
           onDismissed: (_) => messenger.removeCurrentSnackBar(),
           child: _UndoCard(
             message: message,
+            icon: icon,
             onUndo: () {
               if (undone) return;
               undone = true;
@@ -108,9 +110,14 @@ abstract final class AppSnackBar {
 
 class _UndoCard extends StatelessWidget {
   final String message;
+  final IconData icon;
   final VoidCallback onUndo;
 
-  const _UndoCard({required this.message, required this.onUndo});
+  const _UndoCard({
+    required this.message,
+    required this.icon,
+    required this.onUndo,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -127,7 +134,7 @@ class _UndoCard extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            AppIcons.delete,
+            icon,
             size: DesignTokens.formRowIcon,
             color: colors.textSecondary,
           ),

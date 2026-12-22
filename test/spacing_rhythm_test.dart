@@ -1,11 +1,15 @@
 import 'package:expense/main.dart';
 import 'package:expense/models.dart';
+import 'package:expense/plan_math.dart';
+import 'package:expense/screens/plan_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/tokens.dart';
+import 'package:expense/theme/top_bar_tokens.dart';
 import 'package:expense/widgets/app_card.dart';
 import 'package:expense/widgets/app_filter_chip.dart';
 import 'package:expense/widgets/collapsing_top_bar.dart';
+import 'package:expense/widgets/page_top_bar.dart';
 import 'package:expense/widgets/section_header.dart';
 import 'package:expense/widgets/segmented_tabs.dart';
 import 'package:expense/widgets/stat_strip.dart';
@@ -196,5 +200,49 @@ void main() {
     expect(tabs.top - summary.bottom, Spacing.block, reason: 'summary to tabs');
     expect(chip.top - tabs.bottom, Spacing.block, reason: 'tabs to filters');
     expect(list.top - chip.bottom, Spacing.block, reason: 'filters to list');
+  });
+
+  testWidgets('Plan: title, tabs, content and section gaps', (tester) async {
+    await pumpShell(tester);
+    final context = tester.element(find.byType(RootShell));
+    final store = context.read<ExpenseStore>();
+    final now = DateTime.now();
+    await tester.runAsync(() async {
+      await store.setBudget('food', 5000);
+      // One overdue and one due today: two titled groups.
+      for (final days in const [3, 0]) {
+        final due = DateTime(now.year, now.month, now.day - days);
+        await store.addBill(
+          name: 'Bill $days',
+          amount: 100,
+          categoryId: 'bills',
+          anchor: isoDay(due),
+          repeat: 'once',
+        );
+      }
+    });
+    Navigator.of(context).push(PlanScreen.route(segment: PlanSegment.bills));
+    await tester.pumpAndSettle();
+    final bar = rect(tester, find.byType(PageTopBar));
+    final tabs = rect(tester, visible(find.byType(SegmentedTabs)));
+    expect(tabs.top - bar.bottom, TopBarTokens.titleToFirstSection);
+    expect((tabs.left, tabs.right), (20.0, 392.0), reason: 'tabs edges');
+    final caption = rect(tester, find.textContaining('still due this month'));
+    expect(caption.top - tabs.bottom, Spacing.block, reason: 'tabs to list');
+    final cards = [
+      for (final e in visible(find.byType(AppCard)).evaluate())
+        tester.getRect(find.byWidget(e.widget)),
+    ];
+    for (final card in cards) {
+      expect((card.left, card.right), (20.0, 392.0), reason: 'card edges');
+    }
+    final gaps = aboveTitles(tester);
+    expect(gaps, isNotEmpty);
+    expect(gaps, everyElement(closeTo(Spacing.section, 0.001)));
+
+    await tester.tap(find.text('Budgets').hitTestable());
+    await tester.pumpAndSettle();
+    final total = rect(tester, find.textContaining('days left').hitTestable());
+    expect(total.top - tabs.bottom, Spacing.block, reason: 'tabs to total');
   });
 }

@@ -147,9 +147,10 @@ void main() {
     await tester.tap(find.byKey(const Key('home-add')));
     expect(added, 1);
 
-    await tester.ensureVisible(find.text('See all'));
+    // Budgets has its own "See all"; Recent's is the last.
+    await tester.ensureVisible(find.text('See all').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('See all'));
+    await tester.tap(find.text('See all').last);
     expect(seeAll, 1);
   });
 

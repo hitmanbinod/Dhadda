@@ -59,11 +59,11 @@ Every entry has **both** fields. Home/History/Insights/Ledger filter by the
 active book; "All accounts" aggregates each record once. Reports by Account and
 by Payment are separate.
 
-### Tables (schema v13)
+### Tables (schema v14)
 
 `accounts`, `ledgers`, `receipts`, `categories`, `transactions`, `projects`,
 `loans`, `loan_topups`, `loan_repayments`, `groups`, `group_members`,
-`group_expenses`, `group_expense_shares`, `group_settlements`, `qr_cards`,
+`group_expenses`, `group_expense_shares`, `group_settlements`, `qr_cards`, `bills`,
 `tombstones` (composite key `type` + `recordId`). Money is stored as REAL.
 `transactions` is indexed by date, category, project, account and ledger.
 
@@ -389,6 +389,23 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
 - **Placeholders / dead code:** "Share" and "Split expense" in entry details
   only show "Coming soon"; `lib/screens/web_access_screen.dart` is unreachable
   because cloud sync is disabled. Do not treat these as finished features.
+
+### Planning (2026-12, 1.10.0)
+
+- **Plan** page (Home menu second item; "See all" on Home's Budgets): Budgets and Bills.
+  Budgets shows spent of planned and days left; "Add budget" picks a category without one
+  and opens the category sheet on Budget. All accounts sums the books and is read-only.
+- **Bills** (`bills` table, synced; expenses carry `billId` / `billDue`): Overdue, this
+  month, Later (next open due of each other bill), and "Paid · N" for this period. Paid
+  state is derived from entries. "Pay a different amount" opens Add prefilled. With no
+  bills, up to three recurring spends offer "Add as bill". The due day keeps its calendar
+  (`bs` or `ad`) until it is changed.
+- **Safe to spend** (Home section `safeToSpend`, after Stats; added visible to older saved
+  layouts, current month only): category budgets minus spending and bills still due, per
+  day left (`computeSafeToSpend`, `lib/plan_math.dart`). Today's allowance uses the same
+  figure and leaves bill payments out of today.
+- A tapped bill reminder opens Plan > Bills on that bill. A payment method used by a bill
+  cannot be deleted.
 
 ### Motion foundation (2026-12)
 

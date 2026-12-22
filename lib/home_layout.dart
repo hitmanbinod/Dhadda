@@ -6,6 +6,7 @@ import 'dart:convert';
 enum HomeSection {
   balance,
   stats,
+  safeToSpend,
   categories,
   budgets,
   events,
@@ -20,6 +21,7 @@ extension HomeSectionInfo on HomeSection {
   String get id => switch (this) {
     HomeSection.balance => 'balance',
     HomeSection.stats => 'stats',
+    HomeSection.safeToSpend => 'safeToSpend',
     HomeSection.categories => 'categories',
     HomeSection.budgets => 'budgets',
     HomeSection.events => 'events',
@@ -32,6 +34,7 @@ extension HomeSectionInfo on HomeSection {
   String get title => switch (this) {
     HomeSection.balance => 'Balance',
     HomeSection.stats => 'Stats',
+    HomeSection.safeToSpend => 'Safe to spend',
     HomeSection.categories => 'Categories',
     HomeSection.budgets => 'Budgets',
     HomeSection.events => 'Events',
@@ -44,6 +47,7 @@ extension HomeSectionInfo on HomeSection {
   String get description => switch (this) {
     HomeSection.balance => 'Your month balance, with the hide eye.',
     HomeSection.stats => 'Spent, income and lent out at a glance.',
+    HomeSection.safeToSpend => 'What you can spend per day this month.',
     HomeSection.categories => 'Stacked bar and category breakdown.',
     HomeSection.budgets => 'Only appears when a category has a budget.',
     HomeSection.events => 'This month’s event groups.',
@@ -99,6 +103,7 @@ class HomeSectionSetting {
 const _defaultOrder = [
   HomeSection.balance,
   HomeSection.stats,
+  HomeSection.safeToSpend,
   HomeSection.categories,
   HomeSection.budgets,
   HomeSection.events,
@@ -111,8 +116,8 @@ const _defaultOrder = [
 /// Clean first-run layout: header, balance, stats, categories, events, recent.
 /// Budgets and Events render only when they have content, so every event
 /// tagged this month gets its own group. This affects new installs and Reset
-/// to default only — a saved layout is decoded exactly as stored, never
-/// migrated here.
+/// to default only — a saved layout is decoded as stored, apart from
+/// [normalizeHomeLayout] adding "Safe to spend".
 List<HomeSectionSetting> defaultHomeLayout() => [
   for (final section in _defaultOrder)
     HomeSectionSetting(section: section, visible: section.defaultVisible),
@@ -120,7 +125,8 @@ List<HomeSectionSetting> defaultHomeLayout() => [
 
 /// Keeps Balance first and visible, drops duplicates, and appends sections
 /// that are absent from a saved layout as hidden (so a later version can add
-/// a section without surprising existing users).
+/// a section without surprising existing users). "Safe to spend" is the
+/// exception: missing, it is added visible right after Stats.
 List<HomeSectionSetting> normalizeHomeLayout(
   Iterable<HomeSectionSetting> input,
 ) {
@@ -131,6 +137,16 @@ List<HomeSectionSetting> normalizeHomeLayout(
     if (section == HomeSection.balance) continue;
     if (!seen.add(section)) continue;
     rest.add(setting);
+  }
+  if (seen.add(HomeSection.safeToSpend)) {
+    // After Stats, or first when the layout has no Stats row.
+    rest.insert(
+      rest.indexWhere((s) => s.section == HomeSection.stats) + 1,
+      const HomeSectionSetting(
+        section: HomeSection.safeToSpend,
+        visible: true,
+      ),
+    );
   }
   for (final section in HomeSection.values) {
     if (section == HomeSection.balance || seen.contains(section)) continue;

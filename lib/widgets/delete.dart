@@ -333,6 +333,24 @@ Future<void> deleteLoanWithUndo(
   );
 }
 
+/// The entries a bill already paid are kept.
+Future<void> deleteBillWithUndo(
+  ScaffoldMessengerState messenger,
+  ExpenseStore store,
+  Bill bill,
+) async {
+  final index = store.bills.indexWhere((b) => b.id == bill.id);
+  if (index < 0) return;
+  // The stored bill: its skips may be newer than the caller's copy.
+  final stored = store.bills[index];
+  await store.deleteBill(stored.id);
+  _deletedSnack(
+    messenger,
+    _named(stored.name, 'Bill'),
+    onUndo: () => store.restoreBill(stored, index: index),
+  );
+}
+
 Future<void> deleteGroupExpenseWithUndo(
   BuildContext context,
   ExpenseStore store,

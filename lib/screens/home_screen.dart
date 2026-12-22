@@ -8,6 +8,7 @@ import '../app_dates.dart';
 import '../calendar/period.dart';
 import '../format.dart';
 import '../home_layout.dart';
+import '../plan_math.dart';
 import '../startup_timing.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
@@ -25,7 +26,8 @@ import '../widgets/app_icon.dart';
 import '../widgets/app_list_row.dart';
 import '../widgets/app_screen.dart';
 import '../widgets/category_icon.dart';
-import '../widgets/category_tile.dart';
+import '../widgets/budget_row.dart';
+import '../widgets/safe_to_spend_card.dart';
 import '../widgets/delete.dart';
 import '../widgets/swipe_to_delete.dart';
 import '../widgets/empty_state.dart';
@@ -43,6 +45,7 @@ import '../widgets/spend_comparison.dart';
 import '../widgets/stat_strip.dart';
 import '../sync/sms_scan.dart';
 import 'edit_home_screen.dart';
+import 'plan_screen.dart';
 import '../widgets/money_label.dart';
 
 /// Dashboard: month totals, category distribution, budgets, recent entries.
@@ -368,7 +371,7 @@ class _HomeScreenState extends State<HomeScreen>
       0,
       (sum, c) => sum + store.budgetFor(c.id),
     );
-    final dailyAllowance = budgetTotal > 0 ? budgetTotal / days : 0.0;
+    final safe = isCurrentMonth ? _safeToSpend(store, now) : null;
     final projected = projectPeriodEndSpend(spend, period);
 
     return LayoutBuilder(
@@ -429,11 +432,15 @@ class _HomeScreenState extends State<HomeScreen>
           // Content-driven sections disappear cleanly when empty.
           if (section == HomeSection.budgets && budgets.isEmpty) continue;
           if (section == HomeSection.events && monthEvents.isEmpty) continue;
+          // What is safe to spend is only about the current month.
+          if (section == HomeSection.safeToSpend && !isCurrentMonth) continue;
 
           // The first gap is smaller because the bar already reserves 8dp
           // below the fixed 48dp title row.
           final titled =
-              section != HomeSection.balance && section != HomeSection.stats;
+              section != HomeSection.balance &&
+              section != HomeSection.stats &&
+              section != HomeSection.safeToSpend;
           // Recent's 48dp "See all" row borrows 12dp from the gap above it
           // and from the one below, so its title sits where the others do.
           final seeAllExtra = SectionHeader.extraEach(Sizes.minTap);
@@ -442,7 +449,10 @@ class _HomeScreenState extends State<HomeScreen>
                 ? TopBarTokens.titleToFirstSection
                 : titled
                 ? Spacing.section -
-                      (section == HomeSection.recent ? seeAllExtra : 0)
+                      (section == HomeSection.recent ||
+                              section == HomeSection.budgets
+                          ? seeAllExtra
+                          : 0)
                 : Spacing.block,
           );
           firstSection = false;
@@ -459,6 +469,19 @@ class _HomeScreenState extends State<HomeScreen>
                   income: income,
                   lent: store.pendingLoansTotal,
                   masked: hidden,
+                ),
+              );
+              break;
+            case HomeSection.safeToSpend:
+              cardSection(
+                SafeToSpendCard(
+                  key: const Key('home-safe-card'),
+                  data: safe!,
+                  hidden: hidden,
+                  onTap: () => _openPlan(PlanSegment.budgets),
+                  onAddBudget: store.allAccounts
+                      ? null
+                      : () => addBudget(context, store),
                 ),
               );
               break;
@@ -485,17 +508,26 @@ class _HomeScreenState extends State<HomeScreen>
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SectionHeader('Budgets'),
-                    const SizedBox(height: AppSpacing.headingToCard),
+                    SectionHeader(
+                      'Budgets',
+                      minHeight: Sizes.minTap,
+                      trailing: SectionHeaderAction(
+                        'See all',
+                        onPressed: () => _openPlan(PlanSegment.budgets),
+                      ),
+                    ),
+                    SizedBox(
+                      height:
+                          AppSpacing.headingToCard -
+                          SectionHeader.extraEach(Sizes.minTap),
+                    ),
                     AppCard.group(
                       children: [
                         for (final c in budgets)
-                          _budgetRow(
-                            context,
-                            colors,
-                            store,
-                            c,
-                            byCat[c.id] ?? 0,
+                          BudgetRow(
+                            category: c,
+                            budget: store.budgetFor(c.id),
+                            used: byCat[c.id] ?? 0,
                             masked: hidden,
                           ),
                       ],
@@ -579,8 +611,13 @@ class _HomeScreenState extends State<HomeScreen>
                     const SizedBox(height: AppSpacing.headingToCard),
                     _todayCard(
                       colors,
-                      spendToday: todaySpend,
-                      dailyAllowance: dailyAllowance,
+                      // With a plan: the same figures as Safe to spend, so
+                      // bill payments are left out of today.
+                      spendToday: budgetTotal > 0 && safe != null
+                          ? safe.everydayToday
+                          : todaySpend,
+                      dailyAllowance: safe?.perDay ?? 0,
+                      hasBudget: budgetTotal > 0,
                       currentMonth: isCurrentMonth,
                     ),
                   ],
@@ -700,6 +737,22 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
+  (Object, int, String)? _safeKey;
+  SafeToSpend? _safe;
+
+  /// Reckoned again only when the data, the day or the calendar changes.
+  SafeToSpend _safeToSpend(ExpenseStore store, DateTime now) {
+    final key = (store, store.revision, '${isoDay(now)} ${appCalendar.id}');
+    if (key != _safeKey) {
+      _safeKey = key;
+      _safe = safeToSpendFor(store, now);
+    }
+    return _safe!;
+  }
+
+  void _openPlan(PlanSegment segment) =>
+      Navigator.of(context).push(PlanScreen.route(segment: segment));
+
   void _openEditHome() {
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => const EditHomeScreen()));
@@ -813,6 +866,7 @@ class _HomeScreenState extends State<HomeScreen>
       avatarStore: avatarStore,
       height: height,
       onEditHome: _openEditHome,
+      onPlan: () => _openPlan(PlanSegment.budgets),
       onQrCards: () => widget.onOpenQrCards?.call(),
       onScanMessages: () => scanSmsNow(context, context.read<ExpenseStore>()),
       onLinkToPc: widget.onLinkToPc ?? () {},
@@ -1340,6 +1394,7 @@ class _HomeScreenState extends State<HomeScreen>
     AppColors colors, {
     required double spendToday,
     required double dailyAllowance,
+    required bool hasBudget,
     required bool currentMonth,
   }) {
     if (!currentMonth) {
@@ -1363,14 +1418,19 @@ class _HomeScreenState extends State<HomeScreen>
       );
     }
 
-    final hasBudget = dailyAllowance > 0;
-    final ratio = hasBudget
+    // Over plan leaves nothing for the day: any spending is over.
+    final allowed = dailyAllowance > 0;
+    final ratio = !hasBudget
+        ? 0.0
+        : allowed
         ? (spendToday / dailyAllowance).clamp(0.0, 1.0)
-        : 0.0;
+        : (spendToday > 0 ? 1.0 : 0.0);
     final over =
         hasBudget && moneyCents(spendToday) > moneyCents(dailyAllowance);
     final barColor = over ? colors.expense : colors.accent;
-    final percent = hasBudget ? (spendToday / dailyAllowance * 100).round() : 0;
+    final percent = hasBudget && allowed
+        ? (spendToday / dailyAllowance * 100).round()
+        : 0;
     final footnote = !hasBudget
         ? 'Today ${moneyOrHidden(spendToday, _hideAmounts)}'
         : over
@@ -1405,7 +1465,7 @@ class _HomeScreenState extends State<HomeScreen>
                       ),
                     ),
                     Center(
-                      child: hasBudget
+                      child: hasBudget && allowed
                           ? Text(
                               '$percent%',
                               style: AppType.captionStrong.copyWith(
@@ -1418,7 +1478,9 @@ class _HomeScreenState extends State<HomeScreen>
                           : Icon(
                               Icons.today_outlined,
                               size: 20,
-                              color: colors.textSecondary,
+                              color: over
+                                  ? colors.expense
+                                  : colors.textSecondary,
                             ),
                     ),
                   ],
@@ -1708,110 +1770,6 @@ class _HomeScreenState extends State<HomeScreen>
             style: AppType.caption.copyWith(
               fontSize: 12,
               color: over ? colors.expense : colors.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _budgetRow(
-    BuildContext context,
-    AppColors colors,
-    ExpenseStore store,
-    Category category,
-    double used, {
-    required bool masked,
-  }) {
-    final budget = store.budgetFor(category.id);
-    final over = moneyCents(used) > moneyCents(budget);
-    final ratio = budget <= 0 ? 0.0 : (used / budget).clamp(0.0, 1.0);
-    final pct = budget <= 0 ? 0 : (used / budget * 100).round();
-    final barColor = over ? colors.expense : category.colorValue;
-
-    return Padding(
-      key: Key('home-budget-${category.id}'),
-      padding: const EdgeInsets.fromLTRB(
-        Spacing.lg,
-        Spacing.md,
-        Spacing.lg,
-        Spacing.md,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            height: DesignTokens.homeSectionsCategoryRowHeight,
-            child: Row(
-              children: [
-                CategoryTile(
-                  category: category,
-                  size: DesignTokens.homeSectionsCategoryTile,
-                  iconSize: AppIconSize.chip,
-                ),
-                const SizedBox(width: Spacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        category.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.body.copyWith(
-                          fontSize: DesignTokens.homeSectionsCategoryNameSize,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: Spacing.xs),
-                      MoneyLabel(
-                        over
-                            ? 'Over by ${masked ? hiddenMoney() : money(used - budget)}'
-                            : '${masked ? hiddenMoney() : money(used)} of '
-                                  '${masked ? hiddenMoney() : money(budget)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.caption.copyWith(
-                          color: over ? colors.expense : colors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: Spacing.sm),
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minWidth: DesignTokens.homeSectionsCategoryAmountMinWidth,
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      '$pct%',
-                      style: AppType.caption.copyWith(
-                        fontSize: DesignTokens.homeSectionsCategoryPercentSize,
-                        color: over ? colors.expense : colors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: Spacing.sm),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(
-              DesignTokens.homeSectionsBudgetBarRadius,
-            ),
-            child: MeterFill(
-              meterKey: 'home-budget-${category.id}',
-              value: ratio,
-              builder: (context, shown) => LinearProgressIndicator(
-                value: shown,
-                minHeight: DesignTokens.homeSectionsBudgetBarHeight,
-                backgroundColor: colors.track,
-                color: barColor,
-              ),
             ),
           ),
         ],

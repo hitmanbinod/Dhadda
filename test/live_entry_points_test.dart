@@ -60,19 +60,21 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
-    // Edit + delete: long-press enters Edit mode; tapping opens the sheet.
+    // Edit + delete: long-press enters Edit mode; tapping opens the sheet and
+    // the tile's badge deletes.
     await tester.longPress(find.byKey(const ValueKey('category-travel')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('category-travel')));
     await tester.pumpAndSettle();
     expect(find.text('Edit category'), findsOneWidget);
-    expect(find.text('Delete'), findsOneWidget);
-    await tester.tap(find.text('Delete'));
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('category-remove-travel')));
     await tester.pumpAndSettle();
     expect(
       store.categories.any((c) => c.id == 'travel'),
       isFalse,
-      reason: 'Delete in the live edit sheet removes the category',
+      reason: 'The badge removes the category',
     );
     expect(find.text('Edit category'), findsNothing);
   });

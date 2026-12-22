@@ -121,11 +121,36 @@ class CategoryGrid extends StatelessWidget {
     if (context.mounted) onSelect(id);
   }
 
-  /// Rename, re-icon and recolour a category without changing its id, so past
-  /// entries keep it.
   Future<void> _edit(BuildContext context, String id) async {
     final c = _find(id);
     if (c == null) return;
+    await editCategorySheet(context, store, c, type: type, runSheet: runSheet);
+  }
+
+  Future<void> _delete(BuildContext context, String id) async {
+    final c = _find(id);
+    if (c == null) return;
+    await deleteCategoryWithUndo(
+      context,
+      store,
+      c,
+      onRestored: () => onRestored(c.id),
+    );
+    if (_find(c.id) == null) onRemoved(c.id);
+  }
+}
+
+/// The one "Edit category" sheet: rename, re-icon, recolour and budget a
+/// category without changing its id, so past entries keep it. Plan opens it
+/// with [focusBudget].
+Future<void> editCategorySheet(
+  BuildContext context,
+  ExpenseStore store,
+  Category c, {
+  String type = 'expense',
+  SheetRunner runSheet = _openPlain,
+  bool focusBudget = false,
+}) async {
     final emoji = CategoryEmoji.of(c.id);
     // The sheet opens on what the tile draws, which for a seed can differ from
     // the stored code point.
@@ -146,6 +171,7 @@ class CategoryGrid extends StatelessWidget {
         showColorPicker: true,
         initialColorValue: kColorChoices.contains(c.color) ? c.color : 0,
         showBudgetField: true,
+        focusBudget: focusBudget,
         initialBudget: store.budgetFor(c.id),
         existingNames: store
             .categoriesOf(type)
@@ -175,17 +201,4 @@ class CategoryGrid extends StatelessWidget {
       color: choice.colorValue == 0 ? null : choice.colorValue,
       budget: choice.budget,
     );
-  }
-
-  Future<void> _delete(BuildContext context, String id) async {
-    final c = _find(id);
-    if (c == null) return;
-    await deleteCategoryWithUndo(
-      context,
-      store,
-      c,
-      onRestored: () => onRestored(c.id),
-    );
-    if (_find(c.id) == null) onRemoved(c.id);
-  }
 }

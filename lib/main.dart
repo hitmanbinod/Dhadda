@@ -24,6 +24,7 @@ import 'qr_cards.dart';
 import 'screens/lock_screen.dart';
 import 'screens/qr_card_viewer_screen.dart';
 import 'screens/qr_cards_screen.dart';
+import 'screens/plan_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/use_on_computer_screen.dart';
 import 'screens/welcome_screen.dart';
@@ -327,8 +328,13 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     _openBill(billId);
   }
 
-  /// Plan > Bills does not exist yet, so this only goes to Home.
-  void _openBill(String billId) => _go(0);
+  /// Plan > Bills with that bill shown; an open Plan page is reused.
+  void _openBill(String billId) {
+    if (PlanScreen.showBill(billId)) return;
+    kRootNavigatorKey.currentState?.push(
+      PlanScreen.route(segment: PlanSegment.bills, billId: billId),
+    );
+  }
 
   /// First store load done: schedule reminders from the loaded data.
   void _maybeBootReminders() {

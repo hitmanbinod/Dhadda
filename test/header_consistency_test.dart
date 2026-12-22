@@ -139,5 +139,29 @@ void main() {
         }
       }
     }
+
+    // Plan, a pushed page: its "+" ends on the card edge and the eye sits
+    // 48dp left of it, scrolled or not.
+    await tester.tap(find.byKey(const Key('nav-home')));
+    await tester.pumpAndSettle();
+    await tester.dragFrom(const Offset(width / 2, 400), const Offset(0, 1500));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('More').hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Plan'));
+    await tester.pumpAndSettle();
+    for (final hidden in [true, false]) {
+      await store.setHideBalance(hidden);
+      await tester.pumpAndSettle();
+      for (final drag in const [0.0, -300.0]) {
+        await tester.dragFrom(const Offset(width / 2, 600), Offset(0, drag));
+        await tester.pumpAndSettle();
+        expect(actionColumns(), [
+          if (hidden) lastColumn - TopBarTokens.actionTap,
+          lastColumn,
+        ], reason: 'plan hidden=$hidden drag=$drag');
+        expectGlyphSizes();
+      }
+    }
   });
 }

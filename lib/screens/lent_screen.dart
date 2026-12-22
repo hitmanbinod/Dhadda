@@ -11,7 +11,6 @@ import 'group_detail_screen.dart';
 import 'new_group_screen.dart';
 import 'split_bill_screen.dart';
 import '../store.dart';
-import '../sync/reminders.dart';
 import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
 import '../theme/icon_tokens.dart';
@@ -31,6 +30,7 @@ import '../widgets/section_header.dart';
 import '../widgets/tonal_pill_button.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/exact_alarm_prompt.dart';
 import '../widgets/event_actions.dart';
 import '../widgets/event_share.dart';
 import '../widgets/event_thread_card.dart';
@@ -1105,23 +1105,7 @@ class _LentScreenState extends State<LentScreen> {
           ? 'Reminder off.'
           : 'Will remind once · ${_remindLabel(picked.millisecondsSinceEpoch)}.',
     );
-    if (picked != null) await _maybePromptExactAlarms(messenger);
-  }
-
-  /// In-context exact-alarm explanation, shown once when a reminder is
-  /// saved without the system "Alarms & reminders" access (not
-  /// pre-granted on Android 14+). The reminder is still scheduled via
-  /// the inexact fallback, so nothing is lost if the user declines.
-  Future<void> _maybePromptExactAlarms(ScaffoldMessengerState messenger) async {
-    if (await Reminders.canUseExactAlarms()) return;
-    if (!mounted) return;
-    AppSnackBar.showOn(
-      messenger,
-      'For on-time reminders, allow “Alarms & reminders” for Dhadda in system settings. Without it, reminders may arrive late.',
-      actionLabel: 'Open settings',
-      onAction: () => Reminders.requestExactAlarmAccess(),
-      duration: const Duration(seconds: 8),
-    );
+    if (picked != null) await promptExactAlarms(messenger);
   }
 
   /// "Lent Nov 20 · reminder Dec 28": direction, date and any reminder.

@@ -8,16 +8,15 @@ import 'package:uuid/uuid.dart';
 
 import '../app_dates.dart';
 import '../format.dart';
+import '../plan_math.dart' show isoDay;
 import '../receipts.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
-import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
-import '../widgets/app_icon.dart';
 import '../widgets/category_grid.dart';
 import '../widgets/choice_grid.dart';
 import '../widgets/app_filter_chip.dart';
@@ -25,8 +24,12 @@ import '../widgets/app_snack_bar.dart';
 import '../widgets/form/form.dart';
 import '../widgets/form/merchant_field.dart';
 import '../widgets/menu_icons.dart';
+import '../widgets/payment_tiles.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/receipt_field.dart';
+
+/// The bill occurrence an [AddScreen] entry pays.
+typedef BillPayment = ({Bill bill, DateTime due});
 
 /// 3-tap entry: amount + category + date. Everything else optional.
 class AddScreen extends StatefulWidget {
@@ -39,12 +42,17 @@ class AddScreen extends StatefulWidget {
   final Txn? txn;
   final List<String> initialReceipts;
 
+  /// "Pay a different amount": a new expense filled in from a bill, which
+  /// saving marks as paid.
+  final BillPayment? billPayment;
+
   const AddScreen({
     super.key,
     required this.onSaved,
     this.initialIsExpense = true,
     this.txn,
     this.initialReceipts = const [],
+    this.billPayment,
   });
 
   @override
@@ -101,6 +109,19 @@ class _AddScreenState extends State<AddScreen> {
     _ledgerId = t == null ? store.currentLedgerId : t.ledgerId;
     if (t == null) {
       _isExpense = widget.initialIsExpense;
+      final paying = widget.billPayment;
+      if (paying == null) return;
+      final bill = paying.bill;
+      _isExpense = true;
+      _amount.text = amountInputText(bill.amount);
+      _note.text = bill.name;
+      _categoryId = store.categories.any((c) => c.id == bill.categoryId)
+          ? bill.categoryId
+          : null;
+      _categoryChosen = true;
+      _mode = bill.mode;
+      _accountId = bill.effectiveAccountId;
+      _ledgerId = bill.ledgerId;
       return;
     }
     _isExpense = t.isExpense;
@@ -248,7 +269,14 @@ class _AddScreenState extends State<AddScreen> {
             const SizedBox(height: Spacing.xl),
             FormSectionTitle(_isExpense ? 'Payment Method' : 'Received In'),
             const SizedBox(height: Spacing.md),
-            _paymentRow(colors, store),
+            PaymentTiles(
+              accounts: store.activeAccounts,
+              selectedId: _accountId,
+              onSelected: (a) => setState(() {
+                _accountId = a.id;
+                _mode = modeForAccountType(a.type);
+              }),
+            ),
             const SizedBox(height: Spacing.xl),
             _detailsCard(context, colors, store),
             const SizedBox(height: Spacing.xl),
@@ -316,75 +344,6 @@ class _AddScreenState extends State<AddScreen> {
             ),
           ),
       ],
-    );
-  }
-
-  /// Four equal payment tiles, so E-wallet never lands alone.
-  Widget _paymentRow(AppColors colors, ExpenseStore store) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var i = 0; i < store.activeAccounts.length; i++) ...[
-          if (i > 0) const SizedBox(width: Spacing.sm),
-          Expanded(child: _paymentTile(store.activeAccounts[i], colors)),
-        ],
-      ],
-    );
-  }
-
-  Widget _paymentTile(Account a, AppColors colors) {
-    final selected = _accountId == a.id;
-    final foreground = selected ? colors.accent : colors.textPrimary;
-    final icon = renderPaymentIcon(a.type);
-    final tint = a.color == 0 ? colors.accent : Color(a.color);
-    return SizedBox(
-      height: DesignTokens.formPaymentTileHeight,
-      child: ChoiceTile(
-        key: Key('add-account-${a.id}'),
-        label: a.name,
-        icon: icon,
-        selected: selected,
-        radius: DesignTokens.formPaymentTileRadius,
-        padding: const EdgeInsets.symmetric(
-          horizontal: Spacing.xs,
-          vertical: Spacing.xs,
-        ),
-        onTap: () => setState(() {
-          _accountId = a.id;
-          _mode = modeForAccountType(a.type);
-        }),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AppIconTile(
-              style: AppIconTiles.small,
-              tint: tint,
-              alwaysFilled: true,
-              child: AppIcon(
-                icon,
-                size: DesignTokens.formPaymentIconSize,
-                color: foreground,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  a.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.caption.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: foreground,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -789,6 +748,11 @@ class _AddScreenState extends State<AddScreen> {
           projectId: _projectId,
           id: _txnId,
           merchant: _isExpense ? _merchant.text.trim() : null,
+          // Income never pays a bill.
+          billId: _isExpense ? widget.billPayment?.bill.id : null,
+          billDue: _isExpense && widget.billPayment != null
+              ? isoDay(widget.billPayment!.due)
+              : null,
         );
     if (!ok) {
       if (!mounted) return;

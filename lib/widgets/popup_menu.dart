@@ -589,7 +589,8 @@ Future<T?> showPopupChoice<T>({
       surfaceTintColor: Colors.transparent,
       shadowColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: Spacing.screen),
-      child: AppPopupPanel(items: items),
+      // A long list scrolls instead of running off a short screen.
+      child: SingleChildScrollView(child: AppPopupPanel(items: items)),
     ),
   );
 }

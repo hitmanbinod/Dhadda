@@ -242,6 +242,10 @@ class _AccountsScreenState extends State<AccountsScreen> {
       );
       return;
     }
+    if (store.accountPaysBill(a.id)) {
+      _say(context, 'A bill uses this payment method. Change the bill first.');
+      return;
+    }
     if (store.activeAccounts.length <= 1) {
       _say(context, 'The last active payment method cannot be deleted.');
       return;

@@ -3,6 +3,7 @@
 // title. Each tab is driven with identical gestures and the results must
 // match. Run with `--dart-define=SCROLL_PROBE=true` to print the numbers.
 // ignore_for_file: avoid_print, invalid_use_of_visible_for_testing_member
+import 'package:expense/home_layout.dart';
 import 'package:expense/main.dart';
 import 'package:expense/models.dart';
 import 'package:expense/store.dart';
@@ -25,6 +26,16 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final store = ExpenseStore();
     await tester.runAsync(store.load);
+    // The gestures start mid screen and need a tappable row under them; with
+    // Safe to spend shown, Home has a section title there instead.
+    await tester.runAsync(
+      () => store.setHomeLayout([
+        for (final s in store.homeLayout)
+          s.section == HomeSection.safeToSpend
+              ? s.copyWith(visible: false)
+              : s,
+      ]),
+    );
     store.transactions = synthetic(store);
     final now = DateTime.now().millisecondsSinceEpoch;
     store.loans = [

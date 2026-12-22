@@ -81,6 +81,15 @@ class AppIcons {
   static const IconData category = Icons.category_outlined;
   static const IconData reminder = Icons.notifications_none_outlined;
 
+  // Plan and bills
+  static const IconData plan = Icons.event_note_outlined;
+  static const IconData bill = Icons.event_repeat_outlined;
+  static const IconData monthlyPlan = Icons.savings_outlined;
+  static const IconData allPaid = Icons.done_all;
+  static const IconData skip = Icons.event_busy_outlined;
+  static const IconData pay = Icons.payments_outlined;
+  static const IconData lateReminder = Icons.notifications_active_outlined;
+
   // Media
   static const IconData camera = Icons.photo_camera_outlined;
   static const IconData gallery = Icons.photo_library_outlined;
