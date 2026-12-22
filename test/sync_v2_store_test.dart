@@ -99,6 +99,11 @@ class _NoApply extends DriftDomainStore {
 /// wholesale replace computed from older state.
 class _RacingBackend implements DomainStore {
   @override
+  Future<void> upsertBill(Bill bill, {int? rev, String? by}) =>
+      inner.upsertBill(bill, rev: rev, by: by);
+  @override
+  Future<void> deleteBill(String id) => inner.deleteBill(id);
+  @override
   Future<void> saveAccounts(List<Account> accounts) async {}
   @override
   Future<void> saveLedgers(List<Ledger> ledgers) async {}

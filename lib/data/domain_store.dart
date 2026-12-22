@@ -19,6 +19,9 @@ class DomainData {
   final List<Loan> loans;
   final List<Project> projects;
 
+  /// Optional so existing callers stay unchanged.
+  final List<Bill> bills;
+
   /// Phone-local bill groups. Optional so existing callers stay unchanged.
   final List<Group> groups;
 
@@ -32,6 +35,7 @@ class DomainData {
     required this.transactions,
     required this.loans,
     required this.projects,
+    this.bills = const [],
     this.groups = const [],
     this.qrCards = const [],
   });
@@ -52,7 +56,13 @@ class DomainData {
     for (final l in loans) {
       loanPending += l.pending;
     }
+    var billTotal = 0.0;
+    for (final b in bills) {
+      billTotal += b.amount;
+    }
     return DomainSummary(
+      billCount: bills.length,
+      billAmountSum: billTotal,
       categoryCount: categories.length,
       transactionCount: transactions.length,
       loanCount: loans.length,
@@ -77,8 +87,12 @@ class DomainSummary {
   final double loanPendingSum;
   final List<String> categoryOrder;
   final List<String> transactionIds;
+  final int billCount;
+  final double billAmountSum;
 
   const DomainSummary({
+    this.billCount = 0,
+    this.billAmountSum = 0,
     required this.categoryCount,
     required this.transactionCount,
     required this.loanCount,
@@ -96,6 +110,8 @@ class DomainSummary {
       projectCount == other.projectCount &&
       txnAmountSum == other.txnAmountSum &&
       loanPendingSum == other.loanPendingSum &&
+      billCount == other.billCount &&
+      billAmountSum == other.billAmountSum &&
       _sameOrder(categoryOrder, other.categoryOrder) &&
       _sameOrder(transactionIds, other.transactionIds);
 
@@ -181,6 +197,8 @@ abstract class DomainStore {
   Future<void> deleteLoan(String id);
   Future<void> upsertProject(Project project, {int? rev, String? by});
   Future<void> deleteProject(String id);
+  Future<void> upsertBill(Bill bill, {int? rev, String? by});
+  Future<void> deleteBill(String id);
   Future<Map<String, int>> counts();
   Future<void> close();
 
@@ -256,6 +274,7 @@ DomainData decodeLegacyDomain({
   required String? txns,
   required String? loans,
   required String? projects,
+  String? bills,
   String? groups,
   String? qrCards,
 }) => DomainData(
@@ -267,6 +286,7 @@ DomainData decodeLegacyDomain({
   transactions: _decodeList(txns, Txn.fromJson),
   loans: _decodeList(loans, Loan.fromJson),
   projects: _decodeList(projects, Project.fromJson),
+  bills: _decodeList(bills, Bill.fromJson),
   groups: _decodeGroupsRaw(groups),
   qrCards: _decodeQrCardsRaw(qrCards),
 );

@@ -204,6 +204,10 @@ Future<void> deleteCategoryWithUndo(
     for (final t in store.transactions)
       if (t.categoryId == category.id) t.id,
   };
+  final bills = {
+    for (final b in store.bills)
+      if (b.categoryId == category.id) b.id,
+  };
   final emoji = store.categoryEmoji[category.id];
   if (!await store.deleteCategory(category.id)) return;
   _deletedSnack(
@@ -214,6 +218,7 @@ Future<void> deleteCategoryWithUndo(
         category,
         index: index,
         entryIds: entries,
+        billIds: bills,
         emoji: emoji,
       );
       onRestored?.call();
@@ -275,6 +280,10 @@ Future<void> deleteLedgerWithUndo(
     for (final l in store.loans)
       if (l.ledgerId == id) l.id,
   };
+  final bills = {
+    for (final b in store.bills)
+      if (b.ledgerId == id) b.id,
+  };
   final wasCurrent = store.currentLedgerId == id;
   if (!await store.deleteLedger(id)) return;
   _deletedSnack(
@@ -286,6 +295,7 @@ Future<void> deleteLedgerWithUndo(
       mergedBudgetKeys: mergedBudgetKeys,
       entryIds: entries,
       loanIds: loans,
+      billIds: bills,
       wasCurrent: wasCurrent,
     ),
   );

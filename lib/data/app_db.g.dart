@@ -2174,6 +2174,26 @@ class $TransactionsTable extends Transactions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _billIdMeta = const VerificationMeta('billId');
+  @override
+  late final GeneratedColumn<String> billId = GeneratedColumn<String>(
+    'bill_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _billDueMeta = const VerificationMeta(
+    'billDue',
+  );
+  @override
+  late final GeneratedColumn<String> billDue = GeneratedColumn<String>(
+    'bill_due',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _revMeta = const VerificationMeta('rev');
   @override
   late final GeneratedColumn<int> rev = GeneratedColumn<int>(
@@ -2207,6 +2227,8 @@ class $TransactionsTable extends Transactions
     projectId,
     ledgerId,
     merchant,
+    billId,
+    billDue,
     rev,
     revBy,
   ];
@@ -2301,6 +2323,18 @@ class $TransactionsTable extends Transactions
         merchant.isAcceptableOrUnknown(data['merchant']!, _merchantMeta),
       );
     }
+    if (data.containsKey('bill_id')) {
+      context.handle(
+        _billIdMeta,
+        billId.isAcceptableOrUnknown(data['bill_id']!, _billIdMeta),
+      );
+    }
+    if (data.containsKey('bill_due')) {
+      context.handle(
+        _billDueMeta,
+        billDue.isAcceptableOrUnknown(data['bill_due']!, _billDueMeta),
+      );
+    }
     if (data.containsKey('rev')) {
       context.handle(
         _revMeta,
@@ -2366,6 +2400,14 @@ class $TransactionsTable extends Transactions
         DriftSqlType.string,
         data['${effectivePrefix}merchant'],
       ),
+      billId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bill_id'],
+      ),
+      billDue: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bill_due'],
+      ),
       rev: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}rev'],
@@ -2397,6 +2439,10 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
 
   /// Optional merchant name on an expense; old rows stay NULL.
   final String? merchant;
+
+  /// The bill and due date this entry paid; NULL for ordinary entries.
+  final String? billId;
+  final String? billDue;
   final int rev;
   final String revBy;
   const TxnRow({
@@ -2411,6 +2457,8 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     required this.projectId,
     required this.ledgerId,
     this.merchant,
+    this.billId,
+    this.billDue,
     required this.rev,
     required this.revBy,
   });
@@ -2431,6 +2479,12 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     map['ledger_id'] = Variable<String>(ledgerId);
     if (!nullToAbsent || merchant != null) {
       map['merchant'] = Variable<String>(merchant);
+    }
+    if (!nullToAbsent || billId != null) {
+      map['bill_id'] = Variable<String>(billId);
+    }
+    if (!nullToAbsent || billDue != null) {
+      map['bill_due'] = Variable<String>(billDue);
     }
     map['rev'] = Variable<int>(rev);
     map['rev_by'] = Variable<String>(revBy);
@@ -2454,6 +2508,12 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       merchant: merchant == null && nullToAbsent
           ? const Value.absent()
           : Value(merchant),
+      billId: billId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(billId),
+      billDue: billDue == null && nullToAbsent
+          ? const Value.absent()
+          : Value(billDue),
       rev: Value(rev),
       revBy: Value(revBy),
     );
@@ -2476,6 +2536,8 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       projectId: serializer.fromJson<String>(json['projectId']),
       ledgerId: serializer.fromJson<String>(json['ledgerId']),
       merchant: serializer.fromJson<String?>(json['merchant']),
+      billId: serializer.fromJson<String?>(json['billId']),
+      billDue: serializer.fromJson<String?>(json['billDue']),
       rev: serializer.fromJson<int>(json['rev']),
       revBy: serializer.fromJson<String>(json['revBy']),
     );
@@ -2495,6 +2557,8 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       'projectId': serializer.toJson<String>(projectId),
       'ledgerId': serializer.toJson<String>(ledgerId),
       'merchant': serializer.toJson<String?>(merchant),
+      'billId': serializer.toJson<String?>(billId),
+      'billDue': serializer.toJson<String?>(billDue),
       'rev': serializer.toJson<int>(rev),
       'revBy': serializer.toJson<String>(revBy),
     };
@@ -2512,6 +2576,8 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     String? projectId,
     String? ledgerId,
     Value<String?> merchant = const Value.absent(),
+    Value<String?> billId = const Value.absent(),
+    Value<String?> billDue = const Value.absent(),
     int? rev,
     String? revBy,
   }) => TxnRow(
@@ -2526,6 +2592,8 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     projectId: projectId ?? this.projectId,
     ledgerId: ledgerId ?? this.ledgerId,
     merchant: merchant.present ? merchant.value : this.merchant,
+    billId: billId.present ? billId.value : this.billId,
+    billDue: billDue.present ? billDue.value : this.billDue,
     rev: rev ?? this.rev,
     revBy: revBy ?? this.revBy,
   );
@@ -2544,6 +2612,8 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       projectId: data.projectId.present ? data.projectId.value : this.projectId,
       ledgerId: data.ledgerId.present ? data.ledgerId.value : this.ledgerId,
       merchant: data.merchant.present ? data.merchant.value : this.merchant,
+      billId: data.billId.present ? data.billId.value : this.billId,
+      billDue: data.billDue.present ? data.billDue.value : this.billDue,
       rev: data.rev.present ? data.rev.value : this.rev,
       revBy: data.revBy.present ? data.revBy.value : this.revBy,
     );
@@ -2563,6 +2633,8 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
           ..write('projectId: $projectId, ')
           ..write('ledgerId: $ledgerId, ')
           ..write('merchant: $merchant, ')
+          ..write('billId: $billId, ')
+          ..write('billDue: $billDue, ')
           ..write('rev: $rev, ')
           ..write('revBy: $revBy')
           ..write(')'))
@@ -2582,6 +2654,8 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     projectId,
     ledgerId,
     merchant,
+    billId,
+    billDue,
     rev,
     revBy,
   );
@@ -2600,6 +2674,8 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
           other.projectId == this.projectId &&
           other.ledgerId == this.ledgerId &&
           other.merchant == this.merchant &&
+          other.billId == this.billId &&
+          other.billDue == this.billDue &&
           other.rev == this.rev &&
           other.revBy == this.revBy);
 }
@@ -2616,6 +2692,8 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
   final Value<String> projectId;
   final Value<String> ledgerId;
   final Value<String?> merchant;
+  final Value<String?> billId;
+  final Value<String?> billDue;
   final Value<int> rev;
   final Value<String> revBy;
   final Value<int> rowid;
@@ -2631,6 +2709,8 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
     this.projectId = const Value.absent(),
     this.ledgerId = const Value.absent(),
     this.merchant = const Value.absent(),
+    this.billId = const Value.absent(),
+    this.billDue = const Value.absent(),
     this.rev = const Value.absent(),
     this.revBy = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2647,6 +2727,8 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
     required String projectId,
     this.ledgerId = const Value.absent(),
     this.merchant = const Value.absent(),
+    this.billId = const Value.absent(),
+    this.billDue = const Value.absent(),
     this.rev = const Value.absent(),
     this.revBy = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2670,6 +2752,8 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
     Expression<String>? projectId,
     Expression<String>? ledgerId,
     Expression<String>? merchant,
+    Expression<String>? billId,
+    Expression<String>? billDue,
     Expression<int>? rev,
     Expression<String>? revBy,
     Expression<int>? rowid,
@@ -2686,6 +2770,8 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
       if (projectId != null) 'project_id': projectId,
       if (ledgerId != null) 'ledger_id': ledgerId,
       if (merchant != null) 'merchant': merchant,
+      if (billId != null) 'bill_id': billId,
+      if (billDue != null) 'bill_due': billDue,
       if (rev != null) 'rev': rev,
       if (revBy != null) 'rev_by': revBy,
       if (rowid != null) 'rowid': rowid,
@@ -2704,6 +2790,8 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
     Value<String>? projectId,
     Value<String>? ledgerId,
     Value<String?>? merchant,
+    Value<String?>? billId,
+    Value<String?>? billDue,
     Value<int>? rev,
     Value<String>? revBy,
     Value<int>? rowid,
@@ -2720,6 +2808,8 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
       projectId: projectId ?? this.projectId,
       ledgerId: ledgerId ?? this.ledgerId,
       merchant: merchant ?? this.merchant,
+      billId: billId ?? this.billId,
+      billDue: billDue ?? this.billDue,
       rev: rev ?? this.rev,
       revBy: revBy ?? this.revBy,
       rowid: rowid ?? this.rowid,
@@ -2762,6 +2852,12 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
     if (merchant.present) {
       map['merchant'] = Variable<String>(merchant.value);
     }
+    if (billId.present) {
+      map['bill_id'] = Variable<String>(billId.value);
+    }
+    if (billDue.present) {
+      map['bill_due'] = Variable<String>(billDue.value);
+    }
     if (rev.present) {
       map['rev'] = Variable<int>(rev.value);
     }
@@ -2788,6 +2884,8 @@ class TransactionsCompanion extends UpdateCompanion<TxnRow> {
           ..write('projectId: $projectId, ')
           ..write('ledgerId: $ledgerId, ')
           ..write('merchant: $merchant, ')
+          ..write('billId: $billId, ')
+          ..write('billDue: $billDue, ')
           ..write('rev: $rev, ')
           ..write('revBy: $revBy, ')
           ..write('rowid: $rowid')
@@ -7224,6 +7322,922 @@ class QrCardsCompanion extends UpdateCompanion<QrCardRow> {
   }
 }
 
+class $BillsTable extends Bills with TableInfo<$BillsTable, BillRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BillsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ledgerIdMeta = const VerificationMeta(
+    'ledgerId',
+  );
+  @override
+  late final GeneratedColumn<String> ledgerId = GeneratedColumn<String>(
+    'ledger_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(kPersonalLedgerId),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modeMeta = const VerificationMeta('mode');
+  @override
+  late final GeneratedColumn<String> mode = GeneratedColumn<String>(
+    'mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _repeatMeta = const VerificationMeta('repeat');
+  @override
+  late final GeneratedColumn<String> repeat = GeneratedColumn<String>(
+    'repeat',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _calMeta = const VerificationMeta('cal');
+  @override
+  late final GeneratedColumn<String> cal = GeneratedColumn<String>(
+    'cal',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _anchorMeta = const VerificationMeta('anchor');
+  @override
+  late final GeneratedColumn<String> anchor = GeneratedColumn<String>(
+    'anchor',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _remindDaysMeta = const VerificationMeta(
+    'remindDays',
+  );
+  @override
+  late final GeneratedColumn<int> remindDays = GeneratedColumn<int>(
+    'remind_days',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _remindMinuteMeta = const VerificationMeta(
+    'remindMinute',
+  );
+  @override
+  late final GeneratedColumn<int> remindMinute = GeneratedColumn<int>(
+    'remind_minute',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(kBillDefaultRemindMinute),
+  );
+  static const VerificationMeta _activeMeta = const VerificationMeta('active');
+  @override
+  late final GeneratedColumn<int> active = GeneratedColumn<int>(
+    'active',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _skipsMeta = const VerificationMeta('skips');
+  @override
+  late final GeneratedColumn<String> skips = GeneratedColumn<String>(
+    'skips',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _revByMeta = const VerificationMeta('revBy');
+  @override
+  late final GeneratedColumn<String> revBy = GeneratedColumn<String>(
+    'rev_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    ledgerId,
+    name,
+    amount,
+    categoryId,
+    mode,
+    accountId,
+    repeat,
+    cal,
+    anchor,
+    remindDays,
+    remindMinute,
+    active,
+    createdAt,
+    skips,
+    rev,
+    revBy,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bills';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BillRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('ledger_id')) {
+      context.handle(
+        _ledgerIdMeta,
+        ledgerId.isAcceptableOrUnknown(data['ledger_id']!, _ledgerIdMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryIdMeta);
+    }
+    if (data.containsKey('mode')) {
+      context.handle(
+        _modeMeta,
+        mode.isAcceptableOrUnknown(data['mode']!, _modeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modeMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    }
+    if (data.containsKey('repeat')) {
+      context.handle(
+        _repeatMeta,
+        repeat.isAcceptableOrUnknown(data['repeat']!, _repeatMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_repeatMeta);
+    }
+    if (data.containsKey('cal')) {
+      context.handle(
+        _calMeta,
+        cal.isAcceptableOrUnknown(data['cal']!, _calMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_calMeta);
+    }
+    if (data.containsKey('anchor')) {
+      context.handle(
+        _anchorMeta,
+        anchor.isAcceptableOrUnknown(data['anchor']!, _anchorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_anchorMeta);
+    }
+    if (data.containsKey('remind_days')) {
+      context.handle(
+        _remindDaysMeta,
+        remindDays.isAcceptableOrUnknown(data['remind_days']!, _remindDaysMeta),
+      );
+    }
+    if (data.containsKey('remind_minute')) {
+      context.handle(
+        _remindMinuteMeta,
+        remindMinute.isAcceptableOrUnknown(
+          data['remind_minute']!,
+          _remindMinuteMeta,
+        ),
+      );
+    }
+    if (data.containsKey('active')) {
+      context.handle(
+        _activeMeta,
+        active.isAcceptableOrUnknown(data['active']!, _activeMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('skips')) {
+      context.handle(
+        _skipsMeta,
+        skips.isAcceptableOrUnknown(data['skips']!, _skipsMeta),
+      );
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
+    if (data.containsKey('rev_by')) {
+      context.handle(
+        _revByMeta,
+        revBy.isAcceptableOrUnknown(data['rev_by']!, _revByMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BillRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BillRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      ledgerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ledger_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}amount'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      )!,
+      mode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mode'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      repeat: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}repeat'],
+      )!,
+      cal: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cal'],
+      )!,
+      anchor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}anchor'],
+      )!,
+      remindDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}remind_days'],
+      )!,
+      remindMinute: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}remind_minute'],
+      )!,
+      active: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}active'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      skips: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}skips'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
+      revBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rev_by'],
+      )!,
+    );
+  }
+
+  @override
+  $BillsTable createAlias(String alias) {
+    return $BillsTable(attachedDatabase, alias);
+  }
+}
+
+class BillRow extends DataClass implements Insertable<BillRow> {
+  final String id;
+  final String ledgerId;
+  final String name;
+  final double amount;
+  final String categoryId;
+  final String mode;
+  final String accountId;
+  final String repeat;
+  final String cal;
+  final String anchor;
+  final int remindDays;
+  final int remindMinute;
+  final int active;
+  final int createdAt;
+
+  /// JSON list of skipped due dates.
+  final String skips;
+  final int rev;
+  final String revBy;
+  const BillRow({
+    required this.id,
+    required this.ledgerId,
+    required this.name,
+    required this.amount,
+    required this.categoryId,
+    required this.mode,
+    required this.accountId,
+    required this.repeat,
+    required this.cal,
+    required this.anchor,
+    required this.remindDays,
+    required this.remindMinute,
+    required this.active,
+    required this.createdAt,
+    required this.skips,
+    required this.rev,
+    required this.revBy,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['ledger_id'] = Variable<String>(ledgerId);
+    map['name'] = Variable<String>(name);
+    map['amount'] = Variable<double>(amount);
+    map['category_id'] = Variable<String>(categoryId);
+    map['mode'] = Variable<String>(mode);
+    map['account_id'] = Variable<String>(accountId);
+    map['repeat'] = Variable<String>(repeat);
+    map['cal'] = Variable<String>(cal);
+    map['anchor'] = Variable<String>(anchor);
+    map['remind_days'] = Variable<int>(remindDays);
+    map['remind_minute'] = Variable<int>(remindMinute);
+    map['active'] = Variable<int>(active);
+    map['created_at'] = Variable<int>(createdAt);
+    map['skips'] = Variable<String>(skips);
+    map['rev'] = Variable<int>(rev);
+    map['rev_by'] = Variable<String>(revBy);
+    return map;
+  }
+
+  BillsCompanion toCompanion(bool nullToAbsent) {
+    return BillsCompanion(
+      id: Value(id),
+      ledgerId: Value(ledgerId),
+      name: Value(name),
+      amount: Value(amount),
+      categoryId: Value(categoryId),
+      mode: Value(mode),
+      accountId: Value(accountId),
+      repeat: Value(repeat),
+      cal: Value(cal),
+      anchor: Value(anchor),
+      remindDays: Value(remindDays),
+      remindMinute: Value(remindMinute),
+      active: Value(active),
+      createdAt: Value(createdAt),
+      skips: Value(skips),
+      rev: Value(rev),
+      revBy: Value(revBy),
+    );
+  }
+
+  factory BillRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BillRow(
+      id: serializer.fromJson<String>(json['id']),
+      ledgerId: serializer.fromJson<String>(json['ledgerId']),
+      name: serializer.fromJson<String>(json['name']),
+      amount: serializer.fromJson<double>(json['amount']),
+      categoryId: serializer.fromJson<String>(json['categoryId']),
+      mode: serializer.fromJson<String>(json['mode']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      repeat: serializer.fromJson<String>(json['repeat']),
+      cal: serializer.fromJson<String>(json['cal']),
+      anchor: serializer.fromJson<String>(json['anchor']),
+      remindDays: serializer.fromJson<int>(json['remindDays']),
+      remindMinute: serializer.fromJson<int>(json['remindMinute']),
+      active: serializer.fromJson<int>(json['active']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      skips: serializer.fromJson<String>(json['skips']),
+      rev: serializer.fromJson<int>(json['rev']),
+      revBy: serializer.fromJson<String>(json['revBy']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'ledgerId': serializer.toJson<String>(ledgerId),
+      'name': serializer.toJson<String>(name),
+      'amount': serializer.toJson<double>(amount),
+      'categoryId': serializer.toJson<String>(categoryId),
+      'mode': serializer.toJson<String>(mode),
+      'accountId': serializer.toJson<String>(accountId),
+      'repeat': serializer.toJson<String>(repeat),
+      'cal': serializer.toJson<String>(cal),
+      'anchor': serializer.toJson<String>(anchor),
+      'remindDays': serializer.toJson<int>(remindDays),
+      'remindMinute': serializer.toJson<int>(remindMinute),
+      'active': serializer.toJson<int>(active),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'skips': serializer.toJson<String>(skips),
+      'rev': serializer.toJson<int>(rev),
+      'revBy': serializer.toJson<String>(revBy),
+    };
+  }
+
+  BillRow copyWith({
+    String? id,
+    String? ledgerId,
+    String? name,
+    double? amount,
+    String? categoryId,
+    String? mode,
+    String? accountId,
+    String? repeat,
+    String? cal,
+    String? anchor,
+    int? remindDays,
+    int? remindMinute,
+    int? active,
+    int? createdAt,
+    String? skips,
+    int? rev,
+    String? revBy,
+  }) => BillRow(
+    id: id ?? this.id,
+    ledgerId: ledgerId ?? this.ledgerId,
+    name: name ?? this.name,
+    amount: amount ?? this.amount,
+    categoryId: categoryId ?? this.categoryId,
+    mode: mode ?? this.mode,
+    accountId: accountId ?? this.accountId,
+    repeat: repeat ?? this.repeat,
+    cal: cal ?? this.cal,
+    anchor: anchor ?? this.anchor,
+    remindDays: remindDays ?? this.remindDays,
+    remindMinute: remindMinute ?? this.remindMinute,
+    active: active ?? this.active,
+    createdAt: createdAt ?? this.createdAt,
+    skips: skips ?? this.skips,
+    rev: rev ?? this.rev,
+    revBy: revBy ?? this.revBy,
+  );
+  BillRow copyWithCompanion(BillsCompanion data) {
+    return BillRow(
+      id: data.id.present ? data.id.value : this.id,
+      ledgerId: data.ledgerId.present ? data.ledgerId.value : this.ledgerId,
+      name: data.name.present ? data.name.value : this.name,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      mode: data.mode.present ? data.mode.value : this.mode,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      repeat: data.repeat.present ? data.repeat.value : this.repeat,
+      cal: data.cal.present ? data.cal.value : this.cal,
+      anchor: data.anchor.present ? data.anchor.value : this.anchor,
+      remindDays: data.remindDays.present
+          ? data.remindDays.value
+          : this.remindDays,
+      remindMinute: data.remindMinute.present
+          ? data.remindMinute.value
+          : this.remindMinute,
+      active: data.active.present ? data.active.value : this.active,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      skips: data.skips.present ? data.skips.value : this.skips,
+      rev: data.rev.present ? data.rev.value : this.rev,
+      revBy: data.revBy.present ? data.revBy.value : this.revBy,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BillRow(')
+          ..write('id: $id, ')
+          ..write('ledgerId: $ledgerId, ')
+          ..write('name: $name, ')
+          ..write('amount: $amount, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('mode: $mode, ')
+          ..write('accountId: $accountId, ')
+          ..write('repeat: $repeat, ')
+          ..write('cal: $cal, ')
+          ..write('anchor: $anchor, ')
+          ..write('remindDays: $remindDays, ')
+          ..write('remindMinute: $remindMinute, ')
+          ..write('active: $active, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('skips: $skips, ')
+          ..write('rev: $rev, ')
+          ..write('revBy: $revBy')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    ledgerId,
+    name,
+    amount,
+    categoryId,
+    mode,
+    accountId,
+    repeat,
+    cal,
+    anchor,
+    remindDays,
+    remindMinute,
+    active,
+    createdAt,
+    skips,
+    rev,
+    revBy,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BillRow &&
+          other.id == this.id &&
+          other.ledgerId == this.ledgerId &&
+          other.name == this.name &&
+          other.amount == this.amount &&
+          other.categoryId == this.categoryId &&
+          other.mode == this.mode &&
+          other.accountId == this.accountId &&
+          other.repeat == this.repeat &&
+          other.cal == this.cal &&
+          other.anchor == this.anchor &&
+          other.remindDays == this.remindDays &&
+          other.remindMinute == this.remindMinute &&
+          other.active == this.active &&
+          other.createdAt == this.createdAt &&
+          other.skips == this.skips &&
+          other.rev == this.rev &&
+          other.revBy == this.revBy);
+}
+
+class BillsCompanion extends UpdateCompanion<BillRow> {
+  final Value<String> id;
+  final Value<String> ledgerId;
+  final Value<String> name;
+  final Value<double> amount;
+  final Value<String> categoryId;
+  final Value<String> mode;
+  final Value<String> accountId;
+  final Value<String> repeat;
+  final Value<String> cal;
+  final Value<String> anchor;
+  final Value<int> remindDays;
+  final Value<int> remindMinute;
+  final Value<int> active;
+  final Value<int> createdAt;
+  final Value<String> skips;
+  final Value<int> rev;
+  final Value<String> revBy;
+  final Value<int> rowid;
+  const BillsCompanion({
+    this.id = const Value.absent(),
+    this.ledgerId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.mode = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.repeat = const Value.absent(),
+    this.cal = const Value.absent(),
+    this.anchor = const Value.absent(),
+    this.remindDays = const Value.absent(),
+    this.remindMinute = const Value.absent(),
+    this.active = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.skips = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.revBy = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BillsCompanion.insert({
+    required String id,
+    this.ledgerId = const Value.absent(),
+    required String name,
+    required double amount,
+    required String categoryId,
+    required String mode,
+    this.accountId = const Value.absent(),
+    required String repeat,
+    required String cal,
+    required String anchor,
+    this.remindDays = const Value.absent(),
+    this.remindMinute = const Value.absent(),
+    this.active = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.skips = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.revBy = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       amount = Value(amount),
+       categoryId = Value(categoryId),
+       mode = Value(mode),
+       repeat = Value(repeat),
+       cal = Value(cal),
+       anchor = Value(anchor);
+  static Insertable<BillRow> custom({
+    Expression<String>? id,
+    Expression<String>? ledgerId,
+    Expression<String>? name,
+    Expression<double>? amount,
+    Expression<String>? categoryId,
+    Expression<String>? mode,
+    Expression<String>? accountId,
+    Expression<String>? repeat,
+    Expression<String>? cal,
+    Expression<String>? anchor,
+    Expression<int>? remindDays,
+    Expression<int>? remindMinute,
+    Expression<int>? active,
+    Expression<int>? createdAt,
+    Expression<String>? skips,
+    Expression<int>? rev,
+    Expression<String>? revBy,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (ledgerId != null) 'ledger_id': ledgerId,
+      if (name != null) 'name': name,
+      if (amount != null) 'amount': amount,
+      if (categoryId != null) 'category_id': categoryId,
+      if (mode != null) 'mode': mode,
+      if (accountId != null) 'account_id': accountId,
+      if (repeat != null) 'repeat': repeat,
+      if (cal != null) 'cal': cal,
+      if (anchor != null) 'anchor': anchor,
+      if (remindDays != null) 'remind_days': remindDays,
+      if (remindMinute != null) 'remind_minute': remindMinute,
+      if (active != null) 'active': active,
+      if (createdAt != null) 'created_at': createdAt,
+      if (skips != null) 'skips': skips,
+      if (rev != null) 'rev': rev,
+      if (revBy != null) 'rev_by': revBy,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BillsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? ledgerId,
+    Value<String>? name,
+    Value<double>? amount,
+    Value<String>? categoryId,
+    Value<String>? mode,
+    Value<String>? accountId,
+    Value<String>? repeat,
+    Value<String>? cal,
+    Value<String>? anchor,
+    Value<int>? remindDays,
+    Value<int>? remindMinute,
+    Value<int>? active,
+    Value<int>? createdAt,
+    Value<String>? skips,
+    Value<int>? rev,
+    Value<String>? revBy,
+    Value<int>? rowid,
+  }) {
+    return BillsCompanion(
+      id: id ?? this.id,
+      ledgerId: ledgerId ?? this.ledgerId,
+      name: name ?? this.name,
+      amount: amount ?? this.amount,
+      categoryId: categoryId ?? this.categoryId,
+      mode: mode ?? this.mode,
+      accountId: accountId ?? this.accountId,
+      repeat: repeat ?? this.repeat,
+      cal: cal ?? this.cal,
+      anchor: anchor ?? this.anchor,
+      remindDays: remindDays ?? this.remindDays,
+      remindMinute: remindMinute ?? this.remindMinute,
+      active: active ?? this.active,
+      createdAt: createdAt ?? this.createdAt,
+      skips: skips ?? this.skips,
+      rev: rev ?? this.rev,
+      revBy: revBy ?? this.revBy,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (ledgerId.present) {
+      map['ledger_id'] = Variable<String>(ledgerId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (mode.present) {
+      map['mode'] = Variable<String>(mode.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (repeat.present) {
+      map['repeat'] = Variable<String>(repeat.value);
+    }
+    if (cal.present) {
+      map['cal'] = Variable<String>(cal.value);
+    }
+    if (anchor.present) {
+      map['anchor'] = Variable<String>(anchor.value);
+    }
+    if (remindDays.present) {
+      map['remind_days'] = Variable<int>(remindDays.value);
+    }
+    if (remindMinute.present) {
+      map['remind_minute'] = Variable<int>(remindMinute.value);
+    }
+    if (active.present) {
+      map['active'] = Variable<int>(active.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (skips.present) {
+      map['skips'] = Variable<String>(skips.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
+    if (revBy.present) {
+      map['rev_by'] = Variable<String>(revBy.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BillsCompanion(')
+          ..write('id: $id, ')
+          ..write('ledgerId: $ledgerId, ')
+          ..write('name: $name, ')
+          ..write('amount: $amount, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('mode: $mode, ')
+          ..write('accountId: $accountId, ')
+          ..write('repeat: $repeat, ')
+          ..write('cal: $cal, ')
+          ..write('anchor: $anchor, ')
+          ..write('remindDays: $remindDays, ')
+          ..write('remindMinute: $remindMinute, ')
+          ..write('active: $active, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('skips: $skips, ')
+          ..write('rev: $rev, ')
+          ..write('revBy: $revBy, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $TombstonesTable extends Tombstones
     with TableInfo<$TombstonesTable, TombstoneRow> {
   @override
@@ -7554,6 +8568,7 @@ abstract class _$AppDb extends GeneratedDatabase {
     this,
   );
   late final $QrCardsTable qrCards = $QrCardsTable(this);
+  late final $BillsTable bills = $BillsTable(this);
   late final $TombstonesTable tombstones = $TombstonesTable(this);
   late final Index idxTransactionsDate = Index(
     'idx_transactions_date',
@@ -7599,6 +8614,7 @@ abstract class _$AppDb extends GeneratedDatabase {
     groupExpenseShares,
     groupSettlements,
     qrCards,
+    bills,
     tombstones,
     idxTransactionsDate,
     idxTransactionsCategory,
@@ -8831,6 +9847,8 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       required String projectId,
       Value<String> ledgerId,
       Value<String?> merchant,
+      Value<String?> billId,
+      Value<String?> billDue,
       Value<int> rev,
       Value<String> revBy,
       Value<int> rowid,
@@ -8848,6 +9866,8 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<String> projectId,
       Value<String> ledgerId,
       Value<String?> merchant,
+      Value<String?> billId,
+      Value<String?> billDue,
       Value<int> rev,
       Value<String> revBy,
       Value<int> rowid,
@@ -8931,6 +9951,16 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<String> get merchant => $composableBuilder(
     column: $table.merchant,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get billId => $composableBuilder(
+    column: $table.billId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get billDue => $composableBuilder(
+    column: $table.billDue,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9027,6 +10057,16 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get billId => $composableBuilder(
+    column: $table.billId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get billDue => $composableBuilder(
+    column: $table.billDue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get rev => $composableBuilder(
     column: $table.rev,
     builder: (column) => ColumnOrderings(column),
@@ -9100,6 +10140,12 @@ class $$TransactionsTableAnnotationComposer
   GeneratedColumn<String> get merchant =>
       $composableBuilder(column: $table.merchant, builder: (column) => column);
 
+  GeneratedColumn<String> get billId =>
+      $composableBuilder(column: $table.billId, builder: (column) => column);
+
+  GeneratedColumn<String> get billDue =>
+      $composableBuilder(column: $table.billDue, builder: (column) => column);
+
   GeneratedColumn<int> get rev =>
       $composableBuilder(column: $table.rev, builder: (column) => column);
 
@@ -9169,6 +10215,8 @@ class $$TransactionsTableTableManager
                 Value<String> projectId = const Value.absent(),
                 Value<String> ledgerId = const Value.absent(),
                 Value<String?> merchant = const Value.absent(),
+                Value<String?> billId = const Value.absent(),
+                Value<String?> billDue = const Value.absent(),
                 Value<int> rev = const Value.absent(),
                 Value<String> revBy = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -9184,6 +10232,8 @@ class $$TransactionsTableTableManager
                 projectId: projectId,
                 ledgerId: ledgerId,
                 merchant: merchant,
+                billId: billId,
+                billDue: billDue,
                 rev: rev,
                 revBy: revBy,
                 rowid: rowid,
@@ -9201,6 +10251,8 @@ class $$TransactionsTableTableManager
                 required String projectId,
                 Value<String> ledgerId = const Value.absent(),
                 Value<String?> merchant = const Value.absent(),
+                Value<String?> billId = const Value.absent(),
+                Value<String?> billDue = const Value.absent(),
                 Value<int> rev = const Value.absent(),
                 Value<String> revBy = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -9216,6 +10268,8 @@ class $$TransactionsTableTableManager
                 projectId: projectId,
                 ledgerId: ledgerId,
                 merchant: merchant,
+                billId: billId,
+                billDue: billDue,
                 rev: rev,
                 revBy: revBy,
                 rowid: rowid,
@@ -12934,6 +13988,434 @@ typedef $$QrCardsTableProcessedTableManager =
       QrCardRow,
       PrefetchHooks Function()
     >;
+typedef $$BillsTableCreateCompanionBuilder = BillsCompanion Function({
+  required String id,
+  Value<String> ledgerId,
+  required String name,
+  required double amount,
+  required String categoryId,
+  required String mode,
+  Value<String> accountId,
+  required String repeat,
+  required String cal,
+  required String anchor,
+  Value<int> remindDays,
+  Value<int> remindMinute,
+  Value<int> active,
+  Value<int> createdAt,
+  Value<String> skips,
+  Value<int> rev,
+  Value<String> revBy,
+  Value<int> rowid,
+});
+typedef $$BillsTableUpdateCompanionBuilder = BillsCompanion Function({
+  Value<String> id,
+  Value<String> ledgerId,
+  Value<String> name,
+  Value<double> amount,
+  Value<String> categoryId,
+  Value<String> mode,
+  Value<String> accountId,
+  Value<String> repeat,
+  Value<String> cal,
+  Value<String> anchor,
+  Value<int> remindDays,
+  Value<int> remindMinute,
+  Value<int> active,
+  Value<int> createdAt,
+  Value<String> skips,
+  Value<int> rev,
+  Value<String> revBy,
+  Value<int> rowid,
+});
+
+class $$BillsTableFilterComposer extends Composer<_$AppDb, $BillsTable> {
+  $$BillsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ledgerId => $composableBuilder(
+    column: $table.ledgerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get repeat => $composableBuilder(
+    column: $table.repeat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get cal => $composableBuilder(
+    column: $table.cal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get anchor => $composableBuilder(
+    column: $table.anchor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get remindDays => $composableBuilder(
+    column: $table.remindDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get remindMinute => $composableBuilder(
+    column: $table.remindMinute,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get skips => $composableBuilder(
+    column: $table.skips,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get revBy => $composableBuilder(
+    column: $table.revBy,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BillsTableOrderingComposer extends Composer<_$AppDb, $BillsTable> {
+  $$BillsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ledgerId => $composableBuilder(
+    column: $table.ledgerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get repeat => $composableBuilder(
+    column: $table.repeat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get cal => $composableBuilder(
+    column: $table.cal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get anchor => $composableBuilder(
+    column: $table.anchor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get remindDays => $composableBuilder(
+    column: $table.remindDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get remindMinute => $composableBuilder(
+    column: $table.remindMinute,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get skips => $composableBuilder(
+    column: $table.skips,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get revBy => $composableBuilder(
+    column: $table.revBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BillsTableAnnotationComposer extends Composer<_$AppDb, $BillsTable> {
+  $$BillsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get ledgerId =>
+      $composableBuilder(column: $table.ledgerId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get mode =>
+      $composableBuilder(column: $table.mode, builder: (column) => column);
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get repeat =>
+      $composableBuilder(column: $table.repeat, builder: (column) => column);
+
+  GeneratedColumn<String> get cal =>
+      $composableBuilder(column: $table.cal, builder: (column) => column);
+
+  GeneratedColumn<String> get anchor =>
+      $composableBuilder(column: $table.anchor, builder: (column) => column);
+
+  GeneratedColumn<int> get remindDays => $composableBuilder(
+    column: $table.remindDays,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get remindMinute => $composableBuilder(
+    column: $table.remindMinute,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get active =>
+      $composableBuilder(column: $table.active, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get skips =>
+      $composableBuilder(column: $table.skips, builder: (column) => column);
+
+  GeneratedColumn<int> get rev =>
+      $composableBuilder(column: $table.rev, builder: (column) => column);
+
+  GeneratedColumn<String> get revBy =>
+      $composableBuilder(column: $table.revBy, builder: (column) => column);
+}
+
+class $$BillsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDb,
+          $BillsTable,
+          BillRow,
+          $$BillsTableFilterComposer,
+          $$BillsTableOrderingComposer,
+          $$BillsTableAnnotationComposer,
+          $$BillsTableCreateCompanionBuilder,
+          $$BillsTableUpdateCompanionBuilder,
+          (BillRow, BaseReferences<_$AppDb, $BillsTable, BillRow>),
+          BillRow,
+          PrefetchHooks Function()
+        > {
+  $$BillsTableTableManager(_$AppDb db, $BillsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BillsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BillsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BillsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> ledgerId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<double> amount = const Value.absent(),
+                Value<String> categoryId = const Value.absent(),
+                Value<String> mode = const Value.absent(),
+                Value<String> accountId = const Value.absent(),
+                Value<String> repeat = const Value.absent(),
+                Value<String> cal = const Value.absent(),
+                Value<String> anchor = const Value.absent(),
+                Value<int> remindDays = const Value.absent(),
+                Value<int> remindMinute = const Value.absent(),
+                Value<int> active = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<String> skips = const Value.absent(),
+                Value<int> rev = const Value.absent(),
+                Value<String> revBy = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BillsCompanion(
+                id: id,
+                ledgerId: ledgerId,
+                name: name,
+                amount: amount,
+                categoryId: categoryId,
+                mode: mode,
+                accountId: accountId,
+                repeat: repeat,
+                cal: cal,
+                anchor: anchor,
+                remindDays: remindDays,
+                remindMinute: remindMinute,
+                active: active,
+                createdAt: createdAt,
+                skips: skips,
+                rev: rev,
+                revBy: revBy,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String> ledgerId = const Value.absent(),
+                required String name,
+                required double amount,
+                required String categoryId,
+                required String mode,
+                Value<String> accountId = const Value.absent(),
+                required String repeat,
+                required String cal,
+                required String anchor,
+                Value<int> remindDays = const Value.absent(),
+                Value<int> remindMinute = const Value.absent(),
+                Value<int> active = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<String> skips = const Value.absent(),
+                Value<int> rev = const Value.absent(),
+                Value<String> revBy = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BillsCompanion.insert(
+                id: id,
+                ledgerId: ledgerId,
+                name: name,
+                amount: amount,
+                categoryId: categoryId,
+                mode: mode,
+                accountId: accountId,
+                repeat: repeat,
+                cal: cal,
+                anchor: anchor,
+                remindDays: remindDays,
+                remindMinute: remindMinute,
+                active: active,
+                createdAt: createdAt,
+                skips: skips,
+                rev: rev,
+                revBy: revBy,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BillsTable, BillRow>(table),
+                  BaseReferences<_$AppDb, $BillsTable, BillRow>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BillsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDb,
+      $BillsTable,
+      BillRow,
+      $$BillsTableFilterComposer,
+      $$BillsTableOrderingComposer,
+      $$BillsTableAnnotationComposer,
+      $$BillsTableCreateCompanionBuilder,
+      $$BillsTableUpdateCompanionBuilder,
+      (BillRow, BaseReferences<_$AppDb, $BillsTable, BillRow>),
+      BillRow,
+      PrefetchHooks Function()
+    >;
 typedef $$TombstonesTableCreateCompanionBuilder = TombstonesCompanion Function({
   required String type,
   required String recordId,
@@ -13153,6 +14635,8 @@ class $AppDbManager {
       $$GroupSettlementsTableTableManager(_db, _db.groupSettlements);
   $$QrCardsTableTableManager get qrCards =>
       $$QrCardsTableTableManager(_db, _db.qrCards);
+  $$BillsTableTableManager get bills =>
+      $$BillsTableTableManager(_db, _db.bills);
   $$TombstonesTableTableManager get tombstones =>
       $$TombstonesTableTableManager(_db, _db.tombstones);
 }

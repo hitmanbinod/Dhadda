@@ -26,6 +26,7 @@ const _tables = {
   SyncType.loan: 'loans',
   SyncType.topup: 'loan_topups',
   SyncType.repay: 'loan_repayments',
+  SyncType.bill: 'bills',
 };
 
 class DriftDomainStore implements DomainStore {
@@ -156,6 +157,8 @@ class DriftDomainStore implements DomainStore {
         projectId: Value(t.projectId),
         ledgerId: Value(t.ledgerId),
         merchant: Value(t.merchant),
+        billId: Value(t.billId),
+        billDue: Value(t.billDue),
         rev: Value(rev),
         revBy: Value(by),
       );
@@ -172,7 +175,56 @@ class DriftDomainStore implements DomainStore {
     projectId: r.projectId,
     ledgerId: ledgerIdFromJson(r.ledgerId),
     merchant: normalizedMerchant(r.merchant),
+    billId: optionalId(r.billId),
+    billDue: optionalId(r.billDue),
   );
+
+  BillsCompanion _billCompanion(Bill b, int rev, String by) => BillsCompanion(
+    id: Value(b.id),
+    ledgerId: Value(b.ledgerId),
+    name: Value(b.name),
+    amount: Value(b.amount),
+    categoryId: Value(b.categoryId),
+    mode: Value(b.mode),
+    accountId: Value(b.accountId),
+    repeat: Value(b.repeat),
+    cal: Value(b.cal),
+    anchor: Value(b.anchor),
+    remindDays: Value(b.remindDays),
+    remindMinute: Value(b.remindMinute),
+    active: Value(b.active ? 1 : 0),
+    createdAt: Value(b.createdAt),
+    skips: Value(b.skips.isEmpty ? '' : jsonEncode(b.skips)),
+    rev: Value(rev),
+    revBy: Value(by),
+  );
+
+  Bill _toBill(BillRow r) {
+    Object? skips;
+    if (r.skips.isNotEmpty) {
+      try {
+        skips = jsonDecode(r.skips);
+      } catch (_) {}
+    }
+    // Through fromJson so a hand-edited row gets the same leniency.
+    return Bill.fromJson({
+      'id': r.id,
+      'ledgerId': r.ledgerId,
+      'name': r.name,
+      'amount': r.amount,
+      'categoryId': r.categoryId,
+      'mode': r.mode,
+      'accountId': r.accountId,
+      'repeat': r.repeat,
+      'cal': r.cal,
+      'anchor': r.anchor,
+      'remindDays': r.remindDays,
+      'remindMinute': r.remindMinute,
+      'active': r.active != 0,
+      'createdAt': r.createdAt,
+      'skips': skips,
+    });
+  }
 
   ProjectsCompanion _projectCompanion(Project p, int rev, String by) =>
       ProjectsCompanion(
@@ -498,6 +550,7 @@ class DriftDomainStore implements DomainStore {
     final txns = await db.select(db.transactions).get();
     final projects = await db.select(db.projects).get();
     final loans = await _readLoans();
+    final bills = await db.select(db.bills).get();
     final groups = await _readGroups();
     final qrCards = await _readQrCards();
     return DomainData(
@@ -507,6 +560,7 @@ class DriftDomainStore implements DomainStore {
       transactions: [for (final r in txns) _toTxn(r)],
       loans: loans,
       projects: [for (final r in projects) _toProject(r)],
+      bills: [for (final r in bills) _toBill(r)],
       groups: groups,
       qrCards: qrCards,
     );
@@ -524,6 +578,7 @@ class DriftDomainStore implements DomainStore {
     await db.delete(db.transactions).go();
     await db.delete(db.loans).go();
     await db.delete(db.projects).go();
+    await db.delete(db.bills).go();
     await db.delete(db.categories).go();
     await db.delete(db.accounts).go();
     await db.delete(db.ledgers).go();
@@ -557,6 +612,10 @@ class DriftDomainStore implements DomainStore {
     for (final t in data.transactions) {
       final m = at(SyncType.txn, t.id);
       await db.into(db.transactions).insert(_txnCompanion(t, m.rev, m.by));
+    }
+    for (final b in data.bills) {
+      final m = at(SyncType.bill, b.id);
+      await db.into(db.bills).insert(_billCompanion(b, m.rev, m.by));
     }
     await _writeGroups(data.groups);
     await _writeQrCards(data.qrCards);
@@ -679,6 +738,21 @@ class DriftDomainStore implements DomainStore {
   });
 
   @override
+  Future<void> upsertBill(Bill bill, {int? rev, String? by}) => _tx(() async {
+    final m = (rev == null)
+        ? await _rowMeta(_tables[SyncType.bill]!, bill.id)
+        : RecordMeta(rev: rev, by: by ?? '');
+    await db
+        .into(db.bills)
+        .insertOnConflictUpdate(_billCompanion(bill, m.rev, m.by));
+  });
+
+  @override
+  Future<void> deleteBill(String id) => _tx(() async {
+    await (db.delete(db.bills)..where((t) => t.id.equals(id))).go();
+  });
+
+  @override
   Future<Map<String, int>> counts() async {
     final cats = await db.managers.categories.count();
     final txns = await db.managers.transactions.count();
@@ -719,6 +793,7 @@ class DriftDomainStore implements DomainStore {
     await read('loans', SyncType.loan);
     await read('loan_topups', SyncType.topup);
     await read('loan_repayments', SyncType.repay);
+    await read('bills', SyncType.bill);
     return out;
   }
 
@@ -779,6 +854,7 @@ class DriftDomainStore implements DomainStore {
       'UPDATE loans SET rev = 0, rev_by = \'\'',
       'UPDATE loan_topups SET rev = 0, rev_by = \'\'',
       'UPDATE loan_repayments SET rev = 0, rev_by = \'\'',
+      'UPDATE bills SET rev = 0, rev_by = \'\'',
     ]) {
       await db.customStatement(stmt);
     }
@@ -798,6 +874,7 @@ class DriftDomainStore implements DomainStore {
     await db.delete(db.transactions).go();
     await db.delete(db.loans).go();
     await db.delete(db.projects).go();
+    await db.delete(db.bills).go();
     await db.delete(db.categories).go();
     await db.delete(db.accounts).go();
     await db.delete(db.ledgers).go();
@@ -831,6 +908,10 @@ class DriftDomainStore implements DomainStore {
     for (final t in data.transactions) {
       final m = at(SyncType.txn, t.id);
       await db.into(db.transactions).insert(_txnCompanion(t, m.rev, m.by));
+    }
+    for (final b in data.bills) {
+      final m = at(SyncType.bill, b.id);
+      await db.into(db.bills).insert(_billCompanion(b, m.rev, m.by));
     }
     for (final tomb in tombs) {
       await db

@@ -107,6 +107,9 @@ class Transactions extends Table {
       text().withDefault(const Constant(kPersonalLedgerId))();
   /// Optional merchant name on an expense; old rows stay NULL.
   TextColumn get merchant => text().nullable()();
+  /// The bill and due date this entry paid; NULL for ordinary entries.
+  TextColumn get billId => text().nullable()();
+  TextColumn get billDue => text().nullable()();
   IntColumn get rev => integer().withDefault(const Constant(0))();
   TextColumn get revBy => text().withDefault(const Constant(''))();
   @override
@@ -254,6 +257,34 @@ class QrCards extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Expected payments. Paid state is derived from transactions.bill_id.
+@DataClassName('BillRow')
+class Bills extends Table {
+  TextColumn get id => text()();
+  TextColumn get ledgerId =>
+      text().withDefault(const Constant(kPersonalLedgerId))();
+  TextColumn get name => text()();
+  RealColumn get amount => real()();
+  TextColumn get categoryId => text()();
+  TextColumn get mode => text()();
+  TextColumn get accountId => text().withDefault(const Constant(''))();
+  TextColumn get repeat => text()();
+  TextColumn get cal => text()();
+  TextColumn get anchor => text()();
+  IntColumn get remindDays => integer().withDefault(const Constant(1))();
+  IntColumn get remindMinute =>
+      integer().withDefault(const Constant(kBillDefaultRemindMinute))();
+  IntColumn get active => integer().withDefault(const Constant(1))();
+  IntColumn get createdAt => integer().withDefault(const Constant(0))();
+
+  /// JSON list of skipped due dates.
+  TextColumn get skips => text().withDefault(const Constant(''))();
+  IntColumn get rev => integer().withDefault(const Constant(0))();
+  TextColumn get revBy => text().withDefault(const Constant(''))();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Phase 4 deletion records. Never garbage-collected in Phase 4: a tombstone
 /// must outlive every peer that might still hold the deleted record.
 @DataClassName('TombstoneRow')
@@ -316,6 +347,7 @@ Future<void> _ensureColumns(
     GroupExpenseShares,
     GroupSettlements,
     QrCards,
+    Bills,
     Tombstones,
   ],
 )
@@ -331,8 +363,10 @@ class AppDb extends _$AppDb {
   /// local bill-group tables; v10 adds the phone-local QR cards table (no
   /// existing table or column is changed); v11 adds an expense's category,
   /// a share's count and a payment's note; v12 adds a group's type; v13 adds
-  /// the nullable `splitOf` link on loans. All have defaults or are nullable.
-  static const dbSchemaVersion = 13;
+  /// the nullable `splitOf` link on loans; v14 adds the bills table and the
+  /// nullable `billId` / `billDue` pair on transactions. All have defaults or
+  /// are nullable.
+  static const dbSchemaVersion = 14;
 
   @override
   int get schemaVersion => dbSchemaVersion;
@@ -524,6 +558,17 @@ class AppDb extends _$AppDb {
         // Nullable link from a split loan to its transaction; old rows
         // read null. Guarded so an interrupted upgrade resumes.
         await _ensureColumns(m, loans, [loans.splitOf]);
+      }
+      if (from < 14) {
+        // Bills are additive. Guarded so an interrupted upgrade resumes. No
+        // earlier step creates `transactions`, so the columns cannot collide.
+        if (!(await _existingTables(m)).contains(bills.actualTableName)) {
+          await m.createTable(bills);
+        }
+        await _ensureColumns(m, transactions, [
+          transactions.billId,
+          transactions.billDue,
+        ]);
       }
     },
   );

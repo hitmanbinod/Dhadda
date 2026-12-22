@@ -55,6 +55,17 @@ void main() {
     expect(back.updatedAtTime.isAfter(DateTime.utc(2026, 1, 1)), isTrue);
   });
 
+  test('bill keys are written only when set; old files decode to none', () {
+    final json = _sample().toJson();
+    expect(json.containsKey('bills'), isFalse);
+    final txn = (json['transactions'] as List).first as Map;
+    expect(txn.containsKey('billId'), isFalse);
+    expect(txn.containsKey('billDue'), isFalse);
+    final back = Snapshot.fromJson(json);
+    expect(back.bills, isEmpty);
+    expect(back.transactions.first.billId, isNull);
+  });
+
   test('corrupt snapshot throws instead of half-loading', () {
     expect(() => Snapshot.decode('not json'), throwsA(anything));
     expect(() => Snapshot.decode('{"version":1}'), returnsNormally);

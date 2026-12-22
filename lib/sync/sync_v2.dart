@@ -26,7 +26,19 @@ class SyncType {
   static const repay = 'repay';
   /// Ledgers ("Accounts" in the UI). Old peers skip this unknown type.
   static const ledger = 'led';
-  static const known = {txn, cat, acct, proj, loan, topup, repay, ledger};
+  /// Old peers skip this one too.
+  static const bill = 'bill';
+  static const known = {
+    txn,
+    cat,
+    acct,
+    proj,
+    loan,
+    topup,
+    repay,
+    ledger,
+    bill,
+  };
 }
 
 /// One versioned record. Live records carry [data] (v1-shaped JSON);

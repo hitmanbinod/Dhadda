@@ -802,6 +802,11 @@ class Txn {
   /// Optional merchant on an expense. Trimmed display name; null when absent.
   final String? merchant;
 
+  /// The bill this entry paid, and the AD 'yyyy-mm-dd' due date it paid.
+  /// Null for ordinary entries. Old data and peers without them read null.
+  final String? billId;
+  final String? billDue;
+
   const Txn({
     required this.id,
     required this.type,
@@ -814,6 +819,8 @@ class Txn {
     this.projectId = '',
     this.ledgerId = kPersonalLedgerId,
     this.merchant,
+    this.billId,
+    this.billDue,
   });
 
   /// The account to use for display/grouping, with a deterministic fallback
@@ -841,6 +848,8 @@ class Txn {
         projectId: projectId ?? this.projectId,
         ledgerId: ledgerId ?? this.ledgerId,
         merchant: merchant ?? this.merchant,
+        billId: billId,
+        billDue: billDue,
       );
 
   Map<String, dynamic> toJson() => {
@@ -855,6 +864,8 @@ class Txn {
         'projectId': projectId,
         'ledgerId': ledgerId,
         if (merchant != null && merchant!.isNotEmpty) 'merchant': merchant,
+        if (billId != null && billId!.isNotEmpty) 'billId': billId,
+        if (billDue != null && billDue!.isNotEmpty) 'billDue': billDue,
       };
 
   factory Txn.fromJson(Map<String, dynamic> json) => Txn(
@@ -871,6 +882,201 @@ class Txn {
         projectId: '${json['projectId'] ?? ''}',
         ledgerId: ledgerIdFromJson(json['ledgerId']),
         merchant: normalizedMerchant(json['merchant']),
+        billId: optionalId(json['billId']),
+        billDue: optionalId(json['billDue']),
+      );
+}
+
+/// A non-empty string, else null.
+String? optionalId(Object? value) =>
+    value is String && value.isNotEmpty ? value : null;
+
+const kBillRepeats = ['month', 'quarter', 'year', 'week', 'once'];
+const kBillRemindDays = [-1, 0, 1, 3, 7];
+const kBillDefaultRemindMinute = 540;
+const kBillMaxSkips = 12;
+
+/// Skipped due dates, oldest first, newest [kBillMaxSkips] kept.
+List<String> normalizedSkips(Iterable<Object?> raw) {
+  final out = {
+    for (final v in raw)
+      if (v is String && v.isNotEmpty) v,
+  }.toList()
+    ..sort();
+  return out.length > kBillMaxSkips
+      ? out.sublist(out.length - kBillMaxSkips)
+      : out;
+}
+
+/// A repeating (or one-off) payment the owner expects. Paid state is derived
+/// from entries carrying [Txn.billId]; nothing here records it.
+class Bill {
+  final String id;
+
+  /// Whose books (Account). Never confused with [accountId] (Payment).
+  final String ledgerId;
+  final String name;
+  final double amount;
+  final String categoryId;
+
+  /// How it is paid (Payment): legacy mode plus the payment method id.
+  final String mode;
+  final String accountId;
+
+  /// month | quarter | year | week | once
+  final String repeat;
+
+  /// 'ad' | 'bs': the calendar [anchor] is written in.
+  final String cal;
+
+  /// 'yyyy-mm-dd' of the first due date, in calendar [cal].
+  final String anchor;
+
+  /// Days before the due date to remind; -1 = off.
+  final int remindDays;
+
+  /// Minute of the day for the reminder.
+  final int remindMinute;
+  final bool active;
+  final int createdAt;
+
+  /// AD 'yyyy-mm-dd' due dates the owner skipped.
+  final List<String> skips;
+
+  const Bill({
+    required this.id,
+    this.ledgerId = kPersonalLedgerId,
+    required this.name,
+    required this.amount,
+    required this.categoryId,
+    this.mode = 'cash',
+    this.accountId = '',
+    this.repeat = 'month',
+    this.cal = 'ad',
+    required this.anchor,
+    this.remindDays = 1,
+    this.remindMinute = kBillDefaultRemindMinute,
+    this.active = true,
+    this.createdAt = 0,
+    this.skips = const [],
+  });
+
+  String get effectiveAccountId =>
+      accountId.isEmpty ? accountIdForMode(mode) : accountId;
+
+  Bill copyWith({
+    String? ledgerId,
+    String? name,
+    double? amount,
+    String? categoryId,
+    String? mode,
+    String? accountId,
+    String? repeat,
+    String? cal,
+    String? anchor,
+    int? remindDays,
+    int? remindMinute,
+    bool? active,
+    int? createdAt,
+    List<String>? skips,
+  }) => Bill(
+        id: id,
+        ledgerId: ledgerId ?? this.ledgerId,
+        name: name ?? this.name,
+        amount: amount ?? this.amount,
+        categoryId: categoryId ?? this.categoryId,
+        mode: mode ?? this.mode,
+        accountId: accountId ?? this.accountId,
+        repeat: repeat ?? this.repeat,
+        cal: cal ?? this.cal,
+        anchor: anchor ?? this.anchor,
+        remindDays: remindDays ?? this.remindDays,
+        remindMinute: remindMinute ?? this.remindMinute,
+        active: active ?? this.active,
+        createdAt: createdAt ?? this.createdAt,
+        skips: skips ?? this.skips,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'ledgerId': ledgerId,
+        'name': name,
+        'amount': amount,
+        'categoryId': categoryId,
+        'mode': mode,
+        'accountId': accountId,
+        'repeat': repeat,
+        'cal': cal,
+        'anchor': anchor,
+        'remindDays': remindDays,
+        'remindMinute': remindMinute,
+        'active': active,
+        'createdAt': createdAt,
+        'skips': skips,
+      };
+
+  factory Bill.fromJson(Map<String, dynamic> json) {
+    final repeat = '${json['repeat'] ?? ''}';
+    final days = json['remindDays'];
+    final minute = json['remindMinute'];
+    final skips = json['skips'];
+    return Bill(
+      id: '${json['id'] ?? ''}',
+      ledgerId: ledgerIdFromJson(json['ledgerId']),
+      name: '${json['name'] ?? ''}',
+      amount: json['amount'] is num ? (json['amount'] as num).toDouble() : 0,
+      categoryId: '${json['categoryId'] ?? 'other'}',
+      mode: '${json['mode'] ?? 'cash'}',
+      accountId: '${json['accountId'] ?? ''}',
+      repeat: kBillRepeats.contains(repeat) ? repeat : 'month',
+      cal: json['cal'] == 'bs' ? 'bs' : 'ad',
+      anchor: '${json['anchor'] ?? ''}',
+      remindDays: days is int && kBillRemindDays.contains(days) ? days : 1,
+      remindMinute: minute is int && minute >= 0 && minute < 1440
+          ? minute
+          : kBillDefaultRemindMinute,
+      active: json['active'] != false,
+      createdAt: json['createdAt'] is int ? json['createdAt'] as int : 0,
+      skips: skips is List ? normalizedSkips(skips) : const [],
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is Bill &&
+      other.id == id &&
+      other.ledgerId == ledgerId &&
+      other.name == name &&
+      other.amount == amount &&
+      other.categoryId == categoryId &&
+      other.mode == mode &&
+      other.accountId == accountId &&
+      other.repeat == repeat &&
+      other.cal == cal &&
+      other.anchor == anchor &&
+      other.remindDays == remindDays &&
+      other.remindMinute == remindMinute &&
+      other.active == active &&
+      other.createdAt == createdAt &&
+      other.skips.join(',') == skips.join(',');
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        ledgerId,
+        name,
+        amount,
+        categoryId,
+        mode,
+        accountId,
+        repeat,
+        cal,
+        anchor,
+        remindDays,
+        remindMinute,
+        active,
+        createdAt,
+        skips.join(','),
       );
 }
 
@@ -1196,6 +1402,9 @@ class Snapshot {
   final List<Loan> loans;
   final List<Project> projects;
 
+  /// Additive: written only when non-empty; old backups decode to none.
+  final List<Bill> bills;
+
   /// Phone-local bill groups. Additive: old backups decode to an empty list.
   /// They travel in backups only, never in sync revisions.
   final List<Group> groups;
@@ -1236,6 +1445,7 @@ class Snapshot {
     required this.transactions,
     required this.loans,
     required this.projects,
+    this.bills = const [],
     this.groups = const [],
     this.groupKinds = const [],
     this.qrCards = const [],
@@ -1267,6 +1477,7 @@ class Snapshot {
         'transactions': transactions.map((t) => t.toJson()).toList(),
         'loans': loans.map((l) => l.toJson()).toList(),
         'projects': projects.map((p) => p.toJson()).toList(),
+        if (bills.isNotEmpty) 'bills': bills.map((b) => b.toJson()).toList(),
         'groups': groups.map((g) => g.toJson()).toList(),
         if (groupKinds.isNotEmpty)
           'groupKinds': groupKinds.map((k) => k.toJson()).toList(),
@@ -1332,6 +1543,7 @@ class Snapshot {
       transactions: listOf(json['transactions'], Txn.fromJson),
       loans: listOf(json['loans'], Loan.fromJson),
       projects: listOf(json['projects'], Project.fromJson),
+      bills: listOf(json['bills'], Bill.fromJson),
       // Missing in older exports, so old backups stay importable.
       groups: listOf(json['groups'], Group.fromJson),
       groupKinds: decodeGroupKinds(json['groupKinds']),

@@ -58,6 +58,18 @@ MergeResult _merge(
 );
 
 void main() {
+  test('bill is a known record type with the usual tombstone rules', () {
+    final live = _r(SyncType.bill, 'b', 1, 'a');
+    expect(SyncRecord.tryParse(live.toJson()), isNotNull);
+    final gone = mergeRecords(
+      localRecords: _map([live]),
+      localTombs: {},
+      remote: [_r(SyncType.bill, 'b', 2, 'a', null, true)],
+    );
+    expect(gone.records, isEmpty);
+    expect(gone.tombs.keys, ['bill/b']);
+  });
+
   test('codec round-trips and detects formats', () {
     final s = V2Snapshot(
       deviceId: 'a',

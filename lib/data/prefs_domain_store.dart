@@ -16,6 +16,7 @@ class PrefsDomainStore implements DomainStore {
   static const kTxns = 'expense_txns_v1';
   static const kLoans = 'expense_loans_v1';
   static const kProjects = 'expense_projects_v1';
+  static const kBills = 'expense_bills_v1';
 
   /// Part 2 bill groups are nested JSON, one key for the whole collection.
   static const kGroups = 'expense_groups_v1';
@@ -53,6 +54,7 @@ class PrefsDomainStore implements DomainStore {
     txns: prefs.getString(kTxns),
     loans: prefs.getString(kLoans),
     projects: prefs.getString(kProjects),
+    bills: prefs.getString(kBills),
     groups: prefs.getString(kGroups),
     qrCards: prefs.getString(kQrCards),
   );
@@ -86,6 +88,7 @@ class PrefsDomainStore implements DomainStore {
       kProjects,
       jsonEncode([for (final p in data.projects) p.toJson()]),
     );
+    await _saveBills(data.bills);
     await _put(kGroups, encodeGroups(data.groups));
     await _put(kQrCards, encodeQrCards(data.qrCards));
   }
@@ -207,6 +210,31 @@ class PrefsDomainStore implements DomainStore {
     );
   }
 
+  Future<void> _saveBills(List<Bill> bills) =>
+      _put(kBills, jsonEncode([for (final b in bills) b.toJson()]));
+
+  @override
+  Future<void> upsertBill(Bill bill, {int? rev, String? by}) async {
+    final current = (await loadDomain()).bills;
+    final i = current.indexWhere((b) => b.id == bill.id);
+    if (i < 0) {
+      current.add(bill);
+    } else {
+      current[i] = bill;
+    }
+    await _saveBills(current);
+    if (rev != null) {
+      await saveRecordMeta('bill', bill.id, rev, by ?? '');
+    }
+  }
+
+  @override
+  Future<void> deleteBill(String id) async {
+    final current = (await loadDomain()).bills;
+    current.removeWhere((b) => b.id == id);
+    await _saveBills(current);
+  }
+
   @override
   Future<Map<String, int>> counts() async {
     final d = await loadDomain();
@@ -324,6 +352,7 @@ class PrefsDomainStore implements DomainStore {
        transactions: data.transactions,
        loans: data.loans,
        projects: data.projects,
+       bills: data.bills,
        groups: localGroups,
       qrCards: local.qrCards,
      ),

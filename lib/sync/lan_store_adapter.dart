@@ -645,10 +645,31 @@ class ExpenseLanDataStore implements LanDataStore {
       ));
     }
     if (records.isNotEmpty) {
+      _keepBillLinks(records);
       await _ingestRecords(records);
     }
     for (final choice in emojiChoices) {
       await _applyCategoryEmoji(choice);
+    }
+  }
+
+  /// The computer rebuilds an edited entry from the fields it knows, which
+  /// do not include the bill it paid: carry those over from the phone's copy
+  /// so a web edit never turns a paid bill unpaid.
+  void _keepBillLinks(List<SyncRecord> records) {
+    Map<String, Txn>? paid;
+    for (final r in records) {
+      final data = r.data;
+      if (r.type != SyncType.txn || r.dead || data == null) continue;
+      if (data.containsKey('billId')) continue;
+      paid ??= {
+        for (final t in store.transactions)
+          if (t.billId != null) t.id: t,
+      };
+      final old = paid[r.id];
+      if (old == null) continue;
+      data['billId'] = old.billId;
+      if (old.billDue != null) data['billDue'] = old.billDue;
     }
   }
 

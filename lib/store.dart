@@ -15,6 +15,7 @@ import 'home_layout.dart';
 import 'insight_layout.dart';
 import 'insights.dart';
 import 'merchants.dart';
+import 'plan_math.dart';
 import 'receipts.dart';
 import 'data/db_recovery.dart';
 import 'data/domain_store.dart';
@@ -147,6 +148,9 @@ class ExpenseStore extends ChangeNotifier {
   List<Txn> transactions = [];
   List<Loan> loans = [];
   List<Project> projects = [];
+
+  /// Expected payments, every book. See [ledgerBills].
+  List<Bill> bills = [];
 
   /// Phone-local bill groups. Never part of sync or expense analytics.
   List<Group> groups = [];
@@ -557,6 +561,7 @@ class ExpenseStore extends ChangeNotifier {
       transactions = d.transactions;
       loans = d.loans;
       projects = d.projects;
+      bills = d.bills;
       groups = d.groups;
       qrCards = d.qrCards;
       return true;
@@ -693,7 +698,8 @@ class ExpenseStore extends ChangeNotifier {
       _legacyKeyReadable(p.getString(_kCats)) &&
       _legacyKeyReadable(p.getString(_kTxns)) &&
       _legacyKeyReadable(p.getString(_kLoans)) &&
-      _legacyKeyReadable(p.getString(_kProjects));
+      _legacyKeyReadable(p.getString(_kProjects)) &&
+      _legacyKeyReadable(p.getString(PrefsDomainStore.kBills));
 
   /// Duplicate IDs decode into lists without complaint, but PRIMARY KEYs
   /// cannot store them without silently dropping records — so they refuse
@@ -712,6 +718,7 @@ class ExpenseStore extends ChangeNotifier {
     if (!uniqueIds([for (final t in transactions) t.id])) return false;
     if (!uniqueIds([for (final l in loans) l.id])) return false;
     if (!uniqueIds([for (final p in projects) p.id])) return false;
+    if (!uniqueIds([for (final b in bills) b.id])) return false;
     final topupIds = <String>[];
     final repaymentIds = <String>[];
     for (final l in loans) {
@@ -735,6 +742,7 @@ class ExpenseStore extends ChangeNotifier {
       transactions: List.of(transactions),
       loans: List.of(loans),
       projects: List.of(projects),
+      bills: List.of(bills),
       qrCards: List.of(qrCards),
     );
     try {
@@ -924,6 +932,7 @@ class ExpenseStore extends ChangeNotifier {
     transactions: List.of(transactions),
     loans: List.of(loans),
     projects: List.of(projects),
+    bills: List.of(bills),
     groups: List.of(groups),
     qrCards: List.of(qrCards),
   );
@@ -937,6 +946,7 @@ class ExpenseStore extends ChangeNotifier {
     transactions = snap.transactions;
     loans = snap.loans;
     projects = snap.projects;
+    bills = snap.bills;
     groups = snap.groups;
     qrCards = snap.qrCards;
     updatedAt = prevUpdatedAt;
@@ -961,6 +971,7 @@ class ExpenseStore extends ChangeNotifier {
       transactions = fresh.transactions;
       loans = fresh.loans;
       projects = fresh.projects;
+      bills = fresh.bills;
       groups = fresh.groups;
       qrCards = fresh.qrCards;
       _sortTxns();
@@ -1265,6 +1276,7 @@ class ExpenseStore extends ChangeNotifier {
     transactions = _decodeList(p.getString(_kTxns), Txn.fromJson);
     loans = _decodeList(p.getString(_kLoans), Loan.fromJson);
     projects = _decodeList(p.getString(_kProjects), Project.fromJson);
+    bills = _decodeList(p.getString(PrefsDomainStore.kBills), Bill.fromJson);
     if (p.getString(_kCats) == null) {
       // First run: seed defaults.
       categories = defaultCategories();
@@ -1814,6 +1826,7 @@ class ExpenseStore extends ChangeNotifier {
     transactions = [];
     loans = [];
     projects = [];
+    bills = [];
     _revs = {};
     _tombs = {};
     _v2ready = false;
@@ -1840,6 +1853,7 @@ class ExpenseStore extends ChangeNotifier {
       );
     }
     await load(); // re-seeds defaults + notifies
+    _billsChanged();
   }
 
   // ---------- lookups ----------
@@ -1950,6 +1964,8 @@ class ExpenseStore extends ChangeNotifier {
     String? ledgerId,
     String? id,
     String? merchant,
+    String? billId,
+    String? billDue,
   }) async {
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
@@ -1965,6 +1981,8 @@ class ExpenseStore extends ChangeNotifier {
       projectId: projectId,
       ledgerId: ledgerId ?? currentLedgerId,
       merchant: normalizedMerchant(merchant),
+      billId: billId,
+      billDue: billDue,
     );
     transactions.add(txn);
     _sortTxns();
@@ -1977,6 +1995,7 @@ class ExpenseStore extends ChangeNotifier {
       await rememberMerchant(merchant, at: date);
     }
     notifyListeners();
+    if (txn.billId != null) _billsChanged();
     return ok;
   }
 
@@ -2014,6 +2033,8 @@ class ExpenseStore extends ChangeNotifier {
       projectId: projectId ?? t.projectId,
       ledgerId: ledgerId ?? t.ledgerId,
       merchant: merchant == null ? t.merchant : normalizedMerchant(merchant),
+      billId: t.billId,
+      billDue: t.billDue,
     );
     transactions[i] = updated;
     _sortTxns();
@@ -2026,12 +2047,14 @@ class ExpenseStore extends ChangeNotifier {
       await rememberMerchant(merchant, at: updated.dateTime);
     }
     notifyListeners();
+    if (updated.billId != null) _billsChanged();
     return ok;
   }
 
   Future<void> deleteTransaction(String id) async {
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
+    final paidBill = transactions.any((t) => t.id == id && t.billId != null);
     transactions.removeWhere((t) => t.id == id);
     _touch();
     await _persistDomain(before, prevUpdated, (d) async {
@@ -2045,6 +2068,7 @@ class ExpenseStore extends ChangeNotifier {
       await d.deleteTransaction(id);
     });
     notifyListeners();
+    if (paidBill) _billsChanged();
     // Receipt cleanup for a user delete is owned by the Undo snackbar: it
     // must only run if the snackbar closes without an undo, so a restored
     // entry keeps its photos. The startup orphan pass is the safety net.
@@ -2073,6 +2097,7 @@ class ExpenseStore extends ChangeNotifier {
       await d.deleteTombstone(SyncType.txn, txn.id);
     });
     notifyListeners();
+    if (txn.billId != null) _billsChanged();
   }
 
   // ---------- undo of deletes ----------
@@ -2089,6 +2114,7 @@ class ExpenseStore extends ChangeNotifier {
     Category category, {
     required int index,
     required Set<String> entryIds,
+    Set<String> billIds = const {},
     String? emoji,
   }) async {
     if (categories.any((c) => c.id == category.id)) return;
@@ -2106,9 +2132,14 @@ class ExpenseStore extends ChangeNotifier {
         else
           t,
     ];
+    final movedBills = _moveBills(
+      (b) => billIds.contains(b.id) && b.categoryId == 'other',
+      (b) => b.copyWith(categoryId: category.id),
+    );
     _sortTxns();
     _touch();
     await _persistDomain(before, prevUpdated, (d) async {
+      await _saveMovedBills(d, movedBills);
       final rm = _reviveRev(SyncType.cat, category.id);
       await d.saveCategories(categories);
       await d.saveRecordMeta(SyncType.cat, category.id, rm.rev, rm.by);
@@ -2121,6 +2152,7 @@ class ExpenseStore extends ChangeNotifier {
     });
     if (emoji != null) await setCategoryEmoji(category.id, emoji);
     notifyListeners();
+    if (movedBills.isNotEmpty) _billsChanged();
   }
 
   /// [entryIds] are the entries the delete untagged from the event.
@@ -2170,6 +2202,7 @@ class ExpenseStore extends ChangeNotifier {
     required Set<String> mergedBudgetKeys,
     required Set<String> entryIds,
     required Set<String> loanIds,
+    Set<String> billIds = const {},
     required bool wasCurrent,
   }) async {
     if (_ledgers.any((l) => l.id == ledger.id)) return;
@@ -2211,6 +2244,10 @@ class ExpenseStore extends ChangeNotifier {
         else
           l,
     ];
+    final movedBills = _moveBills(
+      (b) => billIds.contains(b.id) && b.ledgerId == kPersonalLedgerId,
+      (b) => b.copyWith(ledgerId: ledger.id),
+    );
     if (wasCurrent) currentLedgerId = ledger.id;
     _touch();
     await _persistDomain(before, prevUpdated, (d) async {
@@ -2227,8 +2264,10 @@ class ExpenseStore extends ChangeNotifier {
         final lm = _bumpRev(SyncType.loan, l.id);
         await d.upsertLoan(l, rev: lm.rev, by: lm.by);
       }
+      await _saveMovedBills(d, movedBills);
     });
     notifyListeners();
+    if (movedBills.isNotEmpty) _billsChanged();
   }
 
   /// Puts back a deleted payment account (it can only be deleted while no
@@ -2471,6 +2510,8 @@ class ExpenseStore extends ChangeNotifier {
     final a = accountOf(id);
     if (a.archived == false && activeAccounts.length <= 1) return false;
     if (transactions.any((t) => t.effectiveAccountId == a.id)) return false;
+    // A bill that is paid this way keeps the method, like an entry does.
+    if (bills.any((b) => b.effectiveAccountId == a.id)) return false;
     final next = [
       for (final acc in accounts)
         if (acc.id != a.id) acc,
@@ -2510,9 +2551,15 @@ class ExpenseStore extends ChangeNotifier {
                 projectId: t.projectId,
                 ledgerId: t.ledgerId,
                 merchant: t.merchant,
+                billId: t.billId,
+                billDue: t.billDue,
               )
             : t,
     ];
+    final movedBills = _moveBills(
+      (b) => b.effectiveAccountId == sourceId,
+      (b) => b.copyWith(mode: mode, accountId: target.id),
+    );
     accounts = [
       for (final a in accounts)
         if (a.id == sourceId) a.copyWith(archived: true) else a,
@@ -2522,8 +2569,10 @@ class ExpenseStore extends ChangeNotifier {
       await d.saveTombstone(_makeTomb(SyncType.acct, sourceId));
       await d.saveAccounts(accounts);
       await d.saveTransactions(transactions);
+      await _saveMovedBills(d, movedBills);
     });
     notifyListeners();
+    if (movedBills.isNotEmpty) _billsChanged();
   }
 
   Future<void> setEntryAccount(String txnId, String accountId) async {
@@ -2543,6 +2592,8 @@ class ExpenseStore extends ChangeNotifier {
       projectId: t.projectId,
       ledgerId: t.ledgerId,
       merchant: t.merchant,
+      billId: t.billId,
+      billDue: t.billDue,
     );
     transactions[i] = updated;
     _touch();
@@ -2553,6 +2604,7 @@ class ExpenseStore extends ChangeNotifier {
       await d.upsertTransaction(updated, rev: rm.rev, by: rm.by);
     });
     notifyListeners();
+    if (updated.billId != null) _billsChanged();
   }
 
   // ---------- ledgers ("Accounts" in the UI) ----------
@@ -2752,6 +2804,10 @@ class ExpenseStore extends ChangeNotifier {
         else
           l,
     ];
+    final movedBills = _moveBills(
+      (b) => b.ledgerId == id,
+      (b) => b.copyWith(ledgerId: kPersonalLedgerId),
+    );
     if (currentLedgerId == id) currentLedgerId = kPersonalLedgerId;
     _touch();
     await _persistDomain(before, prevUpdated, (d) async {
@@ -2770,8 +2826,10 @@ class ExpenseStore extends ChangeNotifier {
         final lm = _bumpRev(SyncType.loan, l.id);
         await d.upsertLoan(l, rev: lm.rev, by: lm.by);
       }
+      await _saveMovedBills(d, movedBills);
     });
     notifyListeners();
+    if (movedBills.isNotEmpty) _billsChanged();
     return true;
   }
 
@@ -2989,6 +3047,10 @@ class ExpenseStore extends ChangeNotifier {
       for (final t in transactions)
         t.categoryId == id ? t.copyWith(categoryId: 'other') : t,
     ];
+    final movedBills = _moveBills(
+      (b) => b.categoryId == id,
+      (b) => b.copyWith(categoryId: 'other'),
+    );
     _sortTxns();
     _touch();
     await _persistDomain(before, prevUpdated, (d) async {
@@ -3005,12 +3067,14 @@ class ExpenseStore extends ChangeNotifier {
       await d.saveTombstone(tomb);
       await d.saveCategories(categories);
       await d.saveTransactions(transactions);
+      await _saveMovedBills(d, movedBills);
       for (final tid in moved) {
         final rm = _bumpRev(SyncType.txn, tid);
         await d.saveRecordMeta(SyncType.txn, tid, rm.rev, rm.by);
       }
     });
     notifyListeners();
+    if (movedBills.isNotEmpty) _billsChanged();
     return true;
   }
 
@@ -3293,6 +3357,198 @@ class ExpenseStore extends ChangeNotifier {
     });
     notifyListeners();
     _loansChanged();
+  }
+
+  // ---------- bills ----------
+
+  /// Bills of the active books (all books when All accounts is active).
+  List<Bill> get ledgerBills => List<Bill>.unmodifiable(
+    _allAccounts ? bills : bills.where((b) => b.ledgerId == currentLedgerId),
+  );
+
+  /// Fired after anything that can change what is due, so the UI can refresh
+  /// OS reminders.
+  void Function()? onBillsChanged;
+
+  void _billsChanged() {
+    final f = onBillsChanged;
+    if (f != null) f();
+  }
+
+  /// Rewrites the bills [test] picks, in memory. Returns the new versions for
+  /// [_saveMovedBills].
+  List<Bill> _moveBills(
+    bool Function(Bill) test,
+    Bill Function(Bill) change,
+  ) {
+    final moved = <Bill>[];
+    bills = [
+      for (final b in bills)
+        if (test(b))
+          () {
+            final next = change(b);
+            moved.add(next);
+            return next;
+          }()
+        else
+          b,
+    ];
+    return moved;
+  }
+
+  Future<void> _saveMovedBills(DomainStore d, List<Bill> moved) async {
+    for (final b in moved) {
+      final rm = _bumpRev(SyncType.bill, b.id);
+      await d.upsertBill(b, rev: rm.rev, by: rm.by);
+    }
+  }
+
+  /// Returns the new bill's id, or null when saving failed.
+  Future<String?> addBill({
+    required String name,
+    required double amount,
+    required String categoryId,
+    required String anchor,
+    String mode = 'cash',
+    String accountId = '',
+    String repeat = 'month',
+    String cal = 'ad',
+    int remindDays = 1,
+    int remindMinute = kBillDefaultRemindMinute,
+    String? ledgerId,
+  }) async {
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    final bill = Bill(
+      id: _uuid.v4(),
+      ledgerId: ledgerId ?? currentLedgerId,
+      name: name,
+      amount: amount,
+      categoryId: categoryId,
+      mode: mode,
+      accountId: accountId,
+      repeat: repeat,
+      cal: cal,
+      anchor: anchor,
+      remindDays: remindDays,
+      remindMinute: remindMinute,
+      createdAt: DateTime.now().millisecondsSinceEpoch,
+    );
+    bills.add(bill);
+    _touch();
+    final ok = await _persistDomain(before, prevUpdated, (d) {
+      final rm = _bumpRev(SyncType.bill, bill.id);
+      return d.upsertBill(bill, rev: rm.rev, by: rm.by);
+    });
+    notifyListeners();
+    _billsChanged();
+    return ok ? bill.id : null;
+  }
+
+  /// Replaces the bill with the same id. False when unknown or not saved.
+  Future<bool> updateBill(Bill bill) async {
+    final i = bills.indexWhere((b) => b.id == bill.id);
+    if (i < 0) return false;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    bills[i] = bill;
+    _touch();
+    final ok = await _persistDomain(before, prevUpdated, (d) {
+      final rm = _bumpRev(SyncType.bill, bill.id);
+      return d.upsertBill(bill, rev: rm.rev, by: rm.by);
+    });
+    notifyListeners();
+    _billsChanged();
+    return ok;
+  }
+
+  /// Entries the bill already paid are kept.
+  Future<void> deleteBill(String id) async {
+    if (!bills.any((b) => b.id == id)) return;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    bills.removeWhere((b) => b.id == id);
+    _touch();
+    await _persistDomain(before, prevUpdated, (d) async {
+      // Tombstone first, then the row -- see deleteTransaction.
+      await d.saveTombstone(_makeTomb(SyncType.bill, id));
+      await d.deleteBill(id);
+    });
+    notifyListeners();
+    _billsChanged();
+  }
+
+  /// Undo of [deleteBill].
+  Future<void> restoreBill(Bill bill, {required int index}) async {
+    if (bills.any((b) => b.id == bill.id)) return;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    _insertAt(bills, index, bill);
+    _touch();
+    await _persistDomain(before, prevUpdated, (d) async {
+      final rm = _reviveRev(SyncType.bill, bill.id);
+      await d.upsertBill(bill, rev: rm.rev, by: rm.by);
+      await d.deleteTombstone(SyncType.bill, bill.id);
+    });
+    notifyListeners();
+    _billsChanged();
+  }
+
+  Future<void> skipBill(String id, DateTime due) async {
+    final i = bills.indexWhere((b) => b.id == id);
+    if (i < 0 || isBillSkipped(bills[i], due)) return;
+    await updateBill(
+      bills[i].copyWith(
+        skips: normalizedSkips([...bills[i].skips, isoDay(due)]),
+      ),
+    );
+  }
+
+  Future<void> unskipBill(String id, DateTime due) async {
+    final i = bills.indexWhere((b) => b.id == id);
+    if (i < 0 || !isBillSkipped(bills[i], due)) return;
+    final bill = bills[i];
+    final key = billCycleKey(bill, due);
+    await updateBill(
+      bill.copyWith(
+        skips: [
+          for (final s in bill.skips)
+            if (parseIsoDay(s) case final d?
+                when billCycleKey(bill, d) != key)
+              s,
+        ],
+      ),
+    );
+  }
+
+  /// Records the one expense that pays [due] of bill [id] and returns its id.
+  /// Null when the bill is unknown, that cycle is already paid (so a double
+  /// tap cannot pay twice) or saving failed.
+  Future<String?> payBill(
+    String id,
+    DateTime due, {
+    double? amount,
+    DateTime? date,
+  }) async {
+    final i = bills.indexWhere((b) => b.id == id);
+    if (i < 0) return null;
+    final bill = bills[i];
+    if (isBillPaid(bill, due, transactions)) return null;
+    final txnId = _uuid.v4();
+    final ok = await addTransaction(
+      id: txnId,
+      type: 'expense',
+      amount: amount ?? bill.amount,
+      categoryId: bill.categoryId,
+      date: date ?? DateTime.now(),
+      note: bill.name,
+      mode: bill.mode,
+      accountId: bill.accountId,
+      ledgerId: bill.ledgerId,
+      billId: bill.id,
+      billDue: isoDay(due),
+    );
+    return ok ? txnId : null;
   }
 
   // ---------- split with ----------
@@ -4112,6 +4368,7 @@ class ExpenseStore extends ChangeNotifier {
     transactions: List<Txn>.from(transactions),
     loans: List<Loan>.from(loans),
     projects: List<Project>.from(projects),
+    bills: List<Bill>.from(bills),
     groups: List<Group>.from(groups),
     groupKinds: List<GroupKind>.from(_groupKinds),
     qrCards: List<QrCard>.from(qrCards),
@@ -4221,12 +4478,14 @@ class ExpenseStore extends ChangeNotifier {
           transactions: transactions,
           loans: loans,
           projects: projects,
+          bills: bills,
           groups: groups,
           qrCards: qrCards,
         ),
       );
       _touch();
       notifyListeners();
+      if (rows.any((r) => r['t'] == 'entries')) _billsChanged();
     } finally {
       cloudApplying = false;
     }
@@ -4278,6 +4537,9 @@ class ExpenseStore extends ChangeNotifier {
     transactions = remote.transactions;
     loans = remote.loans;
     projects = remote.projects;
+    // Written only when non-empty, so a file without the key (every old
+    // backup) leaves the bills here alone.
+    if (remote.bills.isNotEmpty) bills = [...remote.bills];
     // Additive field: old backups carry no groups, so they restore empty.
     groups = remote.groups;
     // Backups made before types could be edited carry none: keep these.
@@ -4302,6 +4564,7 @@ class ExpenseStore extends ChangeNotifier {
       for (final l in _ledgers) _mkey(SyncType.ledger, l.id),
       for (final t in transactions) _mkey(SyncType.txn, t.id),
       for (final p in projects) _mkey(SyncType.proj, p.id),
+      for (final b in bills) _mkey(SyncType.bill, b.id),
       for (final l in loans) ...[
         _mkey(SyncType.loan, l.id),
         for (final t in l.topups) _mkey(SyncType.topup, t.id),
@@ -4344,6 +4607,10 @@ class ExpenseStore extends ChangeNotifier {
         for (final p in projects)
           if (!tombed(SyncType.proj, p.id)) p,
       ];
+      bills = [
+        for (final b in bills)
+          if (!tombed(SyncType.bill, b.id)) b,
+      ];
       loans = [
         for (final l in loans)
           if (!tombed(SyncType.loan, l.id))
@@ -4369,6 +4636,16 @@ class ExpenseStore extends ChangeNotifier {
             ),
       ];
     }
+    // Bills kept from before may name things the backup does not have.
+    bills = [
+      for (final b in bills)
+        _attachBill(
+          b,
+          categoryIds: {for (final c in categories) c.id},
+          accountIds: {for (final a in accounts) a.id},
+          ledgerIds: {for (final l in _ledgers) l.id},
+        ),
+    ];
     final d = _domain;
     if (d != null) {
       try {
@@ -4380,6 +4657,7 @@ class ExpenseStore extends ChangeNotifier {
             transactions: List.of(transactions),
             loans: List.of(loans),
             projects: List.of(projects),
+            bills: List.of(bills),
             groups: List.of(groups),
             qrCards: List.of(qrCards),
           ),
@@ -4434,6 +4712,7 @@ class ExpenseStore extends ChangeNotifier {
     _saveAll();
     notifyListeners();
     _loansChanged();
+    _billsChanged();
     return 'Synced from ${remote.deviceName}.';
   }
 
@@ -4524,6 +4803,7 @@ class ExpenseStore extends ChangeNotifier {
       for (final c in remote.categories) '${SyncType.cat}/${c.id}',
       for (final t in remote.transactions) '${SyncType.txn}/${t.id}',
       for (final p in remote.projects) '${SyncType.proj}/${p.id}',
+      for (final b in remote.bills) '${SyncType.bill}/${b.id}',
       for (final l in remote.loans) ...[
         '${SyncType.loan}/${l.id}',
         for (final t in l.topups) '${SyncType.topup}/${t.id}',
@@ -4633,6 +4913,7 @@ class ExpenseStore extends ChangeNotifier {
     final txns = List<Txn>.of(transactions);
     final projs = List<Project>.of(projects);
     final loanList = List<Loan>.of(loans);
+    final billList = List<Bill>.of(bills);
     for (final t in txns) {
       final m = _metaFor(SyncType.txn, t.id);
       out.add(
@@ -4698,6 +4979,18 @@ class ExpenseStore extends ChangeNotifier {
           ),
         );
       }
+    }
+    for (final b in billList) {
+      final m = _metaFor(SyncType.bill, b.id);
+      out.add(
+        SyncRecord(
+          type: SyncType.bill,
+          id: b.id,
+          rev: m.rev,
+          by: m.by,
+          data: b.toJson(),
+        ),
+      );
     }
     if (out.isNotEmpty) yield out;
   }
@@ -4791,6 +5084,14 @@ class ExpenseStore extends ChangeNotifier {
       for (final p in projects) {
         if (projIds.contains(p.id)) {
           out.add(rec(SyncType.proj, p.id, p.toJson()));
+        }
+      }
+    }
+    final billIds = wanted[SyncType.bill];
+    if (billIds != null) {
+      for (final b in bills) {
+        if (billIds.contains(b.id)) {
+          out.add(rec(SyncType.bill, b.id, b.toJson()));
         }
       }
     }
@@ -4891,6 +5192,17 @@ class ExpenseStore extends ChangeNotifier {
         ),
       );
     }
+    for (final b in snap.bills) {
+      out.add(
+        SyncRecord(
+          type: SyncType.bill,
+          id: b.id,
+          rev: 0,
+          by: '',
+          data: b.toJson(),
+        ),
+      );
+    }
     for (final l in snap.loans) {
       out.add(
         SyncRecord(
@@ -4928,6 +5240,21 @@ class ExpenseStore extends ChangeNotifier {
     }
     return out;
   }
+
+  /// [b] with any reference to something that no longer exists replaced by
+  /// the same fallback a deletion uses.
+  static Bill _attachBill(
+    Bill b, {
+    required Set<String> categoryIds,
+    required Set<String> accountIds,
+    required Set<String> ledgerIds,
+  }) => b.copyWith(
+    categoryId: categoryIds.contains(b.categoryId) ? null : 'other',
+    accountId: b.accountId.isEmpty || accountIds.contains(b.accountId)
+        ? null
+        : '',
+    ledgerId: ledgerIds.contains(b.ledgerId) ? null : kPersonalLedgerId,
+  );
 
   /// Materializes a merge result into domain state with the invariant pass:
   /// deterministic category order (`other` forced last, re-seeded if
@@ -5141,6 +5468,22 @@ class ExpenseStore extends ChangeNotifier {
           projectId: projId,
           ledgerId: ledgerIdFromJson(d['ledgerId']),
           merchant: normalizedMerchant(d['merchant']),
+          billId: optionalId(d['billId']),
+          billDue: optionalId(d['billDue']),
+        ),
+      );
+      meta[_mkey(r.type, r.id)] = RecordMeta(rev: r.rev, by: r.by);
+    }
+    final ledgerIds = {for (final l in mergedLedgers) l.id};
+    final mergedBills = <Bill>[];
+    for (final r in result.records.values) {
+      if (r.type != SyncType.bill || r.dead) continue;
+      mergedBills.add(
+        _attachBill(
+          Bill.fromJson({...?r.data, 'id': r.id}),
+          categoryIds: catIds,
+          accountIds: acctIds,
+          ledgerIds: ledgerIds,
         ),
       );
       meta[_mkey(r.type, r.id)] = RecordMeta(rev: r.rev, by: r.by);
@@ -5164,6 +5507,7 @@ class ExpenseStore extends ChangeNotifier {
         transactions: transactions,
         loans: loans,
         projects: projects,
+        bills: mergedBills,
         groups: groups,
         qrCards: qrCards,
       ),
@@ -5247,6 +5591,7 @@ class ExpenseStore extends ChangeNotifier {
       transactions = mat.data.transactions;
       loans = mat.data.loans;
       projects = mat.data.projects;
+      bills = mat.data.bills;
       _revs = mat.meta;
       _tombs = {for (final t in mat.tombs) t.key: t};
       _sortTxns();
@@ -5258,6 +5603,7 @@ class ExpenseStore extends ChangeNotifier {
       lastPersistError = null;
       notifyListeners();
       _loansChanged();
+      _billsChanged();
       _cleanReceiptsForRemoved(removedIds);
       return (
         changed: true,
