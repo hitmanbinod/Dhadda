@@ -14,10 +14,10 @@ Releases + F-Droid only.
   categories have budgets. Turn it off or move it in Edit home.
 - Today's allowance now matches Safe to spend, so bill payments no longer count against
   the day.
-- A payment method that a bill uses cannot be deleted until the bill is changed.
+- A payment method that a bill still to come uses cannot be deleted until the bill is changed.
 - Name fields grow with very large text instead of clipping.
 
-## Unreleased (Phase 2 release 3: Ledger + Settings)
+## Unreleased (1.10.0: Ledger + Settings)
 
 - Edit sheets: the bottom row is now just Cancel on the left and Save on the right. Delete is
   a trash icon beside the title (edit rule, edit account); Edit category and Edit type no

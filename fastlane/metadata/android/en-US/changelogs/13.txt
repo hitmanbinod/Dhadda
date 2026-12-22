@@ -1,0 +1,4 @@
+New Plan page: category budgets and bills in one place.
+Bills: due days in BS or AD, reminders, mark paid in one tap.
+Home: Safe to spend shows what you can spend per day.
+History: the totals card follows the day you're reading.

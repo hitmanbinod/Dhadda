@@ -72,8 +72,8 @@ void main() {
     }
     expect(find.textContaining('Developer'), findsNothing);
     expect(find.textContaining('example.com'), findsNothing);
-    expect(find.text('Dhadda 1.9.0'), findsOneWidget);
-    expect(find.text('Built Dec 16, 2026'), findsOneWidget);
+    expect(find.text('Dhadda 1.10.0'), findsOneWidget);
+    expect(find.text('Built Dec 22, 2026'), findsOneWidget);
     // Change PIN and Fingerprint only appear while the lock is on.
     expect(find.byKey(const Key('settings-change-pin')), findsNothing);
     expect(find.byKey(const Key('settings-fingerprint')), findsNothing);

@@ -2210,3 +2210,19 @@ Branch `feat/motion-foundation`, one session, separate commits:
   Today card; a different amount is paid from the long-press menu, not the Undo prompt.
 - Next: owner's OK on the release 1 mocks and the branch, then build release 1 (1.10.0).
 - Not pushed.
+
+## 2026-12-22 (Opus + Sonnet workers): Phase 3 release 1 (1.10.0) built
+
+- `9b5baa4` bills data, sync, backup and safe-to-spend maths (schema v14). `b57ebba` bill
+  reminders, boot receiver, and the notification receiver that was missing from the
+  manifest: scheduled loan reminders could never appear before this.
+- `407de8d` sheets: Delete beside the title or dropped where a tile X does it; "Tap to
+  edit · Drag to reorder". `38e157f` Plan page, bill sheet, Safe to spend on Home.
+- Review fixes in `38e157f`: a suggested bill starts at its next due day, a finished
+  one-off bill no longer holds its payment method, another account's bill opened from a
+  reminder is left out of the total.
+- `97a9794` scroll test no longer depends on the time of day.
+- Full suite: 1560 pass, 1 fail (`bs_ui_test` BS pager, hard-coded to Mangsir 2083).
+- Goals and the calendar are release 2; the Goals tab is not shown yet.
+- Open: owner's choice of What's new card, test build, phone test (loan and bill
+  reminders, both after a restart, reminder tap, exact-alarm Allow). Not pushed.

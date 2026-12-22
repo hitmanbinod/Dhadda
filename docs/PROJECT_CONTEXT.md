@@ -32,7 +32,7 @@ not verified is marked `UNVERIFIED:`. The older large context file is kept at
 | Sync | record-level v2 merge, link/relay, direct WiFi, LAN pairing | `lib/sync/` |
 | Charts / QR / PDF | `fl_chart`, `qr_flutter`, `flutter_zxing`, `pdf` | `pubspec.yaml` |
 | Security | PIN with PBKDF2-HMAC-SHA256, biometric, encrypted backup (Argon2id + XChaCha20-Poly1305) | `lib/security.dart`, `lib/sync/backup_crypto.dart` |
-| Version | `1.5.1+8` | `pubspec.yaml`, `lib/version.dart` |
+| Version | `1.10.0+13` | `pubspec.yaml`, `lib/version.dart` |
 
 ## 3. Architecture in one paragraph
 
@@ -404,8 +404,8 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   layouts, current month only): category budgets minus spending and bills still due, per
   day left (`computeSafeToSpend`, `lib/plan_math.dart`). Today's allowance uses the same
   figure and leaves bill payments out of today.
-- A tapped bill reminder opens Plan > Bills on that bill. A payment method used by a bill
-  cannot be deleted.
+- A tapped bill reminder opens Plan > Bills on that bill. A payment method cannot be
+  deleted while a bill still to come uses it; finished one-off bills do not count.
 
 ### Motion foundation (2026-12)
 
