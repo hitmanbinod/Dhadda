@@ -7,15 +7,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_dates.dart';
 import '../calendar/bs_calendar.dart' as bs;
-import '../calendar/period.dart';
 import '../format.dart';
 import '../insight_data.dart';
 import '../plan_math.dart';
 import '../store.dart';
+import '../sync/bill_pay.dart';
 import '../sync/reminders.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
-import '../theme/haptics.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -26,12 +25,12 @@ import '../widgets/account_picker_menu.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_list_row.dart';
-import '../widgets/app_snack_bar.dart';
+import '../widgets/bill_labels.dart';
+import '../widgets/bill_pay_sheets.dart';
 import '../widgets/bill_sheet.dart';
 import '../widgets/budget_row.dart';
 import '../widgets/budget_sheet.dart';
 import '../widgets/category_picker_sheet.dart';
-import '../widgets/check_circle.dart';
 import '../widgets/delete.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/hide_amounts_action.dart';
@@ -46,8 +45,10 @@ import '../widgets/safe_to_spend_card.dart';
 import '../widgets/section_header.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/swipe_to_delete.dart';
+import '../widgets/tonal_pill_button.dart';
 import '../widgets/top_bar_action.dart';
 import 'add_screen.dart';
+import 'bill_screen.dart';
 
 enum PlanSegment { budgets, bills }
 
@@ -133,6 +134,7 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
   final _highlightKey = GlobalKey();
 
   bool _paidOpen = false;
+  bool _finishedOpen = false;
   bool _exactAllowed = true;
 
   /// The account this page shows. It never changes Home's selection.
@@ -140,9 +142,6 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
 
   /// [kPlanAccountKey] as stored ('' = none), or null while it loads.
   String? _lastAccount;
-
-  /// Occurrences being paid: their check is filled and ignores taps.
-  final Set<String> _paying = {};
 
   DateTime get _now => (widget.now ?? DateTime.now)();
 
@@ -153,8 +152,15 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
     _highlight = widget.billId;
     _scrollPending = widget.billId != null;
     WidgetsBinding.instance.addObserver(this);
+    // A row waiting on "Did you pay?" says so.
+    BillPay.instance.addListener(_billPayChanged);
+    BillPay.instance.load();
     _checkAlarms();
     _readLastAccount();
+  }
+
+  void _billPayChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -167,6 +173,7 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
   void dispose() {
     if (_live == this) _live = null;
     WidgetsBinding.instance.removeObserver(this);
+    BillPay.instance.removeListener(_billPayChanged);
     _scroll.dispose();
     super.dispose();
   }
@@ -436,11 +443,6 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
         : over
         ? 'over'
         : 'left';
-    final hero = AppType.largeTitle.copyWith(
-      fontWeight: FontWeight.w700,
-      fontFeatures: AppType.tabular,
-      color: over ? colors.expense : colors.textPrimary,
-    );
 
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -458,35 +460,7 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
           ],
         ),
         const SizedBox(height: Spacing.xs),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Flexible(
-              child: Padding(
-                padding: EdgeInsets.only(
-                  left: symbolOverhang(displaySymbol(), hero.fontSize!),
-                ),
-                child: hidden
-                    ? MoneyLabel(hiddenMoney(), maxLines: 1, style: hero)
-                    : FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: RollingAmount(value: value, digitsStyle: hero),
-                      ),
-              ),
-            ),
-            const SizedBox(width: Spacing.xs),
-            Text(
-              unit,
-              style: AppType.body.copyWith(
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
-                color: over ? colors.expense : colors.textSecondary,
-              ),
-            ),
-          ],
-        ),
+        _figure(colors, value, hidden, unit: unit, over: over),
         if (hasLimit) ...[
           const SizedBox(height: Spacing.sm),
           ExcludeSemantics(
@@ -548,6 +522,52 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
 
   // ---------- bills ----------
 
+  /// The large figure of a card: the amount, then what it is.
+  Widget _figure(
+    AppColors colors,
+    double value,
+    bool hidden, {
+    String? unit,
+    bool over = false,
+  }) {
+    final hero = AppType.largeTitle.copyWith(
+      fontWeight: FontWeight.w700,
+      fontFeatures: AppType.tabular,
+      color: over ? colors.expense : colors.textPrimary,
+    );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Flexible(
+          child: Padding(
+            padding: EdgeInsets.only(
+              left: symbolOverhang(displaySymbol(), hero.fontSize!),
+            ),
+            child: hidden
+                ? MoneyLabel(hiddenMoney(), maxLines: 1, style: hero)
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: RollingAmount(value: value, digitsStyle: hero),
+                  ),
+          ),
+        ),
+        if (unit != null) ...[
+          const SizedBox(width: Spacing.xs),
+          Text(
+            unit,
+            style: AppType.body.copyWith(
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              color: over ? colors.expense : colors.textSecondary,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   String _monthName(DateTime start) => appIsBs && bs.isSupported(start)
       ? bs.bsMonthName(bs.adToBs(start).month)
       : DateFormat.MMMM().format(start);
@@ -570,6 +590,66 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
     promptAlarms: false,
   );
 
+  void _openBill(Bill bill) =>
+      Navigator.of(context).push(BillScreen.route(bill.id, now: widget.now));
+
+  /// What is left to pay this month, and how much of it is done.
+  Widget _billSummary(
+    ExpenseStore store,
+    AppColors colors,
+    String month, {
+    required int leftCents,
+    required int paidCents,
+    required int count,
+  }) {
+    final hidden = store.hideBalance;
+    final total = leftCents + paidCents;
+    final paid = moneyOrHidden(paidCents / 100, hidden);
+    final caption = total == 0
+        ? 'Nothing due this month'
+        : count == 0
+        ? '$paid paid · nothing left'
+        : '$paid paid of ${moneyOrHidden(total / 100, hidden)} · '
+              '$count ${count == 1 ? 'bill' : 'bills'} left';
+    final style = AppType.caption.copyWith(color: colors.textSecondary);
+    return AppCard(
+      key: const Key('plan-bill-summary'),
+      padding: const EdgeInsets.all(Spacing.screen),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Left to pay in $month', style: style),
+          const SizedBox(height: Spacing.xs),
+          _figure(colors, leftCents / 100, hidden),
+          const SizedBox(height: Spacing.sm),
+          ExcludeSemantics(
+            child: MeterFill(
+              meterKey: 'plan-bills-paid',
+              value: 1,
+              builder: (context, shown) => SizedBox(
+                height: Spacing.sm,
+                width: double.infinity,
+                child: CustomPaint(
+                  painter: PlanBarPainter(
+                    spent: total == 0 ? 0 : paidCents / total * shown,
+                    reserved: 0,
+                    spentColor: colors.income,
+                    reservedColor: colors.warn,
+                    track: colors.track,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: Spacing.sm),
+          MoneyLabel(caption, style: style),
+        ],
+      ),
+    );
+  }
+
+  /// Overdue, this month, upcoming, then what is paid and what is over with.
+  /// Every bill of the account is in one of them.
   List<Widget> _bills(
     ExpenseStore store,
     AppColors colors,
@@ -584,27 +664,31 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
     ];
     if (bills.isEmpty) return _emptyBills(store, colors, now, account);
 
-    final horizon = DateTime(today.year, today.month, today.day + 60);
-    final lastDay = DateTime(
-      period.end.year,
-      period.end.month,
-      period.end.day - 1,
-    );
     final open = openBillDues(
       bills,
       store.transactions,
       today: today,
-      through: lastDay.isAfter(horizon) ? lastDay : horizon,
+      through: DateTime(period.end.year, period.end.month, period.end.day - 1),
     );
     final overdue = <BillDue>[];
     final month = <BillDue>[];
     for (final d in open) {
-      if (d.due.isBefore(today)) {
-        overdue.add(d);
-      } else if (d.due.isBefore(period.end)) {
-        month.add(d);
+      (d.due.isBefore(today) ? overdue : month).add(d);
+    }
+    final listed = {for (final d in open) d.bill.id};
+    final upcoming = <BillDue>[];
+    final finished = <Bill>[];
+    for (final b in bills) {
+      if (listed.contains(b.id)) continue;
+      final next = nextOpenDue(b, store.transactions, today: today);
+      if (next == null) {
+        finished.add(b);
+      } else {
+        upcoming.add(BillDue(b, next));
       }
     }
+    upcoming.sort((a, b) => a.due.compareTo(b.due));
+
     final ids = {for (final b in bills) b.id: b};
     final paid = [
       for (final t in store.transactions)
@@ -613,73 +697,53 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
             period.contains(t.dateTime))
           t,
     ];
-    // One line per bill that has nothing open this period: its next due day.
-    final listed = {
-      for (final d in [...overdue, ...month]) d.bill.id,
-    };
-    final paidIds = {for (final t in paid) t.billId};
-    final later = <BillDue>[];
-    for (final b in bills) {
-      if (listed.contains(b.id)) continue;
-      final next = nextOpenDue(b, store.transactions, today: today);
-      if (next == null || next.isBefore(period.end)) continue;
-      // Past the 60 days it still shows when it has no other row, or it could
-      // not be edited.
-      if (next.isAfter(horizon) && paidIds.contains(b.id)) continue;
-      later.add(BillDue(b, next));
+    var leftCents = 0;
+    for (final d in open) {
+      leftCents += moneyCents(billEstimate(d.bill, store.transactions));
     }
-    later.sort((a, b) => a.due.compareTo(b.due));
-
-    var reserved = 0;
-    for (final d in [...overdue, ...month]) {
-      reserved += moneyCents(d.bill.amount);
+    var paidCents = 0;
+    for (final t in paid) {
+      paidCents += moneyCents(t.amount);
     }
-    final hidden = store.hideBalance;
     final name = _monthName(period.start);
     var highlightPlaced = false;
 
-    Widget row(BillDue d, {required bool isLater}) {
-      final key = '${d.bill.id}|${isoDay(d.due)}';
+    Widget row(BillDue d, {required bool isUpcoming}) {
+      final bill = d.bill;
+      final asks = BillPay.instance.isWaitingOn(store, bill.id, d.due);
+      final late = d.due.isBefore(today);
+      final subtitle = asks
+          ? 'Did you pay?'
+          : isUpcoming
+          ? '${billDay(today, d.due)} · ${repeatLabel(bill.repeat, bill.every)}'
+          : '${billDueIn(today, d.due)} · ${billDay(today, d.due)}';
       Widget child = _BillRow(
-        key: ValueKey('bill-$key'),
-        category: store.categoryOf(d.bill.categoryId),
-        title: d.bill.name,
-        subtitle: _dueText(store, d, today, isLater: isLater),
-        subtitleColor: d.due.isBefore(today) ? colors.expense : null,
-        amount: moneyOrHidden(d.bill.amount, hidden),
-        checked: _paying.contains(key),
-        onPay: () => _pay(store, d, key),
-        onEdit: () => _addBill(store, account, today, bill: d.bill),
-        menu: [
-          PopupItem(
-            icon: AppIcons.edit,
-            label: 'Edit bill',
-            onTap: () => _addBill(store, account, today, bill: d.bill),
-          ),
-          PopupItem(
-            icon: AppIcons.pay,
-            label: 'Pay a different amount',
-            onTap: () => _payOther(d),
-          ),
-          PopupItem(
-            icon: AppIcons.skip,
-            label: 'Skip this time',
-            onTap: () => _skip(store, d),
-          ),
-          PopupItem(
-            icon: AppIcons.delete,
-            label: 'Delete',
-            color: colors.expense,
-            dividerBefore: true,
-            onTap: () => deleteBillWithUndo(
-              ScaffoldMessenger.of(context),
-              store,
-              d.bill,
-            ),
-          ),
-        ],
+        key: ValueKey('bill-${bill.id}|${isoDay(d.due)}'),
+        category: store.categoryOf(bill.categoryId),
+        title: bill.name,
+        subtitle: subtitle,
+        subtitleColor: asks
+            ? colors.accent
+            : late
+            ? colors.expense
+            : null,
+        amount: moneyOrHidden(
+          billEstimate(bill, store.transactions),
+          store.hideBalance,
+        ),
+        // Upcoming bills have no Pay, so none is paid early by accident.
+        action: asks
+            ? 'Answer'
+            : isUpcoming
+            ? null
+            : 'Pay',
+        onAction: () => asks
+            ? showDidYouPay(context, store, bill.id, now: _now)
+            : _pay(store, d),
+        onOpen: () => _openBill(bill),
+        menu: _billMenu(store, colors, account, today, bill, d),
       );
-      if (d.bill.id == _highlight && !highlightPlaced) {
+      if (bill.id == _highlight && !highlightPlaced) {
         highlightPlaced = true;
         child = KeyedSubtree(
           key: _highlightKey,
@@ -692,61 +756,96 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
     List<Widget> section(
       String title,
       List<BillDue> dues, {
-      bool isLater = false,
+      bool isUpcoming = false,
     }) => dues.isEmpty
         ? const []
         : [
+            const SizedBox(height: Spacing.section),
             SectionHeader(title),
             const SizedBox(height: AppSpacing.headingToCard),
             AppCard.group(
-              children: [for (final d in dues) row(d, isLater: isLater)],
+              children: [for (final d in dues) row(d, isUpcoming: isUpcoming)],
             ),
           ];
 
     final remind = bills.any((b) => b.active && b.remindDays >= 0);
-    final allPaid = overdue.isEmpty && month.isEmpty && paid.isNotEmpty;
-    final blocks = <List<Widget>>[
-      if (!_exactAllowed && remind)
-        [
-          AppCard.group(
-            children: [
-              _PlanRow(
-                key: const Key('plan-late-reminders'),
-                icon: AppIcons.lateReminder,
-                title: 'Reminders may arrive late',
-                subtitle: 'Allow exact alarms in Android settings',
-                trailing: Text(
-                  'Allow',
-                  style: AppType.body.copyWith(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: colors.accent,
-                  ),
+    final sections = <Widget>[
+      if (!_exactAllowed && remind) ...[
+        AppCard.group(
+          children: [
+            _PlanRow(
+              key: const Key('plan-late-reminders'),
+              icon: AppIcons.lateReminder,
+              title: 'Reminders may arrive late',
+              subtitle: 'Allow exact alarms in Android settings',
+              trailing: Text(
+                'Allow',
+                style: AppType.body.copyWith(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: colors.accent,
                 ),
-                onTap: () => Reminders.requestExactAlarmAccess(),
               ),
-            ],
-          ),
-        ],
-      if (allPaid)
-        [
-          AppCard.group(
-            children: [
-              _PlanRow(
-                icon: AppIcons.allPaid,
-                title: 'All paid for $name',
-                subtitle: later.isEmpty
-                    ? null
-                    : 'Next: ${later.first.bill.name}, '
-                          '${appDayShort(later.first.due)}',
+              onTap: () => Reminders.requestExactAlarmAccess(),
+            ),
+          ],
+        ),
+        const SizedBox(height: Spacing.block),
+      ],
+      _billSummary(
+        store,
+        colors,
+        name,
+        leftCents: leftCents,
+        paidCents: paidCents,
+        count: open.length,
+      ),
+      ...section('Overdue', overdue),
+      ...section('Due this month', month),
+      ...section('Upcoming', upcoming, isUpcoming: true),
+      if (paid.isNotEmpty)
+        ..._folded(
+          colors,
+          key: const Key('plan-paid'),
+          title: 'Paid in $name · ${paid.length}',
+          open: _paidOpen,
+          onToggle: () => setState(() => _paidOpen = !_paidOpen),
+          rows: () => [
+            for (final t in paid)
+              AppListRow(
+                key: ValueKey('paid-${t.id}'),
+                category: store.categoryOf(ids[t.billId]!.categoryId),
+                title: ids[t.billId]!.name,
+                subtitle:
+                    'Paid ${appDayShort(t.dateTime)} · '
+                    '${store.accountName(t.effectiveAccountId)}',
+                amount: moneyOrHidden(t.amount, store.hideBalance),
+                onTap: () => _openBill(ids[t.billId]!),
               ),
-            ],
-          ),
-        ],
-      if (overdue.isNotEmpty) section('Overdue', overdue),
-      if (month.isNotEmpty) section(name, month),
-      if (later.isNotEmpty) section('Later', later, isLater: true),
-      if (paid.isNotEmpty) _paidBlock(store, colors, paid, ids, name),
+          ],
+        ),
+      if (finished.isNotEmpty)
+        ..._folded(
+          colors,
+          key: const Key('plan-finished'),
+          title: 'Finished · ${finished.length}',
+          open: _finishedOpen,
+          onToggle: () => setState(() => _finishedOpen = !_finishedOpen),
+          rows: () => [
+            for (final b in finished)
+              AppListRow(
+                key: ValueKey('finished-${b.id}'),
+                category: store.categoryOf(b.categoryId),
+                title: b.name,
+                subtitle: repeatLabel(b.repeat, b.every),
+                amount: moneyOrHidden(
+                  billEstimate(b, store.transactions),
+                  store.hideBalance,
+                ),
+                onTap: () => _openBill(b),
+              ),
+          ],
+        ),
     ];
 
     if (_scrollPending) {
@@ -761,95 +860,73 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
         );
       });
     }
+    return sections;
+  }
 
-    return [
-      if (reserved > 0)
-        _caption(
-          colors,
-          '${moneyOrHidden(reserved / 100, hidden)} still due this month',
+  /// A section that starts closed: its whole title row opens it.
+  List<Widget> _folded(
+    AppColors colors, {
+    required Key key,
+    required String title,
+    required bool open,
+    required VoidCallback onToggle,
+    required List<Widget> Function() rows,
+  }) => [
+    // The taller title row takes its extra from the gaps around it.
+    SizedBox(height: Spacing.section - SectionHeader.extraEach(Sizes.minTap)),
+    Semantics(
+      button: true,
+      expanded: open,
+      child: InkWell(
+        key: key,
+        onTap: onToggle,
+        borderRadius: BorderRadius.circular(Radii.field),
+        child: SectionHeader(
+          title,
+          minHeight: Sizes.minTap,
+          trailing: Icon(
+            open ? AppIcons.chevronUp : AppIcons.chevronDown,
+            color: colors.textSecondary,
+          ),
         ),
-      for (var i = 0; i < blocks.length; i++) ...[
-        if (i > 0) const SizedBox(height: Spacing.section),
-        ...blocks[i],
-      ],
-    ];
-  }
+      ),
+    ),
+    if (open) AppCard.group(children: rows()),
+  ];
 
-  String _dueText(
-    ExpenseStore store,
-    BillDue d,
-    DateTime today, {
-    required bool isLater,
-  }) {
-    final days = daysBetween(today, d.due);
-    if (days < 0) return '${-days} ${days == -1 ? 'day' : 'days'} late';
-    if (days == 0) return 'Due today';
-    if (days == 1) return 'Due tomorrow';
-    final tail = isLater && d.bill.repeat == 'year'
-        ? 'yearly'
-        : store.accountName(d.bill.effectiveAccountId);
-    return 'Due ${appDayShort(d.due)} · $tail';
-  }
-
-  List<Widget> _paidBlock(
+  List<PopupItem> _billMenu(
     ExpenseStore store,
     AppColors colors,
-    List<Txn> paid,
-    Map<String, Bill> bills,
-    String month,
-  ) {
-    void toggle() => setState(() => _paidOpen = !_paidOpen);
-    if (!_paidOpen) {
-      return [
-        AppCard.group(
-          children: [
-            _PlanRow(
-              key: const Key('plan-paid'),
-              icon: AppIcons.allPaid,
-              title: 'Paid · ${paid.length}',
-              subtitle: '$month bills already paid',
-              trailing: Icon(AppIcons.chevronDown, color: colors.textSecondary),
-              onTap: toggle,
-            ),
-          ],
-        ),
-      ];
-    }
-    return [
-      SectionHeader(
-        'Paid',
-        minHeight: Sizes.minTap,
-        trailing: IconButton(
-          key: const Key('plan-paid-hide'),
-          tooltip: 'Hide paid bills',
-          onPressed: toggle,
-          icon: Icon(AppIcons.chevronUp, color: colors.textSecondary),
-        ),
-      ),
-      AppCard.group(
-        children: [
-          for (final t in paid)
-            AppListRow(
-              key: ValueKey('paid-${t.id}'),
-              category: store.categoryOf(bills[t.billId]!.categoryId),
-              title: bills[t.billId]!.name,
-              subtitle:
-                  'Paid ${appDayShort(t.dateTime)} · '
-                  '${store.accountName(t.effectiveAccountId)}',
-              amount: moneyOrHidden(t.amount, store.hideBalance),
-              trailing: const SizedBox(
-                width: Sizes.minTap,
-                height: Sizes.minTap,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: CheckCircle(checked: true),
-                ),
-              ),
-            ),
-        ],
-      ),
-    ];
-  }
+    String account,
+    DateTime today,
+    Bill bill,
+    BillDue d,
+  ) => [
+    PopupItem(
+      icon: AppIcons.edit,
+      label: 'Edit bill',
+      onTap: () => _addBill(store, account, today, bill: bill),
+    ),
+    PopupItem(
+      icon: AppIcons.pay,
+      label: 'Pay a different amount',
+      onTap: () => _payOther(d),
+    ),
+    PopupItem(
+      icon: AppIcons.skip,
+      label: 'Skip this time',
+      onTap: () =>
+          skipBillWithUndo(ScaffoldMessenger.of(context), store, bill, d.due),
+    ),
+    PopupItem(
+      icon: AppIcons.delete,
+      label: 'Delete',
+      color: colors.expense,
+      dividerBefore: true,
+      onTap: () =>
+          deleteBillWithUndo(ScaffoldMessenger.of(context), store, bill),
+    ),
+  ];
 
   List<Widget> _emptyBills(
     ExpenseStore store,
@@ -965,36 +1042,21 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
 
   // ---------- actions ----------
 
-  Future<void> _pay(ExpenseStore store, BillDue d, String key) async {
-    if (!_paying.add(key)) return;
-    final messenger = ScaffoldMessenger.of(context);
-    final date = _now;
-    final hold = Motion.of(context, Motion.slow);
-    Haptics.confirm();
-    setState(() {});
-    // The filled check is seen before the row leaves.
-    await Future<void>.delayed(hold);
-    final txnId = await store.payBill(d.bill.id, d.due, date: date);
-    _paying.remove(key);
-    if (mounted) setState(() {});
-    if (txnId == null) return;
-    AppSnackBar.undo(
-      messenger,
-      '${d.bill.name} paid',
-      icon: AppIcons.check,
-      onUndo: () => store.deleteTransaction(txnId),
+  /// A bill with a payment app opens it; else the Pay sheet.
+  Future<void> _pay(ExpenseStore store, BillDue d) async {
+    if (d.bill.payApp.isEmpty) {
+      await showPaySheet(context, store, bill: d.bill, due: d.due, today: _now);
+      return;
+    }
+    final opened = await payWithApp(
+      context,
+      store,
+      bill: d.bill,
+      due: d.due,
+      now: _now,
     );
-  }
-
-  Future<void> _skip(ExpenseStore store, BillDue d) async {
-    final messenger = ScaffoldMessenger.of(context);
-    await store.skipBill(d.bill.id, d.due);
-    AppSnackBar.undo(
-      messenger,
-      '${d.bill.name} skipped',
-      icon: AppIcons.skip,
-      onUndo: () => store.unskipBill(d.bill.id, d.due),
-    );
+    // The app is gone: the bill's page says so and offers another.
+    if (!opened && mounted) _openBill(d.bill);
   }
 
   void _payOther(BillDue d) {
@@ -1009,8 +1071,8 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
   }
 }
 
-/// An unpaid bill: tap edits, long press opens the menu, the round check marks
-/// it paid.
+/// An unpaid bill: tap opens its page, long press the menu. [action] names
+/// the pill ("Pay" or "Answer"); null draws none.
 class _BillRow extends StatefulWidget {
   const _BillRow({
     super.key,
@@ -1019,9 +1081,9 @@ class _BillRow extends StatefulWidget {
     required this.subtitle,
     required this.subtitleColor,
     required this.amount,
-    required this.checked,
-    required this.onPay,
-    required this.onEdit,
+    required this.action,
+    required this.onAction,
+    required this.onOpen,
     required this.menu,
   });
 
@@ -1030,9 +1092,9 @@ class _BillRow extends StatefulWidget {
   final String subtitle;
   final Color? subtitleColor;
   final String amount;
-  final bool checked;
-  final VoidCallback onPay;
-  final VoidCallback onEdit;
+  final String? action;
+  final VoidCallback onAction;
+  final VoidCallback onOpen;
   final List<PopupItem> menu;
 
   @override
@@ -1045,7 +1107,7 @@ class _BillRowState extends State<_BillRow> {
 
   @override
   Widget build(BuildContext context) {
-    final label = 'Mark ${widget.title} paid';
+    final action = widget.action;
     return Semantics(
       onLongPressHint: 'Bill options',
       child: AppPopupMenu(
@@ -1059,32 +1121,28 @@ class _BillRowState extends State<_BillRow> {
             subtitle: widget.subtitle,
             subtitleColor: widget.subtitleColor,
             amount: widget.amount,
-            onTap: widget.onEdit,
+            onTap: widget.onOpen,
             onLongPress: () => _menu.open(globalPosition: _pressed),
-            trailing: Semantics(
-              button: true,
-              label: label,
-              onTap: widget.onPay,
-              child: Tooltip(
-                message: 'Mark paid',
-                excludeFromSemantics: true,
-                child: InkResponse(
-                  key: const Key('bill-check'),
-                  excludeFromSemantics: true,
-                  onTap: widget.onPay,
-                  radius: Sizes.minTap / 2,
-                  child: SizedBox(
-                    width: Sizes.minTap,
-                    height: Sizes.minTap,
-                    child: Align(
-                      // The ring ends on the row's edge, as the tile starts.
-                      alignment: Alignment.centerRight,
-                      child: CheckCircle(checked: widget.checked),
+            trailing: action == null
+                ? null
+                : Padding(
+                    padding: const EdgeInsets.only(left: Spacing.xs),
+                    child: Semantics(
+                      button: true,
+                      label: '$action ${widget.title}',
+                      onTap: widget.onAction,
+                      excludeSemantics: true,
+                      child: MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: 1.3,
+                        child: TonalPillButton(
+                          key: const Key('bill-row-pay'),
+                          label: action,
+                          compact: true,
+                          onPressed: widget.onAction,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-            ),
           ),
         ),
       ),
@@ -1117,8 +1175,8 @@ class _Pulse extends StatelessWidget {
   }
 }
 
-/// A Plan row that is not an entry (add budget, paid, all paid, the reminder
-/// note), on the list row's metrics.
+/// A Plan row that is not an entry (add budget, the reminder note), on the
+/// list row's metrics.
 class _PlanRow extends StatelessWidget {
   const _PlanRow({
     super.key,

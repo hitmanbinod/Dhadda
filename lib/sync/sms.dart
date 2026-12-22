@@ -19,6 +19,15 @@ class SmsReader {
     }
   }
 
+  /// Whether texts can be read now. Never asks for permission.
+  static Future<bool> hasPermission() async {
+    try {
+      return await _ch.invokeMethod<bool>('hasPermission') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<List<Map<String, dynamic>>> readInbox(
       {int limit = 100}) async {
     try {
@@ -56,6 +65,18 @@ class SmsReader {
         cur.removeAt(0);
       }
       await p.setStringList(_idsKey, cur);
+    } catch (_) {}
+  }
+
+  /// Undo of [markImported].
+  static Future<void> unmarkImported(Iterable<String> ids) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final drop = ids.toSet();
+      await p.setStringList(_idsKey, [
+        for (final id in p.getStringList(_idsKey) ?? const <String>[])
+          if (!drop.contains(id)) id,
+      ]);
     } catch (_) {}
   }
 }

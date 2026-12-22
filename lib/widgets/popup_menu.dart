@@ -573,17 +573,25 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
 /// The one short-list chooser (Camera / Gallery, a currency, who paid): a
 /// bottom sheet of [ChooserRow]s under [title]. A row's [PopupItem.onTap] runs
 /// first; the sheet then closes unless the callback already popped it.
+/// [caption] is a line under the rows.
 Future<void> showPopupChooser(
   BuildContext context, {
   required String title,
   required List<PopupItem> items,
-}) => showPopupChoice<void>(context: context, title: title, items: items);
+  String? caption,
+}) => showPopupChoice<void>(
+  context: context,
+  title: title,
+  items: items,
+  caption: caption,
+);
 
 /// [showPopupChooser] returning the value a row popped with.
 Future<T?> showPopupChoice<T>({
   required BuildContext context,
   required String title,
   required List<PopupItem> items,
+  String? caption,
 }) {
   return showModalBottomSheet<T>(
     context: context,
@@ -604,6 +612,15 @@ Future<T?> showPopupChoice<T>({
               color: AppColors.of(sheet).hairline,
             ),
           ChooserRow(item: items[i]),
+        ],
+        if (caption != null) ...[
+          const SizedBox(height: Spacing.md),
+          Text(
+            caption,
+            style: AppType.caption.copyWith(
+              color: AppColors.of(sheet).textSecondary,
+            ),
+          ),
         ],
       ],
     ),

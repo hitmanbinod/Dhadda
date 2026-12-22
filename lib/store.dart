@@ -2459,7 +2459,8 @@ class ExpenseStore extends ChangeNotifier {
   /// SMS/legacy modes map to the first active account of the matching type,
   /// with a graceful fallback to the first active account.
   String accountIdForModeOrDefault(String mode) {
-    final wanted = modeForAccountType(mode);
+    // An e-wallet account's type is 'wallet', its mode 'ewallet'.
+    final wanted = mode == 'ewallet' ? 'wallet' : modeForAccountType(mode);
     for (final a in activeAccounts) {
       if (a.type == wanted) return a.id;
     }
@@ -3671,12 +3672,14 @@ class ExpenseStore extends ChangeNotifier {
 
   /// Records the one expense that pays [due] of bill [id] and returns its id.
   /// Null when the bill is unknown, that cycle is already paid (so a double
-  /// tap cannot pay twice) or saving failed.
+  /// tap cannot pay twice) or saving failed. [accountId] is the payment method
+  /// used this time (default: the bill's); the bill keeps its own.
   Future<String?> payBill(
     String id,
     DateTime due, {
     double? amount,
     DateTime? date,
+    String? accountId,
   }) async {
     final i = bills.indexWhere((b) => b.id == id);
     if (i < 0) return null;
@@ -3690,8 +3693,10 @@ class ExpenseStore extends ChangeNotifier {
       categoryId: bill.categoryId,
       date: date ?? DateTime.now(),
       note: bill.name,
-      mode: bill.mode,
-      accountId: bill.accountId,
+      mode: accountId == null
+          ? bill.mode
+          : modeForAccountType(accountOf(accountId).type),
+      accountId: accountId ?? bill.accountId,
       ledgerId: bill.ledgerId,
       billId: bill.id,
       billDue: isoDay(due),

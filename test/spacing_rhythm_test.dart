@@ -227,12 +227,13 @@ void main() {
     final tabs = rect(tester, visible(find.byType(SegmentedTabs)));
     expect(tabs.top - bar.bottom, TopBarTokens.titleToFirstSection);
     expect((tabs.left, tabs.right), (20.0, 392.0), reason: 'tabs edges');
-    final caption = rect(tester, find.textContaining('still due this month'));
-    expect(caption.top - tabs.bottom, Spacing.block, reason: 'tabs to list');
+    expect(find.byKey(const Key('plan-bill-summary')), findsOneWidget);
     final cards = [
       for (final e in visible(find.byType(AppCard)).evaluate())
         tester.getRect(find.byWidget(e.widget)),
     ];
+    // The first card: the late-reminders row when shown, else the summary.
+    expect(cards.first.top - tabs.bottom, Spacing.block, reason: 'tabs to list');
     for (final card in cards) {
       expect((card.left, card.right), (20.0, 392.0), reason: 'card edges');
     }

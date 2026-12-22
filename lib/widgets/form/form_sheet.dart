@@ -955,31 +955,33 @@ class FormSheetFooter extends StatelessWidget {
                 onPressed: () => Navigator.of(context).pop(),
               )
             : null);
-    return Row(
+    // Side by side, the two on the sheet's edges; when large text leaves no
+    // room for both, the action drops under the CTA instead of overflowing.
+    return OverflowBar(
+      alignment: MainAxisAlignment.spaceBetween,
+      overflowAlignment: OverflowBarAlignment.end,
+      overflowDirection: VerticalDirection.up,
+      overflowSpacing: Spacing.sm,
       children: [
-        Expanded(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: action == null
-                ? null
-                : TextButton(
-                    key: action.key,
-                    onPressed: action.onPressed,
-                    // No side padding: the text starts on the sheet's edge.
-                    style: TextButton.styleFrom(
-                      foregroundColor: colors.accent,
-                      minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-                      padding: EdgeInsets.zero,
-                      alignment: Alignment.centerLeft,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: Text(
-                      action.label,
-                      style: AppType.button.copyWith(color: colors.accent),
-                    ),
-                  ),
+        if (action == null)
+          const SizedBox.shrink()
+        else
+          TextButton(
+            key: action.key,
+            onPressed: action.onPressed,
+            // No side padding: the text starts on the sheet's edge.
+            style: TextButton.styleFrom(
+              foregroundColor: colors.accent,
+              minimumSize: const Size(Sizes.minTap, Sizes.minTap),
+              padding: EdgeInsets.zero,
+              alignment: Alignment.centerLeft,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              action.label,
+              style: AppType.button.copyWith(color: colors.accent),
+            ),
           ),
-        ),
         FilledButton(
           key: saveKey,
           onPressed: enabled ? onSave : null,

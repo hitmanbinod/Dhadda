@@ -18,17 +18,25 @@ class TonalPillButton extends StatelessWidget {
   /// The tint behind the label, shared with [TonalRoundButton].
   static const double tintAlpha = 0.14;
 
+  /// The height of the small pill a list row ends with ([compact]).
+  static const double compactHeight = 36;
+
+  /// In a list row (a bill's "Pay"): a 36dp pill inside a 48dp target.
+  final bool compact;
+
   const TonalPillButton({
     super.key,
     this.icon,
     required this.label,
     required this.onPressed,
     this.selected = false,
+    this.compact = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    if (compact) return _build(context, colors);
     return SizedBox(
       height: Spacing.tapCompact,
       child: _build(
@@ -51,7 +59,11 @@ class TonalPillButton extends StatelessWidget {
           foregroundColor: selected ? colors.onAccent : colors.accent,
           disabledBackgroundColor: colors.field,
           disabledForegroundColor: colors.textSecondary,
-          minimumSize: Size.zero,
+          minimumSize: compact
+              ? const Size(Sizes.minTap, compactHeight)
+              : Size.zero,
+          tapTargetSize: compact ? MaterialTapTargetSize.padded : null,
+          visualDensity: compact ? VisualDensity.standard : null,
           padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
           shape: const StadiumBorder(),
           elevation: 0,

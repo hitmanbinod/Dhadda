@@ -36,6 +36,7 @@ import 'receipts.dart';
 import 'scroll_capture.dart';
 import 'security.dart';
 import 'store.dart';
+import 'sync/bill_pay.dart';
 import 'sync/lan_host.dart';
 import 'sync/link_sync.dart';
 import 'sync/reminders.dart';
@@ -48,6 +49,7 @@ import 'theme/typography.dart';
 import 'renderer_policy.dart';
 import 'version.dart';
 import 'widgets/app_snack_bar.dart';
+import 'widgets/bill_return_watcher.dart';
 import 'widgets/floating_bottom_bar.dart';
 import 'widgets/keyboard_builder.dart';
 import 'widgets/scroll_activity.dart';
@@ -396,11 +398,19 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       final rows = await SmsReader.readInbox(limit: 60);
       if (!mounted) return;
       final seen = await SmsReader.importedIds();
+      // A bill's payment text waits for "Did you pay?", or it would be
+      // recorded twice.
+      final held = await BillPay.instance.heldSmsIds(
+        store,
+        rows,
+        DateTime.now(),
+      );
+      if (!mounted) return;
       final fresh = <String>[];
       var added = 0;
       for (final r in rows) {
         final id = '${r['id'] ?? ''}';
-        if (id.isEmpty || seen.contains(id)) continue;
+        if (id.isEmpty || seen.contains(id) || held.contains(id)) continue;
         final c = parseSms(
           id: id,
           sender: '${r['sender'] ?? ''}',
@@ -943,7 +953,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     // Every tab draws its own large title now (Settings is a pushed route),
     // so the shell only owns the navigation chrome.
 
-    return CallbackShortcuts(
+    final shell = CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
         SingleActivator(LogicalKeyboardKey.keyN): () => _shortcut(() {
           _openAdd();
@@ -1121,6 +1131,8 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         ),
       ),
     );
+    // Only where the app is unlocked: the question shows amounts.
+    return BillReturnWatcher(child: shell);
   }
 
   /// Keyboard shortcuts must not fire while the user is typing in a field.

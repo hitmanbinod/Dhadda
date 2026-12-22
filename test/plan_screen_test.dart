@@ -5,6 +5,7 @@ import 'package:expense/screens/add_screen.dart';
 import 'package:expense/screens/plan_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_icons.dart';
+import 'package:expense/widgets/check_circle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,18 +26,23 @@ void main() {
     expect(find.text('Bills'), findsOneWidget);
     expect(find.text('Goals'), findsNothing);
     expect(find.text('Overdue'), findsOneWidget);
-    expect(find.text('December'), findsOneWidget);
-    expect(find.text('Later'), findsOneWidget);
-    expect(find.text('2 days late'), findsOneWidget);
-    expect(find.text('Due tomorrow'), findsOneWidget);
-    expect(find.text('Due Jan 20 · yearly'), findsOneWidget);
-    // Overdue above this month above later.
+    expect(find.text('Due this month'), findsOneWidget);
+    expect(find.text('Upcoming'), findsOneWidget);
+    expect(find.text('2 days late · Dec 13'), findsOneWidget);
+    expect(find.text('Due tomorrow · Dec 16'), findsOneWidget);
+    expect(find.text('Jan 20 · Yearly'), findsOneWidget);
+    expect(find.text('Left to pay in December'), findsOneWidget);
+    expect(find.textContaining('2 bills left'), findsOneWidget);
+    // Upcoming has no Pay, and no row has the old empty circle.
+    expect(find.byKey(const Key('bill-row-pay')), findsNWidgets(2));
+    expect(find.byType(CheckCircle), findsNothing);
+    // Overdue above this month above upcoming.
     double top(String t) => tester.getTopLeft(find.text(t)).dy;
-    expect(top('Overdue'), lessThan(top('December')));
-    expect(top('December'), lessThan(top('Later')));
+    expect(top('Overdue'), lessThan(top('Due this month')));
+    expect(top('Due this month'), lessThan(top('Upcoming')));
   });
 
-  testWidgets('a weekly bill lists once under Later', (tester) async {
+  testWidgets('a weekly bill lists once under Upcoming', (tester) async {
     final store = await planStore(tester);
     await addBill(tester, store, 'Milk', '2027-01-05', repeat: 'week');
     await tester.pumpWidget(planApp(store));
@@ -50,20 +56,23 @@ void main() {
     await addBill(tester, store, 'Rent', '2083-08-29', cal: 'bs');
     await tester.pumpWidget(planApp(store));
     await tester.pumpAndSettle();
-    expect(find.text('Mangsir'), findsOneWidget);
-    expect(find.text('Due today'), findsOneWidget);
+    expect(find.text('Left to pay in Mangsir'), findsOneWidget);
+    expect(find.textContaining('Due today'), findsOneWidget);
   });
 
-  testWidgets('a double tap pays once, and Undo takes it back', (tester) async {
+  testWidgets('Pay records once, and Undo takes it back', (tester) async {
     final store = await planStore(tester);
     final id = await addBill(tester, store, 'Internet', '2026-12-16');
     await tester.pumpWidget(planApp(store));
     await tester.pumpAndSettle();
 
-    final check = find.byKey(const Key('bill-check'));
-    await tester.tap(check);
-    await tester.pump();
-    await tester.tap(check);
+    await tester.tap(find.byKey(const Key('bill-row-pay')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pay Internet'), findsOneWidget);
+    // Nothing is written until Pay.
+    expect(store.transactions, isEmpty);
+    await tester.tap(find.byKey(const Key('pay-save')));
+    await tester.tap(find.byKey(const Key('pay-save')), warnIfMissed: false);
     await settle(tester);
 
     final paid = store.transactions.where((t) => t.billId == id).toList();
@@ -71,26 +80,46 @@ void main() {
     expect(paid.single.billDue, '2026-12-16');
     expect(paid.single.note, 'Internet');
     expect(find.text('Internet paid'), findsOneWidget);
-    expect(find.text('All paid for December'), findsOneWidget);
-    expect(find.text('Paid · 1'), findsOneWidget);
+    expect(find.text('Paid in December · 1'), findsOneWidget);
+    expect(find.textContaining('nothing left'), findsOneWidget);
+    // Still reachable, under Upcoming.
+    expect(find.text('Upcoming'), findsOneWidget);
+    expect(find.text('Jan 16 · Monthly'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('undo-action')));
     await settle(tester);
     expect(store.transactions.where((t) => t.billId == id), isEmpty);
-    expect(find.byKey(const Key('bill-check')), findsOneWidget);
+    expect(find.byKey(const Key('bill-row-pay')), findsOneWidget);
   });
 
-  testWidgets('the paid row opens and closes', (tester) async {
+  testWidgets('paid and finished start closed and open', (tester) async {
     final store = await planStore(tester);
     await addBill(tester, store, 'Internet', '2026-12-16');
+    await addBill(tester, store, 'Course', '2026-11-01', repeat: 'once');
+    await tester.runAsync(
+      () => store.payBill(
+        store.bills.last.id,
+        DateTime(2026, 11, 1),
+        date: DateTime(2026, 11, 1),
+      ),
+    );
     await tester.pumpWidget(planApp(store));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('bill-check')));
+    expect(find.text('Finished · 1'), findsOneWidget);
+    expect(find.text('Course'), findsNothing);
+    await tester.tap(find.byKey(const Key('plan-finished')));
+    await tester.pumpAndSettle();
+    expect(find.text('Course'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('bill-row-pay')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pay-save')));
     await settle(tester);
+    expect(find.text('Paid Dec 15 · Bank'), findsNothing);
     await tester.tap(find.byKey(const Key('plan-paid')));
     await tester.pumpAndSettle();
     expect(find.text('Paid Dec 15 · Bank'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('plan-paid-hide')));
+    await tester.tap(find.byKey(const Key('plan-paid')));
     await tester.pumpAndSettle();
     expect(find.text('Paid Dec 15 · Bank'), findsNothing);
   });
@@ -395,7 +424,7 @@ void main() {
       await addBill(tester, store, 'Internet', '2026-12-16');
       await tester.pumpWidget(planApp(store, brightness: brightness));
       await tester.pumpAndSettle();
-      expect(find.bySemanticsLabel('Mark Internet paid'), findsOneWidget);
+      expect(find.bySemanticsLabel('Pay Internet'), findsOneWidget);
       for (final segment in const ['Bills', 'Budgets']) {
         await tester.tap(find.text(segment));
         await tester.pumpAndSettle();

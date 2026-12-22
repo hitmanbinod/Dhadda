@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_dates.dart';
@@ -12,14 +15,19 @@ import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
+import 'app_filter_chip.dart';
+import 'app_snack_bar.dart';
+import 'bill_labels.dart';
 import 'category_picker_sheet.dart';
 import 'category_tile.dart';
 import 'delete.dart';
 import 'exact_alarm_prompt.dart';
 import 'form/calculator_keys.dart';
 import 'form/form.dart';
-import 'payment_tiles.dart';
+import 'form/sheet_pick_row.dart';
 import 'popup_menu.dart';
+import 'section_header.dart';
+import 'segmented_tabs.dart';
 
 /// What a "New bill" sheet can open already filled in (a suggestion).
 typedef BillPrefill = ({
@@ -49,20 +57,16 @@ typedef BillPrefill = ({
 /// Set once the notification permission was asked for a bill.
 const kBillPermissionAskedKey = 'bill_reminder_permission_asked';
 
-const _repeats = {
-  'month': 'Monthly',
-  'quarter': 'Every 3 months',
-  'year': 'Yearly',
-  'week': 'Weekly',
-  'once': 'Once',
+/// The detail fields each kind of bill asks for. All optional.
+const kBillDetailPresets = {
+  'electricity': ['Counter', 'SC No.', 'Customer ID'],
+  'water': ['Office', 'Customer number'],
 };
 
-const _reminds = {
-  -1: 'Off',
-  0: 'On the day',
-  1: '1 day before',
-  3: '3 days before',
-  7: '1 week before',
+const _kindLabels = {
+  'electricity': 'Electricity',
+  'water': 'Water',
+  'other': 'Other',
 };
 
 /// The New / Edit bill sheet, including what saving and deleting do. [today]
@@ -90,6 +94,7 @@ Future<void> showBillSheet(
       bill: bill,
       prefill: prefill,
       today: today ?? DateTime.now(),
+      ledgerId: ledgerId,
     ),
   );
   if (result == null) return;
@@ -98,26 +103,37 @@ Future<void> showBillSheet(
     return;
   }
   final draft = result.save!;
+  final bool saved;
   if (bill == null) {
-    await store.addBill(
-      name: draft.name,
-      amount: draft.amount,
-      categoryId: draft.categoryId,
-      anchor: draft.anchor,
-      mode: draft.mode,
-      accountId: draft.accountId,
-      repeat: draft.repeat,
-      cal: draft.cal,
-      remindDays: draft.remindDays,
-      remindMinute: draft.remindMinute,
-      ledgerId: ledgerId,
-    );
+    saved =
+        await store.addBill(
+          name: draft.name,
+          amount: draft.amount,
+          categoryId: draft.categoryId,
+          anchor: draft.anchor,
+          mode: draft.mode,
+          accountId: draft.accountId,
+          repeat: draft.repeat,
+          cal: draft.cal,
+          remindDays: draft.remindDays,
+          remindMinute: draft.remindMinute,
+          ledgerId: draft.ledgerId,
+          note: draft.note,
+          every: draft.every,
+          endDate: draft.endDate,
+          endCount: draft.endCount,
+          varies: draft.varies,
+          kind: draft.kind,
+          details: draft.details,
+        ) !=
+        null;
   } else {
     // The stored bill, so a skip made meanwhile (a sync) is kept.
     final i = store.bills.indexWhere((b) => b.id == bill.id);
     if (i < 0) return;
-    await store.updateBill(
+    saved = await store.updateBill(
       store.bills[i].copyWith(
+        ledgerId: draft.ledgerId,
         name: draft.name,
         amount: draft.amount,
         categoryId: draft.categoryId,
@@ -128,8 +144,19 @@ Future<void> showBillSheet(
         anchor: draft.anchor,
         remindDays: draft.remindDays,
         remindMinute: draft.remindMinute,
+        note: draft.note,
+        every: draft.every,
+        endDate: draft.endDate,
+        endCount: draft.endCount,
+        varies: draft.varies,
+        kind: draft.kind,
+        details: draft.details,
       ),
     );
+  }
+  if (!saved) {
+    AppSnackBar.showOn(messenger, "Couldn't save the bill. Try again.");
+    return;
   }
   if (draft.remindDays < 0) return;
   await _askNotificationsOnce(store);
@@ -145,15 +172,19 @@ Future<void> _askNotificationsOnce(ExpenseStore store) async {
   Reminders.refresh(store);
 }
 
-String _nth(int day) {
-  final tail = day % 100;
-  if (tail >= 11 && tail <= 13) return '${day}th';
-  return switch (day % 10) {
-    1 => '${day}st',
-    2 => '${day}nd',
-    3 => '${day}rd',
-    _ => '${day}th',
-  };
+/// One label and value row of the owner's own.
+class _Custom {
+  _Custom([String label = '', String value = ''])
+    : label = TextEditingController(text: label),
+      value = TextEditingController(text: value);
+
+  final TextEditingController label;
+  final TextEditingController value;
+
+  void dispose() {
+    label.dispose();
+    value.dispose();
+  }
 }
 
 class BillSheet extends StatefulWidget {
@@ -163,12 +194,16 @@ class BillSheet extends StatefulWidget {
     required this.today,
     this.bill,
     this.prefill,
+    this.ledgerId,
   });
 
   final ExpenseStore store;
   final DateTime today;
   final Bill? bill;
   final BillPrefill? prefill;
+
+  /// The account of a new bill (default: the selected one).
+  final String? ledgerId;
 
   @override
   State<BillSheet> createState() => _BillSheetState();
@@ -178,17 +213,36 @@ class _BillSheetState extends State<BillSheet> {
   final _calculator = CalculatorHost();
   late final TextEditingController _name;
   late final TextEditingController _amount;
+  late final TextEditingController _note;
   late String _categoryId;
   late String _mode;
   late String _accountId;
+  late String _ledgerId;
   late String _repeat;
+  late int _every;
+  String? _endDate;
+  int? _endCount;
   late int _remindDays;
   late int _remindMinute;
+  late bool _varies;
+  bool _variesTouched = false;
+  late String _kind;
+
+  /// Preset fields by label; kept while the kind changes so nothing typed is
+  /// lost before Save.
+  final Map<String, TextEditingController> _preset = {};
+  final List<_Custom> _custom = [];
+
+  /// The bill came with rows its kind does not ask for: they stay visible.
+  bool _extras = false;
 
   /// The due day the owner picked; null keeps the stored calendar and anchor.
   DateTime? _picked;
 
   ExpenseStore get _store => widget.store;
+
+  TextEditingController _field(String label) =>
+      _preset.putIfAbsent(label, TextEditingController.new);
 
   @override
   void initState() {
@@ -200,6 +254,7 @@ class _BillSheetState extends State<BillSheet> {
     _amount = TextEditingController(
       text: amount == null ? '' : amountInputText(amount),
     );
+    _note = TextEditingController(text: bill?.note ?? '');
     final categories = _store.categoriesOf('expense');
     final wanted = bill?.categoryId ?? prefill?.categoryId ?? 'bills';
     _categoryId = categories.any((c) => c.id == wanted)
@@ -214,9 +269,26 @@ class _BillSheetState extends State<BillSheet> {
         bill?.mode ??
         prefill?.mode ??
         modeForAccountType(_store.accountOf(_accountId).type);
+    _ledgerId = bill?.ledgerId ?? widget.ledgerId ?? _store.currentLedgerId;
     _repeat = bill?.repeat ?? 'month';
+    _every = bill?.every ?? 1;
+    _endDate = bill?.endDate;
+    _endCount = bill?.endCount;
     _remindDays = bill?.remindDays ?? 1;
     _remindMinute = bill?.remindMinute ?? kBillDefaultRemindMinute;
+    _varies = bill?.varies ?? false;
+    _variesTouched = bill != null;
+    _kind = bill?.kind ?? '';
+    final presets = kBillDetailPresets[_kind] ?? const <String>[];
+    for (final d in bill?.details ?? const <BillDetail>[]) {
+      if (presets.contains(d.label) && _field(d.label).text.isEmpty) {
+        _field(d.label).text = d.value;
+      } else {
+        _custom.add(_Custom(d.label, d.value));
+      }
+    }
+    _extras = _custom.isNotEmpty;
+    if (_kind == 'other' && _custom.isEmpty) _custom.add(_Custom());
     if (bill == null) _picked = prefill?.due ?? widget.today;
   }
 
@@ -224,6 +296,13 @@ class _BillSheetState extends State<BillSheet> {
   void dispose() {
     _name.dispose();
     _amount.dispose();
+    _note.dispose();
+    for (final c in _preset.values) {
+      c.dispose();
+    }
+    for (final c in _custom) {
+      c.dispose();
+    }
     _calculator.dispose();
     super.dispose();
   }
@@ -249,6 +328,9 @@ class _BillSheetState extends State<BillSheet> {
         _anchorDay(bill);
   }
 
+  /// The first cycle of the rule being saved: an end date may not be before it.
+  DateTime get _firstDue => _picked ?? _anchorDay(widget.bill!);
+
   /// The day of the month the bill keeps, in its own calendar.
   int get _day {
     final picked = _picked;
@@ -258,7 +340,15 @@ class _BillSheetState extends State<BillSheet> {
     return _cal == 'bs' ? bs.adToBs(picked).day : picked.day;
   }
 
+  bool get _endsTooSoon {
+    final end = _endDate;
+    return _repeat != 'once' &&
+        end != null &&
+        end.compareTo(isoDay(_firstDue)) < 0;
+  }
+
   String get _caption {
+    if (_endsTooSoon) return 'The end date is before the first due date.';
     final isBs = _cal == 'bs';
     final month = isBs
         ? 'BS month'
@@ -269,24 +359,19 @@ class _BillSheetState extends State<BillSheet> {
         ? 'Months with fewer days use their last day.'
         : 'Shorter months use their last day.';
     final due = _due;
+    final weekday = kWeekdayNames[due.weekday - 1];
     return switch (_repeat) {
-      'week' => 'Every ${_weekdays[due.weekday - 1]}.',
+      'week' =>
+        _every > 1 ? 'Every $_every weeks on $weekday.' : 'Every $weekday.',
       'once' => 'Once, on ${dayStr(due)}.',
       'year' => 'Every year on ${_yearDay(due, isBs)}. $shorter',
-      'quarter' => 'On the ${_nth(_day)}, every 3 ${month}s. $shorter',
-      _ => 'On the ${_nth(_day)} of every $month. $shorter',
+      'quarter' => 'On the ${nthOf(_day)}, every 3 ${month}s. $shorter',
+      _ =>
+        _every > 1
+            ? 'On the ${nthOf(_day)}, every $_every ${month}s. $shorter'
+            : 'On the ${nthOf(_day)} of every $month. $shorter',
     };
   }
-
-  static const _weekdays = [
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-    'Sunday',
-  ];
 
   String _yearDay(DateTime due, bool isBs) {
     if (isBs) {
@@ -308,7 +393,35 @@ class _BillSheetState extends State<BillSheet> {
     return readAmount(_amount.text);
   }
 
-  bool get _valid => _name.text.trim().isNotEmpty && _amountValue != null;
+  bool get _valid =>
+      _name.text.trim().isNotEmpty && _amountValue != null && !_endsTooSoon;
+
+  List<BillDetail> get _details {
+    final out = <BillDetail>[
+      for (final label in kBillDetailPresets[_kind] ?? const <String>[])
+        BillDetail(label, _field(label).text),
+      if (_kind == 'other' || _extras)
+        for (final c in _custom) BillDetail(c.label.text, c.value.text),
+    ];
+    return normalizedBillDetails(out);
+  }
+
+  /// "After N payments" counts from the first due day. Moving that day of an
+  /// existing bill must not start the count again, so the cycles already gone
+  /// come off it.
+  int? _countFor(Bill? bill) {
+    final count = _endCount;
+    if (count == null) return null;
+    if (bill == null || _picked == null || count != bill.endCount) return count;
+    final next = nextOpenDue(bill, _store.transactions, today: widget.today);
+    if (next == null) return count;
+    final gone = billOccurrences(
+      bill,
+      _anchorDay(bill),
+      DateTime(next.year, next.month, next.day - 1),
+    ).length;
+    return math.max(1, count - gone);
+  }
 
   void _save() {
     if (!_valid) return;
@@ -319,9 +432,11 @@ class _BillSheetState extends State<BillSheet> {
     if (picked != null) {
       (:cal, :anchor) = billAnchorOf(picked);
     }
+    final once = _repeat == 'once';
     Navigator.of(context).pop((
       save: Bill(
         id: bill?.id ?? '',
+        ledgerId: _ledgerId,
         name: _name.text.trim(),
         amount: _amountValue!,
         categoryId: _categoryId,
@@ -332,9 +447,32 @@ class _BillSheetState extends State<BillSheet> {
         anchor: anchor,
         remindDays: _remindDays,
         remindMinute: _remindMinute,
+        note: _note.text.trim(),
+        every: _repeat == 'week' || _repeat == 'month' ? _every : 1,
+        endDate: once ? null : _endDate,
+        endCount: once ? null : _countFor(bill),
+        varies: _varies,
+        kind: _kind,
+        details: _details,
       ),
       delete: false,
     ));
+  }
+
+  void _setKind(String kind) {
+    setState(() {
+      _kind = _kind == kind ? '' : kind;
+      if (_kind == 'other' && _custom.isEmpty) _custom.add(_Custom());
+      final autoNamed =
+          _name.text.trim().isEmpty ||
+          _name.text == 'Electricity' ||
+          _name.text == 'Water';
+      final metered = _kind == 'electricity' || _kind == 'water';
+      if (widget.bill == null && autoNamed) {
+        _name.text = metered ? _kindLabels[_kind]! : '';
+      }
+      if (!_variesTouched) _varies = metered;
+    });
   }
 
   Future<void> _pickCategory() async {
@@ -364,28 +502,139 @@ class _BillSheetState extends State<BillSheet> {
     setState(() => _picked = picked);
   }
 
-  Future<T?> _choose<T>(String title, Map<T, String> options, T selected) =>
-      showPopupChoice<T>(
-        context: context,
-        title: title,
-        items: [
-          for (final e in options.entries)
-            PopupItem(
-              label: e.value,
-              selected: e.key == selected,
-              onTap: () => Navigator.of(context).pop(e.key),
-            ),
-        ],
-      );
+  Future<T?> _choose<T>(
+    String title,
+    Map<T, String> options,
+    T selected, {
+    Map<T, IconData> icons = const {},
+  }) => showPopupChoice<T>(
+    context: context,
+    title: title,
+    items: [
+      for (final e in options.entries)
+        PopupItem(
+          label: e.value,
+          icon: icons[e.key],
+          selected: e.key == selected,
+          onTap: () => Navigator.of(context).pop(e.key),
+        ),
+    ],
+  );
 
   Future<void> _pickRepeat() async {
-    final picked = await _choose('Repeats', _repeats, _repeat);
-    if (picked != null && mounted) setState(() => _repeat = picked);
+    final custom = _every > 1 && (_repeat == 'week' || _repeat == 'month');
+    final current = custom ? 'custom' : _repeat;
+    final picked = await _choose('Repeats', {
+      'once': repeatLabel('once'),
+      'week': repeatLabel('week'),
+      'month': repeatLabel('month'),
+      'quarter': repeatLabel('quarter'),
+      'year': repeatLabel('year'),
+      'custom': custom
+          ? 'Custom: ${repeatLabel(_repeat, _every).toLowerCase()}'
+          : 'Custom…',
+    }, current);
+    if (picked == null || !mounted) return;
+    if (picked != 'custom') {
+      setState(() {
+        _repeat = picked;
+        _every = 1;
+      });
+      return;
+    }
+    final result = await _sheet<({String repeat, int every})>(
+      _CustomRepeatSheet(
+        repeat: _repeat == 'week' ? 'week' : 'month',
+        every: custom ? _every : 2,
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      _repeat = result.repeat;
+      _every = result.every;
+    });
+  }
+
+  Future<T?> _sheet<T>(Widget child) => showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: AppColors.of(context).surface2,
+    barrierColor: SheetStyle.scrimOf(context),
+    shape: SheetStyle.shape(context),
+    builder: (_) => child,
+  );
+
+  Future<void> _pickEnds() async {
+    final current = _endDate != null
+        ? 'date'
+        : _endCount != null
+        ? 'count'
+        : 'never';
+    final picked = await _choose('Ends', const {
+      'never': 'Never',
+      'date': 'On a date',
+      'count': 'After a number of payments',
+    }, current);
+    if (picked == null || !mounted) return;
+    if (picked == 'never') {
+      setState(() {
+        _endDate = null;
+        _endCount = null;
+      });
+    } else if (picked == 'date') {
+      final first = _firstDue;
+      var initial = _endDate == null ? null : parseIsoDay(_endDate!);
+      initial ??= DateTime(first.year + 1, first.month, first.day);
+      if (initial.isBefore(first)) initial = first;
+      var last = DateTime(widget.today.year + 10, 12, 31);
+      if (initial.isAfter(last)) last = initial;
+      final date = await showAppDatePicker(
+        context: context,
+        initialDate: initial,
+        firstDate: first,
+        lastDate: last,
+        helpText: 'Last day',
+      );
+      if (date == null || !mounted) return;
+      setState(() {
+        _endDate = isoDay(date);
+        _endCount = null;
+      });
+    } else {
+      final count = await _sheet<int>(_CountSheet(count: _endCount ?? 12));
+      if (count == null || !mounted) return;
+      setState(() {
+        _endCount = count;
+        _endDate = null;
+      });
+    }
   }
 
   Future<void> _pickRemind() async {
-    final picked = await _choose('Remind', _reminds, _remindDays);
+    final picked = await _choose('Remind', kBillRemindLabels, _remindDays);
     if (picked != null && mounted) setState(() => _remindDays = picked);
+  }
+
+  Future<void> _pickLedger() async {
+    final picked = await _choose('Account', {
+      for (final l in _store.ledgers()) l.id: l.name,
+    }, _ledgerId);
+    if (picked != null && mounted) setState(() => _ledgerId = picked);
+  }
+
+  Future<void> _pickPayment() async {
+    final accounts = _store.activeAccounts;
+    final picked = await _choose(
+      'Paid from',
+      {for (final a in accounts) a.id: a.name},
+      _accountId,
+      icons: {for (final a in accounts) a.id: renderPaymentIcon(a.type)},
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _accountId = picked;
+      _mode = modeForAccountType(_store.accountOf(picked).type);
+    });
   }
 
   TimeOfDay get _time =>
@@ -398,27 +647,64 @@ class _BillSheetState extends State<BillSheet> {
     }
   }
 
+  List<Widget> _detailFields() {
+    Widget preset(String label) => FormSheetField(
+      label: label,
+      controller: _field(label),
+      fieldKey: ValueKey('bill-detail-$label'),
+      textInputAction: TextInputAction.next,
+    );
+    const gap = SizedBox(height: Spacing.md);
+    return [
+      if (_kind == 'electricity') ...[
+        preset('Counter'),
+        gap,
+        SheetPair(preset('SC No.'), preset('Customer ID')),
+        gap,
+      ],
+      if (_kind == 'water') ...[
+        preset('Office'),
+        gap,
+        preset('Customer number'),
+        gap,
+      ],
+      if (_kind == 'other' || _extras) ...[
+        for (var i = 0; i < _custom.length; i++) ...[
+          SheetPair(
+            FormSheetField(
+              label: 'Label',
+              controller: _custom[i].label,
+              fieldKey: ValueKey('bill-custom-label-$i'),
+              textInputAction: TextInputAction.next,
+              textCapitalization: TextCapitalization.sentences,
+            ),
+            FormSheetField(
+              label: 'Value',
+              controller: _custom[i].value,
+              fieldKey: ValueKey('bill-custom-value-$i'),
+              textInputAction: TextInputAction.next,
+            ),
+          ),
+          gap,
+        ],
+        if (_kind == 'other')
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SectionHeaderAction(
+              'Add a detail',
+              onPressed: () => setState(() => _custom.add(_Custom())),
+            ),
+          ),
+      ],
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final category = _store.categoryOf(_categoryId);
-    final stacked = MediaQuery.textScalerOf(context).scale(10) > 13;
-    Widget pair(Widget a, Widget b) => stacked
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              a,
-              const SizedBox(height: Spacing.md),
-              b,
-            ],
-          )
-        : Row(
-            children: [
-              Expanded(child: a),
-              const SizedBox(width: Spacing.sm),
-              Expanded(child: b),
-            ],
-          );
+    final once = _repeat == 'once';
+    const gap = SizedBox(height: Spacing.md);
     return CalculatorScope(
       host: _calculator,
       child: FormSheetShell(
@@ -436,6 +722,20 @@ class _BillSheetState extends State<BillSheet> {
           ),
         ),
         children: [
+          Wrap(
+            spacing: AppFilterChip.gap,
+            children: [
+              for (final e in _kindLabels.entries)
+                AppFilterChip(
+                  key: ValueKey('bill-kind-${e.key}'),
+                  label: e.value,
+                  active: _kind == e.key,
+                  largeTarget: true,
+                  onTap: () => _setKind(e.key),
+                ),
+            ],
+          ),
+          const SizedBox(height: Spacing.sm),
           FormSheetField(
             label: 'Name',
             controller: _name,
@@ -444,15 +744,38 @@ class _BillSheetState extends State<BillSheet> {
             textInputAction: TextInputAction.next,
             onChanged: (_) => setState(() {}),
           ),
-          const SizedBox(height: Spacing.md),
+          const SizedBox(height: Spacing.sm),
+          MergeSemantics(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Amount changes every time',
+                    style: AppType.body.copyWith(color: colors.textPrimary),
+                  ),
+                ),
+                const SizedBox(width: Spacing.sm),
+                Switch(
+                  key: const Key('bill-varies'),
+                  value: _varies,
+                  onChanged: (v) => setState(() {
+                    _varies = v;
+                    _variesTouched = true;
+                  }),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: Spacing.sm),
           AmountField(
             controller: _amount,
             symbol: _store.currencySymbol,
             // Fires for typing and for the calculator keys.
             onChanged: (_) => setState(() {}),
           ),
-          const SizedBox(height: Spacing.md),
-          _PickRow(
+          gap,
+          ..._detailFields(),
+          SheetPickRow(
             key: const Key('bill-category'),
             label: 'Category',
             value: category.name,
@@ -464,43 +787,59 @@ class _BillSheetState extends State<BillSheet> {
             ),
             onTap: _pickCategory,
           ),
-          const SizedBox(height: Spacing.md),
-          PaymentTiles(
-            accounts: _store.activeAccounts,
-            selectedId: _accountId,
-            keyPrefix: 'bill-account-',
-            onSelected: (a) => setState(() {
-              _accountId = a.id;
-              _mode = modeForAccountType(a.type);
-            }),
+          gap,
+          SheetPair(
+            SheetPickRow(
+              key: const Key('bill-ledger'),
+              label: 'Account',
+              value: _store.ledgerOf(_ledgerId).name,
+              icon: AppIcons.chevronDown,
+              onTap: _pickLedger,
+            ),
+            SheetPickRow(
+              key: const Key('bill-payment'),
+              label: 'Paid from',
+              value: _store.accountName(_accountId),
+              icon: AppIcons.chevronDown,
+              onTap: _pickPayment,
+            ),
           ),
-          const SizedBox(height: Spacing.md),
-          pair(
-            _PickRow(
+          gap,
+          SheetPair(
+            SheetPickRow(
               key: const Key('bill-repeat'),
               label: 'Repeats',
-              value: _repeats[_repeat] ?? _repeat,
+              value: repeatLabel(_repeat, _every),
               icon: AppIcons.chevronDown,
               onTap: _pickRepeat,
             ),
-            _PickRow(
+            SheetPickRow(
               key: const Key('bill-due'),
-              label: 'Due',
+              label: widget.bill == null ? 'First due' : 'Next due',
               value: appDayShort(_due),
               icon: AppIcons.calendar,
               onTap: _pickDue,
             ),
           ),
-          const SizedBox(height: Spacing.md),
-          pair(
-            _PickRow(
+          gap,
+          SheetPickRow(
+            key: const Key('bill-ends'),
+            label: 'Ends',
+            value: once ? 'Never' : billEndsLabel(_endDate, _endCount),
+            icon: AppIcons.chevronDown,
+            onTap: once ? null : _pickEnds,
+          ),
+          gap,
+          SheetPair(
+            SheetPickRow(
               key: const Key('bill-remind'),
               label: 'Remind',
-              value: _reminds[_remindDays] ?? '$_remindDays days before',
+              value:
+                  kBillRemindLabels[_remindDays] ?? '$_remindDays days before',
               icon: AppIcons.chevronDown,
               onTap: _pickRemind,
             ),
-            _PickRow(
+            SheetPickRow(
               key: const Key('bill-time'),
               label: 'At',
               value: _time.format(context),
@@ -508,13 +847,23 @@ class _BillSheetState extends State<BillSheet> {
               onTap: _remindDays < 0 ? null : _pickTime,
             ),
           ),
+          gap,
+          FormSheetField(
+            label: 'Note',
+            controller: _note,
+            hint: 'Optional',
+            fieldKey: const Key('bill-note'),
+            textCapitalization: TextCapitalization.sentences,
+          ),
           const SizedBox(height: Spacing.sm),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
             child: Text(
               _caption,
               key: const Key('bill-caption'),
-              style: AppType.caption.copyWith(color: colors.textSecondary),
+              style: AppType.caption.copyWith(
+                color: _endsTooSoon ? colors.expense : colors.textSecondary,
+              ),
             ),
           ),
         ],
@@ -523,81 +872,130 @@ class _BillSheetState extends State<BillSheet> {
   }
 }
 
-/// A sheet field that opens a picker: the shared field's box, label and value,
-/// with an optional [leading] tile. Null [onTap] dims it.
-class _PickRow extends StatelessWidget {
-  const _PickRow({
-    super.key,
+/// A whole number from 1, typed: the shared field with digits only.
+class _NumberField extends StatelessWidget {
+  const _NumberField({
     required this.label,
-    required this.value,
-    required this.icon,
-    required this.onTap,
-    this.leading,
+    required this.controller,
+    required this.maxDigits,
+    required this.onChanged,
   });
 
   final String label;
-  final String value;
-  final IconData icon;
-  final Widget? leading;
-  final VoidCallback? onTap;
+  final TextEditingController controller;
+  final int maxDigits;
+  final VoidCallback onChanged;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final ink = onTap == null ? colors.textSecondary : colors.textPrimary;
-    return Semantics(
-      button: true,
-      enabled: onTap != null,
-      label: '$label, $value',
-      onTap: onTap,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(formFieldRadius),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: formFieldHeight),
-          padding: const EdgeInsets.symmetric(
-            horizontal: Spacing.lg,
-            vertical: Spacing.xs,
-          ),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(formFieldRadius),
-          ),
-          child: Row(
-            children: [
-              if (leading != null) ...[
-                leading!,
-                const SizedBox(width: Spacing.md),
-              ],
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: AppType.caption.copyWith(
-                        fontSize: 12,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.body.copyWith(fontSize: 16, color: ink),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: Spacing.sm),
-              Icon(icon, size: 18, color: colors.textSecondary),
-            ],
-          ),
-        ),
-      ),
-    );
+  Widget build(BuildContext context) => FormSheetField(
+    label: label,
+    controller: controller,
+    fieldKey: const Key('bill-number'),
+    keyboardType: TextInputType.number,
+    inputFormatters: [
+      FilteringTextInputFormatter.digitsOnly,
+      LengthLimitingTextInputFormatter(maxDigits),
+    ],
+    autofocus: true,
+    onChanged: (_) => onChanged(),
+  );
+}
+
+/// "Every N weeks / months".
+class _CustomRepeatSheet extends StatefulWidget {
+  const _CustomRepeatSheet({required this.repeat, required this.every});
+
+  final String repeat;
+  final int every;
+
+  @override
+  State<_CustomRepeatSheet> createState() => _CustomRepeatSheetState();
+}
+
+class _CustomRepeatSheetState extends State<_CustomRepeatSheet> {
+  static const _units = ['week', 'month'];
+  late String _repeat = widget.repeat;
+  late final _every = TextEditingController(text: '${widget.every}');
+
+  @override
+  void dispose() {
+    _every.dispose();
+    super.dispose();
   }
+
+  int? get _value {
+    final n = int.tryParse(_every.text);
+    return n == null || n < 1 || n > kBillMaxEvery ? null : n;
+  }
+
+  @override
+  Widget build(BuildContext context) => FormSheetShell(
+    title: 'Custom repeat',
+    footer: FormSheetFooter(
+      cta: 'Done',
+      enabled: _value != null,
+      onSave: () =>
+          Navigator.of(context).pop((repeat: _repeat, every: _value!)),
+      saveKey: const Key('bill-number-done'),
+    ),
+    children: [
+      _NumberField(
+        label: 'Every',
+        controller: _every,
+        maxDigits: 2,
+        onChanged: () => setState(() {}),
+      ),
+      const SizedBox(height: Spacing.md),
+      SegmentedTabs(
+        labels: const ['Weeks', 'Months'],
+        selectedIndex: _units.indexOf(_repeat),
+        centerLabels: true,
+        onChanged: (i) => setState(() => _repeat = _units[i]),
+      ),
+    ],
+  );
+}
+
+/// "After N payments".
+class _CountSheet extends StatefulWidget {
+  const _CountSheet({required this.count});
+
+  final int count;
+
+  @override
+  State<_CountSheet> createState() => _CountSheetState();
+}
+
+class _CountSheetState extends State<_CountSheet> {
+  late final _count = TextEditingController(text: '${widget.count}');
+
+  @override
+  void dispose() {
+    _count.dispose();
+    super.dispose();
+  }
+
+  int? get _value {
+    final n = int.tryParse(_count.text);
+    return n == null || n < 1 ? null : n;
+  }
+
+  @override
+  Widget build(BuildContext context) => FormSheetShell(
+    title: 'Ends after',
+    footer: FormSheetFooter(
+      cta: 'Done',
+      enabled: _value != null,
+      onSave: () => Navigator.of(context).pop(_value),
+      saveKey: const Key('bill-number-done'),
+    ),
+    children: [
+      _NumberField(
+        label: 'Payments',
+        controller: _count,
+        maxDigits: 3,
+        onChanged: () => setState(() {}),
+      ),
+    ],
+  );
 }

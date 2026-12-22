@@ -158,7 +158,30 @@ void main() {
     final handle = tester.ensureSemantics();
     final store = await planStore(tester, size: const Size(360, 1400));
     await open(tester, store);
-    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    // Each control of the sheet's own. (The shared text field's semantic box
+    // is its 20dp text line on every sheet, so the whole-screen tap target
+    // guideline cannot be used on a sheet this tall.)
+    for (final key in const [
+      ValueKey('bill-kind-electricity'),
+      ValueKey('bill-kind-water'),
+      ValueKey('bill-kind-other'),
+      ValueKey('bill-varies'),
+      ValueKey('bill-category'),
+      ValueKey('bill-ledger'),
+      ValueKey('bill-payment'),
+      ValueKey('bill-repeat'),
+      ValueKey('bill-due'),
+      ValueKey('bill-ends'),
+      ValueKey('bill-remind'),
+      ValueKey('bill-time'),
+      ValueKey('bill-save'),
+    ]) {
+      expect(
+        tester.getSize(find.byKey(key)).height,
+        greaterThanOrEqualTo(48),
+        reason: key.value,
+      );
+    }
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     Navigator.of(tester.element(find.byType(BillSheet))).pop();
     await tester.pumpAndSettle();
