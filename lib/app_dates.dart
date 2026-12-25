@@ -42,6 +42,9 @@ String appDayShort(DateTime d) {
   return '${b.day} ${bs.bsMonthName(b.month)}';
 }
 
+/// The day of the month: AD 25, BS 10.
+int appDayOfMonth(DateTime d) => _active.isBs ? bs.adToBs(d).day : d.day;
+
 /// Month name alone: AD "December", BS "Poush".
 String appMonthName(DateTime d) => _active.isBs
     ? bs.bsMonthName(bs.adToBs(d).month)

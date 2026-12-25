@@ -775,7 +775,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   Future<void> _openRangePicker() async {
     final now = DateTime.now();
-    final first = _customFrom ?? DateTime(now.year, now.month, 1);
+    final first =
+        _customFrom ??
+        (appCalendar.supports(now)
+            ? appCalendar.periodOf(now).start
+            : DateTime(now.year, now.month, 1));
     final last = _customTo ?? now;
     final result = await showRangePickerDialog(
       context: context,
@@ -2589,8 +2593,9 @@ class _Bars extends StatelessWidget {
 
   String _label(InsightBucket b) {
     final d = b.start;
-    if (d.day == 1) return appTrendMonthShort(d);
-    return '${d.day}';
+    final day = appDayOfMonth(d);
+    if (day == 1) return appTrendMonthShort(d);
+    return '$day';
   }
 }
 

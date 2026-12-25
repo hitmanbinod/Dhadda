@@ -23,6 +23,8 @@ Releases + F-Droid only.
   what you spent and a dot marks a bill still to pay. Tap a day for its total and bills; tap
   the total to see that day in History, or a bill to open it. It follows the filters and can
   be moved or turned off in Edit insights.
+- Fixed: in BS mode Insights' Month, Last month, 3 months and 6 months, their comparisons,
+  the monthly bars and the cash flow day numbers now follow BS months, like History.
 - Fixed: History showed nothing when filtered to an account other than the current one, "See
   all" under "All accounts" listed only the current one, and a custom range could miss an entry
   made in the last second of its last day.

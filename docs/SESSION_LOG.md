@@ -2295,7 +2295,12 @@ Branch `feat/motion-foundation`, one session, separate commits:
   custom range runs to midnight.
 - Differs from the mock: light theme uses primary ink on the strongest tint and AD day
   numbers on tints use the number's ink (contrast).
-- Open: in BS mode the other Insights cards still take "Month" as the Gregorian month.
+- Fixed after review: in BS mode Insights' months, comparisons and monthly bars now follow BS
+  months (`test/insight_bs_months_test.dart`). AD figures are unchanged. The web already did.
+- Open (older, AD and BS): a month counts as one day longer than it is (`_window`), and the AD
+  "last month" comparison starts a day early when the month before is shorter.
 - Reviewed; History now shows an "All accounts" chip with Clear when Insights asked for it.
   Full suite 1638 pass, 1 known date-dependent failure (before that last change, whose own
   tests pass). arm64 profile APK built; not installed or checked on the phone.
+- Full suite after the BS fix: 1641 pass; 3 fail: the known `bs_ui_test`, and two 30s timeouts
+  while the PC was slow (LAN lockout, sync 1k/5k timing), which pass when given longer.

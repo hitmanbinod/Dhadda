@@ -435,7 +435,7 @@ class InsightData {
     if (filters.date == 'month' || filters.date == 'lastMonth') return true;
     if (filters.date != 'custom') return false;
     final last = end.subtract(const Duration(days: 1));
-    return start.year == last.year && start.month == last.month;
+    return _monthStart(start) == _monthStart(last);
   }
 
   List<InsightBucket> get buckets => _buckets(byDay);
@@ -476,10 +476,10 @@ class InsightData {
         cursor = weekEnd;
       }
     } else {
-      var cursor = DateTime(start.year, start.month, 1);
-      final last = DateTime(end.year, end.month, 1);
+      var cursor = _monthStart(start);
+      final last = _monthStart(end);
       while (!cursor.isAfter(last)) {
-        final next = DateTime(cursor.year, cursor.month + 1, 1);
+        final next = _nextMonthStart(cursor);
         var spend = 0.0;
         var income = 0.0;
         for (final entry in source.entries) {
@@ -496,13 +496,14 @@ class InsightData {
     return result;
   }
 
-  /// Last six calendar months ending with the current month, empty hidden.
+  /// Last six months of the app calendar ending with the current one, empty
+  /// hidden.
   List<InsightBucket> get rhythmBuckets {
     final now = DateTime.now();
     final result = <InsightBucket>[];
-    for (var i = 5; i >= 0; i--) {
-      final first = DateTime(now.year, now.month - i, 1);
-      final next = DateTime(first.year, first.month + 1, 1);
+    var first = _months(now, 6).$1;
+    for (var i = 0; i < 6; i++) {
+      final next = _nextMonthStart(first);
       final totals = byMonth[dayKey(first)] ?? (0.0, 0.0);
       if (totals.$1 > 0 || totals.$2 > 0) {
         result.add(
@@ -514,6 +515,7 @@ class InsightData {
           ),
         );
       }
+      first = next;
     }
     return result;
   }
@@ -625,14 +627,36 @@ InsightData computeInsightData({
   DateTime? compareEnd;
   var compareLabel = 'last month';
   if (filters.compare != InsightCompare.off && filters.date != 'all') {
+    // In BS a period made of whole months is compared with whole months: their
+    // lengths differ, so counting days back would land mid-month.
+    final wholeMonths =
+        appCalendar.isBs &&
+        filters.date != 'custom' &&
+        appCalendar.supports(windowStart);
+    final lastDay = DateTime(windowEnd.year, windowEnd.month, windowEnd.day - 1);
     if (filters.compare == InsightCompare.yearAgo) {
-      compareStart = DateTime(windowStart.year - 1, windowStart.month, 1);
-      compareEnd = DateTime(windowEnd.year - 1, windowEnd.month, windowEnd.day);
+      if (wholeMonths) {
+        compareStart = _monthsBefore(windowStart, 12);
+        compareEnd = _nextMonthStart(_monthsBefore(lastDay, 12));
+      } else {
+        compareStart = DateTime(windowStart.year - 1, windowStart.month, 1);
+        compareEnd = DateTime(
+          windowEnd.year - 1,
+          windowEnd.month,
+          windowEnd.day,
+        );
+      }
       compareLabel = 'the same month last year';
     } else {
-      final length = windowEnd.difference(windowStart);
       compareEnd = windowStart;
-      compareStart = windowStart.subtract(length);
+      compareStart = wholeMonths
+          ? _monthsBefore(
+              windowStart,
+              appCalendar.periodOf(lastDay).index -
+                  appCalendar.periodOf(windowStart).index +
+                  1,
+            )
+          : windowStart.subtract(windowEnd.difference(windowStart));
       compareLabel = switch (filters.date) {
         'month' => 'last month',
         _ => 'the previous period',
@@ -642,7 +666,7 @@ InsightData computeInsightData({
   final compareStartMs = compareStart?.millisecondsSinceEpoch;
   final compareEndMs = compareEnd?.millisecondsSinceEpoch;
 
-  final sixStart = DateTime(now.year, now.month - 5, 1);
+  final sixStart = _months(now, 6).$1;
   final sixStartMs = sixStart.millisecondsSinceEpoch;
 
   var spend = 0.0;
@@ -684,8 +708,9 @@ InsightData computeInsightData({
     final dt = t.dateTime;
     final ymd = dt.year * 10000 + dt.month * 100 + dt.day;
     final day = dayKeys[ymd] ??= dayKey(dt);
-    final month = monthKeys[ymd ~/ 100] ??= dayKey(
-      DateTime(dt.year, dt.month, 1),
+    // One AD month holds parts of two BS months, so BS keys go by day.
+    final month = monthKeys[appCalendar.isBs ? ymd : ymd ~/ 100] ??= dayKey(
+      _monthStart(dt),
     );
 
     if (d >= sixStartMs) {
@@ -803,6 +828,29 @@ List<double> _cumulativeSpend(
 int dayKey(DateTime d) =>
     DateTime(d.year, d.month, d.day).millisecondsSinceEpoch;
 
+/// The month of the app calendar holding [d]; a date outside the BS table
+/// falls back to its Gregorian month.
+CalendarSystem _monthsAround(DateTime d) =>
+    appCalendar.supports(d) ? appCalendar : const GregorianCalendarSystem();
+
+DateTime _monthStart(DateTime d) => _monthsAround(d).periodOf(d).start;
+
+/// The start of the month after the one holding [d].
+DateTime _nextMonthStart(DateTime d) => _monthsAround(d).periodOf(d).end;
+
+/// The start of the month [count] months before the one holding [d].
+DateTime _monthsBefore(DateTime d, int count) {
+  final calendar = _monthsAround(d);
+  return calendar.periodByIndex(calendar.periodOf(d).index - count).start;
+}
+
+/// [count] whole months, the last of them [back] months before [now]'s.
+(DateTime, DateTime) _months(DateTime now, int count, {int back = 0}) {
+  final calendar = _monthsAround(now);
+  final last = calendar.periodByIndex(calendar.periodOf(now).index - back);
+  return (calendar.periodByIndex(last.index - count + 1).start, last.end);
+}
+
 (DateTime, DateTime, int) _window(
   InsightFilters f,
   DateTime now,
@@ -812,16 +860,13 @@ int dayKey(DateTime d) =>
   DateTime end;
   switch (f.date) {
     case 'lastMonth':
-      start = DateTime(now.year, now.month - 1, 1);
-      end = DateTime(now.year, now.month, 1);
+      (start, end) = _months(now, 1, back: 1);
       break;
     case 'last3':
-      start = DateTime(now.year, now.month - 2, 1);
-      end = DateTime(now.year, now.month + 1, 1);
+      (start, end) = _months(now, 3);
       break;
     case 'last6':
-      start = DateTime(now.year, now.month - 5, 1);
-      end = DateTime(now.year, now.month + 1, 1);
+      (start, end) = _months(now, 6);
       break;
     case 'year':
       // Follows the app calendar: AD Jan-Dec, BS Baisakh-Chaitra.
@@ -849,12 +894,11 @@ int dayKey(DateTime d) =>
       end = DateTime(now.year, now.month, now.day + 1);
       break;
     case 'custom':
-      start = f.customStart ?? DateTime(now.year, now.month, 1);
+      start = f.customStart ?? _monthStart(now);
       end = (f.customEnd ?? now).add(const Duration(days: 1));
       break;
     default:
-      start = DateTime(now.year, now.month, 1);
-      end = DateTime(now.year, now.month + 1, 1);
+      (start, end) = _months(now, 1);
   }
   final totalDays = math.max(
     1,
