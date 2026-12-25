@@ -191,7 +191,7 @@ void main() {
 
     expect(_in(_spentLine, '1 entry'), findsOneWidget);
     expect(find.text('Water bill'), findsOneWidget);
-    expect(find.text('Due this day'), findsOneWidget);
+    expect(find.text('11 days late'), findsOneWidget);
     expect(find.text('रू 1,100'), findsOneWidget);
 
     // A future day: selectable, with nothing due.
@@ -217,6 +217,20 @@ void main() {
     final at = _ring(tester);
     await tester.pumpAndSettle();
     expect(_ring(tester), at);
+  });
+
+  testWidgets('an unpaid bill on a past day says how late it is', (
+    tester,
+  ) async {
+    final store = await _store(tester);
+    await addBill(tester, store, 'Water', '2026-12-12', amount: 1100);
+    await _show(tester, store);
+    await _tapDay(tester, 12);
+    expect(find.text('Water, 3 days late'), findsOneWidget);
+    await _add(tester, store, DateTime(2026, 12, 12, 9), 230);
+    await tester.pumpAndSettle();
+    expect(find.text('3 days late'), findsOneWidget);
+    expect(find.text('Due this day'), findsNothing);
   });
 
   testWidgets('a bill line opens that bill', (tester) async {

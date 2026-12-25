@@ -27,6 +27,10 @@ Releases + F-Droid only.
   the monthly bars and the cash flow day numbers now follow BS months, like History.
 - Fixed: History's date chip said "This month" when opened from a calendar day or from
   Insights' "See all"; it now names the day or range shown.
+- Fixed: Insights counted every period one day long (December as 32 days), which skewed
+  "per day", "on pace for" and no-spend days; in English dates a month is now compared with the
+  whole month before; a calendar bill past its day says how many days late it is; and the
+  headline reads "Spent this month".
 - Fixed: History showed nothing when filtered to an account other than the current one, "See
   all" under "All accounts" listed only the current one, and a custom range could miss an entry
   made in the last second of its last day.

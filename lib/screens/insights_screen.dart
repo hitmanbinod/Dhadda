@@ -956,7 +956,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 ),
                 const SizedBox(height: _Metrics.inside),
                 Text(
-                  'Cumulative spend, ${data.periodLabel}',
+                  'Cumulative spend, ${data.periodInline}',
                   style: AppType.caption.copyWith(
                     fontSize: _Metrics.captionSmall,
                     color: colors.textSecondary,
@@ -1126,7 +1126,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Spent in ${data.periodLabel}',
+                  data.spentCaption,
                   style: AppType.caption.copyWith(
                     fontSize: _Metrics.caption,
                     color: colors.textSecondary,

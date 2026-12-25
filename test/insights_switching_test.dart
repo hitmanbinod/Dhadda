@@ -71,7 +71,7 @@ void main() {
     final lo = year < month ? year : month;
     final hi = year < month ? month : year;
     expect(mid, inExclusiveRange(lo, hi), reason: 'still gliding at 100 ms');
-    expect(find.textContaining('Spent in'), findsOneWidget);
+    expect(find.textContaining('Spent '), findsOneWidget);
   });
 
   testWidgets('reduced motion jumps straight to the new height', (
@@ -98,6 +98,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Range'), findsNothing);
     expect(find.text('Fiscal year'), findsOneWidget);
-    expect(find.textContaining('Spent in Fiscal year'), findsOneWidget);
+    expect(find.textContaining('Spent in fiscal year'), findsOneWidget);
   });
 }

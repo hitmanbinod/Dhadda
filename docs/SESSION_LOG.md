@@ -2312,3 +2312,10 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Fixed: that date chip now names the day or range (`history_screen.dart`, checked in
   `test/spending_calendar_test.dart`).
 - 2026-12-25 19:41: build 9ed1228 installed on Dhadda Dev; the chip not checked on the phone (asleep).
+- Owner confirmed the date chip on the phone.
+- Fixed the four slips: period length (one day too long), the AD "last month" comparison, "Due
+  this day" on a late bill, and "Spent in This month". The web already did all but the bill
+  wording, and has no calendar.
+- Open (from reading code): "No-spend days" and the streak count days still to come in an
+  open period; "same month last year" on a custom range starts at the 1st.
+- Full suite: 1645 pass, 1 fail (the known `bs_ui_test` pager).

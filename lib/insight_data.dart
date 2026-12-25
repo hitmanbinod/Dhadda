@@ -312,6 +312,19 @@ class InsightData {
   final String compareLabel;
   final String periodLabel;
 
+  /// [periodLabel] for the middle of a sentence. A custom range starts with a
+  /// date, which keeps its capital.
+  String get periodInline => filters.date == 'custom' || periodLabel.isEmpty
+      ? periodLabel
+      : periodLabel[0].toLowerCase() + periodLabel.substring(1);
+
+  /// The headline over the spent figure.
+  String get spentCaption => switch (filters.date) {
+    'last3' || 'last6' => 'Spent in the $periodInline',
+    'fy' || 'custom' => 'Spent in $periodInline',
+    _ => 'Spent $periodInline',
+  };
+
   final double spend;
   final double income;
   final double previousSpend;
@@ -627,11 +640,12 @@ InsightData computeInsightData({
   DateTime? compareEnd;
   var compareLabel = 'last month';
   if (filters.compare != InsightCompare.off && filters.date != 'all') {
-    // In BS a period made of whole months is compared with whole months: their
-    // lengths differ, so counting days back would land mid-month.
+    // A period made of whole months is compared with whole months: their
+    // lengths differ, so counting days back would land mid-month. The fiscal
+    // year starts mid-month in AD, so it still counts days there.
     final wholeMonths =
-        appCalendar.isBs &&
         filters.date != 'custom' &&
+        (appCalendar.isBs || filters.date != 'fy') &&
         appCalendar.supports(windowStart);
     final lastDay = DateTime(windowEnd.year, windowEnd.month, windowEnd.day - 1);
     if (filters.compare == InsightCompare.yearAgo) {
@@ -900,14 +914,14 @@ DateTime _monthsBefore(DateTime d, int count) {
     default:
       (start, end) = _months(now, 1);
   }
+  // [end] is the first day after the period, so the difference is its length.
   final totalDays = math.max(
     1,
     DateTime(
-          end.year,
-          end.month,
-          end.day,
-        ).difference(DateTime(start.year, start.month, start.day)).inDays +
-        1,
+      end.year,
+      end.month,
+      end.day,
+    ).difference(DateTime(start.year, start.month, start.day)).inDays,
   );
   return (start, end, totalDays);
 }

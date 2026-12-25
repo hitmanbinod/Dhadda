@@ -339,7 +339,7 @@ class _ReportSummary extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Spent in ${d.periodLabel}',
+            d.spentCaption,
             style: AppType.caption.copyWith(
               fontSize: 18,
               color: DesignTokens.lightTextTwo,
@@ -616,7 +616,7 @@ class _ReportCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Cumulative spend, ${d.periodLabel}',
+                'Cumulative spend, ${d.periodInline}',
                 style: AppType.caption.copyWith(
                   fontSize: 16,
                   color: DesignTokens.lightTextTwo,

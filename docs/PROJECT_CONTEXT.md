@@ -283,7 +283,9 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   - Shown only when the period lies in one month of the app calendar
     (`insightCalendarRange`: Month, Last month, a custom range inside one month).
     In BS mode every Insights month (Month, Last month, 3 and 6 months, comparisons,
-    monthly bars) is a BS month, as on History.
+    monthly bars) is a BS month, as on History. A period of
+    whole months is compared with whole months in both modes (custom ranges, and the fiscal
+    year in AD, compare the same number of days); a period's length excludes its end.
   - Hidden for Income, and when the month has no matching expense and no open bill.
   - Days sum expenses in whole paisa under the same pills (`insightPillsMatch`);
     bills follow account, category and payment (`insightPillsMatchBill`) and use

@@ -110,7 +110,7 @@ void main() {
       await tester.tap(find.text('Fiscal year').last);
       await tester.pumpAndSettle();
       expect(
-        find.textContaining('Spent in Fiscal year'),
+        find.textContaining('Spent in fiscal year'),
         findsOneWidget,
         reason: mode,
       );

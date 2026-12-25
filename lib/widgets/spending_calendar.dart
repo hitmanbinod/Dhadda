@@ -11,6 +11,7 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import 'bill_labels.dart';
 import 'money_label.dart';
 import 'pill_track.dart';
 import 'segmented_tabs.dart';
@@ -374,6 +375,9 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
     final spent = d.cents > 0;
     final openDay = widget.onOpenDay;
     final openBill = widget.onOpenBill;
+    // A dot left on a past day is a bill still unpaid, worded and coloured as
+    // on the bill and Plan screens.
+    final late = d.date.isBefore(_today) ? billDueIn(_today, d.date) : null;
     final lines = <Widget>[
       if (spent)
         _line(
@@ -393,8 +397,12 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
               : bill.name.toLowerCase().endsWith('bill')
               ? bill.name
               : '${bill.name} bill',
-          caption: spent ? 'Due this day' : '${bill.name} due',
-          captionColor: colors.warn,
+          caption: spent
+              ? late ?? 'Due this day'
+              : late == null
+              ? '${bill.name} due'
+              : '${bill.name}, $late',
+          captionColor: late == null ? colors.warn : colors.expense,
           amount: moneyOrHidden(bill.amount, widget.hidden),
           onTap: openBill == null ? null : () => openBill(bill.id),
         ),

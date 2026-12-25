@@ -94,15 +94,38 @@ void main() {
     expect(range.end, data.end);
   });
 
-  test('AD months are unchanged', () {
+  test('AD months: true lengths, compared with the whole month before', () {
     setAppCalendar('ad');
     final data = compute('month');
     expect(data.start, DateTime(2026, 12));
     expect(data.end, DateTime(2027));
+    expect(data.totalDays, 31);
     expect(data.spend, 11100);
-    expect(
-      data.compareStart,
-      data.start.subtract(data.end.difference(data.start)),
+    // Not 31 October, though December is a day longer than November.
+    expect(data.compareStart, DateTime(2026, 11));
+    expect(data.compareEnd, DateTime(2026, 12));
+    expect(compute('lastMonth').totalDays, 30);
+    expect(compute('lastMonth').compareStart, DateTime(2026, 10));
+    expect(compute('last3').compareStart, DateTime(2026, 7));
+    expect(compute('year').compareStart, DateTime(2025));
+  });
+
+  test('a custom range counts both ends, and compares the days before', () {
+    setAppCalendar('ad');
+    final data = computeInsightData(
+      txns: txns,
+      filters: InsightFilters(
+        date: 'custom',
+        customStart: DateTime(2026, 12, 16),
+        customEnd: DateTime(2026, 12, 20),
+      ),
+      now: now,
+      categories: defaultCategories(),
+      ledgers: defaultLedgers(),
+      ledgerOf: (t) => t.ledgerId,
     );
+    expect(data.totalDays, 5);
+    expect(data.compareStart, DateTime(2026, 12, 11));
+    expect(data.spentCaption, startsWith('Spent in '));
   });
 }

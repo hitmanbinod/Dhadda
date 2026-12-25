@@ -146,7 +146,7 @@ void main() {
     expect(settings, 1);
 
     // Hero: 800 spent, 2000 income, 1200 net, 20% less.
-    expect(find.text('Spent in This month'), findsOneWidget);
+    expect(find.text('Spent this month'), findsOneWidget);
     expect(amount(money(800)), findsWidgets);
     expect(find.text('Income'), findsOneWidget);
     expect(amount(money(2000)), findsWidgets);
@@ -183,7 +183,7 @@ void main() {
     expect(pill('Range'), findsOneWidget);
     await tester.tap(find.text('3 months'));
     await tester.pumpAndSettle();
-    expect(find.text('Spent in Last 3 months'), findsOneWidget);
+    expect(find.text('Spent in the last 3 months'), findsOneWidget);
     expect(amount(money(1800)), findsWidgets);
     expect(find.textContaining('Jacket'), findsWidgets);
     expect(tester.takeException(), isNull);
