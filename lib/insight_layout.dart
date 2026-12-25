@@ -2,12 +2,13 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-/// Cards shown on the Insights page. The first eight are on by default; the
+/// Cards shown on the Insights page. The first nine are on by default; the
 /// rest are opt-in from Customize insights (movers and loans stay on by default
 /// but can be hidden there).
 enum InsightCard {
   summary,
   cashFlow,
+  calendar,
   whereItWent,
   trend,
   movers,
@@ -29,6 +30,7 @@ enum InsightCard {
   String get id => switch (this) {
     InsightCard.summary => 'summary',
     InsightCard.cashFlow => 'cashFlow',
+    InsightCard.calendar => 'calendar',
     InsightCard.whereItWent => 'whereItWent',
     InsightCard.trend => 'trend',
     InsightCard.movers => 'movers',
@@ -51,6 +53,7 @@ enum InsightCard {
   String get title => switch (this) {
     InsightCard.summary => 'Summary',
     InsightCard.cashFlow => 'Cash flow',
+    InsightCard.calendar => 'Calendar',
     InsightCard.whereItWent => 'Where it went',
     InsightCard.trend => 'Spending trend',
     InsightCard.movers => 'Category movers',
@@ -73,6 +76,7 @@ enum InsightCard {
   String get description => switch (this) {
     InsightCard.summary => 'Spent, income, net and per-day average.',
     InsightCard.cashFlow => 'Income and spending over time.',
+    InsightCard.calendar => 'What you spent each day, and bills due.',
     InsightCard.whereItWent => 'Donut and ranked categories.',
     InsightCard.trend => 'Cumulative spend over the selected range.',
     InsightCard.movers => 'Categories that rose or fell (Compare only).',
@@ -134,7 +138,8 @@ List<InsightCardSetting> defaultInsightLayout() => [
 ];
 
 /// Unknown ids are dropped and newly introduced cards appended with their
-/// default visibility, so a saved layout never breaks after an update.
+/// default visibility, so a saved layout never breaks after an update. The
+/// calendar is the one exception: it joins right after Cash flow.
 List<InsightCardSetting> normalizeInsightLayout(
   Iterable<InsightCardSetting> input,
 ) {
@@ -145,7 +150,17 @@ List<InsightCardSetting> normalizeInsightLayout(
   }
   for (final card in InsightCard.values) {
     if (seen.add(card)) {
-      result.add(InsightCardSetting(card: card, visible: card.defaultVisible));
+      final setting = InsightCardSetting(
+        card: card,
+        visible: card.defaultVisible,
+      );
+      // Cash flow comes first in the enum, so it is in the list by now.
+      if (card == InsightCard.calendar) {
+        final after = result.indexWhere((s) => s.card == InsightCard.cashFlow);
+        result.insert(after + 1, setting);
+      } else {
+        result.add(setting);
+      }
     }
   }
   return result;

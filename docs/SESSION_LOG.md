@@ -2288,3 +2288,14 @@ Branch `feat/motion-foundation`, one session, separate commits:
   Create stay above it, and the body scrolls to More options; no crash. The amount field's
   calculator keys were not rechecked (the phone was in use). The New bill sheet may still
   be open with nothing saved.
+## 2026-12-25 - Spending calendar on Insights
+- Built the approved `build/mocks/calendar.html`: `InsightCard.calendar` after Cash flow,
+  `widgets/spending_calendar.dart`, `calendarMonthCells`, History on the tapped day.
+- History now reads every book for a named account or Insights' "All accounts", and a
+  custom range runs to midnight.
+- Differs from the mock: light theme uses primary ink on the strongest tint and AD day
+  numbers on tints use the number's ink (contrast).
+- Open: in BS mode the other Insights cards still take "Month" as the Gregorian month.
+- Reviewed; History now shows an "All accounts" chip with Clear when Insights asked for it.
+  Full suite 1638 pass, 1 known date-dependent failure (before that last change, whose own
+  tests pass). arm64 profile APK built; not installed or checked on the phone.

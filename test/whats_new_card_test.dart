@@ -95,7 +95,7 @@ void main() {
     final op = tester.widget<FadeTransition>(
       find
           .ancestor(
-            of: find.text('Due dates, reminders and payment history.'),
+            of: find.text('Due dates, reminders and a spending calendar.'),
             matching: find.byType(FadeTransition),
           )
           .first,

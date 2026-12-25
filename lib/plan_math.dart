@@ -422,6 +422,117 @@ SafeToSpend _reckon(
   );
 }
 
+/// One day of the spending calendar.
+class CalendarDay {
+  final DateTime date;
+
+  /// The day number in the app calendar (BS months reach 32).
+  final int day;
+
+  /// Inside the selected period; the month's other days are muted.
+  final bool inRange;
+
+  /// Spending on the day, in whole paisa, and the number of entries.
+  final int cents;
+  final int count;
+
+  /// Tint step 0-4, relative to the busiest day.
+  final int step;
+
+  /// Bills due on the day and still to pay.
+  final List<Bill> due;
+
+  const CalendarDay({
+    required this.date,
+    required this.day,
+    required this.inRange,
+    required this.cents,
+    required this.count,
+    required this.step,
+    required this.due,
+  });
+}
+
+/// A month of the app calendar, laid out from Sunday.
+class CalendarMonth {
+  final Period month;
+
+  /// Blank cells before day 1.
+  final int leading;
+  final List<CalendarDay> days;
+
+  const CalendarMonth(this.month, this.leading, this.days);
+
+  /// Nothing to show: no spending and no bill due.
+  bool get isEmpty => days.every((d) => d.count == 0 && d.due.isEmpty);
+}
+
+/// The days of [month] with the expenses of [txns] summed per day and the open
+/// bills of [bills] on their due dates. Only days from [start] (inclusive) to
+/// [end] (exclusive) are filled. The callers filter [txns] and [bills];
+/// [payments] is every entry that may have paid a bill. Overdue bills are
+/// carried as far back as everywhere else ([kBillOverdueDays]).
+CalendarMonth calendarMonthCells(
+  Period month, {
+  required Iterable<Txn> txns,
+  required Iterable<Bill> bills,
+  required Iterable<Txn> payments,
+  required DateTime today,
+  DateTime? start,
+  DateTime? end,
+}) {
+  final from = start != null && start.isAfter(month.start)
+      ? start
+      : month.start;
+  final to = end != null && end.isBefore(month.end) ? end : month.end;
+  final n = month.daysInPeriod;
+  final cents = List<int>.filled(n, 0);
+  final count = List<int>.filled(n, 0);
+  final due = <int, List<Bill>>{};
+
+  final fromMs = from.millisecondsSinceEpoch;
+  final toMs = to.millisecondsSinceEpoch;
+  for (final t in txns) {
+    if (!t.isExpense || t.date < fromMs || t.date >= toMs) continue;
+    final i = daysBetween(month.start, t.dateTime);
+    cents[i] += moneyCents(t.amount);
+    count[i]++;
+  }
+  final paid = [
+    for (final t in payments)
+      if (t.billId != null) t,
+  ];
+  for (final open in openBillDues(
+    bills,
+    paid,
+    today: _day(today),
+    through: _addDays(to, -1),
+  )) {
+    if (open.due.isBefore(from)) continue;
+    (due[daysBetween(month.start, open.due)] ??= []).add(open.bill);
+  }
+
+  var busiest = 0;
+  for (final c in cents) {
+    if (c > busiest) busiest = c;
+  }
+  return CalendarMonth(month, month.start.weekday % 7, [
+    for (var i = 0; i < n; i++)
+      () {
+        final date = _addDays(month.start, i);
+        return CalendarDay(
+          date: date,
+          day: i + 1,
+          inRange: !date.isBefore(from) && date.isBefore(to),
+          cents: cents[i],
+          count: count[i],
+          step: cents[i] <= 0 ? 0 : (cents[i] * 4 + busiest - 1) ~/ busiest,
+          due: due[i] ?? const [],
+        );
+      }(),
+  ]);
+}
+
 /// What is in a goal: the sum of its moves, never below 0.
 double goalSaved(String goalId, Iterable<GoalMove> moves) {
   var cents = 0;

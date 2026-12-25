@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'theme/app_icons.dart';
 
 import 'app_dates.dart';
+import 'calendar/period.dart';
 import 'format.dart';
 import 'models.dart';
 
@@ -548,6 +549,63 @@ class InsightData {
       heroHighlight == null ? const <String>[] : <String>[heroHighlight!];
 }
 
+/// Whether [t] passes the pills, whatever its date. The one rule for what
+/// Insights counts, shared by every card and the calendar.
+bool insightPillsMatch(
+  Txn t,
+  InsightFilters f,
+  String Function(Txn) ledgerOf,
+) {
+  if (f.account != 'all' && ledgerOf(t) != f.account) return false;
+  if (f.type == 'expense' && !t.isExpense) return false;
+  if (f.type == 'income' && t.isExpense) return false;
+  if (f.category != 'all' && t.categoryId != f.category) return false;
+  return f.payment == 'all' || t.mode == f.payment;
+}
+
+/// The same pills for a bill, which is spending still to come.
+bool insightPillsMatchBill(Bill b, InsightFilters f) =>
+    (f.account == 'all' || b.ledgerId == f.account) &&
+    f.type != 'income' &&
+    (f.category == 'all' || b.categoryId == f.category) &&
+    (f.payment == 'all' || b.mode == f.payment);
+
+/// The one month of the app calendar the Insights period lies in, with the
+/// selected days of it ([start] inclusive, [end] exclusive), or null when the
+/// period is longer. "Month" and "Last month" are that calendar's months, so
+/// in BS mode they are BS months.
+({Period month, DateTime start, DateTime end})? insightCalendarRange(
+  InsightFilters f,
+  CalendarSystem calendar,
+  DateTime now,
+) {
+  switch (f.date) {
+    case 'month' || 'lastMonth':
+      if (!calendar.supports(now)) return null;
+      var month = calendar.periodOf(now);
+      if (f.date == 'lastMonth') month = calendar.previous(month);
+      return (month: month, start: month.start, end: month.end);
+    case 'custom':
+      final from = f.customStart;
+      final to = f.customEnd;
+      if (from == null ||
+          to == null ||
+          !calendar.supports(from) ||
+          !calendar.supports(to)) {
+        return null;
+      }
+      final month = calendar.periodOf(from);
+      if (calendar.periodOf(to).index != month.index) return null;
+      return (
+        month: month,
+        start: DateTime(from.year, from.month, from.day),
+        end: DateTime(to.year, to.month, to.day + 1),
+      );
+    default:
+      return null;
+  }
+}
+
 /// Computes the complete bundle in one pass. [txns] may span every account -
 /// the account pill is applied here; [ledgers] lets an "all accounts" view
 /// attribute an entry to its book.
@@ -616,11 +674,7 @@ InsightData computeInsightData({
   }
 
   for (final t in txns) {
-    if (filters.account != 'all' && ledgerOf(t) != filters.account) continue;
-    if (filters.type == 'expense' && !t.isExpense) continue;
-    if (filters.type == 'income' && t.isExpense) continue;
-    if (filters.category != 'all' && t.categoryId != filters.category) continue;
-    if (filters.payment != 'all' && t.mode != filters.payment) continue;
+    if (!insightPillsMatch(t, filters, ledgerOf)) continue;
 
     final d = t.date;
     final s = t.isExpense ? t.amount : 0.0;

@@ -27,7 +27,7 @@ const Map<String, List<WhatsNewItem>> kWhatsNew = {
     WhatsNewItem(
       icon: AppIcons.bill,
       title: 'Bills',
-      caption: 'Due dates, reminders and payment history.',
+      caption: 'Due dates, reminders and a spending calendar.',
     ),
     WhatsNewItem(
       icon: AppIcons.goal,

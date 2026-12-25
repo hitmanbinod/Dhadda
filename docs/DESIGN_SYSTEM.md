@@ -611,6 +611,17 @@ Emoji tab before a pick, the preview keeps the selected icon.
   How you pay) are 48dp with hairlines indented to the text; "See all" is
   `SectionHeaderAction` with the extra 12dp taken from the gaps; numbers of the summary roll
   (`RollingAmount`). Compare is a 36dp chip inside a 48dp target.
+- **Spending calendar** (`lib/widgets/spending_calendar.dart`): section "Calendar" with the
+  month name as the 12sp trailing caption; card padding 16 (4 at the foot). Weekdays S to S
+  (week starts Sunday), 44dp rows 2dp apart, a 40dp radius-12 face per day with the number
+  14/w600 (in BS the AD day 9sp under it). Spending tints the face with `accent` at
+  16/30/48/72% in four steps of the busiest day; `calendarInk` keeps the number at 4.5:1
+  (on-accent on the strongest step in dark, primary ink where it reads better, as in light).
+  6dp `warn` dot top right: a bill due. Today: 2dp text-3 outline. Selected: 2dp
+  primary-ink outline gliding like `PillTrack` (no motion under reduced motion) with the
+  selection haptic. Future and out-of-range days are text-3. Legend "Less ... More" and
+  "Bill due", a hairline, then 56dp lines with a chevron where they open something. The day
+  cells are the one Insights control under 48dp (seven columns); they are 44dp high.
 - **Payment colours** are `chart.payment1..5` tokens, calmed toward the card like the ring.
 - **Sheets without Cancel** (Choose sections) use `FormSheetFooter(showCancel: false)`.
 - **Loading:** History and Insights use `LoadingGate` with `LoadingScreenFrame`.

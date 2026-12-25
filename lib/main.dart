@@ -585,6 +585,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       onOpenCategory: _openHistoryCategory,
       onOpenPayment: _openHistoryPayment,
       onOpenLargest: _openHistoryLargest,
+      onOpenDay: _openHistorySpendingDay,
     ),
     _ => LentScreen(
       onOpenSettings: _openSettings,
@@ -633,6 +634,12 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   /// Insights "How you pay": filter History to that payment mode, then switch.
   void _openHistoryPayment(String mode) {
     _historyDay.openPayment(mode);
+    setState(() => _index = 1);
+  }
+
+  /// Insights calendar: that day in History, with the same pills.
+  void _openHistorySpendingDay(InsightFilters filters, DateTime day) {
+    _historyDay.openSpendingDay(filters, day);
     setState(() => _index = 1);
   }
 

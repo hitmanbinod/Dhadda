@@ -10,6 +10,8 @@ import '../app_dates.dart';
 import '../format.dart';
 import '../insight_data.dart';
 import '../insight_layout.dart';
+import '../plan_math.dart';
+import '../screens/bill_screen.dart';
 import '../screens/edit_insights_screen.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
@@ -47,6 +49,7 @@ import '../widgets/rolling_amount.dart';
 import '../widgets/scroll_activity.dart';
 import '../widgets/section_header.dart';
 import '../widgets/segmented_tabs.dart';
+import '../widgets/spending_calendar.dart';
 import '../widgets/top_bar_action.dart';
 import '../widgets/money_label.dart';
 
@@ -107,11 +110,19 @@ class InsightsScreen extends StatefulWidget {
   /// by amount. The shell owns navigation.
   final ValueChanged<InsightData>? onOpenLargest;
 
+  /// A day of the calendar card: History on that day, with these pills.
+  final void Function(InsightFilters filters, DateTime day)? onOpenDay;
+
   /// Opens the add flow (the shell's own add), for the empty summary card.
   final VoidCallback? onAdd;
 
+  /// Tests pin the day.
+  final DateTime Function()? now;
+
   const InsightsScreen({
     super.key,
+    this.now,
+    this.onOpenDay,
     this.onAdd,
     this.onOpenSettings,
     this.onOpenLent,
@@ -144,6 +155,15 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   final Map<String, InsightData> _memo = {};
   String _memoBase = '';
+
+  /// The calendar card's month, built once per data change.
+  (String, CalendarMonth?)? _calendar;
+
+  /// The day picked on it, kept here because the lazy list drops the card's
+  /// state off screen; it holds only while [_calendarPickKey] does.
+  DateTime? _calendarPick;
+  String _calendarPickKey = '';
+
   Timer? _warmTimer;
 
   OverlayEntry? _busyEntry;
@@ -254,6 +274,93 @@ class _InsightsScreenState extends State<InsightsScreen> {
     }
   }
 
+  /// The calendar card's month, or null when the period is longer than a
+  /// month, the pills leave out expenses, or there is nothing to show.
+  CalendarMonth? _calendarMonth(ExpenseStore store, DateTime now) {
+    final key =
+        '${identityHashCode(store)}|${store.revision}|${_filters.key}|'
+        '${appCalendar.id}|${now.year}-${now.month}-${now.day}';
+    final hit = _calendar;
+    if (hit != null && hit.$1 == key) return hit.$2;
+    CalendarMonth? month;
+    final range = _filters.type == 'income'
+        ? null
+        : insightCalendarRange(_filters, appCalendar, now);
+    if (range != null) {
+      String ledgerOf(Txn t) =>
+          t.ledgerId.isEmpty ? store.currentLedgerId : t.ledgerId;
+      final cells = calendarMonthCells(
+        range.month,
+        start: range.start,
+        end: range.end,
+        today: now,
+        txns: store.transactions.where(
+          (t) => insightPillsMatch(t, _filters, ledgerOf),
+        ),
+        bills: store.bills.where((b) => insightPillsMatchBill(b, _filters)),
+        payments: store.transactions,
+      );
+      if (!cells.isEmpty) month = cells;
+    }
+    _calendar = (key, month);
+    return month;
+  }
+
+  Widget? _calendarCard(
+    BuildContext context,
+    ExpenseStore store,
+    AppColors colors,
+    bool hidden,
+  ) {
+    final now = (widget.now ?? DateTime.now)();
+    final month = _calendarMonth(store, now);
+    if (month == null) return null;
+    final resetKey =
+        '${_filters.key}|${appCalendar.id}|${month.month.index}';
+    if (resetKey != _calendarPickKey) {
+      _calendarPickKey = resetKey;
+      _calendarPick = null;
+    }
+    final openDay = widget.onOpenDay;
+    return _section(
+      InsightCard.calendar,
+      colors,
+      _insightCard(
+        padding: const EdgeInsets.fromLTRB(
+          _Metrics.insideWide,
+          _Metrics.insideWide,
+          _Metrics.insideWide,
+          Spacing.xs,
+        ),
+        child: SpendingCalendar(
+          month: month,
+          today: now,
+          hidden: hidden,
+          resetKey: resetKey,
+          picked: _calendarPick,
+          onPicked: (day) => _calendarPick = day,
+          onOpenDay: openDay == null
+              ? null
+              : (day) {
+                  Haptics.selection();
+                  openDay(_filters, day);
+                },
+          onOpenBill: (id) {
+            Haptics.selection();
+            Navigator.of(context).push(BillScreen.route(id, now: widget.now));
+          },
+        ),
+      ),
+      trailing: Text(
+        appMonthName(month.month.start),
+        style: AppType.caption.copyWith(
+          fontSize: _Metrics.captionSmall,
+          color: colors.textSecondary,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
@@ -274,7 +381,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   Widget _buildLoaded(BuildContext context, ExpenseStore store) {
     final colors = AppColors.of(context);
-    final now = DateTime.now();
+    final now = (widget.now ?? DateTime.now)();
     final data = _data(store, now);
     final hidden = store.hideBalance;
     final layout = store.insightLayout;
@@ -812,6 +919,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
             ),
           ),
         );
+      case InsightCard.calendar:
+        return _calendarCard(context, store, colors, hidden);
       case InsightCard.whereItWent:
         if (data.byCategory.isEmpty) return null;
         return _section(
@@ -2001,7 +2110,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
     return InsightCard.values.where((c) {
       if (c == InsightCard.summary || !wanted.contains(c.id)) return false;
       return switch (c) {
-        InsightCard.summary => false,
+        // Not part of the shared report.
+        InsightCard.summary || InsightCard.calendar => false,
         InsightCard.cashFlow => data.buckets.isNotEmpty,
         InsightCard.whereItWent => data.byCategory.isNotEmpty,
         InsightCard.trend => data.spendDays >= 5,
@@ -2145,7 +2255,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           ),
           children: [
             for (final card in InsightCard.values)
-              if (card != InsightCard.summary)
+              if (card != InsightCard.summary && card != InsightCard.calendar)
                 _sectionSwitchRow(
                   ctx,
                   card,

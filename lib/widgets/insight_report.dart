@@ -26,6 +26,8 @@ abstract final class ReportLayout {
   static double height(InsightCard card) => switch (card) {
     InsightCard.summary => 340,
     InsightCard.cashFlow => 320,
+    // Never selected: the report has no calendar.
+    InsightCard.calendar => 0,
     InsightCard.whereItWent => 400,
     InsightCard.trend => 340,
     InsightCard.movers => 252,
@@ -478,6 +480,8 @@ class _ReportCard extends StatelessWidget {
     final d = info.data;
     switch (card) {
       case InsightCard.summary:
+        return const SizedBox.shrink();
+      case InsightCard.calendar:
         return const SizedBox.shrink();
       case InsightCard.cashFlow:
         return _card(

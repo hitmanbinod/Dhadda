@@ -18,6 +18,14 @@ Releases + F-Droid only.
   Without one it shows its category's icon.
 - Goals: set a target, add or take out money and see what a month needs to reach it on
   time. Money in a goal is set aside, not spent.
+- Insights: a new Calendar card after Cash flow, shown when the period is one month (Month,
+  Last month or a range inside one month, in your AD or BS calendar). Each day is shaded by
+  what you spent and a dot marks a bill still to pay. Tap a day for its total and bills; tap
+  the total to see that day in History, or a bill to open it. It follows the filters and can
+  be moved or turned off in Edit insights.
+- Fixed: History showed nothing when filtered to an account other than the current one, "See
+  all" under "All accounts" listed only the current one, and a custom range could miss an entry
+  made in the last second of its last day.
 - Home: a "Safe to spend" card after the totals shows what you can spend per day. With a
   monthly limit all spending counts; with category budgets only those categories count.
   Turn it off or move it in Edit home.

@@ -121,6 +121,10 @@ class HistoryDayRequest extends ChangeNotifier {
   DateTime? insightStart;
   DateTime? insightEnd;
 
+  /// The order those come in: biggest first for "See all", newest first for
+  /// a calendar day.
+  String insightSort = 'newest';
+
   void open(DateTime day) {
     _day = DateTime(day.year, day.month, day.day);
     _accountId = null;
@@ -169,6 +173,21 @@ class HistoryDayRequest extends ChangeNotifier {
     insightFilters = data.filters;
     insightStart = data.start;
     insightEnd = data.end;
+    insightSort = 'high';
+    notifyListeners();
+  }
+
+  /// One day of the Insights calendar with the same pills. Expenses only, so
+  /// History lists and totals exactly what the day's cell adds up.
+  void openSpendingDay(InsightFilters filters, DateTime day) {
+    _day = null;
+    _accountId = null;
+    _categoryId = null;
+    _paymentMode = null;
+    insightFilters = filters.copyWith(type: 'expense');
+    insightStart = DateTime(day.year, day.month, day.day);
+    insightEnd = DateTime(day.year, day.month, day.day + 1);
+    insightSort = 'newest';
     notifyListeners();
   }
 }
@@ -225,6 +244,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
   String _payment = 'all'; // all | cash | bank | card | ewallet
   String _event = 'all'; // all | project id
   String _account = 'all'; // all | ledger id
+
+  /// Set when Insights asked for "All accounts" while Home is on one book:
+  /// that book's id, so switching books ends it.
+  String? _allBooksFrom;
+
   /// A payment-method id from an Insights request ("How you pay"); shown on
   /// the Payment pill. Never mixed with [_account], which is the ledger.
   String _paymentMethod = 'all';
@@ -386,6 +410,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
   /// becomes a one-day custom range; an account sets only the Account pill.
   void _applyRequestValues(HistoryDayRequest? request) {
     final insight = request?.insightFilters;
+    _allBooksFrom = insight?.account == 'all'
+        ? context.read<ExpenseStore>().currentLedgerId
+        : null;
     if (insight != null) {
       final end = request!.insightEnd;
       _dateKey = 'custom';
@@ -398,7 +425,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       _cat = insight.category == 'all' ? 'all' : insight.category;
       _payment = insight.payment == 'all' ? 'all' : insight.payment;
       _event = 'all';
-      _sort = 'high';
+      _sort = request.insightSort;
       return;
     }
     final day = request?.day;
@@ -1100,18 +1127,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
             anchorKey: _accountPillKey,
             colors: colors,
             label: () {
-              if (_account == 'all') return 'Account';
+              if (_account == 'all') {
+                return _showsAllBooks ? 'All accounts' : 'Account';
+              }
               for (final l in store.ledgers()) {
                 if (l.id == _account) return l.name;
               }
               return 'Account';
             }(),
-            active: _account != 'all',
+            active: _account != 'all' || _showsAllBooks,
             items: _accountItems(store),
             selected: _account,
             onSelected: (value) {
               Haptics.selection();
-              setState(() => _account = value);
+              setState(() {
+                _account = value;
+                _allBooksFrom = null;
+              });
             },
           ),
           const SizedBox(width: AppFilterChip.gap),
@@ -1411,6 +1443,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
     });
   }
 
+  /// Every book is listed because Insights asked, while Home is on one.
+  bool get _showsAllBooks {
+    final store = context.read<ExpenseStore>();
+    return !store.allAccounts && _allBooksFrom == store.currentLedgerId;
+  }
+
   /// Pills that differ from what History opens with: This month, every
   /// other pill on All. Search and sort are not counted.
   int get _activeFilterCount =>
@@ -1418,7 +1456,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       (_type != 'all' ? 1 : 0) +
       (_cat != 'all' ? 1 : 0) +
       (_payment != 'all' || _paymentMethod != 'all' ? 1 : 0) +
-      (_account != 'all' ? 1 : 0) +
+      (_account != 'all' || _showsAllBooks ? 1 : 0) +
       (_event != 'all' ? 1 : 0);
 
   /// The Clear chip: back to the opening pills, leaving search and sort.
@@ -1430,6 +1468,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       _paymentMethod = 'all';
       _event = 'all';
       _account = 'all';
+      _allBooksFrom = null;
       _dateKey = 'month';
       _customFrom = null;
       _customTo = null;
@@ -1450,6 +1489,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       _paymentMethod = 'all';
       _event = 'all';
       _account = 'all';
+      _allBooksFrom = null;
       _sort = 'newest';
       _dateKey = 'month';
       _customFrom = null;
@@ -1478,10 +1518,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
         final from = _customFrom;
         final to = _customTo;
         if (from == null || to == null) return (_) => true;
-        // Inclusive whole days: 00:00 on the start through 23:59:59 on the end.
+        // Inclusive whole days: up to the midnight after the end day.
         final start = DateTime(from.year, from.month, from.day);
-        final end = DateTime(to.year, to.month, to.day, 23, 59, 59);
-        return (d) => !d.isBefore(start) && !d.isAfter(end);
+        final end = DateTime(to.year, to.month, to.day + 1);
+        return (d) => !d.isBefore(start) && d.isBefore(end);
       default:
         return (_) => true;
     }
@@ -1511,6 +1551,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       _paymentMethod,
       _event,
       _account,
+      _allBooksFrom,
       _sort,
       _dateKey,
       _customFrom,
@@ -1549,7 +1590,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
   List<Txn> _filtered(ExpenseStore store) {
     final q = _query.toLowerCase();
     final inDateWindow = _dateWindow();
-    final list = store.ledgerTransactions.where((t) {
+    // A named account is looked up in every book, whichever one Home is on.
+    final source =
+        _account != 'all' || _allBooksFrom == store.currentLedgerId
+        ? store.transactions
+        : store.ledgerTransactions;
+    final list = source.where((t) {
       if (_type != 'all' && t.type != _type) return false;
       if (_cat != 'all' && t.categoryId != _cat) return false;
       if (_payment != 'all' && t.mode != _payment) return false;

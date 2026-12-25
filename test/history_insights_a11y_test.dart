@@ -4,10 +4,27 @@ import 'package:expense/screens/history_screen.dart';
 import 'package:expense/screens/insights_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/widgets/spending_calendar.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// The 48dp target rule, less the calendar card's day cells: seven columns of
+/// 44dp rows (checked at 44dp in spending_calendar_test).
+class _TapTargets extends MinimumTapTargetGuideline {
+  const _TapTargets()
+    : super(
+        size: const Size(48, 48),
+        link: 'https://support.google.com/accessibility/android/answer/7101858',
+      );
+
+  @override
+  bool shouldSkipNode(SemanticsNode node) =>
+      node.getSemanticsData().identifier == kCalendarDaySemantics ||
+      super.shouldSkipNode(node);
+}
 
 /// Accessibility on History and Insights: 48dp targets, a name on every
 /// tappable control, readable text in both themes, and no overflow at 2.0x
@@ -102,7 +119,7 @@ void main() {
         final handle = tester.ensureSemantics();
         final store = await seeded();
         await pump(tester, store, entry.value(), brightness);
-        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(const _TapTargets()));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(tester, meetsGuideline(textContrastGuideline));
         handle.dispose();

@@ -380,7 +380,10 @@ class ExpenseStore extends ChangeNotifier {
   /// Card ids included in exported reports (Summary is always included).
   List<String> insightReportSections = [
     for (final card in defaultInsightLayout())
-      if (card.visible && card.card != InsightCard.summary) card.card.id,
+      if (card.visible &&
+          card.card != InsightCard.summary &&
+          card.card != InsightCard.calendar)
+        card.card.id,
   ];
   String calendarSystem = 'ad'; // ad | bs - display/grouping only
   List<CategoryRule> categoryRules = [];

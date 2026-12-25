@@ -22,6 +22,7 @@ void setAppCalendar(String id) {
 
 final _dayFmt = DateFormat.yMMMd();
 final _monthFmt = DateFormat.yMMMM();
+final _monthNameFmt = DateFormat.MMMM();
 final _shortFmt = DateFormat.MMM();
 final _headFmt = DateFormat('EEE, MMM d');
 final _headYearFmt = DateFormat('MMM d, yyyy');
@@ -39,6 +40,23 @@ String appDayShort(DateTime d) {
   if (!_active.isBs) return DateFormat('MMM d').format(d);
   final b = bs.adToBs(d);
   return '${b.day} ${bs.bsMonthName(b.month)}';
+}
+
+/// Month name alone: AD "December", BS "Poush".
+String appMonthName(DateTime d) => _active.isBs
+    ? bs.bsMonthName(bs.adToBs(d).month)
+    : _monthNameFmt.format(d);
+
+/// One day with its weekday: AD "Dec 25 · Fri", BS "Poush 10 · Fri".
+String appDayWithWeekday(DateTime d) {
+  final String day;
+  if (_active.isBs) {
+    final b = bs.adToBs(d);
+    day = '${bs.bsMonthName(b.month)} ${b.day}';
+  } else {
+    day = DateFormat('MMM d').format(d);
+  }
+  return '$day · ${_weekdayFmt.format(d)}';
 }
 
 /// Short weekday, "Sat" (the weekday is the same in both calendars).

@@ -272,11 +272,28 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   All time and Custom range in the Range pill; exactly one control is active,
   keys `month last3 last6 year` and `lastMonth fy all custom`; Year follows the
   app calendar, FY is 1 Shrawan to end of Asar in both) over pinned pill filters,
-  19 selectable cards (incl. "Top merchants", on by
+  20 selectable cards (incl. "Calendar" and "Top merchants", on by
   default; Monthly rhythm hides for 6+ month periods). Period changes glide:
   `_CardSlot` / `_Glide` / `_Tweened` in `insights_screen.dart`,
   Customize screen, masked PNG/A4 PDF share report. Cards added in an update
-  join saved layouts with their default visibility.
+  join saved layouts with their default visibility (at the end; `calendar` goes
+  right after `cashFlow`).
+- **Spending calendar** (`InsightCard.calendar`, `widgets/spending_calendar.dart`,
+  `calendarMonthCells` in `plan_math.dart`):
+  - Shown only when the period lies in one month of the app calendar
+    (`insightCalendarRange`: Month, Last month, a custom range inside one month).
+    "Month" and "Last month" are BS months in BS mode, unlike the other Insights
+    cards, whose month is Gregorian in both modes.
+  - Hidden for Income, and when the month has no matching expense and no open bill.
+  - Days sum expenses in whole paisa under the same pills (`insightPillsMatch`);
+    bills follow account, category and payment (`insightPillsMatchBill`) and use
+    `openBillDues`, so paused, paid, skipped and more than 60 days late have no dot.
+  - Selected day: today if in the period, else the last day with spending, else the
+    last day. The pick is screen state and resets when period, pills or calendar change.
+  - Tapping the day's total calls `HistoryDayRequest.openSpendingDay`: that day, the
+    same pills, Type Expense, newest first. History then reads every book for a named
+    account (or for Insights' "All accounts"), so its total matches the cell.
+  - Not part of the shared report or "Choose sections".
 - **Split with** (Entry details, expenses only): menu Share, Split, Delete transaction.
   The Split sheet (`widgets/split_sheet.dart`, on `FormSheetShell`) picks people from
   Ledger loan names, group members or a typed "+ Person", Equal (`equalSplit`: people +
