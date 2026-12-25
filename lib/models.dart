@@ -459,7 +459,7 @@ IconData resolveStoredIcon(int codePoint, {required IconData fallback}) {
 const kBillIconKeys = [
   'bolt', 'water', 'wifi', 'phone', 'tv', 'home', //
   'gas', 'waste', 'shield', 'school', 'bank', 'movie',
-  'music', 'fitness', 'medical', 'car', 'cloud', 'build',
+  'music', 'fitness', 'medical', 'car', 'build',
 ];
 
 const _kBillOnlyIcons = <String, IconData>{
@@ -469,7 +469,6 @@ const _kBillOnlyIcons = <String, IconData>{
   'waste': Icons.delete_outline,
   'movie': Icons.movie_outlined,
   'medical': Icons.medical_services_outlined,
-  'cloud': Icons.cloud_outlined,
 };
 
 IconData? accountIconDataForKey(String key) {

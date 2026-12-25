@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_spacing.dart';
 import '../theme/icon_tokens.dart';
+import '../theme/tokens.dart';
 import 'app_icon.dart';
 import 'picker_pager.dart';
 
@@ -73,9 +74,10 @@ class EmojiPicker extends StatelessWidget {
 
   Widget _grid(BuildContext context, List<String> emojis) => GridView.count(
         padding: EdgeInsets.zero,
-        crossAxisCount: 5,
-        crossAxisSpacing: AppSpacing.pickerGap,
-        mainAxisSpacing: AppSpacing.pickerGap,
+        // A short set keeps the icon grid's shape, so tabs do not jump.
+        crossAxisCount: paged ? 5 : 6,
+        crossAxisSpacing: paged ? AppSpacing.pickerGap : Spacing.md,
+        mainAxisSpacing: paged ? AppSpacing.pickerGap : Spacing.md,
         shrinkWrap: true,
         primary: false,
         physics: const NeverScrollableScrollPhysics(),

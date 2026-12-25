@@ -10,7 +10,7 @@ import 'category_icon.dart';
 import 'emoji_picker.dart';
 import 'form/form.dart';
 
-/// The emoji offered for a bill, in the order of [kBillIconKeys].
+/// The emoji offered for a bill: three full rows of six.
 const kBillEmoji = [
   '⚡', '💧', '🌐', '📱', '📺', '🏠', //
   '🔥', '🗑️', '🛡️', '🎓', '🏦', '🎬',

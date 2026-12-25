@@ -2273,3 +2273,9 @@ Branch `feat/motion-foundation`, one session, separate commits:
   Full `flutter test` 1605 pass, 1 fail (the same known one); arm64 profile APK built.
   After installing v16, Dhadda Dev cannot go back to an older build without clearing data.
 - Not pushed.
+- Phone check of fef9eb2 (Redmi Note 13, Dhadda Dev, after the v16 upgrade): existing bills
+  loaded; list, Water page, edit sheet, More options, emoji pick, paying a different
+  amount (100 to 150), Undo of an early payment and deleting all worked; no crash. A
+  temporary "Test" bill and its payment were removed. Fixed after: the icon grid left one
+  icon alone on its last row and the two tabs differed, so both are now 6 by 3 (cloud
+  icon dropped, its emoji stays). That fix is not on the phone yet.
