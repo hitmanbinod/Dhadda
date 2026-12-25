@@ -2304,3 +2304,4 @@ Branch `feat/motion-foundation`, one session, separate commits:
   tests pass). arm64 profile APK built; not installed or checked on the phone.
 - Full suite after the BS fix: 1641 pass; 3 fail: the known `bs_ui_test`, and two 30s timeouts
   while the PC was slow (LAN lockout, sync 1k/5k timing), which pass when given longer.
+- 2026-12-25 15:19: build 151a883 installed on Dhadda Dev; not opened or checked on the phone.
