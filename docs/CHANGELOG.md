@@ -31,6 +31,8 @@ Releases + F-Droid only.
   "per day", "on pace for" and no-spend days; in English dates a month is now compared with the
   whole month before; a calendar bill past its day says how many days late it is; and the
   headline reads "Spent this month".
+- Changed: on the calendar the bill dot sits under the day number; the selection appears on the
+  tapped day at once; the lines below fade in and the card eases to their height.
 - Fixed: History showed nothing when filtered to an account other than the current one, "See
   all" under "All accounts" listed only the current one, and a custom range could miss an entry
   made in the last second of its last day.

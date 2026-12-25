@@ -163,12 +163,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(_card, findsOneWidget);
     expect(find.byKey(const Key('calendar-due-28')), findsOneWidget);
+    // Under the number, inside the day, not across its corner.
+    final face = tester.getRect(find.byKey(const Key('calendar-face-28')));
+    final dot = tester.getRect(find.byKey(const Key('calendar-due-28')));
+    expect(dot.center.dx, moreOrLessEquals(face.center.dx, epsilon: 0.01));
+    expect(dot.top, greaterThan(face.center.dy));
+    expect(dot.bottom, lessThanOrEqualTo(face.bottom));
     // Today, with nothing on it.
     expect(_in(_noneLine, 'Dec 15 · Tue'), findsOneWidget);
     expect(_in(_noneLine, 'No spending'), findsOneWidget);
   });
 
-  testWidgets('selecting a day changes the lines and glides', (tester) async {
+  testWidgets('selecting a day moves the outline and lines at once', (tester) async {
     final store = await _store(tester);
     await _add(tester, store, DateTime(2026, 12, 4, 9), 300);
     await _add(tester, store, DateTime(2026, 12, 15, 8), 100);
@@ -183,11 +189,11 @@ void main() {
     final from = _ring(tester);
     await tester.tap(_day(4));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 150));
-    final mid = _ring(tester);
+    final first = _ring(tester);
     await tester.pumpAndSettle();
-    expect(mid, isNot(from));
-    expect(mid, isNot(_ring(tester)));
+    expect(first, isNot(from));
+    // No travel across the grid: the first frame is already in place.
+    expect(first, _ring(tester));
 
     expect(_in(_spentLine, '1 entry'), findsOneWidget);
     expect(find.text('Water bill'), findsOneWidget);

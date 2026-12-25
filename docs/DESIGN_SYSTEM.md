@@ -617,9 +617,11 @@ Emoji tab before a pick, the preview keeps the selected icon.
   14/w600 (in BS the AD day 9sp under it). Spending tints the face with `accent` at
   16/30/48/72% in four steps of the busiest day; `calendarInk` keeps the number at 4.5:1
   (on-accent on the strongest step in dark, primary ink where it reads better, as in light).
-  6dp `warn` dot top right: a bill due. Today: 2dp text-3 outline. Selected: 2dp
-  primary-ink outline gliding like `PillTrack` (no motion under reduced motion) with the
-  selection haptic. Future and out-of-range days are text-3. Legend "Less ... More" and
+  A bill due is a `warn` dot centred under the number, inside the face (6dp with a 1dp card
+  ring; 4dp in BS). Today: 2dp text-3 outline. Selected: 2dp primary-ink outline that fades
+  in on the tapped day in 150 ms, with no travel, with the selection haptic; the new day's
+  lines fade in while the card eases to their height (250 ms ease-out; nothing moves under
+  reduced motion). Future and out-of-range days are text-3. Legend "Less ... More" and
   "Bill due", a hairline, then 56dp lines with a chevron where they open something. The day
   cells are the one Insights control under 48dp (seven columns); they are 44dp high.
 - **Payment colours** are `chart.payment1..5` tokens, calmed toward the card like the ring.

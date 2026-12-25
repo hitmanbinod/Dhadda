@@ -13,7 +13,6 @@ import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'bill_labels.dart';
 import 'money_label.dart';
-import 'pill_track.dart';
 import 'segmented_tabs.dart';
 
 /// Marks the day cells for accessibility tooling: a month grid's days are 44dp
@@ -28,7 +27,11 @@ const double _rowGap = 2;
 const double _boxSize = 40;
 const double _boxRadius = 12;
 const double _outline = 2;
-const double _dot = 6;
+/// The bill dot with its 1dp ring, and where it ends in the 44dp row. BS days
+/// carry a second line, so theirs is smaller.
+const double _dot = 8;
+const double _dotBs = 6;
+const double _dotBottom = 40;
 const double _lineHeight = 56;
 const double _amountMax = 160;
 
@@ -93,6 +96,9 @@ class SpendingCalendar extends StatefulWidget {
 class _SpendingCalendarState extends State<SpendingCalendar> {
   late DateTime? _picked = widget.picked;
 
+  /// Set by the first tap, so the outline does not fade in on arrival.
+  bool _tapped = false;
+
   @override
   void didUpdateWidget(SpendingCalendar old) {
     super.didUpdateWidget(old);
@@ -117,7 +123,10 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
   void _select(CalendarDay day) {
     if (day.date == _selected.date) return;
     Haptics.selection();
-    setState(() => _picked = day.date);
+    setState(() {
+      _picked = day.date;
+      _tapped = true;
+    });
     widget.onPicked?.call(day.date);
   }
 
@@ -132,10 +141,40 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
       children: [
         _weekdays(colors),
         const SizedBox(height: _rowGap),
-        _grid(context, colors, selected),
+        // Painted apart, so the lines below can move without redrawing it.
+        RepaintBoundary(child: _grid(context, colors, selected)),
         _legend(colors),
-        ..._lines(colors, selected),
+        _dayLines(context, colors, selected),
       ],
+    );
+  }
+
+  /// The selected day's lines: a new day's fade in while the card eases to
+  /// their height, quick to start.
+  Widget _dayLines(BuildContext context, AppColors colors, CalendarDay d) {
+    final lines = AnimatedSwitcher(
+      duration: Motion.of(context, Motion.fast),
+      reverseDuration: Duration.zero,
+      layoutBuilder: (current, previous) => Stack(
+        children: [
+          for (final w in previous)
+            Positioned(top: 0, left: 0, right: 0, child: w),
+          ?current,
+        ],
+      ),
+      child: Column(
+        key: ValueKey(d.date),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: _lines(colors, d),
+      ),
+    );
+    // A zero-length AnimatedSize would re-dirty its own layout.
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return lines;
+    return AnimatedSize(
+      alignment: Alignment.topCenter,
+      duration: Motion.base,
+      curve: Motion.ease,
+      child: lines,
     );
   }
 
@@ -164,6 +203,7 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
 
   Widget _grid(BuildContext context, AppColors colors, CalendarDay selected) {
     final month = widget.month;
+    final dot = appIsBs ? _dotBs : _dot;
     final rows = (month.leading + month.days.length + 6) ~/ 7;
     const pitch = _rowHeight + _rowGap;
     return LayoutBuilder(
@@ -185,42 +225,50 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
                   height: _rowHeight,
                   child: _cell(colors, d, box, d.date == selected.date),
                 ),
-              // The selection outline glides like the segmented pill; a new
-              // month starts where it belongs.
-              AnimatedPositioned(
-                key: ValueKey('ring-${month.month.index}'),
-                duration: Motion.of(context, PillTrack.slide),
-                curve: PillTrack.curve,
+              // The outline appears on the tapped day at once: a glide across
+              // the grid started slowly and crossed other days.
+              Positioned(
                 left: column(selected) * cell + (cell - box) / 2,
                 top: top(selected) + (_rowHeight - box) / 2,
                 width: box,
                 height: box,
                 child: IgnorePointer(
-                  child: DecoratedBox(
-                    key: const Key('calendar-selection'),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(_boxRadius),
-                      border: Border.all(
-                        color: colors.textPrimary,
-                        width: _outline,
+                  child: TweenAnimationBuilder<double>(
+                    key: ValueKey('ring-${selected.date}'),
+                    tween: Tween(begin: _tapped ? 0 : 1, end: 1),
+                    duration: Motion.of(context, Motion.fast),
+                    curve: Curves.easeOut,
+                    builder: (context, opacity, child) =>
+                        Opacity(opacity: opacity, child: child),
+                    child: DecoratedBox(
+                      key: const Key('calendar-selection'),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(_boxRadius),
+                        border: Border.all(
+                          color: colors.textPrimary,
+                          width: _outline,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
+              // Under the number, inside the day, clear of both outlines.
               for (final d in month.days)
                 if (d.due.isNotEmpty)
                   Positioned(
-                    left: (column(d) + 1) * cell - 4 - _dot,
-                    top: top(d) + 3,
-                    width: _dot,
-                    height: _dot,
+                    left: column(d) * cell + (cell - dot) / 2,
+                    top: top(d) + _dotBottom - dot,
+                    width: dot,
+                    height: dot,
                     child: IgnorePointer(
                       child: DecoratedBox(
                         key: Key('calendar-due-${d.day}'),
                         decoration: BoxDecoration(
                           color: colors.warn,
                           shape: BoxShape.circle,
+                          // Separates it from the darkest day tints.
+                          border: Border.all(color: colors.card),
                         ),
                       ),
                     ),
