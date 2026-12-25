@@ -2354,3 +2354,4 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Open: in BS mode, month names fail past the end of the date table (April 2030), app-wide.
 - Fixed after 3.3: Home's month-to-date line compared AD months in BS mode (phone and web).
   Targeted tests and the web `.mjs` tests pass; not checked on a phone.
+- 2026-12-25 22:58: build 29d7425 installed on Dhadda Dev; not opened or checked on the phone.
