@@ -2319,3 +2319,4 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Open (from reading code): "No-spend days" and the streak count days still to come in an
   open period; "same month last year" on a custom range starts at the 1st.
 - Full suite: 1645 pass, 1 fail (the known `bs_ui_test` pager).
+- 2026-12-25 20:01: build df9f5af installed on Dhadda Dev; the four fixes not checked on the phone.
