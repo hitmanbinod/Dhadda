@@ -2280,3 +2280,7 @@ Branch `feat/motion-foundation`, one session, separate commits:
   icon alone on its last row and the two tabs differed, so both are now 6 by 3 (cloud
   icon dropped, its emoji stays). That fix is not on the phone yet.
 - 2026-12-25 12:39: build 79227b5 (the grid fix) installed on Dhadda Dev.
+- Fixed: with the keyboard up, a tall sheet's Cancel and Create sat half behind it. The
+  shared `FormSheetShell` now holds the footer and scrolls only the body, so every form
+  sheet behaves the same. `test/form_sheet_footer_test.dart`; full suite 1607 pass, 1 known
+  date-dependent failure. Not yet checked on the phone.

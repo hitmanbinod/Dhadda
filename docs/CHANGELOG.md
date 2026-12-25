@@ -13,6 +13,7 @@ Releases + F-Droid only.
   repeating every few weeks or months and ending on a date or after a number of payments.
   Each bill has its own page with a history. Pay, skip or delete, with Undo. Pay starts
   from what you paid last time. A bill reminder opens straight to its bill.
+- Sheets: Cancel and Save stay above the keyboard while you type.
 - Bills: give a bill its own icon or emoji (power, water, internet, TV, rent and more).
   Without one it shows its category's icon.
 - Goals: set a target, add or take out money and see what a month needs to reach it on

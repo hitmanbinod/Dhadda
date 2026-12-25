@@ -305,6 +305,7 @@ class FormSheet extends StatefulWidget {
   final String initialType;
   final List<String> typeOptions;
   final Key? typeKey;
+
   /// Shows "Use default" at the end of the "Colour" heading.
   final VoidCallback? onUseDefault;
   final Key? useDefaultKey;
@@ -1038,10 +1039,11 @@ class FormSheetFooter extends StatelessWidget {
   }
 }
 
-/// The chrome every form sheet shares: safe area, 92% max height, scroll,
-/// 20dp side padding with the keyboard inset, the handle, the
-/// [FormSheetTitle] with an optional 14sp caption, the [children], then the [footer] (normally a
-/// [FormSheetFooter]). [FormSheet] and the Split sheet are both built on it.
+/// The chrome every form sheet shares: safe area, 92% max height, 20dp side
+/// padding with the keyboard inset, the handle, the [FormSheetTitle] with an
+/// optional 14sp caption and the [children], which scroll, then the [footer]
+/// (normally a [FormSheetFooter]) held above the keyboard. [FormSheet] and the
+/// Split sheet are both built on it.
 class FormSheetShell extends StatelessWidget {
   const FormSheetShell({
     super.key,
@@ -1056,46 +1058,82 @@ class FormSheetShell extends StatelessWidget {
   final String title;
   final String? subtitle;
   final List<Widget> children;
-  final Widget footer;
+  final Widget? footer;
   final VoidCallback? onDelete;
   final Key? deleteKey;
+
+  /// The least height, above the keyboard, at which the footer is held.
+  static const _minPinned = 240.0;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final minPinned = MediaQuery.textScalerOf(context).scale(_minPinned);
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * 0.92,
         ),
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              DesignTokens.accountSheetTopPadding,
-              AppSpacing.page,
-              MediaQuery.viewInsetsOf(context).bottom +
-                  DesignTokens.accountSheetBottomPadding,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SheetStyle.handle(colors),
-                const SizedBox(height: Spacing.xs),
-                FormSheetTitle(
-                  title,
-                  subtitle: subtitle,
-                  onDelete: onDelete,
-                  deleteKey: deleteKey,
-                ),
-                SizedBox(height: subtitle == null ? Spacing.xs : Spacing.md),
-                ...children,
-                const SizedBox(height: Spacing.md),
-                footer,
-              ],
-            ),
-          ),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            // The footer stays above the keyboard while the body scrolls.
+            // Where that leaves too little body, it scrolls with the rest.
+            final pinned =
+                footer != null && box.maxHeight - keyboard >= minPinned;
+            final end = [const SizedBox(height: Spacing.md), ?footer];
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: keyboard + DesignTokens.accountSheetBottomPadding,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.page,
+                        DesignTokens.accountSheetTopPadding,
+                        AppSpacing.page,
+                        0,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SheetStyle.handle(colors),
+                          const SizedBox(height: Spacing.xs),
+                          FormSheetTitle(
+                            title,
+                            subtitle: subtitle,
+                            onDelete: onDelete,
+                            deleteKey: deleteKey,
+                          ),
+                          SizedBox(
+                            height: subtitle == null ? Spacing.xs : Spacing.md,
+                          ),
+                          ...children,
+                          if (!pinned) ...end,
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (pinned)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.page,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: end,
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );

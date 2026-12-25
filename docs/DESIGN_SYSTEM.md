@@ -684,6 +684,10 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
 - **Choose icon** (`lib/widgets/bill_icon_sheet.dart`): `FormSheetShell`, the shared
   Icons / Emoji switch, `FormIconGrid` (first cell: the category's icon) or `EmojiPicker`
   with its own `choices`, then Cancel / Done. No colour row.
+- **Sheet footer** (`FormSheetShell`): the body scrolls and the footer (Cancel and the
+  pill, or the calculator keys) stays above the keyboard. Below 240dp of room (landscape,
+  very large text) the footer scrolls with the body instead. A sheet with no footer
+  passes `null`.
 - **Sheet fields** (`lib/widgets/form/sheet_pick_row.dart`): `SheetPickRow` (a field that
   opens a picker) and `SheetPair`.
 - **Chooser sheet** (`showPopupChoice` / `showPopupChooser`, `popup_menu.dart`): every

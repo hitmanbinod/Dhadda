@@ -598,7 +598,7 @@ Future<T?> showPopupChoice<T>({
     shape: SheetStyle.shape(context),
     builder: (sheet) => FormSheetShell(
       title: title,
-      footer: const SizedBox.shrink(),
+      footer: null,
       children: [
         for (var i = 0; i < items.length; i++) ...[
           if (i > 0)

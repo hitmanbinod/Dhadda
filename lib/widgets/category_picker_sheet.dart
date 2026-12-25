@@ -80,7 +80,7 @@ class _CategoryPicker extends StatelessWidget {
 
     return FormSheetShell(
       title: 'Choose category',
-      footer: const SizedBox.shrink(),
+      footer: null,
       children: [
         LayoutBuilder(
           builder: (context, box) {
