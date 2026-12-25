@@ -1,19 +1,20 @@
 # Phase 4: Capture (plan)
 
-Status: **draft, waiting for the owner's OK**. Nothing is built. Mock for release 4.1:
-`build/mocks/capture_sms.html` (git-ignored; `mocks` entry in `.claude/launch.json`).
+Status: **decisions settled with the owner on 2026-12-25; plan and mock waiting for final
+approval**. Nothing is built. Mock for release 4.1: `build/mocks/capture_sms.html`
+(git-ignored; `mocks` entry in `.claude/launch.json`).
 
 ## Intent
 
-Get entries in with less typing, without ever adding a wrong one: bank SMS that can be
-trusted, fixing many entries at once in History, and bringing records in from a CSV file.
-Offline as before: no new permission, no new dependency, nothing leaves the phone.
+Get entries in with less typing, without ever adding a wrong one or the same one twice.
+The bar is PennyWise's SMS import. It must work for everyday use in Nepal, including apps
+such as eSewa that send no SMS. Everything stays on the phone.
 
 ## What exists today (checked in `lib/`, 2026-12-25)
 
 - **SMS import** (`sync/sms_parse.dart`, `sms_scan.dart`; `_runAutoSms` in `main.dart`):
-  reads the latest inbox messages (100 by hand, 60 in Auto), one generic parser, an
-  optional sender list, a dialog to tick entries. **Auto mode adds without asking.**
+  reads the latest inbox messages (100 by hand, 60 in Auto, at most 90 days old), one
+  generic parser, an optional sender list, a dialog to tick entries.
 - **The parser is not reliable.** A probe with six made-up messages:
 
   | Message | Today |
@@ -25,41 +26,103 @@ Offline as before: no new permission, no new dependency, nothing leaves the phon
   | Offer: "Get NPR 100 cashback on your next payment" | adds an expense of 100 |
   | "debited by 500.00" with no currency sign | ignored |
 
-  These are not real bank messages; real ones are needed before per-bank rules.
-- **History:** one entry at a time. Long press opens the entry; swipe deletes.
-- **CSV:** export only (`date,type,amount,category,mode,note,account`). `file_picker` is
-  already used for backups.
+- **Also wrong, read from the code:**
+  - Switching Auto on adds every match among the last 60 messages without asking.
+  - Money received is filed under an expense category (`categorizeSms`).
+  - Loading a wallet from a bank counts as spending.
+  - The shop goes into the note, never into Merchant.
+  - Read messages are remembered only in `expense_sms_ids_v1`, by the phone's own message
+    number. A new phone or a restored backup does not have that list.
+- **CSV:** export only. `file_picker` is already used for backups.
+
+## Research (2026-12-25)
+
+- **PennyWise** (AGPL: borrow ideas, never code): a fingerprint of sender, amount and
+  text, plus the bank's reference; deleted entries are remembered. Parsers for 13 Nepali
+  banks and finance companies; none for eSewa, Khalti, NIC Asia or Global IME.
+- **Kharcha** (`Aayush0966/kharcha`, MIT): reads eSewa's "You have received NPR ..."
+  notification, treats a load to your own number as a transfer, and pairs the two sides.
+- **eSewa:** Excel statement download inside the app (its blog, 2019).
+  **Not proven: that eSewa posts a notification for a payment you make.**
+- **Notification access:** an app installed outside a store may first need "Allow
+  restricted settings". HyperOS can stop the listener, and what arrives then is lost.
+
+## Decisions (owner, 2026-12-25)
+
+1. **Sources:** bank SMS, notifications from payment apps that send no SMS, and files.
+   Notification access is allowed. It replaces the first draft's "no notification capture".
+2. **Which apps:** only payment apps the owner switches on. Everything else is ignored and
+   never saved.
+3. **Own money:** moving it (bank to eSewa, eSewa to bank, bank to bank, cash from an ATM)
+   is neither spending nor income. It counts as own money when both sides show up, or the
+   message shows an account or number saved as yours. Otherwise Dhadda asks once and
+   remembers. It never decides from the amount alone.
+4. **Moved money** stays out of History and totals. It is listed in the review sheet, and
+   can be added from there.
+5. **Charges:** a charge stated in the message is added as an expense, even on own money.
+6. **Auto** adds only clear messages and holds doubtful ones for review. A bank or app is
+   added automatically only after its rules pass on real messages; all others go to review.
+7. **Duplicates:** the same reference is added once; different references are both kept.
+   With no reference, the same amount close in time (or matching a typed entry) is asked.
+   Deleted entries never come back.
+8. **Merchant and note:** the cleaned shop or person goes to Merchant, the bank's remarks
+   to Note. An unreadable name is left empty. The full message is not saved. Merchant
+   exists only on expenses, so a person who sent money goes into the note.
+9. **Refunds and reversals** always go to review.
+10. **When:** SMS is read when Dhadda opens. Notifications are kept on the phone as they
+    arrive and handled on the next open. No new SMS permission.
+11. **First scan:** the last 90 days, always to review. Auto takes only messages that
+    arrive after it is switched on.
+12. **Learning:** changing an imported entry's category offers "Always put ... in ...?",
+    the prompt and rules the Add screen already has, now also matching Merchant.
+13. **Backups:** references and fingerprints are kept with the entries and go into
+    backups, as codes and not as message text.
+14. **Version and branch:** 4.1 is 1.11.0 on `feat/capture`, created by the owner from
+    `feat/ledger-settings`. Releasing 1.10.0 is a separate decision.
 
 ## Releases
 
-### 4.1 SMS you can trust
+### 4.1 Bank SMS (1.11.0)
 
-1. Leave out one-time codes, failed or declined payments and offers.
-2. Never take a balance as the amount; money received is income; read "debited by 500".
-3. A review sheet instead of the dialog, listing what was left out and why.
-4. A message that matches an entry already recorded (same amount, same day) starts
-   unticked.
-5. Auto mode follows the same rules, skips the look-alikes and offers Undo.
-6. Per-bank rules (test first) from the owner's sample messages, with account numbers and
-   names replaced before they are saved in the repository.
+1. **Parser**, tests first: leave out one-time codes, failed payments, offers and payment
+   requests; amount never the balance; income by direction; merchant, remarks, reference
+   and charge read separately; income gets an income category.
+2. **Duplicate store:** a database step for references and fingerprints, including those
+   of deleted entries, in backup and restore. Tests: upgrade from schema v16, restore on
+   an empty phone, rescan, delete then rescan, two payments of the same amount.
+3. **Own money:** pairing, saved accounts and numbers, and the "Is this yours?" question.
+4. **Review sheet** in place of the dialog: Ready, Check first, Moved between your
+   accounts, Left out.
+5. **Auto:** the same rules, from switch-on only, with one Undo for the batch. "Scan
+   messages" and Settings show how many wait for review.
+6. **Per-bank rules** from sample messages, anonymised before they enter the repository.
+   Without samples a bank stays review-only.
 
-### 4.2 Bulk select in History
+### 4.2 Payment app notifications
+
+eSewa, Khalti, IME Pay and others the owner switches on, using 4.1's duplicate checks and
+review sheet. Includes the setup steps for restricted settings and HyperOS, and a sign when
+the listener has stopped. **Gate:** see real notifications first. If an app does not notify
+payments, it is not offered here and 4.3 covers it.
+
+### 4.3 File import
+
+The eSewa statement and Dhadda's own CSV: pick a file, preview, skip what is already there,
+add, with Undo. Reading Excel must not add a package without the owner's OK.
+
+### 4.4 Bulk select in History
 
 Select several entries, then change category, account or payment, or delete with Undo.
 To settle at its mock: how selecting starts, since long press opens the entry today.
 
-### 4.3 CSV import
-
-Dhadda's own CSV columns first: pick a file, preview, skip rows already there, match
-unknown categories, then add, with Undo. Other apps' formats only if asked for.
-
 ## Left out
 
-Reading SMS in the background, notification capture, receipt scanning, cloud or bank
-links.
+Receipt and screenshot reading (OCR), links to banks or wallets online, account balances,
+SMS read in the background.
 
-## Owner decisions needed
+## Still needed from the owner
 
-- **A** Order: SMS first (recommended: wrong entries can be added today), History, CSV.
-- **B** Sample SMS from each bank and wallet in use, with numbers and names replaced.
-- **C** Version and branch. Phase 3 (1.10.0) is on `feat/ledger-settings`, not merged.
+- **For 4.1:** bank names, and 3 or 4 SMS from each (money out, money in, wallet load,
+  failed), with names, numbers and codes changed.
+- **For 4.2:** a screenshot of what eSewa shows after a payment.
+- **For 4.3:** the column headings and two or three rows of an eSewa statement.

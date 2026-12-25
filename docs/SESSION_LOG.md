@@ -2361,3 +2361,7 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Drafted `docs/PHASE4_CAPTURE_PLAN.md` and the 4.1 mock `build/mocks/capture_sms.html`. Nothing built.
 - The SMS parser got five of six made-up messages wrong (one-time code, failed payment,
   balance as amount, money received, offer). Auto mode adds such results without asking.
+- Owner settled the decisions in three rounds: any payment app that sends no SMS is read by
+  notification, own-money moves are not spending, Auto adds only clear messages. Order is now
+  bank SMS, notifications, file import, bulk select. Plan and mock redrawn; approval pending.
+- Not known: whether eSewa notifies payments you make. No real bank messages seen yet.
