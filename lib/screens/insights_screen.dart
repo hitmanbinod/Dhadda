@@ -1346,8 +1346,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           selected: selected,
           onSelect: (id) => setState(() => _slice = id),
           card: colors.card,
-          center: _ringCentre(
-            colors,
+          center: HalfRingCentre(
             selected: selected,
             title: title,
             value: value,
@@ -1449,45 +1448,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   /// The figures inside the ring: the total and its dates, or the picked
   /// slice.
-  Widget _ringCentre(
-    AppColors colors, {
-    required String? selected,
-    required String title,
-    required double value,
-    required String caption,
-    required bool hidden,
-  }) {
-    final quiet = AppType.caption.copyWith(color: colors.textSecondary);
-    final figure = AppType.statValue.copyWith(
-      fontSize: 28,
-      fontWeight: FontWeight.w700,
-      color: colors.textPrimary,
-    );
-    return AnimatedSwitcher(
-      duration: Motion.of(context, _Metrics.numberMotion),
-      child: Column(
-        key: ValueKey('ring-centre-$selected'),
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: quiet.copyWith(fontWeight: FontWeight.w500),
-          ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: hidden
-                ? MoneyLabel(hiddenMoney(), style: figure)
-                : RollingAmount(value: value, digitsStyle: figure),
-          ),
-          Text(caption, maxLines: 1, style: quiet),
-        ],
-      ),
-    );
-  }
-
   /// A category against the comparison period, or null when there is none to
   /// compare with.
   String? _changeLine(InsightData data, String id) {

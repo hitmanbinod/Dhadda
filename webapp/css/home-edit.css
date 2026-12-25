@@ -33,6 +33,8 @@ div.g { grid-auto-flow: row dense; }
 .sz { display: flex; padding: 3px; border-radius: 10px; background: var(--fill-1); }
 .sz button { width: 30px; height: 26px; border-radius: 7px; font-size: 12px; font-weight: 600; color: var(--text-3); }
 .sz button.on { background: var(--fill-3); color: var(--text); }
+.sz.chart { align-self: flex-start; }
+.sz.chart button { width: auto; padding: 0 12px; }
 .rm {
   position: absolute; top: -10px; right: -10px; width: 28px; height: 28px;
   border-radius: 14px; display: grid; place-items: center;

@@ -311,6 +311,7 @@ class ExpenseLanDataStore implements LanDataStore {
         'currencySymbol': store.currencySymbol,
         'calendarSystem': store.calendarSystem,
         'homeLayout': _webHomeLayout,
+        'homeChart': store.homeChart,
         // Customize insights: the phone's whole list, [{id, visible}] in order.
         'insightLayout': encodeInsightLayout(store.insightLayout),
         // Auto-category rules, in order (first match wins).

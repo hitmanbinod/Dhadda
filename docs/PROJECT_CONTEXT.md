@@ -286,6 +286,9 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   slice, the open fold and "Show all" reset when the period, filters or calendar change.
   `InsightData.paymentCounts` gives each method's entries. The web draws the same
   "Where it went" (`webapp/js/pages/insights.js`, `test/web/insights.test.mjs`).
+- **Home chart choice:** "By category" draws a bar or that half ring
+  (`ExpenseStore.homeRing`, meta `home_chart_v1` = `ring`/`bar`, synced as the setting
+  `homeChart`). The phone's Edit home and the web's Edit home both change it.
   The shared report (`insight_report.dart`) still draws the older donut and bar.
 - **Spending calendar** (`InsightCard.calendar`, `widgets/spending_calendar.dart`,
   `calendarMonthCells` in `plan_math.dart`):

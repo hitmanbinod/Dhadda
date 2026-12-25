@@ -48,7 +48,7 @@ extension HomeSectionInfo on HomeSection {
     HomeSection.balance => 'Your month balance, with the hide eye.',
     HomeSection.stats => 'Spent, income and lent out at a glance.',
     HomeSection.safeToSpend => 'What you can spend per day this month.',
-    HomeSection.categories => 'Stacked bar and category breakdown.',
+    HomeSection.categories => 'Chart and category breakdown.',
     HomeSection.budgets => 'Only appears when a category has a budget.',
     HomeSection.events => 'This month’s event groups.',
     HomeSection.recent => 'Latest entries with edit and swipe to delete.',

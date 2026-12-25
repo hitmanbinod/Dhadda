@@ -7,6 +7,7 @@ import '../theme/app_icons.dart';
 import '../widgets/app_snack_bar.dart';
 import '../widgets/page_top_bar.dart';
 import '../widgets/reorderable_toggle_list.dart';
+import '../widgets/segmented_tabs.dart';
 import '../widgets/top_bar_action.dart';
 
 /// Pushed "Edit home": drag to reorder, switch sections on or off. Every
@@ -30,11 +31,16 @@ class _EditHomeScreenState extends State<EditHomeScreen> {
 
   void _reset(ExpenseStore store) {
     final before = [...store.homeLayout];
+    final ring = store.homeRing;
     store.resetHomeLayout();
+    store.setHomeRing(false);
     AppSnackBar.undo(
       ScaffoldMessenger.of(context),
       'Home reset to default.',
-      onUndo: () => store.setHomeLayout(before),
+      onUndo: () {
+        store.setHomeLayout(before);
+        store.setHomeRing(ring);
+      },
     );
   }
 
@@ -74,6 +80,14 @@ class _EditHomeScreenState extends State<EditHomeScreen> {
                       description: s.section.description,
                       visible: s.section.locked ? true : s.visible,
                       locked: s.section.locked,
+                      below: s.section == HomeSection.categories && s.visible
+                          ? SegmentedTabs(
+                              key: const Key('edit-home-chart'),
+                              labels: const ['Bar', 'Half ring'],
+                              selectedIndex: store.homeRing ? 1 : 0,
+                              onChanged: (i) => store.setHomeRing(i == 1),
+                            )
+                          : null,
                     ),
                 ],
                 onReorder: (oldIndex, newIndex) => store.setHomeLayout(

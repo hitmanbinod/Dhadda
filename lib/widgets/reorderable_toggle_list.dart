@@ -17,12 +17,16 @@ class ToggleListItem {
   /// instead of a switch and has no drag handle.
   final bool locked;
 
+  /// An extra control for this row, under its text and in line with it.
+  final Widget? below;
+
   const ToggleListItem({
     required this.id,
     required this.title,
     required this.description,
     required this.visible,
     this.locked = false,
+    this.below,
   });
 }
 
@@ -98,7 +102,23 @@ class ReorderableToggleList extends StatelessWidget {
           first: index == 0,
           last: index == items.length - 1,
           dividerIndent: Spacing.xs + Sizes.minTap + Spacing.xs,
-          child: _row(context, colors, item, index),
+          child: item.below == null
+              ? _row(context, colors, item, index)
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _row(context, colors, item, index),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        Spacing.xs + Sizes.minTap + Spacing.xs,
+                        0,
+                        Spacing.lg,
+                        Spacing.md,
+                      ),
+                      child: item.below,
+                    ),
+                  ],
+                ),
         );
       },
     );
@@ -115,11 +135,7 @@ class ReorderableToggleList extends StatelessWidget {
             label: '${item.title} is always shown first',
             child: SizedBox.square(
               dimension: Sizes.minTap,
-              child: Icon(
-                AppIcons.lock,
-                size: 20,
-                color: colors.textSecondary,
-              ),
+              child: Icon(AppIcons.lock, size: 20, color: colors.textSecondary),
             ),
           )
         : Semantics(

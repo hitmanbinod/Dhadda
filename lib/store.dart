@@ -357,6 +357,9 @@ class ExpenseStore extends ChangeNotifier {
 
   List<HomeSectionSetting> homeLayout = defaultHomeLayout();
 
+  /// Home's "By category" card draws a half ring instead of the bar.
+  bool homeRing = false;
+
   /// Card widths (12-column grid) chosen in the computer page's Edit Home,
   /// by web card id. The phone has no card widths; it only keeps them so the
   /// choice survives an app restart. Empty means every card is at its default.
@@ -1250,6 +1253,7 @@ class ExpenseStore extends ChangeNotifier {
           ? meta['home_layout_v1'] as String
           : null,
     );
+    homeRing = meta['home_chart_v1'] == 'ring';
     // Events used to default off. Existing installs get one migration to the
     // new default so tagged events (all of them, not just one) show on Home;
     // after that, any explicit Edit Home choice is kept as stored.
@@ -1406,6 +1410,7 @@ class ExpenseStore extends ChangeNotifier {
             for (final k in _groupKinds) k.toJson(),
           ]),
         'home_layout_v1': encodeHomeLayout(homeLayout),
+        'home_chart_v1': homeChart,
         'home_spans_v1': jsonEncode(homeSpans),
         'insight_layout_v1': encodeInsightLayout(insightLayout),
         'insight_report_sections_v1': insightReportSections,
@@ -1790,6 +1795,16 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   Future<void> resetHomeLayout() => setHomeLayout(defaultHomeLayout());
+
+  /// [homeRing] as it is stored and sent: "ring" or "bar".
+  String get homeChart => homeRing ? 'ring' : 'bar';
+
+  Future<void> setHomeRing(bool ring) async {
+    homeRing = ring;
+    _saveAll();
+    await cloudChangeHook?.call('settings', 'homeChart', {'value': homeChart});
+    notifyListeners();
+  }
 
   /// Applies an Insights card order/visibility list immediately.
   Future<void> setInsightLayout(List<InsightCardSetting> layout) async {
@@ -4889,6 +4904,9 @@ class ExpenseStore extends ChangeNotifier {
                 break;
               case 'homeLayout':
                 if (value is String) homeLayout = decodeHomeLayout(value);
+                break;
+              case 'homeChart':
+                if (value is String) homeRing = value == 'ring';
                 break;
               case 'avatar':
                 if (value is Map) {

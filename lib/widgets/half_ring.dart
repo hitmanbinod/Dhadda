@@ -3,9 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
+import '../format.dart';
 import '../theme/haptics.dart';
+import '../theme/palette.dart';
 import '../theme/slice_shade.dart';
 import '../theme/tokens.dart';
+import '../theme/typography.dart';
+import 'money_label.dart';
+import 'rolling_amount.dart';
 
 /// One slice of a [HalfRing].
 @immutable
@@ -389,5 +394,60 @@ class _AlphaTween extends Tween<_Alphas> {
       for (var i = 0; i < b.length; i++)
         (i < a.length ? a[i] : 1.0) + (b[i] - (i < a.length ? a[i] : 1.0)) * t,
     ]);
+  }
+}
+
+/// The figures inside a [HalfRing]: what they are, the amount and a caption.
+class HalfRingCentre extends StatelessWidget {
+  const HalfRingCentre({
+    super.key,
+    required this.selected,
+    required this.title,
+    required this.value,
+    required this.caption,
+    required this.hidden,
+  });
+
+  /// The id of the selected slice, or null; a change cross-fades the figures.
+  final String? selected;
+  final String title;
+  final double value;
+  final String caption;
+  final bool hidden;
+
+  static const Duration _swap = Duration(milliseconds: 150);
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final quiet = AppType.caption.copyWith(color: colors.textSecondary);
+    final figure = AppType.statValue.copyWith(
+      fontSize: 28,
+      fontWeight: FontWeight.w700,
+      color: colors.textPrimary,
+    );
+    return AnimatedSwitcher(
+      duration: Motion.of(context, _swap),
+      child: Column(
+        key: ValueKey('ring-centre-$selected'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: quiet.copyWith(fontWeight: FontWeight.w500),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: hidden
+                ? MoneyLabel(hiddenMoney(), style: figure)
+                : RollingAmount(value: value, digitsStyle: figure),
+          ),
+          Text(caption, maxLines: 1, style: quiet),
+        ],
+      ),
+    );
   }
 }

@@ -203,13 +203,17 @@
       ' A' + r + ' ' + r + ' 0 0 0 ' + P(r, i0 + c / r) + ' Q' + P(r, i0) + ' ' + P(r + c, i0) + ' Z';
   }
 
-  /* The figures inside the ring: the total and its dates, or the picked part. */
-  function centreHtml() {
+  /* The figures inside the ring: the total and its dates, or the picked part.
+     model: {parts, total, range}; picked: a part's id or null. Home passes its
+     own; this page uses the card on screen. */
+  function centreHtml(model, picked) {
+    model = model || ringModel;
+    if (picked === undefined) picked = state.slice;
     var part = null;
-    ringModel.parts.forEach(function (p) { if (p.id === state.slice) part = p; });
+    model.parts.forEach(function (p) { if (p.id === picked) part = p; });
     var name = part ? part.name : 'Spent';
-    var amount = money(part ? part.value : ringModel.total);
-    var caption = part ? percent(part.value, ringModel.total) + ' of spending' : ringModel.range;
+    var amount = money(part ? part.value : model.total);
+    var caption = part ? percent(part.value, model.total) + ' of spending' : model.range;
     if (name.length > 22) name = name.slice(0, 21) + '\u2026';
     // A long figure shrinks to stay inside the ring.
     var size = Math.min(28, Math.floor(300 / Math.max(1, String(amount).length)));
@@ -218,23 +222,28 @@
       '<text class="sub" x="' + RING.cx + '" y="156">' + esc(caption) + '</text>';
   }
 
-  function arcHtml() {
-    var spans = sweeps(ringModel.parts.map(function (p) { return p.value; }));
+  function arcHtml(model, picked) {
+    model = model || ringModel;
+    if (picked === undefined) picked = state.slice;
+    var spans = sweeps(model.parts.map(function (p) { return p.value; }));
     var at = Math.PI, defs = '', paths = '';
-    ringModel.parts.forEach(function (p, i) {
+    model.parts.forEach(function (p, i) {
       var from = at;
       at += spans[i];
-      var d = slicePath(from, at, i === 0, i === ringModel.parts.length - 1);
+      var d = slicePath(from, at, i === 0, i === model.parts.length - 1);
       if (!d) return;
       defs += '<linearGradient id="ins-shade-' + i + '" x1="0" y1="0" x2="0" y2="1">' +
         '<stop offset="0" style="stop-color:color-mix(in srgb,' + p.color + ' 90%,#fff)"/>' +
         '<stop offset="1" style="stop-color:color-mix(in srgb,' + p.color + ' 68%,var(--surface))"/></linearGradient>';
       paths += '<path data-slice="' + esc(p.id) + '" d="' + d + '" fill="url(#ins-shade-' + i + ')" style="stroke:color-mix(in srgb,' +
-        p.color + ' 72%,#fff);opacity:' + (state.slice === null || state.slice === p.id ? 1 : DIM) + '"/>';
+        p.color + ' 72%,#fff);opacity:' + (picked === null || picked === p.id ? 1 : DIM) + '"/>';
     });
     return '<svg class="ins-arc" viewBox="0 0 ' + RING.w + ' ' + RING.h + '"><defs>' + defs + '</defs>' + paths +
-      '<g class="ins-centre">' + centreHtml() + '</g></svg>';
+      '<g class="ins-centre">' + centreHtml(model, picked) + '</g></svg>';
   }
+
+  /* The same ring for Home's "By category" card (pages/home.js). */
+  window.DhaddaRing = { arc: arcHtml, centre: centreHtml, DIM: DIM };
 
   /* Fades the other slices and swaps the centre without redrawing the page. */
   function pickSlice(screen, id) {

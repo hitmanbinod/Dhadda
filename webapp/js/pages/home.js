@@ -16,7 +16,8 @@
   // a {year, month, day} in the active calendar.
   var state = {
     period: 'month', account: null, calSystem: null, cursor: Cal.todayCursor(),
-    monthPopOpen: false, editMode: false, draft: null, drag: null
+    monthPopOpen: false, editMode: false, draft: null, drag: null,
+    slice: null, draftChart: null
   };
 
   function esc(value) {
@@ -272,6 +273,52 @@
     }).join('');
   }
 
+  /* 'ring' or 'bar', as chosen on the phone or here. */
+  function chartChoice() {
+    return S.load().meta.homeChart === 'ring' ? 'ring' : 'bar';
+  }
+
+  /* Saved on leaving edit mode, so Cancel drops it like a size change. */
+  function saveChart() {
+    var value = state.draftChart;
+    state.draftChart = null;
+    if (!value || value === chartChoice()) return;
+    S.load().meta.homeChart = value;
+    var sync = window.DhaddaSync;
+    if (sync && sync.isPaired() && typeof sync.setLocalMany === 'function') {
+      sync.setLocalMany([{ t: 'settings', id: 'homeChart', data: { value: value } }]);
+    }
+  }
+
+  var ringModel = null; // {parts, total, range} of the card on screen
+
+  /* The six biggest and one grey "Others", as the phone's card. */
+  function ringHtml(slices, total) {
+    var parts = slices.slice(0, 6).map(function (item) {
+      return { id: item.id, value: item.value, name: item.cat.name,
+        color: S.colorOf('categories', item.id, item.cat) };
+    });
+    var others = slices.slice(6).reduce(function (sum, item) { return sum + item.value; }, 0);
+    if (others > 0) parts.push({ id: '__others__', value: others, name: 'Others', color: 'var(--text-2)' });
+    if (!parts.some(function (p) { return p.id === state.slice; })) state.slice = null;
+    var t = Cal.todayCursor();
+    var current = state.cursor.year === t.year && state.cursor.month === t.month;
+    ringModel = { parts: parts, total: total,
+      range: current ? 'This month' : Cal.monthShort(state.cursor.month) + ' ' + state.cursor.year };
+    return window.DhaddaRing.arc(ringModel, state.slice);
+  }
+
+  /* Fades the other slices and swaps the centre without redrawing the page. */
+  function pickSlice(screen, id) {
+    state.slice = state.slice === id ? null : id;
+    Array.prototype.forEach.call(screen.querySelectorAll('[data-slice]'), function (path) {
+      path.style.opacity = state.slice === null || state.slice === path.getAttribute('data-slice')
+        ? 1 : window.DhaddaRing.DIM;
+    });
+    var centre = screen.querySelector('.ins-centre');
+    if (centre) centre.innerHTML = window.DhaddaRing.centre(ringModel, state.slice);
+  }
+
   function categoryHtml(data, a, from, to) {
     var slices = Object.keys(a.byCat).map(function (id) {
       return { id: id, value: a.byCat[id], cat: S.catOf(id) };
@@ -291,8 +338,10 @@
         '<span class="p n">' + Math.round(item.value / total * 100) + '%</span>' +
         '<span class="v n">' + money(item.value) + '</span></div>';
     }).join('');
+    var ring = chartChoice() === 'ring' && window.DhaddaRing;
     return '<div class="ch"><h2>By category</h2></div>' +
-      '<div class="split">' + split + '</div><div class="fit" data-fit="6"><div class="fit-in cat-list">' + rows + '</div></div>';
+      (ring ? ringHtml(slices, total) : '<div class="split">' + split + '</div>') +
+      '<div class="fit' + (ring ? ' ringed' : '') + '" data-fit="6"><div class="fit-in cat-list">' + rows + '</div></div>';
   }
 
   function recentHtml(data, from, to) {
@@ -379,12 +428,19 @@
       return '<button type="button" data-edit="size" data-id="' + id + '" class="' +
         (value === span ? 'on' : '') + '">' + L.sizeLabel(value) + '</button>';
     }).join('');
+    var chart = state.draftChart || chartChoice();
+    var charts = id !== 'category' ? '' : '<div class="sz chart">' +
+      [['bar', 'Bar'], ['ring', 'Half ring']].map(function (option) {
+        return '<button type="button" data-edit="chart" data-value="' + option[0] + '" class="' +
+          (chart === option[0] ? 'on' : '') + '">' + option[1] + '</button>';
+      }).join('') + '</div>';
     var lifted = state.drag && state.drag.id === id ? ' lift' : '';
     return '<section class="card et' + lifted + '" data-card="' + id + '" data-id="' + id + '" style="' + style + '">' +
       '<div class="hd"><button type="button" class="grip" data-edit="grip" data-id="' + id +
         '" aria-label="Move ' + esc(title) + '">' + icon('grip', 18) + '</button>' + esc(title) + '</div>' +
       '<div class="et-lines"><div class="sk" style="width:90%"></div><div class="sk" style="width:62%"></div>' +
         '<div class="sk" style="width:76%"></div></div>' +
+      charts +
       '<div class="ft"><span>' + esc(L.HINTS[id] || '') + '</span><div class="sz">' + sizes + '</div></div>' +
       '<button type="button" class="rm" data-edit="hide" data-id="' + id + '" aria-label="Hide ' + esc(title) + '">' +
         icon('minus', 14) + '</button></section>';
@@ -494,6 +550,11 @@
     screen.addEventListener('click', function (event) {
       // #screen is shared: other pages use data-period too.
       if (screen.getAttribute('data-route') !== 'home') return;
+      var slice = event.target.closest('[data-slice]');
+      if (slice && screen.contains(slice)) {
+        pickSlice(screen, slice.getAttribute('data-slice'));
+        return;
+      }
       var target = event.target.closest('[data-act],[data-account],[data-period],[data-edit]');
       if (!target || !screen.contains(target)) return;
       if (target.hasAttribute('data-edit')) {
@@ -509,6 +570,8 @@
             return { id: editId, span: row.span, hidden: false };
           });
           state.draft = state.draft.filter(function (row) { return row.id !== editId; }).concat(restored);
+        } else if (edit === 'chart') {
+          state.draftChart = target.getAttribute('data-value');
         } else if (edit === 'size') {
           var current = state.draft.find(function (row) { return row.id === editId; });
           if (current) {
@@ -575,6 +638,7 @@
         renderHome(screen);
       } else if (action === 'layout-done') {
         if (state.draft) L.setLayout(state.draft);
+        saveChart();
         state.editMode = false;
         state.draft = null;
         state.drag = null;
@@ -583,6 +647,7 @@
         if (window.confirm('Reset home layout?')) {
           L.setLayout(L.defaultLayout());
           state.draft = L.getLayout();
+          state.draftChart = 'bar';
           state.drag = null;
           renderHome(screen);
         }
@@ -742,6 +807,8 @@
     },
     exitEdit: function (save) {
       if (save && state.draft) L.setLayout(state.draft);
+      if (save) saveChart();
+      state.draftChart = null;
       state.editMode = false;
       state.draft = null;
       state.drag = null;

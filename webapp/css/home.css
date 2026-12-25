@@ -168,6 +168,7 @@
    (fitList) shows exactly as many fixed-height rows as fit. */
 [data-card="category"], [data-card="recent"] { display: flex; flex-direction: column; }
 .fit { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; }
+.fit.ringed { min-height: 208px; }
 .fit-in { position: absolute; inset: 0; }
 .fit .row { height: 58px; }
 .fit .cat-row { height: 52px; min-height: 52px; }

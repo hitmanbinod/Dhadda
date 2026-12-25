@@ -34,6 +34,7 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | Events: create, edit, delete | done | Phone has no archive/close: delete leaves entries untagged. Now the Events tab of Ledger (as on the phone), no longer in History: table with dates, entries and spent, side panel with by-category bar and entries, Edit/Delete use the same editor (2026-12-15) |
 | Insights periods (Month, 3 months, 6 months, Year) | done | |
 | Insights "Where it went": half ring with centre total and dates, slice tap, share rows with change line, five rows plus "N more categories" past six | done | `webapp/js/pages/insights.js`, `css/pages.css`, `test/web/insights.test.mjs`. Differs: the change is against the previous whole period (the web has no Compare choice), the slices do not animate between periods, and the web's centre has no Income wording (no Type filter). 2026-12-25 |
+| Home "By category": bar or half ring, chosen in Edit home | done | `webapp/js/pages/home.js`, `test/web/home_ring.test.mjs`; the choice syncs both ways (`homeChart`). The web ring does not animate between months |
 | Insights summary: Income, Net, Per day as three equal centred cells | done | 2026-12-25 |
 | Insights redesign of Cash flow, Spending trend, How you pay, Largest expenses and the three-row lists with "Show all" | phone only | The web Insights has none of these cards (see the Edit Insights row) |
 | Insights: category drill-down with trend | done | Side panel: total, share, month by month, newest 100 entries |

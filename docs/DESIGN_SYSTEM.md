@@ -619,6 +619,10 @@ Emoji tab before a pick, the preview keeps the selected icon.
   fades the others to 32% over 150 ms; a second tap, another period or filter puts the total
   back. Reduced motion: instant. More than 6 categories: 5 rows, a dashed "N more categories"
   row (up to three overlapping 32dp tiles) that opens the rest in place, and one grey slice.
+- **Home "By category"** can draw the same `HalfRing` and `HalfRingCentre` instead of its bar.
+  Edit home has the choice under Categories (`SegmentedTabs`, "Bar" / "Half ring", shown while
+  the section is on; the bar is the default and Reset returns to it). Its slices are the card's
+  rows (six categories and "Others"), and a row or a slice picks the other.
 - **Share rows** (`ShareRow`, `lib/widgets/share_row.dart`; Where it went and How you pay):
   40dp radius-12 tile tinted 18% (`AppIconTiles.share`) with the glyph, name 15/w600 over a
   13/w500 line (the change against the comparison period, none while Compare is off; or

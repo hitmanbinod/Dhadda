@@ -32,7 +32,7 @@ const Map<String, List<WhatsNewItem>> kWhatsNew = {
     WhatsNewItem(
       icon: AppIcons.insightChart,
       title: 'New Insights',
-      caption: 'A half ring, clearer charts and a calendar.',
+      caption: 'A half ring, also for Home, and a calendar.',
     ),
   ],
   '1.9.0': [

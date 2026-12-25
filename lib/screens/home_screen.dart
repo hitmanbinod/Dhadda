@@ -20,6 +20,7 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
+import '../widgets/half_ring.dart';
 import '../widgets/account_picker_menu.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_icon.dart';
@@ -249,9 +250,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   Widget _buildLoaded(BuildContext context, ExpenseStore store) {
     // Cold-start log: the first frame that shows the user's numbers.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => startupReport('home'),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => startupReport('home'));
     _maybeStartEntrance(context);
     final colors = AppColors.of(context);
     final now = DateTime.now();
@@ -498,6 +497,8 @@ class _HomeScreenState extends State<HomeScreen>
                       slices: slices,
                       spotlight: spotlight,
                       spend: spend,
+                      ring: store.homeRing,
+                      period: isCurrentMonth ? 'This month' : monthStr(_month),
                     ),
                   ],
                 ),
@@ -1107,6 +1108,8 @@ class _HomeScreenState extends State<HomeScreen>
     required List<_Slice> slices,
     required _Slice? spotlight,
     required double spend,
+    required bool ring,
+    required String period,
   }) {
     if (slices.isEmpty) {
       return AppCard(
@@ -1130,12 +1133,21 @@ class _HomeScreenState extends State<HomeScreen>
       ),
       child: Column(
         children: [
-          _categoryBar(
-            colors,
-            slices: slices,
-            spend: spend,
-            selectedId: selectedId,
-          ),
+          if (ring)
+            _categoryRing(
+              colors,
+              slices: slices,
+              spend: spend,
+              selected: spotlight,
+              period: period,
+            )
+          else
+            _categoryBar(
+              colors,
+              slices: slices,
+              spend: spend,
+              selectedId: selectedId,
+            ),
           const SizedBox(height: Spacing.sm),
           for (final slice in slices)
             _categoryRow(
@@ -1172,6 +1184,35 @@ class _HomeScreenState extends State<HomeScreen>
               size: size - 16,
               color: glyph,
             ),
+    );
+  }
+
+  /// The Insights half ring over the same slices as the rows.
+  Widget _categoryRing(
+    AppColors colors, {
+    required List<_Slice> slices,
+    required double spend,
+    required _Slice? selected,
+    required String period,
+  }) {
+    return HalfRing(
+      slices: [
+        for (final s in slices)
+          HalfRingSlice(id: s.id, value: s.value, color: s.color),
+      ],
+      selected: selected?.id,
+      // The ring gives its own selection haptic.
+      onSelect: (id) => setState(() => _spotlightId = id),
+      card: colors.card,
+      center: HalfRingCentre(
+        selected: selected?.id,
+        title: selected?.name ?? 'Spent',
+        value: selected?.value ?? spend,
+        caption: selected == null
+            ? period
+            : '${_percent(selected.value, spend)} of spending',
+        hidden: _hideAmounts,
+      ),
     );
   }
 
