@@ -38,6 +38,9 @@ class AppListRow extends StatefulWidget {
   /// reduced motion).
   final VoidCallback? onLongPress;
 
+  /// Takes the category tile's place (a bill's own tile), hop included.
+  final Widget? leading;
+
   const AppListRow({
     super.key,
     required this.category,
@@ -49,6 +52,7 @@ class AppListRow extends StatefulWidget {
     this.trailing,
     this.onTap,
     this.onLongPress,
+    this.leading,
   });
 
   @override
@@ -201,10 +205,12 @@ class _AppListRowState extends State<AppListRow>
       children: [
         ValueListenableBuilder<_Pose>(
           valueListenable: _pose,
-          child: CategoryTile(
-            category: widget.category,
-            size: AppIconTileSize.medium,
-          ),
+          child:
+              widget.leading ??
+              CategoryTile(
+                category: widget.category,
+                size: AppIconTileSize.medium,
+              ),
           builder: (context, pose, tile) => Transform(
             alignment: Alignment.center,
             transform: Matrix4.identity()

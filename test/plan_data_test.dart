@@ -1,9 +1,10 @@
 // Plan round 2 data: monthly limits, the new bill fields, goals, safe to spend
-// in both modes and the v14 -> v15 upgrade. Real file-backed Drift databases
-// and mocked prefs.
+// in both modes, a bill's icon and the upgrades from v14 and v15. Real
+// file-backed Drift databases and mocked prefs.
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Migrator;
 import 'package:drift/native.dart';
 import 'package:expense/calendar/period.dart';
 import 'package:expense/data/app_db.dart';
@@ -48,6 +49,8 @@ Future<String> _fullBill(ExpenseStore s, {String? ledgerId}) async =>
       every: 2,
       endDate: '2027-09-15',
       endCount: 6,
+      iconType: 'icon',
+      iconValue: 'bolt',
     ))!;
 
 /// A goal with 400 in and 100 out.
@@ -62,6 +65,18 @@ Future<String> _goal(ExpenseStore s, {String? ledgerId}) async {
   await s.addGoalMove(id, -100, date: DateTime(2026, 9, 2), note: 'back');
   return id;
 }
+
+/// Takes a bills table back to what it was before [columns] existed.
+void _rewind(File file, int version, List<String> columns) {
+  final raw = sqlite3.sqlite3.open(file.path);
+  for (final column in columns) {
+    raw.execute('ALTER TABLE bills DROP COLUMN "$column"');
+  }
+  raw.execute('PRAGMA user_version = $version');
+  raw.close();
+}
+
+const _iconColumns = ['icon_type', 'icon_value'];
 
 void main() {
   setUp(() async => _dir = await Directory.systemTemp.createTemp('plan_'));
@@ -356,7 +371,9 @@ void main() {
       final data = r['d'];
       if (data is! Map) continue;
       if (r['t'] == SyncType.bill) {
-        for (final key in const ['note', 'every', 'endDate', 'endCount']) {
+        for (final key in const [
+          'note', 'every', 'endDate', 'endCount', 'iconType', 'iconValue', //
+        ]) {
           data.remove(key);
         }
         data['name'] = 'Renamed';
@@ -373,6 +390,73 @@ void main() {
     expect(a.bills.single, bill.copyWith(name: 'Renamed'));
     expect(a.ledgerOf(kPersonalLedgerId).name, 'Mine');
     expect(a.monthlyLimitOf(kPersonalLedgerId), 2500);
+  });
+
+  test('a bill icon or emoji travels, and so does going back', () async {
+    final a = await _store(_db(), 'a');
+    final b = await _store(_db(), 'b');
+    Future<String> add(String name, String type, String value) async =>
+        (await a.addBill(
+          name: name,
+          amount: 100,
+          categoryId: 'bills',
+          anchor: '2026-09-15',
+          iconType: type,
+          iconValue: value,
+        ))!;
+    final net = await add('Internet', 'icon', 'wifi');
+    final tv = await add('TV', 'emoji', ' 📺🔥 ');
+    final plain = await add('Rent', 'icon', '');
+    expect((a.billById(tv)!.iconType, a.billById(tv)!.iconValue), (
+      'emoji',
+      '📺',
+    ));
+    expect((a.billById(plain)!.iconType, a.billById(plain)!.iconValue), (
+      '',
+      '',
+    ));
+    expect((await _open.first.loadDomain()).bills, a.bills);
+
+    await b.importSnapshotV2(a.exportSnapshotV2());
+    expect(b.bills.toSet(), a.bills.toSet());
+    final c = await _store(_db(), 'c');
+    await c.importSnapshotString(a.exportJson(), force: true);
+    expect(c.bills, a.bills);
+    final d = await _store(null, 'd');
+    await d.importFilePayload(a.exportJson());
+    expect(d.bills.toSet(), a.bills.toSet());
+
+    await a.updateBill(a.billById(net)!.copyWith(iconType: '', iconValue: ''));
+    await b.importSnapshotV2(a.exportSnapshotV2());
+    expect(b.billById(net)!.iconValue, '');
+    expect(b.billById(tv)!.iconValue, '📺');
+  });
+
+  test('the v15 database without the icon columns upgrades', () async {
+    final file = File('${_dir.path}/v15.sqlite');
+    final fresh = _db(file);
+    const bill = Bill(
+      id: 'b',
+      name: 'N',
+      amount: 1,
+      categoryId: 'c',
+      anchor: '2026-01-01',
+      note: 'kept',
+      every: 2,
+    );
+    await fresh.upsertBill(bill, rev: 4, by: 'a');
+    await fresh.close();
+    _rewind(file, 15, _iconColumns);
+
+    final d = _db(file);
+    expect((await d.loadDomain()).bills, [bill]);
+    expect((await d.loadRecordMeta())['bill/b']!.rev, 4);
+    final next = bill.copyWith(iconType: 'emoji', iconValue: '💧');
+    await d.upsertBill(next, rev: 5, by: 'a');
+    expect((await d.loadDomain()).bills, [next]);
+    // Running the step again on an upgraded file is safe.
+    await d.db.migration.onUpgrade(Migrator(d.db), 15, 16);
+    expect((await d.loadDomain()).bills, [next]);
   });
 
   test('a v15 database with the dropped bill columns keeps working', () async {
@@ -399,6 +483,7 @@ void main() {
     }
     raw.execute("UPDATE bills SET varies = 1, kind = 'water'");
     raw.close();
+    _rewind(file, 15, _iconColumns);
 
     final d = _db(file);
     expect((await d.loadDomain()).bills, [bill]);
@@ -417,7 +502,7 @@ void main() {
     );
   });
 
-  test('a v14 database upgrades to v15', () async {
+  test('a v14 database upgrades', () async {
     final file = File('${_dir.path}/m.sqlite');
     final fresh = _db(file);
     await fresh.replaceAll(
@@ -439,10 +524,10 @@ void main() {
       ),
     );
     await fresh.close();
+    _rewind(file, 14, const [
+      'note', 'every', 'end_date', 'end_count', ..._iconColumns, //
+    ]);
     final raw = sqlite3.sqlite3.open(file.path);
-    for (final column in const ['note', 'every', 'end_date', 'end_count']) {
-      raw.execute('ALTER TABLE bills DROP COLUMN "$column"');
-    }
     raw.execute('ALTER TABLE ledgers DROP COLUMN monthly_limit');
     raw.execute('DROP TABLE goals');
     raw.execute('DROP TABLE goal_moves');
@@ -454,6 +539,7 @@ void main() {
     expect(data.bills.single.name, 'N');
     expect(data.bills.single.every, 1);
     expect(data.bills.single.endDate, isNull);
+    expect((data.bills.single.iconType, data.bills.single.iconValue), ('', ''));
     expect(data.ledgers.map((l) => l.monthlyLimit).toSet(), {0});
     expect(data.goals, isEmpty);
     await d.upsertGoal(

@@ -454,7 +454,26 @@ IconData resolveStoredIcon(int codePoint, {required IconData fallback}) {
   return legacyUpgradeTargetFor(codePoint) ?? fallback;
 }
 
+/// The bill picker's icon keys, in picker order. Keys shared with the account
+/// set draw that set's glyph; the rest are in [_kBillOnlyIcons].
+const kBillIconKeys = [
+  'bolt', 'water', 'wifi', 'phone', 'tv', 'home', //
+  'gas', 'waste', 'shield', 'school', 'bank', 'movie',
+  'music', 'fitness', 'medical', 'car', 'cloud', 'build',
+];
+
+const _kBillOnlyIcons = <String, IconData>{
+  'water': Icons.water_drop_outlined,
+  'tv': Icons.tv_outlined,
+  'gas': Icons.local_fire_department_outlined,
+  'waste': Icons.delete_outline,
+  'movie': Icons.movie_outlined,
+  'medical': Icons.medical_services_outlined,
+  'cloud': Icons.cloud_outlined,
+};
+
 IconData? accountIconDataForKey(String key) {
+  if (_kBillOnlyIcons[key] case final icon?) return icon;
   if (key == kAccountIconPersonal) return Icons.person_outline_rounded;
   if (key == kAccountIconBusiness) return Icons.work_outline_rounded;
   if (key == kAccountIconAll) return Icons.layers_outlined;
@@ -986,6 +1005,14 @@ class Bill {
   /// Ends after this many cycles, skipped ones included. Null = no limit.
   final int? endCount;
 
+  /// The bill's own picture: `icon` or `emoji`, as [Goal.iconType]. '' with an
+  /// empty [iconValue] means its category's icon.
+  final String iconType;
+
+  /// Named icon key (see [kBillIconKeys]) or a single emoji; never a code
+  /// point.
+  final String iconValue;
+
   const Bill({
     required this.id,
     this.ledgerId = kPersonalLedgerId,
@@ -1006,6 +1033,8 @@ class Bill {
     this.every = 1,
     this.endDate,
     this.endCount,
+    this.iconType = '',
+    this.iconValue = '',
   });
 
   String get effectiveAccountId =>
@@ -1031,6 +1060,8 @@ class Bill {
     int? every,
     Object? endDate = _unchanged,
     Object? endCount = _unchanged,
+    String? iconType,
+    String? iconValue,
   }) => Bill(
         id: id,
         ledgerId: ledgerId ?? this.ledgerId,
@@ -1055,6 +1086,8 @@ class Bill {
         endCount: identical(endCount, _unchanged)
             ? this.endCount
             : endCount as int?,
+        iconType: iconType ?? this.iconType,
+        iconValue: iconValue ?? this.iconValue,
       );
 
   /// Every key is always written: a record without one comes from a peer
@@ -1079,6 +1112,8 @@ class Bill {
         'every': every,
         'endDate': endDate,
         'endCount': endCount,
+        'iconType': iconType,
+        'iconValue': iconValue,
       };
 
   factory Bill.fromJson(Map<String, dynamic> json) {
@@ -1110,6 +1145,12 @@ class Bill {
       every: every is int ? every.clamp(1, kBillMaxEvery) : 1,
       endDate: optionalIsoDate(json['endDate']),
       endCount: endCount is int && endCount > 0 ? endCount : null,
+      iconType: switch (json['iconType']) {
+        kAccountIconTypeEmoji => kAccountIconTypeEmoji,
+        kAccountIconTypeIcon => kAccountIconTypeIcon,
+        _ => '',
+      },
+      iconValue: '${json['iconValue'] ?? ''}',
     );
   }
 
@@ -1134,7 +1175,9 @@ class Bill {
       other.note == note &&
       other.every == every &&
       other.endDate == endDate &&
-      other.endCount == endCount;
+      other.endCount == endCount &&
+      other.iconType == iconType &&
+      other.iconValue == iconValue;
 
   @override
   int get hashCode => Object.hashAll([
@@ -1157,6 +1200,8 @@ class Bill {
         every,
         endDate,
         endCount,
+        iconType,
+        iconValue,
       ]);
 }
 

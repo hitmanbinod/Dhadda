@@ -22,7 +22,7 @@ import '../widgets/app_snack_bar.dart';
 import '../widgets/bill_labels.dart';
 import '../widgets/bill_pay_sheets.dart';
 import '../widgets/bill_sheet.dart';
-import '../widgets/category_tile.dart';
+import '../widgets/bill_tile.dart';
 import '../widgets/delete.dart';
 import '../widgets/money_label.dart';
 import '../widgets/page.dart' show kPageMaxWidth;
@@ -190,7 +190,7 @@ class _BillScreenState extends State<BillScreen> {
       padding: const EdgeInsets.all(Spacing.screen),
       child: Column(
         children: [
-          CategoryTile(category: store.categoryOf(bill.categoryId)),
+          BillTile(bill: bill, category: store.categoryOf(bill.categoryId)),
           const SizedBox(height: Spacing.md),
           FittedBox(
             fit: BoxFit.scaleDown,

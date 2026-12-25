@@ -203,6 +203,8 @@ class DriftDomainStore implements DomainStore {
     every: Value(b.every),
     endDate: Value(b.endDate),
     endCount: Value(b.endCount),
+    iconType: Value(b.iconType),
+    iconValue: Value(b.iconValue),
     rev: Value(rev),
     revBy: Value(by),
   );
@@ -286,6 +288,8 @@ class DriftDomainStore implements DomainStore {
       'every': r.every,
       'endDate': r.endDate,
       'endCount': r.endCount,
+      'iconType': r.iconType,
+      'iconValue': r.iconValue,
     });
   }
 

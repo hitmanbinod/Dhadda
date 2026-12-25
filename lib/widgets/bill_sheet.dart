@@ -16,7 +16,9 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import 'app_snack_bar.dart';
+import 'bill_icon_sheet.dart';
 import 'bill_labels.dart';
+import 'bill_tile.dart';
 import 'category_picker_sheet.dart';
 import 'category_tile.dart';
 import 'delete.dart';
@@ -25,6 +27,7 @@ import 'form/calculator_keys.dart';
 import 'form/form.dart';
 import 'form/sheet_pick_row.dart';
 import 'popup_menu.dart';
+import 'press_scale.dart';
 import 'segmented_tabs.dart';
 
 /// What a "New bill" sheet can open already filled in (a suggestion).
@@ -108,6 +111,8 @@ Future<void> showBillSheet(
           every: draft.every,
           endDate: draft.endDate,
           endCount: draft.endCount,
+          iconType: draft.iconType,
+          iconValue: draft.iconValue,
         ) !=
         null;
   } else {
@@ -131,6 +136,8 @@ Future<void> showBillSheet(
         every: draft.every,
         endDate: draft.endDate,
         endCount: draft.endCount,
+        iconType: draft.iconType,
+        iconValue: draft.iconValue,
       ),
     );
   }
@@ -190,6 +197,9 @@ class _BillSheetState extends State<BillSheet> {
   late int _remindDays;
   late int _remindMinute;
 
+  /// The bill's own icon; empty strings follow the category.
+  late BillIcon _icon;
+
   /// The fields under "More options" are shown.
   late bool _more;
 
@@ -230,6 +240,9 @@ class _BillSheetState extends State<BillSheet> {
     _endCount = bill?.endCount;
     _remindDays = bill?.remindDays ?? 1;
     _remindMinute = bill?.remindMinute ?? kBillDefaultRemindMinute;
+    _icon = bill == null
+        ? kBillCategoryIcon
+        : (type: bill.iconType, value: bill.iconValue);
     // Open when the bill already uses one of the fields in there.
     _more =
         bill != null &&
@@ -383,6 +396,8 @@ class _BillSheetState extends State<BillSheet> {
         every: _repeat == 'week' || _repeat == 'month' ? _every : 1,
         endDate: once ? null : _endDate,
         endCount: once ? null : _countFor(bill),
+        iconType: _icon.type,
+        iconValue: _icon.value,
       ),
       delete: false,
     ));
@@ -396,6 +411,41 @@ class _BillSheetState extends State<BillSheet> {
     );
     if (picked != null && mounted) setState(() => _categoryId = picked);
   }
+
+  Future<void> _pickIcon() async {
+    final picked = await showBillIconSheet(
+      context,
+      current: _icon,
+      category: _store.categoryOf(_categoryId),
+    );
+    if (picked != null && mounted) setState(() => _icon = picked);
+  }
+
+  /// The goal sheet's preview tile, here the button that picks the icon.
+  Widget _iconTile(Category category) => Semantics(
+    button: true,
+    label: 'Choose icon',
+    onTap: _pickIcon,
+    excludeSemantics: true,
+    child: PressScale(
+      child: GestureDetector(
+        key: const Key('bill-icon'),
+        behavior: HitTestBehavior.opaque,
+        onTap: _pickIcon,
+        child: FormPreviewTile(
+          icon: AppIcons.category,
+          tint: category.colorValue,
+          glyphBuilder: (size, color) => BillGlyph(
+            iconType: _icon.type,
+            iconValue: _icon.value,
+            category: category,
+            size: size,
+            color: color,
+          ),
+        ),
+      ),
+    ),
+  );
 
   Future<void> _pickDue() async {
     final due = _due;
@@ -593,13 +643,21 @@ class _BillSheetState extends State<BillSheet> {
           ),
         ),
         children: [
-          FormSheetField(
-            label: 'Name',
-            controller: _name,
-            fieldKey: const Key('bill-name'),
-            textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.next,
-            onChanged: (_) => setState(() {}),
+          Row(
+            children: [
+              _iconTile(category),
+              const SizedBox(width: Spacing.md),
+              Expanded(
+                child: FormSheetField(
+                  label: 'Name',
+                  controller: _name,
+                  fieldKey: const Key('bill-name'),
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.next,
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+            ],
           ),
           gap,
           AmountField(

@@ -2268,5 +2268,8 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Checks: full `flutter test` passes except `bs_ui_test` "BS pager swipes" (date-dependent,
   known); analyze of `lib` has no errors or warnings; tokens in sync; arm64 profile APK
   built. Not installed or checked on the phone.
-- Open: bill icons and emoji (mock board 4) await the owner's OK.
+- Then (owner: "Add the icons", board 4): each bill can have its own icon or emoji,
+  beside Name in the sheet; default is the category icon. Schema v16 adds the two columns.
+  Full `flutter test` 1605 pass, 1 fail (the same known one); arm64 profile APK built.
+  After installing v16, Dhadda Dev cannot go back to an older build without clearing data.
 - Not pushed.

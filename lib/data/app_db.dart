@@ -292,6 +292,10 @@ class Bills extends Table {
 
   /// Ends after this many cycles; NULL = no limit.
   IntColumn get endCount => integer().nullable()();
+
+  /// The bill's own icon key or emoji; '' = its category's icon.
+  TextColumn get iconType => text().withDefault(const Constant(''))();
+  TextColumn get iconValue => text().withDefault(const Constant(''))();
   IntColumn get rev => integer().withDefault(const Constant(0))();
   TextColumn get revBy => text().withDefault(const Constant(''))();
   @override
@@ -418,9 +422,9 @@ class AppDb extends _$AppDb {
   /// a share's count and a payment's note; v12 adds a group's type; v13 adds
   /// the nullable `splitOf` link on loans; v14 adds the bills table and the
   /// nullable `billId` / `billDue` pair on transactions; v15 adds the richer
-  /// bill columns, a book's monthly limit and the goals and goal-moves tables.
-  /// All have defaults or are nullable.
-  static const dbSchemaVersion = 15;
+  /// bill columns, a book's monthly limit and the goals and goal-moves tables;
+  /// v16 adds a bill's own icon. All have defaults or are nullable.
+  static const dbSchemaVersion = 16;
 
   @override
   int get schemaVersion => dbSchemaVersion;
@@ -641,6 +645,11 @@ class AppDb extends _$AppDb {
         if (!tables.contains(goalMoves.actualTableName)) {
           await m.createTable(goalMoves);
         }
+      }
+      if (from < 16) {
+        // Additive. A `bills` table created by the v14 step above already has
+        // these columns, so each one is added only when missing.
+        await _ensureColumns(m, bills, [bills.iconType, bills.iconValue]);
       }
     },
   );

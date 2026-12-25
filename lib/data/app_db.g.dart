@@ -7576,6 +7576,30 @@ class $BillsTable extends Bills with TableInfo<$BillsTable, BillRow> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _iconTypeMeta = const VerificationMeta(
+    'iconType',
+  );
+  @override
+  late final GeneratedColumn<String> iconType = GeneratedColumn<String>(
+    'icon_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _iconValueMeta = const VerificationMeta(
+    'iconValue',
+  );
+  @override
+  late final GeneratedColumn<String> iconValue = GeneratedColumn<String>(
+    'icon_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _revMeta = const VerificationMeta('rev');
   @override
   late final GeneratedColumn<int> rev = GeneratedColumn<int>(
@@ -7617,6 +7641,8 @@ class $BillsTable extends Bills with TableInfo<$BillsTable, BillRow> {
     every,
     endDate,
     endCount,
+    iconType,
+    iconValue,
     rev,
     revBy,
   ];
@@ -7762,6 +7788,18 @@ class $BillsTable extends Bills with TableInfo<$BillsTable, BillRow> {
         endCount.isAcceptableOrUnknown(data['end_count']!, _endCountMeta),
       );
     }
+    if (data.containsKey('icon_type')) {
+      context.handle(
+        _iconTypeMeta,
+        iconType.isAcceptableOrUnknown(data['icon_type']!, _iconTypeMeta),
+      );
+    }
+    if (data.containsKey('icon_value')) {
+      context.handle(
+        _iconValueMeta,
+        iconValue.isAcceptableOrUnknown(data['icon_value']!, _iconValueMeta),
+      );
+    }
     if (data.containsKey('rev')) {
       context.handle(
         _revMeta,
@@ -7859,6 +7897,14 @@ class $BillsTable extends Bills with TableInfo<$BillsTable, BillRow> {
         DriftSqlType.int,
         data['${effectivePrefix}end_count'],
       ),
+      iconType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon_type'],
+      )!,
+      iconValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon_value'],
+      )!,
       rev: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}rev'],
@@ -7904,6 +7950,10 @@ class BillRow extends DataClass implements Insertable<BillRow> {
 
   /// Ends after this many cycles; NULL = no limit.
   final int? endCount;
+
+  /// The bill's own icon key or emoji; '' = its category's icon.
+  final String iconType;
+  final String iconValue;
   final int rev;
   final String revBy;
   const BillRow({
@@ -7926,6 +7976,8 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     required this.every,
     this.endDate,
     this.endCount,
+    required this.iconType,
+    required this.iconValue,
     required this.rev,
     required this.revBy,
   });
@@ -7955,6 +8007,8 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     if (!nullToAbsent || endCount != null) {
       map['end_count'] = Variable<int>(endCount);
     }
+    map['icon_type'] = Variable<String>(iconType);
+    map['icon_value'] = Variable<String>(iconValue);
     map['rev'] = Variable<int>(rev);
     map['rev_by'] = Variable<String>(revBy);
     return map;
@@ -7985,6 +8039,8 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       endCount: endCount == null && nullToAbsent
           ? const Value.absent()
           : Value(endCount),
+      iconType: Value(iconType),
+      iconValue: Value(iconValue),
       rev: Value(rev),
       revBy: Value(revBy),
     );
@@ -8015,6 +8071,8 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       every: serializer.fromJson<int>(json['every']),
       endDate: serializer.fromJson<String?>(json['endDate']),
       endCount: serializer.fromJson<int?>(json['endCount']),
+      iconType: serializer.fromJson<String>(json['iconType']),
+      iconValue: serializer.fromJson<String>(json['iconValue']),
       rev: serializer.fromJson<int>(json['rev']),
       revBy: serializer.fromJson<String>(json['revBy']),
     );
@@ -8042,6 +8100,8 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       'every': serializer.toJson<int>(every),
       'endDate': serializer.toJson<String?>(endDate),
       'endCount': serializer.toJson<int?>(endCount),
+      'iconType': serializer.toJson<String>(iconType),
+      'iconValue': serializer.toJson<String>(iconValue),
       'rev': serializer.toJson<int>(rev),
       'revBy': serializer.toJson<String>(revBy),
     };
@@ -8067,6 +8127,8 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     int? every,
     Value<String?> endDate = const Value.absent(),
     Value<int?> endCount = const Value.absent(),
+    String? iconType,
+    String? iconValue,
     int? rev,
     String? revBy,
   }) => BillRow(
@@ -8089,6 +8151,8 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     every: every ?? this.every,
     endDate: endDate.present ? endDate.value : this.endDate,
     endCount: endCount.present ? endCount.value : this.endCount,
+    iconType: iconType ?? this.iconType,
+    iconValue: iconValue ?? this.iconValue,
     rev: rev ?? this.rev,
     revBy: revBy ?? this.revBy,
   );
@@ -8119,6 +8183,8 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       every: data.every.present ? data.every.value : this.every,
       endDate: data.endDate.present ? data.endDate.value : this.endDate,
       endCount: data.endCount.present ? data.endCount.value : this.endCount,
+      iconType: data.iconType.present ? data.iconType.value : this.iconType,
+      iconValue: data.iconValue.present ? data.iconValue.value : this.iconValue,
       rev: data.rev.present ? data.rev.value : this.rev,
       revBy: data.revBy.present ? data.revBy.value : this.revBy,
     );
@@ -8146,6 +8212,8 @@ class BillRow extends DataClass implements Insertable<BillRow> {
           ..write('every: $every, ')
           ..write('endDate: $endDate, ')
           ..write('endCount: $endCount, ')
+          ..write('iconType: $iconType, ')
+          ..write('iconValue: $iconValue, ')
           ..write('rev: $rev, ')
           ..write('revBy: $revBy')
           ..write(')'))
@@ -8173,6 +8241,8 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     every,
     endDate,
     endCount,
+    iconType,
+    iconValue,
     rev,
     revBy,
   ]);
@@ -8199,6 +8269,8 @@ class BillRow extends DataClass implements Insertable<BillRow> {
           other.every == this.every &&
           other.endDate == this.endDate &&
           other.endCount == this.endCount &&
+          other.iconType == this.iconType &&
+          other.iconValue == this.iconValue &&
           other.rev == this.rev &&
           other.revBy == this.revBy);
 }
@@ -8223,6 +8295,8 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
   final Value<int> every;
   final Value<String?> endDate;
   final Value<int?> endCount;
+  final Value<String> iconType;
+  final Value<String> iconValue;
   final Value<int> rev;
   final Value<String> revBy;
   final Value<int> rowid;
@@ -8246,6 +8320,8 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
     this.every = const Value.absent(),
     this.endDate = const Value.absent(),
     this.endCount = const Value.absent(),
+    this.iconType = const Value.absent(),
+    this.iconValue = const Value.absent(),
     this.rev = const Value.absent(),
     this.revBy = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -8270,6 +8346,8 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
     this.every = const Value.absent(),
     this.endDate = const Value.absent(),
     this.endCount = const Value.absent(),
+    this.iconType = const Value.absent(),
+    this.iconValue = const Value.absent(),
     this.rev = const Value.absent(),
     this.revBy = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -8301,6 +8379,8 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
     Expression<int>? every,
     Expression<String>? endDate,
     Expression<int>? endCount,
+    Expression<String>? iconType,
+    Expression<String>? iconValue,
     Expression<int>? rev,
     Expression<String>? revBy,
     Expression<int>? rowid,
@@ -8325,6 +8405,8 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
       if (every != null) 'every': every,
       if (endDate != null) 'end_date': endDate,
       if (endCount != null) 'end_count': endCount,
+      if (iconType != null) 'icon_type': iconType,
+      if (iconValue != null) 'icon_value': iconValue,
       if (rev != null) 'rev': rev,
       if (revBy != null) 'rev_by': revBy,
       if (rowid != null) 'rowid': rowid,
@@ -8351,6 +8433,8 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
     Value<int>? every,
     Value<String?>? endDate,
     Value<int?>? endCount,
+    Value<String>? iconType,
+    Value<String>? iconValue,
     Value<int>? rev,
     Value<String>? revBy,
     Value<int>? rowid,
@@ -8375,6 +8459,8 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
       every: every ?? this.every,
       endDate: endDate ?? this.endDate,
       endCount: endCount ?? this.endCount,
+      iconType: iconType ?? this.iconType,
+      iconValue: iconValue ?? this.iconValue,
       rev: rev ?? this.rev,
       revBy: revBy ?? this.revBy,
       rowid: rowid ?? this.rowid,
@@ -8441,6 +8527,12 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
     if (endCount.present) {
       map['end_count'] = Variable<int>(endCount.value);
     }
+    if (iconType.present) {
+      map['icon_type'] = Variable<String>(iconType.value);
+    }
+    if (iconValue.present) {
+      map['icon_value'] = Variable<String>(iconValue.value);
+    }
     if (rev.present) {
       map['rev'] = Variable<int>(rev.value);
     }
@@ -8475,6 +8567,8 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
           ..write('every: $every, ')
           ..write('endDate: $endDate, ')
           ..write('endCount: $endCount, ')
+          ..write('iconType: $iconType, ')
+          ..write('iconValue: $iconValue, ')
           ..write('rev: $rev, ')
           ..write('revBy: $revBy, ')
           ..write('rowid: $rowid')
@@ -15398,6 +15492,8 @@ typedef $$BillsTableCreateCompanionBuilder = BillsCompanion Function({
   Value<int> every,
   Value<String?> endDate,
   Value<int?> endCount,
+  Value<String> iconType,
+  Value<String> iconValue,
   Value<int> rev,
   Value<String> revBy,
   Value<int> rowid,
@@ -15422,6 +15518,8 @@ typedef $$BillsTableUpdateCompanionBuilder = BillsCompanion Function({
   Value<int> every,
   Value<String?> endDate,
   Value<int?> endCount,
+  Value<String> iconType,
+  Value<String> iconValue,
   Value<int> rev,
   Value<String> revBy,
   Value<int> rowid,
@@ -15527,6 +15625,16 @@ class $$BillsTableFilterComposer extends Composer<_$AppDb, $BillsTable> {
 
   ColumnFilters<int> get endCount => $composableBuilder(
     column: $table.endCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get iconType => $composableBuilder(
+    column: $table.iconType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get iconValue => $composableBuilder(
+    column: $table.iconValue,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -15644,6 +15752,16 @@ class $$BillsTableOrderingComposer extends Composer<_$AppDb, $BillsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get iconType => $composableBuilder(
+    column: $table.iconType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get iconValue => $composableBuilder(
+    column: $table.iconValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get rev => $composableBuilder(
     column: $table.rev,
     builder: (column) => ColumnOrderings(column),
@@ -15726,6 +15844,12 @@ class $$BillsTableAnnotationComposer extends Composer<_$AppDb, $BillsTable> {
   GeneratedColumn<int> get endCount =>
       $composableBuilder(column: $table.endCount, builder: (column) => column);
 
+  GeneratedColumn<String> get iconType =>
+      $composableBuilder(column: $table.iconType, builder: (column) => column);
+
+  GeneratedColumn<String> get iconValue =>
+      $composableBuilder(column: $table.iconValue, builder: (column) => column);
+
   GeneratedColumn<int> get rev =>
       $composableBuilder(column: $table.rev, builder: (column) => column);
 
@@ -15780,6 +15904,8 @@ class $$BillsTableTableManager
                 Value<int> every = const Value.absent(),
                 Value<String?> endDate = const Value.absent(),
                 Value<int?> endCount = const Value.absent(),
+                Value<String> iconType = const Value.absent(),
+                Value<String> iconValue = const Value.absent(),
                 Value<int> rev = const Value.absent(),
                 Value<String> revBy = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -15803,6 +15929,8 @@ class $$BillsTableTableManager
                 every: every,
                 endDate: endDate,
                 endCount: endCount,
+                iconType: iconType,
+                iconValue: iconValue,
                 rev: rev,
                 revBy: revBy,
                 rowid: rowid,
@@ -15828,6 +15956,8 @@ class $$BillsTableTableManager
                 Value<int> every = const Value.absent(),
                 Value<String?> endDate = const Value.absent(),
                 Value<int?> endCount = const Value.absent(),
+                Value<String> iconType = const Value.absent(),
+                Value<String> iconValue = const Value.absent(),
                 Value<int> rev = const Value.absent(),
                 Value<String> revBy = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -15851,6 +15981,8 @@ class $$BillsTableTableManager
                 every: every,
                 endDate: endDate,
                 endCount: endCount,
+                iconType: iconType,
+                iconValue: iconValue,
                 rev: rev,
                 revBy: revBy,
                 rowid: rowid,

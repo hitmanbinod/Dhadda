@@ -25,7 +25,7 @@ not verified is marked `UNVERIFIED:`. The older large context file is kept at
 |---|---|---|
 | UI | Flutter, Dart 3, Material 3 | `lib/`, theme in `lib/theme/` |
 | State | one `ExpenseStore extends ChangeNotifier` + short-lived notifiers | `lib/store.dart`, `lib/main.dart` |
-| Persistence | Drift/SQLite (schema **v15**) on Android/desktop; SharedPreferences JSON fallback on web/tests | `lib/data/app_db.dart`, `drift_domain_store.dart`, `prefs_domain_store.dart` |
+| Persistence | Drift/SQLite (schema **v16**) on Android/desktop; SharedPreferences JSON fallback on web/tests | `lib/data/app_db.dart`, `drift_domain_store.dart`, `prefs_domain_store.dart` |
 | Native Android | Kotlin: widgets, LAN foreground service, mDNS, SMS, brightness, shortcuts | `android/app/src/main/kotlin/com/dhadda/expense/` |
 | Web UI | plain JS/CSS PWA, hash router, vendored crypto + QR | `webapp/` |
 | Servers | phone-hosted LAN server (live); Cloudflare Worker (shelved) | `lib/sync/lan_server.dart`, `archive/cloudflare-sync/` |
@@ -59,7 +59,7 @@ Every entry has **both** fields. Home/History/Insights/Ledger filter by the
 active book; "All accounts" aggregates each record once. Reports by Account and
 by Payment are separate.
 
-### Tables (schema v15)
+### Tables (schema v16)
 
 `accounts`, `ledgers`, `receipts`, `categories`, `transactions`, `projects`,
 `loans`, `loan_topups`, `loan_repayments`, `groups`, `group_members`,
@@ -103,6 +103,8 @@ Group types (name, icon or emoji, colour, order) are the setting
   `ledgers.monthlyLimit`; tables `goals` and `goal_moves`. All additive, defaulted or
   nullable. A development database made before release may still hold the dropped bill
   columns `varies`, `kind`, `details`, `pay_app`; they have defaults and are ignored.
+- **v15→16:** bill columns `iconType`, `iconValue` (default ''), added only where the
+  `bills` table does not have them yet.
 
 Extra Dart-side migrations in `lib/store.dart` move legacy SharedPreferences
 data into SQLite and seed/update account and icon fields. Snapshot format is
@@ -428,6 +430,11 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
 - **Bill fields** beyond name, amount, category, account, payment, repeat, calendar and
   reminder: `note`, `every` (every N weeks or months), `endDate` or `endCount` (skipped
   cycles count). The sheet keeps account, reminder time, end and note under "More options".
+- **Bill icon:** `iconType` (`icon` / `emoji`) and `iconValue` (a `kBillIconKeys` key or
+  one emoji, never a code point); both '' means the category's icon. The tint is always
+  the category's colour. Picked from the tile beside Name ("Choose icon"), synced and
+  backed up with the bill. It shows wherever the bill itself is shown; transaction
+  entries and history keep their own marks.
 - **Bill page** (`screens/bill_screen.dart`): amount and due day, Pay, Skip this time,
   facts, and history (paid and skipped cycles; swipe to undo).
 - **Paying** (`widgets/bill_pay_sheets.dart`): the Pay sheet (amount, date, payment

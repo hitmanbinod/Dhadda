@@ -171,10 +171,18 @@ class FormSheetField extends StatelessWidget {
 /// A single tappable icon choice. [key] doubles as the stable widget key
 /// suffix, so existing `account-icon-*` / `form-icon-*` tests keep working.
 class FormIconChoice {
-  const FormIconChoice({required this.key, required this.icon, this.symbol});
+  const FormIconChoice({
+    required this.key,
+    required this.icon,
+    this.symbol,
+    this.glyphBuilder,
+  });
 
   final String key;
   final IconData icon;
+
+  /// Draws the glyph itself, in place of [icon] and [symbol].
+  final Widget Function(double size, Color color)? glyphBuilder;
 
   /// Drawn as text in place of [icon].
   final String? symbol;
@@ -193,6 +201,7 @@ class FormIconGrid extends StatelessWidget {
     this.keyPrefix = 'form-grid',
     this.keyForWidget,
     this.selectedIcon,
+    this.paged = true,
   });
 
   final List<FormIconChoice> choices;
@@ -207,22 +216,25 @@ class FormIconGrid extends StatelessWidget {
   /// raw stored key, so legacy filled icons highlight their outlined tile.
   final IconData? selectedIcon;
 
+  /// False shows every choice at once, for a short set.
+  final bool paged;
+
   @override
   Widget build(BuildContext context) {
+    Widget grid(List<FormIconChoice> page) => GridView.count(
+      crossAxisCount: 6,
+      crossAxisSpacing: Spacing.md,
+      mainAxisSpacing: Spacing.md,
+      padding: EdgeInsets.zero,
+      shrinkWrap: true,
+      primary: false,
+      physics: const NeverScrollableScrollPhysics(),
+      children: [for (final choice in page) _tile(context, choice)],
+    );
+    if (!paged) return grid(choices);
     final pages = <Widget>[];
     for (var i = 0; i < choices.length; i += formIconsPerPage) {
-      final page = choices.skip(i).take(formIconsPerPage).toList();
-      pages.add(
-        GridView.count(
-          crossAxisCount: 6,
-          crossAxisSpacing: Spacing.md,
-          mainAxisSpacing: Spacing.md,
-          shrinkWrap: true,
-          primary: false,
-          physics: const NeverScrollableScrollPhysics(),
-          children: [for (final choice in page) _tile(context, choice)],
-        ),
-      );
+      pages.add(grid(choices.skip(i).take(formIconsPerPage).toList()));
     }
     return PickerPager(
       pages: pages,
@@ -256,7 +268,9 @@ class FormIconGrid extends StatelessWidget {
           style: _formGridStyle(context),
           tint: tint,
           active: selected,
-          child: choice.key == kAccountIconAll
+          child: choice.glyphBuilder != null
+              ? choice.glyphBuilder!(AppIconSize.account, iconColor)
+              : choice.key == kAccountIconAll
               ? AccountAllGlyph(size: AppIconSize.account, color: iconColor)
               : choice.symbol != null
               ? SymbolGlyph(
@@ -354,9 +368,13 @@ class FormPreviewTile extends StatelessWidget {
     this.accountKeyValue,
     this.iconType = kAccountIconTypeIcon,
     this.symbol,
+    this.glyphBuilder,
   });
 
   final IconData icon;
+
+  /// Draws the glyph itself, in place of everything else.
+  final Widget Function(double size, Color color)? glyphBuilder;
 
   /// Drawn as text in place of [icon].
   final String? symbol;
@@ -381,7 +399,9 @@ class FormPreviewTile extends StatelessWidget {
       style: AppIconTiles.large,
       tint: tint,
       alwaysFilled: true,
-      child: symbol != null
+      child: glyphBuilder != null
+          ? glyphBuilder!(AppIconObservedSize.formPreviewGlyph, glyph)
+          : symbol != null
           ? SymbolGlyph(
               symbol!,
               size: AppIconObservedSize.formPreviewGlyph,

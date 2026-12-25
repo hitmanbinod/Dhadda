@@ -27,6 +27,7 @@ import '../widgets/app_list_row.dart';
 import '../widgets/bill_labels.dart';
 import '../widgets/bill_pay_sheets.dart';
 import '../widgets/bill_sheet.dart';
+import '../widgets/bill_tile.dart';
 import '../widgets/budget_row.dart';
 import '../widgets/budget_sheet.dart';
 import '../widgets/category_picker_sheet.dart';
@@ -707,6 +708,7 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
           : '${billDueIn(today, d.due)} · ${billDay(today, d.due)}';
       Widget child = _BillRow(
         key: ValueKey('bill-${bill.id}|${isoDay(d.due)}'),
+        bill: bill,
         category: store.categoryOf(bill.categoryId),
         title: bill.name,
         subtitle: subtitle,
@@ -796,6 +798,10 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
               AppListRow(
                 key: ValueKey('paid-${t.id}'),
                 category: store.categoryOf(ids[t.billId]!.categoryId),
+                leading: BillTile(
+                  bill: ids[t.billId]!,
+                  category: store.categoryOf(ids[t.billId]!.categoryId),
+                ),
                 title: ids[t.billId]!.name,
                 subtitle:
                     'Paid ${appDayShort(t.dateTime)} · '
@@ -817,6 +823,10 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
               AppListRow(
                 key: ValueKey('finished-${b.id}'),
                 category: store.categoryOf(b.categoryId),
+                leading: BillTile(
+                  bill: b,
+                  category: store.categoryOf(b.categoryId),
+                ),
                 title: b.name,
                 subtitle: repeatLabel(b.repeat, b.every),
                 amount: moneyOrHidden(b.amount, store.hideBalance),
@@ -1115,6 +1125,7 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
 class _BillRow extends StatefulWidget {
   const _BillRow({
     super.key,
+    required this.bill,
     required this.category,
     required this.title,
     required this.subtitle,
@@ -1125,6 +1136,7 @@ class _BillRow extends StatefulWidget {
     required this.menu,
   });
 
+  final Bill bill;
   final Category category;
   final String title;
   final String subtitle;
@@ -1154,6 +1166,7 @@ class _BillRowState extends State<_BillRow> {
           onPointerDown: (e) => _pressed = e.position,
           child: AppListRow(
             category: widget.category,
+            leading: BillTile(bill: widget.bill, category: widget.category),
             title: widget.title,
             subtitle: widget.subtitle,
             subtitleColor: widget.subtitleColor,

@@ -29,6 +29,7 @@ import 'theme/category_emoji.dart';
 import 'startup_timing.dart';
 import 'version.dart';
 import 'widget_bridge.dart';
+import 'widgets/account_icon.dart' show singleAccountEmoji;
 
 /// Default accent for a fresh install, a missing setting and "Erase all":
 /// "Ocean", the colour Match wallpaper resolves to on the owner's phone
@@ -3535,6 +3536,8 @@ class ExpenseStore extends ChangeNotifier {
     int every = 1,
     String? endDate,
     int? endCount,
+    String iconType = '',
+    String iconValue = '',
   }) async {
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
@@ -3556,6 +3559,8 @@ class ExpenseStore extends ChangeNotifier {
       every: every,
       endDate: endDate,
       endCount: endCount,
+      iconType: iconType,
+      iconValue: iconValue,
     );
     bill = _cleanBill(bill);
     bills.add(bill);
@@ -3569,11 +3574,20 @@ class ExpenseStore extends ChangeNotifier {
     return ok ? bill.id : null;
   }
 
-  Bill _cleanBill(Bill b) => b.copyWith(
-    every: b.every.clamp(1, kBillMaxEvery),
-    endDate: optionalIsoDate(b.endDate),
-    endCount: (b.endCount ?? 0) > 0 ? b.endCount : null,
-  );
+  Bill _cleanBill(Bill b) {
+    final emoji = b.iconType == kAccountIconTypeEmoji;
+    final icon = emoji ? singleAccountEmoji(b.iconValue) : b.iconValue.trim();
+    return b.copyWith(
+      every: b.every.clamp(1, kBillMaxEvery),
+      endDate: optionalIsoDate(b.endDate),
+      endCount: (b.endCount ?? 0) > 0 ? b.endCount : null,
+      // Nothing chosen is stored as two empty strings: the category's icon.
+      iconType: icon.isEmpty
+          ? ''
+          : (emoji ? kAccountIconTypeEmoji : kAccountIconTypeIcon),
+      iconValue: icon,
+    );
+  }
 
   Bill? billById(String id) {
     for (final b in bills) {

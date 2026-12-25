@@ -29,8 +29,7 @@ List<String> orderedEmoji(List<String> recent) {
   ];
 }
 
-List<List<String>> _paged(List<String> recent) {
-  final ordered = orderedEmoji(recent);
+List<List<String>> _paged(List<String> ordered) {
   return [
     for (var i = 0; i < ordered.length; i += 10)
       ordered.skip(i).take(10).toList(),
@@ -45,6 +44,8 @@ class EmojiPicker extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.recent = const [],
+    this.choices,
+    this.paged = true,
   });
 
   final String selected;
@@ -53,15 +54,25 @@ class EmojiPicker extends StatelessWidget {
   /// Most-recently-used emoji, already limited to ten by the store.
   final List<String> recent;
 
+  /// A sheet's own emoji, in this order, in place of the curated pages (and
+  /// of [recent]).
+  final List<String>? choices;
+
+  /// False shows every emoji at once, for a short set.
+  final bool paged;
+
   @override
-  Widget build(BuildContext context) => PickerPager(
-        pages: [
-          for (final page in _paged(recent)) _grid(context, page),
-        ],
-        semanticLabel: 'Emoji',
-      );
+  Widget build(BuildContext context) {
+    final all = choices ?? orderedEmoji(recent);
+    if (!paged) return _grid(context, all);
+    return PickerPager(
+      pages: [for (final page in _paged(all)) _grid(context, page)],
+      semanticLabel: 'Emoji',
+    );
+  }
 
   Widget _grid(BuildContext context, List<String> emojis) => GridView.count(
+        padding: EdgeInsets.zero,
         crossAxisCount: 5,
         crossAxisSpacing: AppSpacing.pickerGap,
         mainAxisSpacing: AppSpacing.pickerGap,

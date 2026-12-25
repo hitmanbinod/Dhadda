@@ -15,11 +15,16 @@ class CategoryTile extends StatelessWidget {
   final double size;
   final double iconSize;
 
+  /// Draws something else on the category's tile (a bill's own icon), with
+  /// the same tint and glyph contrast. Default: the category's glyph.
+  final Widget Function(double size, Color color)? glyph;
+
   const CategoryTile({
     super.key,
     required this.category,
     this.size = AppIconTileSize.medium,
     this.iconSize = AppIconSize.row,
+    this.glyph,
   });
 
   @override
@@ -28,7 +33,7 @@ class CategoryTile extends StatelessWidget {
     final style = size <= AppIconTileSize.small
         ? AppIconTiles.small
         : AppIconTiles.medium;
-    final glyph = glyphColorOnTile(
+    final ink = glyphColorOnTile(
       color,
       AppIconTile.fillOf(context, style: style, tint: color, alwaysFilled: true),
       Theme.of(context).brightness,
@@ -37,7 +42,9 @@ class CategoryTile extends StatelessWidget {
       style: style,
       tint: color,
       alwaysFilled: true,
-      child: CategoryIcon(category: category, size: iconSize, color: glyph),
+      child:
+          glyph?.call(iconSize, ink) ??
+          CategoryIcon(category: category, size: iconSize, color: ink),
     );
   }
 }

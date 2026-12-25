@@ -80,7 +80,7 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | Safe to spend on Home (1.10.0) | web pending | Needs a `plan_math` port for one read-only figure. A layout saved on the computer keeps the phone's Safe to spend row (place and switch): the web only rewrites the ids it knows. The web Home shows no daily allowance, so nothing there differs from the phone's Today card |
 | Plan: page account button, Budgets, budget sheet | web pending | The web has no Plan page or category budget editor (it only keeps a budget it was sent) |
 | Plan: monthly limit | web pending | No web editor. An account saved on the computer keeps the phone's `monthlyLimit` |
-| Plan: Bills list, bill page, New / Edit bill, pay, skip | web pending | The web pages do not read or write bills, so the computer never pushes one; a read-only list comes first. A web edit of a paid entry keeps its bill link |
+| Plan: Bills list, bill page, New / Edit bill, pay, skip, a bill's own icon or emoji | web pending | The web pages do not read or write bills, so the computer never pushes one; a read-only list comes first. A web edit of a paid entry keeps its bill link |
 | Plan: Goals, goal page, add and take out money | web pending | The web pages do not read or write goals, so the computer never pushes one |
 | Category picker sheet (Add budget, bill) | web pending | Part of the Plan screens the web does not have |
 | Short lists as bottom sheets; snackbar radius | web pending | Presentation only: the web keeps its own menus and toast |

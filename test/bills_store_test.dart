@@ -410,15 +410,18 @@ void main() {
           categoryId: 'c',
           anchor: '2026-01-01',
           skips: ['2026-02-01'],
+          iconType: 'icon',
+          iconValue: 'wifi',
         ),
         rev: 3,
         by: 'z',
       );
       expect((await d.loadDomain()).bills.single.skips, ['2026-02-01']);
+      expect((await d.loadDomain()).bills.single.iconValue, 'wifi');
       expect((await d.loadRecordMeta())['bill/b']!.rev, 3);
       // Running the step again on an upgraded file is safe.
       await d.db.migration.onUpgrade(Migrator(d.db), 13, 14);
-      expect(AppDb.dbSchemaVersion, 15);
+      expect(AppDb.dbSchemaVersion, 16);
     }
 
     test('v13 database upgrades to v14', () async => verify(await v13([])));
