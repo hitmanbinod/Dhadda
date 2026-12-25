@@ -2355,3 +2355,9 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Fixed after 3.3: Home's month-to-date line compared AD months in BS mode (phone and web).
   Targeted tests and the web `.mjs` tests pass; not checked on a phone.
 - 2026-12-25 22:58: build 29d7425 installed on Dhadda Dev; not opened or checked on the phone.
+
+## 2026-12-25 Phase 4 planning
+
+- Drafted `docs/PHASE4_CAPTURE_PLAN.md` and the 4.1 mock `build/mocks/capture_sms.html`. Nothing built.
+- The SMS parser got five of six made-up messages wrong (one-time code, failed payment,
+  balance as amount, money received, offer). Auto mode adds such results without asking.
