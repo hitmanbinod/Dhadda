@@ -2311,3 +2311,4 @@ Branch `feat/motion-foundation`, one session, separate commits:
   `_customLabel` is null for Insights requests. An overdue bill's line says "Due this day".
 - Fixed: that date chip now names the day or range (`history_screen.dart`, checked in
   `test/spending_calendar_test.dart`).
+- 2026-12-25 19:41: build 9ed1228 installed on Dhadda Dev; the chip not checked on the phone (asleep).
