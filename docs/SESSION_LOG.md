@@ -2341,3 +2341,4 @@ Branch `feat/motion-foundation`, one session, separate commits:
   uses the accent for Spent. The owner had noticed rhythm still had the old look.
 - 2026-12-25: Home "By category" can draw the half ring (owner chose the switch in Edit home);
   web Home too. The web ring was checked by test only, not in a browser.
+- 2026-12-25 21:28: build 41c3fb4 installed on Dhadda Dev; not opened or checked on the phone.
