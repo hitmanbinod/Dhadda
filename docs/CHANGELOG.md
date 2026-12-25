@@ -9,6 +9,8 @@ Releases + F-Droid only.
   your plan, your top categories, bills, goals and days. Open it from Home in the first week
   of a month, from Insights under Last month, or from a reminder you can turn on in Settings.
   Share it as a picture.
+- Fixed: in BS mode Home's "than this time last month" compared AD months. It now compares BS
+  months, on the phone and the computer.
 - Insights, redrawn: "Where it went" is a half ring with the total and dates inside; tap a
   slice to see that category. Its rows show each category's change from last time and a share
   line, and past six categories the small ones fold into one row. Income, Net and Per day sit

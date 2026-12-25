@@ -142,16 +142,18 @@
   }
 
   /* The phone's Home line (lib/widgets/spend_comparison.dart): month-to-date
-     spending against the same days last month, always in AD months, shown
-     only while the current month is on screen. Null hides it. */
+     spending against the same days last month, in the calendar's months (AD or
+     BS), shown only while the current month is on screen. Null hides it. */
   function spendComparison() {
     var now = new Date();
-    var y = now.getFullYear(), m = now.getMonth();
-    var start = new Date(y, m, 1).getTime();
-    var end = new Date(y, m, now.getDate() + 1).getTime();
-    var day = Math.min(now.getDate(), new Date(y, m, 0).getDate());
-    var prevStart = new Date(y, m - 1, 1).getTime();
-    var prevEnd = new Date(y, m - 1, day + 1).getTime();
+    var today = todayCursor();
+    var before = shiftMonth(today.year, today.month, -1);
+    var start = bounds(today.year, today.month, 1)[0];
+    var end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+    var day = Math.min(today.day, daysInMonth(before.year, before.month));
+    var prevStart = bounds(before.year, before.month, 1)[0];
+    var first = new Date(prevStart);
+    var prevEnd = new Date(first.getFullYear(), first.getMonth(), first.getDate() + day).getTime();
     var current = 0, previous = 0;
     S.txnsIn(prevStart, end, state.account).forEach(function (t) {
       if (t.type !== 'expense') return;

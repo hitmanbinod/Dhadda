@@ -2352,3 +2352,5 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Not checked on a phone: the card (only on days 1 to 7), BS mode, the shared picture, the
   reminder arriving on HyperOS, and the biggest day opening History.
 - Open: in BS mode, month names fail past the end of the date table (April 2030), app-wide.
+- Fixed after 3.3: Home's month-to-date line compared AD months in BS mode (phone and web).
+  Targeted tests and the web `.mjs` tests pass; not checked on a phone.

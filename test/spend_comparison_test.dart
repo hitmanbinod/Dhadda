@@ -1,3 +1,5 @@
+import 'package:expense/app_dates.dart';
+import 'package:expense/calendar/bs_calendar.dart' as bs;
 import 'package:expense/models.dart';
 import 'package:expense/theme/app_icons.dart';
 import 'package:expense/theme/app_theme.dart';
@@ -61,6 +63,40 @@ void main() {
 
   test('no spending at all hides the line', () {
     expect(monthToDateComparison([], now), isNull);
+  });
+
+  group('in BS', () {
+    setUp(() => setAppCalendar('bs'));
+    tearDown(() => setAppCalendar('ad'));
+    DateTime day(int month, int d) => bs.bsToAd(bs.BsDate(2083, month, d));
+
+    test('the months compared are BS months', () {
+      final today = day(9, 10);
+      final result = monthToDateComparison([
+        _spend('a', 100, day(9, 1)),
+        _spend('b', 20, today),
+        _spend('c', 100, day(8, 1)),
+        _spend('d', 36, day(8, 10)),
+        _spend('e', 900, day(8, 11)), // past the same day: ignored
+        _spend('f', 700, day(7, 5)), // two months back: ignored
+      ], today)!;
+      expect(result.current, 120);
+      expect(result.previous, 136);
+    });
+
+    test('a shorter month before stops at its last day', () {
+      final month = [
+        for (var m = 2; m <= 12; m++) m,
+      ].firstWhere((m) => bs.daysInBsMonth(2083, m) > bs.daysInBsMonth(2083, m - 1));
+      final today = day(month, bs.daysInBsMonth(2083, month));
+      final result = monthToDateComparison([
+        _spend('a', 50, today),
+        _spend('b', 40, day(month - 1, bs.daysInBsMonth(2083, month - 1))),
+        _spend('c', 7, day(month, 1)),
+      ], today)!;
+      expect(result.current, 57);
+      expect(result.previous, 40);
+    });
   });
 
   testWidgets('renders the exact lower-spend wording', (tester) async {

@@ -15,7 +15,7 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 |---|---|---|
 | All Accounts icon (custom tray SVG) | done | `assets/icons/account_all.svg` shared; web `glyphs.ui.accountAll` URL, masked like nav icons (Home fallback, account picker) |
 | Home: month, balance, money bar, by category, recent, payment, lent out | done | Rows 2/3 + 1/3; lists fill their card; Lent out is one line until someone owes |
-| Home: balance colour (no minus sign) and "N% less/more than this time last month" | done | Same rule and glyphs as `lib/widgets/spend_comparison.dart` (2026-12-15) |
+| Home: balance colour (no minus sign) and "N% less/more than this time last month" | done | Same rule and glyphs as `lib/widgets/spend_comparison.dart` (2026-12-15); months follow AD or BS on both (2026-12-25) |
 | Currency symbol (रू, ₹, $ …) follows the phone | done | Phone sends `currencySymbol`; amount fields read "रू 0" like the phone |
 | Home: Edit Home (section order and visibility) | done | Follows the phone's layout; card widths now persist on the phone (`home_spans_v1`) |
 | Calendar AD/BS follows the phone | done | One shared calendar on Home, History, Insights, Ledger; switching on Home applies everywhere |

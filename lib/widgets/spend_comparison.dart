@@ -1,7 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../theme/app_icons.dart';
 
+import '../app_dates.dart';
+import '../calendar/period.dart';
 import '../models.dart';
 import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
@@ -40,19 +44,27 @@ class SpendComparison {
 }
 
 /// Compares day 1 through [now] inclusive with the same day span one month
-/// earlier. Returns null when there is no previous-month spending to compare
-/// (the Home line is hidden in that case).
+/// earlier, in the app calendar's months (Gregorian outside the BS table).
+/// Returns null when there is no spending on either side (the Home line is
+/// hidden in that case).
 SpendComparison? monthToDateComparison(Iterable<Txn> txns, DateTime now) {
-  final start = DateTime(now.year, now.month, 1).millisecondsSinceEpoch;
-  final end = DateTime(now.year, now.month, now.day + 1).millisecondsSinceEpoch;
-  final previousMonthDays = DateTime(now.year, now.month, 0).day;
-  final day = now.day > previousMonthDays ? previousMonthDays : now.day;
-  final prevStart = DateTime(now.year, now.month - 1, 1).millisecondsSinceEpoch;
-  final prevEnd = DateTime(
-    now.year,
-    now.month - 1,
-    day + 1,
+  final calendar = appCalendar.isBs && !appCalendar.supports(now)
+      ? const GregorianCalendarSystem()
+      : appCalendar;
+  final month = calendar.periodOf(now);
+  final before = calendar.previous(month);
+  final today = daysBetween(month.start, now);
+  // A shorter month before is compared up to its last day.
+  final day = math.min(today, before.daysInPeriod - 1);
+  int after(DateTime first, int offset) => DateTime(
+    first.year,
+    first.month,
+    first.day + offset + 1,
   ).millisecondsSinceEpoch;
+  final start = month.start.millisecondsSinceEpoch;
+  final end = after(month.start, today);
+  final prevStart = before.start.millisecondsSinceEpoch;
+  final prevEnd = after(before.start, day);
 
   var currentSpend = 0.0;
   var previousSpend = 0.0;
