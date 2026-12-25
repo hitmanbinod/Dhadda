@@ -108,13 +108,10 @@ class SpendComparisonLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final lower = comparison.direction < 0;
-    final higher = comparison.direction > 0;
-    final tint = lower ? colors.income : colors.expense;
     final muted = AppType.caption.copyWith(
       fontSize: 13,
       color: colors.textSecondary,
     );
-    final emphasized = muted.copyWith(fontWeight: FontWeight.w700, color: tint);
     if (hidden) {
       return Semantics(
         label: 'Comparison hidden',
@@ -147,45 +144,82 @@ class SpendComparisonLine extends StatelessWidget {
         ),
       );
     }
+    return TrendLine(
+      direction: comparison.direction,
+      figure: '${comparison.percent}%',
+      tail: lower ? kSpendComparisonLess : kSpendComparisonMore,
+      same: kSpendComparisonSame,
+    );
+  }
+}
+
+/// An arrow and one sentence with its figure in bold, green going down and red
+/// going up. Home's comparison and the period review both draw it.
+class TrendLine extends StatelessWidget {
+  const TrendLine({
+    super.key,
+    required this.direction,
+    required this.figure,
+    required this.tail,
+    required this.same,
+  });
+
+  /// -1 less, 0 same, +1 more.
+  final int direction;
+  final String figure;
+  final String tail;
+
+  /// The whole sentence when [direction] is 0.
+  final String same;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final tint = direction < 0 ? colors.income : colors.expense;
+    final muted = AppType.caption.copyWith(
+      fontSize: 13,
+      color: colors.textSecondary,
+    );
     return Semantics(
-      label: comparison.direction == 0
-          ? kSpendComparisonSame
-          : '${comparison.percent}% ${lower ? kSpendComparisonLess : kSpendComparisonMore}',
-      child: Row(
-        children: [
-          Icon(
-            higher ? AppIcons.arrowUp : AppIcons.arrowDown,
-            size: 14,
-            color: comparison.direction == 0 ? colors.textSecondary : tint,
-          ),
-          const SizedBox(width: AppSpacing.labelToValue),
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: comparison.direction == 0
-                    ? [TextSpan(text: kSpendComparisonSame, style: muted)]
-                    : [
-                        TextSpan(
-                          text: '${comparison.percent}%',
-                          style: emphasized,
-                        ),
-                        TextSpan(text: ' ', style: muted),
-                        TextSpan(
-                          text: lower
-                              ? kSpendComparisonLess
-                              : kSpendComparisonMore,
-                          style: muted.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: tint,
-                          ),
-                        ),
-                      ],
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+      label: direction == 0 ? same : '$figure $tail',
+      child: ExcludeSemantics(
+        child: Row(
+          children: [
+            Icon(
+              direction > 0 ? AppIcons.arrowUp : AppIcons.arrowDown,
+              size: 14,
+              color: direction == 0 ? colors.textSecondary : tint,
             ),
-          ),
-        ],
+            const SizedBox(width: AppSpacing.labelToValue),
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  children: direction == 0
+                      ? [TextSpan(text: same, style: muted)]
+                      : [
+                          TextSpan(
+                            text: figure,
+                            style: muted.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: tint,
+                            ),
+                          ),
+                          TextSpan(text: ' ', style: muted),
+                          TextSpan(
+                            text: tail,
+                            style: muted.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: tint,
+                            ),
+                          ),
+                        ],
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -2342,3 +2342,13 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - 2026-12-25: Home "By category" can draw the half ring (owner chose the switch in Edit home);
   web Home too. The web ring was checked by test only, not in a browser.
 - 2026-12-25 21:28: build 41c3fb4 installed on Dhadda Dev; not opened or checked on the phone.
+
+## 2026-12-25 Period review, release 3.3 (mock `build/mocks/review.html`)
+
+- Phone: review page and shared PNG, Home card (days 1 to 7), a row in Insights for Last
+  month, a 9:00 reminder switched on in Settings (off by default), in 1.10.0. Web pending.
+- Full suite: 1687 pass, 1 fail (the known `bs_ui_test` pager); targeted tests pass after the
+  review fixes. No new analyzer warnings, tokens in sync.
+- Not checked on a phone: the card (only on days 1 to 7), BS mode, the shared picture, the
+  reminder arriving on HyperOS, and the biggest day opening History.
+- Open: in BS mode, month names fail past the end of the date table (April 2030), app-wide.

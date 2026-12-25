@@ -758,6 +758,17 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
   tabular figures, an 8dp `MeterFill` bar (spent `expense`, bills `warn` hatched, rest
   `track`); over plan turns the figure `expense`; without budgets it is an `EmptyState`.
   The whole card opens Plan.
+- **Review page** (`lib/screens/review_screen.dart`): a pushed page on `PageTopBar`
+  ("<Month> in review", account and days; hidden-amounts eye and share). `StatStrip`
+  Spent / Income / Kept, the comparison line, then `SectionHeader` sections 24 apart. Its
+  cards (`lib/widgets/review_sections.dart`) are also the shared picture, drawn at 393dp,
+  always light.
+- **Review card** (`ReviewCard`, Home): under the money bar: a 40dp accent tile, title,
+  "Kept …" or "Over income by …", and a 48dp × that puts it away.
+- **Insights review row:** under the summary strip while the period is Last month: a
+  hairline, then a 56dp row with a chevron.
+- **TrendLine** (`lib/widgets/spend_comparison.dart`): arrow, figure and tail; Home's
+  comparison and the review's.
 
 ## Copy
 

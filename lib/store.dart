@@ -1254,6 +1254,8 @@ class ExpenseStore extends ChangeNotifier {
           : null,
     );
     homeRing = meta['home_chart_v1'] == 'ring';
+    reviewNotify = meta['review_notify_v1'] == true;
+    reviewDismissed = '${meta['review_dismissed_v1'] ?? ''}';
     // Events used to default off. Existing installs get one migration to the
     // new default so tagged events (all of them, not just one) show on Home;
     // after that, any explicit Edit Home choice is kept as stored.
@@ -1411,6 +1413,8 @@ class ExpenseStore extends ChangeNotifier {
           ]),
         'home_layout_v1': encodeHomeLayout(homeLayout),
         'home_chart_v1': homeChart,
+        'review_notify_v1': reviewNotify,
+        'review_dismissed_v1': reviewDismissed,
         'home_spans_v1': jsonEncode(homeSpans),
         'insight_layout_v1': encodeInsightLayout(insightLayout),
         'insight_report_sections_v1': insightReportSections,
@@ -1707,8 +1711,33 @@ class ExpenseStore extends ChangeNotifier {
     calendarSystem = value;
     setAppCalendar(value);
     _saveAll();
+    // The monthly review reminder is set for a month of this calendar.
+    _billsChanged();
     await cloudChangeHook?.call('settings', 'calendarSystem', {'value': value});
     notifyListeners();
+  }
+
+  /// Remind on the first of a month that the last one can be reviewed. Per
+  /// device, off by default.
+  bool reviewNotify = false;
+
+  /// The first day ('yyyy-mm-dd') of the month whose Home review card was
+  /// closed. Per device.
+  String reviewDismissed = '';
+
+  Future<void> setReviewNotify(bool v) async {
+    if (reviewNotify == v) return;
+    reviewNotify = v;
+    notifyListeners();
+    _billsChanged();
+    await _saveAll();
+  }
+
+  Future<void> dismissReview(String month) async {
+    if (reviewDismissed == month) return;
+    reviewDismissed = month;
+    notifyListeners();
+    await _saveAll();
   }
 
   void _commitRules(List<CategoryRule> rules) {

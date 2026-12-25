@@ -5,6 +5,10 @@ Releases + F-Droid only.
 
 ## Unreleased (1.10.0: Planning)
 
+- New: a review of each finished month: what you spent, earned and kept, how it went against
+  your plan, your top categories, bills, goals and days. Open it from Home in the first week
+  of a month, from Insights under Last month, or from a reminder you can turn on in Settings.
+  Share it as a picture.
 - Insights, redrawn: "Where it went" is a half ring with the total and dates inside; tap a
   slice to see that category. Its rows show each category's change from last time and a share
   line, and past six categories the small ones fold into one row. Income, Net and Per day sit

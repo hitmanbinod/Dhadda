@@ -20,7 +20,12 @@ class BudgetRow extends StatelessWidget {
     required this.used,
     required this.masked,
     this.onTap,
+    this.meterPrefix = 'home-budget',
   });
+
+  /// Names the bar's fill; a page showing other figures than today's passes its
+  /// own, so it does not spend Home's first fill.
+  final String meterPrefix;
 
   final Category category;
   final double budget;
@@ -117,7 +122,7 @@ class BudgetRow extends StatelessWidget {
               DesignTokens.homeSectionsBudgetBarRadius,
             ),
             child: MeterFill(
-              meterKey: 'home-budget-${category.id}',
+              meterKey: '$meterPrefix-${category.id}',
               value: ratio,
               builder: (context, shown) => LinearProgressIndicator(
                 value: shown,

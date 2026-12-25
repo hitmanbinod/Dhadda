@@ -53,6 +53,7 @@ import '../widgets/rolling_amount.dart';
 import '../widgets/scroll_activity.dart';
 import '../widgets/section_header.dart';
 import '../widgets/segmented_tabs.dart';
+import '../widgets/review_sections.dart';
 import '../widgets/share_row.dart';
 import '../widgets/spending_calendar.dart';
 import '../widgets/stat_strip.dart';
@@ -126,6 +127,10 @@ class InsightsScreen extends StatefulWidget {
   /// Opens the add flow (the shell's own add), for the empty summary card.
   final VoidCallback? onAdd;
 
+  /// Opens the review of the month starting on [monthStart], from the
+  /// summary card while the period is last month.
+  final void Function(String account, DateTime monthStart)? onOpenReview;
+
   /// Tests pin the day.
   final DateTime Function()? now;
 
@@ -140,6 +145,7 @@ class InsightsScreen extends StatefulWidget {
     this.onOpenCategory,
     this.onOpenPayment,
     this.onOpenLargest,
+    this.onOpenReview,
   });
 
   @override
@@ -1101,14 +1107,18 @@ class _InsightsScreenState extends State<InsightsScreen> {
       letterSpacing: -1.2,
       color: colors.textPrimary,
     );
+    final review =
+        _filters.date == 'lastMonth' && widget.onOpenReview != null;
     return _insightCard(
       key: const Key('insights-summary-card'),
       // The Compare chip's row is a 48dp target: 6dp come off the top
       // padding and the gap below, so the card measures as before. The stat
       // strip spans the card and brings its own padding, as Home's does.
-      padding: const EdgeInsets.only(
+      padding: EdgeInsets.only(
         top: _Metrics.cardPad - _compareExtra,
-        bottom: _Metrics.cardPad - DesignTokens.homeSectionsStatsPadV,
+        bottom: review
+            ? 0
+            : _Metrics.cardPad - DesignTokens.homeSectionsStatsPadV,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1136,8 +1146,55 @@ class _InsightsScreenState extends State<InsightsScreen> {
               StatItem('Per day', data.perDay, colors.textPrimary),
             ],
           ),
+          if (review) _reviewRow(colors),
         ],
       ),
+    );
+  }
+
+  /// "<Month> in review", the last line of last month's summary.
+  Widget _reviewRow(AppColors colors) {
+    final month = finishedMonth(_today);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: Spacing.sm),
+        Divider(height: 1, thickness: 1, color: colors.hairline),
+        InkWell(
+          key: const Key('insights-review'),
+          onTap: () =>
+              widget.onOpenReview?.call(_filters.account, month.start),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: _Metrics.cardPad,
+                vertical: Spacing.sm,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${appMonthName(month.start)} in review',
+                      style: AppType.body.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: Spacing.sm),
+                  Icon(
+                    AppIcons.chevronRight,
+                    size: 20,
+                    color: colors.textSecondary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -1456,13 +1513,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
         data.previousSpend <= 0) {
       return null;
     }
-    final was = data.previousByCategory[id] ?? 0;
-    if (was <= 0) {
-      return data.filters.date == 'month' ? 'New this month' : 'New';
-    }
-    final pct = (((data.byCategory[id] ?? 0) - was) / was * 100).round();
-    if (pct == 0) return 'Same as ${data.compareLabel}';
-    return '${pct > 0 ? '↑' : '↓'} ${pct.abs()}% vs ${data.compareLabel}';
+    return changeLine(
+      now: data.byCategory[id] ?? 0,
+      was: data.previousByCategory[id] ?? 0,
+      than: data.compareLabel,
+      newLabel: data.filters.date == 'month' ? 'New this month' : 'New',
+    );
   }
 
   // ---------------------------------------------------------- period dates

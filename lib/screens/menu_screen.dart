@@ -28,6 +28,7 @@ import '../widgets/whats_new_sheet.dart';
 import '../whats_new.dart';
 import '../sync/lan_host.dart';
 import '../sync/link_sync.dart';
+import '../sync/reminders.dart';
 import '../sync/backup_crypto.dart';
 import '../sync/file_sync.dart';
 import 'accounts_screen.dart';
@@ -351,6 +352,19 @@ class _MenuScreenState extends State<MenuScreen> {
                       builder: (_) => const WidgetPickerScreen(),
                     ),
                   ),
+                ),
+              if (_android)
+                SettingsSwitchRow(
+                  switchKey: const Key('settings-review-notify'),
+                  icon: AppIcons.review,
+                  title: 'Monthly review',
+                  subtitle: 'Reminds you on the 1st at 9:00',
+                  value: store.reviewNotify,
+                  onChanged: (v) async {
+                    await store.setReviewNotify(v);
+                    // Asks for notification permission when turned on.
+                    if (v) await Reminders.refresh(store);
+                  },
                 ),
             ],
           ),

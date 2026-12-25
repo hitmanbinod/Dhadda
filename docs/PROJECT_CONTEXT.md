@@ -480,6 +480,19 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   the paisa. Moves are never expenses or income. `archived` is stored; no screen sets it.
 - A tapped bill reminder opens Plan > Bills on that bill. A payment method cannot be
   deleted while a bill still to come uses it; finished one-off bills do not count.
+- **Period review** (`lib/review_math.dart`, `widgets/review_sections.dart`,
+  `screens/review_screen.dart`): one finished month of one account (or all), in the app
+  calendar. Spent, Income and Kept come from `computeInsightData`, compared with the whole
+  month before. "Against plan" uses today's limit and budgets (past plans are not stored).
+  Bills counts the month's due dates from the day each bill was added: the paid ones, and
+  unpaid ones that are live and not skipped; late means paid after the due day. Goals lists those with a move in the month. A section with nothing to say is left out.
+  Ways in: a Home card on the first seven days of a month (its × puts it away for that month;
+  `review_dismissed_v1`, phone only), a row in Insights' summary card while the period is
+  Last month, and an optional 9:00 reminder on the 1st (Settings > Home > Monthly review,
+  `review_notify_v1`, off by default; only the next one is scheduled, renewed whenever
+  reminders are refreshed; no amounts in it). Share sends the same cards as a light PNG,
+  masked when amounts are hidden. A review that opened over another page (a reminder) has
+  no link from its biggest day to History.
 
 ### Motion foundation (2026-12)
 

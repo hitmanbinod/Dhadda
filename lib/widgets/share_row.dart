@@ -16,6 +16,20 @@ import 'rolling_amount.dart';
 /// them no side padding, so a press fills the card from edge to edge.
 const double kShareRowInset = 20;
 
+/// "↑ 8% vs November": a part's change from [was]; [newLabel] when there was
+/// none before.
+String changeLine({
+  required double now,
+  required double was,
+  required String than,
+  String newLabel = 'New',
+}) {
+  if (was <= 0) return newLabel;
+  final pct = ((now - was) / was * 100).round();
+  if (pct == 0) return 'Same as $than';
+  return '${pct > 0 ? '↑' : '↓'} ${pct.abs()}% vs $than';
+}
+
 /// One part of a total: a tinted glyph tile, a name with a line under it, the
 /// amount with its share, and a 4dp share line. "Where it went" and "How you
 /// pay" are both made of it.

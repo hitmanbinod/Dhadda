@@ -16,24 +16,26 @@ import 'insight_report.dart';
 abstract final class InsightExporter {
   static const double pixelRatio = 3;
 
-  /// Paints [child] offscreen, waits for one frame, then rasterises it.
+  /// Paints [child] offscreen, waits for it to be drawn, then rasterises it.
   static Future<ui.Image> render(
     BuildContext context, {
     required GlobalKey boundaryKey,
     required Widget child,
+    double width = ReportLayout.width,
+    Color background = DesignTokens.lightBg,
   }) async {
     final overlay = Overlay.of(context);
     final entry = OverlayEntry(
       builder: (_) => Positioned(
         left: -10000,
         top: 0,
-        width: ReportLayout.width,
+        width: width,
         child: RepaintBoundary(
           key: boundaryKey,
           child: Directionality(
             textDirection: TextDirection.ltr,
             child: Material(
-              color: DesignTokens.lightBg,
+              color: background,
               child: child,
             ),
           ),
@@ -42,6 +44,8 @@ abstract final class InsightExporter {
     );
     overlay.insert(entry);
     try {
+      await WidgetsBinding.instance.endOfFrame;
+      // The frame that just ended can be one that began without the entry.
       await WidgetsBinding.instance.endOfFrame;
       final context = boundaryKey.currentContext;
       if (context == null) throw StateError('Report did not paint');
@@ -53,7 +57,7 @@ abstract final class InsightExporter {
     }
   }
 
-  static Future<Uint8List> _png(ui.Image image) async {
+  static Future<Uint8List> png(ui.Image image) async {
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     if (data == null) throw StateError('Could not encode the report image');
     return data.buffer.asUint8List();
@@ -77,7 +81,7 @@ abstract final class InsightExporter {
       boundaryKey: key,
       child: InsightReportDocument(info: info, sections: sections),
     );
-    final bytes = await _png(image);
+    final bytes = await png(image);
     image.dispose();
     await SharePlus.instance.share(
       ShareParams(
@@ -113,7 +117,7 @@ abstract final class InsightExporter {
           pages: pages.length,
         ),
       );
-      final bytes = await _png(image);
+      final bytes = await png(image);
       final w = image.width;
       final h = image.height;
       image.dispose();

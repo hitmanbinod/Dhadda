@@ -86,6 +86,7 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | Plan: monthly limit | web pending | No web editor. An account saved on the computer keeps the phone's `monthlyLimit` |
 | Plan: Bills list, bill page, New / Edit bill, pay, skip, a bill's own icon or emoji | web pending | The web pages do not read or write bills, so the computer never pushes one; a read-only list comes first. A web edit of a paid entry keeps its bill link |
 | Plan: Goals, goal page, add and take out money | web pending | The web pages do not read or write goals, so the computer never pushes one |
+| Period review (1.10.0): the month's review page, Home's card and the Insights row | web pending | Needs the plan, bill and goal figures the web does not have. The share picture and the 9:00 reminder on the 1st are phone-only |
 | Category picker sheet (Add budget, bill) | web pending | Part of the Plan screens the web does not have |
 | Short lists as bottom sheets; snackbar radius | web pending | Presentation only: the web keeps its own menus and toast |
 | Imported e-wallet texts filed under E-wallet (was Cash) | phone only | SMS import is on the phone |

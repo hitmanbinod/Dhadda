@@ -4,9 +4,12 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../app_dates.dart';
+import '../calendar/period.dart';
 import '../format.dart';
 import '../models.dart';
 import '../plan_math.dart';
+import '../review_math.dart';
 import '../store.dart';
 
 /// One-time OS reminders for lent / borrowed entries and bills.
@@ -26,10 +29,17 @@ class Reminders {
   static const _billChannelId = 'bill_reminders';
   static const _billChannelName = 'Bill reminders';
   static const _billPayload = 'bill:';
+  static const _reviewChannelId = 'monthly_review';
+  static const _reviewChannelName = 'Monthly review';
+  static const _reviewPayload = 'review:';
 
   /// Bill id a tapped reminder asks to open. The shell consumes it (sets it
   /// back to null) once the PIN gate allows.
   static final ValueNotifier<String?> openBill = ValueNotifier<String?>(null);
+
+  /// The first day ('yyyy-mm-dd') of the month a tapped review reminder is
+  /// about. Consumed by the shell, as [openBill].
+  static final ValueNotifier<String?> openReview = ValueNotifier<String?>(null);
 
   /// Stable notification id per entry (Android needs a positive int).
   static int idFor(String loanId) {
@@ -80,8 +90,12 @@ class Reminders {
 
   /// Loan reminders carry no payload: tapping one only opens the app.
   static void _open(String? payload) {
-    if (payload == null || !payload.startsWith(_billPayload)) return;
-    openBill.value = payload.substring(_billPayload.length);
+    if (payload == null) return;
+    if (payload.startsWith(_billPayload)) {
+      openBill.value = payload.substring(_billPayload.length);
+    } else if (payload.startsWith(_reviewPayload)) {
+      openReview.value = payload.substring(_reviewPayload.length);
+    }
   }
 
   static bool _launchChecked = false;
@@ -234,6 +248,13 @@ class Reminders {
         : '${money(b.amount)} · $payment';
   }
 
+  static AndroidNotificationDetails _reviewDetails() =>
+      const AndroidNotificationDetails(
+        _reviewChannelId,
+        _reviewChannelName,
+        channelDescription: 'A nudge when a month\'s review is ready',
+      );
+
   static ExpenseStore? _next;
   static bool _nextAsks = false;
   static Future<void>? _running;
@@ -303,6 +324,7 @@ class Reminders {
       ]..sort((a, b) => a.bill.id.compareTo(b.bill.id));
       // The time zone database is loaded only when something needs `tz.local`.
       if (bills.isNotEmpty ||
+          store.reviewNotify ||
           store.loans.any((l) => !l.settled && l.remindAt > 0)) {
         await _ensureTz();
       }
@@ -342,6 +364,34 @@ class Reminders {
             ),
             details: _billDetails(),
             payload: payload,
+          );
+          scheduled.add(id);
+        } catch (_) {
+          if (_active.contains(id)) scheduled.add(id);
+        }
+      }
+      // The next month's review. One id for every month, so that a reminder
+      // already in the shade stays there until the next one is due.
+      if (store.reviewNotify) {
+        final notice = nextReviewNotice(
+          now,
+          appCalendar.isBs && !appCalendar.supports(now)
+              ? const GregorianCalendarSystem()
+              : appCalendar,
+        );
+        final id = freeId(_reviewPayload, taken);
+        wanted.add(id);
+        try {
+          await _schedule(
+            id: id,
+            title: 'Your ${appMonthName(notice.month)} review is ready',
+            body: '',
+            when: tz.TZDateTime.fromMillisecondsSinceEpoch(
+              tz.local,
+              notice.at.millisecondsSinceEpoch,
+            ),
+            details: _reviewDetails(),
+            payload: '$_reviewPayload${isoDay(notice.month)}',
           );
           scheduled.add(id);
         } catch (_) {

@@ -9,6 +9,7 @@ import '../calendar/period.dart';
 import '../format.dart';
 import '../home_layout.dart';
 import '../plan_math.dart';
+import '../review_math.dart';
 import '../startup_timing.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
@@ -41,6 +42,7 @@ import '../widgets/event_thread_card.dart';
 import '../widgets/home_more_menu.dart';
 import '../widgets/page.dart' show kPageMaxWidth;
 import '../widgets/profile_avatar.dart';
+import '../widgets/review_sections.dart';
 import '../widgets/section_header.dart';
 import '../widgets/spend_comparison.dart';
 import '../widgets/stat_strip.dart';
@@ -86,6 +88,12 @@ class HomeScreen extends StatefulWidget {
   /// Shell-driven month paging (keyboard shortcuts).
   final HomeMonthRequest? monthRequest;
 
+  /// Opens the review of the month starting on [monthStart].
+  final void Function(String account, DateTime monthStart)? onOpenReview;
+
+  /// The clock behind the review card; defaults to now.
+  final DateTime Function()? now;
+
   const HomeScreen({
     super.key,
     required this.onAdd,
@@ -96,6 +104,8 @@ class HomeScreen extends StatefulWidget {
     this.onSeeAll,
     this.onOpenDay,
     this.monthRequest,
+    this.onOpenReview,
+    this.now,
   });
 
   @override
@@ -420,6 +430,31 @@ class _HomeScreenState extends State<HomeScreen>
         // only draw its own empty waits for the first entry.
         final firstUse = scoped.isEmpty;
         var firstSection = true;
+        // The finished month's review sits under the money bar, for the first
+        // days of a month, until it is put away.
+        final review = isCurrentMonth ? _reviewDue(store, scoped) : null;
+        final reviewAfter =
+            [HomeSection.stats, HomeSection.balance].where(
+              (s) => layout.any((e) => e.visible && e.section == s),
+            ).firstOrNull;
+        void reviewCard() {
+          gap(firstSection ? TopBarTokens.titleToFirstSection : Spacing.block);
+          firstSection = false;
+          cardSection(
+            ReviewCard(
+              key: const Key('home-review-card'),
+              data: review!,
+              hidden: hidden,
+              onTap: () => widget.onOpenReview?.call(
+                review.account,
+                review.month.start,
+              ),
+              onDismiss: () => store.dismissReview(isoDay(review.month.start)),
+            ),
+          );
+        }
+
+        if (review != null && reviewAfter == null) reviewCard();
         for (final setting in layout) {
           if (!setting.visible) continue;
           final section = setting.section;
@@ -664,6 +699,7 @@ class _HomeScreenState extends State<HomeScreen>
               );
               break;
           }
+          if (review != null && section == reviewAfter) reviewCard();
         }
 
         if (firstUse) {
@@ -749,6 +785,26 @@ class _HomeScreenState extends State<HomeScreen>
       _safe = safeToSpendFor(store, now);
     }
     return _safe!;
+  }
+
+  (Object, int, String)? _reviewKey;
+  ReviewData? _review;
+
+  /// The finished month to offer, while the card is due and not put away.
+  ReviewData? _reviewDue(ExpenseStore store, List<Txn> scoped) {
+    final today = widget.now?.call() ?? DateTime.now();
+    if (!reviewCardDue(today, planPeriod(today))) return null;
+    final month = finishedMonth(today);
+    if (store.reviewDismissed == isoDay(month.start)) return null;
+    final account = reviewAccount(store);
+    final key = (store, store.revision, '$account ${isoDay(month.start)}');
+    if (key != _reviewKey) {
+      _reviewKey = key;
+      _review = scoped.any((t) => month.contains(t.dateTime))
+          ? ReviewData.of(store, month, account)
+          : null;
+    }
+    return _review;
   }
 
   void _openPlan(PlanSegment segment) =>

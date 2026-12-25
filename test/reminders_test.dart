@@ -540,6 +540,30 @@ void main() {
     expect(Reminders.openBill.value, isNull);
   });
 
+  test('the monthly review schedules the next one, with no amounts', () async {
+    final s = await loanStore();
+    await Reminders.refresh(s);
+    expect(scheduled(), isEmpty);
+
+    await s.setReviewNotify(true);
+    fake.reset();
+    await Reminders.refresh(s);
+    final entry = scheduled().single;
+    expect(entry['channel'], 'monthly_review');
+    expect('${entry['title']}', endsWith('review is ready'));
+    expect(entry['body'], '');
+    expect('${entry['payload']}', startsWith('review:'));
+    // 9:00 on the phone's clock, whatever zone the plugin is handed.
+    final at = DateTime.fromMillisecondsSinceEpoch(
+      (entry['scheduledDate']! as tz.TZDateTime).millisecondsSinceEpoch,
+    );
+    expect((at.day, at.hour, at.isAfter(DateTime.now())), (1, 9, true));
+
+    await s.setReviewNotify(false);
+    await Reminders.refresh(s);
+    expect(fake.cancelledIds, contains(entry['id']));
+  });
+
   test('manifest keeps the receivers scheduled reminders need', () {
     final xml = File(
       'android/app/src/main/AndroidManifest.xml',

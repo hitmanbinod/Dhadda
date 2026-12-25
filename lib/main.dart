@@ -20,10 +20,12 @@ import 'screens/history_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/insights_screen.dart';
 import 'screens/lent_screen.dart';
+import 'plan_math.dart' show parseIsoDay;
 import 'qr_cards.dart';
 import 'screens/lock_screen.dart';
 import 'screens/qr_card_viewer_screen.dart';
 import 'screens/qr_cards_screen.dart';
+import 'screens/review_screen.dart';
 import 'screens/plan_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/use_on_computer_screen.dart';
@@ -246,6 +248,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     store.onBillsChanged = () =>
         Reminders.refresh(store, askPermission: false);
     Reminders.openBill.addListener(_onOpenBill);
+    Reminders.openReview.addListener(_onOpenReview);
     // Off the first frame: reminders are not visible and refresh does I/O.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -278,6 +281,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   /// until unlock. Unknown routes are ignored so the app stays on Home.
   void _applyQuickAction() {
     _onOpenBill();
+    _onOpenReview();
     final action = _quickAction;
     if (action == null || !mounted || _locked) return;
     _quickAction = null;
@@ -326,6 +330,37 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     if (billId == null || !mounted || !_lockChecked || _locked) return;
     Reminders.openBill.value = null;
     _openBill(billId);
+  }
+
+  /// The review reminder waits behind the PIN gate too.
+  void _onOpenReview() {
+    final day = Reminders.openReview.value;
+    if (day == null || !mounted || !_lockChecked || _locked) return;
+    Reminders.openReview.value = null;
+    final monthStart = parseIsoDay(day);
+    if (monthStart != null && monthStart != ReviewScreen.showing) {
+      _openReview(null, monthStart);
+    }
+  }
+
+  /// One finished month's review; a null [account] follows the selected one.
+  /// Its biggest day leads to History, unless it opened over another page:
+  /// going there would mean closing that page and anything typed in it.
+  void _openReview(String? account, DateTime monthStart) {
+    final nav = kRootNavigatorKey.currentState;
+    if (nav == null) return;
+    nav.push(
+      ReviewScreen.route(
+        monthStart: monthStart,
+        account: account,
+        onOpenDay: nav.canPop()
+            ? null
+            : (account, day) => _openHistorySpendingDay(
+                InsightFilters(account: account),
+                day,
+              ),
+      ),
+    );
   }
 
   /// Plan > Bills with that bill shown; an open Plan page is reused.
@@ -461,6 +496,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     _loanAdd.dispose();
     _topSearch.dispose();
     Reminders.openBill.removeListener(_onOpenBill);
+    Reminders.openReview.removeListener(_onOpenReview);
     try {
       final store = context.read<ExpenseStore>();
       store.removeListener(_maybeAutoSms);
@@ -517,7 +553,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     });
     // A cold-start shortcut was held while the PIN state was unknown. Now
     // that it is known, re-run it: it stays held when the vault is enabled.
-    if (_quickAction != null || Reminders.openBill.value != null) {
+    if (_quickAction != null ||
+        Reminders.openBill.value != null ||
+        Reminders.openReview.value != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _applyQuickAction());
     }
     // Biometric fast-path: fingerprint/face instead of typing the PIN.
@@ -570,6 +608,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       onSeeAll: () => _go(1),
       onOpenDay: _openHistoryDay,
       monthRequest: _homeMonth,
+      onOpenReview: _openReview,
     ),
     1 => HistoryScreen(
       onAdd: _openAdd,
@@ -586,6 +625,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       onOpenPayment: _openHistoryPayment,
       onOpenLargest: _openHistoryLargest,
       onOpenDay: _openHistorySpendingDay,
+      onOpenReview: _openReview,
     ),
     _ => LentScreen(
       onOpenSettings: _openSettings,
