@@ -90,10 +90,6 @@ class AppIcons {
   static const IconData skip = Icons.event_busy_outlined;
   static const IconData pay = Icons.payments_outlined;
   static const IconData lateReminder = Icons.notifications_active_outlined;
-  static const IconData electricity = Icons.bolt_outlined;
-  static const IconData water = Icons.water_drop_outlined;
-  static const IconData walletApp = Icons.account_balance_wallet_outlined;
-  static const IconData otherApps = Icons.apps;
 
   // Media
   static const IconData camera = Icons.photo_camera_outlined;

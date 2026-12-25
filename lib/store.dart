@@ -3535,10 +3535,6 @@ class ExpenseStore extends ChangeNotifier {
     int every = 1,
     String? endDate,
     int? endCount,
-    bool varies = false,
-    String kind = '',
-    List<BillDetail> details = const [],
-    String payApp = '',
   }) async {
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
@@ -3560,10 +3556,6 @@ class ExpenseStore extends ChangeNotifier {
       every: every,
       endDate: endDate,
       endCount: endCount,
-      varies: varies,
-      kind: kind,
-      details: details,
-      payApp: payApp,
     );
     bill = _cleanBill(bill);
     bills.add(bill);
@@ -3581,9 +3573,14 @@ class ExpenseStore extends ChangeNotifier {
     every: b.every.clamp(1, kBillMaxEvery),
     endDate: optionalIsoDate(b.endDate),
     endCount: (b.endCount ?? 0) > 0 ? b.endCount : null,
-    kind: kBillKinds.contains(b.kind) ? b.kind : 'other',
-    details: normalizedBillDetails(b.details),
   );
+
+  Bill? billById(String id) {
+    for (final b in bills) {
+      if (b.id == id) return b;
+    }
+    return null;
+  }
 
   /// The paid and skipped cycles of a bill, newest first.
   List<BillHistoryEntry> billHistoryOf(String id) {
@@ -3672,8 +3669,10 @@ class ExpenseStore extends ChangeNotifier {
 
   /// Records the one expense that pays [due] of bill [id] and returns its id.
   /// Null when the bill is unknown, that cycle is already paid (so a double
-  /// tap cannot pay twice) or saving failed. [accountId] is the payment method
-  /// used this time (default: the bill's); the bill keeps its own.
+  /// tap cannot pay twice) or saving failed. A different [amount] becomes the
+  /// bill's amount, so the next Pay starts from what was paid last.
+  /// [accountId] is the payment method used this time (default: the bill's);
+  /// the bill keeps its own.
   Future<String?> payBill(
     String id,
     DateTime due, {
@@ -3689,7 +3688,7 @@ class ExpenseStore extends ChangeNotifier {
     final ok = await addTransaction(
       id: txnId,
       type: 'expense',
-      amount: amount ?? billEstimate(bill, transactions),
+      amount: amount ?? bill.amount,
       categoryId: bill.categoryId,
       date: date ?? DateTime.now(),
       note: bill.name,
@@ -3701,7 +3700,13 @@ class ExpenseStore extends ChangeNotifier {
       billId: bill.id,
       billDue: isoDay(due),
     );
-    return ok ? txnId : null;
+    if (!ok) return null;
+    if (amount != null && amount > 0 && !sameMoney(amount, bill.amount)) {
+      // The stored bill, so a skip made meanwhile is kept.
+      final stored = billById(id);
+      if (stored != null) await updateBill(stored.copyWith(amount: amount));
+    }
+    return txnId;
   }
 
   // ---------- goals ----------

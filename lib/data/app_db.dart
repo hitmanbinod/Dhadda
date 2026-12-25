@@ -292,16 +292,6 @@ class Bills extends Table {
 
   /// Ends after this many cycles; NULL = no limit.
   IntColumn get endCount => integer().nullable()();
-
-  /// The amount changes every time.
-  IntColumn get varies => integer().withDefault(const Constant(0))();
-  TextColumn get kind => text().withDefault(const Constant(''))();
-
-  /// JSON list of {label, value}.
-  TextColumn get details => text().withDefault(const Constant(''))();
-
-  /// Android package of the payment app; '' = none.
-  TextColumn get payApp => text().withDefault(const Constant(''))();
   IntColumn get rev => integer().withDefault(const Constant(0))();
   TextColumn get revBy => text().withDefault(const Constant(''))();
   @override
@@ -642,10 +632,6 @@ class AppDb extends _$AppDb {
           bills.every,
           bills.endDate,
           bills.endCount,
-          bills.varies,
-          bills.kind,
-          bills.details,
-          bills.payApp,
         ]);
         await _ensureColumns(m, ledgers, [ledgers.monthlyLimit]);
         final tables = await _existingTables(m);

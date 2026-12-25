@@ -210,8 +210,8 @@ void main() {
     final now = DateTime.now();
     await tester.runAsync(() async {
       await store.setBudget('food', 5000);
-      // One overdue and one due today: two titled groups.
-      for (final days in const [3, 0]) {
+      // Overdue and today under "To pay", one later under "Upcoming".
+      for (final days in const [3, 0, -40]) {
         final due = DateTime(now.year, now.month, now.day - days);
         await store.addBill(
           name: 'Bill $days',

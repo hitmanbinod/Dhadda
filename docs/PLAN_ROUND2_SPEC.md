@@ -1,5 +1,10 @@
 # Plan, round 2: build spec (1.10.0)
 
+**Changed before release:** at the owner's request, section 3's paying through apps (eSewa,
+Khalti, bank apps, the details notification, "Did you pay?") and the bill kinds, customer
+details and "amount changes every time" (`kind`, `details`, `payApp`, `varies`) were removed.
+Where this file mentions them, `docs/PROJECT_CONTEXT.md` is what the app does.
+
 Approved by the owner on 2026-12-22 ("Build it"). Visual truth: `build/mocks/plan_v2.html`
 (git-ignored; boards 1 to 9, "proposed" frames). This file holds the rules the mock cannot show.
 Earlier design: `docs/PHASE3_PLANNING_PLAN.md` (goals section 5 still applies unless changed here).

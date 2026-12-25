@@ -231,23 +231,6 @@ DateTime? nextOpenDue(
 bool isBillFinished(Bill bill, Iterable<Txn> txns, {required DateTime today}) =>
     nextOpenDue(bill, txns, today: today) == null;
 
-/// What [bill] is expected to cost: its amount, or for a varying bill the
-/// last amount paid for it.
-double billEstimate(Bill bill, Iterable<Txn> txns) {
-  if (!bill.varies) return bill.amount;
-  Txn? last;
-  for (final t in txns) {
-    if (t.billId != bill.id || !t.isExpense) continue;
-    if (last == null ||
-        t.date > last.date ||
-        (t.date == last.date &&
-            (t.billDue ?? '').compareTo(last.billDue ?? '') > 0)) {
-      last = t;
-    }
-  }
-  return last?.amount ?? bill.amount;
-}
-
 /// One closed cycle of a bill: paid by [payment], or skipped.
 class BillHistoryEntry {
   final DateTime due;
@@ -384,7 +367,7 @@ SafeToSpend computeSafeToSpend({
     through: _addDays(period.end, -1),
   )) {
     if (!counts(open.bill.categoryId)) continue;
-    reserved += moneyCents(billEstimate(open.bill, payments));
+    reserved += moneyCents(open.bill.amount);
   }
   return _reckon(
     moneyCents(plan),

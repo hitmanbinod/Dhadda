@@ -663,17 +663,19 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
   for the limit and bills, an 8dp bar (limit: spent accent, `expense` when over, bills
   `warn` hatched; bills: paid `income`).
 - **BudgetRow** (`lib/widgets/budget_row.dart`): the one budget row of Home and Plan.
-- **Bill row:** `AppListRow` with a compact `TonalPillButton` ("Pay", or "Answer" while
-  "Did you pay?" waits); Upcoming rows have none. Overdue captions use `expense`, a
-  waiting question accent. Tap opens the bill page, long press `AppPopupMenu`. Paying uses
-  the Undo prompt with a check icon (`AppSnackBar.undo(icon:)`).
+- **Bill row:** `AppListRow` with a compact `TonalPillButton` ("Pay"); Upcoming rows have
+  none. The "To pay" list is by due day, late first with an `expense` caption. Tap opens the
+  bill page, long press `AppPopupMenu`. Paying uses the Undo prompt with a check icon
+  (`AppSnackBar.undo(icon:)`).
 - **TonalPillButton:** `compact` is the 36dp pill inside a 48dp target for list rows;
   `neutral` is the quieter second of a pair (field fill, primary ink: "Take out").
-- **Bill page** (`lib/screens/bill_screen.dart`): head card with a 52dp stadium
-  `FilledButton` and text actions under it, then `AppCard.group`s for details, facts and
-  history (`SwipeToDelete`).
+- **Bill page** (`lib/screens/bill_screen.dart`): head card (category tile, amount, due
+  line) with a 52dp stadium `FilledButton` and one "Skip this time" text action, then
+  `AppCard.group`s for facts (Ends and Note only when set) and history (`SwipeToDelete`).
 - **Bill sheet** (`lib/widgets/bill_sheet.dart`): `FormSheetShell`, Delete on the title
-  row, `AppFilterChip` kinds, two-up `SheetPair` fields that stack above 1.3x text.
+  row, two-up `SheetPair` fields that stack above 1.3x text. Rarely changed fields sit
+  under a "More options" / "Fewer options" row (accent 14/w600 with a chevron, 48dp);
+  a field error is shown even while they are folded away.
 - **Sheet fields** (`lib/widgets/form/sheet_pick_row.dart`): `SheetPickRow` (a field that
   opens a picker) and `SheetPair`.
 - **Chooser sheet** (`showPopupChoice` / `showPopupChooser`, `popup_menu.dart`): every

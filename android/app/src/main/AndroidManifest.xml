@@ -86,15 +86,6 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
-        <!-- The "Copy" actions of the bill details notification. -->
-        <!-- Its own empty task, so closing it returns to the payment app. -->
-        <activity
-            android:name=".BillDetailCopyActivity"
-            android:exported="false"
-            android:excludeFromRecents="true"
-            android:noHistory="true"
-            android:taskAffinity=""
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- flutter_local_notifications: shows a scheduled reminder when its
              alarm fires; without it nothing scheduled ever appears. -->
         <receiver
@@ -234,14 +225,6 @@
         <intent>
             <action android:name="android.intent.action.GET_CONTENT" />
             <data android:mimeType="image/*" />
-        </intent>
-        <!-- Paying a bill: see and open the wallet apps, and, for "Another
-             app", any app with a launcher icon. Nothing is sent to them. -->
-        <package android:name="com.f1soft.esewa" />
-        <package android:name="com.khalti" />
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
 </manifest>

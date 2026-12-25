@@ -38,6 +38,13 @@ void main() {
     await settle(tester);
   }
 
+  Future<void> more(WidgetTester tester) async {
+    await tester.ensureVisible(find.byKey(const Key('bill-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('bill-more')));
+    await tester.pumpAndSettle();
+  }
+
   bool enabled(WidgetTester tester) =>
       tester
           .widget<FilledButton>(find.byKey(const Key('bill-save')))
@@ -65,6 +72,7 @@ void main() {
   testWidgets('AD: a new bill is due today, anchored in AD', (tester) async {
     final store = await planStore(tester);
     await open(tester, store);
+    await more(tester);
     expect(
       find.text(
         'On the 15th of every month. Shorter months use their last day.',
@@ -85,6 +93,7 @@ void main() {
     final store = await planStore(tester);
     setAppCalendar('bs');
     await open(tester, store);
+    await more(tester);
     expect(
       find.text(
         'On the 29th of every BS month. Months with fewer days use their '
@@ -108,6 +117,7 @@ void main() {
     final before = store.bills.single;
     await open(tester, store, bill: before);
     expect(find.text('Edit bill'), findsOneWidget);
+    await more(tester);
     expect(find.textContaining('32nd of every BS month'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('bill-name')), 'House rent');
     await tester.pump();
@@ -125,6 +135,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Weekly'));
     await tester.pumpAndSettle();
+    await more(tester);
     expect(find.text('Every Tuesday.'), findsOneWidget);
     await tester.tap(find.byKey(const Key('bill-remind')));
     await tester.pumpAndSettle();
@@ -138,6 +149,75 @@ void main() {
       (store.bills.single.repeat, store.bills.single.remindDays),
       ('week', -1),
     );
+  });
+
+  testWidgets('the rarely changed fields wait under More options', (
+    tester,
+  ) async {
+    final store = await planStore(tester);
+    await open(tester, store);
+    const hidden = ['bill-ledger', 'bill-time', 'bill-ends', 'bill-note'];
+    for (final key in hidden) {
+      expect(find.byKey(Key(key)), findsNothing, reason: key);
+    }
+    // Name, amount, category, then two pairs.
+    double top(String key) => tester.getTopLeft(find.byKey(Key(key))).dy;
+    expect(top('bill-name'), lessThan(top('amount-input')));
+    expect(top('amount-input'), lessThan(top('bill-category')));
+    expect(top('bill-category'), lessThan(top('bill-repeat')));
+    expect(top('bill-repeat'), top('bill-due'));
+    expect(top('bill-payment'), top('bill-remind'));
+    expect(top('bill-repeat'), lessThan(top('bill-payment')));
+    expect(top('bill-payment'), lessThan(top('bill-more')));
+
+    expect(find.text('More options'), findsOneWidget);
+    await more(tester);
+    expect(find.text('Fewer options'), findsOneWidget);
+    for (final key in hidden) {
+      expect(find.byKey(Key(key)), findsOneWidget, reason: key);
+    }
+    await more(tester);
+    expect(find.byKey(const Key('bill-note')), findsNothing);
+  });
+
+  testWidgets('More options starts open for a bill that uses it', (
+    tester,
+  ) async {
+    final store = await planStore(tester);
+    await addBill(tester, store, 'Rent', '2026-12-16');
+    final plain = store.bills.single;
+    for (final (bill, open_) in [
+      (plain, false),
+      (plain.copyWith(note: 'Flat 2'), true),
+      (plain.copyWith(endCount: 3), true),
+      (plain.copyWith(remindMinute: 600), true),
+    ]) {
+      await open(tester, store, bill: bill);
+      expect(
+        find.byKey(const Key('bill-note')),
+        open_ ? findsOneWidget : findsNothing,
+      );
+      Navigator.of(tester.element(find.byType(BillSheet))).pop();
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('an end before the first due is said even when folded', (
+    tester,
+  ) async {
+    final store = await planStore(tester);
+    await addBill(tester, store, 'Rent', '2026-12-16');
+    await open(
+      tester,
+      store,
+      bill: store.bills.single.copyWith(endDate: '2026-12-01'),
+    );
+    const error = 'The end date is before the first due date.';
+    expect(find.text(error), findsOneWidget);
+    expect(enabled(tester), isFalse);
+    await more(tester);
+    expect(find.byKey(const Key('bill-note')), findsNothing);
+    expect(find.text(error), findsOneWidget);
   });
 
   testWidgets('Delete sits on the title row and can be undone', (tester) async {
@@ -161,12 +241,10 @@ void main() {
     // Each control of the sheet's own. (The shared text field's semantic box
     // is its 20dp text line on every sheet, so the whole-screen tap target
     // guideline cannot be used on a sheet this tall.)
+    await more(tester);
     for (final key in const [
-      ValueKey('bill-kind-electricity'),
-      ValueKey('bill-kind-water'),
-      ValueKey('bill-kind-other'),
-      ValueKey('bill-varies'),
       ValueKey('bill-category'),
+      ValueKey('bill-more'),
       ValueKey('bill-ledger'),
       ValueKey('bill-payment'),
       ValueKey('bill-repeat'),

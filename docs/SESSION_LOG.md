@@ -2255,3 +2255,18 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - 2026-12-22 build check: full `flutter test` 1601 pass, 1 fail (`bs_ui_test` "BS pager swipes", depends on today's date; known). `sync_tokens --check` in sync. arm64 profile APK built (58 MB) and installed on Dhadda Dev at 14:29; not yet checked on the phone.
 - 2026-12-22 phone check (Redmi Note 13, Dhadda Dev): budgets, budget sheet, category picker, bills list and pages, goals incl. reached state, eSewa opening, "Did you pay?" on return and the details notification all worked; 406 of 419 frames at 120 Hz, none dropped; no crash. Fault: the notification's copy actions did nothing while eSewa was in front (HyperOS ignores background clipboard writes). Fixed with a see-through activity; also hid "0 in bills" on the Safe to spend card and let detail values use the free width. Fixed build not installed or re-checked yet. Not tried on the phone: a real payment text, the question after a restart, Khalti.
 
+## 2026-12-25 (Sonnet, with a Sonnet worker): slimmer bills
+
+- Owner: remove the water/electricity part and the payment integration, keep bills clean
+  and minimal; approved `build/mocks/bills_v3.html` boards 1 to 3 ("Build it").
+- Removed: bill kinds, customer details, `varies`, payment apps, the details notification,
+  "Did you pay?" and payment-text matching. Schema stays v15 (never released); a Dev
+  database that still has the four old columns keeps working.
+- Refined: one "To pay" list; bill page with amount, Pay, Skip and fewer facts; New bill
+  with "More options". Paying a different amount now becomes the bill's amount (Undo
+  restores it).
+- Checks: full `flutter test` passes except `bs_ui_test` "BS pager swipes" (date-dependent,
+  known); analyze of `lib` has no errors or warnings; tokens in sync; arm64 profile APK
+  built. Not installed or checked on the phone.
+- Open: bill icons and emoji (mock board 4) await the owner's OK.
+- Not pushed.

@@ -7576,48 +7576,6 @@ class $BillsTable extends Bills with TableInfo<$BillsTable, BillRow> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _variesMeta = const VerificationMeta('varies');
-  @override
-  late final GeneratedColumn<int> varies = GeneratedColumn<int>(
-    'varies',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0),
-  );
-  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
-  @override
-  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
-    'kind',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(''),
-  );
-  static const VerificationMeta _detailsMeta = const VerificationMeta(
-    'details',
-  );
-  @override
-  late final GeneratedColumn<String> details = GeneratedColumn<String>(
-    'details',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(''),
-  );
-  static const VerificationMeta _payAppMeta = const VerificationMeta('payApp');
-  @override
-  late final GeneratedColumn<String> payApp = GeneratedColumn<String>(
-    'pay_app',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(''),
-  );
   static const VerificationMeta _revMeta = const VerificationMeta('rev');
   @override
   late final GeneratedColumn<int> rev = GeneratedColumn<int>(
@@ -7659,10 +7617,6 @@ class $BillsTable extends Bills with TableInfo<$BillsTable, BillRow> {
     every,
     endDate,
     endCount,
-    varies,
-    kind,
-    details,
-    payApp,
     rev,
     revBy,
   ];
@@ -7808,30 +7762,6 @@ class $BillsTable extends Bills with TableInfo<$BillsTable, BillRow> {
         endCount.isAcceptableOrUnknown(data['end_count']!, _endCountMeta),
       );
     }
-    if (data.containsKey('varies')) {
-      context.handle(
-        _variesMeta,
-        varies.isAcceptableOrUnknown(data['varies']!, _variesMeta),
-      );
-    }
-    if (data.containsKey('kind')) {
-      context.handle(
-        _kindMeta,
-        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
-      );
-    }
-    if (data.containsKey('details')) {
-      context.handle(
-        _detailsMeta,
-        details.isAcceptableOrUnknown(data['details']!, _detailsMeta),
-      );
-    }
-    if (data.containsKey('pay_app')) {
-      context.handle(
-        _payAppMeta,
-        payApp.isAcceptableOrUnknown(data['pay_app']!, _payAppMeta),
-      );
-    }
     if (data.containsKey('rev')) {
       context.handle(
         _revMeta,
@@ -7929,22 +7859,6 @@ class $BillsTable extends Bills with TableInfo<$BillsTable, BillRow> {
         DriftSqlType.int,
         data['${effectivePrefix}end_count'],
       ),
-      varies: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}varies'],
-      )!,
-      kind: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}kind'],
-      )!,
-      details: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}details'],
-      )!,
-      payApp: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}pay_app'],
-      )!,
       rev: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}rev'],
@@ -7990,16 +7904,6 @@ class BillRow extends DataClass implements Insertable<BillRow> {
 
   /// Ends after this many cycles; NULL = no limit.
   final int? endCount;
-
-  /// The amount changes every time.
-  final int varies;
-  final String kind;
-
-  /// JSON list of {label, value}.
-  final String details;
-
-  /// Android package of the payment app; '' = none.
-  final String payApp;
   final int rev;
   final String revBy;
   const BillRow({
@@ -8022,10 +7926,6 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     required this.every,
     this.endDate,
     this.endCount,
-    required this.varies,
-    required this.kind,
-    required this.details,
-    required this.payApp,
     required this.rev,
     required this.revBy,
   });
@@ -8055,10 +7955,6 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     if (!nullToAbsent || endCount != null) {
       map['end_count'] = Variable<int>(endCount);
     }
-    map['varies'] = Variable<int>(varies);
-    map['kind'] = Variable<String>(kind);
-    map['details'] = Variable<String>(details);
-    map['pay_app'] = Variable<String>(payApp);
     map['rev'] = Variable<int>(rev);
     map['rev_by'] = Variable<String>(revBy);
     return map;
@@ -8089,10 +7985,6 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       endCount: endCount == null && nullToAbsent
           ? const Value.absent()
           : Value(endCount),
-      varies: Value(varies),
-      kind: Value(kind),
-      details: Value(details),
-      payApp: Value(payApp),
       rev: Value(rev),
       revBy: Value(revBy),
     );
@@ -8123,10 +8015,6 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       every: serializer.fromJson<int>(json['every']),
       endDate: serializer.fromJson<String?>(json['endDate']),
       endCount: serializer.fromJson<int?>(json['endCount']),
-      varies: serializer.fromJson<int>(json['varies']),
-      kind: serializer.fromJson<String>(json['kind']),
-      details: serializer.fromJson<String>(json['details']),
-      payApp: serializer.fromJson<String>(json['payApp']),
       rev: serializer.fromJson<int>(json['rev']),
       revBy: serializer.fromJson<String>(json['revBy']),
     );
@@ -8154,10 +8042,6 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       'every': serializer.toJson<int>(every),
       'endDate': serializer.toJson<String?>(endDate),
       'endCount': serializer.toJson<int?>(endCount),
-      'varies': serializer.toJson<int>(varies),
-      'kind': serializer.toJson<String>(kind),
-      'details': serializer.toJson<String>(details),
-      'payApp': serializer.toJson<String>(payApp),
       'rev': serializer.toJson<int>(rev),
       'revBy': serializer.toJson<String>(revBy),
     };
@@ -8183,10 +8067,6 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     int? every,
     Value<String?> endDate = const Value.absent(),
     Value<int?> endCount = const Value.absent(),
-    int? varies,
-    String? kind,
-    String? details,
-    String? payApp,
     int? rev,
     String? revBy,
   }) => BillRow(
@@ -8209,10 +8089,6 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     every: every ?? this.every,
     endDate: endDate.present ? endDate.value : this.endDate,
     endCount: endCount.present ? endCount.value : this.endCount,
-    varies: varies ?? this.varies,
-    kind: kind ?? this.kind,
-    details: details ?? this.details,
-    payApp: payApp ?? this.payApp,
     rev: rev ?? this.rev,
     revBy: revBy ?? this.revBy,
   );
@@ -8243,10 +8119,6 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       every: data.every.present ? data.every.value : this.every,
       endDate: data.endDate.present ? data.endDate.value : this.endDate,
       endCount: data.endCount.present ? data.endCount.value : this.endCount,
-      varies: data.varies.present ? data.varies.value : this.varies,
-      kind: data.kind.present ? data.kind.value : this.kind,
-      details: data.details.present ? data.details.value : this.details,
-      payApp: data.payApp.present ? data.payApp.value : this.payApp,
       rev: data.rev.present ? data.rev.value : this.rev,
       revBy: data.revBy.present ? data.revBy.value : this.revBy,
     );
@@ -8274,10 +8146,6 @@ class BillRow extends DataClass implements Insertable<BillRow> {
           ..write('every: $every, ')
           ..write('endDate: $endDate, ')
           ..write('endCount: $endCount, ')
-          ..write('varies: $varies, ')
-          ..write('kind: $kind, ')
-          ..write('details: $details, ')
-          ..write('payApp: $payApp, ')
           ..write('rev: $rev, ')
           ..write('revBy: $revBy')
           ..write(')'))
@@ -8305,10 +8173,6 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     every,
     endDate,
     endCount,
-    varies,
-    kind,
-    details,
-    payApp,
     rev,
     revBy,
   ]);
@@ -8335,10 +8199,6 @@ class BillRow extends DataClass implements Insertable<BillRow> {
           other.every == this.every &&
           other.endDate == this.endDate &&
           other.endCount == this.endCount &&
-          other.varies == this.varies &&
-          other.kind == this.kind &&
-          other.details == this.details &&
-          other.payApp == this.payApp &&
           other.rev == this.rev &&
           other.revBy == this.revBy);
 }
@@ -8363,10 +8223,6 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
   final Value<int> every;
   final Value<String?> endDate;
   final Value<int?> endCount;
-  final Value<int> varies;
-  final Value<String> kind;
-  final Value<String> details;
-  final Value<String> payApp;
   final Value<int> rev;
   final Value<String> revBy;
   final Value<int> rowid;
@@ -8390,10 +8246,6 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
     this.every = const Value.absent(),
     this.endDate = const Value.absent(),
     this.endCount = const Value.absent(),
-    this.varies = const Value.absent(),
-    this.kind = const Value.absent(),
-    this.details = const Value.absent(),
-    this.payApp = const Value.absent(),
     this.rev = const Value.absent(),
     this.revBy = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -8418,10 +8270,6 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
     this.every = const Value.absent(),
     this.endDate = const Value.absent(),
     this.endCount = const Value.absent(),
-    this.varies = const Value.absent(),
-    this.kind = const Value.absent(),
-    this.details = const Value.absent(),
-    this.payApp = const Value.absent(),
     this.rev = const Value.absent(),
     this.revBy = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -8453,10 +8301,6 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
     Expression<int>? every,
     Expression<String>? endDate,
     Expression<int>? endCount,
-    Expression<int>? varies,
-    Expression<String>? kind,
-    Expression<String>? details,
-    Expression<String>? payApp,
     Expression<int>? rev,
     Expression<String>? revBy,
     Expression<int>? rowid,
@@ -8481,10 +8325,6 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
       if (every != null) 'every': every,
       if (endDate != null) 'end_date': endDate,
       if (endCount != null) 'end_count': endCount,
-      if (varies != null) 'varies': varies,
-      if (kind != null) 'kind': kind,
-      if (details != null) 'details': details,
-      if (payApp != null) 'pay_app': payApp,
       if (rev != null) 'rev': rev,
       if (revBy != null) 'rev_by': revBy,
       if (rowid != null) 'rowid': rowid,
@@ -8511,10 +8351,6 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
     Value<int>? every,
     Value<String?>? endDate,
     Value<int?>? endCount,
-    Value<int>? varies,
-    Value<String>? kind,
-    Value<String>? details,
-    Value<String>? payApp,
     Value<int>? rev,
     Value<String>? revBy,
     Value<int>? rowid,
@@ -8539,10 +8375,6 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
       every: every ?? this.every,
       endDate: endDate ?? this.endDate,
       endCount: endCount ?? this.endCount,
-      varies: varies ?? this.varies,
-      kind: kind ?? this.kind,
-      details: details ?? this.details,
-      payApp: payApp ?? this.payApp,
       rev: rev ?? this.rev,
       revBy: revBy ?? this.revBy,
       rowid: rowid ?? this.rowid,
@@ -8609,18 +8441,6 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
     if (endCount.present) {
       map['end_count'] = Variable<int>(endCount.value);
     }
-    if (varies.present) {
-      map['varies'] = Variable<int>(varies.value);
-    }
-    if (kind.present) {
-      map['kind'] = Variable<String>(kind.value);
-    }
-    if (details.present) {
-      map['details'] = Variable<String>(details.value);
-    }
-    if (payApp.present) {
-      map['pay_app'] = Variable<String>(payApp.value);
-    }
     if (rev.present) {
       map['rev'] = Variable<int>(rev.value);
     }
@@ -8655,10 +8475,6 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
           ..write('every: $every, ')
           ..write('endDate: $endDate, ')
           ..write('endCount: $endCount, ')
-          ..write('varies: $varies, ')
-          ..write('kind: $kind, ')
-          ..write('details: $details, ')
-          ..write('payApp: $payApp, ')
           ..write('rev: $rev, ')
           ..write('revBy: $revBy, ')
           ..write('rowid: $rowid')
@@ -15582,10 +15398,6 @@ typedef $$BillsTableCreateCompanionBuilder = BillsCompanion Function({
   Value<int> every,
   Value<String?> endDate,
   Value<int?> endCount,
-  Value<int> varies,
-  Value<String> kind,
-  Value<String> details,
-  Value<String> payApp,
   Value<int> rev,
   Value<String> revBy,
   Value<int> rowid,
@@ -15610,10 +15422,6 @@ typedef $$BillsTableUpdateCompanionBuilder = BillsCompanion Function({
   Value<int> every,
   Value<String?> endDate,
   Value<int?> endCount,
-  Value<int> varies,
-  Value<String> kind,
-  Value<String> details,
-  Value<String> payApp,
   Value<int> rev,
   Value<String> revBy,
   Value<int> rowid,
@@ -15719,26 +15527,6 @@ class $$BillsTableFilterComposer extends Composer<_$AppDb, $BillsTable> {
 
   ColumnFilters<int> get endCount => $composableBuilder(
     column: $table.endCount,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get varies => $composableBuilder(
-    column: $table.varies,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get kind => $composableBuilder(
-    column: $table.kind,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get details => $composableBuilder(
-    column: $table.details,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get payApp => $composableBuilder(
-    column: $table.payApp,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -15856,26 +15644,6 @@ class $$BillsTableOrderingComposer extends Composer<_$AppDb, $BillsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get varies => $composableBuilder(
-    column: $table.varies,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get kind => $composableBuilder(
-    column: $table.kind,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get details => $composableBuilder(
-    column: $table.details,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get payApp => $composableBuilder(
-    column: $table.payApp,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<int> get rev => $composableBuilder(
     column: $table.rev,
     builder: (column) => ColumnOrderings(column),
@@ -15958,18 +15726,6 @@ class $$BillsTableAnnotationComposer extends Composer<_$AppDb, $BillsTable> {
   GeneratedColumn<int> get endCount =>
       $composableBuilder(column: $table.endCount, builder: (column) => column);
 
-  GeneratedColumn<int> get varies =>
-      $composableBuilder(column: $table.varies, builder: (column) => column);
-
-  GeneratedColumn<String> get kind =>
-      $composableBuilder(column: $table.kind, builder: (column) => column);
-
-  GeneratedColumn<String> get details =>
-      $composableBuilder(column: $table.details, builder: (column) => column);
-
-  GeneratedColumn<String> get payApp =>
-      $composableBuilder(column: $table.payApp, builder: (column) => column);
-
   GeneratedColumn<int> get rev =>
       $composableBuilder(column: $table.rev, builder: (column) => column);
 
@@ -16024,10 +15780,6 @@ class $$BillsTableTableManager
                 Value<int> every = const Value.absent(),
                 Value<String?> endDate = const Value.absent(),
                 Value<int?> endCount = const Value.absent(),
-                Value<int> varies = const Value.absent(),
-                Value<String> kind = const Value.absent(),
-                Value<String> details = const Value.absent(),
-                Value<String> payApp = const Value.absent(),
                 Value<int> rev = const Value.absent(),
                 Value<String> revBy = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -16051,10 +15803,6 @@ class $$BillsTableTableManager
                 every: every,
                 endDate: endDate,
                 endCount: endCount,
-                varies: varies,
-                kind: kind,
-                details: details,
-                payApp: payApp,
                 rev: rev,
                 revBy: revBy,
                 rowid: rowid,
@@ -16080,10 +15828,6 @@ class $$BillsTableTableManager
                 Value<int> every = const Value.absent(),
                 Value<String?> endDate = const Value.absent(),
                 Value<int?> endCount = const Value.absent(),
-                Value<int> varies = const Value.absent(),
-                Value<String> kind = const Value.absent(),
-                Value<String> details = const Value.absent(),
-                Value<String> payApp = const Value.absent(),
                 Value<int> rev = const Value.absent(),
                 Value<String> revBy = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -16107,10 +15851,6 @@ class $$BillsTableTableManager
                 every: every,
                 endDate: endDate,
                 endCount: endCount,
-                varies: varies,
-                kind: kind,
-                details: details,
-                payApp: payApp,
                 rev: rev,
                 revBy: revBy,
                 rowid: rowid,

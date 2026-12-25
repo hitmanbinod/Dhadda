@@ -11,7 +11,6 @@ import '../format.dart';
 import '../insight_data.dart';
 import '../plan_math.dart';
 import '../store.dart';
-import '../sync/bill_pay.dart';
 import '../sync/reminders.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
@@ -155,15 +154,8 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
     _highlight = widget.billId;
     _scrollPending = widget.billId != null;
     WidgetsBinding.instance.addObserver(this);
-    // A row waiting on "Did you pay?" says so.
-    BillPay.instance.addListener(_billPayChanged);
-    BillPay.instance.load();
     _checkAlarms();
     _readLastAccount();
-  }
-
-  void _billPayChanged() {
-    if (mounted) setState(() {});
   }
 
   @override
@@ -176,7 +168,6 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
   void dispose() {
     if (_live == this) _live = null;
     WidgetsBinding.instance.removeObserver(this);
-    BillPay.instance.removeListener(_billPayChanged);
     _scroll.dispose();
     super.dispose();
   }
@@ -653,8 +644,8 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// Overdue, this month, upcoming, then what is paid and what is over with.
-  /// Every bill of the account is in one of them.
+  /// What is to pay (late first), upcoming, then what is paid and what is over
+  /// with. Every bill of the account is in one of them.
   List<Widget> _bills(
     ExpenseStore store,
     AppColors colors,
@@ -675,11 +666,6 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
       today: today,
       through: DateTime(period.end.year, period.end.month, period.end.day - 1),
     );
-    final overdue = <BillDue>[];
-    final month = <BillDue>[];
-    for (final d in open) {
-      (d.due.isBefore(today) ? overdue : month).add(d);
-    }
     final listed = {for (final d in open) d.bill.id};
     final upcoming = <BillDue>[];
     final finished = <Bill>[];
@@ -704,7 +690,7 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
     ];
     var leftCents = 0;
     for (final d in open) {
-      leftCents += moneyCents(billEstimate(d.bill, store.transactions));
+      leftCents += moneyCents(d.bill.amount);
     }
     var paidCents = 0;
     for (final t in paid) {
@@ -715,11 +701,8 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
 
     Widget row(BillDue d, {required bool isUpcoming}) {
       final bill = d.bill;
-      final asks = BillPay.instance.isWaitingOn(store, bill.id, d.due);
       final late = d.due.isBefore(today);
-      final subtitle = asks
-          ? 'Did you pay?'
-          : isUpcoming
+      final subtitle = isUpcoming
           ? '${billDay(today, d.due)} · ${repeatLabel(bill.repeat, bill.every)}'
           : '${billDueIn(today, d.due)} · ${billDay(today, d.due)}';
       Widget child = _BillRow(
@@ -727,24 +710,18 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
         category: store.categoryOf(bill.categoryId),
         title: bill.name,
         subtitle: subtitle,
-        subtitleColor: asks
-            ? colors.accent
-            : late
-            ? colors.expense
-            : null,
-        amount: moneyOrHidden(
-          billEstimate(bill, store.transactions),
-          store.hideBalance,
-        ),
+        subtitleColor: late ? colors.expense : null,
+        amount: moneyOrHidden(bill.amount, store.hideBalance),
         // Upcoming bills have no Pay, so none is paid early by accident.
-        action: asks
-            ? 'Answer'
-            : isUpcoming
+        onPay: isUpcoming
             ? null
-            : 'Pay',
-        onAction: () => asks
-            ? showDidYouPay(context, store, bill.id, now: _now)
-            : _pay(store, d),
+            : () => showPaySheet(
+                context,
+                store,
+                bill: bill,
+                due: d.due,
+                today: _now,
+              ),
         onOpen: () => _openBill(bill),
         menu: _billMenu(store, colors, account, today, bill, d),
       );
@@ -805,8 +782,7 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
         paidCents: paidCents,
         count: open.length,
       ),
-      ...section('Overdue', overdue),
-      ...section('Due this month', month),
+      ...section('To pay', open),
       ...section('Upcoming', upcoming, isUpcoming: true),
       if (paid.isNotEmpty)
         ..._folded(
@@ -843,10 +819,7 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
                 category: store.categoryOf(b.categoryId),
                 title: b.name,
                 subtitle: repeatLabel(b.repeat, b.every),
-                amount: moneyOrHidden(
-                  billEstimate(b, store.transactions),
-                  store.hideBalance,
-                ),
+                amount: moneyOrHidden(b.amount, store.hideBalance),
                 onTap: () => _openBill(b),
               ),
           ],
@@ -1125,23 +1098,6 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
 
   // ---------- actions ----------
 
-  /// A bill with a payment app opens it; else the Pay sheet.
-  Future<void> _pay(ExpenseStore store, BillDue d) async {
-    if (d.bill.payApp.isEmpty) {
-      await showPaySheet(context, store, bill: d.bill, due: d.due, today: _now);
-      return;
-    }
-    final opened = await payWithApp(
-      context,
-      store,
-      bill: d.bill,
-      due: d.due,
-      now: _now,
-    );
-    // The app is gone: the bill's page says so and offers another.
-    if (!opened && mounted) _openBill(d.bill);
-  }
-
   void _payOther(BillDue d) {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -1154,8 +1110,8 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
   }
 }
 
-/// An unpaid bill: tap opens its page, long press the menu. [action] names
-/// the pill ("Pay" or "Answer"); null draws none.
+/// An unpaid bill: tap opens its page, long press the menu. A null [onPay]
+/// draws no Pay pill.
 class _BillRow extends StatefulWidget {
   const _BillRow({
     super.key,
@@ -1164,8 +1120,7 @@ class _BillRow extends StatefulWidget {
     required this.subtitle,
     required this.subtitleColor,
     required this.amount,
-    required this.action,
-    required this.onAction,
+    required this.onPay,
     required this.onOpen,
     required this.menu,
   });
@@ -1175,8 +1130,7 @@ class _BillRow extends StatefulWidget {
   final String subtitle;
   final Color? subtitleColor;
   final String amount;
-  final String? action;
-  final VoidCallback onAction;
+  final VoidCallback? onPay;
   final VoidCallback onOpen;
   final List<PopupItem> menu;
 
@@ -1190,7 +1144,7 @@ class _BillRowState extends State<_BillRow> {
 
   @override
   Widget build(BuildContext context) {
-    final action = widget.action;
+    final onPay = widget.onPay;
     return Semantics(
       onLongPressHint: 'Bill options',
       child: AppPopupMenu(
@@ -1206,22 +1160,22 @@ class _BillRowState extends State<_BillRow> {
             amount: widget.amount,
             onTap: widget.onOpen,
             onLongPress: () => _menu.open(globalPosition: _pressed),
-            trailing: action == null
+            trailing: onPay == null
                 ? null
                 : Padding(
                     padding: const EdgeInsets.only(left: Spacing.xs),
                     child: Semantics(
                       button: true,
-                      label: '$action ${widget.title}',
-                      onTap: widget.onAction,
+                      label: 'Pay ${widget.title}',
+                      onTap: onPay,
                       excludeSemantics: true,
                       child: MediaQuery.withClampedTextScaling(
                         maxScaleFactor: 1.3,
                         child: TonalPillButton(
                           key: const Key('bill-row-pay'),
-                          label: action,
+                          label: 'Pay',
                           compact: true,
-                          onPressed: widget.onAction,
+                          onPressed: onPay,
                         ),
                       ),
                     ),

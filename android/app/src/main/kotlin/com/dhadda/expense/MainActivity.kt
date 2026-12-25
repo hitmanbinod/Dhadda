@@ -19,7 +19,6 @@ class MainActivity : FlutterFragmentActivity() {
     private val mdns by lazy { MdnsHelper(this) }
     private val sms by lazy { SmsBridge(this) }
     private val media by lazy { MediaBridge(this) }
-    private val payApps by lazy { PayAppsBridge(this) }
     private val widgetPicker by lazy { WidgetPickerBridge(this) }
     private var permResult: MethodChannel.Result? = null
     private var originalBrightness: Float? = null
@@ -246,7 +245,6 @@ class MainActivity : FlutterFragmentActivity() {
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "ensurePermission" -> sms.ensurePermission(result)
-                "hasPermission" -> result.success(sms.hasPermission())
                 "readInbox" -> try {
                     result.success(
                         sms.readInbox(
@@ -259,10 +257,6 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
-        MethodChannel(
-            flutterEngine.dartExecutor.binaryMessenger,
-            "expense/pay_apps",
-        ).setMethodCallHandler { call, result -> payApps.handle(call, result) }
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "expense/media",

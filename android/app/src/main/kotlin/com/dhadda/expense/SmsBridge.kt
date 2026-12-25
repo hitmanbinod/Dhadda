@@ -24,14 +24,12 @@ class SmsBridge(private val activity: Activity) :
 
     private var pending: MethodChannel.Result? = null
 
-    /** Whether the inbox can be read now; never asks. */
-    fun hasPermission(): Boolean = ContextCompat.checkSelfPermission(
-        activity,
-        Manifest.permission.READ_SMS,
-    ) == PackageManager.PERMISSION_GRANTED
-
     fun ensurePermission(result: MethodChannel.Result) {
-        if (hasPermission()) {
+        val granted = ContextCompat.checkSelfPermission(
+            activity,
+            Manifest.permission.READ_SMS,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
             result.success(true)
             return
         }

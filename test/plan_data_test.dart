@@ -48,13 +48,6 @@ Future<String> _fullBill(ExpenseStore s, {String? ledgerId}) async =>
       every: 2,
       endDate: '2027-09-15',
       endCount: 6,
-      varies: true,
-      kind: 'electricity',
-      details: const [
-        BillDetail('SC number', '123'),
-        BillDetail('Empty', ' '),
-      ],
-      payApp: 'com.f1soft.esewa',
     ))!;
 
 /// A goal with 400 in and 100 out.
@@ -140,17 +133,23 @@ void main() {
     });
   });
 
-  test('a varying bill is estimated from the last payment', () async {
+  test('a different amount paid becomes the bill amount', () async {
     final s = await _store(null, 'a');
     final id = await _fullBill(s);
-    expect(billEstimate(s.bills.single, s.transactions), 900);
     await s.payBill(
       id,
       DateTime(2026, 9, 15),
       amount: 1234.5,
       date: DateTime(2026, 9, 14),
     );
-    expect(billEstimate(s.bills.single, s.transactions), 1234.5);
+    expect(s.bills.single.amount, 1234.5);
+    // The next payment starts from it, and leaves it as it is.
+    await s.payBill(id, DateTime(2026, 11, 15), date: DateTime(2026, 11, 15));
+    expect(s.transactions.map((t) => t.amount), everyElement(1234.5));
+    expect(s.bills.single.amount, 1234.5);
+    await s.deleteTransaction(
+      s.transactions.firstWhere((t) => t.billDue == '2026-11-15').id,
+    );
     final history = s.billHistoryOf(id);
     expect(history.single.payment!.amount, 1234.5);
     expect(history.single.skipped, isFalse);
@@ -308,7 +307,6 @@ void main() {
     await a.setMonthlyLimit(2500);
     await _fullBill(a);
     await _goal(a);
-    expect(a.bills.single.details, const [BillDetail('SC number', '123')]);
     final saved = await _open.single.loadDomain();
     expect(saved.bills, a.bills);
     expect(saved.goals, a.goals);
@@ -358,16 +356,7 @@ void main() {
       final data = r['d'];
       if (data is! Map) continue;
       if (r['t'] == SyncType.bill) {
-        for (final key in const [
-          'note',
-          'every',
-          'endDate',
-          'endCount',
-          'varies',
-          'kind',
-          'details',
-          'payApp',
-        ]) {
+        for (final key in const ['note', 'every', 'endDate', 'endCount']) {
           data.remove(key);
         }
         data['name'] = 'Renamed';
@@ -384,6 +373,48 @@ void main() {
     expect(a.bills.single, bill.copyWith(name: 'Renamed'));
     expect(a.ledgerOf(kPersonalLedgerId).name, 'Mine');
     expect(a.monthlyLimitOf(kPersonalLedgerId), 2500);
+  });
+
+  test('a v15 database with the dropped bill columns keeps working', () async {
+    final file = File('${_dir.path}/x.sqlite');
+    final fresh = _db(file);
+    const bill = Bill(
+      id: 'b',
+      name: 'N',
+      amount: 1,
+      categoryId: 'c',
+      anchor: '2026-01-01',
+    );
+    await fresh.upsertBill(bill, rev: 1, by: 'a');
+    await fresh.close();
+    // As an earlier development build of v15 made them.
+    final raw = sqlite3.sqlite3.open(file.path);
+    for (final column in const [
+      'varies INTEGER NOT NULL DEFAULT 0',
+      "kind TEXT NOT NULL DEFAULT ''",
+      "details TEXT NOT NULL DEFAULT ''",
+      "pay_app TEXT NOT NULL DEFAULT ''",
+    ]) {
+      raw.execute('ALTER TABLE bills ADD COLUMN $column');
+    }
+    raw.execute("UPDATE bills SET varies = 1, kind = 'water'");
+    raw.close();
+
+    final d = _db(file);
+    expect((await d.loadDomain()).bills, [bill]);
+    await d.upsertBill(bill.copyWith(amount: 2), rev: 2, by: 'a');
+    const added = Bill(
+      id: 'b2',
+      name: 'M',
+      amount: 3,
+      categoryId: 'c',
+      anchor: '2026-01-01',
+    );
+    await d.upsertBill(added, rev: 1, by: 'a');
+    expect(
+      (await d.loadDomain()).bills,
+      unorderedEquals([bill.copyWith(amount: 2), added]),
+    );
   });
 
   test('a v14 database upgrades to v15', () async {
@@ -409,16 +440,7 @@ void main() {
     );
     await fresh.close();
     final raw = sqlite3.sqlite3.open(file.path);
-    for (final column in const [
-      'note',
-      'every',
-      'end_date',
-      'end_count',
-      'varies',
-      'kind',
-      'details',
-      'pay_app',
-    ]) {
+    for (final column in const ['note', 'every', 'end_date', 'end_count']) {
       raw.execute('ALTER TABLE bills DROP COLUMN "$column"');
     }
     raw.execute('ALTER TABLE ledgers DROP COLUMN monthly_limit');
@@ -432,7 +454,6 @@ void main() {
     expect(data.bills.single.name, 'N');
     expect(data.bills.single.every, 1);
     expect(data.bills.single.endDate, isNull);
-    expect(data.bills.single.details, isEmpty);
     expect(data.ledgers.map((l) => l.monthlyLimit).toSet(), {0});
     expect(data.goals, isEmpty);
     await d.upsertGoal(

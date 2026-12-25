@@ -1,5 +1,4 @@
 import '../models.dart';
-import '../money_math.dart';
 
 /// Parses bank / wallet transaction SMS into expense candidates.
 /// Pure Dart: fully unit-tested. Supported shapes (NP + generic):
@@ -183,46 +182,4 @@ SmsCandidate? parseSms({
     merchant: _merchant(body),
     mode: _modeFor(sender),
   );
-}
-
-/// The payment to offer for a bill that was just opened in a pay app: an expense text newer than
-/// [tappedAt] that was not used before. One for the [expected] amount wins,
-/// otherwise the first after the tap. Failed payments and one-time-code texts
-/// are never offered. Null when nothing fits.
-SmsCandidate? pickBillPayment(
-  Iterable<SmsCandidate> found, {
-  required DateTime tappedAt,
-  Set<String> importedIds = const {},
-  double? expected,
-}) {
-  bool isPayment(SmsCandidate c) {
-    if (_hasAny(c.body, const ['failed', 'declined', 'unsuccessful'])) {
-      return false;
-    }
-    // "OTP for payment of Rs.500" announces no money moved.
-    final isCode =
-        RegExp(r'\botp\b', caseSensitive: false).hasMatch(c.body) ||
-        _hasAny(c.body, const [
-          'one time password',
-          'one-time password',
-          'verification code',
-        ]);
-    return !isCode ||
-        _hasAny(c.body, const ['debited', 'successful', 'withdrawn']);
-  }
-
-  final fits = [
-    for (final c in found)
-      if (!c.isIncome &&
-          c.date.isAfter(tappedAt) &&
-          !importedIds.contains(c.id) &&
-          isPayment(c))
-        c,
-  ]..sort((a, b) => a.date.compareTo(b.date));
-  if (expected != null) {
-    for (final c in fits) {
-      if (sameMoney(c.amount, expected)) return c;
-    }
-  }
-  return fits.isEmpty ? null : fits.first;
 }

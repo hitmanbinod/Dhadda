@@ -26,7 +26,7 @@ not verified is marked `UNVERIFIED:`. The older large context file is kept at
 | UI | Flutter, Dart 3, Material 3 | `lib/`, theme in `lib/theme/` |
 | State | one `ExpenseStore extends ChangeNotifier` + short-lived notifiers | `lib/store.dart`, `lib/main.dart` |
 | Persistence | Drift/SQLite (schema **v15**) on Android/desktop; SharedPreferences JSON fallback on web/tests | `lib/data/app_db.dart`, `drift_domain_store.dart`, `prefs_domain_store.dart` |
-| Native Android | Kotlin: widgets, LAN foreground service, mDNS, SMS, brightness, shortcuts, payment apps | `android/app/src/main/kotlin/com/dhadda/expense/` |
+| Native Android | Kotlin: widgets, LAN foreground service, mDNS, SMS, brightness, shortcuts | `android/app/src/main/kotlin/com/dhadda/expense/` |
 | Web UI | plain JS/CSS PWA, hash router, vendored crypto + QR | `webapp/` |
 | Servers | phone-hosted LAN server (live); Cloudflare Worker (shelved) | `lib/sync/lan_server.dart`, `archive/cloudflare-sync/` |
 | Sync | record-level v2 merge, link/relay, direct WiFi, LAN pairing | `lib/sync/` |
@@ -99,9 +99,10 @@ Group types (name, icon or emoji, colour, order) are the setting
   it travels in snapshots/backups (`Loan.toJson`, written only when set), sync v2
   loan records and the LAN/web payload.
 - **v13→14:** `bills`; nullable `transactions.billId` / `billDue`.
-- **v14→15:** bill columns `note`, `every`, `endDate`, `endCount`, `varies`, `kind`,
-  `details`, `payApp`; `ledgers.monthlyLimit`; tables `goals` and `goal_moves`. All
-  additive, defaulted or nullable.
+- **v14→15:** bill columns `note`, `every`, `endDate`, `endCount`;
+  `ledgers.monthlyLimit`; tables `goals` and `goal_moves`. All additive, defaulted or
+  nullable. A development database made before release may still hold the dropped bill
+  columns `varies`, `kind`, `details`, `pay_app`; they have defaults and are ignored.
 
 Extra Dart-side migrations in `lib/store.dart` move legacy SharedPreferences
 data into SQLite and seed/update account and icon fields. Snapshot format is
@@ -418,37 +419,22 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   accounts with no plan are left out. Today's allowance shows the same daily figure and
   leaves bill payments out of today.
 - **Bills** (`bills` table, synced; expenses carry `billId` / `billDue`): a "Left to pay"
-  card, then Overdue (up to 60 days) and Due this month (each with a Pay pill), Upcoming
-  (every other live bill's next due, no pill), "Paid in <month>" and "Finished" (both
-  collapsed). Paid state is derived from entries. Long press: edit, pay a different amount
-  (opens Add prefilled), skip, delete. With no bills, up to three recurring spends offer
-  "Add as bill". The due day keeps its calendar (`bs` or `ad`) until it is changed.
+  card, then "To pay" (unpaid and due by the end of the period, late ones up to 60 days
+  first; each with a Pay pill), Upcoming (every other live bill's next due, no pill),
+  "Paid in <month>" and "Finished" (both collapsed). Paid state is derived from entries.
+  Long press: edit, pay a different amount (opens Add prefilled), skip, delete. With no
+  bills, up to three recurring spends offer "Add as bill". The due day keeps its calendar
+  (`bs` or `ad`) until it is changed.
 - **Bill fields** beyond name, amount, category, account, payment, repeat, calendar and
   reminder: `note`, `every` (every N weeks or months), `endDate` or `endCount` (skipped
-  cycles count), `varies` (the estimate shown and reserved is the last paid amount),
-  `kind` ('', `electricity`, `water`, `other`), `details` (free-text label and value
-  rows) and `payApp` (Android package, '' = none).
-- **Bill page** (`screens/bill_screen.dart`): next due, Pay, Skip this time, customer
-  details with copy, facts, and history (paid and skipped cycles; swipe to undo).
+  cycles count). The sheet keeps account, reminder time, end and note under "More options".
+- **Bill page** (`screens/bill_screen.dart`): amount and due day, Pay, Skip this time,
+  facts, and history (paid and skipped cycles; swipe to undo).
 - **Paying** (`widgets/bill_pay_sheets.dart`): the Pay sheet (amount, date, payment
-  method) records one expense, with Undo. A bill with a payment app opens it instead:
-  the Customer ID (else the first detail) is copied, a silent "bill details"
-  notification is shown (private on the lock screen, up to two Copy actions, left out
-  without notification permission) and the app is launched. Dhadda passes it nothing.
-  The app is chosen on the bill page (eSewa or Khalti when installed, or any launcher
-  app); "Pay with app" is offered when the bill has a kind or details. An app that is
-  gone is reported on the bill.
-- **Did you pay?** (`sync/bill_pay.dart`, preference `bill_pay_pending`, phone only):
-  opening a payment app leaves a pending question that survives the app being killed. It
-  opens on return (again within 30 minutes of the tap) and stays on the bill's row and
-  page until answered or "Didn't pay". If SMS permission is already granted (never asked
-  here), a matching expense text newer than the tap is offered (same amount first);
-  otherwise the sheet asks. Nothing is recorded without a tap. Automatic SMS import
-  leaves that text alone for 3 days, and a text used for a bill is marked imported.
-- **Payment-app channel** `expense/pay_apps` (`PayAppsBridge.kt`): `list`, `label`,
-  `open`, `showDetails`, `cancelDetails`; `BillDetailCopyReceiver` (not exported) does
-  the copying. The manifest `<queries>` adds `com.f1soft.esewa`, `com.khalti` and the
-  MAIN/LAUNCHER intent (for "Another app…"). `SmsBridge` gained `hasPermission`.
+  method) records one expense, with Undo. A different amount becomes the bill's amount
+  (`payBill`), so the next Pay starts from what was paid last; Undo restores it. "Pay a
+  different amount" goes through Add and leaves the bill's amount alone. Dhadda opens no
+  payment app.
 - **Goals** (`goals` and `goal_moves` tables): name, icon or emoji, colour, target,
   optional target date, account. Saved is the sum of moves (negative = take out), never
   below 0; taking out more than is saved is refused. A month's share is what is left

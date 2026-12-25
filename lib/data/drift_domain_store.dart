@@ -203,14 +203,6 @@ class DriftDomainStore implements DomainStore {
     every: Value(b.every),
     endDate: Value(b.endDate),
     endCount: Value(b.endCount),
-    varies: Value(b.varies ? 1 : 0),
-    kind: Value(b.kind),
-    details: Value(
-      b.details.isEmpty
-          ? ''
-          : jsonEncode([for (final d in b.details) d.toJson()]),
-    ),
-    payApp: Value(b.payApp),
     rev: Value(rev),
     revBy: Value(by),
   );
@@ -294,10 +286,6 @@ class DriftDomainStore implements DomainStore {
       'every': r.every,
       'endDate': r.endDate,
       'endCount': r.endCount,
-      'varies': r.varies != 0,
-      'kind': r.kind,
-      'details': _jsonOrNull(r.details),
-      'payApp': r.payApp,
     });
   }
 

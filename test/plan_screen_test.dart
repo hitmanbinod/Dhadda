@@ -25,8 +25,7 @@ void main() {
     expect(find.text('Budgets'), findsOneWidget);
     expect(find.text('Bills'), findsOneWidget);
     expect(find.text('Goals'), findsOneWidget);
-    expect(find.text('Overdue'), findsOneWidget);
-    expect(find.text('Due this month'), findsOneWidget);
+    expect(find.text('To pay'), findsOneWidget);
     expect(find.text('Upcoming'), findsOneWidget);
     expect(find.text('2 days late · Dec 13'), findsOneWidget);
     expect(find.text('Due tomorrow · Dec 16'), findsOneWidget);
@@ -36,10 +35,11 @@ void main() {
     // Upcoming has no Pay, and no row has the old empty circle.
     expect(find.byKey(const Key('bill-row-pay')), findsNWidgets(2));
     expect(find.byType(CheckCircle), findsNothing);
-    // Overdue above this month above upcoming.
+    // To pay, late first, above upcoming.
     double top(String t) => tester.getTopLeft(find.text(t)).dy;
-    expect(top('Overdue'), lessThan(top('Due this month')));
-    expect(top('Due this month'), lessThan(top('Upcoming')));
+    expect(top('To pay'), lessThan(top('Top-up')));
+    expect(top('Top-up'), lessThan(top('इन्टरनेट')));
+    expect(top('इन्टरनेट'), lessThan(top('Upcoming')));
   });
 
   testWidgets('a weekly bill lists once under Upcoming', (tester) async {
@@ -91,6 +91,57 @@ void main() {
     expect(store.transactions.where((t) => t.billId == id), isEmpty);
     expect(find.byKey(const Key('bill-row-pay')), findsOneWidget);
   });
+
+  testWidgets(
+    'paying a different amount updates the bill amount and Undo restores it',
+    (tester) async {
+      final store = await planStore(tester);
+      final id = await addBill(tester, store, 'Internet', '2026-12-16');
+      await tester.pumpWidget(planApp(store));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('bill-row-pay')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('amount-input')), '1340');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('pay-save')));
+      await settle(tester);
+
+      expect(store.transactions.single.amount, 1340);
+      expect(store.transactions.single.billId, id);
+      expect(store.bills.single.amount, 1340);
+
+      await tester.tap(find.byKey(const Key('undo-action')));
+      await settle(tester);
+      expect(store.transactions, isEmpty);
+      expect(store.bills.single.amount, 1500);
+
+      // The next Pay starts from what was paid last.
+      await tester.tap(find.byKey(const Key('bill-row-pay')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('amount-input')), '1600');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('pay-save')));
+      await settle(tester);
+      await tester.tap(find.text('Internet'));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('bill-pay')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<EditableText>(
+              find.descendant(
+                of: find.byKey(const Key('amount-input')),
+                matching: find.byType(EditableText),
+                matchRoot: true,
+              ),
+            )
+            .controller
+            .text,
+        '1,600',
+      );
+    },
+  );
 
   testWidgets('paid and finished start closed and open', (tester) async {
     final store = await planStore(tester);
@@ -190,6 +241,8 @@ void main() {
     expect(entry.billDue, '2026-12-16');
     expect(entry.effectiveAccountId, 'acct_bank');
     expect(entry.categoryId, 'bills');
+    // A one-off: the bill keeps its amount.
+    expect(store.bills.single.amount, 1500);
     expect(find.byType(AddScreen), findsNothing);
     expect(
       isBillPaid(store.bills.single, DateTime(2026, 12, 16), [entry]),

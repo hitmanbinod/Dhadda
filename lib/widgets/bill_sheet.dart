@@ -15,7 +15,6 @@ import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
-import 'app_filter_chip.dart';
 import 'app_snack_bar.dart';
 import 'bill_labels.dart';
 import 'category_picker_sheet.dart';
@@ -26,7 +25,6 @@ import 'form/calculator_keys.dart';
 import 'form/form.dart';
 import 'form/sheet_pick_row.dart';
 import 'popup_menu.dart';
-import 'section_header.dart';
 import 'segmented_tabs.dart';
 
 /// What a "New bill" sheet can open already filled in (a suggestion).
@@ -56,18 +54,6 @@ typedef BillPrefill = ({
 
 /// Set once the notification permission was asked for a bill.
 const kBillPermissionAskedKey = 'bill_reminder_permission_asked';
-
-/// The detail fields each kind of bill asks for. All optional.
-const kBillDetailPresets = {
-  'electricity': ['Counter', 'SC No.', 'Customer ID'],
-  'water': ['Office', 'Customer number'],
-};
-
-const _kindLabels = {
-  'electricity': 'Electricity',
-  'water': 'Water',
-  'other': 'Other',
-};
 
 /// The New / Edit bill sheet, including what saving and deleting do. [today]
 /// is the default due day of a new bill, [ledgerId] its account (default: the
@@ -122,9 +108,6 @@ Future<void> showBillSheet(
           every: draft.every,
           endDate: draft.endDate,
           endCount: draft.endCount,
-          varies: draft.varies,
-          kind: draft.kind,
-          details: draft.details,
         ) !=
         null;
   } else {
@@ -148,9 +131,6 @@ Future<void> showBillSheet(
         every: draft.every,
         endDate: draft.endDate,
         endCount: draft.endCount,
-        varies: draft.varies,
-        kind: draft.kind,
-        details: draft.details,
       ),
     );
   }
@@ -170,21 +150,6 @@ Future<void> _askNotificationsOnce(ExpenseStore store) async {
   await prefs.setBool(kBillPermissionAskedKey, true);
   // Not awaited: the permission dialog must not hold up the caller.
   Reminders.refresh(store);
-}
-
-/// One label and value row of the owner's own.
-class _Custom {
-  _Custom([String label = '', String value = ''])
-    : label = TextEditingController(text: label),
-      value = TextEditingController(text: value);
-
-  final TextEditingController label;
-  final TextEditingController value;
-
-  void dispose() {
-    label.dispose();
-    value.dispose();
-  }
 }
 
 class BillSheet extends StatefulWidget {
@@ -224,25 +189,14 @@ class _BillSheetState extends State<BillSheet> {
   int? _endCount;
   late int _remindDays;
   late int _remindMinute;
-  late bool _varies;
-  bool _variesTouched = false;
-  late String _kind;
 
-  /// Preset fields by label; kept while the kind changes so nothing typed is
-  /// lost before Save.
-  final Map<String, TextEditingController> _preset = {};
-  final List<_Custom> _custom = [];
-
-  /// The bill came with rows its kind does not ask for: they stay visible.
-  bool _extras = false;
+  /// The fields under "More options" are shown.
+  late bool _more;
 
   /// The due day the owner picked; null keeps the stored calendar and anchor.
   DateTime? _picked;
 
   ExpenseStore get _store => widget.store;
-
-  TextEditingController _field(String label) =>
-      _preset.putIfAbsent(label, TextEditingController.new);
 
   @override
   void initState() {
@@ -276,19 +230,13 @@ class _BillSheetState extends State<BillSheet> {
     _endCount = bill?.endCount;
     _remindDays = bill?.remindDays ?? 1;
     _remindMinute = bill?.remindMinute ?? kBillDefaultRemindMinute;
-    _varies = bill?.varies ?? false;
-    _variesTouched = bill != null;
-    _kind = bill?.kind ?? '';
-    final presets = kBillDetailPresets[_kind] ?? const <String>[];
-    for (final d in bill?.details ?? const <BillDetail>[]) {
-      if (presets.contains(d.label) && _field(d.label).text.isEmpty) {
-        _field(d.label).text = d.value;
-      } else {
-        _custom.add(_Custom(d.label, d.value));
-      }
-    }
-    _extras = _custom.isNotEmpty;
-    if (_kind == 'other' && _custom.isEmpty) _custom.add(_Custom());
+    // Open when the bill already uses one of the fields in there.
+    _more =
+        bill != null &&
+        (bill.note.isNotEmpty ||
+            bill.endDate != null ||
+            bill.endCount != null ||
+            bill.remindMinute != kBillDefaultRemindMinute);
     if (bill == null) _picked = prefill?.due ?? widget.today;
   }
 
@@ -297,12 +245,6 @@ class _BillSheetState extends State<BillSheet> {
     _name.dispose();
     _amount.dispose();
     _note.dispose();
-    for (final c in _preset.values) {
-      c.dispose();
-    }
-    for (final c in _custom) {
-      c.dispose();
-    }
     _calculator.dispose();
     super.dispose();
   }
@@ -396,16 +338,6 @@ class _BillSheetState extends State<BillSheet> {
   bool get _valid =>
       _name.text.trim().isNotEmpty && _amountValue != null && !_endsTooSoon;
 
-  List<BillDetail> get _details {
-    final out = <BillDetail>[
-      for (final label in kBillDetailPresets[_kind] ?? const <String>[])
-        BillDetail(label, _field(label).text),
-      if (_kind == 'other' || _extras)
-        for (final c in _custom) BillDetail(c.label.text, c.value.text),
-    ];
-    return normalizedBillDetails(out);
-  }
-
   /// "After N payments" counts from the first due day. Moving that day of an
   /// existing bill must not start the count again, so the cycles already gone
   /// come off it.
@@ -451,28 +383,9 @@ class _BillSheetState extends State<BillSheet> {
         every: _repeat == 'week' || _repeat == 'month' ? _every : 1,
         endDate: once ? null : _endDate,
         endCount: once ? null : _countFor(bill),
-        varies: _varies,
-        kind: _kind,
-        details: _details,
       ),
       delete: false,
     ));
-  }
-
-  void _setKind(String kind) {
-    setState(() {
-      _kind = _kind == kind ? '' : kind;
-      if (_kind == 'other' && _custom.isEmpty) _custom.add(_Custom());
-      final autoNamed =
-          _name.text.trim().isEmpty ||
-          _name.text == 'Electricity' ||
-          _name.text == 'Water';
-      final metered = _kind == 'electricity' || _kind == 'water';
-      if (widget.bill == null && autoNamed) {
-        _name.text = metered ? _kindLabels[_kind]! : '';
-      }
-      if (!_variesTouched) _varies = metered;
-    });
   }
 
   Future<void> _pickCategory() async {
@@ -647,64 +560,22 @@ class _BillSheetState extends State<BillSheet> {
     }
   }
 
-  List<Widget> _detailFields() {
-    Widget preset(String label) => FormSheetField(
-      label: label,
-      controller: _field(label),
-      fieldKey: ValueKey('bill-detail-$label'),
-      textInputAction: TextInputAction.next,
-    );
-    const gap = SizedBox(height: Spacing.md);
-    return [
-      if (_kind == 'electricity') ...[
-        preset('Counter'),
-        gap,
-        SheetPair(preset('SC No.'), preset('Customer ID')),
-        gap,
-      ],
-      if (_kind == 'water') ...[
-        preset('Office'),
-        gap,
-        preset('Customer number'),
-        gap,
-      ],
-      if (_kind == 'other' || _extras) ...[
-        for (var i = 0; i < _custom.length; i++) ...[
-          SheetPair(
-            FormSheetField(
-              label: 'Label',
-              controller: _custom[i].label,
-              fieldKey: ValueKey('bill-custom-label-$i'),
-              textInputAction: TextInputAction.next,
-              textCapitalization: TextCapitalization.sentences,
-            ),
-            FormSheetField(
-              label: 'Value',
-              controller: _custom[i].value,
-              fieldKey: ValueKey('bill-custom-value-$i'),
-              textInputAction: TextInputAction.next,
-            ),
-          ),
-          gap,
-        ],
-        if (_kind == 'other')
-          Align(
-            alignment: Alignment.centerLeft,
-            child: SectionHeaderAction(
-              'Add a detail',
-              onPressed: () => setState(() => _custom.add(_Custom())),
-            ),
-          ),
-      ],
-    ];
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final category = _store.categoryOf(_categoryId);
     final once = _repeat == 'once';
     const gap = SizedBox(height: Spacing.md);
+    final caption = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
+      child: Text(
+        _caption,
+        key: const Key('bill-caption'),
+        style: AppType.caption.copyWith(
+          color: _endsTooSoon ? colors.expense : colors.textSecondary,
+        ),
+      ),
+    );
     return CalculatorScope(
       host: _calculator,
       child: FormSheetShell(
@@ -722,20 +593,6 @@ class _BillSheetState extends State<BillSheet> {
           ),
         ),
         children: [
-          Wrap(
-            spacing: AppFilterChip.gap,
-            children: [
-              for (final e in _kindLabels.entries)
-                AppFilterChip(
-                  key: ValueKey('bill-kind-${e.key}'),
-                  label: e.value,
-                  active: _kind == e.key,
-                  largeTarget: true,
-                  onTap: () => _setKind(e.key),
-                ),
-            ],
-          ),
-          const SizedBox(height: Spacing.sm),
           FormSheetField(
             label: 'Name',
             controller: _name,
@@ -744,29 +601,7 @@ class _BillSheetState extends State<BillSheet> {
             textInputAction: TextInputAction.next,
             onChanged: (_) => setState(() {}),
           ),
-          const SizedBox(height: Spacing.sm),
-          MergeSemantics(
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Amount changes every time',
-                    style: AppType.body.copyWith(color: colors.textPrimary),
-                  ),
-                ),
-                const SizedBox(width: Spacing.sm),
-                Switch(
-                  key: const Key('bill-varies'),
-                  value: _varies,
-                  onChanged: (v) => setState(() {
-                    _varies = v;
-                    _variesTouched = true;
-                  }),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: Spacing.sm),
+          gap,
           AmountField(
             controller: _amount,
             symbol: _store.currencySymbol,
@@ -774,7 +609,6 @@ class _BillSheetState extends State<BillSheet> {
             onChanged: (_) => setState(() {}),
           ),
           gap,
-          ..._detailFields(),
           SheetPickRow(
             key: const Key('bill-category'),
             label: 'Category',
@@ -786,23 +620,6 @@ class _BillSheetState extends State<BillSheet> {
               iconSize: AppIconSize.chip,
             ),
             onTap: _pickCategory,
-          ),
-          gap,
-          SheetPair(
-            SheetPickRow(
-              key: const Key('bill-ledger'),
-              label: 'Account',
-              value: _store.ledgerOf(_ledgerId).name,
-              icon: AppIcons.chevronDown,
-              onTap: _pickLedger,
-            ),
-            SheetPickRow(
-              key: const Key('bill-payment'),
-              label: 'Paid from',
-              value: _store.accountName(_accountId),
-              icon: AppIcons.chevronDown,
-              onTap: _pickPayment,
-            ),
           ),
           gap,
           SheetPair(
@@ -822,15 +639,14 @@ class _BillSheetState extends State<BillSheet> {
             ),
           ),
           gap,
-          SheetPickRow(
-            key: const Key('bill-ends'),
-            label: 'Ends',
-            value: once ? 'Never' : billEndsLabel(_endDate, _endCount),
-            icon: AppIcons.chevronDown,
-            onTap: once ? null : _pickEnds,
-          ),
-          gap,
           SheetPair(
+            SheetPickRow(
+              key: const Key('bill-payment'),
+              label: 'Paid from',
+              value: _store.accountName(_accountId),
+              icon: AppIcons.chevronDown,
+              onTap: _pickPayment,
+            ),
             SheetPickRow(
               key: const Key('bill-remind'),
               label: 'Remind',
@@ -839,34 +655,98 @@ class _BillSheetState extends State<BillSheet> {
               icon: AppIcons.chevronDown,
               onTap: _pickRemind,
             ),
-            SheetPickRow(
-              key: const Key('bill-time'),
-              label: 'At',
-              value: _time.format(context),
-              icon: AppIcons.time,
-              onTap: _remindDays < 0 ? null : _pickTime,
-            ),
-          ),
-          gap,
-          FormSheetField(
-            label: 'Note',
-            controller: _note,
-            hint: 'Optional',
-            fieldKey: const Key('bill-note'),
-            textCapitalization: TextCapitalization.sentences,
           ),
           const SizedBox(height: Spacing.sm),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
-            child: Text(
-              _caption,
-              key: const Key('bill-caption'),
-              style: AppType.caption.copyWith(
-                color: _endsTooSoon ? colors.expense : colors.textSecondary,
+          _MoreRow(
+            key: const Key('bill-more'),
+            open: _more,
+            onTap: () => setState(() => _more = !_more),
+          ),
+          if (_more) ...[
+            const SizedBox(height: Spacing.sm),
+            SheetPair(
+              SheetPickRow(
+                key: const Key('bill-ledger'),
+                label: 'Account',
+                value: _store.ledgerOf(_ledgerId).name,
+                icon: AppIcons.chevronDown,
+                onTap: _pickLedger,
+              ),
+              SheetPickRow(
+                key: const Key('bill-time'),
+                label: 'Remind at',
+                value: _time.format(context),
+                icon: AppIcons.time,
+                onTap: _remindDays < 0 ? null : _pickTime,
               ),
             ),
-          ),
+            gap,
+            SheetPickRow(
+              key: const Key('bill-ends'),
+              label: 'Ends',
+              value: once ? 'Never' : billEndsLabel(_endDate, _endCount),
+              icon: AppIcons.chevronDown,
+              onTap: once ? null : _pickEnds,
+            ),
+            gap,
+            FormSheetField(
+              label: 'Note',
+              controller: _note,
+              hint: 'Optional',
+              fieldKey: const Key('bill-note'),
+              textCapitalization: TextCapitalization.sentences,
+            ),
+            const SizedBox(height: Spacing.sm),
+            caption,
+          ] else if (_endsTooSoon)
+            // Why Save is off is never folded away.
+            caption,
         ],
+      ),
+    );
+  }
+}
+
+/// "More options" / "Fewer options": the fields most bills leave alone.
+class _MoreRow extends StatelessWidget {
+  const _MoreRow({super.key, required this.open, required this.onTap});
+
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = AppColors.of(context).accent;
+    return Semantics(
+      button: true,
+      expanded: open,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(Radii.field),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Sizes.minTap),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    open ? 'Fewer options' : 'More options',
+                    style: AppType.body.copyWith(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: accent,
+                    ),
+                  ),
+                ),
+                Icon(
+                  open ? AppIcons.chevronUp : AppIcons.chevronDown,
+                  color: accent,
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

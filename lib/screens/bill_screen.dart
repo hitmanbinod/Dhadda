@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../app_dates.dart';
@@ -9,8 +8,6 @@ import '../calendar/period.dart' show daysBetween;
 import '../format.dart';
 import '../plan_math.dart';
 import '../store.dart';
-import '../sync/bill_pay.dart';
-import '../sync/pay_apps.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
 import '../theme/icon_tokens.dart';
@@ -38,7 +35,7 @@ import '../widgets/top_bar_action.dart';
 /// The big action of the bill's head card.
 const double _kPrimaryHeight = 52;
 
-/// One bill: what is due, how to pay it, its numbers and its history.
+/// One bill: what is due, a few facts and its history.
 class BillScreen extends StatefulWidget {
   const BillScreen({super.key, required this.billId, this.now});
 
@@ -57,54 +54,16 @@ class BillScreen extends StatefulWidget {
   State<BillScreen> createState() => _BillScreenState();
 }
 
-class _BillScreenState extends State<BillScreen> with WidgetsBindingObserver {
+class _BillScreenState extends State<BillScreen> {
   final _scroll = ScrollController();
-
-  /// The package [_appName] was looked up for.
-  String? _checkedFor;
-  String? _appName;
-  bool _appChecked = false;
   bool _leaving = false;
 
   DateTime get _now => (widget.now ?? DateTime.now)();
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    BillPay.instance.addListener(_changed);
-    BillPay.instance.load();
-  }
-
-  @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    BillPay.instance.removeListener(_changed);
     _scroll.dispose();
     super.dispose();
-  }
-
-  void _changed() {
-    if (mounted) setState(() {});
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    // The app may have been installed or removed meanwhile.
-    final package = _checkedFor;
-    if (state == AppLifecycleState.resumed && package != null) {
-      _checkApp(package);
-    }
-  }
-
-  Future<void> _checkApp(String package) async {
-    _checkedFor = package;
-    final name = await PayApps.label(package);
-    if (!mounted || _checkedFor != package) return;
-    setState(() {
-      _appName = name;
-      _appChecked = true;
-    });
   }
 
   /// The bill is gone (deleted here or by a sync): so is its page.
@@ -123,44 +82,6 @@ class _BillScreenState extends State<BillScreen> with WidgetsBindingObserver {
     });
   }
 
-  Future<void> _payWithApp(Bill bill, DateTime due) async {
-    final opened = await payWithApp(
-      context,
-      context.read<ExpenseStore>(),
-      bill: bill,
-      due: due,
-      now: _now,
-    );
-    if (!opened && mounted) await _checkApp(bill.payApp);
-  }
-
-  /// Saves the chosen app on the bill; [due] opens it straight away.
-  Future<void> _chooseApp(Bill bill, {DateTime? due}) async {
-    final store = context.read<ExpenseStore>();
-    final messenger = ScaffoldMessenger.of(context);
-    final package = await choosePayApp(context, bill);
-    if (package == null || !mounted) return;
-    final stored = billById(store, bill.id);
-    if (stored == null) return;
-    final next = stored.copyWith(payApp: package);
-    if (!await store.updateBill(next)) {
-      AppSnackBar.showOn(messenger, "Couldn't save the app. Try again.");
-      return;
-    }
-    if (due == null || package.isEmpty || !mounted) return;
-    await _payWithApp(next, due);
-  }
-
-  Future<void> _copy(BillDetail d) async {
-    final messenger = ScaffoldMessenger.of(context);
-    await Clipboard.setData(ClipboardData(text: d.value));
-    AppSnackBar.showOn(
-      messenger,
-      'Copied ${detailName(d)}',
-      duration: const Duration(seconds: 2),
-    );
-  }
-
   Future<void> _removeSkip(Bill bill, DateTime due) async {
     final store = context.read<ExpenseStore>();
     final messenger = ScaffoldMessenger.of(context);
@@ -176,22 +97,15 @@ class _BillScreenState extends State<BillScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
     final colors = AppColors.of(context);
-    final bill = billById(store, widget.billId);
+    final bill = store.billById(widget.billId);
     if (bill == null) {
       _leave();
       return Scaffold(backgroundColor: colors.background);
     }
-    if (bill.payApp != _checkedFor) {
-      _appChecked = false;
-      _appName = null;
-      _checkApp(bill.payApp);
-    }
     final now = _now;
     final today = DateTime(now.year, now.month, now.day);
     final due = nextOpenDue(bill, store.transactions, today: today);
-    final pending = BillPay.instance.pendingFor(store, bill.id);
     final history = store.billHistoryOf(bill.id);
-    final missing = bill.payApp.isNotEmpty && _appChecked && _appName == null;
     final width = MediaQuery.sizeOf(context).width;
     final hPad = math.max(Spacing.screen, (width - kPageMaxWidth) / 2);
 
@@ -233,24 +147,7 @@ class _BillScreenState extends State<BillScreen> with WidgetsBindingObserver {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (pending != null) ...[
-                    _question(store, colors, bill, pending),
-                    const SizedBox(height: Spacing.block),
-                  ],
-                  if (missing) ...[
-                    _missingNotice(colors, bill),
-                    const SizedBox(height: Spacing.block),
-                  ],
-                  _head(store, colors, bill, due, today, missing),
-                  if (bill.details.isNotEmpty) ...[
-                    heading('Customer details'),
-                    AppCard.group(
-                      children: [
-                        for (var i = 0; i < bill.details.length; i++)
-                          _detailRow(colors, bill.details[i], i),
-                      ],
-                    ),
-                  ],
+                  _head(store, colors, bill, due, today),
                   const SizedBox(height: Spacing.block),
                   _facts(store, colors, bill, due),
                   if (history.isNotEmpty) ...[
@@ -271,211 +168,34 @@ class _BillScreenState extends State<BillScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// "Did you pay?", until it is answered.
-  Widget _question(
-    ExpenseStore store,
-    AppColors colors,
-    Bill bill,
-    BillPending pending,
-  ) {
-    final app = PayApps.knownName(pending.payApp);
-    final at = pending.lastTap;
-    final opened =
-        'Opened ${app.isEmpty ? 'the payment app' : app} · '
-        '${appDayShort(at)}, ${TimeOfDay.fromDateTime(at).format(context)}';
-    return AppCard(
-      key: const Key('bill-question'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Did you pay ${bill.name}?',
-            style: AppType.body.copyWith(
-              fontWeight: FontWeight.w600,
-              color: colors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: Spacing.xs),
-          Text(
-            opened,
-            style: AppType.caption.copyWith(color: colors.textSecondary),
-          ),
-          Wrap(
-            alignment: WrapAlignment.end,
-            spacing: Spacing.sm,
-            children: [
-              _textAction(
-                const Key('bill-didnt-pay'),
-                "Didn't pay",
-                () => BillPay.instance.clear(bill.id),
-              ),
-              _textAction(
-                const Key('bill-answer'),
-                'Answer',
-                () => showDidYouPay(context, store, bill.id, now: _now),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _missingNotice(AppColors colors, Bill bill) {
-    final name = PayApps.knownName(bill.payApp);
-    return AppCard(
-      key: const Key('bill-missing-app'),
-      child: Row(
-        children: [
-          Icon(AppIcons.warning, color: colors.warn),
-          const SizedBox(width: Spacing.md),
-          Expanded(
-            child: Text(
-              '${name.isEmpty ? 'The payment app' : name} is not on this '
-              'phone any more.',
-              style: AppType.body.copyWith(
-                fontSize: 14,
-                color: colors.textPrimary,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _textAction(Key key, String label, VoidCallback onPressed) =>
-      TextButton(
-        key: key,
-        onPressed: onPressed,
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.of(context).accent,
-          minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-          textStyle: AppType.body.copyWith(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        child: Text(label),
-      );
-
   Widget _head(
     ExpenseStore store,
     AppColors colors,
     Bill bill,
     DateTime? due,
     DateTime today,
-    bool missing,
   ) {
-    final hidden = store.hideBalance;
-    final estimate = billEstimate(bill, store.transactions);
-    final amount = moneyOrHidden(estimate, hidden);
     final overdue = due != null && due.isBefore(today);
     final String when;
     if (due == null) {
       when = 'Finished · nothing left to pay';
     } else {
       final days = daysBetween(today, due);
-      var line = days < 2
+      when = days < 2
           ? '${billDueIn(today, due)} · ${billDay(today, due)}'
-          : '${bill.varies ? 'Due' : 'Next due'} ${billDay(today, due)} · '
-                'in $days days';
-      if (bill.varies) {
-        for (final e in store.billHistoryOf(bill.id)) {
-          final paid = e.payment;
-          if (paid == null) continue;
-          line += ' · last paid ${moneyOrHidden(paid.amount, hidden)}';
-          break;
-        }
-      }
-      when = line;
-    }
-
-    final tile = switch (bill.kind) {
-      'electricity' => _kindTile(AppIcons.electricity, colors.warn),
-      'water' => _kindTile(AppIcons.water, colors.accent),
-      _ => CategoryTile(category: store.categoryOf(bill.categoryId)),
-    };
-
-    final actions = <Widget>[];
-    if (due != null) {
-      final hasApp = bill.payApp.isNotEmpty;
-      final name = _appName ?? PayApps.knownName(bill.payApp);
-      final String primary;
-      final VoidCallback onPrimary;
-      if (missing) {
-        primary = 'Choose a payment app';
-        onPrimary = () => _chooseApp(bill);
-      } else if (hasApp) {
-        primary = 'Pay with ${name.isEmpty ? 'app' : name}';
-        onPrimary = () => _payWithApp(bill, due);
-      } else {
-        primary = due.isBefore(planPeriod(today).end) ? 'Pay' : 'Pay early';
-        onPrimary = () =>
-            showPaySheet(context, store, bill: bill, due: due, today: _now);
-      }
-      final secondary = <Widget>[
-        if (hasApp && !missing)
-          _textAction(
-            const Key('bill-change-app'),
-            'Change app',
-            () => _chooseApp(bill),
-          ),
-        if (hasApp)
-          _textAction(
-            const Key('bill-mark-paid'),
-            'Mark paid',
-            () =>
-                showPaySheet(context, store, bill: bill, due: due, today: _now),
-          ),
-        if (!hasApp && (bill.details.isNotEmpty || bill.kind.isNotEmpty))
-          _textAction(
-            const Key('bill-pay-with-app'),
-            'Pay with app',
-            () => _chooseApp(bill, due: due),
-          ),
-        _textAction(
-          const Key('bill-skip'),
-          'Skip this time',
-          () =>
-              skipBillWithUndo(ScaffoldMessenger.of(context), store, bill, due),
-        ),
-      ];
-      actions.addAll([
-        const SizedBox(height: Spacing.lg),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton(
-            key: const Key('bill-pay'),
-            onPressed: onPrimary,
-            style: FilledButton.styleFrom(
-              backgroundColor: colors.accent,
-              foregroundColor: colors.onAccent,
-              minimumSize: const Size(Sizes.minTap, _kPrimaryHeight),
-              shape: const StadiumBorder(),
-            ),
-            child: Text(primary, textAlign: TextAlign.center),
-          ),
-        ),
-        const SizedBox(height: Spacing.xs),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: Spacing.lg,
-          children: secondary,
-        ),
-      ]);
+          : 'Due ${billDay(today, due)} · in $days days';
     }
 
     return AppCard(
       padding: const EdgeInsets.all(Spacing.screen),
       child: Column(
         children: [
-          tile,
+          CategoryTile(category: store.categoryOf(bill.categoryId)),
           const SizedBox(height: Spacing.md),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: MoneyLabel(
-              bill.varies && !hidden ? 'about $amount' : amount,
+              moneyOrHidden(bill.amount, store.hideBalance),
               maxLines: 1,
               style: AppType.largeTitle.copyWith(
                 fontWeight: FontWeight.w700,
@@ -492,68 +212,52 @@ class _BillScreenState extends State<BillScreen> with WidgetsBindingObserver {
               color: overdue ? colors.expense : colors.textSecondary,
             ),
           ),
-          ...actions,
+          if (due != null) ...[
+            const SizedBox(height: Spacing.lg),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                key: const Key('bill-pay'),
+                onPressed: () => showPaySheet(
+                  context,
+                  store,
+                  bill: bill,
+                  due: due,
+                  today: _now,
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: colors.accent,
+                  foregroundColor: colors.onAccent,
+                  minimumSize: const Size(Sizes.minTap, _kPrimaryHeight),
+                  shape: const StadiumBorder(),
+                ),
+                child: Text(
+                  due.isBefore(planPeriod(today).end) ? 'Pay' : 'Pay early',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+            const SizedBox(height: Spacing.xs),
+            TextButton(
+              key: const Key('bill-skip'),
+              onPressed: () => skipBillWithUndo(
+                ScaffoldMessenger.of(context),
+                store,
+                bill,
+                due,
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: colors.accent,
+                minimumSize: const Size(Sizes.minTap, Sizes.minTap),
+                textStyle: AppType.body.copyWith(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              child: const Text('Skip this time'),
+            ),
+          ],
         ],
-      ),
-    );
-  }
-
-  Widget _kindTile(IconData icon, Color tint) => AppIconTile(
-    style: AppIconTiles.medium,
-    tint: tint,
-    alwaysFilled: true,
-    child: AppIcon(icon, size: AppIconSize.row, color: tint),
-  );
-
-  Widget _detailRow(AppColors colors, BillDetail d, int index) {
-    final label = d.label.isEmpty ? 'Detail' : d.label;
-    return Semantics(
-      button: true,
-      label: 'Copy $label, ${d.value}',
-      excludeSemantics: true,
-      onTap: () => _copy(d),
-      child: InkWell(
-        key: Key('bill-copy-$index'),
-        onTap: () => _copy(d),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Sizes.minTap),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Spacing.lg,
-              vertical: Spacing.sm,
-            ),
-            child: Row(
-              children: [
-                // The label takes what it needs, up to 40%; the value the rest.
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: MediaQuery.sizeOf(context).width * 0.4,
-                  ),
-                  child: Text(
-                    label,
-                    style: AppType.body.copyWith(
-                      fontSize: 15,
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: Spacing.md),
-                Expanded(
-                  child: Text(
-                    d.value,
-                    textAlign: TextAlign.right,
-                    style: AppType.body.copyWith(
-                      fontSize: 15,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: Spacing.md),
-                Icon(AppIcons.copy, size: 20, color: colors.accent),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -580,8 +284,8 @@ class _BillScreenState extends State<BillScreen> with WidgetsBindingObserver {
         '${store.accountName(bill.effectiveAccountId)} · '
             '${store.ledgerOf(bill.ledgerId).name}',
       ),
-      ('Category', store.categoryOf(bill.categoryId).name),
-      ('Ends', billEndsLabel(bill.endDate, bill.endCount)),
+      if (bill.endDate != null || bill.endCount != null)
+        ('Ends', billEndsLabel(bill.endDate, bill.endCount)),
       if (bill.note.isNotEmpty) ('Note', bill.note),
     ];
     return AppCard.group(

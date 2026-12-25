@@ -9,15 +9,10 @@ Releases + F-Droid only.
   its own account button, so looking at another account there leaves Home as it is.
 - Budgets: set a monthly limit for an account, or budget single categories. Editing a
   budget opens a small sheet with this month's and last month's spending.
-- Bills: add rent, internet, electricity, water and other payments with a due day in BS or
-  AD and a reminder, repeating every few weeks or months and ending on a date or after a
-  number of payments. An amount that changes every time is estimated from the last one.
-  Each bill has its own page with customer details to copy and a history. Pay, skip or
-  delete, with Undo. A bill reminder opens straight to its bill.
-- Paying: a bill can open eSewa, Khalti or your bank app. Dhadda copies the customer ID,
-  keeps the bill's details in a silent notification and asks "Did you pay?" when you come
-  back. If SMS access is already allowed it offers the payment text. Nothing is recorded
-  until you tap.
+- Bills: add rent, internet and other payments with a due day in BS or AD and a reminder,
+  repeating every few weeks or months and ending on a date or after a number of payments.
+  Each bill has its own page with a history. Pay, skip or delete, with Undo. Pay starts
+  from what you paid last time. A bill reminder opens straight to its bill.
 - Goals: set a target, add or take out money and see what a month needs to reach it on
   time. Money in a goal is set aside, not spent.
 - Home: a "Safe to spend" card after the totals shows what you can spend per day. With a

@@ -231,7 +231,7 @@ class Reminders {
     final payment = store.accountName(b.effectiveAccountId);
     return store.hideBalance
         ? payment
-        : '${money(billEstimate(b, store.transactions))} · $payment';
+        : '${money(b.amount)} · $payment';
   }
 
   static ExpenseStore? _next;

@@ -923,47 +923,8 @@ List<String> normalizedSkips(Iterable<Object?> raw) {
       : out;
 }
 
-/// What a bill is for; '' when the owner chose none.
-const kBillKinds = ['', 'electricity', 'water', 'other'];
-
 /// The largest "every N weeks / months".
 const kBillMaxEvery = 99;
-
-/// One customer detail of a bill ("Customer ID" / "12345"). Free text.
-class BillDetail {
-  final String label;
-  final String value;
-  const BillDetail(this.label, this.value);
-
-  Map<String, dynamic> toJson() => {'label': label, 'value': value};
-
-  @override
-  bool operator ==(Object other) =>
-      other is BillDetail && other.label == label && other.value == value;
-
-  @override
-  int get hashCode => Object.hash(label, value);
-}
-
-/// Trimmed rows that carry a value; anything else is dropped.
-List<BillDetail> normalizedBillDetails(Object? raw) {
-  if (raw is! List) return const [];
-  final out = <BillDetail>[];
-  for (final row in raw) {
-    final String label, value;
-    if (row is BillDetail) {
-      label = row.label.trim();
-      value = row.value.trim();
-    } else if (row is Map) {
-      label = '${row['label'] ?? ''}'.trim();
-      value = '${row['value'] ?? ''}'.trim();
-    } else {
-      continue;
-    }
-    if (value.isNotEmpty) out.add(BillDetail(label, value));
-  }
-  return out;
-}
 
 /// A real 'yyyy-mm-dd' Gregorian date, else null.
 String? optionalIsoDate(Object? value) {
@@ -1025,16 +986,6 @@ class Bill {
   /// Ends after this many cycles, skipped ones included. Null = no limit.
   final int? endCount;
 
-  /// The amount changes every time; [amount] is then an estimate.
-  final bool varies;
-
-  /// One of [kBillKinds].
-  final String kind;
-  final List<BillDetail> details;
-
-  /// Android package of the app that pays this bill; '' = none.
-  final String payApp;
-
   const Bill({
     required this.id,
     this.ledgerId = kPersonalLedgerId,
@@ -1055,10 +1006,6 @@ class Bill {
     this.every = 1,
     this.endDate,
     this.endCount,
-    this.varies = false,
-    this.kind = '',
-    this.details = const [],
-    this.payApp = '',
   });
 
   String get effectiveAccountId =>
@@ -1084,10 +1031,6 @@ class Bill {
     int? every,
     Object? endDate = _unchanged,
     Object? endCount = _unchanged,
-    bool? varies,
-    String? kind,
-    List<BillDetail>? details,
-    String? payApp,
   }) => Bill(
         id: id,
         ledgerId: ledgerId ?? this.ledgerId,
@@ -1112,10 +1055,6 @@ class Bill {
         endCount: identical(endCount, _unchanged)
             ? this.endCount
             : endCount as int?,
-        varies: varies ?? this.varies,
-        kind: kind ?? this.kind,
-        details: details ?? this.details,
-        payApp: payApp ?? this.payApp,
       );
 
   /// Every key is always written: a record without one comes from a peer
@@ -1140,10 +1079,6 @@ class Bill {
         'every': every,
         'endDate': endDate,
         'endCount': endCount,
-        'varies': varies,
-        'kind': kind,
-        'details': [for (final d in details) d.toJson()],
-        'payApp': payApp,
       };
 
   factory Bill.fromJson(Map<String, dynamic> json) {
@@ -1153,7 +1088,6 @@ class Bill {
     final skips = json['skips'];
     final every = json['every'];
     final endCount = json['endCount'];
-    final kind = '${json['kind'] ?? ''}';
     return Bill(
       id: '${json['id'] ?? ''}',
       ledgerId: ledgerIdFromJson(json['ledgerId']),
@@ -1176,10 +1110,6 @@ class Bill {
       every: every is int ? every.clamp(1, kBillMaxEvery) : 1,
       endDate: optionalIsoDate(json['endDate']),
       endCount: endCount is int && endCount > 0 ? endCount : null,
-      varies: json['varies'] == true,
-      kind: kBillKinds.contains(kind) ? kind : 'other',
-      details: normalizedBillDetails(json['details']),
-      payApp: '${json['payApp'] ?? ''}',
     );
   }
 
@@ -1204,19 +1134,7 @@ class Bill {
       other.note == note &&
       other.every == every &&
       other.endDate == endDate &&
-      other.endCount == endCount &&
-      other.varies == varies &&
-      other.kind == kind &&
-      _sameDetails(other.details, details) &&
-      other.payApp == payApp;
-
-  static bool _sameDetails(List<BillDetail> a, List<BillDetail> b) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) return false;
-    }
-    return true;
-  }
+      other.endCount == endCount;
 
   @override
   int get hashCode => Object.hashAll([
@@ -1239,10 +1157,6 @@ class Bill {
         every,
         endDate,
         endCount,
-        varies,
-        kind,
-        ...details,
-        payApp,
       ]);
 }
 

@@ -26,8 +26,8 @@ const Map<String, List<WhatsNewItem>> kWhatsNew = {
     ),
     WhatsNewItem(
       icon: AppIcons.bill,
-      title: 'Pay bills',
-      caption: 'Pay electricity and water from eSewa or your bank.',
+      title: 'Bills',
+      caption: 'Due dates, reminders and payment history.',
     ),
     WhatsNewItem(
       icon: AppIcons.goal,
