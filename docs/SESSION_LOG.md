@@ -2322,3 +2322,17 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - 2026-12-25 20:01: build df9f5af installed on Dhadda Dev; the four fixes not checked on the phone.
 - Owner approved the mock `build/mocks/calendar_motion.html`: bill dot under the number, no
   travel of the selection, lines fading with a quick height ease. Not timed on the phone.
+
+## 2026-12-25 Insights redesign (mock `build/mocks/insights_v2.html`)
+
+- Phone: half ring and share rows in Where it went and How you pay, summary `StatStrip`,
+  new cash flow and trend charts, three-row lists with "Show all"; What's new updated
+  (Bills and Goals share a row to make room for "New Insights").
+- Web: Where it went and the summary cells; dead `.ins-row` CSS removed.
+- `test/insights_design_test.dart`, `test/web/insights.test.mjs`; targeted tests 286 pass,
+  1 fail (the known `bs_ui_test` pager). No APK built; not checked on a phone or in a browser.
+- Open: the shared report still draws the donut, stacked payment bar and five-row lists.
+- Open: at 320dp and 2x text the spending calendar's legend overflows, and Category movers
+  overflows on a very large percentage change.
+- Review fixes: the calendar legend shrinks with very large text; the trend value sits left of its dot.
+  Full suite: 1659 pass, 1 fail (the known `bs_ui_test` pager). Web `.mjs` tests pass.

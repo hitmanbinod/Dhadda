@@ -302,6 +302,7 @@ class InsightData {
     required this.elapsedDays,
     required this.categories,
     this.recurring = const <RecurringSpend>[],
+    this.paymentCounts = const <String, int>{},
   });
 
   final InsightFilters filters;
@@ -333,6 +334,9 @@ class InsightData {
   final Map<String, double> byCategory;
   final Map<String, double> previousByCategory;
   final Map<String, double> byPayment;
+
+  /// How many expense entries make up each [byPayment] figure.
+  final Map<String, int> paymentCounts;
   final Map<int, (double, double)> byDay;
   final Map<int, (double, double)> previousByDay;
 
@@ -692,6 +696,7 @@ InsightData computeInsightData({
   final byCategory = <String, double>{};
   final previousByCategory = <String, double>{};
   final byPayment = <String, double>{};
+  final paymentCounts = <String, int>{};
   final byDay = <int, (double, double)>{};
   final previousByDay = <int, (double, double)>{};
   final byMonth = <int, (double, double)>{};
@@ -737,6 +742,7 @@ InsightData computeInsightData({
         spend += s;
         byCategory[t.categoryId] = (byCategory[t.categoryId] ?? 0) + s;
         byPayment[t.mode] = (byPayment[t.mode] ?? 0) + s;
+        paymentCounts[t.mode] = (paymentCounts[t.mode] ?? 0) + 1;
         final note = t.note.trim().toLowerCase();
         if (note.isNotEmpty) byNote[note] = (byNote[note] ?? 0) + s;
         final merchant = t.merchant;
@@ -796,6 +802,7 @@ InsightData computeInsightData({
     byCategory: byCategory,
     previousByCategory: previousByCategory,
     byPayment: byPayment,
+    paymentCounts: paymentCounts,
     byDay: byDay,
     previousByDay: previousByDay,
     trend: trend,

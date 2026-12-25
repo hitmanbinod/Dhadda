@@ -11,7 +11,9 @@
     { id: '6months', label: '6 months', months: 6, caption: 'Spent in the last 6 months' },
     { id: 'year', label: 'Year', months: 12, caption: 'Spent in the last 12 months' }
   ];
-  var state = { period: 'month' };
+  // slice: the picked part of the half ring; more: the folded categories are
+  // open. Both last while the period does.
+  var state = { period: 'month', slice: null, more: false };
 
   /* Cards the computer can draw, with the phone's card each one is
      (lib/insight_layout.dart InsightCard). The phone's other cards (cash
@@ -19,7 +21,7 @@
      place in its list; "Top days" exists only here and always comes last. */
   var CARDS = [
     { id: 'summary', title: 'Summary', hint: 'Spent, income, net and per-day average.' },
-    { id: 'whereItWent', title: 'Where it went', hint: 'Donut and ranked categories.' },
+    { id: 'whereItWent', title: 'Where it went', hint: 'Half ring and ranked categories.' },
     { id: 'rhythm', title: 'Monthly rhythm', hint: 'Average net and spending over six months.' },
     { id: 'loans', title: 'Money on loan', hint: 'What you owe and what is owed to you.' }
   ];
@@ -110,7 +112,7 @@
       '<div class="insight-stats">' +
         '<div><span>Income</span><b class="n">' + money(a.income) + '</b></div>' +
         '<div><span>Net</span><b class="n">' + money(a.balance, { sign: true }) + '</b></div>' +
-        '<div><span>Daily average</span><b class="n">' + money(a.spend / days) + '</b></div>' +
+        '<div><span>Per day</span><b class="n">' + money(a.spend / days) + '</b></div>' +
       '</div></section>';
   }
 
@@ -150,26 +152,164 @@
       bars + '</svg>' + labels + '</div></section>';
   }
 
-  function categoryHtml(data, a) {
+  /* ---------- Where it went: the phone's half ring and rows ---------- */
+
+  /* With more than FOLD_ABOVE categories the first FOLD_TO show and the rest
+     fold into one row and one grey slice (lib/screens/insights_screen.dart). */
+  var FOLD_ABOVE = 6, FOLD_TO = 5;
+  var REST = 'rest of the categories';
+  /* The ring in viewBox units: centre, radii, gap, corner, smallest slice. */
+  var RING = { w: 313, h: 166, cx: 156.5, cy: 160, out: 154, inner: 104, gap: 4, corner: 6, min: 7 * Math.PI / 180 };
+  var DIM = 0.32;
+  var ringModel = null; // {parts, total, range} of the card on screen
+
+  function percent(value, total) {
+    if (total <= 0) return '0%';
+    var pct = value / total * 100;
+    return pct > 0 && pct < 1 ? '<1%' : Math.round(pct) + '%';
+  }
+
+  /* Sweeps (radians, summing to pi): proportional, none thinner than the
+     smallest; the larger ones give up the room. */
+  function sweeps(values) {
+    var small = values.map(function () { return false; });
+    for (;;) {
+      var fixed = 0, rest = 0, changed = false;
+      values.forEach(function (v, i) { if (small[i]) fixed += RING.min; else rest += v; });
+      var room = Math.max(0, Math.PI - fixed);
+      values.forEach(function (v, i) {
+        if (!small[i] && rest > 0 && v / rest * room < RING.min) { small[i] = true; changed = true; }
+      });
+      if (!changed) {
+        return values.map(function (v, i) { return small[i] ? RING.min : (rest > 0 ? v / rest * room : 0); });
+      }
+    }
+  }
+
+  function slicePath(from, to, first, last) {
+    var R = RING.out, r = RING.inner, g = RING.gap;
+    function P(rad, a) {
+      return (RING.cx + rad * Math.cos(a)).toFixed(2) + ' ' + (RING.cy + rad * Math.sin(a)).toFixed(2);
+    }
+    // Half the gap as an angle at each radius keeps the two sides parallel.
+    var o0 = from + (first ? 0 : g / 2 / R), o1 = to - (last ? 0 : g / 2 / R);
+    var i0 = from + (first ? 0 : g / 2 / r), i1 = to - (last ? 0 : g / 2 / r);
+    if (i1 <= i0 || o1 <= o0) return '';
+    var c = Math.min(RING.corner, (i1 - i0) * r / 2.2);
+    return 'M' + P(R - c, o0) + ' Q' + P(R, o0) + ' ' + P(R, o0 + c / R) +
+      ' A' + R + ' ' + R + ' 0 0 1 ' + P(R, o1 - c / R) + ' Q' + P(R, o1) + ' ' + P(R - c, o1) +
+      ' L' + P(r + c, i1) + ' Q' + P(r, i1) + ' ' + P(r, i1 - c / r) +
+      ' A' + r + ' ' + r + ' 0 0 0 ' + P(r, i0 + c / r) + ' Q' + P(r, i0) + ' ' + P(r + c, i0) + ' Z';
+  }
+
+  /* The figures inside the ring: the total and its dates, or the picked part. */
+  function centreHtml() {
+    var part = null;
+    ringModel.parts.forEach(function (p) { if (p.id === state.slice) part = p; });
+    var name = part ? part.name : 'Spent';
+    var amount = money(part ? part.value : ringModel.total);
+    var caption = part ? percent(part.value, ringModel.total) + ' of spending' : ringModel.range;
+    if (name.length > 22) name = name.slice(0, 21) + '\u2026';
+    // A long figure shrinks to stay inside the ring.
+    var size = Math.min(28, Math.floor(300 / Math.max(1, String(amount).length)));
+    return '<text class="nm" x="' + RING.cx + '" y="104">' + esc(name) + '</text>' +
+      '<text class="tot n" x="' + RING.cx + '" y="136" style="font-size:' + size + 'px">' + amount + '</text>' +
+      '<text class="sub" x="' + RING.cx + '" y="156">' + esc(caption) + '</text>';
+  }
+
+  function arcHtml() {
+    var spans = sweeps(ringModel.parts.map(function (p) { return p.value; }));
+    var at = Math.PI, defs = '', paths = '';
+    ringModel.parts.forEach(function (p, i) {
+      var from = at;
+      at += spans[i];
+      var d = slicePath(from, at, i === 0, i === ringModel.parts.length - 1);
+      if (!d) return;
+      defs += '<linearGradient id="ins-shade-' + i + '" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" style="stop-color:color-mix(in srgb,' + p.color + ' 90%,#fff)"/>' +
+        '<stop offset="1" style="stop-color:color-mix(in srgb,' + p.color + ' 68%,var(--surface))"/></linearGradient>';
+      paths += '<path data-slice="' + esc(p.id) + '" d="' + d + '" fill="url(#ins-shade-' + i + ')" style="stroke:color-mix(in srgb,' +
+        p.color + ' 72%,#fff);opacity:' + (state.slice === null || state.slice === p.id ? 1 : DIM) + '"/>';
+    });
+    return '<svg class="ins-arc" viewBox="0 0 ' + RING.w + ' ' + RING.h + '"><defs>' + defs + '</defs>' + paths +
+      '<g class="ins-centre">' + centreHtml() + '</g></svg>';
+  }
+
+  /* Fades the other slices and swaps the centre without redrawing the page. */
+  function pickSlice(screen, id) {
+    state.slice = state.slice === id ? null : id;
+    Array.prototype.forEach.call(screen.querySelectorAll('[data-slice]'), function (path) {
+      path.style.opacity = state.slice === null || state.slice === path.getAttribute('data-slice') ? 1 : DIM;
+    });
+    var centre = screen.querySelector('.ins-centre');
+    if (centre) centre.innerHTML = centreHtml();
+  }
+
+  /* "Dec 1 – 25": the period's days, up to today while it is still open. */
+  function rangeLabel(a, from, to) {
+    var last = to - 1;
+    var now = Date.now();
+    if (now >= from && now < last) last = a.rows.length ? Math.max(now, a.rows[0].date) : now;
+    return Cal.dayRange(from, last);
+  }
+
+  /* A category against the previous period, or nothing to compare with. */
+  function changeText(id, value, previous) {
+    if (!(previous.spend > 0)) return '';
+    var was = previous.byCat[id] || 0;
+    var month = state.period === 'month';
+    var than = month ? 'last month' : 'the previous period';
+    if (was <= 0) return month ? 'New this month' : 'New';
+    var pct = Math.round((value - was) / was * 100);
+    if (pct === 0) return 'Same as ' + than;
+    return (pct > 0 ? '\u2191 ' : '\u2193 ') + Math.abs(pct) + '% vs ' + than;
+  }
+
+  function figuresHtml(value, total) {
+    return '<div class="ins-end"><b class="n">' + money(value) + '</b><small class="n">' + percent(value, total) + '</small></div>';
+  }
+
+  function categoryHtml(a, previous, from, to) {
     var slices = Object.keys(a.byCat).map(function (id) {
-      return { id: id, value: a.byCat[id], cat: S.catOf(id) };
-    }).sort(function (x, y) { return y.value - x.value; }).slice(0, 6);
+      var cat = S.catOf(id);
+      return { id: id, value: a.byCat[id], cat: cat, name: cat.name, color: S.colorOf('categories', id, cat) };
+    }).sort(function (x, y) { return y.value - x.value; });
     if (!slices.length) {
+      ringModel = null;
       return '<section class="card pad span-4"><div class="ch"><h2>Where it went</h2></div><div class="empty">No spending</div></section>';
     }
     var total = slices.reduce(function (sum, item) { return sum + item.value; }, 0);
-    var split = slices.map(function (item) {
-      return '<i style="flex:' + item.value + ';background:' + S.colorOf('categories', item.id, item.cat) + '"></i>';
-    }).join('');
-    var rows = slices.map(function (item) {
-      return '<div class="row ins-row" tabindex="0" role="button" data-ins-cat="' + esc(item.id) +
-        '" aria-label="' + esc(item.cat.name) + ' details">' + glyphTile('categories', item.id, item.cat) +
-        '<div class="t"><b>' + esc(item.cat.name) + '</b></div>' +
-        '<span class="p n">' + Math.round(item.value / total * 100) + '%</span>' +
-        '<span class="v n">' + money(item.value) + '</span></div>';
-    }).join('');
+    var folds = slices.length > FOLD_ABOVE;
+    var shown = folds ? slices.slice(0, FOLD_TO) : slices;
+    var rest = folds ? slices.slice(FOLD_TO) : [];
+    var restTotal = rest.reduce(function (sum, item) { return sum + item.value; }, 0);
+    var parts = shown.slice();
+    if (folds) parts.push({ id: REST, value: restTotal, name: rest.length + ' more', color: 'var(--text-2)' });
+    if (!parts.some(function (p) { return p.id === state.slice; })) state.slice = null;
+    ringModel = { parts: parts, total: total, range: rangeLabel(a, from, to) };
+
+    function row(item) {
+      var change = changeText(item.id, item.value, previous);
+      return '<div class="ins-part" tabindex="0" role="button" data-ins-cat="' + esc(item.id) +
+        '" aria-label="' + esc(item.name) + ' details">' +
+        '<div class="ins-top">' + glyphTile('categories', item.id, item.cat, 40) +
+        '<div class="t"><b>' + esc(item.name) + '</b>' + (change ? '<small>' + esc(change) + '</small>' : '') + '</div>' +
+        figuresHtml(item.value, total) + '</div>' +
+        '<div class="ins-line"><i style="width:' + (item.value / total * 100).toFixed(2) +
+        '%;background:color-mix(in srgb,' + item.color + ' 68%,var(--surface))"></i></div></div>';
+    }
+    var rows = shown.map(row).join('');
+    if (folds && !state.more) {
+      rows += '<button type="button" class="ins-more" data-ins-more>' +
+        '<span class="ins-stack" aria-hidden="true">' + rest.slice(0, 3).map(function (item) {
+          return '<span>' + window.glyphHtml('categories', item.id, 17, item.name) + '</span>';
+        }).join('') + '</span>' +
+        '<b class="t">' + rest.length + ' more categories</b>' + figuresHtml(restTotal, total) + '</button>';
+    } else {
+      rows += rest.map(row).join('');
+    }
     return '<section class="card pad span-4"><div class="ch"><h2>Where it went</h2></div>' +
-      '<div class="split">' + split + '</div>' + rows + '</section>';
+      arcHtml() + '<div class="ins-parts">' + rows + '</div></section>';
   }
 
   function topDaysHtml(a) {
@@ -339,7 +479,7 @@
       '<div class="g dense">' + webLayout().filter(function (row) { return row.visible; }).map(function (row) {
         if (row.id === 'summary') return summaryHtml(a, previous, range[0], range[1]);
         if (row.id === 'rhythm') return trendHtml();
-        if (row.id === 'whereItWent') return categoryHtml(data, a);
+        if (row.id === 'whereItWent') return categoryHtml(a, previous, range[0], range[1]);
         return loansHtml(a);
       }).join('') + topDaysHtml(a) + '</div></div>';
   }
@@ -353,11 +493,16 @@
     });
     screen.addEventListener('click', function (event) {
       if (event.target.closest('[data-act="edit-insights"]')) { openEdit(); return; }
+      var slice = event.target.closest('[data-slice]');
+      if (slice && screen.contains(slice)) { pickSlice(screen, slice.getAttribute('data-slice')); return; }
+      if (event.target.closest('[data-ins-more]')) { state.more = true; renderInsights(screen); return; }
       var row = event.target.closest('[data-ins-cat]');
       if (row && screen.contains(row)) { openCategory(row.getAttribute('data-ins-cat')); return; }
       var target = event.target.closest('[data-period]');
       if (!target || !screen.contains(target)) return;
       state.period = target.getAttribute('data-period');
+      state.slice = null;
+      state.more = false;
       renderInsights(screen);
     });
   }

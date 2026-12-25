@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
@@ -17,6 +16,7 @@ import '../store.dart';
 import '../theme/app_icons.dart';
 import '../widgets/empty_state.dart';
 import '../theme/haptics.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/top_bar_tokens.dart';
@@ -24,15 +24,19 @@ import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/account_icon.dart';
 import '../widgets/app_card.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/app_filter_chip.dart';
 import '../widgets/app_list_row.dart';
 import '../widgets/app_screen.dart';
 import '../widgets/app_snack_bar.dart';
+import '../widgets/cash_flow_chart.dart';
+import '../widgets/chart_key.dart';
 import '../widgets/collapsing_top_bar.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/entry_actions.dart';
 import '../widgets/filter_clear_chip.dart';
 import '../widgets/hide_amounts_action.dart';
+import '../widgets/half_ring.dart';
 import '../widgets/history_filter_bar.dart';
 import '../widgets/insight_export.dart';
 import '../widgets/form/form.dart';
@@ -49,8 +53,11 @@ import '../widgets/rolling_amount.dart';
 import '../widgets/scroll_activity.dart';
 import '../widgets/section_header.dart';
 import '../widgets/segmented_tabs.dart';
+import '../widgets/share_row.dart';
 import '../widgets/spending_calendar.dart';
+import '../widgets/stat_strip.dart';
 import '../widgets/top_bar_action.dart';
+import '../widgets/trend_chart.dart';
 import '../widgets/money_label.dart';
 
 /// One vertical rhythm for the whole page: 20 gutters, 12 title→card,
@@ -63,7 +70,6 @@ abstract final class _Metrics {
   static const double inside = 12;
   static const double insideWide = 16;
   static const double headingToCard = 12;
-  static const double columnGap = 32;
   /// The pinned header keeps [TopBarTokens.pinnedStripGap] below the pills;
   /// this spacer makes up the rest of the 24dp gap to the first card.
   static const double pillToContent =
@@ -74,10 +80,13 @@ abstract final class _Metrics {
   static const double tuck =
       TopBarTokens.titleToFirstSection + TopBarTokens.collapsedHeight;
   static const double bottomExtra = 24;
+
+  /// A share row pads itself 6dp above and below, so its card gives that
+  /// much less.
+  static const double shareRowPadV = 6;
   static const double pillRowHeight = AppFilterChip.height;
   static const double periodToPills = Spacing.block;
   static const double display = 38;
-  static const double body = 15;
   static const double bodySmall = 14;
   static const double caption = 13;
   static const double captionSmall = 12;
@@ -163,6 +172,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
   /// state off screen; it holds only while [_calendarPickKey] does.
   DateTime? _calendarPick;
   String _calendarPickKey = '';
+
+  /// What is picked or opened on the cards: a slice of "Where it went", the
+  /// folded categories, the lists showing all. Kept here because the lazy list
+  /// drops a card's state off screen; it lasts while [_openKey] does.
+  String? _slice;
+  bool _moreCategories = false;
+  final Set<InsightCard> _shownAll = {};
+  String _openKey = '';
 
   Timer? _warmTimer;
 
@@ -372,12 +389,45 @@ class _InsightsScreenState extends State<InsightsScreen> {
     );
   }
 
-  /// The "See all" row of a section is 48dp tall; the extra over a plain
-  /// title row is taken from the gaps around it (as Home's Recent does).
-  double _actionExtra(InsightCard card) =>
-      card == InsightCard.largest && widget.onOpenLargest != null
-      ? SectionHeader.extraEach(Sizes.minTap)
-      : 0;
+  /// A section with an action ("See all", "Show all") has a 48dp title row;
+  /// the extra over a plain one is taken from the gaps around it (as Home's
+  /// Recent does).
+  double _actionExtra(InsightCard card, InsightData data) =>
+      _headerAction(card, data) == null
+      ? 0
+      : SectionHeader.extraEach(Sizes.minTap);
+
+  /// Rows a list card shows before "Show all".
+  static const int _listRows = 3;
+
+  Widget? _headerAction(InsightCard card, InsightData data) {
+    if (card == InsightCard.largest) {
+      final open = widget.onOpenLargest;
+      if (open == null) return null;
+      return SectionHeaderAction(
+        'See all',
+        onPressed: () {
+          Haptics.selection();
+          open(data);
+        },
+      );
+    }
+    final rows = switch (card) {
+      InsightCard.topNotes => data.byNote.length,
+      InsightCard.topMerchants => data.byMerchant.length,
+      InsightCard.incomeSources => data.byIncomeSource.length,
+      _ => 0,
+    };
+    if (rows <= _listRows) return null;
+    final all = _shownAll.contains(card);
+    return SectionHeaderAction(
+      all ? 'Show less' : 'Show all',
+      onPressed: () {
+        Haptics.selection();
+        setState(() => all ? _shownAll.remove(card) : _shownAll.add(card));
+      },
+    );
+  }
 
   Widget _buildLoaded(BuildContext context, ExpenseStore store) {
     final colors = AppColors.of(context);
@@ -385,6 +435,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final data = _data(store, now);
     final hidden = store.hideBalance;
     final layout = store.insightLayout;
+    // Another period or pill starts the cards closed again.
+    final openKey = '${_filters.key}|${appCalendar.id}';
+    if (openKey != _openKey) {
+      _openKey = openKey;
+      _slice = null;
+      _moreCategories = false;
+      _shownAll.clear();
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -413,7 +471,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               ? 0.0
               : setting.card == InsightCard.summary
               ? Spacing.block
-              : Spacing.section - _actionExtra(setting.card);
+              : Spacing.section - _actionExtra(setting.card, data);
           if (widget != null) anyBefore = true;
           cards.add(
             _CardSlot(
@@ -909,20 +967,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
         return _summaryCard(colors, data, hidden);
       case InsightCard.cashFlow:
         if (data.buckets.isEmpty) return null;
-        return _section(
-          card,
-          colors,
-          _insightCard(
-            child: _ChartEntrance(
-              child: _Bars(
-                buckets: data.buckets,
-                colors: colors,
-                hidden: hidden,
-                height: 160,
-              ),
-            ),
-          ),
-        );
+        return _section(card, colors, _cashFlowCard(data, hidden));
       case InsightCard.calendar:
         return _calendarCard(context, store, colors, hidden);
       case InsightCard.whereItWent:
@@ -934,50 +979,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
         );
       case InsightCard.trend:
         if (data.spendDays < 5) return null;
-        final forecast = _filters.date == 'month' && data.projected != null;
-        return _section(
-          card,
-          colors,
-          _insightCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _ChartEntrance(
-                  child: _TrendChart(
-                    data: data,
-                    colors: colors,
-                    hidden: hidden,
-                    forecast: forecast,
-                    compare:
-                        _filters.compare != InsightCompare.off &&
-                        data.previousTrend.isNotEmpty &&
-                        data.previousSpend > 0,
-                  ),
-                ),
-                const SizedBox(height: _Metrics.inside),
-                Text(
-                  'Cumulative spend, ${data.periodInline}',
-                  style: AppType.caption.copyWith(
-                    fontSize: _Metrics.captionSmall,
-                    color: colors.textSecondary,
-                  ),
-                ),
-                if (forecast) ...[
-                  const SizedBox(height: _Metrics.inside),
-                  _crossfade(
-                    MoneyLabel(
-                      'On pace for ${_amount(data.projected!, hidden)} by month end',
-                      style: AppType.caption.copyWith(
-                        fontSize: _Metrics.captionSmall,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        );
+        return _section(card, colors, _trendCard(data, colors, hidden));
       case InsightCard.movers:
         if (_filters.compare == InsightCompare.off ||
             data.previousSpend <= 0 ||
@@ -1058,19 +1060,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
           colors,
           AppCard.group(
             children: [
-              for (final t in data.topExpenses.take(5))
+              for (final t in data.topExpenses.take(_listRows))
                 _expenseRow(context, colors, store, t, hidden),
             ],
           ),
-          trailing: widget.onOpenLargest == null
-              ? null
-              : SectionHeaderAction(
-                  'See all',
-                  onPressed: () {
-                    Haptics.selection();
-                    widget.onOpenLargest!(data);
-                  },
-                ),
+          trailing: _headerAction(card, data),
         );
       default:
         return _optionalCard(card, data, store, colors, hidden);
@@ -1107,19 +1101,57 @@ class _InsightsScreenState extends State<InsightsScreen> {
       letterSpacing: -1.2,
       color: colors.textPrimary,
     );
-    final delta = _comparison(colors, data);
-    final highlight = data.heroHighlight;
     return _insightCard(
       key: const Key('insights-summary-card'),
       // The Compare chip's row is a 48dp target: 6dp come off the top
-      // padding and the gap below, so the card measures as before.
-      padding: const EdgeInsets.fromLTRB(
-        _Metrics.cardPad,
-        _Metrics.cardPad - _compareExtra,
-        _Metrics.cardPad,
-        _Metrics.cardPad,
+      // padding and the gap below, so the card measures as before. The stat
+      // strip spans the card and brings its own padding, as Home's does.
+      padding: const EdgeInsets.only(
+        top: _Metrics.cardPad - _compareExtra,
+        bottom: _Metrics.cardPad - DesignTokens.homeSectionsStatsPadV,
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: _Metrics.cardPad),
+            child: _summaryHead(colors, data, hidden, displayStyle),
+          ),
+          StatStrip(
+            bare: true,
+            masked: hidden,
+            items: [
+              StatItem(
+                'Income',
+                data.income,
+                colors.income,
+                empty: data.income <= 0,
+              ),
+              StatItem(
+                'Net',
+                data.net.abs(),
+                data.net < 0 ? colors.expense : colors.income,
+                negative: data.net < 0,
+              ),
+              StatItem('Per day', data.perDay, colors.textPrimary),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The summary above its money bar: caption, figure, comparison, highlight
+  /// and the hairline under them.
+  Widget _summaryHead(
+    AppColors colors,
+    InsightData data,
+    bool hidden,
+    TextStyle displayStyle,
+  ) {
+    final delta = _comparison(colors, data);
+    final highlight = data.heroHighlight;
+    return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
@@ -1170,35 +1202,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           ),
           const SizedBox(height: _Metrics.insideWide),
           Divider(height: 1, thickness: 1, color: colors.hairline),
-          const SizedBox(height: _Metrics.insideWide),
-          Row(
-            children: [
-              _miniStat(
-                colors,
-                'Income',
-                data.income <= 0 ? null : data.income,
-                colors.income,
-                hidden,
-              ),
-              _miniStat(
-                colors,
-                'Net',
-                data.net.abs(),
-                data.net < 0 ? colors.expense : colors.income,
-                hidden,
-                negative: data.net < 0,
-              ),
-              _miniStat(
-                colors,
-                'Per day',
-                data.perDay,
-                colors.textPrimary,
-                hidden,
-              ),
-            ],
-          ),
         ],
-      ),
     );
   }
 
@@ -1271,63 +1275,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
     );
   }
 
-  Widget _miniStat(
-    AppColors colors,
-    String label,
-    double? value,
-    Color color,
-    bool hidden, {
-    bool negative = false,
-  }) {
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppType.caption.copyWith(
-              fontSize: _Metrics.captionSmall,
-              color: colors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: _Metrics.inside),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: value == null
-                ? Text(
-                    '—',
-                    style: AppType.statValue.copyWith(
-                      fontSize: _Metrics.body,
-                      color: colors.textSecondary,
-                    ),
-                  )
-                : hidden
-                ? MoneyLabel(
-                    hiddenMoney(),
-                    style: AppType.statValue.copyWith(
-                      fontSize: _Metrics.body,
-                      fontWeight: FontWeight.w600,
-                      color: color,
-                    ),
-                  )
-                : RollingAmount(
-                    value: value,
-                    negative: negative,
-                    digitsStyle: AppType.statValue.copyWith(
-                      fontSize: _Metrics.body,
-                      fontWeight: FontWeight.w600,
-                      color: color,
-                    ),
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-
   /// Filter changes cross-fade only the numbers; cards and charts stay put.
   Widget _crossfade(Widget child) {
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
@@ -1344,6 +1291,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   // ------------------------------------------------------------ categories
 
+  /// Up to this many categories all show; with more, the first [_foldTo] do
+  /// and the rest fold into one row and one grey slice.
+  static const int _foldAbove = 6;
+  static const int _foldTo = 5;
+  static const String _restSlice = 'rest of the categories';
+
   Widget _categoryCard(
     ExpenseStore store,
     InsightData data,
@@ -1352,62 +1305,141 @@ class _InsightsScreenState extends State<InsightsScreen> {
   ) {
     final entries = data.byCategory.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
-    final slices = <_Slice>[
-      for (final e in entries)
-        _Slice(
-          label: store.categoryOf(e.key).name,
-          value: e.value,
-          color: _calmColor(store.categoryOf(e.key).colorValue, colors),
+    final folds = entries.length > _foldAbove;
+    final shown = folds ? entries.sublist(0, _foldTo) : entries;
+    final rest = folds
+        ? entries.sublist(_foldTo)
+        : const <MapEntry<String, double>>[];
+    final restTotal = rest.fold<double>(0, (s, e) => s + e.value);
+    final slices = [
+      for (final e in shown)
+        HalfRingSlice(
           id: e.key,
+          value: e.value,
+          color: store.categoryOf(e.key).colorValue,
+        ),
+      if (folds)
+        HalfRingSlice(
+          id: _restSlice,
+          value: restTotal,
+          color: colors.textSecondary,
         ),
     ];
-    final top = slices.first;
+    final selected = slices.any((s) => s.id == _slice) ? _slice : null;
+
+    var title = 'Spent';
+    var value = data.spend;
+    var caption = _periodRange(data);
+    if (selected != null) {
+      final slice = slices.firstWhere((s) => s.id == selected);
+      title = selected == _restSlice
+          ? '${rest.length} more'
+          : store.categoryOf(selected).name;
+      value = slice.value;
+      caption = '${_percent(value, data.spend)} of spending';
+    }
+    final ring = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: _Metrics.cardPad),
+      child: _ChartEntrance(
+        child: HalfRing(
+          slices: slices,
+          selected: selected,
+          onSelect: (id) => setState(() => _slice = id),
+          card: colors.card,
+          center: _ringCentre(
+            colors,
+            selected: selected,
+            title: title,
+            value: value,
+            caption: caption,
+            hidden: hidden,
+          ),
+        ),
+      ),
+    );
+
+    Widget row(MapEntry<String, double> e) {
+      final category = store.categoryOf(e.key);
+      final canOpen = e.key.isNotEmpty && widget.onOpenCategory != null;
+      return ShareRow(
+        key: Key('insights-category-${e.key}'),
+        tint: category.colorValue,
+        glyph: (ink) => CategoryIcon(
+          category: category,
+          size: AppIconSize.row,
+          color: ink,
+        ),
+        title: category.name,
+        subtitle: _changeLine(data, e.key),
+        value: e.value,
+        hidden: hidden,
+        share: _percent(e.value, data.spend),
+        fraction: data.spend <= 0 ? 0 : e.value / data.spend,
+        semanticsLabel: 'Show ${category.name} in History',
+        onTap: canOpen
+            ? () {
+                Haptics.selection();
+                widget.onOpenCategory!(e.key);
+              }
+            : null,
+      );
+    }
+
+    final rows = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final e in shown) row(e),
+        if (folds && !_moreCategories)
+          MoreSharesRow(
+            key: const Key('insights-more-categories'),
+            title: '${rest.length} more categories',
+            glyphs: [
+              for (final e in rest.take(3))
+                (ink) => CategoryIcon(
+                  category: store.categoryOf(e.key),
+                  size: AppIconSize.chip,
+                  color: ink,
+                ),
+            ],
+            value: restTotal,
+            hidden: hidden,
+            share: _percent(restTotal, data.spend),
+            onTap: () {
+              Haptics.selection();
+              setState(() => _moreCategories = true);
+            },
+          )
+        else
+          for (final e in rest) row(e),
+      ],
+    );
+
     return _insightCard(
+      key: const Key('insights-where-it-went'),
+      padding: const EdgeInsets.only(
+        top: _Metrics.cardPad,
+        bottom: _Metrics.cardPad - _Metrics.shareRowPadV,
+      ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final ring = _ChartEntrance(
-            child: _Ring(
-              slices: slices,
-              colors: colors,
-              topName: top.label,
-              topPercent: _percent(top.value, data.spend),
-            ),
-          );
-          final legend = Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var i = 0; i < math.min(5, slices.length); i++) ...[
-                if (i > 0) _legendDivider(colors),
-                _legendRow(
-                  slices[i],
-                  data.spend,
-                  colors,
-                  hidden,
-                  canOpen:
-                      slices[i].id.isNotEmpty && widget.onOpenCategory != null,
-                  semanticsLabel: 'Show ${slices[i].label} in History',
-                  onTap: () {
-                    Haptics.selection();
-                    widget.onOpenCategory!(slices[i].id);
-                  },
-                ),
-              ],
-            ],
-          );
-          if (constraints.maxWidth < 520) {
+          if (constraints.maxWidth < _sideBySide) {
             return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ring,
-                const SizedBox(height: _Metrics.insideWide),
-                legend,
+                const SizedBox(
+                  height: _Metrics.cardPad - _Metrics.shareRowPadV,
+                ),
+                rows,
               ],
             );
           }
           return Row(
             children: [
-              ring,
-              const SizedBox(width: _Metrics.columnGap),
-              Expanded(child: legend),
+              SizedBox(width: constraints.maxWidth / 2, child: ring),
+              Expanded(child: rows),
             ],
           );
         },
@@ -1415,84 +1447,229 @@ class _InsightsScreenState extends State<InsightsScreen> {
     );
   }
 
-  /// Hairline between legend rows, indented to the text (past the 8dp dot
-  /// and its 10dp gap), as Home's category rows.
-  Widget _legendDivider(AppColors colors) =>
-      Divider(height: 1, thickness: 1, indent: 18, color: colors.hairline);
+  /// A card this wide puts the ring beside its rows.
+  static const double _sideBySide = 640;
 
-  /// One legend row: a 48dp target with the dot, name, share, amount and, when
-  /// it opens something, a chevron.
-  Widget _legendRow(
-    _Slice slice,
-    double total,
-    AppColors colors,
-    bool hidden, {
-    bool canOpen = false,
-    VoidCallback? onTap,
-    String? label,
-    String? semanticsLabel,
+  /// The figures inside the ring: the total and its dates, or the picked
+  /// slice.
+  Widget _ringCentre(
+    AppColors colors, {
+    required String? selected,
+    required String title,
+    required double value,
+    required String caption,
+    required bool hidden,
   }) {
-    return Semantics(
-      button: canOpen,
-      label: canOpen ? semanticsLabel : null,
-      child: InkWell(
-        onTap: canOpen ? onTap : null,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Sizes.minTap),
-          child: Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: slice.color,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  label ?? slice.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.body.copyWith(fontSize: 14),
-                ),
-              ),
-              Text(
-                _percent(slice.value, total),
-                style: AppType.caption.copyWith(
-                  fontSize: 12,
-                  color: colors.textSecondary,
-                ),
-              ),
-              const SizedBox(width: Spacing.md),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 110),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: hidden
-                      ? MoneyLabel(
-                          _amount(slice.value, hidden),
-                          style: AppType.amount.copyWith(fontSize: 14),
-                        )
-                      : RollingAmount(
-                          value: slice.value,
-                          digitsStyle: AppType.amount.copyWith(fontSize: 14),
-                        ),
-                ),
-              ),
-              if (canOpen) ...[
-                const SizedBox(width: _Metrics.inside),
-                Icon(
-                  AppIcons.chevronRight,
-                  size: 16,
-                  color: colors.textSecondary,
-                ),
-              ],
+    final quiet = AppType.caption.copyWith(color: colors.textSecondary);
+    final figure = AppType.statValue.copyWith(
+      fontSize: 28,
+      fontWeight: FontWeight.w700,
+      color: colors.textPrimary,
+    );
+    return AnimatedSwitcher(
+      duration: Motion.of(context, _Metrics.numberMotion),
+      child: Column(
+        key: ValueKey('ring-centre-$selected'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: quiet.copyWith(fontWeight: FontWeight.w500),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: hidden
+                ? MoneyLabel(hiddenMoney(), style: figure)
+                : RollingAmount(value: value, digitsStyle: figure),
+          ),
+          Text(caption, maxLines: 1, style: quiet),
+        ],
+      ),
+    );
+  }
+
+  /// A category against the comparison period, or null when there is none to
+  /// compare with.
+  String? _changeLine(InsightData data, String id) {
+    if (_filters.compare == InsightCompare.off ||
+        data.compareStart == null ||
+        data.previousSpend <= 0) {
+      return null;
+    }
+    final was = data.previousByCategory[id] ?? 0;
+    if (was <= 0) {
+      return data.filters.date == 'month' ? 'New this month' : 'New';
+    }
+    final pct = (((data.byCategory[id] ?? 0) - was) / was * 100).round();
+    if (pct == 0) return 'Same as ${data.compareLabel}';
+    return '${pct > 0 ? '↑' : '↓'} ${pct.abs()}% vs ${data.compareLabel}';
+  }
+
+  // ---------------------------------------------------------- period dates
+
+  DateTime get _today => DateUtils.dateOnly((widget.now ?? DateTime.now)());
+
+  static DateTime _dayBefore(DateTime d) =>
+      DateTime(d.year, d.month, d.day - 1);
+
+  bool _holdsToday(InsightData data) =>
+      !_today.isBefore(DateUtils.dateOnly(data.start)) &&
+      _today.isBefore(DateUtils.dateOnly(data.end));
+
+  /// The last day the period's figures reach: its own last day, or in an
+  /// open period today (a later day only when an entry is dated there).
+  DateTime _lastDay(InsightData data) {
+    if (!_holdsToday(data)) return _dayBefore(data.end);
+    var last = _today;
+    for (final key in data.byDay.keys) {
+      final day = DateTime.fromMillisecondsSinceEpoch(key);
+      if (day.isAfter(last)) last = day;
+    }
+    return last;
+  }
+
+  /// "Dec 1 – 25", in the app calendar; a span of over a year names its
+  /// years.
+  String _periodRange(InsightData data) {
+    final first = DateUtils.dateOnly(data.start);
+    final last = _lastDay(data);
+    if (last.difference(first).inDays > 366) {
+      return '${appDayStr(first)} – ${appDayStr(last)}';
+    }
+    return appDayRange(first, last);
+  }
+
+  // ------------------------------------------------------------- cash flow
+
+  Widget _cashFlowCard(InsightData data, bool hidden) {
+    final buckets = data.buckets;
+    final weekly = data.weeklyBuckets;
+    final last = _lastDay(data);
+    String days(InsightBucket b) {
+      // A week is cut to the period it is shown in.
+      final from = b.start.isBefore(data.start) ? data.start : b.start;
+      var to = _dayBefore(b.end);
+      if (to.isAfter(last)) to = last;
+      final a = appDayOfMonth(from);
+      final z = appDayOfMonth(to.isBefore(from) ? from : to);
+      return a == z ? '$a' : '$a–$z';
+    }
+
+    int? current;
+    if (_holdsToday(data)) {
+      for (var i = 0; i < buckets.length; i++) {
+        if (!_today.isBefore(buckets[i].start) &&
+            _today.isBefore(buckets[i].end)) {
+          current = i;
+        }
+      }
+    }
+    return _insightCard(
+      key: const Key('insights-cash-flow'),
+      child: _ChartEntrance(
+        child: CashFlowChart(
+          buckets: buckets,
+          labels: [
+            for (final b in buckets)
+              weekly ? days(b) : appTrendMonthShort(b.start),
+          ],
+          current: current,
+          hidden: hidden,
+          shrinkLabels: weekly,
+        ),
+      ),
+    );
+  }
+
+  // ----------------------------------------------------------------- trend
+
+  /// What the period is called in the chart's key.
+  String get _periodKey => switch (_filters.date) {
+    'lastMonth' => 'Last month',
+    'last3' => 'Last 3 months',
+    'last6' => 'Last 6 months',
+    'year' => 'This year',
+    'fy' => 'Fiscal year',
+    'all' => 'All time',
+    'custom' => 'Custom range',
+    _ => 'This month',
+  };
+
+  /// [InsightData.compareLabel] as a key entry: "Previous period".
+  static String _compareKeyLabel(String label) {
+    final bare = label.startsWith('the ') ? label.substring(4) : label;
+    return bare.isEmpty ? bare : bare[0].toUpperCase() + bare.substring(1);
+  }
+
+  Widget _trendCard(InsightData data, AppColors colors, bool hidden) {
+    final projected = _filters.date == 'month' ? data.projected : null;
+    final compare =
+        _filters.compare != InsightCompare.off &&
+        data.previousTrend.isNotEmpty &&
+        data.previousSpend > 0;
+    final upTo = data.elapsedDays <= 0
+        ? data.trend.length
+        : math.min(data.elapsedDays, data.trend.length);
+    final current = data.trend.sublist(0, upTo);
+    final figure = AppType.statValue.copyWith(
+      fontSize: 24,
+      fontWeight: FontWeight.w700,
+      color: colors.textPrimary,
+    );
+    final lead = projected ?? data.spend;
+
+    final first = DateUtils.dateOnly(data.start);
+    final end = _dayBefore(data.end);
+    final long = end.difference(first).inDays > 366;
+    String date(DateTime d) => long ? appDayStr(d) : appDayShort(d);
+    return _insightCard(
+      key: const Key('insights-trend'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            projected == null ? 'Spent' : 'On pace for',
+            style: AppType.caption.copyWith(
+              fontWeight: FontWeight.w500,
+              color: colors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: hidden
+                ? MoneyLabel(hiddenMoney(), style: figure)
+                : RollingAmount(value: lead, digitsStyle: figure),
+          ),
+          const SizedBox(height: Spacing.sm),
+          _ChartEntrance(
+            child: TrendChart(
+              current: current,
+              days: data.trend.length,
+              previous: compare ? data.previousTrend : const <double>[],
+              projected: projected,
+              pointLabel: _amount(current.isEmpty ? 0 : current.last, hidden),
+              startLabel: date(first),
+              // Inside one month the day number is enough.
+              endLabel: appMonthStr(first) == appMonthStr(end)
+                  ? '${appDayOfMonth(end)}'
+                  : date(end),
+              todayInRange: _holdsToday(data),
+            ),
+          ),
+          const SizedBox(height: Spacing.sm),
+          ChartKey(
+            series: [
+              (colors.accent, _periodKey),
+              if (compare)
+                (colors.textSecondary, _compareKeyLabel(data.compareLabel)),
             ],
           ),
-        ),
+        ],
       ),
     );
   }
@@ -1515,64 +1692,40 @@ class _InsightsScreenState extends State<InsightsScreen> {
   ) {
     final entries = data.byPayment.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
-    Color tone(int i) => _calmColor(_payColors[i % _payColors.length], colors);
+    Widget row(int i) {
+      final mode = entries[i].key;
+      final label = _modeLabel(mode);
+      final count = data.paymentCounts[mode] ?? 0;
+      final canOpen =
+          widget.onOpenPayment != null && _modes.any((m) => m.$1 == mode);
+      return ShareRow(
+        key: Key('insights-payment-$mode'),
+        tint: _payColors[i % _payColors.length],
+        glyph: (ink) => AppIcon(renderPaymentIcon(mode), color: ink),
+        title: label,
+        subtitle: count == 1 ? '1 entry' : '$count entries',
+        value: entries[i].value,
+        hidden: hidden,
+        share: _percent(entries[i].value, data.spend),
+        fraction: data.spend <= 0 ? 0 : entries[i].value / data.spend,
+        semanticsLabel: 'Show $label in History',
+        onTap: canOpen
+            ? () {
+                Haptics.selection();
+                widget.onOpenPayment!(mode);
+              }
+            : null,
+      );
+    }
+
     return _insightCard(
       key: const Key('insights-how-you-pay'),
+      padding: const EdgeInsets.symmetric(
+        vertical: _Metrics.cardPad - _Metrics.shareRowPadV,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: SizedBox(
-              height: 8,
-              // stretch: a childless ColoredBox takes the smallest height its
-              // Row allows, which is 0 when the Row only loosens it, so the
-              // bar never showed.
-              child: _Tweened<List<double>>(
-                value: [for (final e in entries) e.value / data.spend],
-                lerp: _lerpShares,
-                builder: (context, shares) => Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var i = 0; i < shares.length; i++) ...[
-                      // The gap grows with the segment, so a segment arriving
-                      // from nothing does not jump the others.
-                      if (i > 0)
-                        SizedBox(width: 3 * math.min(1.0, shares[i] * 50)),
-                      Expanded(
-                        flex: math.max(1, (shares[i] * 10000).round()),
-                        child: ColoredBox(color: tone(i)),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: Spacing.sm),
-          for (var i = 0; i < entries.length; i++) ...[
-            if (i > 0) _legendDivider(colors),
-            _legendRow(
-              _Slice(
-                label: _modeLabel(entries[i].key),
-                id: entries[i].key,
-                value: entries[i].value,
-                color: tone(i),
-              ),
-              data.spend,
-              colors,
-              hidden,
-              canOpen:
-                  widget.onOpenPayment != null &&
-                  _modes.any((m) => m.$1 == entries[i].key),
-              semanticsLabel: 'Show ${_modeLabel(entries[i].key)} in History',
-              onTap: () {
-                Haptics.selection();
-                widget.onOpenPayment!(entries[i].key);
-              },
-            ),
-          ],
-        ],
+        children: [for (var i = 0; i < entries.length; i++) row(i)],
       ),
     );
   }
@@ -1773,41 +1926,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
   ) {
     switch (card) {
       case InsightCard.topNotes:
-        final notes = data.byNote.entries.toList()
-          ..sort((a, b) => b.value.compareTo(a.value));
-        if (notes.isEmpty) return null;
-        return _section(
-          card,
-          colors,
-          _rows(
-            colors,
-            notes.take(5).map((e) => (e.key, _amount(e.value, hidden))),
-          ),
-        );
+        return _topList(card, data, data.byNote, colors, hidden);
       case InsightCard.topMerchants:
-        final merchants = data.byMerchant.entries.toList()
-          ..sort((a, b) => b.value.compareTo(a.value));
-        if (merchants.isEmpty) return null;
-        return _section(
-          card,
-          colors,
-          _rows(
-            colors,
-            merchants.take(5).map((e) => (e.key, _amount(e.value, hidden))),
-          ),
-        );
+        return _topList(card, data, data.byMerchant, colors, hidden);
       case InsightCard.incomeSources:
-        final sources = data.byIncomeSource.entries.toList()
-          ..sort((a, b) => b.value.compareTo(a.value));
-        if (sources.isEmpty) return null;
-        return _section(
-          card,
-          colors,
-          _rows(
-            colors,
-            sources.take(5).map((e) => (e.key, _amount(e.value, hidden))),
-          ),
-        );
+        return _topList(card, data, data.byIncomeSource, colors, hidden);
       case InsightCard.personalBusiness:
         if (_filters.account != 'all' || data.byLedger.isEmpty) return null;
         final names = <String, String>{
@@ -1973,6 +2096,31 @@ class _InsightsScreenState extends State<InsightsScreen> {
       default:
         return null;
     }
+  }
+
+  /// The biggest [_listRows] of [totals]; "Show all" opens the rest in place.
+  Widget? _topList(
+    InsightCard card,
+    InsightData data,
+    Map<String, double> totals,
+    AppColors colors,
+    bool hidden,
+  ) {
+    final rows = totals.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    if (rows.isEmpty) return null;
+    final shown = _shownAll.contains(card) ? rows : rows.take(_listRows);
+    return _section(
+      card,
+      colors,
+      _Glide(
+        child: _rows(
+          colors,
+          shown.map((e) => (e.key, _amount(e.value, hidden))),
+        ),
+      ),
+      trailing: _headerAction(card, data),
+    );
   }
 
   /// A 48dp row inside a grouped card, text on the card's own 20dp edge.
@@ -2320,136 +2468,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
 // ---------------------------------------------------------------- widgets
 
-class _Slice {
-  const _Slice({
-    required this.label,
-    required this.id,
-    required this.value,
-    required this.color,
-  });
-
-  final String label;
-  final String id;
-  final double value;
-  final Color color;
-}
-
-class _Ring extends StatelessWidget {
-  const _Ring({
-    required this.slices,
-    required this.colors,
-    required this.topName,
-    required this.topPercent,
-  });
-
-  final List<_Slice> slices;
-  final AppColors colors;
-  final String topName;
-  final String topPercent;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 168,
-      height: 168,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Positioned.fill(
-            child: _Tweened<_RingShape>(
-              value: _RingShape.of(slices),
-              lerp: _RingShape.lerp,
-              builder: (context, shape) => CustomPaint(
-                painter: _RingPainter(shape: shape, track: colors.track),
-              ),
-            ),
-          ),
-          SizedBox(
-            width: 108,
-            child: AnimatedSwitcher(
-              duration: Motion.of(context, _Metrics.numberMotion),
-              layoutBuilder: _topLayout,
-              child: Column(
-                key: ValueKey('$topName|$topPercent'),
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    topName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.caption.copyWith(
-                      fontSize: _Metrics.captionSmall,
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    topPercent,
-                    style: AppType.statValue.copyWith(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w600,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RingPainter extends CustomPainter {
-  const _RingPainter({required this.shape, required this.track});
-
-  final _RingShape shape;
-  final Color track;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    // ~10% of the diameter: thin enough to stay quiet, thick enough to read.
-    const stroke = 17.0;
-    final radius = math.min(size.width, size.height) / 2 - stroke / 2;
-    final rect = Rect.fromCircle(center: center, radius: radius);
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..color = track
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke,
-    );
-    final total = shape.shares.fold<double>(0, (s, v) => s + v);
-    if (total <= 0) return;
-    // One 2dp gap at each segment boundary.
-    final gap = 2 / radius;
-    var start = -math.pi / 2;
-    for (var i = 0; i < shape.shares.length; i++) {
-      final sweep = shape.shares[i] / total * math.pi * 2;
-      if (sweep > gap * 2) {
-        canvas.drawArc(
-          rect,
-          start + gap / 2,
-          sweep - gap,
-          false,
-          Paint()
-            ..color = shape.colors[i]
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = stroke,
-        );
-      }
-      start += sweep;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _RingPainter old) =>
-      old.track != track || old.shape != shape;
-}
-
 class _Bars extends StatelessWidget {
   const _Bars({
     required this.buckets,
@@ -2554,22 +2572,7 @@ class _Bars extends StatelessWidget {
           ),
         ),
         const SizedBox(height: _Metrics.inside),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _LegendDot(
-              color: muted,
-              label: 'Spent',
-              text: colors.textSecondary,
-            ),
-            const SizedBox(width: _Metrics.insideWide),
-            _LegendDot(
-              color: colors.income,
-              label: 'Earned',
-              text: colors.textSecondary,
-            ),
-          ],
-        ),
+        ChartKey(series: [(muted, 'Spent'), (colors.income, 'Earned')]),
       ],
     );
   }
@@ -2619,220 +2622,12 @@ class _GuidePainter extends CustomPainter {
   bool shouldRepaint(covariant _GuidePainter old) => old.color != color;
 }
 
-class _LegendDot extends StatelessWidget {
-  const _LegendDot({
-    required this.color,
-    required this.label,
-    required this.text,
-  });
-
-  final Color color;
-  final String label;
-  final Color text;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Container(
-        width: 7,
-        height: 7,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      ),
-      const SizedBox(width: 6),
-      Text(
-        label,
-        style: AppType.caption.copyWith(
-          fontSize: _Metrics.captionSmall,
-          color: text,
-        ),
-      ),
-    ],
-  );
-}
-
-class _TrendChart extends StatelessWidget {
-  const _TrendChart({
-    required this.data,
-    required this.colors,
-    required this.hidden,
-    required this.forecast,
-    required this.compare,
-  });
-
-  final InsightData data;
-  final AppColors colors;
-  final bool hidden;
-  final bool forecast;
-  final bool compare;
-
-  @override
-  Widget build(BuildContext context) {
-    final endValue = hidden ? hiddenMoney() : money(data.spend);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          height: 148,
-          child: _Tweened<_LineShape>(
-            value: _LineShape(
-              data.trend,
-              compare ? data.previousTrend : const <double>[],
-              forecast ? data.projected : null,
-            ),
-            lerp: _LineShape.lerp,
-            builder: (context, shape) => CustomPaint(
-              painter: _LinePainter(
-                current: shape.current,
-                previous: shape.previous,
-                projected: shape.projected,
-                line: colors.textSecondary.withValues(alpha: 0.72),
-                accent: colors.accent,
-                guide: colors.hairline,
-                label: endValue,
-                labelColor: colors.textPrimary,
-              ),
-              child: const SizedBox.expand(),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _LinePainter extends CustomPainter {
-  const _LinePainter({
-    required this.current,
-    required this.previous,
-    required this.projected,
-    required this.line,
-    required this.accent,
-    required this.guide,
-    required this.label,
-    required this.labelColor,
-  });
-
-  final List<double> current;
-  final List<double> previous;
-  final double? projected;
-  final Color line;
-  final Color accent;
-  final Color guide;
-  final String label;
-  final Color labelColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (current.isEmpty) return;
-    final all = [...current, if (projected != null) projected!];
-    final max = math.max(1.0, all.fold<double>(0, (m, v) => math.max(m, v)));
-    final top = 16.0;
-    final bottom = size.height - 20;
-    final actualWidth = projected == null ? size.width : size.width * 0.76;
-    Offset point(int i, double value, double width) => Offset(
-      width * (current.length == 1 ? 1 : i / (current.length - 1)),
-      bottom - value / max * (bottom - top),
-    );
-
-    // Faint baseline and three horizontal guides.
-    final guidePaint = Paint()
-      ..color = guide.withValues(alpha: 0.45)
-      ..strokeWidth = 1;
-    for (var i = 0; i <= 3; i++) {
-      final y = bottom - i * (bottom - top) / 3;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), guidePaint);
-    }
-
-    if (previous.isNotEmpty) {
-      final count = math.min(previous.length, current.length);
-      final pts = [
-        for (var i = 0; i < count; i++) point(i, previous[i], actualWidth),
-      ];
-      canvas.drawPath(
-        _dashed(Path()..addPolygon(pts, false), 6, 5),
-        Paint()
-          ..color = guide.withValues(alpha: 0.7)
-          ..strokeWidth = 2
-          ..style = PaintingStyle.stroke,
-      );
-    }
-
-    final pts = [
-      for (var i = 0; i < current.length; i++)
-        point(i, current[i], actualWidth),
-    ];
-    canvas.drawPath(
-      Path()..addPolygon(pts, false),
-      Paint()
-        ..color = line
-        ..strokeWidth = 2.5
-        ..style = PaintingStyle.stroke,
-    );
-
-    final end = pts.last;
-    if (projected != null) {
-      final to = Offset(size.width, bottom - projected! / max * (bottom - top));
-      canvas.drawPath(
-        _dashed(Path()..addPolygon([end, to], false), 3, 4),
-        Paint()
-          ..color = line.withValues(alpha: 0.55)
-          ..strokeWidth = 2
-          ..style = PaintingStyle.stroke,
-      );
-    }
-
-    canvas.drawCircle(end, 4, Paint()..color = accent);
-
-    final tp = TextPainter(
-      text: TextSpan(
-        text: label,
-        style: AppType.caption.copyWith(
-          fontSize: _Metrics.captionSmall,
-          color: labelColor,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    final x = (end.dx - tp.width / 2).clamp(0.0, size.width - tp.width);
-    final y = (end.dy - tp.height - 8).clamp(0.0, size.height - tp.height);
-    tp.paint(canvas, Offset(x, y));
-  }
-
-  Path _dashed(Path path, double dash, double space) {
-    final result = Path();
-    for (final metric in path.computeMetrics()) {
-      var d = 0.0;
-      while (d < metric.length) {
-        final end = d + dash;
-        result.addPath(
-          metric.extractPath(d, math.min(end, metric.length)),
-          Offset.zero,
-        );
-        d = end + space;
-      }
-    }
-    return result;
-  }
-
-  @override
-  bool shouldRepaint(covariant _LinePainter old) =>
-      old.current != current ||
-      old.previous != previous ||
-      old.projected != projected ||
-      old.label != label;
-}
-
 String _percent(double value, double total) {
   if (total <= 0) return '0%';
   final pct = value / total * 100;
   if (pct > 0 && pct < 1) return '<1%';
   return '${pct.round()}%';
 }
-
-/// Categorical colours are muted toward the surface so charts stay quiet.
-Color _calmColor(Color color, AppColors colors) =>
-    Color.lerp(color, colors.card, 0.32) ?? color;
 
 /// Every Insights card is the shared [AppCard] (1dp border, radius 20, press
 /// scale when tappable) with the page's 20dp inner padding.
@@ -2908,177 +2703,6 @@ class _Glide extends StatelessWidget {
       duration: _Metrics.dataMotion,
       curve: PillTrack.curve,
       child: child,
-    );
-  }
-}
-
-/// Tweens [value] to each new value over 300 ms with no overshoot and hands
-/// the in-between value to [builder]; only the builder's subtree rebuilds on
-/// a tick. A new target mid-flight starts from where the old tween is.
-/// Reduced motion: the value jumps.
-class _Tweened<T> extends StatefulWidget {
-  const _Tweened({
-    super.key,
-    required this.value,
-    required this.lerp,
-    required this.builder,
-  });
-
-  final T value;
-  final T Function(T from, T to, double t) lerp;
-  final Widget Function(BuildContext context, T value) builder;
-
-  @override
-  State<_Tweened<T>> createState() => _TweenedState<T>();
-}
-
-class _TweenedState<T> extends State<_Tweened<T>>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: _Metrics.dataMotion,
-  );
-  late T _from = widget.value;
-  late T _to = widget.value;
-
-  T get _shown => _c.isAnimating
-      ? widget.lerp(_from, _to, Curves.easeOutCubic.transform(_c.value))
-      : _to;
-
-  @override
-  void didUpdateWidget(_Tweened<T> old) {
-    super.didUpdateWidget(old);
-    if (old.value == widget.value) return;
-    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    final now = _shown;
-    _to = widget.value;
-    if (reduce) {
-      _c.stop();
-      _from = _to;
-    } else {
-      _from = now;
-      _c.forward(from: 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _c,
-    builder: (context, _) => widget.builder(context, _shown),
-  );
-}
-
-/// [v] stretched or squeezed to [n] points (linear), for tweening series of
-/// different lengths.
-List<double> _resample(List<double> v, int n) {
-  if (v.length == n) return v;
-  if (v.isEmpty) return List<double>.filled(n, 0);
-  if (v.length == 1) return List<double>.filled(n, v.first);
-  return [
-    for (var i = 0; i < n; i++)
-      () {
-        final x = n == 1 ? 0.0 : i * (v.length - 1) / (n - 1);
-        final lo = x.floor();
-        final hi = math.min(lo + 1, v.length - 1);
-        return v[lo] + (v[hi] - v[lo]) * (x - lo);
-      }(),
-  ];
-}
-
-List<double> _lerpShares(List<double> a, List<double> b, double t) {
-  final n = math.max(a.length, b.length);
-  double at(List<double> l, int i) => i < l.length ? l[i] : 0;
-  return [for (var i = 0; i < n; i++) at(a, i) + (at(b, i) - at(a, i)) * t];
-}
-
-List<double> _lerpSeries(List<double> a, List<double> b, double t) {
-  if (a.isEmpty) return b;
-  if (b.isEmpty) return a;
-  final n = math.max(a.length, b.length);
-  final x = _resample(a, n);
-  final y = _resample(b, n);
-  return [for (var i = 0; i < n; i++) x[i] + (y[i] - x[i]) * t];
-}
-
-/// Ring shares (fractions of the whole) and their colours.
-@immutable
-class _RingShape {
-  const _RingShape(this.shares, this.colors);
-
-  final List<double> shares;
-  final List<Color> colors;
-
-  @override
-  bool operator ==(Object other) =>
-      other is _RingShape &&
-      listEquals(other.shares, shares) &&
-      listEquals(other.colors, colors);
-
-  @override
-  int get hashCode =>
-      Object.hash(Object.hashAll(shares), Object.hashAll(colors));
-
-  static _RingShape of(List<_Slice> slices) {
-    final total = slices.fold<double>(0, (s, e) => s + e.value);
-    return _RingShape(
-      [for (final s in slices) total <= 0 ? 0 : s.value / total],
-      [for (final s in slices) s.color],
-    );
-  }
-
-  static _RingShape lerp(_RingShape a, _RingShape b, double t) {
-    final n = math.max(a.shares.length, b.shares.length);
-    double at(List<double> l, int i) => i < l.length ? l[i] : 0;
-    return _RingShape(
-      [
-        for (var i = 0; i < n; i++)
-          at(a.shares, i) + (at(b.shares, i) - at(a.shares, i)) * t,
-      ],
-      [
-        for (var i = 0; i < n; i++)
-          Color.lerp(
-            i < a.colors.length ? a.colors[i] : b.colors[i],
-            i < b.colors.length ? b.colors[i] : a.colors[i],
-            t,
-          )!,
-      ],
-    );
-  }
-}
-
-/// The trend line's series, the compare line and the forecast.
-@immutable
-class _LineShape {
-  const _LineShape(this.current, this.previous, this.projected);
-
-  final List<double> current;
-  final List<double> previous;
-  final double? projected;
-
-  @override
-  bool operator ==(Object other) =>
-      other is _LineShape &&
-      listEquals(other.current, current) &&
-      listEquals(other.previous, previous) &&
-      other.projected == projected;
-
-  @override
-  int get hashCode =>
-      Object.hash(Object.hashAll(current), Object.hashAll(previous), projected);
-
-  static _LineShape lerp(_LineShape a, _LineShape b, double t) {
-    final pa = a.projected;
-    final pb = b.projected;
-    return _LineShape(
-      _lerpSeries(a.current, b.current, t),
-      _lerpSeries(a.previous, b.previous, t),
-      pa != null && pb != null ? pa + (pb - pa) * t : pb,
     );
   }
 }

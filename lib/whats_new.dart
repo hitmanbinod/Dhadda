@@ -26,13 +26,13 @@ const Map<String, List<WhatsNewItem>> kWhatsNew = {
     ),
     WhatsNewItem(
       icon: AppIcons.bill,
-      title: 'Bills',
-      caption: 'Due dates, reminders and a spending calendar.',
+      title: 'Bills and goals',
+      caption: 'Due dates, reminders and money put aside.',
     ),
     WhatsNewItem(
-      icon: AppIcons.goal,
-      title: 'Goals',
-      caption: 'Put money aside and see how far you are.',
+      icon: AppIcons.insightChart,
+      title: 'New Insights',
+      caption: 'A half ring, clearer charts and a calendar.',
     ),
   ],
   '1.9.0': [

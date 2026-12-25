@@ -27,6 +27,7 @@ const double _rowGap = 2;
 const double _boxSize = 40;
 const double _boxRadius = 12;
 const double _outline = 2;
+
 /// The bill dot with its 1dp ring, and where it ends in the 44dp row. BS days
 /// carry a second line, so theirs is smaller.
 const double _dot = 8;
@@ -379,38 +380,44 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
           spacing: Spacing.md,
           runSpacing: Spacing.xs,
           children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('Less', style: style),
-                for (var step = 1; step <= kCalendarTints.length; step++)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Less', style: style),
+                  for (var step = 1; step <= kCalendarTints.length; step++)
+                    Container(
+                      width: 12,
+                      height: 12,
+                      margin: const EdgeInsets.only(left: Spacing.xs),
+                      decoration: BoxDecoration(
+                        color: calendarTint(colors, step),
+                        borderRadius: BorderRadius.circular(Spacing.xs),
+                      ),
+                    ),
+                  const SizedBox(width: Spacing.xs),
+                  Text('More', style: style),
+                ],
+              ),
+            ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   Container(
-                    width: 12,
-                    height: 12,
-                    margin: const EdgeInsets.only(left: Spacing.xs),
+                    width: 7,
+                    height: 7,
                     decoration: BoxDecoration(
-                      color: calendarTint(colors, step),
-                      borderRadius: BorderRadius.circular(Spacing.xs),
+                      color: colors.warn,
+                      shape: BoxShape.circle,
                     ),
                   ),
-                const SizedBox(width: Spacing.xs),
-                Text('More', style: style),
-              ],
-            ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: colors.warn,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Text('Bill due', style: style),
-              ],
+                  const SizedBox(width: 6),
+                  Text('Bill due', style: style),
+                ],
+              ),
             ),
           ],
         ),

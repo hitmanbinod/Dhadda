@@ -274,10 +274,19 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   app calendar, FY is 1 Shrawan to end of Asar in both) over pinned pill filters,
   20 selectable cards (incl. "Calendar" and "Top merchants", on by
   default; Monthly rhythm hides for 6+ month periods). Period changes glide:
-  `_CardSlot` / `_Glide` / `_Tweened` in `insights_screen.dart`,
+  `_CardSlot` / `_Glide` in `insights_screen.dart`; the painters tween themselves
+  (`widgets/{half_ring,cash_flow_chart,trend_chart,share_row}.dart`),
   Customize screen, masked PNG/A4 PDF share report. Cards added in an update
   join saved layouts with their default visibility (at the end; `calendar` goes
   right after `cashFlow`).
+- **Where it went and How you pay** (2026-12-25 design): half ring with the total
+  inside (a slice tap shows that category), `ShareRow`s, a change line against the
+  comparison period (none while Compare is off, for All time, or when that period had no
+  spending), and past six categories five rows plus "N more categories". The picked
+  slice, the open fold and "Show all" reset when the period, filters or calendar change.
+  `InsightData.paymentCounts` gives each method's entries. The web draws the same
+  "Where it went" (`webapp/js/pages/insights.js`, `test/web/insights.test.mjs`).
+  The shared report (`insight_report.dart`) still draws the older donut and bar.
 - **Spending calendar** (`InsightCard.calendar`, `widgets/spending_calendar.dart`,
   `calendarMonthCells` in `plan_math.dart`):
   - Shown only when the period lies in one month of the app calendar

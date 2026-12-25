@@ -1,0 +1,275 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../format.dart';
+import '../insight_data.dart';
+import '../theme/palette.dart';
+import '../theme/tokens.dart';
+import '../theme/typography.dart';
+import 'chart_key.dart';
+import 'money_label.dart';
+
+/// The next round figure at or above [value], for the top gridline.
+double niceCeiling(double value) {
+  if (value <= 0) return 1;
+  final unit = math
+      .pow(10, (math.log(value) / math.ln10).floorToDouble())
+      .toDouble();
+  const steps = [1.0, 1.2, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0, 6.0, 8.0, 10.0];
+  for (final step in steps) {
+    if (step * unit >= value - 1e-9) return step * unit;
+  }
+  return 10 * unit;
+}
+
+/// A gridline's figure in as few characters as read: 750, 1.75k, 3.5k, 2M.
+String shortAmount(double value) {
+  String trim(double v) {
+    var s = v.toStringAsFixed(2);
+    while (s.endsWith('0')) {
+      s = s.substring(0, s.length - 1);
+    }
+    return s.endsWith('.') ? s.substring(0, s.length - 1) : s;
+  }
+
+  if (value >= 1000000) return '${trim(value / 1000000)}M';
+  if (value >= 1000) return '${trim(value / 1000)}k';
+  return trim(value);
+}
+
+/// Cash flow: spent (and, when the period has income, earned) per bucket over
+/// three hairline gridlines labelled at the right. The bucket holding today is
+/// drawn full, the others at half strength.
+class CashFlowChart extends StatelessWidget {
+  const CashFlowChart({
+    super.key,
+    required this.buckets,
+    required this.labels,
+    required this.current,
+    required this.hidden,
+    required this.shrinkLabels,
+  });
+
+  final List<InsightBucket> buckets;
+
+  /// One x label per bucket.
+  final List<String> labels;
+
+  /// The bucket holding today, or null.
+  final int? current;
+
+  final bool hidden;
+
+  /// Day ranges shrink to fit their slot; month names are cut off instead.
+  final bool shrinkLabels;
+
+  static const double _plot = 116;
+  static const Duration _data = Duration(milliseconds: 300);
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final earned = buckets.any((b) => b.income > 0);
+    final top = niceCeiling(
+      buckets.fold<double>(
+        0,
+        (m, b) => math.max(m, math.max(b.spend, b.income)),
+      ),
+    );
+    final spent = colors.accent.withValues(alpha: 0.5);
+    final labelStyle = AppType.caption.copyWith(
+      fontSize: 11,
+      fontWeight: FontWeight.w500,
+      color: colors.textSecondary,
+    );
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.6);
+    final axis = [
+      '${displaySymbol()} ${hidden ? '••••' : shortAmount(top)}',
+      hidden ? '••••' : shortAmount(top / 2),
+      '0',
+    ];
+    var axisWidth = 0.0;
+    var axisHeight = 0.0;
+    for (final text in axis) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: labelStyle),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      axisWidth = math.max(axisWidth, painter.width);
+      axisHeight = math.max(axisHeight, painter.height);
+      painter.dispose();
+    }
+    axisWidth = axisWidth.ceilToDouble() + Spacing.sm;
+    final xLabelStyle = AppType.caption.copyWith(
+      fontSize: 12,
+      color: colors.textSecondary,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: _plot + axisHeight,
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                right: axisWidth,
+                top: axisHeight / 2,
+                height: _plot,
+                child: CustomPaint(
+                  painter: _GridPainter(color: colors.hairline),
+                ),
+              ),
+              for (var i = 0; i < axis.length; i++)
+                Positioned(
+                  right: 0,
+                  top: i * _plot / 2,
+                  child: MoneyLabel(
+                    axis[i],
+                    maxLines: 1,
+                    textScaler: scaler,
+                    style: labelStyle,
+                  ),
+                ),
+              Positioned(
+                left: 0,
+                right: axisWidth,
+                top: axisHeight / 2,
+                height: _plot,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < buckets.length; i++)
+                      Expanded(
+                        child: _column(
+                          context,
+                          buckets[i],
+                          top: top,
+                          spent: i == current ? colors.accent : spent,
+                          income: colors.income,
+                          earned: earned,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: Spacing.sm),
+        Padding(
+          padding: EdgeInsets.only(right: axisWidth),
+          child: Row(
+            children: [
+              for (final label in labels)
+                Expanded(
+                  child: shrinkLabels
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 1),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(label, maxLines: 1, style: xLabelStyle),
+                          ),
+                        )
+                      : Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: xLabelStyle,
+                        ),
+                ),
+            ],
+          ),
+        ),
+        if (earned) ...[
+          const SizedBox(height: Spacing.md),
+          ChartKey(series: [(spent, 'Spent'), (colors.income, 'Earned')]),
+        ],
+      ],
+    );
+  }
+
+  Widget _column(
+    BuildContext context,
+    InsightBucket bucket, {
+    required double top,
+    required Color spent,
+    required Color income,
+    required bool earned,
+  }) {
+    return Tooltip(
+      triggerMode: TooltipTriggerMode.tap,
+      message: hidden
+          ? 'Amounts hidden'
+          : earned
+          ? 'Spent ${money(bucket.spend)} · Earned ${money(bucket.income)}'
+          : 'Spent ${money(bucket.spend)}',
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final slot = constraints.maxWidth;
+          final width = math.max(
+            2.0,
+            earned
+                ? math.min(14.0, (slot * 0.8 - 3) / 2)
+                : math.min(28.0, slot * 0.64),
+          );
+          Widget bar(double value, Color color) =>
+              TweenAnimationBuilder<double>(
+                tween: Tween<double>(
+                  begin: 0,
+                  end: value <= 0 ? 0 : math.max(4, value / top * _plot),
+                ),
+                duration: Motion.of(context, _data),
+                curve: Motion.ease,
+                builder: (context, h, _) => Container(
+                  width: width,
+                  height: h,
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(4),
+                    ),
+                  ),
+                ),
+              );
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              bar(bucket.spend, spent),
+              if (earned) ...[
+                const SizedBox(width: 3),
+                bar(bucket.income, income),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Hairlines at 0, half and the top.
+class _GridPainter extends CustomPainter {
+  const _GridPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    for (var i = 0; i <= 2; i++) {
+      final y = i * size.height / 2;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _GridPainter old) => old.color != color;
+}

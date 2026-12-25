@@ -607,10 +607,37 @@ Emoji tab before a pick, the preview keeps the selected icon.
 - **History search row:** a 48dp row around the 44dp field; sort and clear are 48dp, the sort
   icon is `colors.accent` while the order is not newest first.
 - **Insights cards** are `AppCard` (1dp border, padding 20, press scale when tappable); text
-  of grouped row cards sits on the card's 20dp edge in 48dp rows; legend rows (Where it went,
-  How you pay) are 48dp with hairlines indented to the text; "See all" is
+  of grouped row cards sits on the card's 20dp edge in 48dp rows; "See all" is
   `SectionHeaderAction` with the extra 12dp taken from the gaps; numbers of the summary roll
   (`RollingAmount`). Compare is a 36dp chip inside a 48dp target.
+- **Summary card:** under a hairline, Income | Net | Per day are three equal centred cells of
+  `StatStrip(bare: true)` (the shared money bar without its own card; an empty cell reads "—").
+- **Where it went** (2026-12-25, `lib/widgets/half_ring.dart`): a half ring, outer radius 154dp
+  and inner 104dp (both scale down with the card), 4dp parallel gaps, 6dp corners, no slice
+  under 7 degrees. Centre: "Spent" (13, secondary), the total (28 bold), the period's days
+  (13, secondary). A slice tap shows that category there (name, amount, "23% of spending") and
+  fades the others to 32% over 150 ms; a second tap, another period or filter puts the total
+  back. Reduced motion: instant. More than 6 categories: 5 rows, a dashed "N more categories"
+  row (up to three overlapping 32dp tiles) that opens the rest in place, and one grey slice.
+- **Share rows** (`ShareRow`, `lib/widgets/share_row.dart`; Where it went and How you pay):
+  40dp radius-12 tile tinted 18% (`AppIconTiles.share`) with the glyph, name 15/w600 over a
+  13/w500 line (the change against the comparison period, none while Compare is off; or
+  "N entries"), amount 15/w600 over the share, and a 4dp share line under the row. No
+  hairlines. A tap opens History.
+- **Slice shading:** the half ring's slices, and nothing else, run top to bottom from 90% of
+  the category colour in white to 68% of it in the card, with a 1dp edge at 72% in white,
+  45% alpha (`lib/theme/slice_shade.dart`). Stored colours are not changed. Charts stay flat
+  otherwise, except the soft fill under the trend line.
+- **Cash flow** (`lib/widgets/cash_flow_chart.dart`): three hairlines (0, half, top) with short
+  labels at the right (masked while hidden); Spent bars in accent at 50% alpha, the current
+  one full; weeks labelled by their days ("1–6"), months by name; Earned bars and the
+  `ChartKey` only when the period has income.
+- **Spending trend** (`lib/widgets/trend_chart.dart`): "On pace for" and the month-end figure
+  (24 bold) when there is a projection, else "Spent" and the total; accent line over a fill
+  fading down, the comparison dashed in text-2, the projection dotted, a dot and value at
+  today; start, "Today" and end under the plot; a key naming both lines.
+- **Short lists:** Largest expenses, Top notes, Top merchants and Income sources show three
+  rows; the last three offer "Show all" / "Show less" as the section header action.
 - **Spending calendar** (`lib/widgets/spending_calendar.dart`): section "Calendar" with the
   month name as the 12sp trailing caption; card padding 16 (4 at the foot). Weekdays S to S
   (week starts Sunday), 44dp rows 2dp apart, a 40dp radius-12 face per day with the number
@@ -624,7 +651,8 @@ Emoji tab before a pick, the preview keeps the selected icon.
   reduced motion). Future and out-of-range days are text-3. Legend "Less ... More" and
   "Bill due", a hairline, then 56dp lines with a chevron where they open something. The day
   cells are the one Insights control under 48dp (seven columns); they are 44dp high.
-- **Payment colours** are `chart.payment1..5` tokens, calmed toward the card like the ring.
+- **Payment colours** are `chart.payment1..5` tokens; How you pay uses them for its tiles and,
+  calmed toward the card, its share lines.
 - **Sheets without Cancel** (Choose sections) use `FormSheetFooter(showCancel: false)`.
 - **Loading:** History and Insights use `LoadingGate` with `LoadingScreenFrame`.
 - **Copy:** the loan card says "To receive" / "To pay back"; the done state "Nothing to
@@ -658,7 +686,7 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
   Fiscal year, All time, Custom range. A top-bar period shows the pill as inactive "Range";
   a Range period shows it active with its name and clears the tabs.
 - **Insights motion:** a changing card glides its height (`AnimatedSize`, 300 ms, release
-  curve, top aligned); bars, ring, trend line and the payment bar tween to the new values
+  curve, top aligned); bars, ring, trend line and share lines tween to the new values
   over 300 ms with ease-out and no bounce; small money figures use `RollingAmount`; a card
   that a period does not use fades and glides out of its slot; no placeholder on a period
   change. Reduced motion: values jump.

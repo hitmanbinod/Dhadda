@@ -100,7 +100,7 @@ void main() {
     ]);
   });
 
-  testWidgets('How you pay: the bar renders and a row opens History', (
+  testWidgets('How you pay: rows with share lines, a row opens History', (
     tester,
   ) async {
     String? opened;
@@ -108,9 +108,16 @@ void main() {
     final card = find.byKey(const Key('insights-how-you-pay'));
     expect(card, findsOneWidget);
     expect(tester.widget(card), isA<AppCard>());
-    final bars = find.descendant(of: card, matching: find.byType(ColoredBox));
-    expect(bars, findsWidgets);
-    expect(tester.getSize(bars.first).height, 8);
+    final lines = find.descendant(
+      of: card,
+      matching: find.byKey(const Key('share-line')),
+    );
+    expect(lines, findsNWidgets(2));
+    expect(tester.getSize(lines.first).height, 4);
+    expect(
+      find.descendant(of: card, matching: find.text('1 entry')),
+      findsNWidgets(2),
+    );
 
     // 48dp rows.
     final row = find.descendant(

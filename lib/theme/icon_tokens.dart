@@ -96,6 +96,14 @@ abstract final class AppIconTiles {
     fillAlpha: 0.14,
   );
 
+  /// The tile of a part-of-a-total row (Insights "Where it went" and "How you
+  /// pay"): medium, with an 18% tint.
+  static const AppIconTileStyle share = AppIconTileStyle(
+    size: AppIconTileSize.medium,
+    radius: 12,
+    fillAlpha: 0.18,
+  );
+
   static const AppIconTileStyle large = AppIconTileStyle(
     size: AppIconTileSize.large,
     radius: 16,

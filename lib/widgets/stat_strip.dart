@@ -11,7 +11,16 @@ import 'money_label.dart';
 
 /// One column of a [StatStrip].
 class StatItem {
-  const StatItem(this.label, this.value, this.color, {this.negative = false});
+  const StatItem(
+    this.label,
+    this.value,
+    this.color, {
+    this.negative = false,
+    this.empty = false,
+  });
+
+  /// There is no figure to show: the cell reads "—".
+  final bool empty;
 
   final String label;
 
@@ -51,6 +60,9 @@ class StatLeading {
 /// text until everything fits and never glides; the hidden-balance form never
 /// glides. The value row has one height and one baseline at every scale.
 ///
+/// Inside another card (the Insights summary) it is [bare]: the same cells and
+/// dividers without a card of its own.
+///
 /// A strip given a [leading] cell and a [morph] animation can slide that cell
 /// in from the left: at 0 the [items] fill the slots, at 1 every cell has
 /// moved one slot to the right, the date [leading] has taken the first slot
@@ -65,9 +77,13 @@ class StatStrip extends StatelessWidget {
     this.leading,
     this.morph,
     this.fitItems,
+    this.bare = false,
   });
 
   final List<StatItem> items;
+
+  /// No card around the cells: the strip is part of the card it sits in.
+  final bool bare;
 
   /// The extra first cell (a date) that slides in as [morph] runs to 1.
   final StatLeading? leading;
@@ -86,9 +102,7 @@ class StatStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: LayoutBuilder(
+    final strip = LayoutBuilder(
         builder: (context, constraints) {
           final stripWidth = constraints.maxWidth;
           final cell = (stripWidth - (items.length - 1)) / items.length;
@@ -130,7 +144,7 @@ class StatStrip extends StatelessWidget {
                     item: items[i],
                     scale: scale,
                     viewWidth: avail > 0 ? avail : 0,
-                    textWidth: masked
+                    textWidth: masked || items[i].empty
                         ? 0
                         : _textWidth(items[i], AppType.statValue, scale),
                     glide: glide,
@@ -142,8 +156,8 @@ class StatStrip extends StatelessWidget {
             ],
           );
         },
-      ),
     );
+    return bare ? strip : AppCard(padding: EdgeInsets.zero, child: strip);
   }
 
   /// The morphing layout: one Stack so every cell is a translation of its own
@@ -253,8 +267,11 @@ class StatStrip extends StatelessWidget {
 
   /// The text of one amount exactly as the cell draws it (minus, symbol, a
   /// space, tabular number), or the masked dots.
-  String _text(StatItem item) =>
-      masked ? hiddenMoney() : '${_prefix(item)}${moneyNumber(item.value)}';
+  String _text(StatItem item) => item.empty
+      ? '—'
+      : masked
+      ? hiddenMoney()
+      : '${_prefix(item)}${moneyNumber(item.value)}';
 
   /// Width of the amount at [scale], measured with the same one-line,
   /// unscaled text path as [RollingAmount] and [MoneyText].
@@ -465,6 +482,13 @@ class _StatCellState extends State<_StatCell>
 
   Widget _value(TextStyle style) {
     final item = widget.item;
+    if (item.empty) {
+      return Text(
+        '—',
+        textScaler: TextScaler.noScaling,
+        style: style.copyWith(color: AppColors.of(context).textSecondary),
+      );
+    }
     if (widget.masked) {
       return MoneyLabel(
         hiddenMoney(),

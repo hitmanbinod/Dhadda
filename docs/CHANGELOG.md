@@ -5,6 +5,13 @@ Releases + F-Droid only.
 
 ## Unreleased (1.10.0: Planning)
 
+- Insights, redrawn: "Where it went" is a half ring with the total and dates inside; tap a
+  slice to see that category. Its rows show each category's change from last time and a share
+  line, and past six categories the small ones fold into one row. Income, Net and Per day sit
+  in three equal columns. Cash flow has a scale and day ranges, Spending trend leads with what
+  the month is heading for, How you pay lists each method with its entries, and the long
+  lists show three rows with "Show all". The web's "Where it went", and its summary figures,
+  match.
 - New Plan page (Home menu, or "See all" on Budgets) with Budgets, Bills and Goals. It has
   its own account button, so looking at another account there leaves Home as it is.
 - Budgets: set a monthly limit for an account, or budget single categories. Editing a

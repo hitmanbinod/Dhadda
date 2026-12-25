@@ -98,8 +98,6 @@
 .ex-count { margin-top: 16px; }
 
 /* ---------- a category's entries (Insights) ---------- */
-.ins-row { cursor: pointer; border-radius: 10px; }
-.ins-row:hover { background: var(--fill-1); }
 .pn-trend .plot { height: 150px; margin: 6px 4px 28px 40px; }
 .pn-trend .yl { left: -40px; width: 34px; }
 .pn-trend .xl { top: 162px; }
