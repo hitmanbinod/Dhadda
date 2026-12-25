@@ -2284,3 +2284,7 @@ Branch `feat/motion-foundation`, one session, separate commits:
   shared `FormSheetShell` now holds the footer and scrolls only the body, so every form
   sheet behaves the same. `test/form_sheet_footer_test.dart`; full suite 1607 pass, 1 known
   date-dependent failure. Not yet checked on the phone.
+- 13:00: build 5ca6036 installed on Dhadda Dev. New bill with the keyboard up: Cancel and
+  Create stay above it, and the body scrolls to More options; no crash. The amount field's
+  calculator keys were not rechecked (the phone was in use). The New bill sheet may still
+  be open with nothing saved.
