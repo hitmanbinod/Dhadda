@@ -632,6 +632,8 @@ Emoji tab before a pick, the preview keeps the selected icon.
   labels at the right (masked while hidden); Spent bars in accent at 50% alpha, the current
   one full; weeks labelled by their days ("1–6"), months by name; Earned bars and the
   `ChartKey` only when the period has income.
+- **Monthly rhythm and Weekday pattern** use the same chart, so every bar chart on Insights
+  matches: months by name with today's month full; weekdays S to S with the busiest full.
 - **Spending trend** (`lib/widgets/trend_chart.dart`): "On pace for" and the month-end figure
   (24 bold) when there is a projection, else "Spent" and the total; accent line over a fill
   fading down, the comparison dashed in text-2, the projection dotted, a dot and value at

@@ -12,6 +12,7 @@ Releases + F-Droid only.
   the month is heading for, How you pay lists each method with its entries, and the long
   lists show three rows with "Show all". The web's "Where it went", and its summary figures,
   match.
+- Monthly rhythm and Weekday pattern now look like Cash flow, with the same scale and bars.
 - New Plan page (Home menu, or "See all" on Budgets) with Budgets, Bills and Goals. It has
   its own account button, so looking at another account there leaves Home as it is.
 - Budgets: set a monthly limit for an account, or budget single categories. Editing a

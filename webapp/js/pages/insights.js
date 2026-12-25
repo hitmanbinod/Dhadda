@@ -136,7 +136,8 @@
       var spendHeight = bucket.spend / max * 200;
       var incomeHeight = bucket.income / max * 200;
       return '<rect x="' + (x + slot * 0.18).toFixed(1) + '" y="' + (240 - spendHeight).toFixed(1) +
-        '" width="' + (slot * 0.28).toFixed(1) + '" height="' + spendHeight.toFixed(1) + '" rx="4" fill="var(--spent)"/>' +
+        '" width="' + (slot * 0.28).toFixed(1) + '" height="' + spendHeight.toFixed(1) + '" rx="4" fill="var(--accent)"' +
+        (index === buckets.length - 1 ? '' : ' fill-opacity="0.5"') + '/>' +
         '<rect x="' + (x + slot * 0.52).toFixed(1) + '" y="' + (240 - incomeHeight).toFixed(1) +
         '" width="' + (slot * 0.28).toFixed(1) + '" height="' + incomeHeight.toFixed(1) + '" rx="4" fill="var(--income)"/>';
     }).join('');
@@ -147,7 +148,7 @@
       return '<span class="yl" style="top:' + (100 - fraction * 91.6).toFixed(2) + '%">' + num(max * fraction) + '</span>';
     }).join('');
     return '<section class="card pad span-8"><div class="ch"><h2>Monthly rhythm</h2>' +
-      '<div class="leg"><span><i class="spent"></i>Spent</span><span><i class="income"></i>Earned</span></div></div>' +
+      '<div class="leg"><span><i style="background:var(--accent)"></i>Spent</span><span><i class="income"></i>Earned</span></div></div>' +
       '<div class="plot">' + grid + '<svg class="cv" viewBox="0 0 800 240" preserveAspectRatio="none" aria-label="Spending and income, last six months">' +
       bars + '</svg>' + labels + '</div></section>';
   }

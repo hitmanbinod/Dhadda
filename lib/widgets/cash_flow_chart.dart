@@ -38,9 +38,10 @@ String shortAmount(double value) {
   return trim(value);
 }
 
-/// Cash flow: spent (and, when the period has income, earned) per bucket over
-/// three hairline gridlines labelled at the right. The bucket holding today is
-/// drawn full, the others at half strength.
+/// The Insights bar chart (Cash flow, Monthly rhythm, Weekday pattern): spent
+/// (and, when there is income, earned) per bucket over three hairline
+/// gridlines labelled at the right. The [current] bucket is drawn full, the
+/// others at half strength.
 class CashFlowChart extends StatelessWidget {
   const CashFlowChart({
     super.key,
@@ -56,7 +57,7 @@ class CashFlowChart extends StatelessWidget {
   /// One x label per bucket.
   final List<String> labels;
 
-  /// The bucket holding today, or null.
+  /// The bucket to draw full (today's, or the busiest), or null.
   final int? current;
 
   final bool hidden;

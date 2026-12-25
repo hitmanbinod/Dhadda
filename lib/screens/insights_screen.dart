@@ -70,6 +70,7 @@ abstract final class _Metrics {
   static const double inside = 12;
   static const double insideWide = 16;
   static const double headingToCard = 12;
+
   /// The pinned header keeps [TopBarTokens.pinnedStripGap] below the pills;
   /// this spacer makes up the rest of the 24dp gap to the first card.
   static const double pillToContent =
@@ -202,9 +203,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
     _shownKey = key;
     if (!changed) return;
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
-    ScrollActivityScope.maybeOf(
-      context,
-    )?.hold(_Metrics.dataMotion + const Duration(milliseconds: 100));
+    ScrollActivityScope.maybeOf(context)
+        ?.hold(_Metrics.dataMotion + const Duration(milliseconds: 100));
   }
 
   @override
@@ -239,7 +239,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
   /// soon as the base part of the key changes.
   InsightData _dataFor(ExpenseStore store, DateTime now, InsightFilters f) {
     final key = _keyFor(store, now, f);
-    final base = key.substring(0, key.indexOf('|', key.indexOf('|', key.indexOf('|') + 1) + 1));
+    final base = key.substring(
+      0,
+      key.indexOf('|', key.indexOf('|', key.indexOf('|') + 1) + 1),
+    );
     if (base != _memoBase) {
       _memo.clear();
       _memoBase = base;
@@ -332,8 +335,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final now = (widget.now ?? DateTime.now)();
     final month = _calendarMonth(store, now);
     if (month == null) return null;
-    final resetKey =
-        '${_filters.key}|${appCalendar.id}|${month.month.index}';
+    final resetKey = '${_filters.key}|${appCalendar.id}|${month.month.index}';
     if (resetKey != _calendarPickKey) {
       _calendarPickKey = resetKey;
       _calendarPick = null;
@@ -811,9 +813,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
     setState(() {
       _customFrom = null;
       _customTo = null;
-      _filters = InsightFilters(
-        account: _defaultAccount(store),
-      );
+      _filters = InsightFilters(account: _defaultAccount(store));
     });
   }
 
@@ -1152,57 +1152,57 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final delta = _comparison(colors, data);
     final highlight = data.heroHighlight;
     return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  data.spentCaption,
-                  style: AppType.caption.copyWith(
-                    fontSize: _Metrics.caption,
-                    color: colors.textSecondary,
-                  ),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                data.spentCaption,
+                style: AppType.caption.copyWith(
+                  fontSize: _Metrics.caption,
+                  color: colors.textSecondary,
                 ),
               ),
-              _comparePill(colors),
-            ],
-          ),
-          const SizedBox(height: _Metrics.inside - _compareExtra),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: hidden
-                ? MoneyLabel(hiddenMoney(), style: displayStyle)
-                : RollingAmount(value: data.spend, digitsStyle: displayStyle),
-          ),
-          // Always present: the comparison line exists for some periods
-          // only, and its slot fades while the card glides to the new height.
-          _crossfade(
-            delta == null
-                ? const SizedBox(width: double.infinity)
-                : Padding(
-                    padding: const EdgeInsets.only(top: _Metrics.inside),
-                    child: delta,
-                  ),
-          ),
-          _crossfade(
-            highlight == null
-                ? const SizedBox(width: double.infinity)
-                : Padding(
-                    padding: const EdgeInsets.only(top: _Metrics.inside),
-                    child: Text(
-                      highlight,
-                      style: AppType.caption.copyWith(
-                        fontSize: _Metrics.captionSmall,
-                        color: colors.textSecondary,
-                      ),
+            ),
+            _comparePill(colors),
+          ],
+        ),
+        const SizedBox(height: _Metrics.inside - _compareExtra),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: hidden
+              ? MoneyLabel(hiddenMoney(), style: displayStyle)
+              : RollingAmount(value: data.spend, digitsStyle: displayStyle),
+        ),
+        // Always present: the comparison line exists for some periods
+        // only, and its slot fades while the card glides to the new height.
+        _crossfade(
+          delta == null
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(top: _Metrics.inside),
+                  child: delta,
+                ),
+        ),
+        _crossfade(
+          highlight == null
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(top: _Metrics.inside),
+                  child: Text(
+                    highlight,
+                    style: AppType.caption.copyWith(
+                      fontSize: _Metrics.captionSmall,
+                      color: colors.textSecondary,
                     ),
                   ),
-          ),
-          const SizedBox(height: _Metrics.insideWide),
-          Divider(height: 1, thickness: 1, color: colors.hairline),
-        ],
+                ),
+        ),
+        const SizedBox(height: _Metrics.insideWide),
+        Divider(height: 1, thickness: 1, color: colors.hairline),
+      ],
     );
   }
 
@@ -1364,11 +1364,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
       return ShareRow(
         key: Key('insights-category-${e.key}'),
         tint: category.colorValue,
-        glyph: (ink) => CategoryIcon(
-          category: category,
-          size: AppIconSize.row,
-          color: ink,
-        ),
+        glyph: (ink) =>
+            CategoryIcon(category: category, size: AppIconSize.row, color: ink),
         title: category.name,
         subtitle: _changeLine(data, e.key),
         value: e.value,
@@ -1544,6 +1541,17 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   // ------------------------------------------------------------- cash flow
 
+  /// The bucket holding today, or null.
+  int? _todayBucket(List<InsightBucket> buckets) {
+    for (var i = 0; i < buckets.length; i++) {
+      if (!_today.isBefore(buckets[i].start) &&
+          _today.isBefore(buckets[i].end)) {
+        return i;
+      }
+    }
+    return null;
+  }
+
   Widget _cashFlowCard(InsightData data, bool hidden) {
     final buckets = data.buckets;
     final weekly = data.weeklyBuckets;
@@ -1558,15 +1566,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
       return a == z ? '$a' : '$a–$z';
     }
 
-    int? current;
-    if (_holdsToday(data)) {
-      for (var i = 0; i < buckets.length; i++) {
-        if (!_today.isBefore(buckets[i].start) &&
-            _today.isBefore(buckets[i].end)) {
-          current = i;
-        }
-      }
-    }
+    final current = _holdsToday(data) ? _todayBucket(buckets) : null;
     return _insightCard(
       key: const Key('insights-cash-flow'),
       child: _ChartEntrance(
@@ -1789,11 +1789,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
           ),
           const SizedBox(height: _Metrics.insideWide),
           _ChartEntrance(
-            child: _Bars(
+            child: CashFlowChart(
               buckets: data.rhythmBuckets,
-              colors: colors,
+              labels: [
+                for (final b in data.rhythmBuckets) appTrendMonthShort(b.start),
+              ],
+              current: _todayBucket(data.rhythmBuckets),
               hidden: hidden,
-              height: 136,
+              shrinkLabels: false,
             ),
           ),
           const SizedBox(height: _Metrics.inside),
@@ -1948,47 +1951,32 @@ class _InsightsScreenState extends State<InsightsScreen> {
         );
       case InsightCard.weekday:
         if (data.expenseCount == 0) return null;
-        final labels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-        final max = data.byWeekday.fold<double>(1, (m, v) => math.max(m, v));
+        const labels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        var busiest = 0;
+        for (var i = 1; i < 7; i++) {
+          if (data.byWeekday[i] > data.byWeekday[busiest]) busiest = i;
+        }
         return _section(
           card,
           colors,
           _insightCard(
-            // No fixed height: the labels grow with the text size.
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (var i = 0; i < 7; i++)
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Container(
-                            width: double.infinity,
-                            height: math.max(2, data.byWeekday[i] / max * 80),
-                            decoration: BoxDecoration(
-                              color: colors.accent,
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(3),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            labels[i],
-                            maxLines: 1,
-                            style: AppType.caption.copyWith(
-                              fontSize: 12,
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
+            child: _ChartEntrance(
+              child: CashFlowChart(
+                // Seven sums, not dates: the chart only reads the figures.
+                buckets: [
+                  for (var i = 0; i < 7; i++)
+                    InsightBucket(
+                      start: data.start,
+                      end: data.end,
+                      spend: data.byWeekday[i],
+                      income: 0,
                     ),
-                  ),
-              ],
+                ],
+                labels: labels,
+                current: busiest,
+                hidden: hidden,
+                shrinkLabels: true,
+              ),
             ),
           ),
         );
@@ -2467,160 +2455,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
 }
 
 // ---------------------------------------------------------------- widgets
-
-class _Bars extends StatelessWidget {
-  const _Bars({
-    required this.buckets,
-    required this.colors,
-    required this.hidden,
-    required this.height,
-  });
-
-  final List<InsightBucket> buckets;
-  final AppColors colors;
-  final bool hidden;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    final max = buckets.fold<double>(
-      1,
-      (m, b) => math.max(m, math.max(b.spend, b.income)),
-    );
-    final muted = colors.textSecondary.withValues(alpha: 0.34);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          height: height - 44,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _GuidePainter(color: colors.hairline),
-                ),
-              ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final b in buckets)
-                    Expanded(
-                      child: Tooltip(
-                        triggerMode: TooltipTriggerMode.tap,
-                        message: hidden
-                            ? 'Amounts hidden'
-                            : 'Spent ${money(b.spend)} · Earned ${money(b.income)}',
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 3),
-                          child: LayoutBuilder(
-                            builder: (context, constraints) {
-                              final usable = constraints.maxHeight;
-                              return Align(
-                                alignment: Alignment.bottomCenter,
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    if (b.spend > 0)
-                                      _bar(
-                                        context,
-                                        b.spend / max * usable,
-                                        muted,
-                                      ),
-                                    if (b.income > 0) ...[
-                                      const SizedBox(width: 3),
-                                      _bar(
-                                        context,
-                                        b.income / max * usable,
-                                        colors.income,
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: _Metrics.inside),
-        AnimatedSwitcher(
-          duration: Motion.of(context, _Metrics.numberMotion),
-          layoutBuilder: _topLayout,
-          child: Row(
-            key: ValueKey(buckets.map(_label).join('|')),
-            children: [
-              for (final b in buckets)
-                Expanded(
-                  child: Text(
-                    _label(b),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.caption.copyWith(
-                      fontSize: _Metrics.captionSmall,
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: _Metrics.inside),
-        ChartKey(series: [(muted, 'Spent'), (colors.income, 'Earned')]),
-      ],
-    );
-  }
-
-  /// A bar grows from nothing when it first appears and glides to a new
-  /// height when the period changes (300 ms, ease out, no bounce).
-  Widget _bar(BuildContext context, double h, Color color) =>
-      TweenAnimationBuilder<double>(
-        tween: Tween<double>(begin: 0, end: h),
-        duration: Motion.of(context, _Metrics.dataMotion),
-        curve: Motion.ease,
-        builder: (context, v, _) => Container(
-          width: 14,
-          height: v,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(7)),
-          ),
-        ),
-      );
-
-  String _label(InsightBucket b) {
-    final d = b.start;
-    final day = appDayOfMonth(d);
-    if (day == 1) return appTrendMonthShort(d);
-    return '$day';
-  }
-}
-
-class _GuidePainter extends CustomPainter {
-  const _GuidePainter({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color.withValues(alpha: 0.45)
-      ..strokeWidth = 1;
-    for (var i = 0; i <= 3; i++) {
-      final y = size.height - i * (size.height / 3);
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _GuidePainter old) => old.color != color;
-}
 
 String _percent(double value, double total) {
   if (total <= 0) return '0%';
