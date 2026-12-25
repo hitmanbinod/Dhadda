@@ -2305,3 +2305,7 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Full suite after the BS fix: 1641 pass; 3 fail: the known `bs_ui_test`, and two 30s timeouts
   while the PC was slow (LAN lockout, sync 1k/5k timing), which pass when given longer.
 - 2026-12-25 15:19: build 151a883 installed on Dhadda Dev; not opened or checked on the phone.
+- 2026-12-25 phone check of the calendar (AD mode): grid, day tap, spending line to History, bill
+  line to the bill and Back work; no crash. BS mode not checked on the phone.
+- Open: History's date chip reads "This month" after a calendar day line (only that day is listed);
+  `_customLabel` is null for Insights requests. An overdue bill's line says "Due this day".
