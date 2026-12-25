@@ -25,6 +25,8 @@ Releases + F-Droid only.
   be moved or turned off in Edit insights.
 - Fixed: in BS mode Insights' Month, Last month, 3 months and 6 months, their comparisons,
   the monthly bars and the cash flow day numbers now follow BS months, like History.
+- Fixed: History's date chip said "This month" when opened from a calendar day or from
+  Insights' "See all"; it now names the day or range shown.
 - Fixed: History showed nothing when filtered to an account other than the current one, "See
   all" under "All accounts" listed only the current one, and a custom range could miss an entry
   made in the last second of its last day.

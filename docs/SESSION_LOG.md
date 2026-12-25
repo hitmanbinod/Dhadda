@@ -2309,3 +2309,5 @@ Branch `feat/motion-foundation`, one session, separate commits:
   line to the bill and Back work; no crash. BS mode not checked on the phone.
 - Open: History's date chip reads "This month" after a calendar day line (only that day is listed);
   `_customLabel` is null for Insights requests. An overdue bill's line says "Due this day".
+- Fixed: that date chip now names the day or range (`history_screen.dart`, checked in
+  `test/spending_calendar_test.dart`).

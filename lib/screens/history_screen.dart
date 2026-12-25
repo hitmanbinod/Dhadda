@@ -418,7 +418,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
       _dateKey = 'custom';
       _customFrom = request.insightStart;
       _customTo = end == null ? null : end.subtract(const Duration(days: 1));
-      _customLabel = null;
+      final from = _customFrom, to = _customTo;
+      // Without a label the chip falls back to "This month".
+      _customLabel = from == null || to == null
+          ? null
+          : _rangePillLabel(from, to);
       _account = insight.account == 'all' ? 'all' : insight.account;
       _paymentMethod = 'all';
       _type = insight.type == 'all' ? 'all' : insight.type;

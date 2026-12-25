@@ -308,6 +308,9 @@ void main() {
         expect(find.textContaining(gone), findsNothing, reason: gone);
       }
       expect(find.textContaining(total, findRichText: true), findsWidgets);
+      // The date chip names the day, not the month.
+      expect(find.text('12 Dec'), findsOneWidget);
+      expect(find.text('This month'), findsNothing);
 
       if (every) {
         // The chip says so, and Clear goes back to Home's account.
