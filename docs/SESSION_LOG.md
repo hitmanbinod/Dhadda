@@ -2336,3 +2336,4 @@ Branch `feat/motion-foundation`, one session, separate commits:
   overflows on a very large percentage change.
 - Review fixes: the calendar legend shrinks with very large text; the trend value sits left of its dot.
   Full suite: 1659 pass, 1 fail (the known `bs_ui_test` pager). Web `.mjs` tests pass.
+- 2026-12-25 20:55: build 0f6935b installed on Dhadda Dev; not opened or checked on the phone.
