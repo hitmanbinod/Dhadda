@@ -2445,3 +2445,7 @@ Branch `feat/motion-foundation`, one session, separate commits:
   native crash on Impeller (Android 11+). Compiles; not yet tested on a phone.
 - Dhadda Trial and that change installed over Dhadda Dev at 18:15; data files unchanged, main app not
   touched. Trial not opened yet.
+- 2026-12-26 18:40: the move to Skia tested on the owner's phone (Dhadda Dev): a killed app stays on
+  Impeller, a native crash moves the next start to Skia, a second one does not switch again. Setting
+  put back, database unchanged. Release 1.11.0 (14) from 71d1773 for all phone types is ready for the
+  friend; whether it fixes their crash is not known.
