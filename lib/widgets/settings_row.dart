@@ -86,6 +86,7 @@ class SettingsRow extends StatelessWidget {
   /// Nullable so a control-only row (Theme's icon + segments) can drop the
   /// label without leaving a blank text line.
   final String? title;
+  final int titleMaxLines;
   final String? subtitle;
 
   /// Defaults to text-secondary; a warning passes the expense role.
@@ -99,6 +100,7 @@ class SettingsRow extends StatelessWidget {
     super.key,
     required this.icon,
     this.title,
+    this.titleMaxLines = 1,
     this.iconColor,
     this.destructive = false,
     this.subtitle,
@@ -143,7 +145,7 @@ class SettingsRow extends StatelessWidget {
                   if (hasTitle)
                     Text(
                       title!,
-                      maxLines: 1,
+                      maxLines: titleMaxLines,
                       overflow: TextOverflow.ellipsis,
                       style: AppType.body.copyWith(
                         fontWeight: FontWeight.w500,

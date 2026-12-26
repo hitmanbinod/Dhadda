@@ -786,6 +786,11 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
   as an expandable button. Its rows open in the same card under it.
 - **Action snack bar** (`AppSnackBar.action`): the Undo card with another verb ("Try again",
   "Open settings").
+- **Explanation before a permission** (`askForSms`): `FormSheetShell` with the lead as its
+  subtitle, one `SettingsCard` of four `SettingsRow`s (title up to 3 lines, `note` in full),
+  footer "Not now" and "Continue".
+- **Text page** (Privacy): `PageTopBar`, then sections of a 16/w600 heading and a caption
+  paragraph, 16 apart, on the 20dp edges.
 - **List sheet** (`SmsListSheet`): Allowed senders and My accounts.
 - **Menu count:** `PopupItem.value`, accent w600 at the row's end.
 - All bottom sheets clip to their rounded top (`bottomSheetTheme`).

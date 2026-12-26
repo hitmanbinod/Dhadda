@@ -24,6 +24,7 @@ import '../widgets/backup_import.dart';
 import '../widgets/backup_password.dart';
 import '../widgets/accent_sheet.dart';
 import '../widgets/pin_pad_sheet.dart';
+import '../widgets/sms_consent_sheet.dart';
 import '../widgets/sms_senders_sheet.dart';
 import '../widgets/whats_new_sheet.dart';
 import '../whats_new.dart';
@@ -36,6 +37,7 @@ import 'accounts_screen.dart';
 import 'category_rules_screen.dart';
 import 'edit_home_screen.dart';
 import 'edit_insights_screen.dart';
+import 'privacy_screen.dart';
 import 'use_on_computer_screen.dart';
 import 'widget_picker_screen.dart';
 import '../widgets/payment_icon.dart';
@@ -106,14 +108,9 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
 
   /// Auto only goes on, and stays usable, with access to the messages.
   Future<void> _useAutoSms(ExpenseStore store) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final allowed = await SmsReader.ensurePermission();
+    final allowed = await askForSms(context, auto: true);
     if (mounted) setState(() => _smsBlocked = !allowed);
-    if (allowed) {
-      await store.setSmsMode('auto');
-    } else {
-      showSmsPermissionNeeded(messenger);
-    }
+    if (allowed) await store.setSmsMode('auto');
   }
 
   Future<void> _init() async {
@@ -625,6 +622,10 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                 icon: AppIcons.shield,
                 title: 'Private by design',
                 subtitle: 'Your data stays on this phone',
+                trailing: const SettingsChevron(),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const PrivacyScreen()),
+                ),
               ),
               SettingsRow(
                 key: const Key('settings-licences'),

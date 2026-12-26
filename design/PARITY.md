@@ -91,6 +91,7 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | Short lists as bottom sheets; snackbar radius | web pending | Presentation only: the web keeps its own menus and toast |
 | Imported e-wallet texts filed under E-wallet (was Cash) | phone only | SMS import is on the phone |
 | Bank SMS (1.11.0): review sheet, My accounts, the "to check" counts, "Scan messages" with the message icon | phone only | Messages are on the phone, and what was done with them is not sent to the computer. Entries it adds sync like any other |
+| SMS explanation sheet before Android's question, and the Privacy page (1.11.0) | phone only | The permission and the messages are on the phone; the Privacy page is in the phone's Settings, and `PRIVACY.md` holds the same text |
 | Category rules matched on the merchant, and offered for it (1.11.0) | web pending | The web's suggestion and rule prompt were not changed |
 | Insights spending calendar (day tints, bill dots, the day's total and bills, open in History) | web pending | The web Insights draws only four of the phone's cards and reads no bills; it keeps the card's place and on/off state in the shared layout |
 | Bill reminders | phone only | Notifications live on the phone |

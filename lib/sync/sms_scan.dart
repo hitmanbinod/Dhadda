@@ -8,6 +8,7 @@ import '../models.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
 import '../widgets/app_snack_bar.dart';
+import '../widgets/sms_consent_sheet.dart';
 import '../widgets/sms_review_sheet.dart';
 import 'capture_sort.dart';
 import 'category_guess.dart';
@@ -299,12 +300,7 @@ Future<CaptureSorter?> _scan(BuildContext context, ExpenseStore store) async {
   final messenger = ScaffoldMessenger.of(context);
   // Still there when the screen that asked has closed.
   final root = Navigator.maybeOf(context)?.context ?? context;
-  final allowed = await SmsReader.ensurePermission();
-  if (!context.mounted) return null;
-  if (!allowed) {
-    showSmsPermissionNeeded(messenger);
-    return null;
-  }
+  if (!await askForSms(context) || !context.mounted) return null;
   // Only said when the wait can be felt.
   final slow = Timer(const Duration(milliseconds: 400), () {
     AppSnackBar.showOn(

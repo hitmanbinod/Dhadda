@@ -47,6 +47,9 @@ class DriftDomainStore implements DomainStore {
 
   Future<T> _tx<T>(Future<T> Function() work) => db.transaction(work);
 
+  /// Rewrites the file, so deleted rows do not linger in it.
+  Future<void> compact() => db.customStatement('VACUUM');
+
   Future<RecordMeta> _rowMeta(String table, String id) async {
     final row = await db
         .customSelect(

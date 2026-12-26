@@ -521,6 +521,15 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   rows and remembers the others; Cancel saves only "Is this account yours?" answers.
 - **Left out by the owner:** `skipped` records are read again and come back in
   `CaptureSorted.skipped`: tickable under "Left out", never paired, counted or added by Auto.
+- **Asking** (`askForSms`, `lib/widgets/sms_consent_sheet.dart`): the one way to
+  `ensurePermission`. A sheet explains first; only Continue reaches Android's question. Used by
+  a scan and by switching Auto on; no sheet once access is given.
+- **Privacy page** (`lib/screens/privacy_screen.dart`, `kPrivacySections`): the same words as
+  `PRIVACY.md`, held together by a test.
+- **Erase all** also deletes `dhadda.pre-*.sqlite`, `dhadda.corrupt-*.sqlite`, `avatar_*.png`
+  and the share and picker files in the Android cache (`deleteOwnerFiles`,
+  `lib/data/db_recovery_io.dart`), after compacting the database. A new place the app writes to
+  must be added there.
 - **Failures:** `SmsReader.readInbox` throws `SmsReadFailed` (a null channel answer and a null
   cursor included). A scan says so with "Try again"; Auto stays quiet and retries at the next
   open. Auto does nothing without the permission; Settings asks for it and shows "Needs

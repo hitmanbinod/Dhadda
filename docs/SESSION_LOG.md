@@ -2405,3 +2405,8 @@ Branch `feat/motion-foundation`, one session, separate commits:
   suite: 1908 pass, 5 fail: three old titles (updated), and the known `bs_ui_test` pager and
   `form_batch2_test` Remind me. Not yet tried on the phone.
 - The owner plans to publish on Google Play later: `docs/PLAY_STORE.md`.
+- Owner said "Add them": the SMS explanation before Android's question, the Privacy page and
+  `PRIVACY.md` (same text, held by a test). "Erase all data" now removes safety copies, profile
+  pictures and cache files too, and compacts the database.
+- Full suite: 1929 pass, 2 fail (the same two known ones). Analyzer: no errors; one old warning in
+  `test_mock/screens_now_test.dart`. Not yet tried on the phone. Nothing pushed.

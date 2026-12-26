@@ -1,0 +1,31 @@
+# Dhadda privacy
+
+Last changed: 26 December 2026
+
+## In short
+
+No account, no ads, no tracking. What you record stays on this phone unless you share it.
+
+## SMS
+
+Read only if you allow it, on this phone, to find payments. Whole messages are never saved or sent. Dhadda keeps a code for each payment message so it isn’t added twice. Entries made from messages are yours to edit or delete.
+
+## Your computer
+
+If you link one, your entries go to it over your own network.
+
+## Camera and photos
+
+Used only when you scan a code or add a picture. Pictures stay on this phone.
+
+## Backups
+
+Files you export are yours to keep safe. Dhadda never uploads them.
+
+## Deleting
+
+Erase all data, in Settings, removes what Dhadda keeps on this phone. Uninstalling does too.
+
+## Questions
+
+Open an issue on Dhadda’s GitHub page: github.com/hitmanbinod/Dhadda

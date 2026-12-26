@@ -2075,6 +2075,7 @@ class ExpenseStore extends ChangeNotifier {
       await (await QrCardStore.create()).clearAll();
     } catch (_) {}
     qrCards = [];
+    groups = [];
     captures = [];
     smsAutoSince = 0;
     ownAccounts = [];
@@ -2114,6 +2115,15 @@ class ExpenseStore extends ChangeNotifier {
     }
     await load(); // re-seeds defaults + notifies
     _billsChanged();
+    // After load(), which empties the database and, on the way, may have
+    // taken a safety copy of what was still in it.
+    try {
+      if (_domain case final DriftDomainStore d) await d.compact();
+    } catch (e) {
+      debugPrint('Dhadda: erase-all could not compact: ${e.runtimeType}');
+    }
+    await deleteOwnerFiles();
+    unawaited(WidgetBridge.refresh());
   }
 
   // ---------- lookups ----------

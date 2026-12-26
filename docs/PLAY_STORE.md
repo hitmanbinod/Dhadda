@@ -13,11 +13,11 @@ An app that is not the phone's SMS app may read SMS for budgeting only under an 
 | Google asks for | Dhadda |
 |---|---|
 | The declaration form in Play Console | At submission |
-| SMS reading is a core feature, stated clearly in the store description | Description does not mention SMS yet |
-| An explanation in the app before Android's question, with a clear yes or no | Mock made (`build/mocks/sms_privacy.html`), not built |
+| SMS reading is a core feature, stated clearly in the store description | Yes, in `full_description.txt` |
+| An explanation in the app before Android's question, with a clear yes or no | Yes (`askForSms`) |
 | A video of the explanation, yes, no, and the feature working | At submission |
-| A privacy policy, in the app and on a public link, even if nothing leaves the phone | Mock made, not built |
-| Only payment messages used; nothing sent, sold or used for ads | Yes. Message text is never saved or sent; only codes that recognise a message again |
+| A privacy policy, in the app and on a public link, even if nothing leaves the phone | In the app (Settings > Private by design) and in `PRIVACY.md`. Public link still to do |
+| Only payment messages used; nothing sent, sold or used for ads | Yes. Whole messages are never saved or sent; entries keep the payment's amount, date, shop and remark, and codes recognise a message again |
 | The app still works after a refusal | Yes |
 
 **If Google refuses:** ship the Play version without `READ_SMS`, and keep it in the GitHub and

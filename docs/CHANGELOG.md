@@ -5,6 +5,12 @@ Releases + F-Droid only.
 
 ## Unreleased (1.11.0: Bank SMS)
 
+- Before Android asks for your messages, Dhadda says what it reads and keeps. Only "Continue"
+  goes on to Android's question.
+- New: a Privacy page, under Settings > About > "Private by design".
+- "Erase all data" now also removes the database safety copies, files set aside as unreadable,
+  profile pictures, exported and picked files left in the cache, and bill groups that stayed on
+  screen until a restart.
 - The review sheet asks "Is this account yours?" one at a time, rows are one height with the date
   under the amount, amounts are signed and coloured as in History, and moved and left-out
   messages fold to one line each.

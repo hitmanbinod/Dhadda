@@ -872,9 +872,16 @@ void main() {
       final auto = find.byKey(const Key('settings-sms-auto'));
       final note = find.text('Needs permission');
 
+      // Dhadda explains first; only Continue reaches Android's question.
+      Future<void> goOn() async {
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('sms-consent-continue')));
+        await tester.pumpAndSettle();
+      }
+
       // Refused: stays on Manual, with a way to the system settings.
       await tester.tap(auto);
-      await tester.pumpAndSettle();
+      await goOn();
       expect(s.smsMode, 'manual');
       expect(note, findsNothing);
       expect(
@@ -887,7 +894,7 @@ void main() {
 
       allow = true;
       await tester.tap(auto);
-      await tester.pumpAndSettle();
+      await goOn();
       expect(s.smsMode, 'auto');
       expect(note, findsNothing);
 
@@ -908,7 +915,7 @@ void main() {
 
       allow = true;
       await tester.tap(find.text('SMS import'));
-      await tester.pumpAndSettle();
+      await goOn();
       expect(note, findsNothing);
     });
   });

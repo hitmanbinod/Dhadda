@@ -2,9 +2,12 @@
 // platforms via db_recovery.dart — never compiled into web builds.
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import '../app_paths.dart';
+import 'test_env.dart';
 
 // One documents-folder lookup per process (see app_paths.dart).
 export '../app_paths.dart' show appDocumentsDir;
@@ -67,5 +70,80 @@ Future<String> quarantineDatabaseFile() async {
     return target;
   } catch (_) {
     return '';
+  }
+}
+
+/// Test-only: the folders [deleteOwnerFiles] works in. Without it a test
+/// deletes nothing, so it cannot reach the computer's own folders.
+@visibleForTesting
+({String docs, String? cache})? debugOwnerDirs;
+
+// Safety copies, files set aside as unreadable, profile pictures.
+final _ownedDocs = RegExp(
+  r'^(dhadda\.(pre-round3|pre-ledger|corrupt-\d+)\.sqlite|avatar_\d+\.png)$',
+);
+
+const _uuid = r'[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}';
+
+// What the share sheet and the pickers leave in the cache: exports, imported
+// backups and copies of pictures.
+final _uuidDir = RegExp('^$_uuid\$');
+final _pickedFile = RegExp(
+  '^(scaled_.+|$_uuid\\d*)\\.(jpe?g|png|webp|mp4)\$',
+  caseSensitive: false,
+);
+
+/// Deletes the files outside the database that hold the owner's data, for
+/// Erase all. Only names the app and its plugins write; each on its own, so
+/// one that will not go does not keep the rest.
+Future<void> deleteOwnerFiles() async {
+  var dirs = debugOwnerDirs;
+  if (dirs == null) {
+    if (isFlutterTest) return;
+    try {
+      dirs = (
+        docs: (await appDocumentsDir()).path,
+        // Elsewhere the temporary folder is shared with other programs.
+        cache: Platform.isAndroid
+            ? (await getTemporaryDirectory()).path
+            : null,
+      );
+    } catch (_) {
+      return;
+    }
+  }
+  await _delete(dirs.docs, _ownedDocs.hasMatch);
+  final cache = dirs.cache;
+  if (cache == null) return;
+  await _delete(cache, _pickedFile.hasMatch);
+  await _delete(p.join(cache, 'share_plus'), (_) => true);
+  await _delete(p.join(cache, 'file_picker'), (_) => true, deep: true);
+  try {
+    await for (final e in Directory(cache).list(followLinks: false)) {
+      if (e is Directory && _uuidDir.hasMatch(p.basename(e.path))) {
+        await _delete(e.path, (_) => true);
+      }
+    }
+  } catch (_) {}
+}
+
+/// The files of [folder] whose name is [owned]; folders stay.
+Future<void> _delete(
+  String folder,
+  bool Function(String name) owned, {
+  bool deep = false,
+}) async {
+  try {
+    final found = await Directory(
+      folder,
+    ).list(recursive: deep, followLinks: false).toList();
+    for (final file in found.whereType<File>()) {
+      if (!owned(p.basename(file.path))) continue;
+      try {
+        await file.delete();
+      } catch (_) {}
+    }
+  } catch (_) {
+    // Never written, so there is no folder.
   }
 }
