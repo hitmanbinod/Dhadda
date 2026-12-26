@@ -2410,3 +2410,10 @@ Branch `feat/motion-foundation`, one session, separate commits:
   pictures and cache files too, and compacts the database.
 - Full suite: 1929 pass, 2 fail (the same two known ones). Analyzer: no errors; one old warning in
   `test_mock/screens_now_test.dart`. Not yet tried on the phone. Nothing pushed.
+- 2026-12-26 12:15: installed bd886bb on Dhadda Dev and tested it on a copy put back afterwards.
+  Add: 135 ms for 18 entries (was about 3 s). Left out way back, Undo, one question at a time,
+  Moved, the SMS explanation (Not now, refused, refused for good, allowed), Open settings and the
+  Privacy page all right; the sheet and Privacy page looked at in light and dark. Not tried on the
+  phone: Erase all data, "Try again" after a failed read, Auto's version of the explanation.
+- Found, not fixed: `scroll_capture.dart` `_isPainted` casts a hit-test target to RenderObject and
+  throws on a TextSpan (long screenshots); a payment without a name is titled "SBL_Alert".
