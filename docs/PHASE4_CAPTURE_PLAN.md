@@ -101,46 +101,72 @@ such as eSewa that send no SMS. Everything stays on the phone.
 
 ### 4.2 Payment app notifications
 
-Draft, **not approved**. Mock: `build/mocks/esewa.html`. Starts with eSewa alone; Khalti,
-IME Pay and others follow once a real notification from each has been seen.
+Draft, **not approved**. Mock: `build/mocks/payment_apps.html`. Rewritten on 2026-12-26: the
+owner wants it to work for any payment app in any country, not only eSewa.
 
-**What eSewa posts** (package `com.f1soft.esewa`; test data of the public repositories
-`mohitcdry/hisab`, `charitraa/Hisab` and `Aayush0966/kharcha`, read 2026-12-26 for the wording
-only, no code taken; not yet seen on the owner's phone):
+**How it reads any app**
+1. The user switches on the apps to read. The listener looks at the package name first and
+   drops every other app unread.
+2. One general reader takes the amount and currency, spent or received, and the shop or person.
+   One-time codes, offers, requests, failed payments and balances are left out.
+3. If the amount is clear but the direction is not (often another language), it goes to Check
+   first and asks "Spent or received?". It never guesses.
+4. Exact rules sit on top for apps whose wording is known: Google Wallet (title is the shop,
+   text is "PKR 1,399 with Meezan Bank") and eSewa (table below). More are added the same way.
+5. A payment in another currency than Dhadda's is left out, as with SMS today.
 
-| Title | Wording | Tells | 4.1's reader (tried) |
-|---|---|---|---|
-| Fonepay Payment | "Your transaction of Rs. 90.0 for Fonepay Payment has been successfully completed." | amount, **no shop** | spending, right |
-| Send Money | "You have successfully transferred Rs. 320.0 to NAME." | amount, person | misses it |
-| Bank Withdraw | "Your transaction of Rs. 100.0 for Bank Withdraw has been ..." | own money | spending, **wrong** |
-| (sender's name) | "You have received NPR. 1000.0 from NAME in your eSewa account." | amount, sender | income, name lost |
+**Tried on 2026-12-26** with a throwaway script, not app code. The wording comes from tests of
+public projects (`azannw/potli`, `vaggelismpomponis/spendlore`, `mohitcdry/hisab`,
+`charitraa/Hisab`, `Aayush0966/kharcha`), read for the wording only. Some of it is written in an
+app's style rather than captured.
+- 36 samples used to choose the words: 34 right. The others: a payment in a foreign currency
+  (the script has no home currency) and a ride paid in cash, from a taxi app.
+- 15 samples not looked at before: no wrong amount or direction. Four were ready, one of them
+  with the wrong shop name ("Google Pay" instead of the shop). Seven Greek payments, one refund
+  and one from a shop's own app went to review. Two with the amount only in the title were
+  missed, so the title has to be read too.
+- Today's SMS reader understands only "Rs" and "NPR" here: 1 of 15 made-up samples from other
+  countries.
 
-No reference number in any of them. Top-ups, bills, refunds and failures: wording not known.
+**eSewa** (`com.f1soft.esewa`; no reference number in any of them):
+
+| Title | Wording | Tells |
+|---|---|---|
+| Fonepay Payment | "Your transaction of Rs. 90.0 for Fonepay Payment has been successfully completed." | amount, **no shop** |
+| Send Money | "You have successfully transferred Rs. 320.0 to NAME." | amount, person |
+| Bank Withdraw | "Your transaction of Rs. 100.0 for Bank Withdraw has been ..." | own money |
+| (sender's name) | "You have received NPR. 1000.0 from NAME in your eSewa account." | amount, sender |
 
 **What is built**
-1. A listener that looks at the package name first and drops every other app unread. For
-   eSewa it keeps title, text and time in the app's private storage until Dhadda next opens,
-   then deletes them. The privacy text must say so before this ships.
-2. Exact rules for the four wordings, tests first. Any other wording that states an amount goes
-   to Check first.
-3. The same records, duplicate checks, own-money pairing and review sheet as bank SMS. With no
-   reference, a repeat is recognised by app, time and text; two equal payments are two entries.
-   Bank to eSewa pairs with the bank's SMS.
-4. Settings: the "SMS" section becomes "Payments", with one row and switch per app. An
-   explanation comes first, then Android's own notification access page. The row says when
-   access is missing or the listener has stopped.
-5. Review only at first. Auto for eSewa waits until its rules have passed on real payments.
-6. A payment without a shop is called "eSewa payment". In the review sheet, tapping a row's
-   icon picks its category, since nothing in the message can suggest one.
+1. The listener. It keeps title, text and time of the chosen apps in the app's private storage
+   until Dhadda next opens, then deletes them. The privacy text must say so before this ships.
+2. The general reader and the exact rules, tests first.
+3. The same records, duplicate checks, own-money pairing and review sheet as bank SMS. One
+   payment can arrive three ways (bank SMS, bank app, Google Wallet): same amount close in time
+   is asked, not added twice. Without a reference, a repeat is recognised by app, time and text.
+4. Settings: the "SMS" section becomes "Payments", with one new row, "Payment apps". It opens a
+   sheet of known payment apps found on the phone, each with a switch, and "Add another app".
+5. The explanation comes first, then Android's own notification access page. The sheet and the
+   row say when access is missing or the listener has stopped.
+6. Review only at first. Auto takes an app only after its rules have passed on real payments.
+7. In the review sheet, tapping a row's icon picks its category.
+
+**Finding the apps without seeing every app.** Google Play treats the list of installed apps as
+personal data and restricts `QUERY_ALL_PACKAGES`, so it is not used. Known payment apps are named
+one by one in the manifest, which Android allows. "Add another app" lists apps that have sent a
+notification since access was given: name only, text unread. **Not proven yet**; part of the trial.
 
 **Limits, to be said plainly**
-- Only payments made after it is switched on. Older ones need the statement (4.3).
-- QR payments never name the shop.
-- If HyperOS stops the listener, a payment swiped away meanwhile is lost. What is still in the
+- Only payments made after it is switched on, and only apps that notify them.
+- Some notifications never name the shop (eSewa QR).
+- If the phone stops the listener, a payment swiped away meanwhile is lost. What is still in the
   notification panel is picked up when it reconnects.
+- Dhadda has ten currencies (NPR, INR, USD, EUR, GBP, AUD, CAD, AED, JPY, CNY). Someone in
+  Pakistan, Bangladesh, Kenya or the Philippines cannot choose theirs. Adding more is a separate
+  change to phone and web, not part of 4.2.
 
-**Gate before building:** one real notification of each kind on the owner's phone, and a
-trial that the listener stays connected on HyperOS overnight.
+**Gate before building the rest:** a small trial on the owner's phone: real eSewa notifications,
+the listener still connected on HyperOS after a night, and "Add another app" showing names.
 
 **Google Play:** no rule or form for notification access was found on the policy pages (read
 2026-12-26); the general rules on explanation and consent apply. See `docs/PLAY_STORE.md`.
@@ -164,5 +190,5 @@ SMS read in the background.
 
 - **For 4.1:** bank names, and 3 or 4 SMS from each (money out, money in, wallet load,
   failed), with names, numbers and codes changed.
-- **For 4.2:** approval of the plan and mock, and real eSewa notifications to check against.
+- **For 4.2:** approval of the plan and mock, then the trial on the owner's phone.
 - **For 4.3:** the column headings and two or three rows of an eSewa statement.

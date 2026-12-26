@@ -23,7 +23,7 @@ An app that is not the phone's SMS app may read SMS for budgeting only under an 
 **If Google refuses:** ship the Play version without `READ_SMS`, and keep it in the GitHub and
 F-Droid versions. This needs a separate build variant. Not started.
 
-## Notifications (planned for 4.2, eSewa)
+## Notifications (planned for 4.2, payment apps)
 
 Read on 2026-12-26: Google Play's
 [permissions policy](https://support.google.com/googleplay/android-developer/answer/16558241) has
@@ -31,7 +31,13 @@ no rule, allowed-use list or form for notification access. That is not a promise
 will pass. The general
 [user data rules](https://support.google.com/googleplay/android-developer/answer/10144311) apply:
 explain in the app first, ask for a clear yes, collect nothing before it, and list it in the
-privacy policy and the Data safety form. Importing a statement file (4.3) needs no permission.
+privacy policy and the Data safety form. Importing a statement file (4.3)
+needs no permission.
+
+Do not add `QUERY_ALL_PACKAGES` to find payment apps: Google Play treats the list of installed
+apps as personal data and
+[restricts that permission](https://support.google.com/googleplay/android-developer/answer/10158779).
+4.2 names the known payment apps in the manifest instead.
 
 ## Installing outside an app store
 

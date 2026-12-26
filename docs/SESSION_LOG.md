@@ -2427,3 +2427,6 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Owner confirmed the main app's entries after the 1.11.0 update. Planned 4.2 (eSewa
   notifications): four real wordings found in public projects, tried on today's reader, mock
   `build/mocks/esewa.html`. Draft, waiting for the owner. Not seen on the owner's phone yet.
+- Owner wants 4.2 to work for any payment app worldwide, not only eSewa. Plan rewritten, a
+  general reader tried in a throwaway script, new mock `build/mocks/payment_apps.html`. Still a
+  draft, waiting for the owner.
