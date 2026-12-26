@@ -2430,3 +2430,11 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Owner wants 4.2 to work for any payment app worldwide, not only eSewa. Plan rewritten, a
   general reader tried in a throwaway script, new mock `build/mocks/payment_apps.html`. Still a
   draft, waiting for the owner.
+- The owner's friend reported that release 1.11.0 crashes. The shared file was built for arm64 only
+  and lacked the engine for 32-bit phones, which could still install it. Not confirmed as the
+  friend's cause: phone model not known yet. Rebuilt for all phone types (same code, 1.11.0 (14), same
+  key); Gradle now limits a build to the types it was made for (checked on an arm64 debug build).
+- Owner approved the 4.2 trial. `android/app/src/debug` has a throwaway "Dhadda Trial" page and
+  notification listener, in debug builds only (checked: not in the release). It reads only apps
+  switched on, and can copy what it saw with names and numbers covered. Not installed yet. A profile
+  build over it removes it. Delete it when 4.2 is built.
