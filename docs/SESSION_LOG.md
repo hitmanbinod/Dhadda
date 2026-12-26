@@ -2381,3 +2381,4 @@ Branch `feat/motion-foundation`, one session, separate commits:
   sync. Debug arm64 build passes.
 - Not checked on a phone: reading the inbox, the permission step, scan time on 90 days of
   messages, the v16 to v17 upgrade on real data, the sheet's feel.
+- 2026-12-26 09:31: build 3155c9f installed on Dhadda Dev; not opened or checked on the phone.
