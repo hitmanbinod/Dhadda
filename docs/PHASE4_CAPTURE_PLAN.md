@@ -43,7 +43,7 @@ such as eSewa that send no SMS. Everything stays on the phone.
 - **Kharcha** (`Aayush0966/kharcha`, MIT): reads eSewa's "You have received NPR ..."
   notification, treats a load to your own number as a transfer, and pairs the two sides.
 - **eSewa:** Excel statement download inside the app (its blog, 2019).
-  **Not proven: that eSewa posts a notification for a payment you make.**
+  That it notifies payments you make was found on 2026-12-26 (see 4.2).
 - **Notification access:** an app installed outside a store may first need "Allow
   restricted settings". HyperOS can stop the listener, and what arrives then is lost.
 
@@ -101,10 +101,49 @@ such as eSewa that send no SMS. Everything stays on the phone.
 
 ### 4.2 Payment app notifications
 
-eSewa, Khalti, IME Pay and others the owner switches on, using 4.1's duplicate checks and
-review sheet. Includes the setup steps for restricted settings and HyperOS, and a sign when
-the listener has stopped. **Gate:** see real notifications first. If an app does not notify
-payments, it is not offered here and 4.3 covers it.
+Draft, **not approved**. Mock: `build/mocks/esewa.html`. Starts with eSewa alone; Khalti,
+IME Pay and others follow once a real notification from each has been seen.
+
+**What eSewa posts** (package `com.f1soft.esewa`; test data of the public repositories
+`mohitcdry/hisab`, `charitraa/Hisab` and `Aayush0966/kharcha`, read 2026-12-26 for the wording
+only, no code taken; not yet seen on the owner's phone):
+
+| Title | Wording | Tells | 4.1's reader (tried) |
+|---|---|---|---|
+| Fonepay Payment | "Your transaction of Rs. 90.0 for Fonepay Payment has been successfully completed." | amount, **no shop** | spending, right |
+| Send Money | "You have successfully transferred Rs. 320.0 to NAME." | amount, person | misses it |
+| Bank Withdraw | "Your transaction of Rs. 100.0 for Bank Withdraw has been ..." | own money | spending, **wrong** |
+| (sender's name) | "You have received NPR. 1000.0 from NAME in your eSewa account." | amount, sender | income, name lost |
+
+No reference number in any of them. Top-ups, bills, refunds and failures: wording not known.
+
+**What is built**
+1. A listener that looks at the package name first and drops every other app unread. For
+   eSewa it keeps title, text and time in the app's private storage until Dhadda next opens,
+   then deletes them. The privacy text must say so before this ships.
+2. Exact rules for the four wordings, tests first. Any other wording that states an amount goes
+   to Check first.
+3. The same records, duplicate checks, own-money pairing and review sheet as bank SMS. With no
+   reference, a repeat is recognised by app, time and text; two equal payments are two entries.
+   Bank to eSewa pairs with the bank's SMS.
+4. Settings: the "SMS" section becomes "Payments", with one row and switch per app. An
+   explanation comes first, then Android's own notification access page. The row says when
+   access is missing or the listener has stopped.
+5. Review only at first. Auto for eSewa waits until its rules have passed on real payments.
+6. A payment without a shop is called "eSewa payment". In the review sheet, tapping a row's
+   icon picks its category, since nothing in the message can suggest one.
+
+**Limits, to be said plainly**
+- Only payments made after it is switched on. Older ones need the statement (4.3).
+- QR payments never name the shop.
+- If HyperOS stops the listener, a payment swiped away meanwhile is lost. What is still in the
+  notification panel is picked up when it reconnects.
+
+**Gate before building:** one real notification of each kind on the owner's phone, and a
+trial that the listener stays connected on HyperOS overnight.
+
+**Google Play:** no rule or form for notification access was found on the policy pages (read
+2026-12-26); the general rules on explanation and consent apply. See `docs/PLAY_STORE.md`.
 
 ### 4.3 File import
 
@@ -125,5 +164,5 @@ SMS read in the background.
 
 - **For 4.1:** bank names, and 3 or 4 SMS from each (money out, money in, wallet load,
   failed), with names, numbers and codes changed.
-- **For 4.2:** a screenshot of what eSewa shows after a payment.
+- **For 4.2:** approval of the plan and mock, and real eSewa notifications to check against.
 - **For 4.3:** the column headings and two or three rows of an eSewa statement.

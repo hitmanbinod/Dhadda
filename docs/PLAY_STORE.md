@@ -25,8 +25,13 @@ F-Droid versions. This needs a separate build variant. Not started.
 
 ## Notifications (planned for 4.2, eSewa)
 
-Reading other apps' notifications is also treated as sensitive. Check Google Play's rules for it
-before building 4.2. Importing a statement file (4.3) needs no permission.
+Read on 2026-12-26: Google Play's
+[permissions policy](https://support.google.com/googleplay/android-developer/answer/16558241) has
+no rule, allowed-use list or form for notification access. That is not a promise that a review
+will pass. The general
+[user data rules](https://support.google.com/googleplay/android-developer/answer/10144311) apply:
+explain in the app first, ask for a clear yes, collect nothing before it, and list it in the
+privacy policy and the Data safety form. Importing a statement file (4.3) needs no permission.
 
 ## Installing outside an app store
 

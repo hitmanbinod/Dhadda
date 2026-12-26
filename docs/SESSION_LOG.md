@@ -2424,3 +2424,6 @@ Branch `feat/motion-foundation`, one session, separate commits:
   1.9.0 schema and made-up rows: nothing lost, same tables as a fresh database. A first release
   build failed while a test ran beside it (cause not confirmed); alone it passed.
 - 12:43: release 1.11.0 (14) installed over 1.9.0 on the owner's phone, after their backup. Not opened by us.
+- Owner confirmed the main app's entries after the 1.11.0 update. Planned 4.2 (eSewa
+  notifications): four real wordings found in public projects, tried on today's reader, mock
+  `build/mocks/esewa.html`. Draft, waiting for the owner. Not seen on the owner's phone yet.
