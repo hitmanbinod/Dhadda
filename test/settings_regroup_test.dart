@@ -63,7 +63,7 @@ void main() {
       'SMS import',
       'Allowed senders',
       'My accounts',
-      'Scan SMS now',
+      'Scan messages',
       'Private by design',
       'Your data stays on this phone',
       'Licences',

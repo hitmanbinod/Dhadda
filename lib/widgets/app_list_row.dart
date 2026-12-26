@@ -50,6 +50,9 @@ class AppListRow extends StatefulWidget {
   /// narrow sheet. An empty [amount] draws nothing either way.
   final bool amountBelow;
 
+  /// A quiet line under the amount (a date). It moves with the amount.
+  final String? amountCaption;
+
   const AppListRow({
     super.key,
     required this.category,
@@ -65,6 +68,7 @@ class AppListRow extends StatefulWidget {
     this.showTile = true,
     this.subtitleMaxLines = 1,
     this.amountBelow = false,
+    this.amountCaption,
   });
 
   @override
@@ -220,6 +224,22 @@ class _AppListRowState extends State<AppListRow>
         color: widget.amountColor ?? colors.textPrimary,
       ),
     );
+    final caption = widget.amountCaption == null
+        ? null
+        : Text(
+            widget.amountCaption!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppType.caption.copyWith(
+              fontSize: DesignTokens.listSubtitleSize,
+              color: colors.textSecondary,
+            ),
+          );
+    final fitted = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerRight,
+      child: amount,
+    );
     final content = Row(
       children: [
         if (widget.showTile) ...[
@@ -267,6 +287,7 @@ class _AppListRowState extends State<AppListRow>
                   ),
                 ),
               if (widget.amountBelow && widget.amount.isNotEmpty) amount,
+              if (widget.amountBelow) ?caption,
             ],
           ),
         ),
@@ -276,11 +297,13 @@ class _AppListRowState extends State<AppListRow>
             constraints: const BoxConstraints(
               maxWidth: DesignTokens.listAmountMax,
             ),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: amount,
-            ),
+            child: caption == null
+                ? fitted
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [fitted, caption],
+                  ),
           ),
         ],
         if (widget.trailing != null) ...[

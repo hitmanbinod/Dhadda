@@ -3,6 +3,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 export 'sms_parse.dart';
 
+/// The inbox could not be read: never the same as an empty one.
+class SmsReadFailed implements Exception {
+  const SmsReadFailed();
+}
+
 /// Reads the SMS inbox through the native bridge (opt-in only).
 /// Nothing leaves the device; parsed entries are saved only after
 /// the user ticks them.
@@ -19,19 +24,36 @@ class SmsReader {
     }
   }
 
+  /// Whether reading is allowed now; never asks.
+  static Future<bool> hasPermission() async {
+    try {
+      return await _ch.invokeMethod<bool>('hasPermission') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// This app's page in the system settings, for when Android no longer asks.
+  static Future<void> openSettings() async {
+    try {
+      await _ch.invokeMethod<void>('openSettings');
+    } catch (_) {}
+  }
+
   /// Newest first, from [since] (ms) and never older than 90 days.
+  /// Throws [SmsReadFailed].
   static Future<List<Map<String, dynamic>>> readInbox(
       {int limit = 100, int? since}) async {
     try {
       final raw = await _ch.invokeMethod<List>(
           'readInbox', {'limit': limit, 'since': ?since});
-      if (raw == null) return [];
+      if (raw == null) throw const SmsReadFailed();
       return raw
           .whereType<Map>()
           .map((m) => Map<String, dynamic>.from(m))
           .toList();
     } catch (_) {
-      return [];
+      throw const SmsReadFailed();
     }
   }
 

@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../receipts.dart';
 import '../security.dart';
 import '../store.dart';
+import '../sync/sms.dart';
 import '../sync/sms_scan.dart';
 import '../version.dart';
 import '../theme/palette.dart';
@@ -57,7 +58,7 @@ class MenuScreen extends StatefulWidget {
   State<MenuScreen> createState() => _MenuScreenState();
 }
 
-class _MenuScreenState extends State<MenuScreen> {
+class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
   LanHostController get _lanHost => widget.host ?? lanHost;
   PinVault? _vault;
   bool _bioSupported = false;
@@ -74,15 +75,45 @@ class _MenuScreenState extends State<MenuScreen> {
     });
   }
 
+  /// SMS access is missing, which matters while Auto is on.
+  bool _smsBlocked = false;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _init();
+    _checkSms();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // It can be given or taken away in the system settings.
+    if (state == AppLifecycleState.resumed) _checkSms();
+  }
+
+  Future<void> _checkSms() async {
+    if (!_android) return;
+    final allowed = await SmsReader.hasPermission();
+    if (mounted) setState(() => _smsBlocked = !allowed);
+  }
+
+  /// Auto only goes on, and stays usable, with access to the messages.
+  Future<void> _useAutoSms(ExpenseStore store) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final allowed = await SmsReader.ensurePermission();
+    if (mounted) setState(() => _smsBlocked = !allowed);
+    if (allowed) {
+      await store.setSmsMode('auto');
+    } else {
+      showSmsPermissionNeeded(messenger);
+    }
   }
 
   Future<void> _init() async {
@@ -138,6 +169,7 @@ class _MenuScreenState extends State<MenuScreen> {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
+    final smsNeedsAccess = store.smsMode == 'auto' && _smsBlocked;
     final vault = _vault;
     final colors = AppColors.of(context);
     // With Match wallpaper on and a resolved seed, the app really uses the
@@ -513,6 +545,9 @@ class _MenuScreenState extends State<MenuScreen> {
                 SettingsRow(
                   icon: AppIcons.sms,
                   title: 'SMS import',
+                  subtitle: smsNeedsAccess ? 'Needs permission' : null,
+                  subtitleColor: colors.expense,
+                  onTap: smsNeedsAccess ? () => _useAutoSms(store) : null,
                   trailing: PillSegments(
                     compact: true,
                     labels: const ['Manual', 'Auto'],
@@ -521,8 +556,9 @@ class _MenuScreenState extends State<MenuScreen> {
                       Key('settings-sms-auto'),
                     ],
                     selected: store.smsMode == 'auto' ? 1 : 0,
-                    onChanged: (i) =>
-                        store.setSmsMode(i == 0 ? 'manual' : 'auto'),
+                    onChanged: (i) => i == 0
+                        ? store.setSmsMode('manual')
+                        : _useAutoSms(store),
                   ),
                 ),
                 SettingsRow(
@@ -548,8 +584,8 @@ class _MenuScreenState extends State<MenuScreen> {
                 ),
                 SettingsRow(
                   key: const Key('settings-sms-scan'),
-                  icon: AppIcons.download,
-                  title: 'Scan SMS now',
+                  icon: AppIcons.sms,
+                  title: 'Scan messages',
                   trailing: store.smsToCheck > 0
                       ? _valueWithChevron(
                           colors,
@@ -759,8 +795,11 @@ class _MenuScreenState extends State<MenuScreen> {
 
   /// Opt-in SMS import: the shared helper is also used by Home's overflow
   /// menu, so both entry points keep the same permission/confirm flow.
-  Future<void> _importSms(BuildContext context, ExpenseStore store) =>
-      scanSmsNow(context, store);
+  Future<void> _importSms(BuildContext context, ExpenseStore store) async {
+    await scanSmsNow(context, store);
+    // It may have just been given, or refused.
+    await _checkSms();
+  }
 
   Future<void> _erase(BuildContext context, ExpenseStore store) async {
     final ok = await showDialog<bool>(

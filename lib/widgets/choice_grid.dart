@@ -17,9 +17,17 @@ import 'saved_check.dart';
 
 /// The heading of a form section, as in "Category".
 class FormSectionTitle extends StatelessWidget {
-  const FormSectionTitle(this.title, {super.key, this.maxLines = 1});
+  const FormSectionTitle(
+    this.title, {
+    super.key,
+    this.maxLines = 1,
+    this.trailing,
+  });
 
   final String title;
+
+  /// A quiet count at the row's end.
+  final String? trailing;
 
   /// A sheet's own section names may wrap at large text.
   final int maxLines;
@@ -59,9 +67,8 @@ class FormSectionTitle extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    header: true,
-    child: Text(
+  Widget build(BuildContext context) {
+    final text = Text(
       title,
       maxLines: maxLines,
       overflow: TextOverflow.ellipsis,
@@ -69,8 +76,25 @@ class FormSectionTitle extends StatelessWidget {
         fontSize: DesignTokens.formTitleSize,
         color: AppColors.of(context).textPrimary,
       ),
-    ),
-  );
+    );
+    return Semantics(
+      header: true,
+      child: trailing == null
+          ? text
+          : Row(
+              children: [
+                Expanded(child: text),
+                const SizedBox(width: Spacing.sm),
+                Text(
+                  trailing!,
+                  style: AppType.caption.copyWith(
+                    color: AppColors.of(context).textSecondary,
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
 }
 
 /// One tile of a [ChoiceGrid].

@@ -55,7 +55,7 @@ void main() {
     expect(await SmsReader.ensurePermission(), isFalse);
   });
 
-  test('readInbox maps rows and failures fall back to empty', () async {
+  test('readInbox maps rows; a failure is never an empty inbox', () async {
     mockInbox();
     expect(await SmsReader.ensurePermission(), isTrue);
     final rows = await SmsReader.readInbox(limit: 60);
@@ -66,6 +66,16 @@ void main() {
           throw PlatformException(code: 'DENIED');
         });
     expect(await SmsReader.ensurePermission(), isFalse);
+    expect(await SmsReader.hasPermission(), isFalse);
+    await expectLater(SmsReader.readInbox(), throwsA(isA<SmsReadFailed>()));
+  });
+
+  test('a null answer is a failure; an empty one is not', () async {
+    Object? answer;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(ch, (call) async => answer);
+    await expectLater(SmsReader.readInbox(), throwsA(isA<SmsReadFailed>()));
+    answer = const [];
     expect(await SmsReader.readInbox(), isEmpty);
   });
 

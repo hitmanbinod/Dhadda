@@ -2397,3 +2397,11 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Found there and fixed: Nepal Telecom (1415, NT) phone balance was read as income.
 - 2026-12-26: build 4f204ed (no one-time step) installed on Dhadda Dev and started without errors;
   a scan with it was not checked, as the screen was off.
+- 2026-12-26 11:00: tested 4f204ed on the phone with the owner's messages, on a copy put back
+  afterwards: Add 19, Undo, scan again and Auto (7 added) all right, nothing twice. Found: Add froze
+  about 3 s, a failed read looked like nothing new, Auto could be on without permission, unticked
+  messages were gone for good.
+- Built the refined review sheet and those fixes (mock `build/mocks/sms_sheet_v2.html`). Full
+  suite: 1908 pass, 5 fail: three old titles (updated), and the known `bs_ui_test` pager and
+  `form_batch2_test` Remind me. Not yet tried on the phone.
+- The owner plans to publish on Google Play later: `docs/PLAY_STORE.md`.

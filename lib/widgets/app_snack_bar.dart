@@ -52,6 +52,29 @@ abstract final class AppSnackBar {
       );
   }
 
+  /// A message with an icon and one thing to do about it.
+  static void action(
+    ScaffoldMessengerState? messenger,
+    String message, {
+    required IconData icon,
+    required String actionLabel,
+    required VoidCallback onAction,
+  }) {
+    if (messenger == null) return;
+    messenger.removeCurrentSnackBar();
+    _showCard(
+      messenger,
+      message,
+      icon: icon,
+      actionLabel: actionLabel,
+      onAction: onAction,
+      toastKey: const Key('action-toast'),
+      actionKey: const Key('toast-action'),
+      // Said in full: there is nothing else to read it from.
+      maxLines: 3,
+    );
+  }
+
   /// "Message" + Undo. Leaves after [undoWindow], or when swiped sideways or
   /// down. [onExpire] runs once it is gone without Undo, which is when any
   /// files belonging to the deleted record can go.
@@ -69,8 +92,40 @@ abstract final class AppSnackBar {
     messenger.removeCurrentSnackBar();
     var undone = false;
     var open = true;
+    final controller = _showCard(
+      messenger,
+      message,
+      icon: icon,
+      actionLabel: 'Undo',
+      onAction: () {
+        undone = true;
+        onUndo();
+      },
+      toastKey: const Key('undo-toast'),
+      actionKey: const Key('undo-action'),
+    );
+    controller.closed.whenComplete(() {
+      open = false;
+      if (!undone) onExpire?.call();
+    });
+    return () {
+      if (open) messenger.removeCurrentSnackBar();
+    };
+  }
+
+  static ScaffoldFeatureController<SnackBar, SnackBarClosedReason> _showCard(
+    ScaffoldMessengerState messenger,
+    String message, {
+    required IconData icon,
+    required String actionLabel,
+    required VoidCallback onAction,
+    required Key toastKey,
+    required Key actionKey,
+    int maxLines = 1,
+  }) {
+    var used = false;
     final swipeKey = UniqueKey();
-    final controller = messenger.showSnackBar(
+    return messenger.showSnackBar(
       SnackBar(
         // The card draws itself, so it can also slide away sideways.
         backgroundColor: Colors.transparent,
@@ -82,48 +137,51 @@ abstract final class AppSnackBar {
         content: Dismissible(
           key: swipeKey,
           onDismissed: (_) => messenger.removeCurrentSnackBar(),
-          child: _UndoCard(
+          child: _ActionCard(
+            key: toastKey,
             message: message,
             icon: icon,
-            onUndo: () {
-              if (undone) return;
-              undone = true;
+            actionLabel: actionLabel,
+            actionKey: actionKey,
+            maxLines: maxLines,
+            onAction: () {
+              if (used) return;
+              used = true;
               Haptics.selection();
               messenger.hideCurrentSnackBar(
                 reason: SnackBarClosedReason.action,
               );
-              onUndo();
+              onAction();
             },
           ),
         ),
       ),
     );
-    controller.closed.whenComplete(() {
-      open = false;
-      if (!undone) onExpire?.call();
-    });
-    return () {
-      if (open) messenger.removeCurrentSnackBar();
-    };
   }
 }
 
-class _UndoCard extends StatelessWidget {
+class _ActionCard extends StatelessWidget {
   final String message;
   final IconData icon;
-  final VoidCallback onUndo;
+  final String actionLabel;
+  final Key actionKey;
+  final int maxLines;
+  final VoidCallback onAction;
 
-  const _UndoCard({
+  const _ActionCard({
+    super.key,
     required this.message,
     required this.icon,
-    required this.onUndo,
+    required this.actionLabel,
+    required this.actionKey,
+    required this.maxLines,
+    required this.onAction,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return Container(
-      key: const Key('undo-toast'),
       constraints: const BoxConstraints(minHeight: Sizes.minTap),
       padding: const EdgeInsets.only(left: Spacing.md, right: Spacing.xs),
       decoration: BoxDecoration(
@@ -142,7 +200,7 @@ class _UndoCard extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              maxLines: 1,
+              maxLines: maxLines,
               overflow: TextOverflow.ellipsis,
               style: AppType.body.copyWith(
                 fontSize: DesignTokens.formDetailLabelSize,
@@ -151,14 +209,14 @@ class _UndoCard extends StatelessWidget {
             ),
           ),
           TextButton(
-            key: const Key('undo-action'),
-            onPressed: onUndo,
+            key: actionKey,
+            onPressed: onAction,
             style: TextButton.styleFrom(
               foregroundColor: colors.accent,
               minimumSize: const Size(Sizes.minTap, Sizes.minTap),
               textStyle: AppType.body.copyWith(fontWeight: FontWeight.w600),
             ),
-            child: const Text('Undo'),
+            child: Text(actionLabel),
           ),
         ],
       ),

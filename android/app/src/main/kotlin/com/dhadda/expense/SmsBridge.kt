@@ -2,9 +2,12 @@ package com.dhadda.expense
 
 import android.Manifest
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.provider.Telephony
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -15,7 +18,7 @@ import java.util.concurrent.Executors
 /**
  * Reads transaction SMS from the inbox for optional expense import.
  * Opt-in only: nothing is read until the user taps "Import from SMS".
- * Best-effort: permission denial or provider errors yield empty results.
+ * Permission denial or provider errors answer with an error, never an empty list.
  */
 class SmsBridge(private val activity: Activity) :
     PluginRegistry.RequestPermissionsResultListener {
@@ -28,18 +31,37 @@ class SmsBridge(private val activity: Activity) :
         private val io = Executors.newSingleThreadExecutor()
     }
 
-    private var pending: MethodChannel.Result? = null
+    // Calls made while the dialog is up are answered with it.
+    private val pending = mutableListOf<MethodChannel.Result>()
+
+    private fun granted() = ContextCompat.checkSelfPermission(
+        activity,
+        Manifest.permission.READ_SMS,
+    ) == PackageManager.PERMISSION_GRANTED
+
+    fun hasPermission(result: MethodChannel.Result) = result.success(granted())
+
+    fun openSettings(result: MethodChannel.Result) {
+        try {
+            activity.startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", activity.packageName, null),
+                ),
+            )
+            result.success(null)
+        } catch (e: Exception) {
+            result.error("SMS", "$e", null)
+        }
+    }
 
     fun ensurePermission(result: MethodChannel.Result) {
-        val granted = ContextCompat.checkSelfPermission(
-            activity,
-            Manifest.permission.READ_SMS,
-        ) == PackageManager.PERMISSION_GRANTED
-        if (granted) {
+        if (granted()) {
             result.success(true)
             return
         }
-        pending = result
+        pending.add(result)
+        if (pending.size > 1) return
         ActivityCompat.requestPermissions(
             activity,
             arrayOf(Manifest.permission.READ_SMS),
@@ -55,8 +77,9 @@ class SmsBridge(private val activity: Activity) :
         if (requestCode != REQUEST_CODE) return false
         val ok = grantResults.isNotEmpty() &&
             grantResults[0] == PackageManager.PERMISSION_GRANTED
-        pending?.success(ok)
-        pending = null
+        val waiting = pending.toList()
+        pending.clear()
+        waiting.forEach { it.success(ok) }
         return true
     }
 
@@ -75,11 +98,7 @@ class SmsBridge(private val activity: Activity) :
     }
 
     private fun query(limit: Int, since: Long?): List<Map<String, Any?>> {
-        if (ContextCompat.checkSelfPermission(
-                activity,
-                Manifest.permission.READ_SMS,
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
+        if (!granted()) {
             throw SecurityException("sms permission denied")
         }
         val out = mutableListOf<Map<String, Any?>>()
@@ -96,7 +115,7 @@ class SmsBridge(private val activity: Activity) :
             "${Telephony.Sms.DATE} >= ?",
             arrayOf(from.toString()),
             "${Telephony.Sms.DATE} DESC",
-        ) ?: return out
+        ) ?: throw IllegalStateException("no sms cursor")
         cursor.use {
             var n = 0
             val cap = limit.coerceIn(1, MAX_ROWS)

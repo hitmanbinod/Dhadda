@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/material.dart';
 
 import '../app_dates.dart';
@@ -71,6 +72,11 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
   final _answers = <String, bool>{};
   bool _saving = false;
   bool _failed = false;
+  bool _movedOpen = false;
+  bool _leftOpen = false;
+
+  /// How many questions this sheet started with, for "1 of 4".
+  late final int _asked = _sorted.check.where((r) => r.askOwner).length;
 
   ExpenseStore get _store => widget.store;
 
@@ -107,7 +113,8 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
       _sorted.check
           .where((r) => !r.askOwner && _ticked(r.record.id))
           .length +
-      _sorted.moved.where((m) => _ticked(m.records.first.id)).length;
+      _sorted.moved.where((m) => _ticked(m.records.first.id)).length +
+      _sorted.skipped.where((r) => _ticked(r.record.id)).length;
 
   Future<void> _finish() async {
     if (_saving) return;
@@ -115,6 +122,7 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
       _saving = true;
       _failed = false;
     });
+    final watch = Stopwatch()..start();
     final picks = <CaptureRow>[];
     final others = <CaptureRecord>[];
     // The second side of a ticked move, linked to the entry of the first, so
@@ -144,6 +152,8 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
         others.addAll(move.records.map((r) => r.copyWith(status: 'moved')));
       }
     }
+    // One left unticked keeps the record it already has.
+    picks.addAll(_sorted.skipped.where((r) => _ticked(r.record.id)));
     final waiting = _sorted.check.where((r) => r.askOwner).length;
     final built = buildCaptured(_store, picks);
     for (final record in built.records) {
@@ -155,6 +165,13 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
       entries: built.entries,
       records: [...built.records, ...others],
     );
+    // Times and a count only, never content.
+    if (kDebugMode) {
+      debugPrint(
+        'SMS save: ${watch.elapsedMilliseconds} ms, '
+        '${built.entries.length} entries',
+      );
+    }
     if (!saved) {
       if (mounted) {
         setState(() {
@@ -188,8 +205,21 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
     );
   }
 
-  String _money(double amount, bool income) =>
-      '${income ? '+' : ''}${moneyOrHidden(amount, _store.hideBalance)}';
+  /// Signed and coloured as History has it; no [income] for moved money,
+  /// which is neither.
+  String _money(double amount, bool? income) =>
+      '${income == null
+          ? ''
+          : income
+          ? '+'
+          : '\u2212'}'
+      '${moneyOrHidden(amount, _store.hideBalance)}';
+
+  Color? _moneyColor(bool? income) => income == null
+      ? null
+      : income
+      ? AppColors.of(context).income
+      : AppColors.of(context).expense;
 
   static String _why(Doubt doubt) => switch (doubt) {
     Doubt.duplicate => 'Looks already added',
@@ -218,7 +248,8 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
       AppIconTileSize.medium +
       DesignTokens.listGap;
 
-  /// A tickable row, read by TalkBack as one checkable item.
+  /// A tickable row, read by TalkBack as one checkable item. All are one
+  /// height: a line each, and the date under the amount.
   Widget _row({
     required String id,
     required Category category,
@@ -226,7 +257,8 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
     required String title,
     required String subtitle,
     required double amount,
-    required bool income,
+    required DateTime date,
+    required bool? income,
     required bool ticked,
   }) => MergeSemantics(
     child: AppListRow(
@@ -235,9 +267,9 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
       leading: leading,
       title: title,
       subtitle: subtitle,
-      subtitleMaxLines: 2,
       amount: _money(amount, income),
-      amountColor: income ? AppColors.of(context).income : null,
+      amountColor: _moneyColor(income),
+      amountCaption: appDayShort(date),
       amountBelow: _largeText,
       trailing: Padding(
         padding: const EdgeInsets.only(left: Spacing.sm),
@@ -247,73 +279,99 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
     ),
   );
 
-  Widget _captureRow(CaptureRow row, {required bool ready}) {
+  Widget _captureRow(
+    CaptureRow row, {
+    required bool ready,
+    bool skipped = false,
+  }) {
     final c = row.candidate;
     final category = _store.categoryOf(captureCategory(_store, row));
     final title = captureTitle(row);
-    final date = appDayShort(c.date);
     final doubt = row.doubt;
-    final last = c.note.isNotEmpty && c.note != title ? c.note : _mode(c.mode);
+    final remark = c.note.isNotEmpty && c.note != title ? c.note : '';
     return _row(
       id: row.record.id,
       category: category,
       title: title,
       subtitle: doubt != null
-          ? '${_why(doubt)} · $date'
-          : '${category.name} · $date · $last',
+          ? _why(doubt)
+          : skipped
+          ? 'You left this out'
+          : [category.name, if (remark.isNotEmpty) remark].join(' · '),
       amount: c.amount,
+      date: c.date,
       income: c.isIncome,
       ticked: _ticked(row.record.id, ready: ready),
     );
   }
 
-  Widget _askRow(CaptureRow row) {
+  /// The one question on show.
+  Widget _askCard(CaptureRow row) {
     final c = row.candidate;
     final id = row.record.id;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        MergeSemantics(
-          child: AppListRow(
-            key: Key('sms-row-$id'),
-            category: _store.categoryOf(captureCategory(_store, row)),
-            leading: const SettingsIconBadge(AppIcons.wallet),
-            title: askTitle(c),
-            subtitle: 'Is this account yours? · ${appDayShort(c.date)}',
-            subtitleMaxLines: 3,
-            amount: _money(c.amount, c.isIncome),
-            amountColor: c.isIncome ? AppColors.of(context).income : null,
-            amountBelow: _largeText,
+    final mine = TonalPillButton(
+      key: Key('sms-mine-$id'),
+      label: 'Mine',
+      compact: true,
+      maxLines: 2,
+      onPressed: () => _answer(row, true),
+    );
+    final other = TonalPillButton(
+      key: Key('sms-notmine-$id'),
+      label: 'Someone else’s',
+      compact: true,
+      neutral: true,
+      maxLines: 2,
+      onPressed: () => _answer(row, false),
+    );
+    return AppCardSegment(
+      first: true,
+      last: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MergeSemantics(
+            child: AppListRow(
+              key: Key('sms-row-$id'),
+              category: _store.categoryOf(captureCategory(_store, row)),
+              leading: const SettingsIconBadge(AppIcons.wallet),
+              title: askTitle(c),
+              subtitle: c.other.isEmpty
+                  ? 'No account number given'
+                  : c.note.isNotEmpty
+                  ? c.note
+                  : _mode(c.mode),
+              amount: _money(c.amount, c.isIncome),
+              amountColor: _moneyColor(c.isIncome),
+              amountCaption: appDayShort(c.date),
+              amountBelow: _largeText,
+            ),
           ),
-        ),
-        Padding(
-          // Under the row's text; large text needs the tile's width too.
-          padding: EdgeInsets.only(
-            left: _largeText ? DesignTokens.listPaddingH : _tileInset,
-            right: DesignTokens.listPaddingH,
-            bottom: Spacing.xs,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              DesignTokens.listPaddingH,
+              0,
+              DesignTokens.listPaddingH,
+              Spacing.sm,
+            ),
+            // Large text needs the card's width for each.
+            child: _largeText
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [mine, other],
+                  )
+                : Row(
+                    children: [
+                      Expanded(child: mine),
+                      const SizedBox(width: Spacing.sm),
+                      Expanded(child: other),
+                    ],
+                  ),
           ),
-          child: Wrap(
-            spacing: Spacing.sm,
-            children: [
-              TonalPillButton(
-                key: Key('sms-mine-$id'),
-                label: 'Mine',
-                compact: true,
-                onPressed: () => _answer(row, true),
-              ),
-              TonalPillButton(
-                key: Key('sms-notmine-$id'),
-                label: 'Someone else’s',
-                compact: true,
-                neutral: true,
-                onPressed: () => _answer(row, false),
-              ),
-            ],
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -327,9 +385,10 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
         c.kind == MoneyKind.cash ? AppIcons.cashMachine : AppIcons.movedMoney,
       ),
       title: moveTitle(move),
-      subtitle: '${appDayShort(c.date)} · Not counted',
+      subtitle: 'Not counted',
       amount: c.amount,
-      income: false,
+      date: c.date,
+      income: null,
       ticked: _ticked(id),
     );
   }
@@ -366,61 +425,126 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
   List<WidgetBuilder> _body() {
     final ready = _newestFirst(_sorted.ready, (r) => r.candidate.date);
     final check = _newestFirst(_sorted.check, (r) => r.candidate.date);
-    final moved = _newestFirst(
-      _sorted.moved,
-      (m) => (m.moneyOut ?? m.moneyIn)!.date,
-    );
+    final asks = [
+      for (final r in check)
+        if (r.askOwner) r,
+    ];
+    final doubts = [
+      for (final r in check)
+        if (!r.askOwner) r,
+    ];
     final items = <WidgetBuilder>[];
-    void section(
-      String title,
-      int count,
-      Widget Function(int) row, {
-      double indent = _tileInset,
-    }) {
-      if (count == 0) return;
+    void heading(String title, String? count) {
       final top = items.isEmpty ? 0.0 : Spacing.xl;
       items.add(
         (_) => Padding(
           padding: EdgeInsets.only(top: top, bottom: Spacing.md),
-          child: FormSectionTitle(title, maxLines: 2),
+          child: FormSectionTitle(title, maxLines: 3, trailing: count),
         ),
       );
-      for (var i = 0; i < count; i++) {
+    }
+
+    void section(String title, List<CaptureRow> rows, {required bool ready}) {
+      if (rows.isEmpty) return;
+      heading(title, '${rows.length}');
+      for (var i = 0; i < rows.length; i++) {
         items.add(
           (_) => AppCardSegment(
             first: i == 0,
-            last: i == count - 1,
-            dividerIndent: indent,
-            child: row(i),
+            last: i == rows.length - 1,
+            dividerIndent: _tileInset,
+            child: _captureRow(rows[i], ready: ready),
           ),
         );
       }
     }
 
-    section(
-      'Ready',
-      ready.length,
-      (i) => _captureRow(ready[i], ready: true),
+    if (asks.isNotEmpty) {
+      heading(
+        'Is this account yours?',
+        _asked > 1 ? '${(_asked - asks.length + 1).clamp(1, _asked)} of $_asked' : null,
+      );
+      items.add((_) => _askCard(asks.first));
+    }
+    section('Check first', doubts, ready: false);
+    section('Ready', ready, ready: true);
+    return items..addAll(_folds(spaced: items.isNotEmpty));
+  }
+
+  /// One card: what moved and what was left out, a line each until opened.
+  List<WidgetBuilder> _folds({required bool spaced}) {
+    final moved = _newestFirst(
+      _sorted.moved,
+      (m) => (m.moneyOut ?? m.moneyIn)!.date,
     );
-    section('Check first', check.length, (i) {
-      final row = check[i];
-      return row.askOwner ? _askRow(row) : _captureRow(row, ready: false);
-    });
-    section(
-      'Moved between your accounts',
-      moved.length,
-      (i) => _moveRow(moved[i]),
-    );
+    final skipped = _newestFirst(_sorted.skipped, (r) => r.candidate.date);
     // Sorted oldest first; the newest are the ones worth a look.
     final left = _sorted.leftOut.reversed.take(_leftOutShown).toList();
-    section(
-      'Left out',
-      left.length,
-      (i) => _leftOutRow(left[i]),
-      indent: DesignTokens.listPaddingH,
-    );
+    final leftCount = skipped.length + _sorted.leftOut.length;
+
+    // Each part with where the line under a row of its kind starts.
+    final parts = <({bool header, double indent, WidgetBuilder build})>[];
+    void row(double indent, WidgetBuilder build) =>
+        parts.add((header: false, indent: indent, build: build));
+    void fold(String title, int count, bool open, VoidCallback onTap) =>
+        parts.add((
+          header: true,
+          indent: DesignTokens.listPaddingH,
+          build: (_) =>
+              _FoldRow(title: title, count: count, open: open, onTap: onTap),
+        ));
+
+    if (moved.isNotEmpty) {
+      fold(
+        'Moved between your accounts',
+        moved.length,
+        _movedOpen,
+        () => setState(() => _movedOpen = !_movedOpen),
+      );
+      if (_movedOpen) {
+        for (final move in moved) {
+          row(_tileInset, (_) => _moveRow(move));
+        }
+      }
+    }
+    if (leftCount > 0) {
+      fold(
+        'Left out',
+        leftCount,
+        _leftOpen,
+        () => setState(() => _leftOpen = !_leftOpen),
+      );
+      if (_leftOpen) {
+        for (final r in skipped) {
+          row(_tileInset, (_) => _captureRow(r, ready: false, skipped: true));
+        }
+        for (final r in left) {
+          row(DesignTokens.listPaddingH, (_) => _leftOutRow(r));
+        }
+      }
+    }
+
+    final items = <WidgetBuilder>[
+      for (var i = 0; i < parts.length; i++)
+        (context) {
+          final card = AppCardSegment(
+            first: i == 0,
+            last: i == parts.length - 1,
+            dividerIndent: i + 1 < parts.length && parts[i + 1].header
+                ? DesignTokens.listPaddingH
+                : parts[i].indent,
+            child: parts[i].build(context),
+          );
+          return i == 0 && spaced
+              ? Padding(
+                  padding: const EdgeInsets.only(top: Spacing.lg),
+                  child: card,
+                )
+              : card;
+        },
+    ];
     final more = _sorted.leftOut.length - left.length;
-    if (more > 0) {
+    if (_leftOpen && more > 0) {
       items.add(
         (context) => Padding(
           padding: const EdgeInsets.only(top: Spacing.sm),
@@ -481,6 +605,73 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
         ],
       ),
       children: const [],
+    );
+  }
+}
+
+/// A part of the card that starts closed: the whole line opens it.
+class _FoldRow extends StatelessWidget {
+  const _FoldRow({
+    required this.title,
+    required this.count,
+    required this.open,
+    required this.onTap,
+  });
+
+  final String title;
+  final int count;
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        expanded: open,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Sizes.minTap),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: DesignTokens.listPaddingH,
+                vertical: DesignTokens.listPaddingV,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.body.copyWith(
+                        fontSize: DesignTokens.listTitleSize,
+                        fontWeight: FontWeight.w600,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: Spacing.sm),
+                  Text(
+                    '$count',
+                    style: AppType.caption.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: Spacing.xs),
+                  Icon(
+                    open ? AppIcons.chevronUp : AppIcons.chevronDown,
+                    size: 20,
+                    color: colors.textSecondary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -176,11 +176,15 @@ class CaptureSorted {
   final List<MovedRow> moved;
   final List<LeftOutRow> leftOut;
 
+  /// What the owner left out before and can still add. Never waits or pairs.
+  final List<CaptureRow> skipped;
+
   const CaptureSorted({
     required this.ready,
     required this.check,
     required this.moved,
     required this.leftOut,
+    this.skipped = const [],
   });
 
   /// How many rows wait for the owner.
@@ -393,25 +397,45 @@ CaptureSorted sortCaptures({
     return (other.date - mine.date).abs() <= window;
   }
 
+  bool typedAlready(_Message m) => loose.any((e) =>
+      _paisa(e.amount) == _paisa(m.record.amount) &&
+      (e.type == 'income') == m.record.isIncome &&
+      (e.date - m.date).abs() <= day);
+
   bool duplicate(_Message m) =>
       records.values.any((r) => looksAlike(m, r, senders[r.id])) ||
       earlier.any((e) =>
           looksAlike(m, e.record, e.candidate.sender.toLowerCase())) ||
-      loose.any((e) =>
-          _paisa(e.amount) == _paisa(m.record.amount) &&
-          (e.type == 'income') == m.record.isIncome &&
-          (e.date - m.date).abs() <= day);
+      typedAlready(m);
+
+  /// For one left out before: only a twin that made an entry counts.
+  bool hasEntry(_Message m) =>
+      records.values.any(
+          (r) => r.txnId.isNotEmpty && looksAlike(m, r, senders[r.id])) ||
+      typedAlready(m);
 
   final ready = <CaptureRow>[];
   final check = <CaptureRow>[];
   final moved = <MovedRow>[];
+  final skipped = <CaptureRow>[];
+
+  // Unless the same payment made an entry under another message meanwhile.
+  void offerAgain(CaptureRow row) {
+    final ref = row.record.refKey;
+    if (ref.isNotEmpty &&
+        records.values.any((r) => r.txnId.isNotEmpty && r.refKey == ref)) {
+      return;
+    }
+    skipped.add(row);
+  }
 
   void addCharge(_Message m, Doubt? doubt) {
     final c = m.candidate;
     if (c.charge <= 0) return;
     final id = chargeId(m.record.id);
     final saved = records[id];
-    if (saved != null && saved.status != 'held') return;
+    final left = saved?.status == 'skipped';
+    if (saved != null && saved.status != 'held' && !left) return;
     if (m.dropped && saved == null) return;
     final row = CaptureRow(
       candidate: SmsCandidate(
@@ -436,12 +460,23 @@ CaptureSorted sortCaptures({
       doubt: doubt,
       trusted: doubt == null && saved == null && !m.held && trusted(c),
     );
-    (doubt == null ? ready : check).add(row);
+    if (left) {
+      offerAgain(CaptureRow(candidate: row.candidate, record: row.record));
+    } else {
+      (doubt == null ? ready : check).add(row);
+    }
   }
 
   final all = [...live, ...feeOnly]..sort((a, b) => a.date.compareTo(b.date));
   for (final m in all) {
     if (m.dropped) {
+      if (records[m.record.id]?.status == 'skipped') {
+        offerAgain(CaptureRow(
+          candidate: m.candidate,
+          record: m.record,
+          doubt: hasEntry(m) ? Doubt.duplicate : null,
+        ));
+      }
       addCharge(m, null);
       continue;
     }
@@ -506,6 +541,7 @@ CaptureSorted sortCaptures({
     check: check,
     moved: moved,
     leftOut: leftOut,
+    skipped: skipped,
   );
 }
 
@@ -516,8 +552,12 @@ bool _never(SmsCandidate _) => false;
 /// A transfer that names nobody.
 const kBankTransfer = 'Bank transfer';
 
-String captureTitle(CaptureRow row) =>
-    row.isCharge ? kBankCharge : _title(row.candidate);
+/// Money in is named after the sender alone: its sign says the direction.
+String captureTitle(CaptureRow row) {
+  if (row.isCharge) return kBankCharge;
+  final c = row.candidate;
+  return c.isIncome && c.merchant.isNotEmpty ? c.merchant : _title(c);
+}
 
 String _title(SmsCandidate c) {
   if (c.merchant.isNotEmpty) {

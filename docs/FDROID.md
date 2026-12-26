@@ -1,6 +1,6 @@
 # Dhadda F-Droid & FOSS Notes (Phase 1 foundation)
 
-Target: GitHub + F-Droid only. No Google Play. This doc records the Phase 1
+Target: GitHub + F-Droid; Google Play is planned for later (`docs/PLAY_STORE.md`). This doc records the Phase 1
 dependency audit and metadata state. It does NOT claim F-Droid acceptance.
 
 ## 1. Open-source license: Apache-2.0 (LICENSE, SPDX `Apache-2.0`)

@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../models.dart';
 import '../store.dart';
+import '../theme/app_icons.dart';
 import '../widgets/app_snack_bar.dart';
 import '../widgets/sms_review_sheet.dart';
 import 'capture_sort.dart';
@@ -32,12 +33,15 @@ Future<List<SmsReading>> _readAll(ExpenseStore store, List<_Raw> raw) async {
   }
   final status = {for (final r in store.captures) r.id: r.status};
 
-  /// Already dealt with, and no charge of its waits.
+  // Left out by the owner can still be added, so it is read again.
+  bool open(String? was) => was == 'held' || was == 'skipped';
+
+  /// Already dealt with, and no charge of its can still be added.
   bool done(_Raw m) {
     if (status.isEmpty) return false;
     final id = captureId(m.sender, m.body, m.dateMs);
     final was = status[id];
-    return was != null && was != 'held' && status[chargeId(id)] != 'held';
+    return was != null && !open(was) && !open(status[chargeId(id)]);
   }
 
   final out = <SmsReading>[];
@@ -206,16 +210,23 @@ Future<List<String>> runAutoCapture(
   bool Function(SmsCandidate) trusted = isTrustedSms,
 }) async {
   if (!store.loaded || store.smsMode != 'auto') return const [];
+  if (!await SmsReader.hasPermission()) return const [];
   // Already on Auto before the switch-on time was kept: start from now.
   if (store.smsAutoSince == 0) {
     await store.setSmsAutoSince(DateTime.now().millisecondsSinceEpoch);
   }
   // A day earlier, so a pair or a repeat that straddles the start is seen.
-  final sorted = await readCaptures(
-    store,
-    sinceMs: store.smsAutoSince - const Duration(days: 1).inMilliseconds,
-    trusted: trusted,
-  );
+  final CaptureSorted sorted;
+  try {
+    sorted = await readCaptures(
+      store,
+      sinceMs: store.smsAutoSince - const Duration(days: 1).inMilliseconds,
+      trusted: trusted,
+    );
+  } on SmsReadFailed {
+    // The next open tries again; what waited stays counted.
+    return const [];
+  }
   if (store.smsMode != 'auto') return const [];
   final since = store.smsAutoSince;
   bool fresh(DateTime date) => date.millisecondsSinceEpoch >= since;
@@ -248,6 +259,16 @@ Future<List<String>> runAutoCapture(
   ];
 }
 
+/// Refused, maybe for good: the way out is the system settings.
+void showSmsPermissionNeeded(ScaffoldMessengerState messenger) =>
+    AppSnackBar.action(
+      messenger,
+      'SMS permission needed - enable it to scan texts.',
+      icon: AppIcons.sms,
+      actionLabel: 'Open settings',
+      onAction: SmsReader.openSettings,
+    );
+
 /// Set while a scan is reading, so a second tap opens no second sheet.
 bool _scanning = false;
 
@@ -276,13 +297,12 @@ Future<void> scanSmsNow(BuildContext context, ExpenseStore store) async {
 /// Null when there is nothing to show.
 Future<CaptureSorter?> _scan(BuildContext context, ExpenseStore store) async {
   final messenger = ScaffoldMessenger.of(context);
+  // Still there when the screen that asked has closed.
+  final root = Navigator.maybeOf(context)?.context ?? context;
   final allowed = await SmsReader.ensurePermission();
   if (!context.mounted) return null;
   if (!allowed) {
-    AppSnackBar.showOn(
-      messenger,
-      'SMS permission needed - enable it to scan texts.',
-    );
+    showSmsPermissionNeeded(messenger);
     return null;
   }
   // Only said when the wait can be felt.
@@ -296,6 +316,17 @@ Future<CaptureSorter?> _scan(BuildContext context, ExpenseStore store) async {
   final CaptureSorter sorter;
   try {
     sorter = await openCaptures(store);
+  } on SmsReadFailed {
+    AppSnackBar.action(
+      messenger,
+      'Could not read your messages.',
+      icon: AppIcons.sms,
+      actionLabel: 'Try again',
+      onAction: () {
+        if (root.mounted) scanSmsNow(root, store);
+      },
+    );
+    return null;
   } finally {
     slow.cancel();
   }
@@ -305,8 +336,11 @@ Future<CaptureSorter?> _scan(BuildContext context, ExpenseStore store) async {
       sorted.moved.isEmpty &&
       sorted.leftOut.isEmpty) {
     store.smsToCheck = 0;
-    AppSnackBar.showOn(messenger, 'No new bank/wallet SMS found.');
-    return null;
+    // What the owner left out is still worth opening the sheet for.
+    if (sorted.skipped.isEmpty) {
+      AppSnackBar.showOn(messenger, 'No new bank/wallet SMS found.');
+      return null;
+    }
   }
   return sorter;
 }

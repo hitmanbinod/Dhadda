@@ -5,6 +5,13 @@ Releases + F-Droid only.
 
 ## Unreleased (1.11.0: Bank SMS)
 
+- The review sheet asks "Is this account yours?" one at a time, rows are one height with the date
+  under the amount, amounts are signed and coloured as in History, and moved and left-out
+  messages fold to one line each.
+- A message you left unticked can be ticked and added later, under "Left out".
+- A failed read now says so, with "Try again". Auto asks for the SMS permission, and Settings
+  says when it is missing. Adding many messages no longer pauses the app.
+- "Scan messages" has one name and the message icon in the Home menu and Settings.
 - Scan messages opens a review sheet. Clear payments are ticked; possible repeats, refunds and
   unclear amounts wait under "Check first"; nothing is added until you tap Add. One Undo takes
   the whole batch back.

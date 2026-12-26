@@ -87,6 +87,9 @@ class SettingsRow extends StatelessWidget {
   /// label without leaving a blank text line.
   final String? title;
   final String? subtitle;
+
+  /// Defaults to text-secondary; a warning passes the expense role.
+  final Color? subtitleColor;
   final String? note;
   final Widget? trailing;
   final Widget? content;
@@ -99,6 +102,7 @@ class SettingsRow extends StatelessWidget {
     this.iconColor,
     this.destructive = false,
     this.subtitle,
+    this.subtitleColor,
     this.note,
     this.trailing,
     this.content,
@@ -155,7 +159,7 @@ class SettingsRow extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppType.caption.copyWith(
-                        color: colors.textSecondary,
+                        color: subtitleColor ?? colors.textSecondary,
                       ),
                     ),
                   ],

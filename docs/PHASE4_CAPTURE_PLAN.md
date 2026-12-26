@@ -91,8 +91,9 @@ such as eSewa that send no SMS. Everything stays on the phone.
    of deleted entries, in backup and restore. Tests: upgrade from schema v16, restore on
    an empty phone, rescan, delete then rescan, two payments of the same amount.
 3. **Own money:** pairing, saved accounts and numbers, and the "Is this yours?" question.
-4. **Review sheet** in place of the dialog: Ready, Check first, Moved between your
-   accounts, Left out.
+4. **Review sheet** in place of the dialog: one "Is this account yours?" at a time, Check
+   first, Ready, then Moved between your accounts and Left out, folded. Messages left unticked
+   can be added from Left out.
 5. **Auto:** the same rules, from switch-on only, with one Undo for the batch. "Scan
    messages" and Settings show how many wait for review.
 6. **Per-bank rules** from sample messages, anonymised before they enter the repository.

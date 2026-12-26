@@ -1,0 +1,54 @@
+# Getting ready for Google Play
+
+Decided 2026-12-26: Dhadda will also go on Google Play later. GitHub and F-Droid stay. This
+replaces "No Google Play" in older documents. Rules were read on 2026-12-26; read them again
+before submitting.
+
+## SMS (`READ_SMS`)
+
+An app that is not the phone's SMS app may read SMS for budgeting only under an exception named
+"SMS-based money management". Google reviews each request and may refuse
+([policy](https://support.google.com/googleplay/android-developer/answer/10208820)).
+
+| Google asks for | Dhadda |
+|---|---|
+| The declaration form in Play Console | At submission |
+| SMS reading is a core feature, stated clearly in the store description | Description does not mention SMS yet |
+| An explanation in the app before Android's question, with a clear yes or no | Mock made (`build/mocks/sms_privacy.html`), not built |
+| A video of the explanation, yes, no, and the feature working | At submission |
+| A privacy policy, in the app and on a public link, even if nothing leaves the phone | Mock made, not built |
+| Only payment messages used; nothing sent, sold or used for ads | Yes. Message text is never saved or sent; only codes that recognise a message again |
+| The app still works after a refusal | Yes |
+
+**If Google refuses:** ship the Play version without `READ_SMS`, and keep it in the GitHub and
+F-Droid versions. This needs a separate build variant. Not started.
+
+## Notifications (planned for 4.2, eSewa)
+
+Reading other apps' notifications is also treated as sensitive. Check Google Play's rules for it
+before building 4.2. Importing a statement file (4.3) needs no permission.
+
+## Installing outside an app store
+
+- Play Protect blocks apps downloaded from a browser, a chat or a file manager in some countries
+  if they ask for SMS or notification access. Google's page does not list the countries
+  ([guidance](https://developers.google.com/android/play-protect/warning-dev-guidance)).
+- Android can also refuse sensitive settings to such apps until the user opens the app's info
+  page and picks "Allow restricted settings"
+  ([help](https://support.google.com/android/answer/12623953)).
+- From 2027 Google plans to ask every developer, worldwide, to verify who they are. Apps from
+  unverified developers will need extra steps to install
+  ([guide](https://developer.android.com/developer-verification)).
+
+## Account and testing
+
+A personal developer account made after 13 November 2023 must first run a closed test with at
+least 12 testers for 14 days in a row
+([requirement](https://support.google.com/googleplay/android-developer/answer/14151465)).
+
+## Still to check
+
+- Google's declaration for the foreground service (`FOREGROUND_SERVICE_DATA_SYNC`, Link to PC).
+- Rules for exact alarms (`SCHEDULE_EXACT_ALARM`, reminders).
+- The Data safety form, including Link to PC and unencrypted traffic on the home network.
+- Signing and the app bundle format.

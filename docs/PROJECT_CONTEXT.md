@@ -516,8 +516,15 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   of LAN and link sync. A record outlives an entry deleted by hand, so it does not come back.
 - **Saving:** `ExpenseStore.saveCaptured` and `undoCaptured` write entries and records in one
   database transaction. Undo leaves the records `held`, so the messages wait for review again.
-- **Review sheet** (`lib/widgets/sms_review_sheet.dart`): opened by `scanSmsNow`. Add saves the
-  ticked rows and remembers the others; Cancel saves only "Is this account yours?" answers.
+- **Review sheet** (`lib/widgets/sms_review_sheet.dart`): opened by `scanSmsNow`. One question
+  at a time, then Check first, Ready, and a folded card (Moved, Left out). Add saves the ticked
+  rows and remembers the others; Cancel saves only "Is this account yours?" answers.
+- **Left out by the owner:** `skipped` records are read again and come back in
+  `CaptureSorted.skipped`: tickable under "Left out", never paired, counted or added by Auto.
+- **Failures:** `SmsReader.readInbox` throws `SmsReadFailed` (a null channel answer and a null
+  cursor included). A scan says so with "Try again"; Auto stays quiet and retries at the next
+  open. Auto does nothing without the permission; Settings asks for it and shows "Needs
+  permission".
 - **Auto** (`runAutoCapture`): adds only messages from after `smsAutoSince` whose sender is in
   `kTrustedSmsBanks` (Siddhartha Bank); it counts the rest as waiting (`smsToCheck`, not saved).
 - The native side reads up to 3000 messages, never older than 90 days, off the UI thread.

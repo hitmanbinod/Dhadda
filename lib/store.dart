@@ -1982,13 +1982,16 @@ class ExpenseStore extends ChangeNotifier {
       }
       return d.saveCaptured(entries: rows, records: keep);
     });
-    if (ok) {
-      for (final t in added) {
-        await rememberMerchant(t.merchant, at: t.dateTime);
-      }
+    // A failed write has already told the listeners.
+    if (!ok) return false;
+    // One write and one notify, however long the batch.
+    var noted = false;
+    for (final t in added) {
+      noted = _noteMerchant(t.merchant, t.dateTime) || noted;
     }
+    if (noted) await _writeMerchants();
     notifyListeners();
-    return ok;
+    return true;
   }
 
   /// Takes back entries made from messages; the messages wait for review
@@ -2154,8 +2157,15 @@ class ExpenseStore extends ChangeNotifier {
   /// Remembers a merchant name from a saved expense. Names are trimmed and
   /// de-duplicated case-insensitively; the newest spelling is kept.
   Future<void> rememberMerchant(String? value, {DateTime? at}) async {
+    if (!_noteMerchant(value, at)) return;
+    await _writeMerchants();
+    notifyListeners();
+  }
+
+  /// One use of a merchant, in memory only. False without a usable name.
+  bool _noteMerchant(String? value, DateTime? at) {
     final name = normalizedMerchant(value);
-    if (name == null) return;
+    if (name == null) return false;
     final key = merchantKey(name);
     final now = (at ?? DateTime.now()).millisecondsSinceEpoch;
     final old = merchants.where((m) => m.key == key).firstOrNull;
@@ -2167,12 +2177,15 @@ class ExpenseStore extends ChangeNotifier {
       ),
       ...merchants.where((m) => m.key != key),
     ];
+    return true;
+  }
+
+  Future<void> _writeMerchants() async {
     try {
       await _prefs?.setString(_kMerchants, MerchantStore.encode(merchants));
     } catch (_) {
       // Suggestion data is a convenience; never fail a saved expense for it.
     }
-    notifyListeners();
   }
 
   /// Commits a merchant from the Add form without saving an expense yet. An

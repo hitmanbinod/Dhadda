@@ -245,6 +245,8 @@ class MainActivity : FlutterFragmentActivity() {
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "ensurePermission" -> sms.ensurePermission(result)
+                "hasPermission" -> sms.hasPermission(result)
+                "openSettings" -> sms.openSettings(result)
                 "readInbox" -> sms.readInbox(
                     call.argument<Int>("limit") ?: 100,
                     call.argument<Number>("since")?.toLong(),

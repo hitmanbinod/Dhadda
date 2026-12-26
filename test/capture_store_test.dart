@@ -113,6 +113,46 @@ void main() {
       expect(s.recentMerchants.single.name, 'Tea Shop');
     });
 
+    test('a batch notes merchants as one by one would, told once', () async {
+      const names = ['  Tea   Shop ', 'tea shop', 'Cafe', '', 'CAFE', 'Mart'];
+      final entries = [
+        for (var i = 0; i < names.length; i++)
+          Txn(
+            id: 't$i',
+            type: 'expense',
+            amount: 10,
+            categoryId: 'other',
+            date: DateTime(2026, 9, 1 + (i * 3) % 7).millisecondsSinceEpoch,
+            note: '',
+            mode: 'bank',
+            projectId: '',
+            merchant: names[i],
+          ),
+      ];
+      List<String> state(ExpenseStore s) => [
+        for (final m in s.merchants)
+          '${m.name}|${m.useCount}|${m.lastUsedAt}',
+      ];
+      final single = await _store(null);
+      // The order the batch is handed over in.
+      for (final t in entries) {
+        await single.rememberMerchant(t.merchant, at: t.dateTime);
+      }
+      final batch = await _store(_db());
+      var told = 0;
+      batch.addListener(() => told++);
+      await batch.saveCaptured(
+        entries: entries,
+        records: [for (final t in entries) _rec('r-${t.id}', txnId: t.id)],
+      );
+      expect(state(batch), state(single));
+      expect(told, 1);
+      final reopened = ExpenseStore(domainOverride: _db());
+      await reopened.load();
+      // Loading lists the most recent first.
+      expect(state(reopened), unorderedEquals(state(single)));
+    });
+
     test('a second tap on Add adds nothing', () async {
       final s = await _store(_db());
       final both = await Future.wait([

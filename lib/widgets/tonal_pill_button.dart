@@ -28,6 +28,9 @@ class TonalPillButton extends StatelessWidget {
   /// primary ink.
   final bool neutral;
 
+  /// Above 1, the label wraps in a narrow half of a pair.
+  final int maxLines;
+
   const TonalPillButton({
     super.key,
     this.icon,
@@ -36,6 +39,7 @@ class TonalPillButton extends StatelessWidget {
     this.selected = false,
     this.compact = false,
     this.neutral = false,
+    this.maxLines = 1,
   });
 
   @override
@@ -54,7 +58,8 @@ class TonalPillButton extends StatelessWidget {
   Widget _build(BuildContext context, AppColors colors) {
     final text = Text(
       label,
-      maxLines: 1,
+      maxLines: maxLines,
+      textAlign: TextAlign.center,
       style: AppType.caption.copyWith(fontWeight: FontWeight.w600),
     );
     final style = FilledButton.styleFrom(

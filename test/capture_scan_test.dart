@@ -44,6 +44,18 @@ void main() {
         .setMockMethodCallHandler(ch, null),
   );
 
+  /// [method] answers [value] (or throws it); the rest as usual.
+  void answer(String method, Object? value) {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(ch, (call) async {
+          if (call.method == method) {
+            if (value is Exception) throw value;
+            return value;
+          }
+          return call.method == 'readInbox' ? inbox : true;
+        });
+  }
+
   Future<ExpenseStore> store() async {
     SharedPreferences.setMockInitialValues({});
     final s = ExpenseStore();
@@ -112,7 +124,58 @@ void main() {
     });
   });
 
+  group('auto, blocked or broken', () {
+    test('without permission it reads nothing', () async {
+      final s = await autoStore();
+      inbox = [_sms(0, _spent(100))];
+      s.smsToCheck = 2;
+      answer('hasPermission', false);
+      expect(await runAutoCapture(s, trusted: _all), isEmpty);
+      expect(calls, isEmpty);
+      expect(s.transactions, isEmpty);
+      expect(s.smsToCheck, 2);
+    });
+
+    test('a failed read changes nothing and is tried again', () async {
+      final s = await autoStore();
+      inbox = [_sms(0, _spent(100))];
+      s.smsToCheck = 2;
+      for (final broken in [null, PlatformException(code: 'SMS')]) {
+        answer('readInbox', broken);
+        expect(await runAutoCapture(s, trusted: _all), isEmpty);
+        expect(s.smsToCheck, 2);
+        expect(s.captures, isEmpty);
+      }
+      answer('hasPermission', true);
+      expect(await runAutoCapture(s, trusted: _all), hasLength(1));
+    });
+  });
+
   group('rescans', () {
+    test('left out is offered again, apart from the rest', () async {
+      final s = await store();
+      inbox = [_sms(0, _atm), _sms(30, _spent(200))];
+      final first = await readCaptures(s);
+      await s.saveCaptured(
+        entries: const [],
+        records: [
+          for (final r in [...first.ready, ...first.check])
+            r.record.copyWith(status: 'skipped'),
+          for (final m in first.moved)
+            for (final r in m.records) r.copyWith(status: 'moved'),
+        ],
+      );
+      final again = await readCaptures(s);
+      expect([...again.ready, ...again.check], isEmpty);
+      expect(again.moved, isEmpty);
+      expect(again.waiting(true), 0);
+      // The payment, and the charge of the move that stays hidden.
+      expect(again.skipped.map((r) => r.candidate.amount).toList()..sort(), [
+        10,
+        200,
+      ]);
+    });
+
     test('deleted and edited entries do not return', () async {
       final s = await store();
       inbox = [_sms(0, _spent(100)), _sms(30, _spent(200))];

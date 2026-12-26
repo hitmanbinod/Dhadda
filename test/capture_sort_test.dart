@@ -98,6 +98,83 @@ void main() {
     expect(later.check.single.doubt, Doubt.duplicate);
   });
 
+  group('left out by the owner', () {
+    CaptureRecord skip(CaptureRow r) => r.record.copyWith(status: 'skipped');
+
+    test('offered apart; added and moved stay hidden', () {
+      final m = msg(pay(50));
+      final row = sort([m]).ready.single;
+      final s = sort([m], known: [skip(row)], trusted: (_) => true);
+      expect(s.skipped.single.record.id, row.record.id);
+      expect(s.skipped.single.trusted, isFalse);
+      expect(s.skipped.single.doubt, isNull);
+      expect([...s.ready, ...s.check], isEmpty);
+      for (final status in ['added', 'moved']) {
+        final hidden = sort([m],
+            known: [row.record.copyWith(status: status, txnId: 't1')]);
+        expect(hidden.skipped, isEmpty, reason: status);
+      }
+    });
+
+    test('others are sorted as before: a look-alike is still doubted', () {
+      final m = msg(pay(50));
+      final record = skip(sort([m]).ready.single);
+      final s = sort([m, msg(pay(50), sender: 'OTHER', at: _hour)],
+          known: [record]);
+      expect(s.check.single.doubt, Doubt.duplicate);
+      expect(s.skipped, hasLength(1));
+    });
+
+    test('still says so when its twin made an entry, not when it did not', () {
+      final a = msg(pay(50)), b = msg(pay(50), at: _min);
+      final s = sort([a, b]);
+      final first = s.ready.single, twin = s.check.single;
+      expect(
+          sort([a, b], known: [added(first), skip(twin)]).skipped.single.doubt,
+          Doubt.duplicate);
+      final both = sort([a, b], known: [skip(first), skip(twin)]).skipped;
+      expect(both.map((r) => r.doubt), [null, null]);
+      expect(
+          sort([a], known: [skip(first)], entries: [entry(50)])
+              .skipped
+              .single
+              .doubt,
+          Doubt.duplicate);
+    });
+
+    test('a left out charge is offered; a held one still comes up', () {
+      final m = msg('NPR 500.00 withdrawn from ATM, A/C ##1234. Charge NPR 10');
+      final first = sort([m]);
+      final charge = first.ready.single;
+      final moved = first.moved.single.records.single;
+      final left = sort([m],
+          known: [moved.copyWith(status: 'moved'), skip(charge)]);
+      expect(left.skipped.single.record.id, charge.record.id);
+      expect(left.ready, isEmpty);
+      final held = sort([m], known: [
+        moved.copyWith(status: 'skipped'),
+        charge.record.copyWith(status: 'held'),
+      ]);
+      expect(held.ready.single.record.id, charge.record.id);
+    });
+
+    test('not once the same payment made an entry', () {
+      final m = msg(pay(50, 'AB1111'));
+      final row = sort([m]).ready.single;
+      final other = sort([msg('Rs 50 paid. Ref: AB1111', sender: 'OTHER')])
+          .ready
+          .single;
+      expect(sort([m], known: [skip(row), added(other)]).skipped, isEmpty);
+    });
+
+    test('money in is named after the sender alone', () {
+      final row = sort([
+        msg('A/C ##1234 credited with NPR 500.00 from Sita. Remarks: lunch'),
+      ]).ready.single;
+      expect(captureTitle(row), 'Sita');
+    });
+  });
+
   group('look-alikes', () {
     test('typed entry within a day', () {
       final s = sort([msg(pay(500))], entries: [entry(500, at: -20 * _hour)]);

@@ -12,6 +12,8 @@ import 'package:expense/sync/capture_sort.dart';
 import 'package:expense/sync/link_sync.dart';
 import 'package:expense/sync/sms_scan.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/palette.dart';
+import 'package:expense/widgets/app_list_row.dart';
 import 'package:expense/widgets/check_circle.dart';
 import 'package:expense/widgets/home_more_menu.dart';
 import 'package:flutter/material.dart';
@@ -157,6 +159,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  const movedFold = 'Moved between your accounts';
+  Future<void> openFolds(WidgetTester tester) async {
+    for (final title in [movedFold, 'Left out']) {
+      if (find.text(title).evaluate().isNotEmpty) await tapText(tester, title);
+    }
+  }
+
   // First: a save looks up the documents folder, which is cached for the whole
   // run in the zone of whichever test asked first.
   group('learning', () {
@@ -232,31 +241,45 @@ void main() {
       expect(find.text('From SMS'), findsOneWidget);
       // Ready: the payment, the money in and the charge.
       expect(find.text('3 ready · 2 to check'), findsOneWidget);
+      // The question first, then the sections, then the two folded lines.
+      var above = 0.0;
       for (final title in [
-        'Ready',
+        'Is this account yours?',
         'Check first',
+        'Ready',
         'Moved between your accounts',
         'Left out',
       ]) {
         expect(find.text(title), findsOneWidget, reason: title);
+        expect(tester.getTopLeft(find.text(title)).dy, greaterThan(above));
+        above = tester.getTopLeft(find.text(title)).dy;
       }
+      await openFolds(tester);
       // Newest first, as the inbox is.
       expect(
         tester.getTopLeft(find.text('Bhatbhateni')).dy,
-        lessThan(tester.getTopLeft(find.text('From Sita')).dy),
+        lessThan(tester.getTopLeft(find.text('Sita')).dy),
       );
       expect(ticked(tester, 'Bhatbhateni'), isTrue);
-      expect(ticked(tester, 'From Sita'), isTrue);
+      expect(ticked(tester, 'Sita'), isTrue);
       expect(ticked(tester, 'Bank charge'), isTrue);
-      expect(ticked(tester, 'From Daraz'), isFalse);
+      expect(ticked(tester, 'Daraz'), isFalse);
       expect(ticked(tester, 'Cash from ATM'), isFalse);
-      expect(find.textContaining('Refund · '), findsOneWidget);
-      expect(find.textContaining('· Not counted'), findsOneWidget);
+      expect(find.text('Refund'), findsOneWidget);
+      expect(find.text('Not counted'), findsOneWidget);
+      expect(find.text('Other · lunch'), findsOneWidget);
+      expect(find.text('From Sita'), findsNothing);
       expect(find.text('To 9800000002'), findsOneWidget);
-      expect(
-        find.textContaining('Is this account yours?'),
-        findsOneWidget,
+      // One question: no "1 of 1".
+      expect(find.textContaining(RegExp(r'^\d+ of \d+$')), findsNothing);
+      // Signed and coloured as History; moved money has neither.
+      final colors = AppColors.of(tester.element(find.text('Sita')));
+      Text amount(String text) => tester.widget<Text>(
+        find.descendant(of: find.byType(ListView), matching: find.text(text)),
       );
+      expect(amount('+रू 2,000').style!.color, colors.income);
+      expect(amount('\u2212रू 1,200').style!.color, colors.expense);
+      expect(amount('रू 5,000').style!.color, colors.textPrimary);
       expect(circle('To 9800000002'), findsNothing);
       expect(find.text('One-time code'), findsOneWidget);
       expect(find.textContaining('123456'), findsNothing);
@@ -266,7 +289,7 @@ void main() {
       await tapText(tester, 'Bhatbhateni');
       expect(ticked(tester, 'Bhatbhateni'), isFalse);
       expect(ctaText(tester), 'Add 2');
-      await tapText(tester, 'From Sita');
+      await tapText(tester, 'Sita');
       await tapText(tester, 'Bank charge');
       expect(ctaText(tester), 'Done');
     });
@@ -294,6 +317,10 @@ void main() {
       final s = await newStore();
       messages([for (var i = 0; i < 34; i++) '$_failed $i']);
       await scan(tester, s, size: const Size(420, 4000));
+      expect(find.text('34'), findsOneWidget);
+      expect(find.text('Payment failed'), findsNothing);
+      expect(find.text('and 14 more'), findsNothing);
+      await tapText(tester, 'Left out');
       expect(find.text('Payment failed'), findsNWidgets(20));
       expect(find.text('and 14 more'), findsOneWidget);
       expect(ctaText(tester), 'Done');
@@ -318,7 +345,7 @@ void main() {
       await scan(tester, s);
       // Leave the charge and the income off.
       await tapText(tester, 'Bank charge');
-      await tapText(tester, 'From Sita');
+      await tapText(tester, 'Sita');
       await tapText(tester, 'Add 1');
       expect(cta, findsNothing);
       expect(s.transactions.single.merchant, 'Bhatbhateni');
@@ -333,6 +360,12 @@ void main() {
       expect(again.ready, isEmpty);
       expect(again.moved, isEmpty);
       expect(again.check.single.askOwner, isTrue);
+      // The charge, the money in and the refund can still be added.
+      expect(again.skipped.map((r) => r.candidate.amount).toSet(), {
+        10,
+        2000,
+        750,
+      });
     });
 
     testWidgets('Done with nothing ticked records what was shown', (
@@ -378,6 +411,7 @@ void main() {
         },
       ];
       await scan(tester, s);
+      await tapText(tester, movedFold);
       expect(find.text('Bank to eSewa'), findsOneWidget);
       await tapText(tester, 'Bank to eSewa');
       await tapText(tester, 'Add 1');
@@ -400,7 +434,8 @@ void main() {
       await tapText(tester, 'Mine');
       expect(s.ownAccounts, ['9800000002']);
       expect(find.text('Moved between your accounts'), findsOneWidget);
-      expect(find.text('Check first'), findsNothing);
+      expect(find.text('Is this account yours?'), findsNothing);
+      await tapText(tester, movedFold);
       expect(ticked(tester, 'Bhatbhateni'), isFalse);
       expect(ticked(tester, 'To 9800000002'), isFalse);
     });
@@ -490,6 +525,7 @@ void main() {
       messages([_spent, _failed]);
       await scan(tester, s);
       expect(find.textContaining(appDayShort(_start)), findsOneWidget);
+      await tapText(tester, 'Left out');
       expect(find.textContaining('1,200'), findsNothing);
       expect(find.textContaining('750'), findsNothing);
       expect(find.textContaining('••••'), findsWidgets);
@@ -517,7 +553,23 @@ void main() {
                 matching: find.byType(Scrollable),
               )
               .first;
-          for (var i = 0; i < 12; i++) {
+          for (final title in [movedFold, 'Left out']) {
+            await tester.scrollUntilVisible(
+              find.text(title),
+              100,
+              scrollable: body,
+            );
+            await Scrollable.ensureVisible(
+              tester.element(find.text(title)),
+              alignment: 0.3,
+            );
+            await tester.pumpAndSettle();
+            await tapText(tester, title);
+            expect(tester.takeException(), isNull);
+          }
+          await tester.drag(body, const Offset(0, 5000));
+          await tester.pumpAndSettle();
+          for (var i = 0; i < 16; i++) {
             await tester.drag(body, const Offset(0, -300));
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);
@@ -540,14 +592,170 @@ void main() {
       );
       expect(420 - tester.getRect(cta).right, 20);
       expect(card.height, greaterThanOrEqualTo(48));
-      for (final label in ['Mine', 'Someone else’s']) {
-        final button = find.ancestor(
-          of: find.text(label),
-          matching: find.byWidgetPredicate((w) => w is FilledButton),
-        );
-        expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+      final buttons = [
+        for (final label in ['Mine', 'Someone else’s'])
+          tester.getRect(
+            find.ancestor(
+              of: find.text(label),
+              matching: find.byWidgetPredicate((w) => w is FilledButton),
+            ),
+          ),
+      ];
+      for (final b in buttons) {
+        expect(b.height, greaterThanOrEqualTo(48));
       }
+      // Two equal halves of the card inside its 14dp padding, 8 apart.
+      expect(buttons[0].width, buttons[1].width);
+      expect(buttons[0].left, 21 + 14);
+      expect(420 - buttons[1].right, 21 + 14);
+      expect(buttons[1].left - buttons[0].right, 8);
     });
+
+    testWidgets('money rows are one height, long names and remarks too', (
+      tester,
+    ) async {
+      final s = await newStore();
+      final long =
+          'A/C ending 1234 credited with NPR 3,000.00 from '
+          'Sita Kumari Shrestha Adhikari Pradhan. '
+          'Remarks: tea and snacks for all of us at the office on Friday';
+      messages([_spent, long, _got, _refund, _atm]);
+      await scan(tester, s);
+      await openFolds(tester);
+      final rows = find.byWidgetPredicate(
+        (w) => w is AppListRow && w.amount.isNotEmpty,
+      );
+      expect(rows, findsNWidgets(6));
+      final heights = {
+        for (var i = 0; i < 6; i++) tester.getSize(rows.at(i)).height,
+      };
+      expect(heights, hasLength(1));
+    });
+
+    testWidgets('one question at a time, counted', (tester) async {
+      final s = await newStore();
+      messages([_ask, _askNoNumber]);
+      await scan(tester, s);
+      expect(find.text('1 of 2'), findsOneWidget);
+      expect(find.text('Mine'), findsOneWidget);
+      // The newest first; the other waits its turn.
+      expect(find.text('To 9800000002'), findsOneWidget);
+      expect(find.text('No account number given'), findsNothing);
+      await tapText(tester, 'Someone else’s');
+      expect(find.text('2 of 2'), findsOneWidget);
+      expect(find.text('No account number given'), findsOneWidget);
+      await tapText(tester, 'Someone else’s');
+      expect(find.text('Is this account yours?'), findsNothing);
+      expect(ctaText(tester), 'Add 2');
+    });
+
+    testWidgets('folds start closed, toggle and say so', (tester) async {
+      final handle = tester.ensureSemantics();
+      final s = await newStore();
+      messages([_spent, _atm, _failed]);
+      await scan(tester, s);
+      for (final (title, inside) in [
+        (movedFold, 'Cash from ATM'),
+        ('Left out', 'Payment failed'),
+      ]) {
+        final fold = find.ancestor(
+          of: find.text(title),
+          matching: find.byType(MergeSemantics),
+        );
+        expect(tester.getSize(fold).height, greaterThanOrEqualTo(48));
+        expect(find.text(inside), findsNothing);
+        expect(
+          tester.getSemantics(fold),
+          isSemantics(
+            isButton: true,
+            hasExpandedState: true,
+            isExpanded: false,
+          ),
+        );
+        await tapText(tester, title);
+        expect(find.text(inside), findsOneWidget);
+        expect(tester.getSemantics(fold), isSemantics(isExpanded: true));
+        await tapText(tester, title);
+        expect(find.text(inside), findsNothing);
+      }
+      handle.dispose();
+    });
+
+    testWidgets('what was left out can be ticked, added once and undone', (
+      tester,
+    ) async {
+      final s = await newStore();
+      messages([_spent]);
+      await scan(tester, s);
+      await tapText(tester, 'Bhatbhateni');
+      await tapText(tester, 'Done');
+      expect(s.captures.single.status, 'skipped');
+      // Auto neither adds nor counts it.
+      await s.setSmsMode('auto');
+      await s.setSmsAutoSince(0);
+      await s.setSmsAutoSince(
+        _start.subtract(const Duration(days: 2)).millisecondsSinceEpoch,
+      );
+      expect(await runAutoCapture(s, trusted: (_) => true), isEmpty);
+      expect(s.smsToCheck, 0);
+
+      // Nothing new, but the sheet still opens for it.
+      await tapText(tester, 'go');
+      expect(find.text('Nothing new to add'), findsOneWidget);
+      expect(ctaText(tester), 'Done');
+      await tapText(tester, 'Left out');
+      expect(find.text('You left this out'), findsOneWidget);
+      expect(ticked(tester, 'Bhatbhateni'), isFalse);
+      // Left unticked, nothing is written for it.
+      await tapText(tester, 'Done');
+      expect(s.captures.single.status, 'skipped');
+      expect(s.transactions, isEmpty);
+
+      await tapText(tester, 'go');
+      await tapText(tester, 'Left out');
+      await tapText(tester, 'Bhatbhateni');
+      await tapText(tester, 'Add 1');
+      expect(s.transactions, hasLength(1));
+      expect(s.captures.single.status, 'added');
+      expect(s.captures.single.txnId, s.transactions.single.id);
+      final added = await readCaptures(s);
+      expect([...added.ready, ...added.check, ...added.skipped], isEmpty);
+
+      await tapText(tester, 'Undo');
+      expect(s.transactions, isEmpty);
+      expect(s.captures.single.status, 'held');
+      final again = await readCaptures(s);
+      expect(again.ready, hasLength(1));
+      expect(again.skipped, isEmpty);
+    });
+
+    for (final answer in ['error', 'null']) {
+      testWidgets('a failed read ($answer) says so and can be retried', (
+        tester,
+      ) async {
+        var broken = true;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(ch, (call) async {
+              if (call.method != 'readInbox') return true;
+              if (!broken) return inbox;
+              if (answer == 'error') throw PlatformException(code: 'SMS');
+              return null;
+            });
+        final s = await newStore();
+        s.smsToCheck = 2;
+        messages([_spent]);
+        await scan(tester, s);
+        expect(find.text('Could not read your messages.'), findsOneWidget);
+        expect(find.byIcon(AppIcons.sms), findsOneWidget);
+        expect(find.text('No new bank/wallet SMS found.'), findsNothing);
+        expect(cta, findsNothing);
+        expect(s.smsToCheck, 2);
+        broken = false;
+        await tapText(tester, 'Try again');
+        expect(find.text('From SMS'), findsOneWidget);
+        expect(find.text('Could not read your messages.'), findsNothing);
+      });
+    }
 
     testWidgets('a row reads as one checkable item', (tester) async {
       final handle = tester.ensureSemantics();
@@ -565,6 +773,7 @@ void main() {
       final label = tester.getSemantics(rowWith('Bhatbhateni')).label;
       expect(label, contains('Bhatbhateni'));
       expect(label, contains('1,200'));
+      expect(label, contains(appDayShort(_start)));
       handle.dispose();
     });
   });
@@ -632,13 +841,75 @@ void main() {
       expect(s.ownAccounts, ['9800000002', '****1234']);
     });
 
-    testWidgets('Scan SMS now says how many to check', (tester) async {
+    testWidgets('Scan messages says how many to check', (tester) async {
       final s = await settings(tester);
       final scanRow = find.byKey(const Key('settings-sms-scan'));
       expect(find.textContaining('to check'), findsNothing);
       s.smsToCheck = 2;
       await tester.pumpAndSettle();
       expect(inRow(scanRow, '2 to check'), findsOneWidget);
+      expect(inRow(scanRow, 'Scan messages'), findsOneWidget);
+      expect(
+        find.descendant(of: scanRow, matching: find.byIcon(AppIcons.sms)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Auto asks for access, and says when it is gone', (
+      tester,
+    ) async {
+      var granted = false;
+      var allow = false;
+      final asked = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(ch, (call) async {
+            asked.add(call.method);
+            if (call.method == 'hasPermission') return granted;
+            if (call.method == 'ensurePermission') return granted = allow;
+            return null;
+          });
+      final s = await settings(tester);
+      final auto = find.byKey(const Key('settings-sms-auto'));
+      final note = find.text('Needs permission');
+
+      // Refused: stays on Manual, with a way to the system settings.
+      await tester.tap(auto);
+      await tester.pumpAndSettle();
+      expect(s.smsMode, 'manual');
+      expect(note, findsNothing);
+      expect(
+        find.text('SMS permission needed - enable it to scan texts.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Open settings'));
+      await tester.pumpAndSettle();
+      expect(asked, contains('openSettings'));
+
+      allow = true;
+      await tester.tap(auto);
+      await tester.pumpAndSettle();
+      expect(s.smsMode, 'auto');
+      expect(note, findsNothing);
+
+      // Taken away later: seen on the way back into the app.
+      granted = allow = false;
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+      expect(s.smsMode, 'auto');
+      expect(
+        tester.widget<Text>(note).style!.color,
+        AppColors.of(tester.element(note)).expense,
+      );
+
+      allow = true;
+      await tester.tap(find.text('SMS import'));
+      await tester.pumpAndSettle();
+      expect(note, findsNothing);
     });
   });
 

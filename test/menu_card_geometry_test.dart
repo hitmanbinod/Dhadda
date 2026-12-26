@@ -156,7 +156,7 @@ void main() {
       [
         PopupItem(icon: Icons.dashboard_customize_outlined, label: 'Edit home', onTap: () {}),
         PopupItem(icon: Icons.sync, label: 'Sync now', onTap: () {}),
-        PopupItem(icon: Icons.document_scanner_outlined, label: 'Scan messages', onTap: () {}),
+        PopupItem(icon: Icons.sms_outlined, label: 'Scan messages', onTap: () {}),
         PopupItem(icon: Icons.computer_outlined, label: 'Link to PC', onTap: () {}),
         PopupItem(icon: Icons.tune, label: 'Settings', dividerBefore: true, onTap: () {}),
       ],

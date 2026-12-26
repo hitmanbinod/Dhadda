@@ -1,6 +1,6 @@
 # Dhadda Release & Build Guide (GitHub + F-Droid track)
 
-No Google Play. No backend. This doc covers toolchain pinning, release signing,
+Google Play is planned for later (`docs/PLAY_STORE.md`). No backend. This doc covers toolchain pinning, release signing,
 the embedded-web workflow, and CI behavior. Baseline record stays in
 `docs/BASELINE.md`.
 

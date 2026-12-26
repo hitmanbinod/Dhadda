@@ -773,11 +773,19 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
 ### Bank SMS (2026-12, 1.11.0)
 
 - **Review sheet** (`SmsReviewSheet`): `FormSheetShell` with `itemBuilder` (a long body built as
-  it scrolls), `FormSectionTitle` sections 24 apart, rows in one card, `FormSheetFooter` with
-  "Add 4", or "Done" when nothing is ticked.
+  it scrolls), `FormSectionTitle` sections 24 apart with the count at the end (`trailing`,
+  caption), rows in one card, `FormSheetFooter` with "Add 4", or "Done" when nothing is ticked.
 - **Tick rows:** `AppListRow` with `CheckCircle` at its end, 12 from the amount; the whole row is
-  the target. At large text the amount moves under the subtitle (`amountBelow`).
-- **Question row:** the row, then two compact `TonalPillButton`s under its text.
+  the target. Title and subtitle are one line each, so every money row is one height.
+- **Amount caption** (`AppListRow.amountCaption`): the date under the amount, at the subtitle's
+  size, text-secondary. At large text both move under the subtitle (`amountBelow`).
+- **Amounts** as History: "−" expense colour, "+" income colour; moved money has no sign.
+- **Question card:** one at a time, "1 of 4" at the heading; two equal compact
+  `TonalPillButton`s 8 apart inside the card's 14 padding, stacked at large text.
+- **Fold row:** title, count and chevron, at least 48dp, closed when the sheet opens, announced
+  as an expandable button. Its rows open in the same card under it.
+- **Action snack bar** (`AppSnackBar.action`): the Undo card with another verb ("Try again",
+  "Open settings").
 - **List sheet** (`SmsListSheet`): Allowed senders and My accounts.
 - **Menu count:** `PopupItem.value`, accent w600 at the row's end.
 - All bottom sheets clip to their rounded top (`bottomSheetTheme`).

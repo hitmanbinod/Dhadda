@@ -87,7 +87,7 @@ class _HomeMoreMenuState extends State<HomeMoreMenu> {
           onTap: widget.onQrCards,
         ),
         PopupItem(
-          icon: Icons.document_scanner_outlined,
+          icon: AppIcons.sms,
           label: 'Scan messages',
           value: widget.toCheck > 0 ? '${widget.toCheck}' : null,
           valueLabel: '${widget.toCheck} to check',

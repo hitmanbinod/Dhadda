@@ -51,7 +51,7 @@ final _given = <(String, bool, _Want)>[
   (
     'Fund Trf frm HARI THAPA-masu anda chiya',
     _in,
-    _ready('From Hari Thapa', 'masu anda chiya', 'income_other'),
+    _ready('Hari Thapa', 'masu anda chiya', 'income_other'),
   ),
   (
     'Fund Trf frm NABIL BANK LTD -LAW:123456789012',
@@ -151,7 +151,7 @@ final _further = <(String, bool, _Want)>[
   (
     'Fund Trf frm SITA K. RAI - rent',
     _in,
-    _ready('From Sita K. Rai', 'rent', 'income_other'),
+    _ready('Sita K. Rai', 'rent', 'income_other'),
   ),
   (
     'Fund Trf to HARI THAPA-Pathao fare 120',
@@ -184,7 +184,7 @@ final _further = <(String, bool, _Want)>[
   (
     'Fund Trf frm HARI THAPA-salary',
     _in,
-    _ready('From Hari Thapa', 'salary', 'income_salary'),
+    _ready('Hari Thapa', 'salary', 'income_salary'),
   ),
   ('ATM WDL KALANKI', _out, _moved('Cash from ATM')),
   (
