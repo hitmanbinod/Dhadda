@@ -2395,3 +2395,5 @@ Branch `feat/motion-foundation`, one session, separate commits:
   eSewa and Khalti transfers under Moved. First scan after opening the app 0.67 s (302 messages,
   debug build), later ones under 0.1 s.
 - Found there and fixed: Nepal Telecom (1415, NT) phone balance was read as income.
+- 2026-12-26: build 4f204ed (no one-time step) installed on Dhadda Dev and started without errors;
+  a scan with it was not checked, as the screen was off.
