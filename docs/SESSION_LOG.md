@@ -2419,3 +2419,7 @@ Branch `feat/motion-foundation`, one session, separate commits:
   throws on a TextSpan (long screenshots); a payment without a name is titled "SBL_Alert".
 - Fixed both: `senderTitle` names the bank, and `_isPainted` skips hit targets that are not render
   objects. Full suite: 1931 pass, 2 fail (the same two known ones). Built, not installed. Nothing pushed.
+- d93e5d9 installed on Dhadda Dev. Release 1.11.0 (14) built from it, signed with the same key as the
+  installed 1.9.0 (12); not installed yet. The whole 13 to 17 database jump was tested with the real
+  1.9.0 schema and made-up rows: nothing lost, same tables as a fresh database. A first release
+  build failed while a test ran beside it (cause not confirmed); alone it passed.
