@@ -2417,3 +2417,5 @@ Branch `feat/motion-foundation`, one session, separate commits:
   phone: Erase all data, "Try again" after a failed read, Auto's version of the explanation.
 - Found, not fixed: `scroll_capture.dart` `_isPainted` casts a hit-test target to RenderObject and
   throws on a TextSpan (long screenshots); a payment without a name is titled "SBL_Alert".
+- Fixed both: `senderTitle` names the bank, and `_isPainted` skips hit targets that are not render
+  objects. Full suite: 1931 pass, 2 fail (the same two known ones). Built, not installed. Nothing pushed.

@@ -98,6 +98,20 @@ void main() {
     expect(later.check.single.doubt, Doubt.duplicate);
   });
 
+  test('a payment that names nobody is called by its bank', () {
+    for (final (sender, title) in [
+      ('SBL_Alert', 'Siddhartha Bank'),
+      ('NMB_ALERT', 'NMB'),
+      ('NIC ASIA', 'NIC ASIA'),
+      ('Alert', 'Alert'),
+      ('1415', '1415'),
+    ]) {
+      expect(senderTitle(sender), title);
+    }
+    final row = sort([msg(pay(2500), sender: 'SBL_Alert')]).ready.single;
+    expect(captureTitle(row), 'Siddhartha Bank');
+  });
+
   group('left out by the owner', () {
     CaptureRecord skip(CaptureRow r) => r.record.copyWith(status: 'skipped');
 

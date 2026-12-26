@@ -41,6 +41,7 @@ typedef _Line = ({String text, bool isIncome, String greeted});
 typedef _Narration = ({RegExp shape, _Told? Function(RegExpMatch, _Line) read});
 
 typedef _Bank = ({
+  String name,
   RegExp sender,
   RegExp signature,
 
@@ -52,6 +53,7 @@ typedef _Bank = ({
 
 final _banks = <_Bank>[
   (
+    name: 'Siddhartha Bank',
     sender: RegExp(r'^sbl', caseSensitive: false),
     signature: RegExp(r'\s*Siddhartha Bank(?: Ltd\.?| Limited)?\s*$'),
     message: RegExp(
@@ -220,6 +222,12 @@ String _name(String raw) {
             ),
   ].join(' ');
 }
+
+/// The bank a sender id belongs to; empty when it is not in [_banks].
+String bankName(String sender) => [
+  for (final bank in _banks)
+    if (bank.sender.hasMatch(sender)) bank.name,
+].firstOrNull ?? '';
 
 /// Null when the message is not in a known bank's exact wording.
 SmsCandidate? readBankSms({

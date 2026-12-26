@@ -123,7 +123,9 @@ class ScrollCaptureController {
     final hit = HitTestResult();
     root.hitTest(hit, position: centre);
     for (final entry in hit.path) {
-      RenderObject? node = entry.target as RenderObject?;
+      // Words are hit as a TextSpan, and their paragraph comes next.
+      final hitTarget = entry.target;
+      RenderObject? node = hitTarget is RenderObject ? hitTarget : null;
       while (node != null) {
         if (node == target) return true;
         node = node.parent;

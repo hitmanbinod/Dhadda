@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import '../models.dart';
+import 'sms_banks.dart';
 import 'sms_parse.dart';
 
 /// Sorts read messages into ready, check first, moved and left out, without
@@ -564,7 +565,21 @@ String _title(SmsCandidate c) {
     return c.isIncome ? 'From ${c.merchant}' : c.merchant;
   }
   if (c.note.isNotEmpty) return c.note;
-  return c.kind == MoneyKind.transfer ? kBankTransfer : c.sender;
+  return c.kind == MoneyKind.transfer ? kBankTransfer : senderTitle(c.sender);
+}
+
+final _alertEnd = RegExp(r'[\s_\-]*alerts?$', caseSensitive: false);
+final _senderJoins = RegExp(r'[\s_]+');
+
+/// A sender id as a name: "SBL_Alert" is Siddhartha Bank, "NMB_ALERT" is NMB.
+String senderTitle(String sender) {
+  final bank = bankName(sender);
+  if (bank.isNotEmpty) return bank;
+  final name = sender
+      .replaceFirst(_alertEnd, '')
+      .replaceAll(_senderJoins, ' ')
+      .trim();
+  return name.isEmpty ? sender : name;
 }
 
 /// The title of a row asking whose the other account is.

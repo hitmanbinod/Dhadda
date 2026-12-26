@@ -5,6 +5,8 @@ Releases + F-Droid only.
 
 ## Unreleased (1.11.0: Bank SMS)
 
+- A payment that names nobody is called by its bank ("Siddhartha Bank"), not the sender's code.
+- Scrolling screenshots no longer fail when words sit at the centre of the page.
 - Before Android asks for your messages, Dhadda says what it reads and keeps. Only "Continue"
   goes on to Android's question.
 - New: a Privacy page, under Settings > About > "Private by design".
