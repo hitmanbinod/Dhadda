@@ -170,7 +170,9 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   becomes undecided; undecided resets the counters; old keys stay readable.
   Two consecutive Skia launches that never reach Dart revert to Impeller at
   the next launch (one miss can be a swipe-away or a system kill, so it is
-  forgiven); that path is native and independent. A launcher
+  forgiven); that path is native and independent. The other way round
+  (Android 11+, also native): if the last run ended in a native crash on
+  Impeller, the next launch saves Skia, once per Android version. A launcher
   `enable-impeller` extra (benchmarks) overrides the saved choice and skips
   measuring. If a future Flutter removes the Skia option the argument is
   ignored and the app

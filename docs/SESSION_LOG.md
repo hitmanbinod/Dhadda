@@ -2438,3 +2438,10 @@ Branch `feat/motion-foundation`, one session, separate commits:
   notification listener, in debug builds only (checked: not in the release). It reads only apps
   switched on, and can copy what it saw with names and numbers covered. Not installed yet. A profile
   build over it removes it. Delete it when 4.2 is built.
+- Correction: the friend's phone is a OnePlus Nord CE3 (64-bit), so the missing 32-bit engine was not
+  their crash. The same file works on a Samsung S24. Suspected, not proven: Impeller. New installs
+  start on it, Dhadda Dev on the owner's phone runs Skia, and Flutter has reports of Impeller crashes
+  on Adreno phones (flutter/flutter#176211, #193818). `RendererPolicy.kt` now moves to Skia after a
+  native crash on Impeller (Android 11+). Compiles; not yet tested on a phone.
+- Dhadda Trial and that change installed over Dhadda Dev at 18:15; data files unchanged, main app not
+  touched. Trial not opened yet.

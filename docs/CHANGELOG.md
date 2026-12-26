@@ -43,6 +43,8 @@ Releases + F-Droid only.
   swiped away from anywhere on its row.
 - Fixed: a release built for one phone type could be installed on other phones and crashed when
   opened. It now refuses to install there, and shared releases are built for all phone types.
+- If the newer drawing engine crashes on a phone, Dhadda uses the older one from the next start
+  (Android 11 and later).
 
 ## Unreleased (1.10.0: Planning)
 

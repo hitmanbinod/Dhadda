@@ -1,5 +1,7 @@
 package com.dhadda.expense
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -16,6 +18,12 @@ import io.flutter.plugin.common.MethodChannel
  * side compares both and may switch back for good. Two Skia launches in a row
  * that never reach Dart also switch back for good (one can be a swipe-away or
  * a system kill during cold start, so a single miss is forgiven).
+ *
+ * The other way round (Android 11+): if the last run ended in a native crash
+ * while on Impeller, this launch uses Skia and keeps it. Impeller's Vulkan
+ * path crashes inside some phones' graphics drivers, before or without any
+ * slow frame to measure. Done once per Android version, so a crash that has
+ * nothing to do with drawing cannot flip the renderer back and forth.
  *
  * The measuring and the decision rule live in Dart (policy_v 2): this object
  * only stores what Dart sends and reports it back, plus the launch argument.
@@ -42,6 +50,11 @@ object RendererPolicy {
     private const val KEY_SDK = "sdk"
     private const val KEY_HIST = "hist"
     private const val KEY_GESTURES = "gestures"
+    // Android version on which a native crash already moved this app to Skia.
+    private const val KEY_CRASH_SDK = "crash_sdk"
+    // The policy version whose layout [leaveImpellerAfterCrash] writes; same
+    // as policyVersion in lib/renderer_policy.dart.
+    private const val POLICY_V = 2
     // FlutterShellArgs.ARG_KEY_TOGGLE_IMPELLER
     private const val EXTRA_IMPELLER = "enable-impeller"
 
@@ -69,6 +82,7 @@ object RendererPolicy {
         }
         val p = prefs(context)
         active = p.getString(KEY_RENDERER, "impeller") ?: "impeller"
+        if (active != "skia" && leaveImpellerAfterCrash(context, p)) active = "skia"
         if (active != "skia") return
         val missed = unconfirmed(p)
         if (missed >= MAX_UNCONFIRMED) {
@@ -82,6 +96,32 @@ object RendererPolicy {
         }
         p.edit().putInt(KEY_UNCONFIRMED, missed + 1).commit()
         intent.putExtra(EXTRA_IMPELLER, false)
+    }
+
+    /** True when the last run crashed natively on Impeller; Skia is then saved. */
+    private fun leaveImpellerAfterCrash(
+        context: Context,
+        p: android.content.SharedPreferences,
+    ): Boolean {
+        val sdk = Build.VERSION.SDK_INT
+        if (sdk < Build.VERSION_CODES.R || p.getInt(KEY_CRASH_SDK, 0) == sdk) return false
+        val last = try {
+            context.getSystemService(ActivityManager::class.java)
+                ?.getHistoricalProcessExitReasons(context.packageName, 0, 1)
+                ?.firstOrNull()
+        } catch (_: Exception) {
+            null
+        }
+        if (last?.reason != ApplicationExitInfo.REASON_CRASH_NATIVE) return false
+        p.edit()
+            .putString(KEY_RENDERER, "skia")
+            .putBoolean(KEY_DECIDED, true)
+            .putInt(KEY_POLICY_V, POLICY_V)
+            .putInt(KEY_SDK, sdk)
+            .putInt(KEY_CRASH_SDK, sdk)
+            .remove(KEY_UNCONFIRMED)
+            .commit()
+        return true
     }
 
     /** Also confirms that this launch's renderer reached Dart. */
