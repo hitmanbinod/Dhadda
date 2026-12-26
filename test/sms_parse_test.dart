@@ -516,6 +516,14 @@ void main() {
       expect(read(body, sender: 'NamastePay').candidate, isNotNull);
     });
 
+    test('Nepal Telecom balance is not income; other short codes wait', () {
+      const body = 'Your account has been credited with Rs 19.61.';
+      expect(read(body, sender: '1415').candidate, isNull);
+      expect(read(body, sender: 'NT').candidate, isNull);
+      expect(read(body, sender: '14155').candidate!.clear, isFalse);
+      expect(read(body, sender: 'SBL_Alert').candidate!.clear, isTrue);
+    });
+
     test('an account mention with no known verb is kept unclear', () {
       for (final body in [
         'NPR 750 posted against your A/C ##1234.',

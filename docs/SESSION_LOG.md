@@ -2388,3 +2388,10 @@ Branch `feat/motion-foundation`, one session, separate commits:
   read once over adb, masked; tests hold only made-up names and numbers.
 - Fixed with a table for Siddhartha Bank, category guessing and in-place reading. 234 targeted
   tests pass; the full suite was not rerun.
+- 2026-12-26 10:20: build 5087829 plus a one-time step (not committed) installed on Dhadda Dev. The
+  step took the 36 SMS entries of the first try back for review; 25 others untouched. A copy of
+  the data from before is on the phone in the app's `files/pre_redo_backup`.
+- Checked on the phone, sheet looked at and cancelled: shops, remarks and categories read well, six
+  eSewa and Khalti transfers under Moved. First scan after opening the app 0.67 s (302 messages,
+  debug build), later ones under 0.1 s.
+- Found there and fixed: Nepal Telecom (1415, NT) phone balance was read as income.

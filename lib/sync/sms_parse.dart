@@ -166,8 +166,9 @@ const _foreignCodes = [
 const _currencies = ['rs', 'npr', 'nrs', 'inr', 'रू', 'रु', ..._foreignCodes];
 const _accountWords = ['a/c', 'acct', 'account', ..._bareVerbs];
 const _bareVerbs = ['debited', 'credited', 'withdrawn', 'deposited'];
+/// 1415 is Nepal Telecom: phone balance, not money.
 final _telecom = RegExp(
-  r'^(?:ntc|ncell|smart ?(?:cell|tel)?|namaste(?! ?pay))(?![a-z])',
+  r'^(?:1415$|(?:ntc?|ncell|smart ?(?:cell|tel)?|namaste(?! ?pay))(?![a-z]))',
 );
 
 // Text clean-up.
@@ -647,8 +648,8 @@ String _otherName(_Words words, String low, String sender) {
   return '';
 }
 
-/// A person's own mobile number, not a bank's sender name or short code.
-final _personalSender = RegExp(r'^(?:\+?977-?)?9[678]\d{8}$');
+/// A person's mobile number or a bare short code: not a named bank, so unsure.
+final _numberSender = RegExp(r'^(?:(?:\+?977-?)?9[678]\d{8}|\d{3,6})$');
 
 final _walletSender = RegExp(r'esewa|khalti|ime ?pay');
 
@@ -1025,7 +1026,7 @@ SmsReading readSms({
       clear: direction.clear &&
           !twoEqual &&
           (allowedSenders.isNotEmpty ||
-              !_personalSender.hasMatch(sender.replaceAll(' ', ''))),
+              !_numberSender.hasMatch(sender.replaceAll(' ', ''))),
     ),
   );
 }
