@@ -58,6 +58,24 @@ android {
         versionName = flutter.versionName
         // Release (and all non-debug variants) keep the production label.
         manifestPlaceholders["appLabel"] = "Dhadda"
+        // Plugins bring native libraries for every phone type, but a build with
+        // --target-platform has Flutter's engine only for the types it names.
+        // Without this, such an APK installs on other phones and crashes at
+        // start; with it, those phones refuse to install it.
+        val abis = mapOf(
+            "android-arm" to "armeabi-v7a",
+            "android-arm64" to "arm64-v8a",
+            "android-x64" to "x86_64",
+        )
+        val built = project.findProperty("target-platform")?.toString()
+            ?.split(",")?.mapNotNull { abis[it] }.orEmpty()
+        val splitPerAbi = project.findProperty("split-per-abi")?.toString() == "true"
+        if (built.isNotEmpty() && !splitPerAbi) {
+            ndk {
+                abiFilters.clear()
+                abiFilters.addAll(built)
+            }
+        }
     }
 
     signingConfigs {

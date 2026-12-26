@@ -41,6 +41,8 @@ Releases + F-Droid only.
   its merchant.
 - Fixed: sheets now cut scrolled content off at their rounded top, and an allowed sender can be
   swiped away from anywhere on its row.
+- Fixed: a release built for one phone type could be installed on other phones and crashed when
+  opened. It now refuses to install there, and shared releases are built for all phone types.
 
 ## Unreleased (1.10.0: Planning)
 

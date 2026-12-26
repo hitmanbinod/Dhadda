@@ -107,6 +107,11 @@ flutter build apk --release --split-debug-info=build/symbols   # signed
 apksigner verify --print-certs build\app\outputs\flutter-apk\app-release.apk
 ```
 
+This builds for every phone type (about 83 MB). **Never share a build made with
+`--target-platform android-arm64`:** it lacks the engine for 32-bit phones. The 1.11.0 file made
+that way still installed on them and could not start; the Gradle file now limits such a build to
+the types it was made for, so other phones refuse to install it.
+
 `--split-debug-info` moves Dart symbol names out of the APK (about 1.5 MB
 smaller per ABI). Keep the `build/symbols` folder of every shipped release
 (CI uploads it as the `expense-symbols` artifact); without it a release stack
