@@ -19,11 +19,12 @@ class SmsReader {
     }
   }
 
+  /// Newest first, from [since] (ms) and never older than 90 days.
   static Future<List<Map<String, dynamic>>> readInbox(
-      {int limit = 100}) async {
+      {int limit = 100, int? since}) async {
     try {
-      final raw =
-          await _ch.invokeMethod<List>('readInbox', {'limit': limit});
+      final raw = await _ch.invokeMethod<List>(
+          'readInbox', {'limit': limit, 'since': ?since});
       if (raw == null) return [];
       return raw
           .whereType<Map>()

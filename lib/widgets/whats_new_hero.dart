@@ -10,7 +10,17 @@ import 'safe_to_spend_card.dart';
 /// here shows no hero panel.
 typedef WhatsNewHero = List<Widget> Function(BuildContext context);
 
-const Map<String, WhatsNewHero> kWhatsNewHeroes = {'1.10.0': whatsNewHero110};
+const Map<String, WhatsNewHero> kWhatsNewHeroes = {
+  '1.11.0': whatsNewHero111,
+  '1.10.0': whatsNewHero110,
+};
+
+/// 1.11: the owner's accounts, the SMS review, the entries it adds.
+List<Widget> whatsNewHero111(BuildContext context) => const [
+  _MiniBody(title: 'My accounts', rows: 3),
+  _MiniBody(title: 'From SMS', ticks: 3, rows: 5),
+  _MiniBody(title: 'Poush 2083', safe: true, rows: 4),
+];
 
 /// 1.10: Plan's bills, Safe to spend on Home, Plan's goals.
 List<Widget> whatsNewHero110(BuildContext context) => const [
@@ -57,6 +67,7 @@ class _MiniBody extends StatelessWidget {
     required this.title,
     this.segment,
     this.safe = false,
+    this.ticks,
     required this.rows,
   });
 
@@ -66,6 +77,9 @@ class _MiniBody extends StatelessWidget {
   final int? segment;
   final int rows;
   final bool safe;
+
+  /// Rows end in a tick circle, the first this many filled. Null draws none.
+  final int? ticks;
 
   static const _segments = ['Budgets', 'Bills', 'Goals'];
 
@@ -99,7 +113,11 @@ class _MiniBody extends StatelessWidget {
             for (var i = 0; i < rows; i++)
               segment == 2
                   ? _goalRow(colors, _progress[i % _progress.length])
-                  : _row(colors, pay: segment == 1),
+                  : _row(
+                      colors,
+                      pay: segment == 1,
+                      ticked: ticks == null ? null : i < ticks!,
+                    ),
           ],
         ),
       ),
@@ -217,8 +235,9 @@ class _MiniBody extends StatelessWidget {
     child: Row(children: children),
   );
 
-  /// An entry or a bill; a bill ([pay]) ends in the small "Pay" pill.
-  Widget _row(AppColors colors, {required bool pay}) {
+  /// An entry or a bill; a bill ([pay]) ends in the small "Pay" pill, a
+  /// message under review in its tick circle.
+  Widget _row(AppColors colors, {required bool pay, bool? ticked}) {
     return _rowBox(colors, [
       Container(
         width: 12,
@@ -232,6 +251,18 @@ class _MiniBody extends StatelessWidget {
       Expanded(child: _line(colors.hairline)),
       const SizedBox(width: 4),
       _line(colors.expense.withValues(alpha: 0.7), width: pay ? 12 : 18),
+      if (ticked != null) ...[
+        const SizedBox(width: 4),
+        Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: ticked ? colors.accent : null,
+            border: ticked ? null : Border.all(color: colors.textSecondary),
+          ),
+        ),
+      ],
       if (pay) ...[
         const SizedBox(width: 4),
         Container(

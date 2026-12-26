@@ -1053,12 +1053,18 @@ class FormSheetShell extends StatelessWidget {
     this.subtitle,
     this.onDelete,
     this.deleteKey,
+    this.itemCount = 0,
+    this.itemBuilder,
   });
 
   final String title;
   final String? subtitle;
   final List<Widget> children;
   final Widget? footer;
+
+  /// A long body, built as it scrolls into view, after [children].
+  final int itemCount;
+  final IndexedWidgetBuilder? itemBuilder;
   final VoidCallback? onDelete;
   final Key? deleteKey;
 
@@ -1082,6 +1088,30 @@ class FormSheetShell extends StatelessWidget {
             final pinned =
                 footer != null && box.maxHeight - keyboard >= minPinned;
             final end = [const SizedBox(height: Spacing.md), ?footer];
+            const edges = EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              DesignTokens.accountSheetTopPadding,
+              AppSpacing.page,
+              0,
+            );
+            final head = Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SheetStyle.handle(colors),
+                const SizedBox(height: Spacing.xs),
+                FormSheetTitle(
+                  title,
+                  subtitle: subtitle,
+                  onDelete: onDelete,
+                  deleteKey: deleteKey,
+                ),
+                SizedBox(height: subtitle == null ? Spacing.xs : Spacing.md),
+                ...children,
+                if (!pinned && itemBuilder == null) ...end,
+              ],
+            );
+            final builder = itemBuilder;
             return Padding(
               padding: EdgeInsets.only(
                 bottom: keyboard + DesignTokens.accountSheetBottomPadding,
@@ -1091,33 +1121,22 @@ class FormSheetShell extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Flexible(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.page,
-                        DesignTokens.accountSheetTopPadding,
-                        AppSpacing.page,
-                        0,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          SheetStyle.handle(colors),
-                          const SizedBox(height: Spacing.xs),
-                          FormSheetTitle(
-                            title,
-                            subtitle: subtitle,
-                            onDelete: onDelete,
-                            deleteKey: deleteKey,
+                    child: builder == null
+                        ? SingleChildScrollView(padding: edges, child: head)
+                        : ListView.builder(
+                            shrinkWrap: true,
+                            padding: edges,
+                            itemCount: itemCount + (pinned ? 1 : 2),
+                            itemBuilder: (context, i) {
+                              if (i == 0) return head;
+                              if (i <= itemCount) return builder(context, i - 1);
+                              return Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: end,
+                              );
+                            },
                           ),
-                          SizedBox(
-                            height: subtitle == null ? Spacing.xs : Spacing.md,
-                          ),
-                          ...children,
-                          if (!pinned) ...end,
-                        ],
-                      ),
-                    ),
                   ),
                   if (pinned)
                     Padding(

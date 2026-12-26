@@ -41,7 +41,7 @@ import 'store.dart';
 import 'sync/lan_host.dart';
 import 'sync/link_sync.dart';
 import 'sync/reminders.dart';
-import 'sync/sms.dart';
+import 'sync/sms_scan.dart';
 import 'theme/app_theme.dart';
 import 'theme/palette.dart';
 import 'theme/tokens.dart';
@@ -409,12 +409,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     _autoSms(store);
   }
 
-  /// Auto mode: silently add new allow-listed SMS (already-imported
-  /// ids never repeat). Needs no UI; manual mode never calls this.
-  /// Single-flight: boot and resume can both fire this; overlapping runs
-  /// would parse the same inbox rows before either marks them imported
-  /// and double-import. Later calls while one is in flight are dropped
-  /// (the next lifecycle event retries).
+  /// Auto mode: add what Auto may from new SMS; manual mode reads nothing.
+  /// Single-flight: boot and resume can both fire this. Later calls while one
+  /// is in flight are dropped (the next lifecycle event retries).
   Future<void> _autoSms(ExpenseStore store) async {
     if (store.smsMode != 'auto') return;
     if (_smsBusy) return;
@@ -428,59 +425,21 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
 
   Future<void> _runAutoSms(ExpenseStore store) async {
     try {
-      final rows = await SmsReader.readInbox(limit: 60);
-      if (!mounted) return;
-      final seen = await SmsReader.importedIds();
-      final fresh = <String>[];
-      var added = 0;
-      for (final r in rows) {
-        final id = '${r['id'] ?? ''}';
-        if (id.isEmpty || seen.contains(id)) continue;
-        final c = parseSms(
-          id: id,
-          sender: '${r['sender'] ?? ''}',
-          body: '${r['body'] ?? ''}',
-          dateMs: r['date'] is int
-              ? r['date'] as int
-              : DateTime.now().millisecondsSinceEpoch,
-          allowedSenders: store.smsSenders,
-        );
-        if (c == null) continue;
-        await store.addTransaction(
-          type: c.isIncome ? 'income' : 'expense',
-          amount: c.amount,
-          accountId: store.accountIdForModeOrDefault(c.mode),
-          categoryId:
-              store
-                  .categoryRuleFor(
-                    c.merchant.isEmpty ? c.body : c.merchant,
-                    c.isIncome ? 'income' : 'expense',
-                  )
-                  ?.categoryId ??
-              categorizeSms(
-                merchant: c.merchant,
-                body: c.body,
-                candidates: store.categories,
-              ),
-          date: c.date,
-          note: c.merchant.isEmpty ? c.sender : c.merchant,
-          mode: c.mode,
-        );
-        fresh.add(id);
-        added++;
-      }
-      if (fresh.isNotEmpty) {
-        await SmsReader.markImported(fresh);
-      }
-      if (added > 0 && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Added $added entr${added == 1 ? 'y' : 'ies'} from SMS automatically.',
-            ),
-          ),
-        );
-      }
+      final ids = await runAutoCapture(store);
+      if (ids.isEmpty || !mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      final check = store.smsToCheck;
+      AppSnackBar.undo(
+        messenger,
+        'Added ${ids.length} from SMS'
+        '${check > 0 ? ' · $check to check' : ''}',
+        icon: AppIcons.sms,
+        onUndo: () async {
+          if (!await store.undoCaptured(ids)) {
+            AppSnackBar.showOn(messenger, 'Could not undo.');
+          }
+        },
+      );
     } catch (_) {}
   }
 

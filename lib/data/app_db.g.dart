@@ -10006,6 +10006,496 @@ class TombstonesCompanion extends UpdateCompanion<TombstoneRow> {
   }
 }
 
+class $CapturesTable extends Captures
+    with TableInfo<$CapturesTable, CaptureDbRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CapturesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _textKeyMeta = const VerificationMeta(
+    'textKey',
+  );
+  @override
+  late final GeneratedColumn<String> textKey = GeneratedColumn<String>(
+    'text_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _refKeyMeta = const VerificationMeta('refKey');
+  @override
+  late final GeneratedColumn<String> refKey = GeneratedColumn<String>(
+    'ref_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isIncomeMeta = const VerificationMeta(
+    'isIncome',
+  );
+  @override
+  late final GeneratedColumn<int> isIncome = GeneratedColumn<int>(
+    'is_income',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<int> date = GeneratedColumn<int>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _txnIdMeta = const VerificationMeta('txnId');
+  @override
+  late final GeneratedColumn<String> txnId = GeneratedColumn<String>(
+    'txn_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    textKey,
+    refKey,
+    amount,
+    isIncome,
+    date,
+    txnId,
+    status,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'captures';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CaptureDbRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('text_key')) {
+      context.handle(
+        _textKeyMeta,
+        textKey.isAcceptableOrUnknown(data['text_key']!, _textKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_textKeyMeta);
+    }
+    if (data.containsKey('ref_key')) {
+      context.handle(
+        _refKeyMeta,
+        refKey.isAcceptableOrUnknown(data['ref_key']!, _refKeyMeta),
+      );
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('is_income')) {
+      context.handle(
+        _isIncomeMeta,
+        isIncome.isAcceptableOrUnknown(data['is_income']!, _isIncomeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_isIncomeMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('txn_id')) {
+      context.handle(
+        _txnIdMeta,
+        txnId.isAcceptableOrUnknown(data['txn_id']!, _txnIdMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CaptureDbRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CaptureDbRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      textKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}text_key'],
+      )!,
+      refKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ref_key'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}amount'],
+      )!,
+      isIncome: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}is_income'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}date'],
+      )!,
+      txnId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}txn_id'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+    );
+  }
+
+  @override
+  $CapturesTable createAlias(String alias) {
+    return $CapturesTable(attachedDatabase, alias);
+  }
+}
+
+class CaptureDbRow extends DataClass implements Insertable<CaptureDbRow> {
+  final String id;
+  final String textKey;
+  final String refKey;
+  final double amount;
+  final int isIncome;
+  final int date;
+  final String txnId;
+  final String status;
+  const CaptureDbRow({
+    required this.id,
+    required this.textKey,
+    required this.refKey,
+    required this.amount,
+    required this.isIncome,
+    required this.date,
+    required this.txnId,
+    required this.status,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['text_key'] = Variable<String>(textKey);
+    map['ref_key'] = Variable<String>(refKey);
+    map['amount'] = Variable<double>(amount);
+    map['is_income'] = Variable<int>(isIncome);
+    map['date'] = Variable<int>(date);
+    map['txn_id'] = Variable<String>(txnId);
+    map['status'] = Variable<String>(status);
+    return map;
+  }
+
+  CapturesCompanion toCompanion(bool nullToAbsent) {
+    return CapturesCompanion(
+      id: Value(id),
+      textKey: Value(textKey),
+      refKey: Value(refKey),
+      amount: Value(amount),
+      isIncome: Value(isIncome),
+      date: Value(date),
+      txnId: Value(txnId),
+      status: Value(status),
+    );
+  }
+
+  factory CaptureDbRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CaptureDbRow(
+      id: serializer.fromJson<String>(json['id']),
+      textKey: serializer.fromJson<String>(json['textKey']),
+      refKey: serializer.fromJson<String>(json['refKey']),
+      amount: serializer.fromJson<double>(json['amount']),
+      isIncome: serializer.fromJson<int>(json['isIncome']),
+      date: serializer.fromJson<int>(json['date']),
+      txnId: serializer.fromJson<String>(json['txnId']),
+      status: serializer.fromJson<String>(json['status']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'textKey': serializer.toJson<String>(textKey),
+      'refKey': serializer.toJson<String>(refKey),
+      'amount': serializer.toJson<double>(amount),
+      'isIncome': serializer.toJson<int>(isIncome),
+      'date': serializer.toJson<int>(date),
+      'txnId': serializer.toJson<String>(txnId),
+      'status': serializer.toJson<String>(status),
+    };
+  }
+
+  CaptureDbRow copyWith({
+    String? id,
+    String? textKey,
+    String? refKey,
+    double? amount,
+    int? isIncome,
+    int? date,
+    String? txnId,
+    String? status,
+  }) => CaptureDbRow(
+    id: id ?? this.id,
+    textKey: textKey ?? this.textKey,
+    refKey: refKey ?? this.refKey,
+    amount: amount ?? this.amount,
+    isIncome: isIncome ?? this.isIncome,
+    date: date ?? this.date,
+    txnId: txnId ?? this.txnId,
+    status: status ?? this.status,
+  );
+  CaptureDbRow copyWithCompanion(CapturesCompanion data) {
+    return CaptureDbRow(
+      id: data.id.present ? data.id.value : this.id,
+      textKey: data.textKey.present ? data.textKey.value : this.textKey,
+      refKey: data.refKey.present ? data.refKey.value : this.refKey,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      isIncome: data.isIncome.present ? data.isIncome.value : this.isIncome,
+      date: data.date.present ? data.date.value : this.date,
+      txnId: data.txnId.present ? data.txnId.value : this.txnId,
+      status: data.status.present ? data.status.value : this.status,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CaptureDbRow(')
+          ..write('id: $id, ')
+          ..write('textKey: $textKey, ')
+          ..write('refKey: $refKey, ')
+          ..write('amount: $amount, ')
+          ..write('isIncome: $isIncome, ')
+          ..write('date: $date, ')
+          ..write('txnId: $txnId, ')
+          ..write('status: $status')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, textKey, refKey, amount, isIncome, date, txnId, status);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CaptureDbRow &&
+          other.id == this.id &&
+          other.textKey == this.textKey &&
+          other.refKey == this.refKey &&
+          other.amount == this.amount &&
+          other.isIncome == this.isIncome &&
+          other.date == this.date &&
+          other.txnId == this.txnId &&
+          other.status == this.status);
+}
+
+class CapturesCompanion extends UpdateCompanion<CaptureDbRow> {
+  final Value<String> id;
+  final Value<String> textKey;
+  final Value<String> refKey;
+  final Value<double> amount;
+  final Value<int> isIncome;
+  final Value<int> date;
+  final Value<String> txnId;
+  final Value<String> status;
+  final Value<int> rowid;
+  const CapturesCompanion({
+    this.id = const Value.absent(),
+    this.textKey = const Value.absent(),
+    this.refKey = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.isIncome = const Value.absent(),
+    this.date = const Value.absent(),
+    this.txnId = const Value.absent(),
+    this.status = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CapturesCompanion.insert({
+    required String id,
+    required String textKey,
+    this.refKey = const Value.absent(),
+    required double amount,
+    required int isIncome,
+    required int date,
+    this.txnId = const Value.absent(),
+    required String status,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       textKey = Value(textKey),
+       amount = Value(amount),
+       isIncome = Value(isIncome),
+       date = Value(date),
+       status = Value(status);
+  static Insertable<CaptureDbRow> custom({
+    Expression<String>? id,
+    Expression<String>? textKey,
+    Expression<String>? refKey,
+    Expression<double>? amount,
+    Expression<int>? isIncome,
+    Expression<int>? date,
+    Expression<String>? txnId,
+    Expression<String>? status,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (textKey != null) 'text_key': textKey,
+      if (refKey != null) 'ref_key': refKey,
+      if (amount != null) 'amount': amount,
+      if (isIncome != null) 'is_income': isIncome,
+      if (date != null) 'date': date,
+      if (txnId != null) 'txn_id': txnId,
+      if (status != null) 'status': status,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CapturesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? textKey,
+    Value<String>? refKey,
+    Value<double>? amount,
+    Value<int>? isIncome,
+    Value<int>? date,
+    Value<String>? txnId,
+    Value<String>? status,
+    Value<int>? rowid,
+  }) {
+    return CapturesCompanion(
+      id: id ?? this.id,
+      textKey: textKey ?? this.textKey,
+      refKey: refKey ?? this.refKey,
+      amount: amount ?? this.amount,
+      isIncome: isIncome ?? this.isIncome,
+      date: date ?? this.date,
+      txnId: txnId ?? this.txnId,
+      status: status ?? this.status,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (textKey.present) {
+      map['text_key'] = Variable<String>(textKey.value);
+    }
+    if (refKey.present) {
+      map['ref_key'] = Variable<String>(refKey.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (isIncome.present) {
+      map['is_income'] = Variable<int>(isIncome.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<int>(date.value);
+    }
+    if (txnId.present) {
+      map['txn_id'] = Variable<String>(txnId.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CapturesCompanion(')
+          ..write('id: $id, ')
+          ..write('textKey: $textKey, ')
+          ..write('refKey: $refKey, ')
+          ..write('amount: $amount, ')
+          ..write('isIncome: $isIncome, ')
+          ..write('date: $date, ')
+          ..write('txnId: $txnId, ')
+          ..write('status: $status, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDb extends GeneratedDatabase {
   _$AppDb(QueryExecutor e) : super(e);
   $AppDbManager get managers => $AppDbManager(this);
@@ -10031,6 +10521,7 @@ abstract class _$AppDb extends GeneratedDatabase {
   late final $GoalsTable goals = $GoalsTable(this);
   late final $GoalMovesTable goalMoves = $GoalMovesTable(this);
   late final $TombstonesTable tombstones = $TombstonesTable(this);
+  late final $CapturesTable captures = $CapturesTable(this);
   late final Index idxTransactionsDate = Index(
     'idx_transactions_date',
     'CREATE INDEX idx_transactions_date ON transactions (date)',
@@ -10079,6 +10570,7 @@ abstract class _$AppDb extends GeneratedDatabase {
     goals,
     goalMoves,
     tombstones,
+    captures,
     idxTransactionsDate,
     idxTransactionsCategory,
     idxTransactionsProject,
@@ -16767,6 +17259,263 @@ typedef $$TombstonesTableProcessedTableManager =
       TombstoneRow,
       PrefetchHooks Function()
     >;
+typedef $$CapturesTableCreateCompanionBuilder = CapturesCompanion Function({
+  required String id,
+  required String textKey,
+  Value<String> refKey,
+  required double amount,
+  required int isIncome,
+  required int date,
+  Value<String> txnId,
+  required String status,
+  Value<int> rowid,
+});
+typedef $$CapturesTableUpdateCompanionBuilder = CapturesCompanion Function({
+  Value<String> id,
+  Value<String> textKey,
+  Value<String> refKey,
+  Value<double> amount,
+  Value<int> isIncome,
+  Value<int> date,
+  Value<String> txnId,
+  Value<String> status,
+  Value<int> rowid,
+});
+
+class $$CapturesTableFilterComposer extends Composer<_$AppDb, $CapturesTable> {
+  $$CapturesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get textKey => $composableBuilder(
+    column: $table.textKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get refKey => $composableBuilder(
+    column: $table.refKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get isIncome => $composableBuilder(
+    column: $table.isIncome,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get txnId => $composableBuilder(
+    column: $table.txnId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CapturesTableOrderingComposer
+    extends Composer<_$AppDb, $CapturesTable> {
+  $$CapturesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get textKey => $composableBuilder(
+    column: $table.textKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get refKey => $composableBuilder(
+    column: $table.refKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get isIncome => $composableBuilder(
+    column: $table.isIncome,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get txnId => $composableBuilder(
+    column: $table.txnId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CapturesTableAnnotationComposer
+    extends Composer<_$AppDb, $CapturesTable> {
+  $$CapturesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get textKey =>
+      $composableBuilder(column: $table.textKey, builder: (column) => column);
+
+  GeneratedColumn<String> get refKey =>
+      $composableBuilder(column: $table.refKey, builder: (column) => column);
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<int> get isIncome =>
+      $composableBuilder(column: $table.isIncome, builder: (column) => column);
+
+  GeneratedColumn<int> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<String> get txnId =>
+      $composableBuilder(column: $table.txnId, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+}
+
+class $$CapturesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDb,
+          $CapturesTable,
+          CaptureDbRow,
+          $$CapturesTableFilterComposer,
+          $$CapturesTableOrderingComposer,
+          $$CapturesTableAnnotationComposer,
+          $$CapturesTableCreateCompanionBuilder,
+          $$CapturesTableUpdateCompanionBuilder,
+          (CaptureDbRow, BaseReferences<_$AppDb, $CapturesTable, CaptureDbRow>),
+          CaptureDbRow,
+          PrefetchHooks Function()
+        > {
+  $$CapturesTableTableManager(_$AppDb db, $CapturesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CapturesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CapturesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CapturesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> textKey = const Value.absent(),
+                Value<String> refKey = const Value.absent(),
+                Value<double> amount = const Value.absent(),
+                Value<int> isIncome = const Value.absent(),
+                Value<int> date = const Value.absent(),
+                Value<String> txnId = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CapturesCompanion(
+                id: id,
+                textKey: textKey,
+                refKey: refKey,
+                amount: amount,
+                isIncome: isIncome,
+                date: date,
+                txnId: txnId,
+                status: status,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String textKey,
+                Value<String> refKey = const Value.absent(),
+                required double amount,
+                required int isIncome,
+                required int date,
+                Value<String> txnId = const Value.absent(),
+                required String status,
+                Value<int> rowid = const Value.absent(),
+              }) => CapturesCompanion.insert(
+                id: id,
+                textKey: textKey,
+                refKey: refKey,
+                amount: amount,
+                isIncome: isIncome,
+                date: date,
+                txnId: txnId,
+                status: status,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CapturesTable, CaptureDbRow>(table),
+                  BaseReferences<_$AppDb, $CapturesTable, CaptureDbRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CapturesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDb,
+      $CapturesTable,
+      CaptureDbRow,
+      $$CapturesTableFilterComposer,
+      $$CapturesTableOrderingComposer,
+      $$CapturesTableAnnotationComposer,
+      $$CapturesTableCreateCompanionBuilder,
+      $$CapturesTableUpdateCompanionBuilder,
+      (CaptureDbRow, BaseReferences<_$AppDb, $CapturesTable, CaptureDbRow>),
+      CaptureDbRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDbManager {
   final _$AppDb _db;
@@ -16809,4 +17558,6 @@ class $AppDbManager {
       $$GoalMovesTableTableManager(_db, _db.goalMoves);
   $$TombstonesTableTableManager get tombstones =>
       $$TombstonesTableTableManager(_db, _db.tombstones);
+  $$CapturesTableTableManager get captures =>
+      $$CapturesTableTableManager(_db, _db.captures);
 }

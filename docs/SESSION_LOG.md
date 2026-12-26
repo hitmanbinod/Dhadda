@@ -2365,3 +2365,19 @@ Branch `feat/motion-foundation`, one session, separate commits:
   notification, own-money moves are not spending, Auto adds only clear messages. Order is now
   bank SMS, notifications, file import, bulk select. Plan and mock redrawn; approval pending.
 - Not known: whether eSewa notifies payments you make. No real bank messages seen yet.
+
+## 2026-12-26 Bank SMS, release 4.1 (mock `build/mocks/capture_sms.html`)
+
+- Owner approved the plan and mock. Built: message reader, repeat and own-money sorting, the
+  `captures` table (schema v17), review sheet, My accounts, counts, rules on the merchant,
+  version 1.11.0, What's new card. Web: phone only, except the merchant rules (pending).
+- Auto adds nothing yet: `kTrustedSmsBanks` is empty until the owner sends sample messages. All
+  message shapes so far are made up.
+- Full suite: 1824 pass, 7 fail. Two were tests pinning old behaviour (schema 16; an account's
+  delete not reaching the cloud outbox), updated and passing since. Left: the known
+  `bs_ui_test` pager, and four that fail the same way on d2e0bd7: `form_batch2_test` Remind me,
+  `lan_server_test` lockout, `scroll_consistency_test`, `sync_v2_store_test` 1k/5k timing.
+- Analyzer: no new warnings (one old warning in `test_mock/screens_now_test.dart`). Tokens in
+  sync. Debug arm64 build passes.
+- Not checked on a phone: reading the inbox, the permission step, scan time on 90 days of
+  messages, the v16 to v17 upgrade on real data, the sheet's feel.

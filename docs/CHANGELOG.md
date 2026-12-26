@@ -3,6 +3,26 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased (1.11.0: Bank SMS)
+
+- Scan messages opens a review sheet. Clear payments are ticked; possible repeats, refunds and
+  unclear amounts wait under "Check first"; nothing is added until you tap Add. One Undo takes
+  the whole batch back.
+- Messages are read much more carefully: the shop, person or remark, the bank's charge and
+  money received are picked up. One-time codes, failed payments, offers, payment requests and
+  foreign currency amounts are left out, and listed with the reason.
+- The same message is not added twice, even after you delete its entry, restore a backup or
+  move to a new phone.
+- Moving money between your own accounts, loading a wallet and taking cash from an ATM are not
+  counted as spending. New in Settings: My accounts. A number the app does not know is asked
+  about once.
+- Auto adds nothing by itself yet: it shows how many messages wait, on Home's menu and in
+  Settings. It never adds messages from before you switched it on.
+- Category rules also look at the merchant, and changing an entry's category offers a rule for
+  its merchant.
+- Fixed: sheets now cut scrolled content off at their rounded top, and an allowed sender can be
+  swiped away from anywhere on its row.
+
 ## Unreleased (1.10.0: Planning)
 
 - New: a review of each finished month: what you spent, earned and kept, how it went against

@@ -126,7 +126,7 @@ class LinkEngine {
       link: store.linkId,
       pin: store.linkPin,
       deviceId: store.deviceId,
-      snapshot: store.exportJson(),
+      snapshot: store.exportJson(captures: false),
       snapshotV2: store.exportSnapshotV2(),
       secret: store.linkSecret,
       name: store.deviceName,

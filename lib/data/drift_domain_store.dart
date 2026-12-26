@@ -601,6 +601,55 @@ class DriftDomainStore implements DomainStore {
     }
   }
 
+  // ---------- phone-local message records ----------
+
+  Future<List<CaptureRecord>> _readCaptures() async => [
+    for (final r in await db.select(db.captures).get())
+      CaptureRecord(
+        id: r.id,
+        textKey: r.textKey,
+        refKey: r.refKey,
+        amount: r.amount,
+        isIncome: r.isIncome == 1,
+        date: r.date,
+        txnId: r.txnId,
+        status: r.status,
+      ),
+  ];
+
+  Future<void> _putCapture(CaptureRecord r) => db
+      .into(db.captures)
+      .insertOnConflictUpdate(
+        CapturesCompanion(
+          id: Value(r.id),
+          textKey: Value(r.textKey),
+          refKey: Value(r.refKey),
+          amount: Value(r.amount),
+          isIncome: Value(r.isIncome ? 1 : 0),
+          date: Value(r.date),
+          txnId: Value(r.txnId),
+          status: Value(r.status),
+        ),
+      );
+
+  @override
+  Future<void> saveCaptured({
+    List<CapturedEntry> entries = const [],
+    List<CaptureRecord> records = const [],
+    List<TombEntry> removed = const [],
+  }) => _tx(() async {
+    for (final tomb in removed) {
+      await saveTombstone(tomb);
+      await deleteTransaction(tomb.id);
+    }
+    for (final e in entries) {
+      await upsertTransaction(e.txn, rev: e.rev, by: e.by);
+    }
+    for (final r in records) {
+      await _putCapture(r);
+    }
+  });
+
   // ---------- DomainStore ----------
 
   @override
@@ -634,6 +683,7 @@ class DriftDomainStore implements DomainStore {
       goalMoves: [for (final r in goalMoves) _toGoalMove(r)],
       groups: groups,
       qrCards: qrCards,
+      captures: await _readCaptures(),
     );
   }
 
@@ -700,6 +750,10 @@ class DriftDomainStore implements DomainStore {
     }
     await _writeGroups(data.groups);
     await _writeQrCards(data.qrCards);
+    await db.delete(db.captures).go();
+    for (final r in data.captures) {
+      await _putCapture(r);
+    }
   });
 
   @override

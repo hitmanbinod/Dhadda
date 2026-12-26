@@ -18,6 +18,23 @@ class WhatsNewItem {
 /// Release notes by version: up to three rows each. A version with no entry
 /// shows nothing. Copy follows the Copy rules in docs/DESIGN_SYSTEM.md.
 const Map<String, List<WhatsNewItem>> kWhatsNew = {
+  '1.11.0': [
+    WhatsNewItem(
+      icon: AppIcons.sms,
+      title: 'Check before adding',
+      caption: 'See what your bank SMS say, then add.',
+    ),
+    WhatsNewItem(
+      icon: AppIcons.movedMoney,
+      title: 'Your own money',
+      caption: 'Moves between your accounts aren’t spending.',
+    ),
+    WhatsNewItem(
+      icon: AppIcons.block,
+      title: 'Fewer mistakes',
+      caption: 'Failed payments and codes are left out.',
+    ),
+  ],
   '1.10.0': [
     WhatsNewItem(
       icon: AppIcons.monthlyPlan,

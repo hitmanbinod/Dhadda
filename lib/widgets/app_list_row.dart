@@ -41,6 +41,15 @@ class AppListRow extends StatefulWidget {
   /// Takes the category tile's place (a bill's own tile), hop included.
   final Widget? leading;
 
+  /// Off for a row of text alone.
+  final bool showTile;
+
+  final int subtitleMaxLines;
+
+  /// The amount takes its own line under the subtitle, for large text on a
+  /// narrow sheet. An empty [amount] draws nothing either way.
+  final bool amountBelow;
+
   const AppListRow({
     super.key,
     required this.category,
@@ -53,6 +62,9 @@ class AppListRow extends StatefulWidget {
     this.onTap,
     this.onLongPress,
     this.leading,
+    this.showTile = true,
+    this.subtitleMaxLines = 1,
+    this.amountBelow = false,
   });
 
   @override
@@ -201,8 +213,16 @@ class _AppListRowState extends State<AppListRow>
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final amount = MoneyLabel(
+      widget.amount,
+      maxLines: 1,
+      style: AppType.amount.copyWith(
+        color: widget.amountColor ?? colors.textPrimary,
+      ),
+    );
     final content = Row(
       children: [
+        if (widget.showTile) ...[
         ValueListenableBuilder<_Pose>(
           valueListenable: _pose,
           child:
@@ -220,6 +240,7 @@ class _AppListRowState extends State<AppListRow>
           ),
         ),
         SizedBox(width: DesignTokens.listGap),
+        ],
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -238,33 +259,30 @@ class _AppListRowState extends State<AppListRow>
               if (widget.subtitle != null)
                 Text(
                   widget.subtitle!,
-                  maxLines: 1,
+                  maxLines: widget.subtitleMaxLines,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.caption.copyWith(
                     fontSize: DesignTokens.listSubtitleSize,
                     color: widget.subtitleColor ?? colors.textSecondary,
                   ),
                 ),
+              if (widget.amountBelow && widget.amount.isNotEmpty) amount,
             ],
           ),
         ),
-        SizedBox(width: DesignTokens.listGap),
-        ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: DesignTokens.listAmountMax,
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerRight,
-            child: MoneyLabel(
-              widget.amount,
-              maxLines: 1,
-              style: AppType.amount.copyWith(
-                color: widget.amountColor ?? colors.textPrimary,
-              ),
+        if (!widget.amountBelow && widget.amount.isNotEmpty) ...[
+          SizedBox(width: DesignTokens.listGap),
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: DesignTokens.listAmountMax,
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: amount,
             ),
           ),
-        ),
+        ],
         if (widget.trailing != null) ...[
           const SizedBox(width: Spacing.xs),
           widget.trailing!,

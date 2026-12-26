@@ -24,6 +24,7 @@ import 'data/tracked_map.dart';
 import 'data/drift_domain_store.dart';
 import 'data/prefs_domain_store.dart';
 import 'data/test_env.dart';
+import 'sync/capture_sort.dart' show CaptureRecord, mergeCaptures;
 import 'sync/sync_v2.dart';
 import 'theme/category_emoji.dart';
 import 'startup_timing.dart';
@@ -168,6 +169,9 @@ class ExpenseStore extends ChangeNotifier {
 
   /// Phone-local QR cards. Never part of expense analytics.
   List<QrCard> qrCards = [];
+
+  /// Bank messages already dealt with, as codes. Phone-local, in backups.
+  List<CaptureRecord> captures = [];
 
   /// Merchant suggestion data, most recently used first.
   List<Merchant> merchants = const [];
@@ -393,6 +397,22 @@ class ExpenseStore extends ChangeNotifier {
   String smsMode = 'manual'; // manual | auto
   List<String> smsSenders = [];
 
+  /// When Auto was last switched on (ms); 0 = never. Auto adds nothing older.
+  int smsAutoSince = 0;
+
+  /// Numbers the owner said are, and are not, their own: digits and '*'.
+  List<String> ownAccounts = [];
+  List<String> notOwnAccounts = [];
+
+  /// Messages waiting for review after the last Auto run. Not saved.
+  int get smsToCheck => _smsToCheck;
+  int _smsToCheck = 0;
+  set smsToCheck(int value) {
+    if (value == _smsToCheck) return;
+    _smsToCheck = value;
+    notifyListeners();
+  }
+
   /// Wallpaper seed (ARGB) when Material You is on and available.
   int? dynamicSeedArgb;
   // Persistent link (pair once, stay synced). Empty id = not linked.
@@ -578,6 +598,7 @@ class ExpenseStore extends ChangeNotifier {
       goalMoves = d.goalMoves;
       groups = d.groups;
       qrCards = d.qrCards;
+      captures = d.captures;
       return true;
     } catch (e) {
       await _recordDatabaseProblem(e);
@@ -764,6 +785,7 @@ class ExpenseStore extends ChangeNotifier {
       goals: List.of(goals),
       goalMoves: List.of(goalMoves),
       qrCards: List.of(qrCards),
+      captures: List.of(captures),
     );
     try {
       await _domain!.replaceAll(source);
@@ -948,6 +970,7 @@ class ExpenseStore extends ChangeNotifier {
 
   DomainData _snapshotDomain() => DomainData(
     categories: List.of(categories),
+    accounts: List.of(accounts),
     ledgers: List.of(_ledgers),
     transactions: List.of(transactions),
     loans: List.of(loans),
@@ -957,6 +980,7 @@ class ExpenseStore extends ChangeNotifier {
     goalMoves: List.of(goalMoves),
     groups: List.of(groups),
     qrCards: List.of(qrCards),
+    captures: List.of(captures),
   );
 
   void _restoreDomain(DomainData snap, String prevUpdatedAt) {
@@ -973,6 +997,7 @@ class ExpenseStore extends ChangeNotifier {
     goalMoves = snap.goalMoves;
     groups = snap.groups;
     qrCards = snap.qrCards;
+    captures = snap.captures;
     updatedAt = prevUpdatedAt;
     _saveAll(); // re-save the restored stamp so prefs meta matches memory
   }
@@ -1000,6 +1025,7 @@ class ExpenseStore extends ChangeNotifier {
       goalMoves = fresh.goalMoves;
       groups = fresh.groups;
       qrCards = fresh.qrCards;
+      captures = fresh.captures;
       _sortTxns();
       _revs = await d.loadRecordMeta();
       _tombs = {for (final t in await d.loadTombstones()) t.key: t};
@@ -1280,6 +1306,11 @@ class ExpenseStore extends ChangeNotifier {
               .toSet()
               .toList()
         : [];
+    smsAutoSince = meta['smsAutoSince'] is int
+        ? meta['smsAutoSince'] as int
+        : 0;
+    ownAccounts = _decodeStringList(meta['ownAccounts']);
+    notOwnAccounts = _decodeStringList(meta['notOwnAccounts']);
     currentLedgerId = '${meta['currentLedgerId'] ?? kPersonalLedgerId}';
     if (currentLedgerId.isEmpty) currentLedgerId = kPersonalLedgerId;
     // Absent on older installs: individual-book selection stays the default.
@@ -1310,6 +1341,12 @@ class ExpenseStore extends ChangeNotifier {
     goalMoves = _decodeList(
       p.getString(PrefsDomainStore.kGoalMoves),
       GoalMove.fromJson,
+    );
+    captures = mergeCaptures(
+      _decodeList(
+        p.getString(PrefsDomainStore.kCaptures),
+        CaptureRecord.fromJson,
+      ),
     );
     if (p.getString(_kCats) == null) {
       // First run: seed defaults.
@@ -1421,6 +1458,9 @@ class ExpenseStore extends ChangeNotifier {
         'home_events_v1': true,
         'smsMode': smsMode,
         'smsSenders': smsSenders,
+        'smsAutoSince': smsAutoSince,
+        'ownAccounts': ownAccounts,
+        'notOwnAccounts': notOwnAccounts,
         'currentLedgerId': currentLedgerId,
         'all_accounts_v1': _allAccounts,
         'linkId': linkId,
@@ -1852,8 +1892,144 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   Future<void> setSmsMode(String v) async {
-    smsMode = v == 'auto' ? 'auto' : 'manual';
+    final next = v == 'auto' ? 'auto' : 'manual';
+    if (next == 'auto' && smsMode != 'auto') {
+      smsAutoSince = DateTime.now().millisecondsSinceEpoch;
+    }
+    smsMode = next;
     _saveAll();
+    notifyListeners();
+  }
+
+  Future<void> setSmsAutoSince(int ms) async {
+    smsAutoSince = ms;
+    await _saveAll();
+  }
+
+  /// Remembers that [number], as a message printed it, is or is not the
+  /// owner's.
+  Future<void> rememberAccount(String number, {required bool mine}) async {
+    final clean = number
+        .replaceAll(RegExp(r'[Xx#•]'), '*')
+        .replaceAll(RegExp(r'[^0-9*]'), '');
+    if (!clean.contains(RegExp(r'[0-9]'))) return;
+    List<String> without(List<String> list) => [
+      for (final n in list)
+        if (n != clean) n,
+    ];
+    ownAccounts = [...without(ownAccounts), if (mine) clean];
+    notOwnAccounts = [...without(notOwnAccounts), if (!mine) clean];
+    await _saveAll();
+    notifyListeners();
+  }
+
+  /// Replaces the saved own numbers. One added here is no longer someone
+  /// else's; one removed is simply unknown again.
+  Future<void> setOwnAccounts(List<String> numbers) async {
+    ownAccounts = {...numbers}.toList();
+    notOwnAccounts = [
+      for (final n in notOwnAccounts)
+        if (!ownAccounts.contains(n)) n,
+    ];
+    await _saveAll();
+    notifyListeners();
+  }
+
+  // ---------- messages made into entries ----------
+
+  /// Saves [entries] and the records of the messages in one write. A message
+  /// that already made an entry is left alone, with its new entry, so a second
+  /// tap or two runs at once add nothing twice.
+  Future<bool> saveCaptured({
+    required List<Txn> entries,
+    required List<CaptureRecord> records,
+  }) async {
+    final used = {
+      for (final r in captures)
+        if (r.txnId.isNotEmpty) r.id,
+    };
+    final usedRefs = {
+      for (final r in captures)
+        if (r.txnId.isNotEmpty && r.refKey.isNotEmpty) r.refKey,
+    };
+    final refused = <String>{};
+    final keep = <CaptureRecord>[];
+    for (final r in records) {
+      if (used.contains(r.id) || usedRefs.contains(r.refKey)) {
+        if (r.txnId.isNotEmpty) refused.add(r.txnId);
+      } else {
+        keep.add(r);
+      }
+    }
+    final have = {for (final t in transactions) t.id};
+    final added = [
+      for (final t in entries)
+        if (!refused.contains(t.id) && !have.contains(t.id)) t,
+    ];
+    if (added.isEmpty && keep.isEmpty) return true;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    // Memory changes before the first await: a call right behind sees them.
+    transactions.addAll(added);
+    _sortTxns();
+    captures = mergeCaptures([...captures, ...keep]);
+    _touch();
+    final ok = await _persistDomain(before, prevUpdated, (d) {
+      final rows = <CapturedEntry>[];
+      for (final t in added) {
+        final rm = _bumpRev(SyncType.txn, t.id);
+        rows.add((txn: t, rev: rm.rev, by: rm.by));
+      }
+      return d.saveCaptured(entries: rows, records: keep);
+    });
+    if (ok) {
+      for (final t in added) {
+        await rememberMerchant(t.merchant, at: t.dateTime);
+      }
+    }
+    notifyListeners();
+    return ok;
+  }
+
+  /// Takes back entries made from messages; the messages wait for review
+  /// again. An entry already deleted by hand stays remembered as it is.
+  Future<bool> undoCaptured(List<String> entryIds) async {
+    final wanted = entryIds.toSet();
+    final ids = {
+      for (final t in transactions)
+        if (wanted.contains(t.id)) t.id,
+    };
+    if (ids.isEmpty) return true;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    final held = [
+      for (final r in captures)
+        if (ids.contains(r.txnId)) r.copyWith(txnId: '', status: 'held'),
+    ];
+    transactions.removeWhere((t) => ids.contains(t.id));
+    captures = mergeCaptures([...captures, ...held]);
+    _touch();
+    final ok = await _persistDomain(before, prevUpdated, (d) {
+      return d.saveCaptured(
+        records: held,
+        removed: [for (final id in ids) _makeTomb(SyncType.txn, id)],
+      );
+    });
+    notifyListeners();
+    return ok;
+  }
+
+  /// Adds the records a merged file import carries; the file wins on an id.
+  Future<void> _adoptCaptures(List<CaptureRecord> file) async {
+    if (file.isEmpty) return;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    captures = mergeCaptures([...captures, ...file]);
+    await _persistDomain(
+      before,
+      prevUpdated,
+      (d) => d.saveCaptured(records: file),
+    );
     notifyListeners();
   }
 
@@ -1896,6 +2072,11 @@ class ExpenseStore extends ChangeNotifier {
       await (await QrCardStore.create()).clearAll();
     } catch (_) {}
     qrCards = [];
+    captures = [];
+    smsAutoSince = 0;
+    ownAccounts = [];
+    notOwnAccounts = [];
+    _smsToCheck = 0;
     categories = [];
     transactions = [];
     loans = [];
@@ -4853,6 +5034,7 @@ class ExpenseStore extends ChangeNotifier {
     groups: List<Group>.from(groups),
     groupKinds: List<GroupKind>.from(_groupKinds),
     qrCards: List<QrCard>.from(qrCards),
+    captures: List<CaptureRecord>.from(captures),
     currentLedgerId: currentLedgerId,
   );
 
@@ -4969,6 +5151,7 @@ class ExpenseStore extends ChangeNotifier {
           goalMoves: goalMoves,
           groups: groups,
           qrCards: qrCards,
+          captures: captures,
         ),
       );
       _touch();
@@ -4979,7 +5162,12 @@ class ExpenseStore extends ChangeNotifier {
     }
   }
 
-  String exportJson() => toSnapshot().encode();
+  /// [captures] is false for anything that leaves the phone by itself.
+  String exportJson({bool captures = true}) {
+    final json = toSnapshot().toJson();
+    if (!captures) json.remove('captures');
+    return jsonEncode(json);
+  }
 
   /// Applies [raw] snapshot JSON if it is newer than local data.
   /// Returns a short human-readable message for the UI.
@@ -5039,6 +5227,7 @@ class ExpenseStore extends ChangeNotifier {
     if (remote.groupKinds.isNotEmpty) _groupKinds = [...remote.groupKinds];
     // Additive field: old backups carry no QR cards, so they restore empty.
     qrCards = remote.qrCards;
+    final hadEntries = {for (final t in before.transactions) t.id};
     if (force) {
       // Explicit restore returns to the books chosen in the backup. Ambient
       // peer sync leaves the local view alone.
@@ -5158,6 +5347,14 @@ class ExpenseStore extends ChangeNotifier {
       for (final m in goalMoves)
         if (goalIds.contains(m.goalId)) m,
     ];
+    // A record here whose entry this import removes is forgotten, so the
+    // message is offered again. One deleted by hand before stays remembered.
+    final keptEntries = {for (final t in transactions) t.id};
+    captures = mergeCaptures([
+      for (final r in before.captures)
+        if (keptEntries.contains(r.txnId) || !hadEntries.contains(r.txnId)) r,
+      ...remote.captures,
+    ]);
     final d = _domain;
     if (d != null) {
       try {
@@ -5174,6 +5371,7 @@ class ExpenseStore extends ChangeNotifier {
             goalMoves: List.of(goalMoves),
             groups: List.of(groups),
             qrCards: List.of(qrCards),
+            captures: List.of(captures),
           ),
         );
         for (final e in dropped.entries) {
@@ -5327,8 +5525,13 @@ class ExpenseStore extends ChangeNotifier {
       ],
     };
     final preJson = exportJson();
+    final merged = await _mergeAndApply(
+      v1ToRev0Records(remote),
+      dropTombstonesFor: drop,
+    );
+    if (merged.error == null) await _adoptCaptures(remote.captures);
     return _importMerged(
-      await _mergeAndApply(v1ToRev0Records(remote), dropTombstonesFor: drop),
+      merged,
       adoptedName: remote.userName,
       adoptedLedgerId: remote.currentLedgerId,
       adoptedProfile: remote,
@@ -6140,6 +6343,7 @@ class ExpenseStore extends ChangeNotifier {
         goalMoves: mergedMoves,
         groups: groups,
         qrCards: qrCards,
+        captures: captures,
       ),
       meta: meta,
       tombs: tombs,

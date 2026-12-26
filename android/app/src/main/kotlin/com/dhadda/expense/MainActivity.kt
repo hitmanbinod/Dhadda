@@ -245,15 +245,11 @@ class MainActivity : FlutterFragmentActivity() {
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "ensurePermission" -> sms.ensurePermission(result)
-                "readInbox" -> try {
-                    result.success(
-                        sms.readInbox(
-                            (call.argument<Int>("limit") ?: 100),
-                        ),
-                    )
-                } catch (e: Exception) {
-                    result.error("SMS", "$e", null)
-                }
+                "readInbox" -> sms.readInbox(
+                    call.argument<Int>("limit") ?: 100,
+                    call.argument<Number>("since")?.toLong(),
+                    result,
+                )
                 else -> result.notImplemented()
             }
         }

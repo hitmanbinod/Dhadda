@@ -922,6 +922,7 @@ class _HomeScreenState extends State<HomeScreen>
       buttonKey: buttonKey,
       avatarStore: avatarStore,
       height: height,
+      toCheck: context.read<ExpenseStore>().smsToCheck,
       onEditHome: _openEditHome,
       onPlan: () => _openPlan(PlanSegment.budgets),
       onQrCards: () => widget.onOpenQrCards?.call(),

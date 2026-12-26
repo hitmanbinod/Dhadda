@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models.dart';
+import '../sync/capture_sort.dart' show CaptureRecord, mergeCaptures;
 import 'domain_store.dart';
 
 class PrefsDomainStore implements DomainStore {
@@ -25,6 +26,9 @@ class PrefsDomainStore implements DomainStore {
 
   /// Part 3 QR cards: metadata only (image bytes stay in app-private files).
   static const kQrCards = 'expense_qr_cards_v1';
+
+  /// Codes of bank messages already dealt with.
+  static const kCaptures = 'expense_captures_v1';
 
   /// Phase 4 sync metadata (web + fallback backends). Native stores the
   /// same information in row columns / the tombstones table.
@@ -61,7 +65,50 @@ class PrefsDomainStore implements DomainStore {
     goalMoves: prefs.getString(kGoalMoves),
     groups: prefs.getString(kGroups),
     qrCards: prefs.getString(kQrCards),
+    captures: prefs.getString(kCaptures),
   );
+
+  Future<void> _saveCaptures(List<CaptureRecord> records) async {
+    if (records.isEmpty && !prefs.containsKey(kCaptures)) return;
+    await _put(kCaptures, jsonEncode([for (final r in records) r.toJson()]));
+  }
+
+  /// Several keys, so no transaction: a refused write puts the old values
+  /// back, and entries go in before the records that point at them.
+  @override
+  Future<void> saveCaptured({
+    List<CapturedEntry> entries = const [],
+    List<CaptureRecord> records = const [],
+    List<TombEntry> removed = const [],
+  }) async {
+    final old = {
+      for (final key in const [kTxns, kRevs, kTombs, kCaptures])
+        key: prefs.getString(key),
+    };
+    try {
+      for (final tomb in removed) {
+        await saveTombstone(tomb);
+        await deleteTransaction(tomb.id);
+      }
+      for (final e in entries) {
+        await upsertTransaction(e.txn, rev: e.rev, by: e.by);
+      }
+      if (records.isNotEmpty) {
+        await _saveCaptures(
+          mergeCaptures([...(await loadDomain()).captures, ...records]),
+        );
+      }
+    } catch (_) {
+      for (final MapEntry(:key, :value) in old.entries) {
+        if (value == null) {
+          await prefs.remove(key);
+        } else {
+          await prefs.setString(key, value);
+        }
+      }
+      rethrow;
+    }
+  }
 
   @override
   Future<void> replaceAll(DomainData data) async {
@@ -97,6 +144,7 @@ class PrefsDomainStore implements DomainStore {
     await _saveGoalMoves(data.goalMoves);
     await _put(kGroups, encodeGroups(data.groups));
     await _put(kQrCards, encodeQrCards(data.qrCards));
+    await _saveCaptures(data.captures);
   }
 
   @override
@@ -413,6 +461,7 @@ class PrefsDomainStore implements DomainStore {
        goalMoves: data.goalMoves,
        groups: localGroups,
       qrCards: local.qrCards,
+      captures: local.captures,
      ),
     );
     await _put(

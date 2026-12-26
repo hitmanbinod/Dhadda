@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'groups.dart';
 import 'money_math.dart';
 import 'qr_cards.dart';
+import 'sync/capture_sort.dart' show CaptureRecord, decodeCaptures;
 import 'theme/app_icons.dart';
 
 export 'groups.dart';
@@ -1711,6 +1712,9 @@ class Snapshot {
   /// the file path travel in backups. Old backups decode to an empty list.
   final List<QrCard> qrCards;
 
+  /// Bank messages already dealt with, as codes. In backups only.
+  final List<CaptureRecord> captures;
+
   /// Setting carried in backups so a restore returns to the same books.
   /// Empty means the default ledger (older backups).
   final String currentLedgerId;
@@ -1746,6 +1750,7 @@ class Snapshot {
     this.groups = const [],
     this.groupKinds = const [],
     this.qrCards = const [],
+    this.captures = const [],
     this.currentLedgerId = '',
   });
 
@@ -1782,6 +1787,8 @@ class Snapshot {
         if (groupKinds.isNotEmpty)
           'groupKinds': groupKinds.map((k) => k.toJson()).toList(),
         'qrCards': qrCards.map((c) => c.toJson()).toList(),
+        if (captures.isNotEmpty)
+          'captures': captures.map((c) => c.toJson()).toList(),
         'currentLedgerId': currentLedgerId,
       };
 
@@ -1850,6 +1857,7 @@ class Snapshot {
       groups: listOf(json['groups'], Group.fromJson),
       groupKinds: decodeGroupKinds(json['groupKinds']),
       qrCards: listOf(json['qrCards'], QrCard.fromJson),
+      captures: decodeCaptures(json['captures']),
       currentLedgerId: '${json['currentLedgerId'] ?? ''}',
     );
   }

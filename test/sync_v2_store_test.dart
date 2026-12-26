@@ -121,6 +121,16 @@ class _RacingBackend implements DomainStore {
   Future<void> saveGroups(List<Group> groups) async {}
   @override
   Future<void> saveQrCards(List<QrCard> cards) async {}
+  @override
+  Future<void> saveCaptured({
+    List<CapturedEntry> entries = const [],
+    List<CaptureRecord> records = const [],
+    List<TombEntry> removed = const [],
+  }) => inner.saveCaptured(
+    entries: entries,
+    records: records,
+    removed: removed,
+  );
 
   _RacingBackend(this.inner);
 

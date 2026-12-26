@@ -62,7 +62,7 @@ void main() {
 
   group('migration', () {
     test('v12 database upgrades to v13 and old loans read null', () async {
-      expect(AppDb.dbSchemaVersion, 16);
+      expect(AppDb.dbSchemaVersion, 17);
       final dir = await Directory.systemTemp.createTemp('split_mig');
       final file = File('${dir.path}/app.sqlite');
       try {

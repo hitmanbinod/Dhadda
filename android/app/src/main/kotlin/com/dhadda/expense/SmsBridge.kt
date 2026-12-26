@@ -3,11 +3,14 @@ package com.dhadda.expense
 import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
 import android.provider.Telephony
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry
+import java.util.concurrent.Executors
 
 /**
  * Reads transaction SMS from the inbox for optional expense import.
@@ -19,7 +22,10 @@ class SmsBridge(private val activity: Activity) :
 
     companion object {
         const val REQUEST_CODE = 0x5E55
-        const val MAX_ROWS = 300
+        const val MAX_ROWS = 3000
+
+        // One for the process: the activity, and this bridge, are recreated.
+        private val io = Executors.newSingleThreadExecutor()
     }
 
     private var pending: MethodChannel.Result? = null
@@ -54,7 +60,21 @@ class SmsBridge(private val activity: Activity) :
         return true
     }
 
-    fun readInbox(limit: Int): List<Map<String, Any?>> {
+    private val main = Handler(Looper.getMainLooper())
+
+    /** Queries off the UI thread and answers on it. */
+    fun readInbox(limit: Int, since: Long?, result: MethodChannel.Result) {
+        io.execute {
+            try {
+                val rows = query(limit, since)
+                main.post { result.success(rows) }
+            } catch (e: Exception) {
+                main.post { result.error("SMS", "$e", null) }
+            }
+        }
+    }
+
+    private fun query(limit: Int, since: Long?): List<Map<String, Any?>> {
         if (ContextCompat.checkSelfPermission(
                 activity,
                 Manifest.permission.READ_SMS,
@@ -63,7 +83,8 @@ class SmsBridge(private val activity: Activity) :
             throw SecurityException("sms permission denied")
         }
         val out = mutableListOf<Map<String, Any?>>()
-        val since = System.currentTimeMillis() - 90L * 24 * 3600 * 1000
+        val oldest = System.currentTimeMillis() - 90L * 24 * 3600 * 1000
+        val from = maxOf(since ?: oldest, oldest)
         val cursor = activity.contentResolver.query(
             Telephony.Sms.Inbox.CONTENT_URI,
             arrayOf(
@@ -72,8 +93,8 @@ class SmsBridge(private val activity: Activity) :
                 Telephony.Sms.BODY,
                 Telephony.Sms.DATE,
             ),
-            "${Telephony.Sms.DATE} > ?",
-            arrayOf(since.toString()),
+            "${Telephony.Sms.DATE} >= ?",
+            arrayOf(from.toString()),
             "${Telephony.Sms.DATE} DESC",
         ) ?: return out
         cursor.use {

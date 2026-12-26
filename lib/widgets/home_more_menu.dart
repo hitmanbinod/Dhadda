@@ -23,7 +23,11 @@ class HomeMoreMenu extends StatefulWidget {
     this.buttonKey,
     this.height = TopBarTokens.actionTap,
     this.avatarStore,
+    this.toCheck = 0,
   });
+
+  /// Messages waiting for review, shown on "Scan messages" when above 0.
+  final int toCheck;
 
   /// When set, the button is the account avatar instead of the 3 dots:
   /// Home's scrolled bar ends on the avatar like every other tab.
@@ -85,6 +89,8 @@ class _HomeMoreMenuState extends State<HomeMoreMenu> {
         PopupItem(
           icon: Icons.document_scanner_outlined,
           label: 'Scan messages',
+          value: widget.toCheck > 0 ? '${widget.toCheck}' : null,
+          valueLabel: '${widget.toCheck} to check',
           onTap: widget.onScanMessages,
         ),
         PopupItem(

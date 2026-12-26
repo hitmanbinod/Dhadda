@@ -421,7 +421,7 @@ void main() {
       expect((await d.loadRecordMeta())['bill/b']!.rev, 3);
       // Running the step again on an upgraded file is safe.
       await d.db.migration.onUpgrade(Migrator(d.db), 13, 14);
-      expect(AppDb.dbSchemaVersion, 16);
+      expect(AppDb.dbSchemaVersion, 17);
     }
 
     test('v13 database upgrades to v14', () async => verify(await v13([])));

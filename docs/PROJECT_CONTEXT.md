@@ -25,14 +25,14 @@ not verified is marked `UNVERIFIED:`. The older large context file is kept at
 |---|---|---|
 | UI | Flutter, Dart 3, Material 3 | `lib/`, theme in `lib/theme/` |
 | State | one `ExpenseStore extends ChangeNotifier` + short-lived notifiers | `lib/store.dart`, `lib/main.dart` |
-| Persistence | Drift/SQLite (schema **v16**) on Android/desktop; SharedPreferences JSON fallback on web/tests | `lib/data/app_db.dart`, `drift_domain_store.dart`, `prefs_domain_store.dart` |
+| Persistence | Drift/SQLite (schema **v17**) on Android/desktop; SharedPreferences JSON fallback on web/tests | `lib/data/app_db.dart`, `drift_domain_store.dart`, `prefs_domain_store.dart` |
 | Native Android | Kotlin: widgets, LAN foreground service, mDNS, SMS, brightness, shortcuts | `android/app/src/main/kotlin/com/dhadda/expense/` |
 | Web UI | plain JS/CSS PWA, hash router, vendored crypto + QR | `webapp/` |
 | Servers | phone-hosted LAN server (live); Cloudflare Worker (shelved) | `lib/sync/lan_server.dart`, `archive/cloudflare-sync/` |
 | Sync | record-level v2 merge, link/relay, direct WiFi, LAN pairing | `lib/sync/` |
 | Charts / QR / PDF | `fl_chart`, `qr_flutter`, `flutter_zxing`, `pdf` | `pubspec.yaml` |
 | Security | PIN with PBKDF2-HMAC-SHA256, biometric, encrypted backup (Argon2id + XChaCha20-Poly1305) | `lib/security.dart`, `lib/sync/backup_crypto.dart` |
-| Version | `1.10.0+13` | `pubspec.yaml`, `lib/version.dart` |
+| Version | `1.11.0+14` | `pubspec.yaml`, `lib/version.dart` |
 
 ## 3. Architecture in one paragraph
 
@@ -59,16 +59,16 @@ Every entry has **both** fields. Home/History/Insights/Ledger filter by the
 active book; "All accounts" aggregates each record once. Reports by Account and
 by Payment are separate.
 
-### Tables (schema v16)
+### Tables (schema v17)
 
 `accounts`, `ledgers`, `receipts`, `categories`, `transactions`, `projects`,
 `loans`, `loan_topups`, `loan_repayments`, `groups`, `group_members`,
 `group_expenses`, `group_expense_shares`, `group_settlements`, `qr_cards`, `bills`,
-`goals`, `goal_moves`,
+`goals`, `goal_moves`, `captures`,
 `tombstones` (composite key `type` + `recordId`). Money is stored as REAL.
 `transactions` is indexed by date, category, project, account and ledger.
 
-Groups, QR cards and receipts are phone-local: no `rev`/`revBy`, no sync.
+Groups, QR cards, receipts and captures are phone-local: no `rev`/`revBy`, no sync.
 Group data never changes Home/History/Insights totals.
 
 Group types (name, icon or emoji, colour, order) are the setting
@@ -105,6 +105,7 @@ Group types (name, icon or emoji, colour, order) are the setting
   columns `varies`, `kind`, `details`, `pay_app`; they have defaults and are ignored.
 - **v15→16:** bill columns `iconType`, `iconValue` (default ''), added only where the
   `bills` table does not have them yet.
+- **v16→17:** `captures`, created only when missing.
 
 Extra Dart-side migrations in `lib/store.dart` move legacy SharedPreferences
 data into SQLite and seed/update account and icon fields. Snapshot format is
@@ -115,7 +116,7 @@ data into SQLite and seed/update account and icon fields. Snapshot format is
 All settings live in the `expense_meta_v1` JSON blob: theme, accent, currency,
 user name/avatar fields, hide balance, calendar system,
 category rules, Home/Insights layout, payment/ledger selection, SMS mode and
-senders, and LAN link fields. Other keys include `expense_pin_hash_v1`,
+senders, `smsAutoSince`, `ownAccounts`, `notOwnAccounts`, and LAN link fields. Other keys include `expense_pin_hash_v1`,
 `expense_biometric_v1`, `expense_pin_fails_v1`, `expense_sms_ids_v1`,
 `expense_lan_trusted_v1`, `expense_merchants_v1`, `expense_backups_v1` (max 5),
 and cloud-prefix keys from the shelved feature. First-run state lives in the same
@@ -493,6 +494,26 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   reminders are refreshed; no amounts in it). Share sends the same cards as a light PNG,
   masked when amounts are hidden. A review that opened over another page (a reminder) has
   no link from its biggest day to History.
+
+### Bank SMS (2026-12, 1.11.0)
+
+- **Reader** (`lib/sync/sms_parse.dart`, `readSms`): one message in, either a candidate (amount,
+  direction, kind, merchant, note, reference, charge, other account, whether it is clear) or the
+  reason it is left out. A bank message it cannot place is unclear, never dropped.
+- **Sorting** (`lib/sync/capture_sort.dart`, `sortCaptures`): Ready, Check first, Moved and Left
+  out. Two sides of a move are paired; repeats are found by text, by reference, and by amount
+  and time against entries.
+- **`captures`** holds what was done with each message (`added`, `moved`, `skipped`, `held`) as
+  hashes, never its text. It is in backups (`captures`, only when there are some) and left out
+  of LAN and link sync. A record outlives an entry deleted by hand, so it does not come back.
+- **Saving:** `ExpenseStore.saveCaptured` and `undoCaptured` write entries and records in one
+  database transaction. Undo leaves the records `held`, so the messages wait for review again.
+- **Review sheet** (`lib/widgets/sms_review_sheet.dart`): opened by `scanSmsNow`. Add saves the
+  ticked rows and remembers the others; Cancel saves only "Is this account yours?" answers.
+- **Auto** (`runAutoCapture`): adds only messages from after `smsAutoSince` whose sender is in
+  `kTrustedSmsBanks`. That list is empty until real samples exist, so today Auto only counts
+  what waits (`smsToCheck`, not saved).
+- The native side reads up to 3000 messages, never older than 90 days, off the UI thread.
 
 ### Motion foundation (2026-12)
 

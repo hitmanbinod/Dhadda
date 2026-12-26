@@ -1,0 +1,342 @@
+import 'package:expense/models.dart';
+import 'package:expense/sync/capture_sort.dart';
+import 'package:expense/sync/sms_parse.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+typedef Msg = ({SmsReading reading, String sender, String body, int dateMs});
+
+final _t0 = DateTime(2026, 12, 20, 10).millisecondsSinceEpoch;
+const _min = 60000;
+const _hour = 60 * _min;
+
+Msg msg(String body, {String sender = 'NABIL', int at = 0}) => (
+      reading: readSms(
+          id: '$sender$at', sender: sender, body: body, dateMs: _t0 + at),
+      sender: sender,
+      body: body,
+      dateMs: _t0 + at,
+    );
+
+CaptureSorted sort(
+  List<Msg> messages, {
+  Iterable<CaptureRecord> known = const [],
+  Iterable<Txn> entries = const [],
+  List<String> mine = const [],
+  List<String> notMine = const [],
+  bool Function(SmsCandidate)? trusted,
+}) =>
+    sortCaptures(
+      messages: messages,
+      known: known,
+      entries: entries,
+      mine: mine,
+      notMine: notMine,
+      trusted: trusted ?? (_) => false,
+    );
+
+Txn entry(double amount, {String id = 't1', int at = 0, String type = 'expense'}) =>
+    Txn(
+        id: id,
+        type: type,
+        amount: amount,
+        categoryId: 'other',
+        date: _t0 + at);
+
+String pay(int amount, [String ref = '']) =>
+    'NPR $amount debited from A/C ##1234${ref.isEmpty ? '' : ' Ref: $ref'}';
+
+CaptureRecord added(CaptureRow r, [String txnId = 't1']) =>
+    r.record.copyWith(status: 'added', txnId: txnId);
+
+void main() {
+  test('record codes and json', () {
+    final r = sort([msg(pay(50, 'AB1234'))]).ready.single.record;
+    expect(r.id, hasLength(32));
+    expect(r.textKey, hasLength(32));
+    expect(r.refKey, hasLength(32));
+    expect(r.amount, 50);
+    expect(r.txnId, '');
+    expect(CaptureRecord.fromJson(r.toJson()), r);
+    expect(r.toJson().values.join(), isNot(contains('debited')));
+    expect(CaptureRecord.fromJson(const {}).amount, 0);
+    // Same second, same message.
+    expect(sort([msg(pay(50, 'AB1234'), at: 400)]).ready.single.record.id, r.id);
+  });
+
+  test('two Rs 50 payments with different references are both ready', () {
+    final s = sort([msg(pay(50, 'AB1111')), msg(pay(50, 'AB2222'), at: _min)]);
+    expect(s.ready, hasLength(2));
+    expect(s.check, isEmpty);
+  });
+
+  test('the same reference is dropped', () {
+    final first = msg(pay(50, 'AB1111'));
+    final again = msg('Rs 50 paid. Ref: AB1111', sender: 'OTHER', at: _min);
+    expect(sort([again, first]).ready.single.candidate.sender, 'NABIL');
+    final record = added(sort([first]).ready.single);
+    final s = sort([again], known: [record]);
+    expect([...s.ready, ...s.check], isEmpty);
+  });
+
+  test('a known message is dropped, a held one returns untrusted', () {
+    final m = msg(pay(50, 'AB1111'));
+    final row = sort([m], trusted: (_) => true).ready.single;
+    expect(row.trusted, isTrue);
+    expect(sort([m], known: [added(row)]).ready, isEmpty);
+    final held = sort([m],
+        known: [row.record.copyWith(status: 'held')], trusted: (_) => true);
+    expect(held.ready.single.trusted, isFalse);
+    expect(held.waiting(true), 1);
+  });
+
+  test('a deleted entry still blocks', () {
+    final m = msg(pay(50));
+    final record = added(sort([m]).ready.single, 'gone');
+    expect(sort([m], known: [record]).ready, isEmpty);
+    final later = sort([msg(pay(50), sender: 'OTHER', at: _hour)],
+        known: [record]);
+    expect(later.check.single.doubt, Doubt.duplicate);
+  });
+
+  group('look-alikes', () {
+    test('typed entry within a day', () {
+      final s = sort([msg(pay(500))], entries: [entry(500, at: -20 * _hour)]);
+      expect(s.check.single.doubt, Doubt.duplicate);
+      expect(sort([msg(pay(500))], entries: [entry(500, at: -25 * _hour)]).ready,
+          hasLength(1));
+      expect(
+          sort([msg(pay(500))], entries: [entry(500, type: 'income')]).ready,
+          hasLength(1));
+    });
+
+    test('an entry linked to a record is compared through the record', () {
+      final first = sort([msg(pay(500, 'AB1111'))]).ready.single;
+      final s = sort([msg(pay(500, 'AB2222'), at: _hour)],
+          known: [added(first)], entries: [entry(500)]);
+      expect(s.ready, hasLength(1));
+    });
+
+    test('same sender without references only within 10 minutes', () {
+      final a = msg(pay(50));
+      final soon = msg('Rs 50 paid to TEA SHOP', at: 5 * _min);
+      final later = msg('Rs 50 paid to TEA SHOP', at: _hour);
+      expect(sort([a, soon]).check.single.doubt, Doubt.duplicate);
+      expect(sort([a, later]).ready, hasLength(2));
+      // Still true on a rescan, while the first message is in the inbox.
+      final record = added(sort([a]).ready.single);
+      expect(sort([a, later], known: [record]).ready, hasLength(1));
+    });
+
+    test('the same text again', () {
+      final s = sort([msg(pay(50)), msg(pay(50), at: 5 * 24 * _hour)]);
+      expect(s.check.single.doubt, Doubt.duplicate);
+    });
+
+    test('another sender within a day', () {
+      final s = sort([msg(pay(50)), msg('Rs 50 paid', sender: 'B', at: _hour)]);
+      expect(s.check.single.doubt, Doubt.duplicate);
+    });
+  });
+
+  test('refunds and unclear go to check', () {
+    final s = sort([
+      msg('NPR 70 refunded to your account'),
+      msg('Fund transfer of NPR 80 on your account', at: _min),
+    ]);
+    expect(s.check.map((r) => r.doubt), [Doubt.refund, Doubt.unclear]);
+  });
+
+  group('own money', () {
+    const load = 'NPR 1,000 withdrawn from A/C ##1234 Remarks: ESEWA LOAD';
+    const loadTo = 'NPR 1,000 withdrawn from A/C ##1234 '
+        'Remarks: ESEWA LOAD/98XXXX0001';
+    const loaded = 'NPR 1,000 has been loaded to your eSewa wallet';
+
+    test('cash is moved', () {
+      final s = sort([msg('NPR 500 withdrawn from ATM')]);
+      expect(s.moved.single.moneyOut!.amount, 500);
+      expect(s.moved.single.records, hasLength(1));
+    });
+
+    test('a saved number is moved', () {
+      final s = sort([msg(loadTo)], mine: ['9800000001']);
+      expect(s.moved.single.moneyOut, isNotNull);
+    });
+
+    test('an unknown number or no number asks', () {
+      expect(sort([msg(loadTo)]).check.single.askOwner, isTrue);
+      expect(sort([msg(load)]).check.single.askOwner, isTrue);
+    });
+
+    test('not mine is ready, unless mine matches it too', () {
+      expect(sort([msg(loadTo)], notMine: ['9800000001']).ready, hasLength(1));
+      expect(
+          sort([msg(loadTo)], mine: ['9800000001'], notMine: ['9800000001'])
+              .moved,
+          hasLength(1));
+    });
+
+    test('an answer settles a message that names no number', () {
+      final id = sort([msg(load)]).check.single.record.id;
+      expect(
+          sortCaptures(
+            messages: [msg(load)],
+            known: const [],
+            entries: const [],
+            mine: const [],
+            notMine: const [],
+            answers: {id: true},
+          ).moved,
+          hasLength(1));
+      expect(
+          sortCaptures(
+            messages: [msg(load)],
+            known: const [],
+            entries: const [],
+            mine: const [],
+            notMine: const [],
+            answers: {id: false},
+          ).ready,
+          hasLength(1));
+    });
+
+    test('paying after a load of the same sum is not a repeat', () {
+      final record = sort([msg(loadTo)], mine: ['9800000001'])
+          .moved
+          .single
+          .records
+          .single
+          .copyWith(status: 'moved');
+      final s = sort([msg('NPR 1,000 paid to TEA SHOP', sender: 'eSewa', at: _hour)],
+          known: [record]);
+      expect(s.ready, hasLength(1));
+    });
+
+    test('a pair is one row', () {
+      final s = sort([msg(load), msg(loaded, sender: 'eSewa', at: _min)]);
+      expect(s.moved.single.moneyOut!.sender, 'NABIL');
+      expect(s.moved.single.moneyIn!.sender, 'eSewa');
+      expect(s.moved.single.records, hasLength(2));
+      expect(s.ready, isEmpty);
+      expect(s.check, isEmpty);
+    });
+
+    test('a pair with a plain credit, and with the charge', () {
+      final s = sort([
+        msg('NPR 1,010 debited from A/C ##1234. Fund transfer. Charge NPR 10'),
+        msg('A/C ##77 credited by NPR 1,000', sender: 'GLOBAL', at: _min),
+      ]);
+      expect(s.moved.single.moneyIn, isNotNull);
+      expect(s.ready.single.candidate.amount, 10);
+    });
+
+    test('no pair: too late, ambiguous, notMine, merchant, amount alone', () {
+      expect(
+          sort([msg(load), msg(loaded, sender: 'eSewa', at: 3 * _hour)]).moved,
+          isEmpty);
+      expect(
+          sort([
+            msg(load),
+            msg(loaded, sender: 'eSewa', at: _min),
+            msg('NPR 1,000 loaded to your Khalti wallet',
+                sender: 'Khalti', at: 2 * _min),
+          ]).moved,
+          isEmpty);
+      expect(
+          sort([msg(loadTo), msg(loaded, sender: 'eSewa', at: _min)],
+              notMine: ['9800000001']).moved,
+          isEmpty);
+      expect(
+          sort([
+            msg(pay(1000)),
+            msg('A/C ##77 credited by NPR 1,000', sender: 'B', at: _min),
+          ]).moved,
+          isEmpty);
+      expect(
+          sort([
+            msg('NPR 1,000 paid to TEA SHOP'),
+            msg(loaded, sender: 'eSewa', at: _min),
+          ]).moved,
+          isEmpty);
+    });
+
+    test('same bank pairs only across different accounts', () {
+      const out = 'NPR 900 debited from A/C ##1111. Fund transfer';
+      expect(
+          sort([
+            msg(out),
+            msg('NPR 900 credited to A/C ##2222. Fund transfer', at: _min),
+          ]).moved.single.records,
+          hasLength(2));
+      expect(
+          sort([
+            msg(out),
+            msg('NPR 900 credited to A/C ##1111. Fund transfer', at: _min),
+          ]).moved,
+          isEmpty);
+    });
+
+    test('masked numbers', () {
+      expect(sameNumber('98XXXX0001', '9800000001'), isTrue);
+      expect(sameNumber('###1234', '0012 3456 1234'), isTrue);
+      expect(sameNumber('98*****001', '9800000001'), isTrue);
+      expect(sameNumber('******1234', '1235'), isFalse);
+      expect(sameNumber('*******001', '9800000001'), isFalse);
+      expect(sameNumber('98******01', '9800000001'), isFalse);
+      expect(sameNumber('98********', '9800000001'), isFalse);
+      expect(sameNumber('97****0001', '9800000001'), isFalse);
+      expect(sameNumber('', ''), isFalse);
+    });
+  });
+
+  group('charge row', () {
+    const body = 'NPR 1,000 debited from A/C ##1234. Charge: NPR 10. Ref: AB99';
+
+    test('payment plus its charge', () {
+      final s = sort([msg(body)]);
+      expect(s.ready, hasLength(2));
+      final fee = s.ready.last;
+      expect(fee.isCharge, isTrue);
+      expect(fee.candidate.amount, 10);
+      expect(fee.candidate.note, kBankCharge);
+      expect(fee.candidate.isIncome, isFalse);
+      expect(fee.record.id, isNot(s.ready.first.record.id));
+      expect(fee.record.refKey, '');
+    });
+
+    test('saved records are not offered again, a held charge returns', () {
+      final s = sort([msg(body)]);
+      final main = added(s.ready.first);
+      final fee = added(s.ready.last, 't2');
+      expect(sort([msg(body)], known: [main, fee]).ready, isEmpty);
+      final again = sort([msg(body)],
+          known: [main, s.ready.last.record.copyWith(status: 'held')]);
+      expect(again.ready.single.isCharge, isTrue);
+    });
+
+    test('a charge does not make a later payment look double', () {
+      final s = sort([msg(body)]);
+      final later = sort([msg(pay(10), sender: 'B', at: _hour)],
+          known: [added(s.ready.last, 't2')], entries: [entry(10, id: 't2')]);
+      expect(later.ready, hasLength(1));
+    });
+
+    test('a doubtful payment holds its charge too', () {
+      final s = sort([msg(body)], entries: [entry(1000)]);
+      expect(s.check, hasLength(2));
+    });
+  });
+
+  test('left out rows and waiting', () {
+    final s = sort([
+      msg('Payment of Rs 750 failed.'),
+      msg('Lunch tomorrow?', at: _min),
+      msg(pay(50, 'AB1111'), at: 2 * _min),
+      msg('NPR 70 refunded', at: 3 * _min),
+    ]);
+    expect(s.leftOut.single.reason, LeftOut.failed);
+    expect(s.leftOut.single.sender, 'NABIL');
+    expect(s.waiting(false), 1);
+    expect(s.waiting(true), 2);
+  });
+}

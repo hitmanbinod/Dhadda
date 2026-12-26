@@ -31,6 +31,12 @@ class PopupItem {
   final bool dividerBefore;
   final bool selected;
 
+  /// Short text at the row's end, such as a count, in the accent.
+  final String? value;
+
+  /// What a screen reader says for [value] when the text alone is too terse.
+  final String? valueLabel;
+
   const PopupItem({
     this.icon,
     this.iconWidget,
@@ -41,6 +47,8 @@ class PopupItem {
     this.color,
     this.dividerBefore = false,
     this.selected = false,
+    this.value,
+    this.valueLabel,
   });
 }
 
@@ -245,6 +253,16 @@ class AppPopupPanel extends StatelessWidget {
                         highlightColor: colors.selectedFill,
                         onTap: item.onTap,
                         onLongPress: item.onLongPress,
+                        trailing: item.value == null
+                            ? null
+                            : Text(
+                                item.value!,
+                                semanticsLabel: item.valueLabel,
+                                style: AppType.caption.copyWith(
+                                  color: colors.accent,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                       ),
                     ],
                   ],
@@ -502,6 +520,8 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
                       color: item.color,
                       dividerBefore: item.dividerBefore,
                       selected: item.selected,
+                      value: item.value,
+                      valueLabel: item.valueLabel,
                       onLongPress: item.onLongPress == null
                           ? null
                           : () {

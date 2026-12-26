@@ -141,6 +141,16 @@ class _ThrowingBackend implements DomainStore {
   Future<void> saveGroups(List<Group> groups) async {}
   @override
   Future<void> saveQrCards(List<QrCard> cards) async {}
+  @override
+  Future<void> saveCaptured({
+    List<CapturedEntry> entries = const [],
+    List<CaptureRecord> records = const [],
+    List<TombEntry> removed = const [],
+  }) => inner.saveCaptured(
+    entries: entries,
+    records: records,
+    removed: removed,
+  );
 
   final DomainStore inner;
   bool armed = true;
@@ -247,6 +257,16 @@ class _FailingBackend implements DomainStore {
   Future<void> saveGroups(List<Group> groups) async {}
   @override
   Future<void> saveQrCards(List<QrCard> cards) async {}
+  @override
+  Future<void> saveCaptured({
+    List<CapturedEntry> entries = const [],
+    List<CaptureRecord> records = const [],
+    List<TombEntry> removed = const [],
+  }) => inner.saveCaptured(
+    entries: entries,
+    records: records,
+    removed: removed,
+  );
 
   final DomainStore inner;
   final Set<String> failOps;
@@ -380,6 +400,16 @@ class _UnopenableBackend implements DomainStore {
   Future<void> saveGroups(List<Group> groups) async {}
   @override
   Future<void> saveQrCards(List<QrCard> cards) async {}
+  @override
+  Future<void> saveCaptured({
+    List<CapturedEntry> entries = const [],
+    List<CaptureRecord> records = const [],
+    List<TombEntry> removed = const [],
+  }) => inner.saveCaptured(
+    entries: entries,
+    records: records,
+    removed: removed,
+  );
 
   _UnopenableBackend(this.inner);
   final DomainStore inner;

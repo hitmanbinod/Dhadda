@@ -1,0 +1,260 @@
+// Inbox -> sorted rows -> entries, and the Auto path. The channel is mocked and
+// every message is made up.
+import 'package:expense/store.dart';
+import 'package:expense/sync/sms.dart';
+import 'package:expense/sync/sms_scan.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+bool _all(SmsCandidate _) => true;
+
+final _start = DateTime.now().subtract(const Duration(days: 5));
+int _at(int hours) =>
+    _start.add(Duration(hours: hours)).millisecondsSinceEpoch;
+
+var _ids = 0;
+Map<String, Object?> _sms(int hours, String body, {String sender = 'TestBank'}) =>
+    {'id': 'm${_ids++}', 'sender': sender, 'body': body, 'date': _at(hours)};
+
+String _spent(int amount, [String shop = 'DAL BHAT HOUSE']) =>
+    'Rs.$amount.00 debited from A/C ending 1234 at $shop.';
+
+const _atm =
+    'NPR 2,000.00 withdrawn from ATM, A/C ending 1234. Charge NPR 10.00.';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const ch = MethodChannel('expense/sms');
+  var inbox = <Map<String, Object?>>[];
+  final calls = <Map<Object?, Object?>>[];
+
+  setUp(() {
+    inbox = [];
+    calls.clear();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(ch, (call) async {
+          if (call.method != 'readInbox') return true;
+          calls.add(call.arguments as Map<Object?, Object?>);
+          return inbox;
+        });
+  });
+  tearDown(
+    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(ch, null),
+  );
+
+  Future<ExpenseStore> store() async {
+    SharedPreferences.setMockInitialValues({});
+    final s = ExpenseStore();
+    await s.load();
+    return s;
+  }
+
+  /// Switched on an hour before the first test message.
+  Future<ExpenseStore> autoStore() async {
+    final s = await store();
+    await s.setSmsMode('auto');
+    await s.setSmsAutoSince(_at(-1));
+    return s;
+  }
+
+  Future<List<String>> addAll(ExpenseStore s) async {
+    final built = buildCaptured(s, (await readCaptures(s)).ready);
+    await s.saveCaptured(entries: built.entries, records: built.records);
+    return [for (final t in built.entries) t.id];
+  }
+
+  group('reading', () {
+    test('asks for the whole window and skips the old list', () async {
+      final s = await store();
+      inbox = [_sms(0, _spent(100)), _sms(30, _spent(200))];
+      await SmsReader.markImported(['${inbox.first['id']}']);
+      final sorted = await readCaptures(s, sinceMs: _at(-1));
+      expect(sorted.ready.map((r) => r.candidate.amount), [200]);
+      expect(calls.single, {'limit': 3000, 'since': _at(-1)});
+    });
+
+    test('more than 100 messages read the same in the background', () async {
+      final s = await store();
+      inbox = [for (var i = 0; i < 150; i++) _sms(i, _spent(1000 + i))];
+      final sorted = await readCaptures(s);
+      expect(sorted.ready, hasLength(150));
+      expect(sorted.ready.first.candidate.amount, 1000);
+    });
+  });
+
+  group('building', () {
+    test('a payment and money received', () async {
+      final s = await store();
+      inbox = [
+        _sms(0, _spent(1250)),
+        _sms(
+          30,
+          'A/C ending 1234 credited with NPR 500.00 from Sita. '
+          'Remarks: lunch share',
+        ),
+      ];
+      final sorted = await readCaptures(s);
+      final built = buildCaptured(s, [...sorted.ready, ...sorted.check]);
+      final spent = built.entries.first, got = built.entries.last;
+      expect(spent.type, 'expense');
+      expect(spent.merchant, 'Dal Bhat House');
+      expect(spent.date, _at(0));
+      expect(spent.mode, 'bank');
+      expect(spent.accountId, s.accountIdForModeOrDefault('bank'));
+      expect(spent.ledgerId, s.currentLedgerId);
+      expect(got.type, 'income');
+      expect(got.merchant, isNull);
+      expect(got.note, 'From Sita · lunch share');
+      expect(built.records.map((r) => r.status), everyElement('added'));
+      expect(built.records.map((r) => r.txnId), built.entries.map((t) => t.id));
+    });
+  });
+
+  group('rescans', () {
+    test('deleted and edited entries do not return', () async {
+      final s = await store();
+      inbox = [_sms(0, _spent(100)), _sms(30, _spent(200))];
+      final ids = await addAll(s);
+      await s.deleteTransaction(ids.first);
+      await s.updateTransaction(ids.last, amount: 12345);
+      final sorted = await readCaptures(s);
+      expect(sorted.ready, isEmpty);
+      expect(sorted.check, isEmpty);
+    });
+
+    test('a restore on an empty phone doubles nothing', () async {
+      final a = await store();
+      inbox = [_sms(0, _spent(100)), _sms(30, _spent(200))];
+      await addAll(a);
+      final raw = a.exportJson();
+      final b = await store();
+      await b.importSnapshotString(raw, force: true);
+      // The phone numbers its messages anew.
+      inbox = [for (final m in inbox) {...m, 'id': 'new-${m['id']}'}];
+      final sorted = await readCaptures(b);
+      expect(sorted.ready, isEmpty);
+      expect(sorted.check, isEmpty);
+    });
+  });
+
+  group('auto', () {
+    test('adds trusted rows once, even when run twice at once', () async {
+      final s = await autoStore();
+      inbox = [_sms(0, _spent(100)), _sms(30, _spent(200))];
+      final runs = await Future.wait([
+        runAutoCapture(s, trusted: _all),
+        runAutoCapture(s, trusted: _all),
+      ]);
+      expect(runs.expand((e) => e), hasLength(2));
+      expect(s.transactions, hasLength(2));
+      expect(await runAutoCapture(s, trusted: _all), isEmpty);
+    });
+
+    test('nothing is trusted in the app', () async {
+      final s = await autoStore();
+      inbox = [_sms(0, _spent(100))];
+      expect(await runAutoCapture(s), isEmpty);
+      expect(s.transactions, isEmpty);
+      expect(s.captures, isEmpty);
+      expect(s.smsToCheck, 1);
+    });
+
+    test('manual mode does nothing', () async {
+      final s = await store();
+      inbox = [_sms(0, _spent(100))];
+      expect(await runAutoCapture(s, trusted: _all), isEmpty);
+      expect(calls, isEmpty);
+    });
+
+    test('switching on adds nothing older', () async {
+      final s = await store();
+      inbox = [_sms(0, _spent(100))];
+      await s.setSmsMode('auto');
+      expect(await runAutoCapture(s, trusted: _all), isEmpty);
+      expect(s.smsToCheck, 0);
+      await s.setSmsMode('manual');
+      await s.setSmsMode('auto');
+      expect(await runAutoCapture(s, trusted: _all), isEmpty);
+    });
+
+    test('already on Auto when updating: starts now', () async {
+      SharedPreferences.setMockInitialValues({
+        'expense_meta_v1': '{"smsMode":"auto"}',
+      });
+      final s = ExpenseStore();
+      await s.load();
+      expect((s.smsMode, s.smsAutoSince), ('auto', 0));
+      inbox = [_sms(0, _spent(100))];
+      expect(await runAutoCapture(s, trusted: _all), isEmpty);
+      expect(s.smsAutoSince, greaterThan(_at(0)));
+    });
+
+    test('undone rows are not added again', () async {
+      final s = await autoStore();
+      inbox = [_sms(0, _spent(100))];
+      final ids = await runAutoCapture(s, trusted: _all);
+      await s.undoCaptured(ids);
+      expect(await runAutoCapture(s, trusted: _all), isEmpty);
+      expect(s.transactions, isEmpty);
+      expect(s.smsToCheck, 1);
+    });
+
+    test('cash is moved and its charge added', () async {
+      final s = await autoStore();
+      inbox = [_sms(0, _atm)];
+      final ids = await runAutoCapture(s, trusted: _all);
+      expect(ids, hasLength(1));
+      expect(s.transactions.single.amount, 10);
+      expect(s.transactions.single.note, 'Bank charge');
+      expect(s.transactions.single.categoryId, 'other');
+      // Only the charge is remembered; the move is worked out every time.
+      expect(s.captures.map((r) => r.status), ['added']);
+      expect(await runAutoCapture(s, trusted: _all), isEmpty);
+      expect(s.transactions, hasLength(1));
+    });
+
+    test('an untrusted charge on moved money still waits', () async {
+      final s = await autoStore();
+      inbox = [_sms(0, _atm)];
+      expect(await runAutoCapture(s), isEmpty);
+      final sorted = await readCaptures(s);
+      expect(sorted.ready.single.candidate.amount, 10);
+      expect(await runAutoCapture(s), isEmpty);
+      expect(s.smsToCheck, 1);
+    });
+
+    test('a scan after an Auto run still lists the move', () async {
+      final s = await autoStore();
+      inbox = [_sms(0, _atm)];
+      await runAutoCapture(s, trusted: _all);
+      final sorted = await readCaptures(s);
+      expect(sorted.moved, hasLength(1));
+      expect(sorted.ready, isEmpty);
+    });
+
+    test('the other side arriving after an Auto run pairs', () async {
+      final s = await autoStore();
+      await s.rememberAccount('9800000001', mine: true);
+      inbox = [
+        _sms(
+          0,
+          'NPR 1,000.00 debited from A/C ending 1234. '
+          'Fund transfer to 9800000001.',
+        ),
+      ];
+      expect(await runAutoCapture(s, trusted: _all), isEmpty);
+      inbox = [
+        _sms(1, 'You have received NPR 1,000.00 in your wallet.',
+            sender: 'eSewa'),
+        ...inbox,
+      ];
+      expect(await runAutoCapture(s, trusted: _all), isEmpty);
+      final sorted = await readCaptures(s);
+      expect(sorted.moved.single.records, hasLength(2));
+      expect(sorted.ready, isEmpty);
+      expect(sorted.check, isEmpty);
+    });
+  });
+}

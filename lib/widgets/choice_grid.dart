@@ -17,9 +17,12 @@ import 'saved_check.dart';
 
 /// The heading of a form section, as in "Category".
 class FormSectionTitle extends StatelessWidget {
-  const FormSectionTitle(this.title, {super.key});
+  const FormSectionTitle(this.title, {super.key, this.maxLines = 1});
 
   final String title;
+
+  /// A sheet's own section names may wrap at large text.
+  final int maxLines;
 
   /// Cap height of the UI font as a share of its size (Roboto, 0.711).
   static const double capHeightRatio = 0.71;
@@ -60,7 +63,7 @@ class FormSectionTitle extends StatelessWidget {
     header: true,
     child: Text(
       title,
-      maxLines: 1,
+      maxLines: maxLines,
       overflow: TextOverflow.ellipsis,
       style: AppType.title.copyWith(
         fontSize: DesignTokens.formTitleSize,

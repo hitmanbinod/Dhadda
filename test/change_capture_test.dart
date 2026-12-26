@@ -88,9 +88,8 @@ void main() {
     expectQueued('events', eventId, deleted: true);
     expectQueued('people', loan.id, deleted: true);
     expectQueued('categories', catId, deleted: true);
-    // Deletion may be refused by business rules (last active account / has
-    // entries); the important assertion is that add + edit were captured.
-    expectQueued('accounts', acctId);
+    expect(store.accounts.any((a) => a.id == acctId), isFalse);
+    expectQueued('accounts', acctId, deleted: true);
     expectQueued('settings', 'currency');
     expectQueued('settings', 'userName');
     expectQueued('settings', 'calendarSystem');

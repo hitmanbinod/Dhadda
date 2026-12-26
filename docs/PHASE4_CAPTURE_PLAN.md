@@ -1,7 +1,7 @@
 # Phase 4: Capture (plan)
 
-Status: **decisions settled with the owner on 2026-12-25; plan and mock waiting for final
-approval**. Nothing is built. Mock for release 4.1: `build/mocks/capture_sms.html`
+Status: **4.1 approved by the owner and built on 2026-12-26**, except its per-bank rules, which
+wait for sample messages. 4.2 to 4.4 are not started. Mock for release 4.1: `build/mocks/capture_sms.html`
 (git-ignored; `mocks` entry in `.claude/launch.json`).
 
 ## Intent

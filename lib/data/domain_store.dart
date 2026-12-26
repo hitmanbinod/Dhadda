@@ -8,6 +8,12 @@
 import 'dart:convert';
 
 import '../models.dart';
+import '../sync/capture_sort.dart' show CaptureRecord, decodeCaptures;
+
+export '../sync/capture_sort.dart' show CaptureRecord;
+
+/// An entry made from a message, with the revision to store it under.
+typedef CapturedEntry = ({Txn txn, int rev, String by});
 
 /// The four domain collections as one portable unit. Field-for-field the same
 /// content as a Snapshot's collections (but without sync metadata).
@@ -32,6 +38,9 @@ class DomainData {
   /// Phone-local QR cards. Optional so existing callers stay unchanged.
   final List<QrCard> qrCards;
 
+  /// Phone-local codes of bank messages already dealt with.
+  final List<CaptureRecord> captures;
+
   const DomainData({
     required this.categories,
     this.accounts = const [],
@@ -44,6 +53,7 @@ class DomainData {
     this.goalMoves = const [],
     this.groups = const [],
     this.qrCards = const [],
+    this.captures = const [],
   });
 
   factory DomainData.empty() => const DomainData(
@@ -212,6 +222,15 @@ abstract class DomainStore {
   /// Default no-op keeps older test fakes source-compatible. QR cards are
   /// local-only, so no sync revision is written for them.
   Future<void> saveQrCards(List<QrCard> cards) async {}
+
+  /// Entries and the records of their messages, in one transaction where the
+  /// backend has them: a process killed part-way leaves neither. [removed]
+  /// entries are tombstoned and deleted first; [records] replace by id.
+  Future<void> saveCaptured({
+    List<CapturedEntry> entries = const [],
+    List<CaptureRecord> records = const [],
+    List<TombEntry> removed = const [],
+  });
   Future<void> saveTransactions(List<Txn> transactions);
   Future<void> upsertTransaction(Txn txn, {int? rev, String? by});
   Future<void> deleteTransaction(String id);
@@ -289,6 +308,15 @@ List<QrCard> _decodeQrCardsRaw(String? raw) {
   }
 }
 
+List<CaptureRecord> _decodeCapturesRaw(String? raw) {
+  if (raw == null || raw.isEmpty) return <CaptureRecord>[];
+  try {
+    return decodeCaptures(jsonDecode(raw));
+  } catch (_) {
+    return <CaptureRecord>[];
+  }
+}
+
 /// Decodes the four legacy SharedPreferences JSON values with exactly the
 /// lenient semantics the app has always used (bad items fall back inside
 /// fromJson, corrupt keys decode to empty). Single source for both the legacy
@@ -305,6 +333,7 @@ DomainData decodeLegacyDomain({
   String? goalMoves,
   String? groups,
   String? qrCards,
+  String? captures,
 }) => DomainData(
   categories: _decodeList(cats, Category.fromJson),
   accounts: accts == null || accts.isEmpty
@@ -319,4 +348,5 @@ DomainData decodeLegacyDomain({
   goalMoves: _decodeList(goalMoves, GoalMove.fromJson),
   groups: _decodeGroupsRaw(groups),
   qrCards: _decodeQrCardsRaw(qrCards),
+  captures: _decodeCapturesRaw(captures),
 );

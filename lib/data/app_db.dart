@@ -352,6 +352,22 @@ class Tombstones extends Table {
   Set<Column> get primaryKey => {type, recordId};
 }
 
+/// Bank messages already dealt with, as codes and never their text.
+/// Phone-local: no sync revisions.
+@DataClassName('CaptureDbRow')
+class Captures extends Table {
+  TextColumn get id => text()();
+  TextColumn get textKey => text()();
+  TextColumn get refKey => text().withDefault(const Constant(''))();
+  RealColumn get amount => real()();
+  IntColumn get isIncome => integer()();
+  IntColumn get date => integer()();
+  TextColumn get txnId => text().withDefault(const Constant(''))();
+  TextColumn get status => text()();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Tables that exist in the database right now, lowercased as SQLite
 /// stores them.
 Future<Set<String>> _existingTables(Migrator m) async {
@@ -406,6 +422,7 @@ Future<void> _ensureColumns(
     Goals,
     GoalMoves,
     Tombstones,
+    Captures,
   ],
 )
 class AppDb extends _$AppDb {
@@ -423,8 +440,9 @@ class AppDb extends _$AppDb {
   /// the nullable `splitOf` link on loans; v14 adds the bills table and the
   /// nullable `billId` / `billDue` pair on transactions; v15 adds the richer
   /// bill columns, a book's monthly limit and the goals and goal-moves tables;
-  /// v16 adds a bill's own icon. All have defaults or are nullable.
-  static const dbSchemaVersion = 16;
+  /// v16 adds a bill's own icon. All have defaults or are nullable. v17 adds
+  /// the phone-local captures table (no existing table or column is changed).
+  static const dbSchemaVersion = 17;
 
   @override
   int get schemaVersion => dbSchemaVersion;
@@ -650,6 +668,12 @@ class AppDb extends _$AppDb {
         // Additive. A `bills` table created by the v14 step above already has
         // these columns, so each one is added only when missing.
         await _ensureColumns(m, bills, [bills.iconType, bills.iconValue]);
+      }
+      if (from < 17) {
+        // Additive. Guarded so an interrupted upgrade resumes.
+        if (!(await _existingTables(m)).contains(captures.actualTableName)) {
+          await m.createTable(captures);
+        }
       }
     },
   );

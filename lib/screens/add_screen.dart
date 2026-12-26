@@ -501,7 +501,10 @@ class _AddScreenState extends State<AddScreen> {
             icon: AppIcons.merchant,
             iconColor: _merchantSelected ? colors.accent : null,
             initial: _merchant.text.isEmpty ? null : _merchant.text,
-            onChanged: (value) => _merchant.text = value,
+            onChanged: (value) {
+              _merchant.text = value;
+              _suggestCategory();
+            },
             onConfirm: _confirmMerchant,
             onSelectedChanged: (selected) =>
                 setState(() => _merchantSelected = selected),
@@ -596,7 +599,7 @@ class _AddScreenState extends State<AddScreen> {
             minLines: 1,
             maxLines: 4,
             textInputAction: TextInputAction.done,
-            onChanged: _onNoteChanged,
+            onChanged: (_) => _suggestCategory(),
             onSubmitted: (_) => _save(),
             cursorColor: colors.accent,
             style: AppType.body.copyWith(fontSize: DesignTokens.formNoteSize),
@@ -676,18 +679,20 @@ class _AddScreenState extends State<AddScreen> {
     if (picked != null && mounted) setState(() => _projectId = picked);
   }
 
-  /// Category created through the shared FormSheet, then selected in place.
-  void _onNoteChanged(String value) {
+  /// Suggests from a rule matching the merchant, else the note.
+  void _suggestCategory() {
     if (_categoryChosen) {
       if (_suggestedCategoryId != null) {
         setState(() => _suggestedCategoryId = null);
       }
       return;
     }
-    final rule = context.read<ExpenseStore>().categoryRuleFor(
-          value,
-          _isExpense ? 'expense' : 'income',
-        );
+    final store = context.read<ExpenseStore>();
+    final type = _isExpense ? 'expense' : 'income';
+    final merchant = _isExpense ? _merchant.text.trim() : '';
+    final rule =
+        (merchant.isEmpty ? null : store.categoryRuleFor(merchant, type)) ??
+        store.categoryRuleFor(_note.text, type);
     final next = rule?.categoryId;
     if (next != _suggestedCategoryId) {
       setState(() => _suggestedCategoryId = next);
@@ -824,7 +829,8 @@ class _AddScreenState extends State<AddScreen> {
     await _playSavedCheck();
     if (!mounted) return;
     AppSnackBar.show(context, 'Saved');
-    final text = _note.text.trim();
+    final merchant = _isExpense ? _merchant.text.trim() : '';
+    final text = merchant.isEmpty ? _note.text.trim() : merchant;
     if (_categoryChanged &&
         text.length >= 2 &&
         store.categories.any((c) => c.id == _categoryId)) {

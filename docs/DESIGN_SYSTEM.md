@@ -770,6 +770,19 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
 - **TrendLine** (`lib/widgets/spend_comparison.dart`): arrow, figure and tail; Home's
   comparison and the review's.
 
+### Bank SMS (2026-12, 1.11.0)
+
+- **Review sheet** (`SmsReviewSheet`): `FormSheetShell` with `itemBuilder` (a long body built as
+  it scrolls), `FormSectionTitle` sections 24 apart, rows in one card, `FormSheetFooter` with
+  "Add 4", or "Done" when nothing is ticked.
+- **Tick rows:** `AppListRow` with `CheckCircle` at its end, 12 from the amount; the whole row is
+  the target. At large text the amount moves under the subtitle (`amountBelow`).
+- **Question row:** the row, then two compact `TonalPillButton`s under its text.
+- **List sheet** (`SmsListSheet`): Allowed senders and My accounts.
+- **Menu count:** `PopupItem.value`, accent w600 at the row's end.
+- All bottom sheets clip to their rounded top (`bottomSheetTheme`).
+- One-time codes are always masked.
+
 ## Copy
 
 User-facing text is minimal and never carries icons, colours or spacing of its

@@ -61,6 +61,17 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('1.11.0 card: three rows, hero', (tester) async {
+    await open(tester, version: '1.11.0');
+    await tester.pumpAndSettle();
+    expect(find.text("What's new in 1.11"), findsOneWidget);
+    expect(find.text('Check before adding'), findsOneWidget);
+    expect(find.text('Your own money'), findsOneWidget);
+    expect(find.text('Fewer mistakes'), findsOneWidget);
+    expect(find.text('From SMS'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   // The card must say what is new in the version being shipped.
   test('the shipped version has its own notes', () {
     expect(latestWhatsNewVersion, kAppVersion);

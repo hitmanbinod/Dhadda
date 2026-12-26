@@ -131,6 +131,9 @@ class AppIcons {
   static const IconData backup = Icons.backup_outlined;
   static const IconData sms = Icons.sms_outlined;
   static const IconData block = Icons.block_outlined;
+  static const IconData wallet = Icons.account_balance_wallet_outlined;
+  static const IconData movedMoney = Icons.swap_horiz;
+  static const IconData cashMachine = Icons.local_atm_outlined;
   static const IconData info = Icons.info_outlined;
   static const IconData warning = Icons.warning_amber_rounded;
 

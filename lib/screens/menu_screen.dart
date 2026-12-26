@@ -536,10 +536,26 @@ class _MenuScreenState extends State<MenuScreen> {
                   onTap: () => showSmsSendersSheet(context),
                 ),
                 SettingsRow(
+                  key: const Key('settings-sms-accounts'),
+                  icon: AppIcons.wallet,
+                  title: 'My accounts',
+                  subtitle: 'Moves between these aren’t spending',
+                  trailing: _valueWithChevron(
+                    colors,
+                    '${store.ownAccounts.length}',
+                  ),
+                  onTap: () => showMyAccountsSheet(context),
+                ),
+                SettingsRow(
                   key: const Key('settings-sms-scan'),
                   icon: AppIcons.download,
                   title: 'Scan SMS now',
-                  trailing: const SettingsChevron(),
+                  trailing: store.smsToCheck > 0
+                      ? _valueWithChevron(
+                          colors,
+                          '${store.smsToCheck} to check',
+                        )
+                      : const SettingsChevron(),
                   onTap: () => _importSms(context, store),
                 ),
               ],
