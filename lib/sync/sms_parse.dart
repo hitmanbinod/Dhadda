@@ -1,4 +1,7 @@
-import '../models.dart';
+import 'sms_banks.dart';
+
+/// Note on the row made for a bank's charge.
+const kBankCharge = 'Bank charge';
 
 /// Reads bank / wallet transaction SMS. Pure Dart, fully unit-tested.
 
@@ -36,6 +39,12 @@ class SmsCandidate {
   /// False when the direction or amount had to be guessed.
   final bool clear;
 
+  /// The wording itself says both sides are the owner's.
+  final bool own;
+
+  /// A transfer naming nobody: whose the other account is has to be asked.
+  final bool ask;
+
   const SmsCandidate({
     required this.id,
     required this.sender,
@@ -52,6 +61,8 @@ class SmsCandidate {
     this.other = '',
     this.otherName = '',
     this.clear = true,
+    this.own = false,
+    this.ask = false,
   });
 }
 
@@ -73,6 +84,19 @@ final _anyDigit = RegExp('[0-9०-९]');
 bool _any(String s, List<String> words) {
   for (final w in words) {
     if (s.contains(w)) return true;
+  }
+  return false;
+}
+
+/// Whether one of [words] is in [s] without a letter before it, so the "rs" in
+/// "hours" is no currency.
+bool _starts(String s, List<String> words) {
+  for (final w in words) {
+    var i = s.indexOf(w);
+    while (i >= 0) {
+      if (i == 0 || !_isLetter(s.codeUnitAt(i - 1))) return true;
+      i = s.indexOf(w, i + 1);
+    }
   }
   return false;
 }
@@ -139,7 +163,8 @@ const _foreignCodes = [
   'usd', 'eur', 'aud', 'gbp', 'jpy', 'cny', 'sgd', 'aed', 'qar', 'sar', 'krw', //
   'cad', 'hkd', 'myr', 'thb', r'$',
 ];
-const _currencies = ['rs', 'npr', 'nrs', 'inr', 'रू', 'रु'];
+const _currencies = ['rs', 'npr', 'nrs', 'inr', 'रू', 'रु', ..._foreignCodes];
+const _accountWords = ['a/c', 'acct', 'account', ..._bareVerbs];
 const _bareVerbs = ['debited', 'credited', 'withdrawn', 'deposited'];
 final _telecom = RegExp(
   r'^(?:ntc|ncell|smart ?(?:cell|tel)?|namaste(?! ?pay))(?![a-z])',
@@ -154,6 +179,10 @@ final _companySuffix = RegExp(
   caseSensitive: false,
 );
 final _numberDot = RegExp(r'\bno\.', caseSensitive: false);
+final _frm = RegExp(r'\bfrm\b', caseSensitive: false);
+final _signature = RegExp(
+  r'[\r\n]\s*(?:[A-Z][A-Za-z&]* ){1,4}Bank(?: Ltd\.?| Limited)?\.?\s*$',
+);
 
 // "Dr. by NPR 5" and "NPR 5 Cr." are how some banks say debited and credited.
 final _drCr = RegExp(
@@ -162,7 +191,7 @@ final _drCr = RegExp(
 );
 
 String _normalise(String body) {
-  var s = body;
+  var s = body.contains('Bank') ? body.replaceFirst(_signature, '') : body;
   if (_devanagari.hasMatch(s)) {
     s = s.replaceAllMapped(
         _devanagari, (m) => '${m[0]!.codeUnitAt(0) - 0x0966}');
@@ -172,6 +201,7 @@ String _normalise(String body) {
     s = s.replaceAll(_companySuffix, ' ');
   }
   if (low.contains('no.')) s = s.replaceAll(_numberDot, 'No');
+  if (low.contains('frm')) s = s.replaceAll(_frm, 'from');
   if (low.contains('dr') || low.contains('cr')) {
     s = s.replaceAllMapped(
         _drCr,
@@ -265,7 +295,7 @@ const _requestHints = [
 const _offerHints = [
   'offer', 'offers', 'discount', 'discounts', 'apply', 'up', 'upto', 'next', //
   'win', 'won', 'congratulations', 'claim', 'buy', 'earn', 'enjoy', 'lucky',
-  'off', 'get', 'open',
+  'off', 'get', 'open', 'redeem', 'promocode', 'promo',
 ];
 final _failed = RegExp(
   r"\b(?:failed|declined|unsuccessful|cancell?ed|insufficient|rejected|could not|couldn't"
@@ -286,6 +316,7 @@ final _request = RegExp(
 final _offer = RegExp(
   r'\boffers?\b|\bdiscount|\bapply now\b|\bup ?to\b|\bon your next\b|\bwin\b|\bwon\b'
   r'|\bcongratulations\b|\bclaim\b|\bbuy\b[^.]{0,30}\bnow\b|\bearn\b|\benjoy\b|\blucky\b'
+  r'|\bredeem\b|\bpromo ?code\b'
   r'|\bget\b[^.]{0,20}\d\s?%|\bopen (?:your|an?) account\b|\d\s?% off\b|\bget\b[^.]{0,40}\b(?:cash ?back|off|bonus|free)\b',
 );
 
@@ -601,13 +632,15 @@ String _otherNumber(
 }
 
 final _wallets = {
-  'eSewa': RegExp(r'\be-?sewa'),
+  'eSewa': RegExp(r'\be-?sewa|\besew\b'),
   'Khalti': RegExp(r'\bkhalti'),
   'IME Pay': RegExp(r'\bime ?pay'),
 };
 
 String _otherName(_Words words, String low, String sender) {
-  if (!words.any(const ['esewa', 'sewa', 'khalti', 'ime', 'imepay'])) return '';
+  if (!words.any(const ['esewa', 'esew', 'sewa', 'khalti', 'ime', 'imepay'])) {
+    return '';
+  }
   for (final w in _wallets.entries) {
     if (!w.value.hasMatch(sender) && w.value.hasMatch(low)) return w.key;
   }
@@ -626,7 +659,7 @@ final _cash = RegExp(
   r'|\b(?:withdrawn|withdrawal|wdl|cash)\b[^.;]{0,30}?\b(?:from|at|via|through)\s+(?:\w+\s+)?atm\b',
 );
 final _load = RegExp(
-  r'\b(?:e-?sewa|khalti|ime ?pay|wallet)\s*[\-/_]?\s*(?:load(?:ed)?|top ?up)\b'
+  r'\b(?:e-?sewa|esew|khalti|ime ?pay|wallet)\s*[\-/_]?\s*(?:load(?:ed)?|top ?up)\b'
   r'|\bload(?:ed)?\s+(?:to|in|into)\s+(?:your\s+)?(?:e-?sewa|khalti|ime ?pay|wallet)\b'
   r'|\bloaded\b.*\bwallet\b|\bwallet (?:has been |was |is )?(?:topped up|loaded)\b'
   r'|\b(?:transferred|sent)\s+to\s+(?:your\s+)?(?:e-?sewa|khalti|ime ?pay)\b',
@@ -657,7 +690,7 @@ MoneyKind _kind(
   if (!isIncome && says(const ['atm', 'cash', 'cwdr'], _cash)) {
     return MoneyKind.cash;
   }
-  if (says(const ['load', 'loaded', 'top', 'topup', 'wallet', 'sent', 'transferred'], _load) ||
+  if (says(const ['load', 'loaded', 'top', 'topup', 'wallet', 'sent', 'transferred', 'esew'], _load) ||
       (wallet
           ? says(const ['bank'], _walletToBank)
           : says(const ['ime', 'imepay'], _imePay))) {
@@ -704,8 +737,10 @@ final _notAName = RegExp(r'^(?:www\.|https?\b)|\byour\b|\b(?:account|wallet)$');
 
 String _letters(String s) => s.toLowerCase().replaceAll(_notLetters, '');
 
+final _joinedRemark = RegExp(r'\s+-\s|(?<=[A-Z]{2})-(?=[a-z\u0900-\u097F])');
+
 String _cleanName(String raw, String sender) {
-  var s = raw;
+  var s = raw.split(_joinedRemark).first;
   final stop = _nameStop.firstMatch(s.toLowerCase());
   if (stop != null) s = s.substring(0, stop.start);
   final words = s
@@ -761,6 +796,22 @@ String _merchant(
   return '';
 }
 
+/// "NAME-remark" or " - remark" closing a message.
+final _closingRemark = RegExp(r'^(?:\s+-\s+|-(?=[a-z\u0900-\u097F]))([^.\-]{1,60})\.?$');
+final _closingNoise = RegExp(
+  r'\b(?:thank|call|info|bal|balance|rs|npr|ref|txn)\b',
+  caseSensitive: false,
+);
+
+String _trailingRemark(String text, String merchant) {
+  if (merchant.isEmpty) return '';
+  final at = text.toLowerCase().lastIndexOf(merchant.toLowerCase());
+  if (at < 0) return '';
+  final rest = text.substring(at + merchant.length).trimRight();
+  final found = _closingRemark.firstMatch(rest)?[1]?.trim() ?? '';
+  return _closingNoise.hasMatch(found) ? '' : found;
+}
+
 final _longNumber =
     RegExp(r'(?<![A-Za-z0-9])[0-9Xx*#]*\d[0-9Xx*#]{3,}(?![A-Za-z0-9])');
 final _maskedNumber = RegExp(r'(?<![A-Za-z0-9])[Xx*#]{2,}\d+');
@@ -800,6 +851,13 @@ String _modeFor(String sender) {
   return 'bank';
 }
 
+/// Senders that are a bank or a wallet; only their offers are worth listing.
+final _moneySender = RegExp(
+  r'bank|alert|esewa|khalti|ime ?pay|fonepay|^(?:nabil|gbime|laxmi|nic|ebl'
+  r'|sbl|nmb|nbl|mbl|rbb|adbl|sanima|prabhu|kumari|ctzn|citizen|himal|everest'
+  r'|nimb|hbl|scb|sbi|pcbl|czbl|kamana|garima|muktinath|jyoti|shine|mega)',
+);
+
 /// Reads one message. When [allowedSenders] is non-empty, anything else is
 /// junk; telecom companies count only when listed there.
 SmsReading readSms({
@@ -822,11 +880,14 @@ SmsReading readSms({
   }
   if (!_anyDigit.hasMatch(body)) return nothing;
   final raw = body.toLowerCase();
-  if (!_any(raw, _currencies) &&
-      !_any(raw, _bareVerbs) &&
-      !_any(raw, _foreignCodes)) {
-    return nothing;
-  }
+  if (!_starts(raw, _currencies) && !_any(raw, _accountWords)) return nothing;
+  final known = readBankSms(
+    id: id,
+    sender: sender,
+    body: body,
+    dateMs: dateMs,
+  );
+  if (known != null) return SmsReading(candidate: known);
 
   // [text] keeps the original case; [low] is what gets matched. Both stay the
   // same length, so a place found in one is the place in the other.
@@ -877,7 +938,9 @@ SmsReading readSms({
     return out(LeftOut.request);
   }
   if (!done && words.any(_offerHints) && _offer.hasMatch(low)) {
-    return out(LeftOut.offer);
+    return allowedSenders.isNotEmpty || _moneySender.hasMatch(from)
+        ? out(LeftOut.offer)
+        : nothing;
   }
 
   // Only asked when nothing else settles it.
@@ -938,6 +1001,10 @@ SmsReading readSms({
       kind == MoneyKind.cash
       ? ''
       : _merchant(words, text, low, sender, isIncome);
+  var note = _note(remarks.text, reference, merchant);
+  if (note.isEmpty) note = _trailingRemark(text, merchant);
+  // A known bank's narration that fits no entry is still worth showing whole.
+  if (note.isEmpty && merchant.isEmpty) note = bankNarration(sender, body);
 
   return SmsReading(
     candidate: SmsCandidate(
@@ -949,7 +1016,7 @@ SmsReading readSms({
       isIncome: isIncome,
       merchant: merchant,
       mode: _modeFor(sender),
-      note: _note(remarks.text, reference, merchant),
+      note: note,
       reference: reference,
       charge: charge,
       kind: kind,
@@ -979,98 +1046,3 @@ SmsCandidate? parseSms({
       allowedSenders: allowedSenders,
     ).candidate;
 
-/// Keyword hints mapping remarks to well-known category names.
-const _catKeywords = {
-  'bhatbhateni': 'Shopping',
-  'daraz': 'Shopping',
-  'sastodeal': 'Shopping',
-  'thamel': 'Shopping',
-  'mall': 'Shopping',
-  'mart': 'Shopping',
-  'foodmandu': 'Food',
-  'restaurant': 'Food',
-  'cafe': 'Food',
-  'bakery': 'Food',
-  'petrol': 'Fuel',
-  'fuel': 'Fuel',
-  'hospital': 'Health',
-  'clinic': 'Health',
-  'pharmacy': 'Health',
-  'medicine': 'Health',
-  'school': 'Bills',
-  'college': 'Bills',
-  'electricity': 'Bills',
-  'internet': 'Bills',
-  'recharge': 'Bills',
-  'topup': 'Bills',
-  'bus': 'Travel',
-  'taxi': 'Travel',
-  'pathao': 'Travel',
-  'indrive': 'Travel',
-  'hotel': 'Travel',
-  'flight': 'Travel',
-  'airlines': 'Travel',
-  'rent': 'Rent',
-};
-
-const _incomeKeywords = {
-  'salary': 'income_salary',
-  'interest': 'income_interest',
-  'bonus': 'income_bonus',
-  'refund': 'income_refund',
-  'refunded': 'income_refund',
-  'reversal': 'income_refund',
-  'reversed': 'income_refund',
-};
-
-final _wholeWords = <String, RegExp>{};
-
-/// Short words must stand alone: 'bus' is not in 'business'.
-bool _mentions(String hay, String word) => word.length > 4
-    ? hay.contains(word)
-    : _wholeWords
-        .putIfAbsent(
-            word,
-            () => RegExp(
-                '(?<![a-z0-9])${RegExp.escape(word)}(?![a-z0-9])'))
-        .hasMatch(hay);
-
-/// Picks a category for an SMS: a category name found in the merchant or
-/// remarks, then the keyword table, else Other. [income] picks among income
-/// categories only.
-String categorizeSms({
-  required String merchant,
-  required String body,
-  required List<Category> candidates,
-  bool income = false,
-}) {
-  final usable = candidates
-      .where((c) => (c.type == 'income') == income)
-      .toList();
-  if (usable.isEmpty) return '';
-  final hay = '${merchant.toLowerCase()} ${body.toLowerCase()}';
-  final other = income ? 'income_other' : 'other';
-  for (final c in usable) {
-    final n = c.name.trim().toLowerCase();
-    if (n.length > 2 && n != 'other' && _mentions(hay, n)) return c.id;
-  }
-  if (income) {
-    for (final e in _incomeKeywords.entries) {
-      if (!_mentions(hay, e.key)) continue;
-      for (final c in usable) {
-        if (c.id == e.value) return c.id;
-      }
-    }
-  } else {
-    for (final e in _catKeywords.entries) {
-      if (!_mentions(hay, e.key)) continue;
-      for (final c in usable) {
-        if (c.name.toLowerCase() == e.value.toLowerCase()) return c.id;
-      }
-    }
-  }
-  for (final c in usable) {
-    if (c.id == other) return c.id;
-  }
-  return usable.first.id;
-}

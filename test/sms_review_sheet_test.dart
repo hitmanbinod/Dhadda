@@ -129,13 +129,10 @@ void main() {
       ),
     );
     await tester.tap(find.text('go'));
-    // A long inbox is read on a real isolate.
+    // A long inbox is read in slices, with a timer between them.
     if (inbox.length > 100) {
-      for (var i = 0; i < 100 && find.text('From SMS').evaluate().isEmpty; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 50)),
-        );
-        await tester.pump();
+      for (var i = 0; i < 400 && find.text('From SMS').evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 1));
       }
     }
     await tester.pumpAndSettle();

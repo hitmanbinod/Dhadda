@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
@@ -7,26 +9,63 @@ import '../store.dart';
 import '../widgets/app_snack_bar.dart';
 import '../widgets/sms_review_sheet.dart';
 import 'capture_sort.dart';
+import 'category_guess.dart';
 import 'sms.dart';
 
 /// Rows asked of the phone, so other texts cannot push bank messages out.
 const _inboxLimit = 3000;
 
-/// Above this, reading would hold up a frame or more.
-const _inlineLimit = 100;
-
 typedef _Raw = ({String id, String sender, String body, int dateMs});
 
-List<SmsReading> _readAll((List<_Raw>, List<String>) job) => [
-  for (final m in job.$1)
-    readSms(
-      id: m.id,
-      sender: m.sender,
-      body: m.body,
-      dateMs: m.dateMs,
-      allowedSenders: job.$2,
-    ),
-];
+/// How long one go of reading may hold the screen.
+const _sliceMicros = 6000;
+
+/// Readings kept between scans, so a second one reads only what is new.
+final _read = <(String, int), ({String sender, String body, SmsReading was})>{};
+String _readFor = '';
+
+Future<List<SmsReading>> _readAll(ExpenseStore store, List<_Raw> raw) async {
+  final allowed = List<String>.of(store.smsSenders);
+  if (_readFor != allowed.join('\n')) {
+    _read.clear();
+    _readFor = allowed.join('\n');
+  }
+  final status = {for (final r in store.captures) r.id: r.status};
+
+  /// Already dealt with, and no charge of its waits.
+  bool done(_Raw m) {
+    if (status.isEmpty) return false;
+    final id = captureId(m.sender, m.body, m.dateMs);
+    final was = status[id];
+    return was != null && was != 'held' && status[chargeId(id)] != 'held';
+  }
+
+  final out = <SmsReading>[];
+  final slice = Stopwatch()..start();
+  for (final m in raw) {
+    if (slice.elapsedMicroseconds >= _sliceMicros) {
+      await Future<void>.delayed(Duration.zero);
+      slice.reset();
+    }
+    final kept = _read[(m.id, m.dateMs)];
+    if (kept != null && kept.sender == m.sender && kept.body == m.body) {
+      out.add(kept.was);
+    } else if (done(m)) {
+      out.add(const SmsReading());
+    } else {
+      final was = readSms(
+        id: m.id,
+        sender: m.sender,
+        body: m.body,
+        dateMs: m.dateMs,
+        allowedSenders: allowed,
+      );
+      _read[(m.id, m.dateMs)] = (sender: m.sender, body: m.body, was: was);
+      out.add(was);
+    }
+  }
+  return out;
+}
 
 /// Sorts messages already read, against what the store holds at the time.
 typedef CaptureSorter = CaptureSorted Function([Map<String, bool> answers]);
@@ -46,7 +85,11 @@ Future<CaptureSorter> openCaptures(
   int? sinceMs,
   bool Function(SmsCandidate) trusted = isTrustedSms,
 }) async {
+  // Entries and rules may have changed since the last scan.
+  _guessers[store] = null;
+  final watch = Stopwatch()..start();
   final rows = await SmsReader.readInbox(limit: _inboxLimit, since: sinceMs);
+  final nativeMs = watch.elapsedMilliseconds;
   final seen = await SmsReader.importedIds();
   final raw = <_Raw>[];
   for (final r in rows) {
@@ -62,10 +105,9 @@ Future<CaptureSorter> openCaptures(
       dateMs: date,
     ));
   }
-  final job = (raw, List<String>.of(store.smsSenders));
-  final readings = raw.length > _inlineLimit
-      ? await compute(_readAll, job)
-      : _readAll(job);
+  watch.reset();
+  final readings = await _readAll(store, raw);
+  final readingMs = watch.elapsedMilliseconds;
   final messages = [
     for (var i = 0; i < raw.length; i++)
       (
@@ -75,33 +117,49 @@ Future<CaptureSorter> openCaptures(
         dateMs: raw[i].dateMs,
       ),
   ];
-  return ([Map<String, bool> answers = const {}]) => sortCaptures(
-    messages: messages,
-    known: store.captures,
-    entries: store.transactions,
-    mine: store.ownAccounts,
-    notMine: store.notOwnAccounts,
-    trusted: trusted,
-    answers: answers,
-  );
+  var timed = !kDebugMode;
+  return ([Map<String, bool> answers = const {}]) {
+    final sorting = Stopwatch()..start();
+    final sorted = sortCaptures(
+      messages: messages,
+      known: store.captures,
+      entries: store.transactions,
+      mine: store.ownAccounts,
+      notMine: store.notOwnAccounts,
+      trusted: trusted,
+      answers: answers,
+    );
+    if (!timed) {
+      timed = true;
+      // Times and a count only, never content.
+      debugPrint(
+        'SMS scan: native $nativeMs ms, reading $readingMs ms, '
+        'sorting ${sorting.elapsedMilliseconds} ms, ${raw.length} messages',
+      );
+    }
+    return sorted;
+  };
 }
+
+/// One index of past entries per store and scan.
+final _guessers = Expando<CategoryGuesser>();
 
 /// The category the entry made from [row] gets.
 String captureCategory(ExpenseStore store, CaptureRow row) {
   final c = row.candidate;
-  if (row.isCharge && store.categories.any((x) => x.id == 'other')) {
+  if ((row.isCharge || (c.merchant.isEmpty && c.note == kBankCharge)) &&
+      store.categories.any((x) => x.id == 'other')) {
     return 'other';
   }
-  final type = c.isIncome ? 'income' : 'expense';
-  for (final text in [c.merchant, c.note, c.body]) {
-    if (text.isEmpty) continue;
-    final rule = store.categoryRuleFor(text, type);
-    if (rule != null) return rule.categoryId;
-  }
-  return categorizeSms(
+  final guesser = _guessers[store] ??= CategoryGuesser(
+    categories: store.categories,
+    rules: store.categoryRules,
+    entries: store.transactions,
+  );
+  return guesser.guess(
     merchant: c.merchant,
+    note: c.kind == MoneyKind.refund && c.note.isEmpty ? 'refund' : c.note,
     body: c.body,
-    candidates: store.categories,
     income: c.isIncome,
   );
 }
@@ -227,12 +285,20 @@ Future<CaptureSorter?> _scan(BuildContext context, ExpenseStore store) async {
     );
     return null;
   }
-  AppSnackBar.showOn(
-    messenger,
-    'Reading SMS…',
-    duration: const Duration(seconds: 1),
-  );
-  final sorter = await openCaptures(store);
+  // Only said when the wait can be felt.
+  final slow = Timer(const Duration(milliseconds: 400), () {
+    AppSnackBar.showOn(
+      messenger,
+      'Reading SMS…',
+      duration: const Duration(seconds: 1),
+    );
+  });
+  final CaptureSorter sorter;
+  try {
+    sorter = await openCaptures(store);
+  } finally {
+    slow.cancel();
+  }
   final sorted = sorter();
   if (sorted.ready.isEmpty &&
       sorted.check.isEmpty &&

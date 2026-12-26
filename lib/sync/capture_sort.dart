@@ -8,11 +8,15 @@ import 'sms_parse.dart';
 /// Sorts read messages into ready, check first, moved and left out, without
 /// ever offering the same payment twice. Pure Dart.
 
-/// Note on the row made for a charge stated in a message.
-const kBankCharge = 'Bank charge';
-
 String _code(String s) =>
     sha256.convert(utf8.encode(s)).toString().substring(0, 32);
+
+/// The id a message is remembered under.
+String captureId(String sender, String body, int dateMs) =>
+    _code('$sender|$body|${dateMs ~/ 1000}');
+
+/// The id of the row for the charge stated in message [id].
+String chargeId(String id) => _code('$id:fee');
 
 int _paisa(double amount) => (amount * 100).round();
 
@@ -112,9 +116,9 @@ List<CaptureRecord> decodeCaptures(Object? raw) => raw is! List
     : mergeCaptures(
         raw.whereType<Map<String, dynamic>>().map(CaptureRecord.fromJson));
 
-/// Senders whose messages Auto may add by itself. Empty until a bank's rules
-/// have passed on real messages, so Auto adds nothing yet.
-const kTrustedSmsBanks = <String>{};
+/// Senders whose messages Auto may add by itself: only a bank whose rules have
+/// passed on real messages.
+const kTrustedSmsBanks = <String>{'SBL_ALERT'};
 
 bool isTrustedSms(SmsCandidate c) =>
     kTrustedSmsBanks.contains(c.sender.trim().toUpperCase());
@@ -206,11 +210,15 @@ bool sameNumber(String a, String b) {
   return x[0] != '*' && x[0] == y[0] && x[1] != '*' && x[1] == y[1];
 }
 
+final _accountNumber = RegExp(
+  r'(?:a/c|\bac\b|\baccount\b)\s*(?:no\.?)?\s*:?\s*'
+  r'([0-9Xx*#]*\d[0-9Xx*#]*)',
+  caseSensitive: false,
+);
+
 /// The account the message is about, as opposed to the other side's.
 String _ownAccount(SmsCandidate c) {
-  final re = RegExp(r'(?:a/c|\bac\b|\baccount\b)\s*(?:no\.?)?\s*:?\s*'
-      r'([0-9Xx*#]*\d[0-9Xx*#]*)', caseSensitive: false);
-  for (final m in re.allMatches(c.body)) {
+  for (final m in _accountNumber.allMatches(c.body)) {
     final n = m.group(1)!.replaceAll(RegExp(r'[Xx#]'), '*');
     if (n.length >= 2 && n != c.other) return n;
   }
@@ -266,10 +274,11 @@ CaptureSorted sortCaptures({
       ));
     }
     final c = m.reading.candidate;
-    if (c == null) continue;
-
-    final id = _code('${m.sender}|${m.body}|${m.dateMs ~/ 1000}');
+    // A message not read again still says who sent its record.
+    if (c == null && records.isEmpty) continue;
+    final id = captureId(m.sender, m.body, m.dateMs);
     senders[id] = m.sender.toLowerCase();
+    if (c == null) continue;
     if (!batchIds.add(id)) continue;
     final record = CaptureRecord(
       id: id,
@@ -400,7 +409,7 @@ CaptureSorted sortCaptures({
   void addCharge(_Message m, Doubt? doubt) {
     final c = m.candidate;
     if (c.charge <= 0) return;
-    final id = _code('${m.record.id}:fee');
+    final id = chargeId(m.record.id);
     final saved = records[id];
     if (saved != null && saved.status != 'held') return;
     if (m.dropped && saved == null) return;
@@ -440,7 +449,7 @@ CaptureSorted sortCaptures({
     final other = partner[m];
     final answer = answers[m.record.id];
     final own = c.kind == MoneyKind.cash ||
-        (movable(c) && (answer ?? isMine(c.other)));
+        (movable(c) && (answer ?? (c.own || isMine(c.other))));
     if (other != null || own) {
       // The pair's row is made when its first side comes up.
       if (other == null) {
@@ -472,7 +481,7 @@ CaptureSorted sortCaptures({
     } else if (answer == null &&
         movable(c) &&
         (c.other.isEmpty
-            ? c.kind == MoneyKind.load
+            ? c.ask || c.kind == MoneyKind.load
             : !isMine(c.other) && !isNotMine(c.other))) {
       ask = true;
     } else if (duplicate(m)) {
@@ -501,3 +510,55 @@ CaptureSorted sortCaptures({
 }
 
 bool _never(SmsCandidate _) => false;
+
+// What a row is called.
+
+/// A transfer that names nobody.
+const kBankTransfer = 'Bank transfer';
+
+String captureTitle(CaptureRow row) =>
+    row.isCharge ? kBankCharge : _title(row.candidate);
+
+String _title(SmsCandidate c) {
+  if (c.merchant.isNotEmpty) {
+    return c.isIncome ? 'From ${c.merchant}' : c.merchant;
+  }
+  if (c.note.isNotEmpty) return c.note;
+  return c.kind == MoneyKind.transfer ? kBankTransfer : c.sender;
+}
+
+/// The title of a row asking whose the other account is.
+String askTitle(SmsCandidate c) {
+  final side = c.isIncome ? 'From' : 'To';
+  if (c.other.isNotEmpty) return '$side ${c.other.replaceAll('*', '•')}';
+  if (c.otherName.isNotEmpty) return '$side ${c.otherName}';
+  if (c.kind == MoneyKind.load) return 'Wallet load';
+  return c.merchant.isEmpty ? kBankTransfer : _title(c);
+}
+
+String _place(SmsCandidate c) {
+  if (c.mode != 'ewallet') return 'Bank';
+  final sender = c.sender.toLowerCase();
+  if (sender.contains('esewa')) return 'eSewa';
+  if (sender.contains('khalti')) return 'Khalti';
+  if (sender.contains('ime')) return 'IME Pay';
+  return 'Wallet';
+}
+
+String moveTitle(MovedRow move) {
+  final out = move.moneyOut, into = move.moneyIn;
+  final c = (out ?? into)!;
+  if (c.kind == MoneyKind.cash) return 'Cash from ATM';
+  if (out != null && into != null) {
+    return '${_place(out)} to ${_place(into)}';
+  }
+  if (c.otherName.isNotEmpty) {
+    return c.isIncome
+        ? '${c.otherName} to ${_place(c)}'
+        : '${_place(c)} to ${c.otherName}';
+  }
+  if (c.other.isEmpty && c.kind == MoneyKind.load && c.isIncome) {
+    return 'Bank to ${_place(c)}';
+  }
+  return askTitle(c);
+}

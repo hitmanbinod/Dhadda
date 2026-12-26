@@ -16,8 +16,12 @@ Releases + F-Droid only.
 - Moving money between your own accounts, loading a wallet and taking cash from an ATM are not
   counted as spending. New in Settings: My accounts. A number the app does not know is asked
   about once.
-- Auto adds nothing by itself yet: it shows how many messages wait, on Home's menu and in
-  Settings. It never adds messages from before you switched it on.
+- Siddhartha Bank's messages are read exactly: the shop or person and what you typed. Money from
+  eSewa or Khalti to the bank counts as moved, not as income.
+- Entries get a sensible category from your rules, from what you chose before for the same shop or
+  words, or from the remark ("chicken", "chiya", "recharge"), in English and Nepali.
+- Auto adds clear messages from Siddhartha Bank by itself; other banks wait for review. The count
+  shows on Home's menu and in Settings. It never adds messages from before you switched it on.
 - Category rules also look at the merchant, and changing an entry's category offers a rule for
   its merchant.
 - Fixed: sheets now cut scrolled content off at their rounded top, and an allowed sender can be

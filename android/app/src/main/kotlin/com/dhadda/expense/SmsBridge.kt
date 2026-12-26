@@ -98,20 +98,17 @@ class SmsBridge(private val activity: Activity) :
             "${Telephony.Sms.DATE} DESC",
         ) ?: return out
         cursor.use {
-            val iId = it.getColumnIndexOrThrow(Telephony.Sms._ID)
-            val iAddr = it.getColumnIndexOrThrow(Telephony.Sms.ADDRESS)
-            val iBody = it.getColumnIndexOrThrow(Telephony.Sms.BODY)
-            val iDate = it.getColumnIndexOrThrow(Telephony.Sms.DATE)
             var n = 0
             val cap = limit.coerceIn(1, MAX_ROWS)
             while (it.moveToNext() && n < cap) {
                 n++
                 out.add(
                     mapOf(
-                        "id" to it.getString(iId),
-                        "sender" to (it.getString(iAddr) ?: ""),
-                        "body" to (it.getString(iBody) ?: ""),
-                        "date" to it.getLong(iDate),
+                        // Columns in the order asked for above.
+                        "id" to it.getString(0),
+                        "sender" to (it.getString(1) ?: ""),
+                        "body" to (it.getString(2) ?: ""),
+                        "date" to it.getLong(3),
                     ),
                 )
             }

@@ -191,49 +191,6 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
   String _money(double amount, bool income) =>
       '${income ? '+' : ''}${moneyOrHidden(amount, _store.hideBalance)}';
 
-  static String _number(String printed) => printed.replaceAll('*', '•');
-
-  static String _title(SmsCandidate c) {
-    if (c.merchant.isNotEmpty) {
-      return c.isIncome ? 'From ${c.merchant}' : c.merchant;
-    }
-    return c.note.isNotEmpty ? c.note : c.sender;
-  }
-
-  static String _askTitle(SmsCandidate c) {
-    final side = c.isIncome ? 'From' : 'To';
-    if (c.other.isNotEmpty) return '$side ${_number(c.other)}';
-    if (c.otherName.isNotEmpty) return '$side ${c.otherName}';
-    return c.kind == MoneyKind.load ? 'Wallet load' : _title(c);
-  }
-
-  static String _place(SmsCandidate c) {
-    if (c.mode != 'ewallet') return 'Bank';
-    final sender = c.sender.toLowerCase();
-    if (sender.contains('esewa')) return 'eSewa';
-    if (sender.contains('khalti')) return 'Khalti';
-    if (sender.contains('ime')) return 'IME Pay';
-    return 'Wallet';
-  }
-
-  static String _moveTitle(MovedRow move) {
-    final out = move.moneyOut, into = move.moneyIn;
-    final c = (out ?? into)!;
-    if (c.kind == MoneyKind.cash) return 'Cash from ATM';
-    if (out != null && into != null) {
-      return '${_place(out)} to ${_place(into)}';
-    }
-    if (c.otherName.isNotEmpty) {
-      return c.isIncome
-          ? '${c.otherName} to ${_place(c)}'
-          : '${_place(c)} to ${c.otherName}';
-    }
-    if (c.other.isEmpty && c.kind == MoneyKind.load && c.isIncome) {
-      return 'Bank to ${_place(c)}';
-    }
-    return _askTitle(c);
-  }
-
   static String _why(Doubt doubt) => switch (doubt) {
     Doubt.duplicate => 'Looks already added',
     Doubt.refund => 'Refund',
@@ -293,7 +250,7 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
   Widget _captureRow(CaptureRow row, {required bool ready}) {
     final c = row.candidate;
     final category = _store.categoryOf(captureCategory(_store, row));
-    final title = row.isCharge ? kBankCharge : _title(c);
+    final title = captureTitle(row);
     final date = appDayShort(c.date);
     final doubt = row.doubt;
     final last = c.note.isNotEmpty && c.note != title ? c.note : _mode(c.mode);
@@ -322,7 +279,7 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
             key: Key('sms-row-$id'),
             category: _store.categoryOf(captureCategory(_store, row)),
             leading: const SettingsIconBadge(AppIcons.wallet),
-            title: _askTitle(c),
+            title: askTitle(c),
             subtitle: 'Is this account yours? · ${appDayShort(c.date)}',
             subtitleMaxLines: 3,
             amount: _money(c.amount, c.isIncome),
@@ -369,7 +326,7 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
       leading: SettingsIconBadge(
         c.kind == MoneyKind.cash ? AppIcons.cashMachine : AppIcons.movedMoney,
       ),
-      title: _moveTitle(move),
+      title: moveTitle(move),
       subtitle: '${appDayShort(c.date)} · Not counted',
       amount: c.amount,
       income: false,

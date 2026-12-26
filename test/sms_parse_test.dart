@@ -1,6 +1,18 @@
 import 'package:expense/models.dart';
+import 'package:expense/sync/category_guess.dart';
 import 'package:expense/sync/sms_parse.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+String categorizeSms({
+  required String merchant,
+  required String body,
+  required List<Category> candidates,
+  bool income = false,
+}) => CategoryGuesser(
+  categories: candidates,
+  rules: const [],
+  entries: const [],
+).guess(merchant: merchant, note: '', body: body, income: income);
 
 SmsCandidate? parse(String sender, String body) => parseSms(
     id: '1', sender: sender, body: body, dateMs: 1725400000000);
@@ -478,7 +490,8 @@ void main() {
       left(19, LeftOut.failed);
       nothing(21);
       left(22, LeftOut.offer);
-      left(23, LeftOut.offer);
+      // A shop's offer is nothing at all.
+      nothing(23);
       left(26, LeftOut.failed);
     });
 

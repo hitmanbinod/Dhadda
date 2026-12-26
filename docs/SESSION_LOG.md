@@ -2382,3 +2382,9 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Not checked on a phone: reading the inbox, the permission step, scan time on 90 days of
   messages, the v16 to v17 upgrade on real data, the sheet's feel.
 - 2026-12-26 09:31: build 3155c9f installed on Dhadda Dev; not opened or checked on the phone.
+- 2026-12-26, owner's first try on the phone: eSewa to bank counted as income, most entries in
+  Other, scan about 2 s. Cause: the bank's wording was unlike the made-up samples, and each scan
+  rebuilt every pattern in a new isolate. With the owner's OK the bank and wallet messages were
+  read once over adb, masked; tests hold only made-up names and numbers.
+- Fixed with a table for Siddhartha Bank, category guessing and in-place reading. 234 targeted
+  tests pass; the full suite was not rerun.

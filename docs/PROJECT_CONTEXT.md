@@ -500,6 +500,14 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
 - **Reader** (`lib/sync/sms_parse.dart`, `readSms`): one message in, either a candidate (amount,
   direction, kind, merchant, note, reference, charge, other account, whether it is clear) or the
   reason it is left out. A bank message it cannot place is unclear, never dropped.
+- **Known banks** (`lib/sync/sms_banks.dart`): a table of exact narrations per bank, tried first.
+  Only Siddhartha Bank so far, from real messages. In it `NABIL BANK LTD -LAW` is eSewa paying
+  the owner's bank and `ESEW-` is eSewa.
+- **Categories** (`lib/sync/category_guess.dart`): rules, then what past entries with the same
+  merchant or words got, then a category's own name, then word lists; else Other. On the phone,
+  nothing sent anywhere. The Add screen still uses rules only.
+- **Speed:** messages are read on the main isolate in 6 ms slices and kept in memory, so a second
+  scan reads only new ones. Debug builds print the times.
 - **Sorting** (`lib/sync/capture_sort.dart`, `sortCaptures`): Ready, Check first, Moved and Left
   out. Two sides of a move are paired; repeats are found by text, by reference, and by amount
   and time against entries.
@@ -511,8 +519,7 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
 - **Review sheet** (`lib/widgets/sms_review_sheet.dart`): opened by `scanSmsNow`. Add saves the
   ticked rows and remembers the others; Cancel saves only "Is this account yours?" answers.
 - **Auto** (`runAutoCapture`): adds only messages from after `smsAutoSince` whose sender is in
-  `kTrustedSmsBanks`. That list is empty until real samples exist, so today Auto only counts
-  what waits (`smsToCheck`, not saved).
+  `kTrustedSmsBanks` (Siddhartha Bank); it counts the rest as waiting (`smsToCheck`, not saved).
 - The native side reads up to 3000 messages, never older than 90 days, off the UI thread.
 
 ### Motion foundation (2026-12)

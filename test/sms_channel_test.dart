@@ -2,6 +2,7 @@
 // (channel -> parse -> store -> dedup). Synthetic bank-like messages only.
 // Real inbox access stays a manual procedure (docs/TESTING.md).
 import 'package:expense/store.dart';
+import 'package:expense/sync/category_guess.dart';
 import 'package:expense/sync/sms.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -93,10 +94,15 @@ void main() {
       await store.addTransaction(
         type: c.isIncome ? 'income' : 'expense',
         amount: c.amount,
-        categoryId: categorizeSms(
+        categoryId: CategoryGuesser(
+          categories: store.categories,
+          rules: store.categoryRules,
+          entries: store.transactions,
+        ).guess(
           merchant: c.merchant,
+          note: c.note,
           body: c.body,
-          candidates: store.categories,
+          income: c.isIncome,
         ),
         date: c.date,
         note: c.merchant.isEmpty ? c.sender : c.merchant,
