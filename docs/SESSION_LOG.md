@@ -2481,4 +2481,8 @@ Branch `feat/motion-foundation`, one session, separate commits:
   Analyzer: no errors, the one old warning. Debug and split release (arm64, armv7) builds pass; same
   signer, code 16. 1.12.0 symbols kept in `build/symbols-1.12.0`. Coverage: `docs/TESTING.md` section 13.
   `dart tool/build_embedded_web.dart --check` in `docs/RELEASE.md` fails: that bundle was archived.
-  Not done: 1.12.1 on any phone.
+  Not done: 1.12.1 on any phone but the S24.
+- 2026-12-27 15:56, at the owner's word: 1.12.1 (16) installed over 1.12.0 on the S24 and opened by us. With
+  notifications refused for good (Android answers in about 30 ms) it asked once per start, not again on
+  7 returns from the home screen, and stayed open; no crash and no "rapid activity launch" in the log.
+  The entries were not looked at.

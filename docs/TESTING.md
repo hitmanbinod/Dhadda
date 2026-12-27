@@ -248,12 +248,12 @@ fixed by deleting the stale `app-debug.apk` and rebuilding plain
 ## 13. Device matrix for 1.12.1 (2026-12-27)
 
 What was tried, how, and what was not. "Phone" means a real phone; "host" means `flutter test` on the
-PC, which has no Android system underneath. **1.12.1 itself has not been on any phone yet.**
+PC, which has no Android system underneath. **1.12.1 itself has only been on the S24.**
 No amount of testing proves an app works on every phone.
 
 | Case | Phone | Host or build | Not tested |
 |---|---|---|---|
-| Android 17, 64-bit (Galaxy S24, SM-S921E) | 1.12.0, fresh install, notifications refused: FAIL, removed by Android (its own log) | loop reproduced and fixed (`notification_ask_test`) | 1.12.1 |
+| Android 17, 64-bit (Galaxy S24, SM-S921E) | 1.12.0, fresh install, notifications refused: FAIL, removed by Android (its own log). 1.12.1, same setting: PASS, one question per start, stays open | loop reproduced and fixed (`notification_ask_test`) | the other features |
 | Android 15, 64-bit (Redmi Note 13) | 1.12.0 installed over 1.11.0; not opened by us | - | 1.12.1 |
 | Galaxy F22 | 1.12.0 arm64 runs (owner's report; Android version not recorded) | - | 1.12.1 |
 | OnePlus Nord CE3 (friend) | 1.11.0 "crashes" (reported); no log read | - | cause, 1.12.1 |
@@ -262,9 +262,9 @@ No amount of testing proves an app works on every phone.
 | 32-bit phone | none | armeabi-v7a APK builds, has all 8 native libraries | starting it |
 | 16 KB memory pages | none (the S24 uses 4 KB) | all arm64 libraries aligned | starting it |
 | Small and large screens | - | screens pumped at 360x740 up to 1280x800, some with larger text | tablets and foldables |
-| Fresh install | S24 with 1.12.0, see above | first-run and seed tests | 1.12.1 |
+| Fresh install | S24 with 1.12.0, see above | first-run and seed tests | 1.12.1 as a fresh install |
 | Upgrade from 1.11.0 with data | - | `migration_test`, `migration_stress_test`; same signing key, higher version code | 1.12.1 over 1.11.0 |
-| Notifications refused, then resume | S24 with 1.12.0: FAIL | 1 question per start | 1.12.1 |
+| Notifications refused, then resume | S24: 1.12.0 FAIL; 1.12.1 PASS (refused for good, 7 returns from the home screen, 0 further questions) | 1 question per start | other phones |
 | Link to PC past 6 hours, Android 15+ | none | compiles; no automatic test | `onTimeout` |
 | Native crash on Skia, back to Impeller | none | compiles; no automatic test | the switch |
 
