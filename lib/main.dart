@@ -15,7 +15,9 @@ import 'app_paths.dart';
 import 'app_shortcuts.dart';
 import 'insight_data.dart';
 import 'screens/add_screen.dart';
+import 'history_selection.dart';
 import 'screens/database_problem_screen.dart';
+import 'screens/history_bulk_actions.dart';
 import 'screens/history_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/insights_screen.dart';
@@ -207,7 +209,16 @@ class RootShell extends StatefulWidget {
 }
 
 class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
-  int _index = 0;
+  int _tab = 0;
+
+  /// The entries selected in History; leaving the tab unselects them.
+  final HistorySelection _selection = HistorySelection();
+
+  int get _index => _tab;
+  set _index(int i) {
+    if (i != 1) _selection.clear();
+    _tab = i;
+  }
   String? _quickAction;
   late final LinkEngine _link;
   final LanHostController _lanHost = lanHost;
@@ -449,6 +460,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     _link.stop();
     _historyDay.dispose();
     _historySearch.dispose();
+    _selection.dispose();
     _homeMonth.dispose();
     _loanAdd.removeListener(_onLedgerChanged);
     if (LoanAddRequest.current == _loanAdd) LoanAddRequest.current = null;
@@ -488,6 +500,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         // and interactive above it, so returning from the background would
         // show the pairing screen instead of the PIN pad.
         _popToRoot();
+        _selection.clear();
         setState(() => _locked = true);
       }
     }
@@ -574,6 +587,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       onOpenSettings: _openSettings,
       dayRequest: _historyDay,
       searchRequest: _historySearch,
+      selection: _selection,
     ),
     2 => InsightsScreen(
       onAdd: _openAdd,
@@ -976,7 +990,11 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
             _shortcut(() => _go(3)),
         SingleActivator(LogicalKeyboardKey.escape): () {
           final nav = kRootNavigatorKey.currentState;
-          if (nav != null && nav.canPop()) nav.pop();
+          if (nav != null && nav.canPop()) {
+            nav.pop();
+          } else {
+            _selection.clear();
+          }
         },
       },
       child: Focus(
@@ -996,13 +1014,18 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
                 select: (height) => height > 0,
                 // Prompts float above the nav capsule, which is drawn over
                 // the scaffold and would otherwise hide them.
-                builder: (context, typing, child) => SnackBarInset(
-                  bottom: wide || typing
-                      ? Spacing.lg
-                      : DesignTokens.navBottomMargin +
-                            DesignTokens.navHeight +
-                            Spacing.sm,
-                  child: child!,
+                // A wide window has a bottom bar only while selecting.
+                builder: (context, typing, child) => ListenableBuilder(
+                  listenable: _selection,
+                  child: child,
+                  builder: (context, child) => SnackBarInset(
+                    bottom: typing || (wide && !_selection.active)
+                        ? Spacing.lg
+                        : DesignTokens.navBottomMargin +
+                              DesignTokens.navHeight +
+                              Spacing.sm,
+                    child: child!,
+                  ),
                 ),
                 child: Scaffold(
                   // The inset above changes the theme when typing starts
@@ -1032,7 +1055,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
                                 children: [
                                   if (wide)
                                     SizedBox(
-                                      width: 224,
+                                      width: _railWidth,
                                       child: NavigationRail(
                                         extended: true,
                                         selectedIndex: _index,
@@ -1096,36 +1119,84 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
                   ),
                 ),
               ),
-              if (!wide)
-                Positioned(
-                  left: DesignTokens.navSideMargin,
-                  right: DesignTokens.navSideMargin,
-                  bottom: navTop - DesignTokens.navHeight,
-                  // Once the keyboard hides it completely, stop drawing it:
-                  // its blur is the costliest thing on screen while typing.
-                  child: KeyboardBuilder<bool>(
-                    select: (keyboard) => keyboard >= navTop,
-                    builder: (context, covered, child) =>
-                        Offstage(offstage: covered, child: child),
-                    child: FloatingBottomBar(
-                      selectedIndex: _index,
-                      onDestinationSelected: _go,
-                      onAdd: () {
-                        if (_index == 3) {
-                          _loanAdd.requestAdd();
-                        } else {
-                          _openAdd();
-                        }
-                      },
-                      showAdd: true,
-                    ),
-                  ),
+              Positioned(
+                // A wide window's bar is centred clear of the rail.
+                left: wide ? _railWidth : DesignTokens.navSideMargin,
+                right: wide ? 0 : DesignTokens.navSideMargin,
+                bottom: navTop - DesignTokens.navHeight,
+                // Once the keyboard hides it completely, stop drawing it:
+                // its blur is the costliest thing on screen while typing.
+                child: KeyboardBuilder<bool>(
+                  select: (keyboard) => keyboard >= navTop,
+                  builder: (context, covered, child) =>
+                      Offstage(offstage: covered, child: child),
+                  child: _bottomBar(context, wide),
                 ),
+              ),
             ],
             ),
           ),
         ),
       ),
+    );
+  }
+
+  static const double _railWidth = 224;
+
+  /// The floating tab bar, or History's selecting bar while entries are
+  /// selected; the two fade into each other. A wide window has only the second.
+  Widget _bottomBar(BuildContext context, bool wide) {
+    return ListenableBuilder(
+      listenable: _selection,
+      builder: (context, _) {
+        final Widget bar;
+        if (_selection.active) {
+          // One tree for both widths, so turning the device keeps its state.
+          bar = Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: wide ? 480 : double.infinity,
+              ),
+              child: HistorySelectionBar(selection: _selection),
+            ),
+          );
+        } else {
+          bar = wide
+              ? const SizedBox.shrink()
+              : FloatingBottomBar(
+                  selectedIndex: _index,
+                  onDestinationSelected: _go,
+                  onAdd: () {
+                    if (_index == 3) {
+                      _loanAdd.requestAdd();
+                    } else {
+                      _openAdd();
+                    }
+                  },
+                  showAdd: true,
+                );
+        }
+        return AnimatedSwitcher(
+          duration: Motion.of(context, Motion.fast),
+          // The bar fading out takes no taps and is not read.
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: AnimatedBuilder(
+              animation: animation,
+              child: child,
+              builder: (context, child) {
+                final leaving = animation.status == AnimationStatus.reverse;
+                return IgnorePointer(
+                  ignoring: leaving,
+                  child: ExcludeSemantics(excluding: leaving, child: child),
+                );
+              },
+            ),
+          ),
+          child: KeyedSubtree(key: ValueKey(_selection.active), child: bar),
+        );
+      },
     );
   }
 

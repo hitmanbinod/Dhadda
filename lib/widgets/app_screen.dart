@@ -24,6 +24,7 @@ class AppScreen extends StatelessWidget {
     this.onRefresh,
     this.bottomPadding = true,
     this.titleScaleAtCollapsed,
+    this.selection,
   }) : body = null;
 
   /// Variant for tabs whose inner lists need [NestedScrollView] (History).
@@ -37,7 +38,8 @@ class AppScreen extends StatelessWidget {
   }) : slivers = null,
        onRefresh = null,
        bottomPadding = false,
-       titleScaleAtCollapsed = null;
+       titleScaleAtCollapsed = null,
+       selection = null;
 
   final ScrollController controller;
   final Widget title;
@@ -54,6 +56,9 @@ class AppScreen extends StatelessWidget {
 
   /// Optional per-tab collapsed title scale (null keeps the shared token).
   final double? titleScaleAtCollapsed;
+
+  /// The bar's selecting mode, for a tab whose list can be selected from.
+  final TopBarSelection? selection;
 
   /// Content can never be dragged out of view. Short tabs get no scroll
   /// extent at all; long tabs stop at their last item.
@@ -73,6 +78,7 @@ class AppScreen extends StatelessWidget {
     trailing: trailing,
     header: header,
     controller: controller,
+    selection: selection,
     titleScaleAtCollapsed:
         titleScaleAtCollapsed ?? TopBarTokens.titleScaleAtCollapsed,
   );

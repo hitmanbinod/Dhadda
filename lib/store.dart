@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 
 import 'app_dates.dart';
 import 'category_rules.dart';
+import 'entry_batch.dart';
 import 'format.dart';
 import 'analytics.dart';
 import 'calendar/period.dart';
@@ -2380,6 +2381,266 @@ class ExpenseStore extends ChangeNotifier {
     if (txn.billId != null) _billsChanged();
   }
 
+  // ---------- several entries at once ----------
+  //
+  // Each call is one write and one notify: all of it happens or none of it.
+
+  static String _fieldOf(Txn t, EntryField field) => switch (field) {
+    EntryField.category => t.categoryId,
+    EntryField.ledger => t.ledgerId,
+    EntryField.project => t.projectId,
+  };
+
+  static Txn _withField(Txn t, EntryField field, String value) =>
+      switch (field) {
+        EntryField.category => t.copyWith(categoryId: value),
+        EntryField.ledger => t.copyWith(ledgerId: value),
+        EntryField.project => t.copyWith(projectId: value),
+      };
+
+  /// Puts [next] (by id) in place of the entries it names and saves them.
+  Future<bool> _replaceEntries(Map<String, Txn> next) async {
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    transactions = [for (final t in transactions) next[t.id] ?? t];
+    _touch();
+    final ok = await _persistDomain(before, prevUpdated, (d) {
+      final rows = <CapturedEntry>[];
+      for (final t in next.values) {
+        final rm = _bumpRev(SyncType.txn, t.id);
+        rows.add((txn: t, rev: rm.rev, by: rm.by));
+      }
+      return d.saveBatch(entries: rows);
+    });
+    // A failed write has already told the listeners.
+    if (!ok) return false;
+    notifyListeners();
+    if (next.values.any((t) => t.billId != null)) _billsChanged();
+    return true;
+  }
+
+  /// Gives the entries one new category, account or event ([projectId] ''
+  /// means no event). The result names only entries that really changed.
+  /// Null when refused (unknown target, or a category of the other type) or
+  /// when saving failed; nothing changes then.
+  Future<EntryChange?> changeEntries(
+    Iterable<String> ids, {
+    String? categoryId,
+    String? ledgerId,
+    String? projectId,
+  }) async {
+    assert(
+      [categoryId, ledgerId, projectId].nonNulls.length == 1,
+      'exactly one field per call',
+    );
+    final wanted = ids.toSet();
+    final picked = [
+      for (final t in transactions)
+        if (wanted.contains(t.id)) t,
+    ];
+    final EntryField field;
+    final String value;
+    if (categoryId != null) {
+      final type = categories
+          .where((c) => c.id == categoryId)
+          .firstOrNull
+          ?.type;
+      if (type == null || picked.any((t) => t.type != type)) return null;
+      field = EntryField.category;
+      value = categoryId;
+    } else if (ledgerId != null) {
+      if (!_ledgers.any((l) => l.id == ledgerId)) return null;
+      field = EntryField.ledger;
+      value = ledgerId;
+    } else if (projectId != null) {
+      if (projectId.isNotEmpty && !projects.any((p) => p.id == projectId)) {
+        return null;
+      }
+      field = EntryField.project;
+      value = projectId;
+    } else {
+      return null;
+    }
+    final old = {
+      for (final t in picked)
+        if (_fieldOf(t, field) != value) t.id: _fieldOf(t, field),
+    };
+    final change = EntryChange(field: field, value: value, oldValues: old);
+    if (old.isEmpty) return change;
+    final ok = await _replaceEntries({
+      for (final t in picked)
+        if (old.containsKey(t.id)) t.id: _withField(t, field, value),
+    });
+    return ok ? change : null;
+  }
+
+  /// Puts the old values back, only on entries that still hold the new one and
+  /// whose old category, account or event still exists. False if saving failed.
+  Future<bool> undoEntryChange(EntryChange change) async {
+    final known = switch (change.field) {
+      EntryField.category => {for (final c in categories) c.id},
+      // '' is an entry saved without an account: it counts as the current one.
+      EntryField.ledger => {'', for (final l in _ledgers) l.id},
+      EntryField.project => {'', for (final p in projects) p.id},
+    };
+    final next = <String, Txn>{};
+    for (final t in transactions) {
+      final old = change.oldValues[t.id];
+      if (old == null ||
+          !known.contains(old) ||
+          _fieldOf(t, change.field) != change.value) {
+        continue;
+      }
+      next[t.id] = _withField(t, change.field, old);
+    }
+    return next.isEmpty || await _replaceEntries(next);
+  }
+
+  /// Deletes the entries. Their split loans go too, or stay as ordinary loans.
+  /// Capture records are kept, so a deleted message never comes back. The
+  /// result is what [restoreEntries] needs; null if saving failed.
+  Future<EntryDeletion?> deleteEntries(
+    Iterable<String> ids, {
+    required bool deleteLoans,
+  }) async {
+    final wanted = ids.toSet();
+    final gone = [
+      for (final t in transactions)
+        if (wanted.contains(t.id)) t,
+    ];
+    if (gone.isEmpty) return const EntryDeletion();
+    final goneIds = {for (final t in gone) t.id};
+    final removed = <Loan>[];
+    final indexes = <int>[];
+    final unlinked = <String, String>{};
+    final kept = <Loan>[];
+    final changed = <Loan>[];
+    for (var i = 0; i < loans.length; i++) {
+      final l = loans[i];
+      final of = l.splitOf;
+      if (of == null || !goneIds.contains(of)) {
+        kept.add(l);
+      } else if (deleteLoans) {
+        removed.add(l);
+        indexes.add(i);
+      } else {
+        unlinked[l.id] = of;
+        final free = l.copyWith(clearSplitOf: true);
+        kept.add(free);
+        changed.add(free);
+      }
+    }
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    transactions = [
+      for (final t in transactions)
+        if (!goneIds.contains(t.id)) t,
+    ];
+    loans = kept;
+    _touch();
+    final ok = await _persistDomain(before, prevUpdated, (d) {
+      final rows = <RevisedLoan>[];
+      for (final l in changed) {
+        final rm = _bumpRev(SyncType.loan, l.id);
+        rows.add((loan: l, rev: rm.rev, by: rm.by));
+      }
+      return d.saveBatch(
+        removed: [for (final id in goneIds) _makeTomb(SyncType.txn, id)],
+        removedLoans: [
+          for (final l in removed) _makeTomb(SyncType.loan, l.id),
+        ],
+        loans: rows,
+      );
+    });
+    if (!ok) return null;
+    notifyListeners();
+    if (gone.any((t) => t.billId != null)) _billsChanged();
+    if (removed.isNotEmpty || changed.isNotEmpty) _loansChanged();
+    return EntryDeletion(
+      entries: gone,
+      removedLoans: removed,
+      removedIndexes: indexes,
+      unlinkedLoans: unlinked,
+    );
+  }
+
+  /// Undo of [deleteEntries]. Anything already back is left as it is. False if
+  /// saving failed.
+  Future<bool> restoreEntries(EntryDeletion deletion) async {
+    final have = {for (final t in transactions) t.id};
+    final back = [
+      for (final t in deletion.entries)
+        if (!have.contains(t.id)) t,
+    ];
+    final live = {...have, for (final t in back) t.id};
+    final haveLoans = {for (final l in loans) l.id};
+    final returned = <Loan>[];
+    final relinked = <Loan>[];
+    final nextLoans = [
+      for (final l in loans)
+        if (l.splitOf == null && live.contains(deletion.unlinkedLoans[l.id]))
+          () {
+            final next = l.copyWith(splitOf: deletion.unlinkedLoans[l.id]);
+            relinked.add(next);
+            return next;
+          }()
+        else
+          l,
+    ];
+    // Ascending indexes, so each loan lands where it sat.
+    for (var i = 0; i < deletion.removedLoans.length; i++) {
+      final l = deletion.removedLoans[i];
+      if (haveLoans.contains(l.id)) continue;
+      _insertAt(nextLoans, deletion.removedIndexes[i], l);
+      returned.add(l);
+    }
+    if (back.isEmpty && returned.isEmpty && relinked.isEmpty) return true;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    transactions = [...transactions, ...back];
+    _sortTxns();
+    loans = nextLoans;
+    _touch();
+    final ok = await _persistDomain(before, prevUpdated, (d) {
+      final entries = <CapturedEntry>[];
+      final rows = <RevisedLoan>[];
+      final revived = <({String type, String id})>[];
+      final meta = <RevisedRecord>[];
+      for (final t in back) {
+        final rm = _reviveRev(SyncType.txn, t.id);
+        entries.add((txn: t, rev: rm.rev, by: rm.by));
+        revived.add((type: SyncType.txn, id: t.id));
+      }
+      for (final l in returned) {
+        final rm = _reviveRev(SyncType.loan, l.id);
+        rows.add((loan: l, rev: rm.rev, by: rm.by));
+        revived.add((type: SyncType.loan, id: l.id));
+        for (final (type, id) in [
+          for (final t in l.topups) (SyncType.topup, t.id),
+          for (final r in l.repayments) (SyncType.repay, r.id),
+        ]) {
+          final m = _bumpRev(type, id);
+          meta.add((type: type, id: id, rev: m.rev, by: m.by));
+        }
+      }
+      for (final l in relinked) {
+        final rm = _bumpRev(SyncType.loan, l.id);
+        rows.add((loan: l, rev: rm.rev, by: rm.by));
+      }
+      return d.saveBatch(
+        entries: entries,
+        loans: rows,
+        revived: revived,
+        meta: meta,
+      );
+    });
+    if (!ok) return false;
+    notifyListeners();
+    if (back.any((t) => t.billId != null)) _billsChanged();
+    if (returned.isNotEmpty || relinked.isNotEmpty) _loansChanged();
+    return true;
+  }
+
   // ---------- undo of deletes ----------
   //
   // Each restore puts back what the matching delete removed, including the
@@ -4644,15 +4905,17 @@ class ExpenseStore extends ChangeNotifier {
         s,
   ];
 
-  Future<void> _writeGroups(List<Group> next) async {
+  Future<bool> _writeGroups(List<Group> next) async {
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     groups = next;
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       await d.saveGroups(next);
     });
-    notifyListeners();
+    // A failed write has already told the listeners.
+    if (ok) notifyListeners();
+    return ok;
   }
 
   /// Creates a group with "You" pre-added and the given extra member names.
@@ -4859,6 +5122,98 @@ class ExpenseStore extends ChangeNotifier {
           g,
     ]);
     return expense.id;
+  }
+
+  /// Copies expense entries into a group, paid by You and split equally. The
+  /// entries stay as they are and group money enters no totals. The record's
+  /// id comes from the entry's, so an entry is in one group once. Null when
+  /// the group is unknown or saving failed.
+  Future<GroupAdd?> addEntriesToGroup(
+    String groupId,
+    Iterable<String> ids,
+  ) async {
+    final group = groups.where((g) => g.id == groupId).firstOrNull;
+    if (group == null) return null;
+    final byId = {for (final t in transactions) t.id: t};
+    final taken = {
+      for (final g in groups)
+        for (final e in g.expenses) e.id,
+    };
+    final splitIds = {for (final l in loans) l.splitOf};
+    final names = {for (final c in categories) c.id: c.name};
+    final members = [for (final m in group.members) m.id];
+    final added = <GroupExpense>[];
+    var already = 0, split = 0, income = 0;
+    for (final id in ids.toSet()) {
+      final t = byId[id];
+      if (t == null) continue;
+      if (!t.isExpense) {
+        income++;
+      } else if (taken.contains('entry-$id')) {
+        already++;
+      } else if (splitIds.contains(id)) {
+        split++;
+      } else {
+        final share = splitEqually(t.amount, members, kYouMemberId);
+        final title = [
+          t.note,
+          t.merchant ?? '',
+          names[t.categoryId] ?? '',
+        ].map((s) => s.trim()).firstWhere((s) => s.isNotEmpty, orElse: () => '');
+        added.add(
+          GroupExpense(
+            id: 'entry-$id',
+            title: title,
+            total: t.amount,
+            paidByMemberId: kYouMemberId,
+            splitMethod: kSplitEqual,
+            createdAt: t.date,
+            shares: _shareIds([
+              for (final m in members)
+                GroupShare(id: '', memberId: m, amount: share[m]!),
+            ]),
+            categoryId: t.categoryId,
+          ),
+        );
+      }
+    }
+    final result = GroupAdd(
+      groupId: groupId,
+      expenseIds: [for (final e in added) e.id],
+      alreadyInGroup: already,
+      split: split,
+      income: income,
+    );
+    if (added.isEmpty) return result;
+    final ok = await _writeGroups([
+      for (final g in groups)
+        if (g.id == groupId)
+          g.copyWith(expenses: [...g.expenses, ...added])
+        else
+          g,
+    ]);
+    return ok ? result : null;
+  }
+
+  /// Removes just the records [addEntriesToGroup] made. False if saving failed.
+  Future<bool> undoGroupAdd(GroupAdd add) async {
+    final ids = add.expenseIds.toSet();
+    final held = groups.any(
+      (g) => g.id == add.groupId && g.expenses.any((e) => ids.contains(e.id)),
+    );
+    if (!held) return true;
+    return _writeGroups([
+      for (final g in groups)
+        if (g.id == add.groupId)
+          g.copyWith(
+            expenses: [
+              for (final e in g.expenses)
+                if (!ids.contains(e.id)) e,
+            ],
+          )
+        else
+          g,
+    ]);
   }
 
   Future<void> updateGroupExpense(String groupId, GroupExpense expense) async {

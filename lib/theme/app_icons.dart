@@ -17,6 +17,7 @@ class AppIcons {
   static const IconData moreVertical = Icons.more_vert;
   static const IconData moreHorizontal = Icons.more_horiz;
   static const IconData close = Icons.close;
+  static const IconData selectAll = Icons.select_all;
   static const IconData add = Icons.add;
   static const IconData check = Icons.check;
   static const IconData search = Icons.search;

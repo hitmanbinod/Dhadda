@@ -2459,3 +2459,9 @@ Branch `feat/motion-foundation`, one session, separate commits:
   Nothing built.
 - 2026-12-27: bulk select mock redrawn after the owner's PennyWise screenshot (hold selects, tap opens,
   filled rows, floating bar, Group instead of Payment). Waiting for the owner. Nothing built.
+- 2026-12-27: owner chose bar B (icons with names). 4.4 built as 1.12.0 (15): hold selects in History,
+  a selecting bar with Category, Account, Group, Event, Delete, each one write with Undo; "Change
+  account" on the web; What's new card. A quick tap no longer leaves the press tint on a row.
+  Two existing tests fail because of today's date, not this work: `bs_ui_test` expects Mangsir 2083
+  (it is Poush now) and `form_batch2_test` picks the 15th for a reminder, which is past.
+  Not checked: TalkBack, and the web button in a browser.

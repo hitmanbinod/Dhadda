@@ -265,8 +265,8 @@ Emoji tab before a pick, the preview keeps the selected icon.
   chevron, `Opacity` or extra container border. The header's right edge shows
   the event total (15/w600, entry amount grid, 16dp gutter) and the subtitle
   the date span + count. There is no three-dot button: with `showMenu`
-  (History, Ledger) a long-press opens Edit / Share / Delete anchored to the
-  press point (header anchor only for a semantics long press, which has no
+  (History, Ledger) a long-press (History: on the header, as a hold on an entry
+  selects it) opens Edit / Share / Delete anchored to the press point (header anchor only for a semantics long press, which has no
   position); Home passes `showMenu: false`. Anchored popups flip above their
   anchor when the floating nav bar is in the way. A press-point menu
   (`AppPopupMenuController.open(globalPosition:)`, `PopupMenuPlacement
@@ -301,7 +301,8 @@ Emoji tab before a pick, the preview keeps the selected icon.
   the tint fades while it covers the row. A release, scroll or swipe eases the
   tile back in 200ms (a release is still a tap and opens the entry, as always);
   nothing else about the row moves. Reduced motion: no animation, the page opens
-  at the long press. The controller is created on the first press only.
+  at the long press. The controller is created on the first press only. In History a
+  hold selects instead (`onSelect`): at once, with the same tick, while the hop plays on.
 - Entry details hero amount: the shared `MoneyText` (symbol in the digits' style,
   one space, number; minus sign none), centred on the screen and scaled down
   when long. The same spacing as Home, the money bars and the rows.
@@ -769,6 +770,21 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
   hairline, then a 56dp row with a chevron.
 - **TrendLine** (`lib/widgets/spend_comparison.dart`): arrow, figure and tail; Home's
   comparison and the review's.
+
+### Selecting in a list (2026-12, 1.12.0)
+
+- **Selected row** (`SelectionFill`): the whole row fills with `accent`, edge to edge and clipped to
+  the card; title, subtitle, amount and marks turn `onAccent`; the category tile keeps its look on
+  a `card` backing (`CategoryTile.backing`). `Motion.fast`. No tick circles: those are for sheets.
+- **Top bar** (`TopBarSelection` on `AppScreen`): close on the left, "3 selected" centred at the
+  collapsed title size, Select all on the right, both `TopBarAction`s on the 20dp edges. Nothing
+  else; the bar keeps its height.
+- **Selecting bar** (`SelectionBar`): the tab bar's own capsule and items (`FloatingBarFrame`,
+  `FloatingBarCapsule`, `FloatingBarItem`) in its place, without Add: up to five equal actions in
+  `textPrimary`, delete in `expense`. One that cannot apply is dimmed to 35%, and a tap says why.
+  Wide windows: centred, at most 480.
+- Money cards on the screen total the selection, pinned or not.
+- After an action selecting ends and the Undo card says what changed ("3 entries moved to Food").
 
 ### Bank SMS (2026-12, 1.11.0)
 

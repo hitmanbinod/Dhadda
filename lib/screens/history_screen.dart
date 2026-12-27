@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../app_dates.dart';
 import '../calendar/period.dart' show Period;
+import '../history_selection.dart';
 import '../insight_data.dart';
 import '../receipts.dart';
 import '../format.dart';
@@ -225,12 +226,17 @@ class HistoryScreen extends StatefulWidget {
   /// Opens the add flow (the shell's own add), for the first-use empty state.
   final VoidCallback? onAdd;
 
+  /// The selected entries, shared with the shell's floating bar. The screen
+  /// keeps its own when none is given.
+  final HistorySelection? selection;
+
   const HistoryScreen({
     super.key,
     this.onAdd,
     this.onOpenSettings,
     this.dayRequest,
     this.searchRequest,
+    this.selection,
   });
 
   @override
@@ -295,7 +301,60 @@ class _HistoryScreenState extends State<HistoryScreen> {
   /// Index (in the day list) of the day whose header has passed the pinned
   /// card's bottom edge. Only the card and the day headers listen to it.
   final ValueNotifier<int> _focusDay = ValueNotifier(0);
-  late final Listenable _focusChanged = Listenable.merge([_pinned, _focusDay]);
+  late Listenable _focusChanged;
+
+  // ---------- selecting ----------
+
+  HistorySelection? _ownSelection;
+  HistorySelection get _selection =>
+      widget.selection ?? (_ownSelection ??= HistorySelection());
+
+  /// The list the selection was last trimmed to, and its ids.
+  List<Txn>? _trimmedTo;
+  Set<String> _visibleIds = const {};
+
+  /// The list on screen, for Select all.
+  List<Txn> _shown = const [];
+
+  void _listenSelection() {
+    _focusChanged = Listenable.merge([_pinned, _focusDay, _selection]);
+  }
+
+  /// Unselects what filters, search or the store took off the list. Runs in a
+  /// build, so anyone else listening is told after the frame.
+  void _trimSelection(List<Txn> filtered) {
+    _shown = filtered;
+    if (!_selection.active) return;
+    if (!identical(_trimmedTo, filtered)) {
+      _trimmedTo = filtered;
+      _visibleIds = {for (final t in filtered) t.id};
+    }
+    final selection = _selection;
+    if (selection.prune(_visibleIds)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) selection.announce();
+      });
+    }
+  }
+
+  void _toggle(Txn txn) {
+    // The keyboard would cover the bar the first selection brings. Only a
+    // text field lets go: the shell's own focus keeps Escape working.
+    if (!_selection.active && _searchFocus.hasFocus) _searchFocus.unfocus();
+    _selection.toggle(txn.id);
+  }
+
+  bool get _allSelected =>
+      _shown.isNotEmpty && _selection.count >= _shown.length;
+
+  void _selectAll() {
+    Haptics.selection();
+    if (_allSelected) {
+      _selection.clear();
+    } else {
+      _selection.selectAll(_shown.map((t) => t.id));
+    }
+  }
 
   /// 1 when the day changed while scrolling down, -1 while scrolling up: the
   /// way the card's date flips.
@@ -390,6 +449,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     widget.dayRequest?.addListener(_applyDayRequest);
     widget.searchRequest?.addListener(_applySearchRequest);
     _listCtrl.addListener(_queueProbe);
+    _listenSelection();
     ReceiptStore.ensureIndex();
   }
 
@@ -404,6 +464,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       oldWidget.searchRequest?.removeListener(_applySearchRequest);
       widget.searchRequest?.addListener(_applySearchRequest);
     }
+    if (oldWidget.selection != widget.selection) _listenSelection();
   }
 
   /// Maps an incoming day/account request onto the new filter state. A day
@@ -479,6 +540,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         (category == null || category.isEmpty)) {
       return;
     }
+    _selection.clear();
     _debounce?.cancel();
     setState(() {
       _query = '';
@@ -524,6 +586,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     _pillCtrl.dispose();
     _searchCtrl.dispose();
     _searchFocus.dispose();
+    _ownSelection?.dispose();
     super.dispose();
   }
 
@@ -540,6 +603,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget _buildLoaded(BuildContext context, ExpenseStore store) {
     final colors = AppColors.of(context);
     final filtered = _view(store).filtered;
+    _trimSelection(filtered);
+    final selection = _selection;
+    final wide = MediaQuery.widthOf(context) > 900;
 
     // Same scroll as every other tab: one CustomScrollView under the shared
     // collapsing bar. Search and pills stay pinned under the bar, exactly
@@ -558,7 +624,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         _dayCount = days?.length ?? 0;
         _queueProbe();
 
-        return NotificationListener<ScrollEndNotification>(
+        final screen = NotificationListener<ScrollEndNotification>(
           onNotification: (_) {
             _searchSnap.settle();
             return false;
@@ -578,6 +644,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 ),
                 AccountAvatarButton(store: store, onTap: widget.onOpenSettings),
               ],
+            ),
+            selection: TopBarSelection(
+              changes: selection,
+              count: () => selection.count,
+              allSelected: () => _allSelected,
+              onClose: selection.clear,
+              onSelectAll: _selectAll,
             ),
             // The empty state fills the rest of the viewport itself.
             bottomPadding: days != null,
@@ -685,7 +758,33 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     sliver: _entriesList(colors, store, _view(store).items),
                   ),
                 ),
+              // Wide layouts have no bar clearance of their own: while
+              // selecting, the last rows scroll clear of the floating bar.
+              if (wide && days != null)
+                SliverToBoxAdapter(
+                  child: ListenableBuilder(
+                    listenable: selection,
+                    builder: (context, _) => SizedBox(
+                      height: selection.active
+                          ? DesignTokens.navHeight +
+                                DesignTokens.navBottomMargin
+                          : 0,
+                    ),
+                  ),
+                ),
             ],
+          ),
+        );
+        // Back leaves selecting before it leaves History.
+        return ListenableBuilder(
+          listenable: selection,
+          child: screen,
+          builder: (context, child) => PopScope(
+            canPop: !selection.active,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) selection.clear();
+            },
+            child: child!,
           ),
         );
       },
@@ -1202,28 +1301,46 @@ class _HistoryScreenState extends State<HistoryScreen> {
     List<_DayGroup>? days,
     bool hidden,
   ) {
-    final (spent, income) = _totalsOf(filtered);
-    final net = income - spent;
-    final range = [
-      StatItem('Spent', spent, colors.expense),
-      StatItem('Income', income, colors.income),
-      StatItem(
-        'Net',
-        net.abs(),
-        net < 0 ? colors.expense : colors.income,
-        negative: net < 0,
-      ),
+    List<StatItem> totals((double, double) sums) {
+      final (spent, income) = sums;
+      final net = income - spent;
+      return [
+        StatItem('Spent', spent, colors.expense),
+        StatItem('Income', income, colors.income),
+        StatItem(
+          'Net',
+          net.abs(),
+          net < 0 ? colors.expense : colors.income,
+          negative: net < 0,
+        ),
+      ];
+    }
+
+    final sums = _totalsOf(filtered);
+    final range = totals(sums);
+    // A selection's net can carry a minus the whole range's does not; size
+    // for it from the start so the figures never shrink between taps.
+    final widest = [
+      ...range,
+      StatItem('Net', math.max(sums.$1, sums.$2), colors.expense,
+          negative: true),
     ];
 
     return RepaintBoundary(
       child: ListenableBuilder(
         listenable: _focusChanged,
         builder: (context, _) {
-          final morphed = days != null && _pinned.value;
+          final selecting = _selection.active;
+          // While selecting, the pinned card shows the selection too.
+          final morphed = !selecting && days != null && _pinned.value;
           final day = days == null
               ? DateTime.now()
               : days[_focusDay.value.clamp(0, days.length - 1)].date;
-          var items = range;
+          var items = selecting
+              ? totals(
+                  _totalsOf(filtered.where((t) => _selection.contains(t.id))),
+                )
+              : range;
           String? label;
           if (morphed) {
             final (s, i) = _dayTotals(
@@ -1256,7 +1373,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 masked: hidden,
                 morphed: morphed,
                 items: items,
-                fitItems: range,
+                fitItems: selecting ? widest : range,
                 leading: StatLeading(
                   label: appWeekdayShort(day),
                   value: appDayMonth(day),
@@ -1883,7 +2000,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   listenable: _focusChanged,
                   builder: (context, child) => AnimatedOpacity(
                     key: ValueKey('history-day-total-fade-${day.date}'),
-                    opacity: _pinned.value && _focusDay.value == index
+                    opacity:
+                        !_selection.active &&
+                            _pinned.value &&
+                            _focusDay.value == index
                         ? 0
                         : 1,
                     duration: Motion.of(
@@ -1928,10 +2048,29 @@ class _HistoryScreenState extends State<HistoryScreen> {
       onShare: () => shareEventReport(context, store, project),
       onDelete: () =>
           _confirmDeleteProject(context, store, project.id, project.name),
+      selection: _selection,
     );
   }
 
   Widget _entryRow(AppColors colors, ExpenseStore store, Txn txn) {
+    final selection = _selection;
+    return SelectionBuilder<(bool, bool)>(
+      key: ValueKey(txn.id),
+      listenable: selection,
+      select: () => (selection.active, selection.contains(txn.id)),
+      builder: (context, state) =>
+          _row(context, colors, store, txn, state.$1, state.$2),
+    );
+  }
+
+  Widget _row(
+    BuildContext context,
+    AppColors colors,
+    ExpenseStore store,
+    Txn txn,
+    bool selecting,
+    bool selected,
+  ) {
     final c = store.categoryOf(txn.categoryId);
     final title = txn.note.isEmpty ? c.name : txn.note;
     final account = store.accountName(txn.effectiveAccountId);
@@ -1940,19 +2079,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final receiptMark = ValueListenableBuilder<Set<String>>(
       valueListenable: ReceiptStore.entriesWithReceipts,
       builder: (context, withReceipts, _) => withReceipts.contains(txn.id)
-          ? Padding(
-              padding: const EdgeInsets.only(left: Spacing.xs),
-              child: Icon(
-                AppIcons.attachment,
-                size: 14,
-                color: colors.textSecondary,
-              ),
+          // The row's IconTheme colours it, selected or not.
+          ? const Padding(
+              padding: EdgeInsets.only(left: Spacing.xs),
+              child: Icon(AppIcons.attachment, size: 14),
             )
           : const SizedBox.shrink(),
     );
 
     return SwipeToDelete(
-      key: ValueKey(txn.id),
+      enabled: !selecting,
       // The delete itself fires REJECT.
       onDelete: () => deleteWithUndo(context, store, txn),
       child: AppListRow(
@@ -1964,9 +2100,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
             '${moneyOrHidden(txn.amount, store.hideBalance)}',
         amountColor: txn.type == 'income' ? colors.income : colors.expense,
         trailing: receiptMark,
-        onTap: () => showEntryActions(context, store, txn),
-        // The same sheet; AppListRow plays the icon hop first.
-        onLongPress: () => showEntryActions(context, store, txn),
+        selecting: selecting,
+        selected: selected,
+        onSelect: () => _toggle(txn),
+        onTap: () {
+          if (!_selection.active) {
+            showEntryActions(context, store, txn);
+            return;
+          }
+          Haptics.selection();
+          _toggle(txn);
+        },
       ),
     );
   }

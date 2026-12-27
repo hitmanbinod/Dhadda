@@ -287,6 +287,7 @@
     bar.innerHTML = label + '<div class="sel-acts">' +
       (n < view.list.length ? '<button type="button" class="btn" data-bar="all">Select all ' + view.list.length.toLocaleString('en-IN') + '</button>' : '') +
       '<button type="button" class="btn" data-bar="category" aria-haspopup="menu">Change category</button>' +
+      '<button type="button" class="btn" data-bar="account" aria-haspopup="menu">Change account</button>' +
       '<button type="button" class="btn" data-bar="event" aria-haspopup="menu">Move to event</button>' +
       '<button type="button" class="btn del" data-bar="delete">' + icon('trash', 16) + 'Delete</button>' +
       '<button type="button" class="ib" data-bar="clear" aria-label="Clear selection">' + icon('close', 18) + '</button></div>';
@@ -365,6 +366,13 @@
     window.dhaddaMenu.open(anchor, cats.map(function (c) {
       return { id: c.id, label: c.name, html: glyphTile('categories', c.id, c, 22) };
     }), function (id) { bulk(screen, { categoryId: id }); }, { alignLeft: true });
+  }
+
+  /* Whose book the entries belong to, not how they were paid. */
+  function accountMenu(anchor, screen) {
+    window.dhaddaMenu.open(anchor, S.accounts().filter(function (a) { return a.id; }).map(function (a) {
+      return { id: a.id, label: a.name, html: glyphHtml('accounts', a.id, 22) };
+    }), function (id) { bulk(screen, { ledgerId: id }); }, { alignLeft: true });
   }
 
   function eventMenu(anchor, screen) {
@@ -499,6 +507,7 @@
           fillBar(screen);
         }
         else if (what === 'category') categoryMenu(bar, screen);
+        else if (what === 'account') accountMenu(bar, screen);
         else if (what === 'event') eventMenu(bar, screen);
         else if (what === 'delete') { state.confirmBulk = true; fillBar(screen); }
         else if (what === 'delete-no') { state.confirmBulk = false; fillBar(screen); }

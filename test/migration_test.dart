@@ -152,6 +152,23 @@ class _ThrowingBackend implements DomainStore {
     removed: removed,
   );
 
+  @override
+  Future<void> saveBatch({
+    List<CapturedEntry> entries = const [],
+    List<TombEntry> removed = const [],
+    List<({String type, String id})> revived = const [],
+    List<RevisedLoan> loans = const [],
+    List<TombEntry> removedLoans = const [],
+    List<RevisedRecord> meta = const [],
+  }) => inner.saveBatch(
+    entries: entries,
+    removed: removed,
+    revived: revived,
+    loans: loans,
+    removedLoans: removedLoans,
+    meta: meta,
+  );
+
   final DomainStore inner;
   bool armed = true;
   _ThrowingBackend(this.inner);
@@ -266,6 +283,23 @@ class _FailingBackend implements DomainStore {
     entries: entries,
     records: records,
     removed: removed,
+  );
+
+  @override
+  Future<void> saveBatch({
+    List<CapturedEntry> entries = const [],
+    List<TombEntry> removed = const [],
+    List<({String type, String id})> revived = const [],
+    List<RevisedLoan> loans = const [],
+    List<TombEntry> removedLoans = const [],
+    List<RevisedRecord> meta = const [],
+  }) => inner.saveBatch(
+    entries: entries,
+    removed: removed,
+    revived: revived,
+    loans: loans,
+    removedLoans: removedLoans,
+    meta: meta,
   );
 
   final DomainStore inner;
@@ -409,6 +443,23 @@ class _UnopenableBackend implements DomainStore {
     entries: entries,
     records: records,
     removed: removed,
+  );
+
+  @override
+  Future<void> saveBatch({
+    List<CapturedEntry> entries = const [],
+    List<TombEntry> removed = const [],
+    List<({String type, String id})> revived = const [],
+    List<RevisedLoan> loans = const [],
+    List<TombEntry> removedLoans = const [],
+    List<RevisedRecord> meta = const [],
+  }) => inner.saveBatch(
+    entries: entries,
+    removed: removed,
+    revived: revived,
+    loans: loans,
+    removedLoans: removedLoans,
+    meta: meta,
   );
 
   _UnopenableBackend(this.inner);

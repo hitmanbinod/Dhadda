@@ -110,6 +110,68 @@ class PrefsDomainStore implements DomainStore {
     }
   }
 
+  /// As [saveCaptured], a refused write puts the old values back. Each key is
+  /// read and written once, however many records there are.
+  @override
+  Future<void> saveBatch({
+    List<CapturedEntry> entries = const [],
+    List<TombEntry> removed = const [],
+    List<({String type, String id})> revived = const [],
+    List<RevisedLoan> loans = const [],
+    List<TombEntry> removedLoans = const [],
+    List<RevisedRecord> meta = const [],
+  }) async {
+    final old = {
+      for (final key in const [kTxns, kLoans, kRevs, kTombs])
+        key: prefs.getString(key),
+    };
+    final domain = await loadDomain();
+    final txns = {for (final t in domain.transactions) t.id: t};
+    final lent = {for (final l in domain.loans) l.id: l};
+    final revs = _readRevs();
+    final tombs = {for (final t in await loadTombstones()) t.key: t};
+    for (final t in removed) {
+      tombs[t.key] = t;
+      txns.remove(t.id);
+    }
+    for (final t in removedLoans) {
+      tombs[t.key] = t;
+      lent.remove(t.id);
+    }
+    for (final e in entries) {
+      txns[e.txn.id] = e.txn;
+      revs['txn/${e.txn.id}'] = RecordMeta(rev: e.rev, by: e.by);
+    }
+    for (final l in loans) {
+      lent[l.loan.id] = l.loan;
+      revs['loan/${l.loan.id}'] = RecordMeta(rev: l.rev, by: l.by);
+    }
+    for (final m in meta) {
+      revs['${m.type}/${m.id}'] = RecordMeta(rev: m.rev, by: m.by);
+    }
+    for (final r in revived) {
+      tombs.remove('${r.type}/${r.id}');
+    }
+    try {
+      await _put(kTombs, jsonEncode([for (final t in tombs.values) t.toJson()]));
+      await saveTransactions(txns.values.toList());
+      await _put(kLoans, jsonEncode([for (final l in lent.values) l.toJson()]));
+      await _put(
+        kRevs,
+        jsonEncode(revs.map((k, v) => MapEntry(k, v.toJson()))),
+      );
+    } catch (_) {
+      for (final MapEntry(:key, :value) in old.entries) {
+        if (value == null) {
+          await prefs.remove(key);
+        } else {
+          await prefs.setString(key, value);
+        }
+      }
+      rethrow;
+    }
+  }
+
   @override
   Future<void> replaceAll(DomainData data) async {
     await _put(

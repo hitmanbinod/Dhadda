@@ -28,7 +28,15 @@ import '../theme/tokens.g.dart';
 /// rest nothing extra is built: one `Stack` slot and the row itself, no layer.
 /// While dragging, only a transform and the panel rebuild, never the row.
 class SwipeToDelete extends StatefulWidget {
-  const SwipeToDelete({super.key, required this.child, required this.onDelete});
+  const SwipeToDelete({
+    super.key,
+    required this.child,
+    required this.onDelete,
+    this.enabled = true,
+  });
+
+  /// Off (History while selecting): no swipe, no Delete action.
+  final bool enabled;
 
   final Widget child;
   final VoidCallback onDelete;
@@ -67,6 +75,12 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
       _position = position;
       position?.isScrollingNotifier.addListener(_onScrolling);
     }
+  }
+
+  @override
+  void didUpdateWidget(SwipeToDelete old) {
+    super.didUpdateWidget(old);
+    if (old.enabled && !widget.enabled && _open.value > 0) _animateTo(0);
   }
 
   @override
@@ -139,11 +153,12 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return Semantics(
-      customSemanticsActions: {
-        const CustomSemanticsAction(label: 'Delete'): widget.onDelete,
-      },
+      customSemanticsActions: widget.enabled
+          ? {const CustomSemanticsAction(label: 'Delete'): widget.onDelete}
+          : null,
       child: RawGestureDetector(
         gestures: {
+          if (widget.enabled)
           _SwipeRecognizer:
               GestureRecognizerFactoryWithHandlers<_SwipeRecognizer>(
                 () => _SwipeRecognizer(),

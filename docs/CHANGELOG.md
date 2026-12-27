@@ -3,6 +3,18 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased (1.12.0: Select several entries)
+
+- History: hold an entry to select it, then tap the others, or Select all for everything the
+  filters show. A tap still opens an entry; a hold no longer does.
+- While selecting, Spent, Income and Net count only what is selected, and a bar changes the
+  category, account or event of all of them, adds them to a group, or deletes them. Every
+  change is saved in one go and has Undo.
+- Group copies the selected expenses into a group as paid by you and split equally. The entries
+  stay in History. One already in a group, or already split with someone, is skipped.
+- On the computer: "Change account" for the selected entries.
+- A row no longer keeps its pressed tint after a very quick tap.
+
 ## Unreleased (1.11.0: Bank SMS)
 
 - A payment that names nobody is called by its bank ("Siddhartha Bank"), not the sender's code.

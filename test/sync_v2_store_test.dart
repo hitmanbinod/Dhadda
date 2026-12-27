@@ -132,6 +132,23 @@ class _RacingBackend implements DomainStore {
     removed: removed,
   );
 
+  @override
+  Future<void> saveBatch({
+    List<CapturedEntry> entries = const [],
+    List<TombEntry> removed = const [],
+    List<({String type, String id})> revived = const [],
+    List<RevisedLoan> loans = const [],
+    List<TombEntry> removedLoans = const [],
+    List<RevisedRecord> meta = const [],
+  }) => inner.saveBatch(
+    entries: entries,
+    removed: removed,
+    revived: revived,
+    loans: loans,
+    removedLoans: removedLoans,
+    meta: meta,
+  );
+
   _RacingBackend(this.inner);
 
   final DomainStore inner;

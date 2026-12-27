@@ -15,6 +15,12 @@ export '../sync/capture_sort.dart' show CaptureRecord;
 /// An entry made from a message, with the revision to store it under.
 typedef CapturedEntry = ({Txn txn, int rev, String by});
 
+/// A loan, with the revision to store it under.
+typedef RevisedLoan = ({Loan loan, int rev, String by});
+
+/// The revision of one record kept inside another (a loan's top-ups).
+typedef RevisedRecord = ({String type, String id, int rev, String by});
+
 /// The four domain collections as one portable unit. Field-for-field the same
 /// content as a Snapshot's collections (but without sync metadata).
 class DomainData {
@@ -230,6 +236,18 @@ abstract class DomainStore {
     List<CapturedEntry> entries = const [],
     List<CaptureRecord> records = const [],
     List<TombEntry> removed = const [],
+  });
+  /// A change to several entries and their split loans, all or nothing.
+  /// [removed] and [removedLoans] are tombstoned before their rows go;
+  /// [revived] names the tombstones that restored records drop; [meta] holds
+  /// revisions written after the loans.
+  Future<void> saveBatch({
+    List<CapturedEntry> entries = const [],
+    List<TombEntry> removed = const [],
+    List<({String type, String id})> revived = const [],
+    List<RevisedLoan> loans = const [],
+    List<TombEntry> removedLoans = const [],
+    List<RevisedRecord> meta = const [],
   });
   Future<void> saveTransactions(List<Txn> transactions);
   Future<void> upsertTransaction(Txn txn, {int? rev, String? by});

@@ -1,7 +1,7 @@
 # Phase 4: Capture (plan)
 
 Status: **4.1 approved by the owner and built on 2026-12-26**, with exact rules for
-Siddhartha Bank; other banks wait for sample messages. 4.2 to 4.4 are not started. Mock for release 4.1: `build/mocks/capture_sms.html`
+Siddhartha Bank; other banks wait for sample messages. 4.4 is built (1.12.0); 4.2 is on trial and 4.3 waits for a statement sample. Mock for release 4.1: `build/mocks/capture_sms.html`
 (git-ignored; `mocks` entry in `.claude/launch.json`).
 
 ## Intent
@@ -195,7 +195,7 @@ add, with Undo. Reading Excel must not add a package without the owner's OK.
 
 ### 4.4 Bulk select in History
 
-Draft, **not approved**. Mock: `build/mocks/bulk_select.html` (2026-12-27).
+Built 2026-12-27 as 1.12.0. Mock: `build/mocks/bulk_select.html`, approved with bar B (names).
 
 Style chosen by the owner on 2026-12-27 from PennyWise's screen, in Dhadda's own look.
 
@@ -205,7 +205,7 @@ Style chosen by the owner on 2026-12-27 from PennyWise's screen, in Dhadda's own
 - **Top bar while selecting:** close, the count in the middle, Select all. Nothing else.
 - **Money card:** Spent, Income and Net of the selected entries only.
 - **Bottom bar:** a floating bar replaces the tab bar and Add: Category, Account, Group, Event,
-  Delete (Group instead of Payment: owner). Icons only or with names: owner to choose.
+  Delete (Group instead of Payment: owner), icons with names (owner).
 - **Group:** each entry is copied into the group as paid by You, split equally; it stays in History.
   Expenses only. The group record's id is made from the entry's id, so an entry can be in one group
   once, with no schema change. One already there, or already split with someone, is skipped and said.
@@ -213,7 +213,7 @@ Style chosen by the owner on 2026-12-27 from PennyWise's screen, in Dhadda's own
 - **Category** needs only expenses or only income, the rule the web page has.
 - **Undo** for every change, putting back each entry's old value. Delete asks first; entries that
   were split ask whether to keep their loans, as today.
-- **Web** has Category, Event and Delete already; it would gain Account. Groups are phone only.
+- **Web** has Category, Event and Delete already; and now Account. Groups are phone only.
 - **Checked:** one save for the whole selection, all or nothing (a failed one of 500 left nothing
   behind). Scratch database of 5,000 entries on the PC: 50 changed in 36 ms, 500 in 0.2 s, 5,000
   in 2.2 s; 500 deleted in 0.4 s. Not timed on the phone.

@@ -32,7 +32,7 @@ not verified is marked `UNVERIFIED:`. The older large context file is kept at
 | Sync | record-level v2 merge, link/relay, direct WiFi, LAN pairing | `lib/sync/` |
 | Charts / QR / PDF | `fl_chart`, `qr_flutter`, `flutter_zxing`, `pdf` | `pubspec.yaml` |
 | Security | PIN with PBKDF2-HMAC-SHA256, biometric, encrypted backup (Argon2id + XChaCha20-Poly1305) | `lib/security.dart`, `lib/sync/backup_crypto.dart` |
-| Version | `1.11.0+14` | `pubspec.yaml`, `lib/version.dart` |
+| Version | `1.12.0+15` | `pubspec.yaml`, `lib/version.dart` |
 
 ## 3. Architecture in one paragraph
 
@@ -260,8 +260,9 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   (`lib/widgets/filter_clear_chip.dart`) leads the pills on History and
   Insights when filters are off their defaults; the Category menu follows
   Type (`categoryMenuItems`).
-  Day groups start expanded, the Events tab collapsed; History and Ledger
-  open Edit/Share/Delete by long-pressing the card (no visible button). Every
+  Day groups start expanded, the Events tab collapsed; Ledger opens
+  Edit/Share/Delete by long-pressing the event card, History by long-pressing its
+  header (no visible button). Every
   anchored popup (`PopupMenuPlacement`) opens 8dp below its anchor, or above
   it when it would reach the floating nav bar, and is never clipped. Share renders
   the event's canvas report PNG through the platform share sheet, restored
@@ -587,6 +588,24 @@ Rules and numbers: `docs/DESIGN_SYSTEM.md`.
   suggestion and `AppSnackBar` for "Saved".
 - Tests: `first_run_test.dart`, `home_first_use_test.dart`,
   `entry_share_test.dart`, `home_add_a11y_test.dart`.
+
+### Select several entries (2026-12, 1.12.0)
+
+- **History only:** hold selects, tap opens; while selecting a tap or hold toggles. The ids live
+  in `HistorySelection` (`lib/history_selection.dart`), owned by `RootShell`, which swaps the tab
+  bar and Add for `HistorySelectionBar` (`lib/screens/history_bulk_actions.dart`). Home's Recent
+  rows still open details on a hold.
+- An entry that filters, search or a sync take off the list is unselected. Back, Escape, close,
+  another tab, the app lock and a finished action leave selecting. Selecting never re-runs the filter.
+- **Store:** `changeEntries` / `undoEntryChange` (one of category, account, event),
+  `deleteEntries` / `restoreEntries`, `addEntriesToGroup` / `undoGroupAdd`; results in
+  `lib/entry_batch.dart`. Each is one `DomainStore.saveBatch` transaction and one notify, all or
+  nothing. Undo skips an entry edited since.
+- Category needs one type. Changing the account does not move an entry's split loans, as when
+  editing one entry. Capture records stay after a delete, so a bank message does not come back.
+- **Group:** a `GroupExpense` with id `entry-<entry id>`, paid by You, split equally, dated as the
+  entry. The id keeps an entry in one group once; one with split loans is skipped. It is a copy:
+  later edits to either side do not follow, and group money still enters no totals.
 
 ### History + Insights pass (2026-12, Phase 2 release 2)
 

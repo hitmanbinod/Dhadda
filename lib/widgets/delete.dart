@@ -125,16 +125,92 @@ Future<bool> deleteWithUndo(
   return true;
 }
 
+/// Deletes several entries at once after asking, then offers Undo. Entries
+/// that were split ask once, for all of them, whether their loans stay.
+/// True when deleted, false when cancelled, null when it could not be saved.
+Future<bool?> confirmDeleteEntriesWithUndo(
+  BuildContext context,
+  ExpenseStore store,
+  List<String> ids,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final wanted = ids.toSet();
+  final gone = [
+    for (final t in store.transactions)
+      if (wanted.contains(t.id)) t,
+  ];
+  if (gone.isEmpty) return false;
+  final many = gone.length == 1 ? '1 entry' : '${gone.length} entries';
+  final loans = [for (final t in gone) ...store.splitsOf(t.id)];
+  final bool deleteLoans;
+  if (loans.isEmpty) {
+    var spent = 0.0, income = 0.0;
+    for (final t in gone) {
+      t.isExpense ? spent += t.amount : income += t.amount;
+    }
+    final amounts = [
+      if (spent > 0) '${money(spent)} spent',
+      if (income > 0) '${money(income)} income',
+    ].join(', ');
+    final ok = await showDeleteConfirm(
+      context,
+      title: 'Delete $many',
+      body: [
+        if (!store.hideBalance && amounts.isNotEmpty) '$amounts.',
+        'You can undo this right after.',
+      ].join(' '),
+    );
+    if (!ok) return false;
+    deleteLoans = false;
+  } else {
+    final answer = await _askSplitLoans(
+      context,
+      loans,
+      title: 'Delete $many',
+      lead: gone.length == 1 ? 'It was split' : 'Some were split',
+    );
+    if (answer == null) return false;
+    deleteLoans = answer;
+  }
+  final done = await store.deleteEntries([
+    for (final t in gone) t.id,
+  ], deleteLoans: deleteLoans);
+  if (done == null) return null;
+  if (done.isEmpty) return true;
+  final count = done.entries.length;
+  _deletedSnack(
+    messenger,
+    count == 1 ? '1 entry deleted' : '$count entries deleted',
+    onUndo: () async {
+      if (!await store.restoreEntries(done)) {
+        AppSnackBar.showOn(messenger, 'Could not undo.');
+      }
+    },
+    onExpire: () async {
+      final live = {for (final t in store.transactions) t.id};
+      for (final t in done.entries) {
+        if (!live.contains(t.id)) await _cleanDeletedReceipts(t.id);
+      }
+    },
+  );
+  return true;
+}
+
 /// Keep or delete the loans a split created. Null = cancel.
-Future<bool?> _askSplitLoans(BuildContext context, List<Loan> loans) {
+Future<bool?> _askSplitLoans(
+  BuildContext context,
+  List<Loan> loans, {
+  String title = 'Delete transaction?',
+  String lead = 'It was split',
+}) {
   final colors = AppColors.of(context);
-  final names = loans.map((l) => l.person).join(', ');
+  final names = {for (final l in loans) l.person}.join(', ');
   return showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Delete transaction?'),
+      title: Text(title),
       content: Text(
-        'It was split with $names. Keep their loans in Ledger, or delete them too?',
+        '$lead with $names. Keep their loans in Ledger, or delete them too?',
       ),
       actions: [
         TextButton(

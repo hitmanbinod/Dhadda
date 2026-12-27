@@ -653,6 +653,37 @@ class DriftDomainStore implements DomainStore {
     }
   });
 
+  @override
+  Future<void> saveBatch({
+    List<CapturedEntry> entries = const [],
+    List<TombEntry> removed = const [],
+    List<({String type, String id})> revived = const [],
+    List<RevisedLoan> loans = const [],
+    List<TombEntry> removedLoans = const [],
+    List<RevisedRecord> meta = const [],
+  }) => _tx(() async {
+    for (final tomb in removed) {
+      await saveTombstone(tomb);
+      await deleteTransaction(tomb.id);
+    }
+    for (final tomb in removedLoans) {
+      await saveTombstone(tomb);
+      await deleteLoan(tomb.id);
+    }
+    for (final e in entries) {
+      await upsertTransaction(e.txn, rev: e.rev, by: e.by);
+    }
+    for (final l in loans) {
+      await upsertLoan(l.loan, rev: l.rev, by: l.by);
+    }
+    for (final m in meta) {
+      await saveRecordMeta(m.type, m.id, m.rev, m.by);
+    }
+    for (final r in revived) {
+      await deleteTombstone(r.type, r.id);
+    }
+  });
+
   // ---------- DomainStore ----------
 
   @override

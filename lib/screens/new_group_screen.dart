@@ -24,7 +24,16 @@ class NewGroupScreen extends StatefulWidget {
   final ExpenseStore store;
   final Group? editing;
 
-  const NewGroupScreen({super.key, required this.store, this.editing});
+  /// Creating for a caller that wants the group: pops with its id instead of
+  /// opening it.
+  final bool returnId;
+
+  const NewGroupScreen({
+    super.key,
+    required this.store,
+    this.editing,
+    this.returnId = false,
+  });
 
   @override
   State<NewGroupScreen> createState() => _NewGroupScreenState();
@@ -120,6 +129,10 @@ class _NewGroupScreenState extends State<NewGroupScreen> {
         kind: _kind,
       );
       if (!mounted) return;
+      if (widget.returnId) {
+        Navigator.of(context).pop(id);
+        return;
+      }
       // Straight into the new group, where the first expense gets added.
       await Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute(

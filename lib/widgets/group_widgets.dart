@@ -232,7 +232,11 @@ class GroupRow extends StatelessWidget {
     this.onLongPress,
     this.titleLines = 1,
     this.mergeSemantics = true,
+    this.titleColor,
   });
+
+  /// The accent for a "New …" row; primary text otherwise.
+  final Color? titleColor;
 
   /// Where a divider starts so it lines up with the titles.
   static const double dividerIndent = Spacing.lg + 40 + Spacing.md;
@@ -282,7 +286,7 @@ class GroupRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: AppType.body.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: colors.textPrimary,
+                        color: titleColor ?? colors.textPrimary,
                       ),
                     ),
                     if (subtitle != null) ...[

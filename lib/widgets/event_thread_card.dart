@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_dates.dart';
 import '../format.dart';
+import '../history_selection.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
@@ -15,6 +16,7 @@ import 'app_icon.dart';
 import 'category_tile.dart';
 import 'entry_actions.dart';
 import 'popup_menu.dart';
+import 'selection_fill.dart';
 
 /// One event as a thread: the event is the "post", its entries are the
 /// "replies". Shared by the History event card and the Home Events section so
@@ -133,6 +135,7 @@ class EventThreadCard extends StatefulWidget {
     this.onEdit,
     this.onShare,
     this.onDelete,
+    this.selection,
   }) : assert(
          !showMenu || (onEdit != null && onShare != null && onDelete != null),
          'menu actions are required when showMenu is true',
@@ -149,6 +152,10 @@ class EventThreadCard extends StatefulWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onShare;
   final VoidCallback? onDelete;
+
+  /// Makes entries selectable (History): holding one selects it, and only the
+  /// header, not the whole card, opens the menu on a long press.
+  final HistorySelection? selection;
 
   @override
   State<EventThreadCard> createState() => _EventThreadCardState();
@@ -194,14 +201,9 @@ class _EventThreadCardState extends State<EventThreadCard> {
     return GestureDetector(
       // Long-press anywhere on the card opens the event menu. There is no
       // visible button: the header's right edge carries the event total.
-      // The menu opens at the finger. A semantics long press has no position
-      // (Flutter reports the origin), so it falls back to the header anchor.
-      onLongPressStart: widget.showMenu
-          ? (details) {
-              Haptics.tap();
-              final at = details.globalPosition;
-              _menu.open(globalPosition: at == Offset.zero ? null : at);
-            }
+      // With selectable entries only the header does (see [_menuAnchor]).
+      onLongPressStart: widget.showMenu && widget.selection == null
+          ? _openMenu
           : null,
       behavior: HitTestBehavior.opaque,
       child: AppCard(
@@ -243,7 +245,12 @@ class _EventThreadCardState extends State<EventThreadCard> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            for (final t in widget.txns) _entry(colors, t),
+                            for (var i = 0; i < widget.txns.length; i++)
+                              _selectable(
+                                colors,
+                                widget.txns[i],
+                                i == 0 ? null : widget.txns[i - 1],
+                              ),
                             if (widget.txns.isNotEmpty)
                               const SizedBox(height: _ThreadGrid.bottomPad),
                           ],
@@ -258,6 +265,14 @@ class _EventThreadCardState extends State<EventThreadCard> {
     );
   }
 
+  /// The menu opens at the finger. A semantics long press has no position
+  /// (Flutter reports the origin), so it falls back to the header anchor.
+  void _openMenu(LongPressStartDetails details) {
+    Haptics.tap();
+    final at = details.globalPosition;
+    _menu.open(globalPosition: at == Offset.zero ? null : at);
+  }
+
   /// With [EventThreadCard.showMenu], the header is the menu's anchor: the
   /// popup opens below it, or above it when the space under the header (down
   /// to the floating nav bar) is too short.
@@ -270,7 +285,9 @@ class _EventThreadCardState extends State<EventThreadCard> {
         controller: _menu,
         buttonKey: ValueKey('event-menu-${p.id}'),
         tooltip: 'Event options',
-        buttonBuilder: (context, open, toggle) => header,
+        buttonBuilder: (context, open, toggle) => widget.selection == null
+            ? header
+            : GestureDetector(onLongPressStart: _openMenu, child: header),
         items: [
           PopupItem(icon: AppIcons.edit, label: 'Edit', onTap: widget.onEdit!),
           PopupItem(
@@ -382,13 +399,73 @@ class _EventThreadCardState extends State<EventThreadCard> {
     );
   }
 
-  Widget _entry(AppColors colors, Txn t) {
+  /// An entry that rebuilds alone when its own selection changes. [above]
+  /// is the entry over it: two selected rows get a thin line between them.
+  Widget _selectable(AppColors colors, Txn t, Txn? above) {
+    final selection = widget.selection;
+    if (selection == null) return _entry(colors, t, 0);
+    return SelectionBuilder<(bool, bool, bool)>(
+      key: ValueKey('event-entry-${t.id}'),
+      listenable: selection,
+      select: () => (
+        selection.active,
+        selection.contains(t.id),
+        above != null && selection.contains(above.id),
+      ),
+      builder: (context, state) {
+        final (selecting, selected, joined) = state;
+        void toggle() => selection.toggle(t.id);
+        return MergeSemantics(
+          child: Semantics(
+            selected: selecting ? selected : null,
+            onLongPressHint: selected ? 'Unselect' : 'Select',
+            child: GestureDetector(
+              onLongPress: () {
+                Haptics.tap();
+                toggle();
+              },
+              child: SelectionFill(
+                selected: selected,
+                builder: (context, fill) => Stack(
+                  children: [
+                    _entry(colors, t, fill),
+                    if (selected && joined)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: 0,
+                        height: 1,
+                        child: ColoredBox(
+                          color: Color.alphaBlend(colors.hairline, colors.card),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// [fill] is how far the selected fill is in; the ink follows it.
+  Widget _entry(AppColors colors, Txn t, double fill) {
+    Color ink(Color rest) => Color.lerp(rest, colors.onAccent, fill)!;
     final category = widget.store.categoryOf(t.categoryId);
     final title = t.note.isEmpty ? category.name : t.note;
     final subtitle =
         '${appDayShort(t.dateTime)} · ${category.name} · ${_modeLabel(t.mode)}';
     return InkWell(
-      onTap: () => showEntryActions(context, widget.store, t),
+      onTap: () {
+        final selection = widget.selection;
+        if (selection != null && selection.active) {
+          Haptics.selection();
+          selection.toggle(t.id);
+          return;
+        }
+        showEntryActions(context, widget.store, t);
+      },
       // No pressed box on an entry row.
       highlightColor: Colors.transparent,
       child: SizedBox(
@@ -405,6 +482,7 @@ class _EventThreadCardState extends State<EventThreadCard> {
                   child: CategoryTile(
                     category: category,
                     size: AppIconTileSize.small,
+                    backing: fill,
                   ),
                 ),
               ),
@@ -422,7 +500,7 @@ class _EventThreadCardState extends State<EventThreadCard> {
                       style: AppType.body.copyWith(
                         fontSize: _ThreadGrid.entryTitleSize,
                         fontWeight: FontWeight.w500,
-                        color: colors.textPrimary,
+                        color: ink(colors.textPrimary),
                         shadows: const <Shadow>[],
                       ),
                     ),
@@ -433,7 +511,7 @@ class _EventThreadCardState extends State<EventThreadCard> {
                       overflow: TextOverflow.ellipsis,
                       style: AppType.caption.copyWith(
                         fontSize: _ThreadGrid.entrySubtitleSize,
-                        color: colors.textSecondary,
+                        color: ink(colors.textSecondary),
                       ),
                     ),
                   ],
@@ -444,11 +522,13 @@ class _EventThreadCardState extends State<EventThreadCard> {
                 t.amount,
                 key: ValueKey('event-entry-amount-${t.id}'),
                 type: t.type,
+                colored: false,
                 textAlign: TextAlign.right,
                 hidden: widget.store.hideBalance,
                 style: AppType.amount.copyWith(
                   fontSize: _ThreadGrid.entryTitleSize,
                   fontWeight: FontWeight.w600,
+                  color: ink(t.type == 'income' ? colors.income : colors.expense),
                 ),
               ),
             ],

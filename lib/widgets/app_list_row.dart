@@ -13,6 +13,7 @@ import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'category_tile.dart';
 import 'money_label.dart';
+import 'selection_fill.dart';
 
 /// Shared category row: a 36dp category tile, title/subtitle column and a
 /// right-aligned amount capped at 120dp. Sizes come from design tokens.
@@ -69,7 +70,20 @@ class AppListRow extends StatefulWidget {
     this.subtitleMaxLines = 1,
     this.amountBelow = false,
     this.amountCaption,
+    this.onSelect,
+    this.selecting = false,
+    this.selected = false,
   });
+
+  /// Makes the row selectable: a long press calls this at once (the hop plays
+  /// on) instead of [onLongPress].
+  final VoidCallback? onSelect;
+
+  /// Whether the list is selecting, for [selected] to mean anything.
+  final bool selecting;
+
+  /// Fills the whole row with the accent.
+  final bool selected;
 
   @override
   State<AppListRow> createState() => _AppListRowState();
@@ -151,8 +165,10 @@ class _AppListRowState extends State<AppListRow>
     _pose.value = _Pose(scale, tilt * math.pi / 180, tint);
   }
 
+  bool get _holds => widget.onLongPress != null || widget.onSelect != null;
+
   void _down(TapDownDetails _) {
-    if (widget.onLongPress == null || _hopping || _reduceMotion) return;
+    if (!_holds || _hopping || _reduceMotion) return;
     _phase = _Phase.hold;
     assert(DesignTokens.motionPressDelay == kPressTimeout.inMilliseconds);
     _controller()
@@ -174,7 +190,9 @@ class _AppListRowState extends State<AppListRow>
 
   void _easeBack() {
     final c = _c;
-    if (c == null || c.value == 0) return;
+    // A quick tap reports touch-down and tap together, before the press has
+    // moved: it is still at 0 but must be stopped.
+    if (c == null || (c.value == 0 && !c.isAnimating)) return;
     c.animateBack(
       0,
       duration: Duration(milliseconds: DesignTokens.motionPressRelease.round()),
@@ -191,11 +209,14 @@ class _AppListRowState extends State<AppListRow>
   }
 
   void _longPress() {
-    final open = widget.onLongPress;
+    final select = widget.onSelect;
+    final open = select ?? widget.onLongPress;
     if (open == null) return;
     Haptics.tap();
+    // Selecting happens under the finger; only opening waits for the hop.
+    select?.call();
     if (_reduceMotion) {
-      open();
+      if (select == null) open();
       return;
     }
     final id = ++_press;
@@ -205,6 +226,7 @@ class _AppListRowState extends State<AppListRow>
       ..duration = Duration(milliseconds: DesignTokens.motionHopDuration.round())
       ..forward(from: 0).whenComplete(() => _hopping = false);
     _openTimer?.cancel();
+    if (select != null) return;
     _openTimer = Timer(
       Duration(milliseconds: DesignTokens.motionHopOpenDelay.round()),
       () {
@@ -216,12 +238,25 @@ class _AppListRowState extends State<AppListRow>
 
   @override
   Widget build(BuildContext context) {
+    if (widget.onSelect == null) return _buildRow(context, 0);
+    return MergeSemantics(
+      child: Semantics(
+        selected: widget.selecting ? widget.selected : null,
+        onLongPressHint: widget.selected ? 'Unselect' : 'Select',
+        child: SelectionFill(selected: widget.selected, builder: _buildRow),
+      ),
+    );
+  }
+
+  /// [t] is how far the selected fill is in; the ink follows it.
+  Widget _buildRow(BuildContext context, double t) {
     final colors = AppColors.of(context);
+    Color ink(Color rest) => Color.lerp(rest, colors.onAccent, t)!;
     final amount = MoneyLabel(
       widget.amount,
       maxLines: 1,
       style: AppType.amount.copyWith(
-        color: widget.amountColor ?? colors.textPrimary,
+        color: ink(widget.amountColor ?? colors.textPrimary),
       ),
     );
     final caption = widget.amountCaption == null
@@ -232,7 +267,7 @@ class _AppListRowState extends State<AppListRow>
             overflow: TextOverflow.ellipsis,
             style: AppType.caption.copyWith(
               fontSize: DesignTokens.listSubtitleSize,
-              color: colors.textSecondary,
+              color: ink(colors.textSecondary),
             ),
           );
     final fitted = FittedBox(
@@ -250,6 +285,7 @@ class _AppListRowState extends State<AppListRow>
               CategoryTile(
                 category: widget.category,
                 size: AppIconTileSize.medium,
+                backing: t,
               ),
           builder: (context, pose, tile) => Transform(
             alignment: Alignment.center,
@@ -273,7 +309,7 @@ class _AppListRowState extends State<AppListRow>
                 style: AppType.body.copyWith(
                   fontSize: DesignTokens.listTitleSize,
                   fontWeight: FontWeight.w600,
-                  color: colors.textPrimary,
+                  color: ink(colors.textPrimary),
                 ),
               ),
               if (widget.subtitle != null)
@@ -283,7 +319,7 @@ class _AppListRowState extends State<AppListRow>
                   overflow: TextOverflow.ellipsis,
                   style: AppType.caption.copyWith(
                     fontSize: DesignTokens.listSubtitleSize,
-                    color: widget.subtitleColor ?? colors.textSecondary,
+                    color: ink(widget.subtitleColor ?? colors.textSecondary),
                   ),
                 ),
               if (widget.amountBelow && widget.amount.isNotEmpty) amount,
@@ -308,7 +344,13 @@ class _AppListRowState extends State<AppListRow>
         ],
         if (widget.trailing != null) ...[
           const SizedBox(width: Spacing.xs),
-          widget.trailing!,
+          if (widget.onSelect == null)
+            widget.trailing!
+          else
+            IconTheme.merge(
+              data: IconThemeData(color: ink(colors.textSecondary)),
+              child: widget.trailing!,
+            ),
         ],
       ],
     );
@@ -332,12 +374,12 @@ class _AppListRowState extends State<AppListRow>
               onTap: _tap,
               highlightColor: Colors.transparent,
               // Only for the hold: the tile eases down and the row tints.
-              onTapDown: widget.onLongPress == null ? null : _down,
-              onTapCancel: widget.onLongPress == null ? null : _cancel,
+              onTapDown: _holds ? _down : null,
+              onTapCancel: _holds ? _cancel : null,
               child: padded,
             ),
     );
-    if (widget.onLongPress == null) return row;
+    if (!_holds) return row;
     return GestureDetector(
       onLongPress: _longPress,
       child: ValueListenableBuilder<_Pose>(

@@ -87,6 +87,7 @@ abstract final class AppSnackBar {
     required FutureOr<void> Function() onUndo,
     VoidCallback? onExpire,
     IconData icon = AppIcons.delete,
+    int maxLines = 1,
   }) {
     // The newest delete takes the place of the last one.
     messenger.removeCurrentSnackBar();
@@ -103,6 +104,7 @@ abstract final class AppSnackBar {
       },
       toastKey: const Key('undo-toast'),
       actionKey: const Key('undo-action'),
+      maxLines: maxLines,
     );
     controller.closed.whenComplete(() {
       open = false;

@@ -30,7 +30,7 @@ Future<T?> showPickerSheet<T>(
   BuildContext context, {
   required String title,
   required List<PickerItem<T>> items,
-  required T selected,
+  required T? selected,
   required String newLabel,
   required Future<T?> Function() onCreateNew,
 }) {
@@ -62,7 +62,8 @@ class PickerSheet<T> extends StatelessWidget {
 
   final String title;
   final List<PickerItem<T>> items;
-  final T selected;
+  /// Null ticks no row.
+  final T? selected;
   final String newLabel;
   final Future<T?> Function() onCreateNew;
 

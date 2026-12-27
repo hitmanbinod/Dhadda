@@ -1,10 +1,31 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import 'scroll_activity.dart';
+import 'top_bar_action.dart';
+
+/// The bar's selecting mode: close, "N selected" and Select all take the
+/// place of the title and actions. On while [count] is above zero.
+class TopBarSelection {
+  const TopBarSelection({
+    required this.changes,
+    required this.count,
+    required this.allSelected,
+    required this.onClose,
+    required this.onSelectAll,
+  });
+
+  /// Fires when [count] or [allSelected] may have changed.
+  final Listenable changes;
+  final int Function() count;
+  final bool Function() allSelected;
+  final VoidCallback onClose;
+  final VoidCallback onSelectAll;
+}
 
 /// The one shared top bar for every top-level tab.
 ///
@@ -31,7 +52,11 @@ class CollapsingTopBar extends StatelessWidget {
     required this.controller,
     this.header,
     this.titleScaleAtCollapsed = TopBarTokens.titleScaleAtCollapsed,
+    this.selection,
   });
+
+  /// Set by a tab whose list can be selected from.
+  final TopBarSelection? selection;
 
   /// The title text content. Kept as a widget so a tab can supply its own
   /// tappable/rich label (Home's month picker) without a second API.
@@ -65,6 +90,7 @@ class CollapsingTopBar extends StatelessWidget {
         controller: controller,
         header: header,
         titleScaleAtCollapsed: titleScaleAtCollapsed,
+        selection: selection,
       ),
     );
   }
@@ -77,6 +103,7 @@ class _CollapsingTopBarDelegate extends SliverPersistentHeaderDelegate {
     required this.controller,
     required this.header,
     required this.titleScaleAtCollapsed,
+    required this.selection,
   });
 
   final Widget title;
@@ -84,6 +111,7 @@ class _CollapsingTopBarDelegate extends SliverPersistentHeaderDelegate {
   final ScrollController controller;
   final Widget? header;
   final double titleScaleAtCollapsed;
+  final TopBarSelection? selection;
 
   @override
   double get minExtent => TopBarTokens.collapsedHeight;
@@ -113,6 +141,7 @@ class _CollapsingTopBarDelegate extends SliverPersistentHeaderDelegate {
       trailing: trailing,
       header: header,
       titleScaleAtCollapsed: titleScaleAtCollapsed,
+      selection: selection,
     );
   }
 }
@@ -124,8 +153,10 @@ class _BarContent extends StatelessWidget {
     required this.trailing,
     required this.header,
     required this.titleScaleAtCollapsed,
+    required this.selection,
   });
 
+  final TopBarSelection? selection;
   final double t;
   final Widget title;
   final Widget trailing;
@@ -245,7 +276,99 @@ class _BarContent extends StatelessWidget {
               color: colors.background,
             ),
           ),
-          content,
+          if (selection == null)
+            content
+          else
+            ListenableBuilder(
+              listenable: selection!.changes,
+              builder: (context, _) => selection!.count() == 0
+                  ? content
+                  : _selecting(context, selection!, height, bottomPadding),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// The selecting mode, on the title's row at the collapsed title size
+  /// whether the bar is open or collapsed, so nothing moves under it.
+  Widget _selecting(
+    BuildContext context,
+    TopBarSelection mode,
+    double height,
+    double bottomPadding,
+  ) {
+    final colors = AppColors.of(context);
+    final count = mode.count();
+    final all = mode.allSelected();
+    final cappedScale = MediaQuery.textScalerOf(context)
+        .scale(1)
+        .clamp(0.0, TopBarTokens.maxTitleFontScale);
+    // The close glyph ends on the 20dp edge, Select all mirrors it.
+    const edge = TopBarTokens.horizontalPadding - TopBarTokens.actionInset;
+    final lift =
+        bottomPadding +
+        TopBarTokens.titleOpticalLift * titleScaleAtCollapsed;
+    return SizedBox(
+      height: height,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: edge + TopBarTokens.actionTap,
+            right: edge + TopBarTokens.actionTap,
+            bottom: bottomPadding,
+            height: TopBarTokens.titleLineHeight,
+            child: MediaQuery.withClampedTextScaling(
+              minScaleFactor: cappedScale,
+              maxScaleFactor: cappedScale,
+              child: Semantics(
+                header: true,
+                liveRegion: true,
+                child: Transform.scale(
+                  scale: titleScaleAtCollapsed,
+                  child: Center(
+                    child: Text(
+                      '$count selected',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.largeTitle.copyWith(
+                        fontSize: TopBarTokens.titleFontSize,
+                        fontWeight: TopBarTokens.titleWeight,
+                        letterSpacing: TopBarTokens.titleLetterSpacing,
+                        height: TopBarTokens.titleLineHeightFactor,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: edge,
+            bottom: lift,
+            height: TopBarTokens.titleLineHeight,
+            child: Center(
+              child: TopBarAction(
+                icon: AppIcons.close,
+                tooltip: 'Close',
+                onPressed: mode.onClose,
+              ),
+            ),
+          ),
+          Positioned(
+            right: edge,
+            bottom: lift,
+            height: TopBarTokens.titleLineHeight,
+            child: Center(
+              child: TopBarAction(
+                icon: AppIcons.selectAll,
+                tooltip: all ? 'Unselect all' : 'Select all',
+                onPressed: mode.onSelectAll,
+              ),
+            ),
+          ),
         ],
       ),
     );

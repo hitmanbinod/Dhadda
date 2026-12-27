@@ -19,11 +19,11 @@ import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/category_grid.dart';
 import '../widgets/choice_grid.dart';
+import '../widgets/entry_pickers.dart';
 import '../widgets/app_filter_chip.dart';
 import '../widgets/app_snack_bar.dart';
 import '../widgets/form/form.dart';
 import '../widgets/form/merchant_field.dart';
-import '../widgets/menu_icons.dart';
 import '../widgets/payment_tiles.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/receipt_field.dart';
@@ -396,45 +396,11 @@ class _AddScreenState extends State<AddScreen> {
   }
 
   Future<void> _pickAccount(ExpenseStore store) async {
-    final picked = await _runSheet<String?>(
-      () => showPickerSheet<String>(
-        context,
-        title: 'Account',
-        selected: _ledgerId,
-        newLabel: 'New account',
-        items: [
-          for (final ledger in store.ledgers())
-            PickerItem<String>(
-              value: ledger.id,
-              label: ledger.name,
-              icon: ledger.iconData,
-            ),
-        ],
-        onCreateNew: () async {
-          final choice = await _runSheet<FormSheetValue>(
-            () => showFormSheet(
-              context,
-              title: 'Add account',
-              namePlaceholder: 'Account name',
-              iconSet: FormIconSet.account,
-              cta: 'Create',
-              nameKey: const Key('account-new-name'),
-              ctaKey: const Key('account-new-save'),
-              existingNames: store.ledgers().map((l) => l.name),
-              recentIcons: store.recentAccountIcons,
-              recentEmoji: store.recentAccountEmoji,
-            ),
-          );
-          if (choice == null || choice.name.isEmpty) return null;
-          final id = await store.addLedger(
-            choice.name,
-            iconType: choice.iconType,
-            iconValue: choice.iconValue,
-          );
-          store.rememberAccountChoice(choice.iconType, choice.iconValue);
-          return id;
-        },
-      ),
+    final picked = await pickAccountSheet(
+      context,
+      store,
+      selected: _ledgerId,
+      runSheet: _runSheet,
     );
     if (picked != null && mounted) setState(() => _ledgerId = picked);
   }
@@ -624,57 +590,14 @@ class _AddScreenState extends State<AddScreen> {
     );
   }
 
-  /// Events are picked from the shared PickerSheet; its last row opens the
-  /// shared FormSheet and the new event is selected automatically.
+  /// Events are picked from the shared sheet; its last row makes a new one,
+  /// which is then selected.
   Future<void> _pickEvent(BuildContext context, ExpenseStore store) async {
-    final picked = await _runSheet<String?>(
-      () => showPickerSheet<String>(
-        context,
-        title: 'Event',
-        selected: _projectId,
-        newLabel: 'New event',
-        items: [
-          PickerItem<String>(value: '', label: 'No event', icon: menuAllIcon),
-          for (final p in [
-            ...store.projects,
-          ]..sort((a, b) => a.createdAt.compareTo(b.createdAt)))
-            PickerItem<String>(
-              value: p.id,
-              label: p.name,
-              icon: renderIcon(p.iconData),
-            ),
-        ],
-        onCreateNew: () async {
-          final choice = await _runSheet<FormSheetValue>(
-            () => showFormSheet(
-              context,
-              title: 'New event',
-              namePlaceholder: 'Event name',
-              iconSet: FormIconSet.event,
-              cta: 'Create',
-              showNoteField: true,
-              showColorPicker: true,
-              initialColorValue: kColorChoices[5],
-              existingNames: store.projects.map((p) => p.name),
-            ),
-          );
-          if (choice == null || choice.name.isEmpty) return null;
-          final name = choice.name.toLowerCase();
-          final existing = store.projects.cast<Project?>().firstWhere(
-                (p) => p!.name.toLowerCase() == name,
-                orElse: () => null,
-              );
-          if (existing != null) return existing.id;
-          final id = await store.addProject(choice.name, choice.note);
-          final icon = choice.iconCodePoint ?? kIconChoices.first.codePoint;
-          await store.updateProject(
-            id,
-            icon: icon,
-            color: choice.colorValue ?? kColorChoices[5],
-          );
-          return id;
-        },
-      ),
+    final picked = await pickEventSheet(
+      context,
+      store,
+      selected: _projectId,
+      runSheet: _runSheet,
     );
     if (picked != null && mounted) setState(() => _projectId = picked);
   }

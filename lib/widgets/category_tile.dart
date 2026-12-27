@@ -19,12 +19,17 @@ class CategoryTile extends StatelessWidget {
   /// the same tint and glyph contrast. Default: the category's glyph.
   final Widget Function(double size, Color color)? glyph;
 
+  /// How strongly the card colour is painted under the tint (0 to 1), so the
+  /// tile keeps its look and contrast on a selected row's accent fill.
+  final double backing;
+
   const CategoryTile({
     super.key,
     required this.category,
     this.size = AppIconTileSize.medium,
     this.iconSize = AppIconSize.row,
     this.glyph,
+    this.backing = 0,
   });
 
   @override
@@ -38,13 +43,21 @@ class CategoryTile extends StatelessWidget {
       AppIconTile.fillOf(context, style: style, tint: color, alwaysFilled: true),
       Theme.of(context).brightness,
     );
-    return AppIconTile(
+    final tile = AppIconTile(
       style: style,
       tint: color,
       alwaysFilled: true,
       child:
           glyph?.call(iconSize, ink) ??
           CategoryIcon(category: category, size: iconSize, color: ink),
+    );
+    if (backing <= 0) return tile;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.of(context).card.withValues(alpha: backing),
+        borderRadius: BorderRadius.circular(style.radius),
+      ),
+      child: tile,
     );
   }
 }
