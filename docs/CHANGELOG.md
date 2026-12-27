@@ -3,6 +3,24 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased (1.15.0: Home cards)
+
+- Tapping something that opens History now shows where it leads: the page glides over, the name you tapped
+  moves to the filter it set. Back glides to the same spot, with nothing marked there.
+  The bottom bar still switches at once.
+- Home, redesigned small cards: Today shows what the money went on; Daily rhythm has dates under its bars;
+  Forecast draws the month against your plan.
+- Home, new small cards, off until switched on in Edit home: Coming up (bills due in 14 days), Goals (the
+  one nearest its date) and To settle (loans both ways). A card with nothing to show stays away.
+- Edit home > Stack small cards: the small cards share one place. Swipe, or tap the dots. Off by default.
+- Forecast, on Home and in Insights, counts each bill once and carries on only everyday spending. Before,
+  rent paid on the 1st was multiplied over the month.
+- Today follows a monthly limit too, not only category budgets.
+- What's new and Software update open more lightly: the card is drawn once and that picture moves.
+- The glide to History no longer passes through an empty (in dark mode, black) screen.
+- Fixed: with the BS calendar, a Daily rhythm bar opened the wrong day.
+- Today is no longer shown for past months, like Safe to spend.
+
 ## Unreleased (1.14.0: Updates in the app)
 
 - New: copies from GitHub can update themselves. When there is a newer version, a small card shows what is

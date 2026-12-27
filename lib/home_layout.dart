@@ -14,6 +14,9 @@ enum HomeSection {
   todayRing,
   rhythm,
   forecast,
+  comingUp,
+  goals,
+  toSettle,
 }
 
 /// Section copy and defaults used by Home and the Edit Home screen.
@@ -29,6 +32,9 @@ extension HomeSectionInfo on HomeSection {
     HomeSection.todayRing => 'todayRing',
     HomeSection.rhythm => 'rhythm',
     HomeSection.forecast => 'forecast',
+    HomeSection.comingUp => 'comingUp',
+    HomeSection.goals => 'goals',
+    HomeSection.toSettle => 'toSettle',
   };
 
   String get title => switch (this) {
@@ -42,6 +48,9 @@ extension HomeSectionInfo on HomeSection {
     HomeSection.todayRing => 'Today',
     HomeSection.rhythm => 'Daily rhythm',
     HomeSection.forecast => 'Forecast',
+    HomeSection.comingUp => 'Coming up',
+    HomeSection.goals => 'Goals',
+    HomeSection.toSettle => 'To settle',
   };
 
   String get description => switch (this) {
@@ -54,14 +63,32 @@ extension HomeSectionInfo on HomeSection {
     HomeSection.recent => 'Latest entries with edit and swipe to delete.',
     HomeSection.todayRing => 'Today’s spending against a daily allowance.',
     HomeSection.rhythm => 'One bar per day; tap a day to open History.',
-    HomeSection.forecast => 'A month-end projection at this month’s pace.',
+    HomeSection.forecast => 'Where this month is heading, bills included.',
+    HomeSection.comingUp => 'Bills due in the next 14 days.',
+    HomeSection.goals => 'The savings goal nearest its date.',
+    HomeSection.toSettle => 'What people owe you and what you owe.',
   };
 
   bool get defaultVisible => switch (this) {
     HomeSection.todayRing ||
     HomeSection.rhythm ||
-    HomeSection.forecast => false,
+    HomeSection.forecast ||
+    HomeSection.comingUp ||
+    HomeSection.goals ||
+    HomeSection.toSettle => false,
     _ => true,
+  };
+
+  /// The small cards that can share one place on Home ("Stack small cards").
+  bool get stacks => switch (this) {
+    HomeSection.safeToSpend ||
+    HomeSection.todayRing ||
+    HomeSection.rhythm ||
+    HomeSection.forecast ||
+    HomeSection.comingUp ||
+    HomeSection.goals ||
+    HomeSection.toSettle => true,
+    _ => false,
   };
 
   /// Balance cannot be hidden or moved from the top.
@@ -111,6 +138,9 @@ const _defaultOrder = [
   HomeSection.todayRing,
   HomeSection.rhythm,
   HomeSection.forecast,
+  HomeSection.comingUp,
+  HomeSection.goals,
+  HomeSection.toSettle,
 ];
 
 /// Clean first-run layout: header, balance, stats, categories, events, recent.

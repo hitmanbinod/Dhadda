@@ -161,6 +161,11 @@
   --accountSheet-dash-length:4px;
   --accountSheet-dash-gap:3px;
   --accountSheet-menu-width:232px;
+  --cardStack-step:8px;
+  --cardStack-inset:0.03px;
+  --cardStack-gap:22px;
+  --cardStack-commit:0.35px;
+  --cardStack-fling:350px;
   --homeSections-stats-pad-v:14px;
   --homeSections-stats-label-size:12px;
   --homeSections-stats-label-gap:6px;

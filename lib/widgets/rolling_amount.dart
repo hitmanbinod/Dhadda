@@ -39,16 +39,10 @@ class _RollingAmountState extends State<RollingAmount>
     with SingleTickerProviderStateMixin {
   late final AnimationController _roll = AnimationController(
     vsync: this,
-    duration: Duration(
-      milliseconds: DesignTokens.motionRollDuration.round(),
-    ),
+    duration: Duration(milliseconds: DesignTokens.motionRollDuration.round()),
   );
 
-  /// The share of [_roll] spent waiting for the page to come into view.
-  double _wait = 0;
-  double get _eased => Curves.easeOutCubic.transform(
-    ((_roll.value - _wait) / (1 - _wait)).clamp(0.0, 1.0),
-  );
+  double get _eased => Curves.easeOutCubic.transform(_roll.value);
 
   late String _to;
   String _from = '';
@@ -66,7 +60,10 @@ class _RollingAmountState extends State<RollingAmount>
     super.didUpdateWidget(old);
     final next = moneyNumber(widget.value);
     if (next == _to) return;
-    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    // On a page being carried in, only the carry moves.
+    final reduce =
+        TabCarry.arriving(context) ||
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
     _up = widget.value >= old.value;
     _from = _to;
     _to = next;
@@ -74,13 +71,7 @@ class _RollingAmountState extends State<RollingAmount>
       _roll.stop();
       _roll.value = 0;
     } else {
-      final wait = TabCarry.arrivalDelay(context);
-      final roll = DesignTokens.motionRollDuration;
-      final total = wait.inMilliseconds + roll;
-      _wait = wait.inMilliseconds / total;
-      _roll
-        ..duration = Duration(milliseconds: total.round())
-        ..forward(from: 0);
+      _roll.forward(from: 0);
     }
   }
 
@@ -156,9 +147,7 @@ class _RollingAmountState extends State<RollingAmount>
       return j < from.length ? from[j] : null;
     }
 
-    return [
-      for (var i = 0; i < to.length; i++) _slot(style, to[i], before(i)),
-    ];
+    return [for (var i = 0; i < to.length; i++) _slot(style, to[i], before(i))];
   }
 
   Widget _slot(TextStyle style, String now, String? before) {

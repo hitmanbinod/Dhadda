@@ -369,15 +369,35 @@ double? projectMonthEndSpend(
 }
 
 /// Calendar-agnostic projection for the active period (29-32 BS days too).
+/// See [projectSpend] for how bills count.
 double? projectPeriodEndSpend(
   double spent,
   Period period, {
   DateTime? asOf,
   int minDays = 5,
+  double billsPaid = 0,
+  double billsDue = 0,
 }) {
   final now = asOf ?? DateTime.now();
   if (!period.contains(now)) return null;
   final elapsed = daysBetween(period.start, now) + 1;
   if (elapsed < minDays) return null;
-  return spent / elapsed * period.daysInPeriod;
+  return projectSpend(
+    spent: spent,
+    billsPaid: billsPaid,
+    billsDue: billsDue,
+    elapsed: elapsed,
+    days: period.daysInPeriod,
+  );
 }
+
+/// The one forecast rule. Rent is paid once, not once a day: bills count once
+/// each, the paid ones in [spent] and the open ones as [billsDue], and only
+/// the rest carries on at its pace so far.
+double projectSpend({
+  required double spent,
+  required double billsPaid,
+  required double billsDue,
+  required int elapsed,
+  required int days,
+}) => spent + billsDue + (spent - billsPaid) / elapsed * (days - elapsed);

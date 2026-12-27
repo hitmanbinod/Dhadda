@@ -1,6 +1,6 @@
-// Smoothness of a tap that opens History, on a real phone: taps Home's Spent
-// and an Insights category, comes back with Back, and records real frame
-// timings. Run in profile mode:
+// Smoothness of a tap that opens History and of Home's card stack, on a real
+// phone: taps Home's Spent and an Insights category, comes back with Back,
+// swipes the stack both ways, and records real frame timings. Run in profile mode:
 //   flutter run --profile --android-project-arg bench=true \
 //     -t integration_test/carry_perf_test.dart -d <id>
 // Prints `PERF carry <name> {json}`; scroll_perf_test.dart explains the fields.
@@ -9,10 +9,13 @@
 import 'dart:convert';
 import 'dart:ui';
 
+import 'package:expense/home_layout.dart';
 import 'package:expense/main.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/whats_new.dart';
 import 'package:expense/widgets/share_row.dart';
+import 'package:expense/widgets/whats_new_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,29 +35,39 @@ void main() {
     final store = ExpenseStore();
     await store.load();
     store.transactions = synthetic(store);
+    store.homeStack = true;
+    store.homeLayout = [
+      for (final s in store.homeLayout)
+        s.section.stacks ? s.copyWith(visible: true) : s,
+    ];
     final refreshHz = PlatformDispatcher.instance.displays.first.refreshRate;
-    await tester.pumpWidget(
+    Future<void> show(Brightness brightness) => tester.pumpWidget(
       ChangeNotifierProvider<ExpenseStore>.value(
         value: store,
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           navigatorKey: kRootNavigatorKey,
-          theme: AppTheme.build(Color(store.accent), Brightness.light),
+          theme: AppTheme.build(Color(store.accent), brightness),
           home: const RootShell(),
         ),
       ),
     );
+    await show(Brightness.light);
     await tester.pumpAndSettle();
 
-    Future<void> measure(String name, Finder source) async {
+    Future<void> tapAndBack(Finder source) async {
+      await tester.tap(source);
+      await tester.pumpAndSettle();
+      await binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> measure(String name, Future<void> Function() round) async {
       final frames = <FrameTiming>[];
       void collect(List<FrameTiming> t) => frames.addAll(t);
       SchedulerBinding.instance.addTimingsCallback(collect);
       for (var i = 0; i < 6; i++) {
-        await tester.tap(source);
-        await tester.pumpAndSettle();
-        await binding.handlePopRoute();
-        await tester.pumpAndSettle();
+        await round();
       }
       // Timings arrive in batches; let the last batch land.
       await tester.runAsync(
@@ -65,7 +78,39 @@ void main() {
       print('PERF carry $name ${jsonEncode(frameSummary(frames, refreshHz))}');
     }
 
-    await measure('home-spent', find.text('Spent').hitTestable().first);
+    await measure(
+      'home-spent',
+      () => tapAndBack(find.text('Spent').hitTestable().first),
+    );
+    await show(Brightness.dark);
+    await tester.pumpAndSettle();
+    await measure(
+      'home-spent-dark',
+      () => tapAndBack(find.text('Spent').hitTestable().first),
+    );
+    final deck = find.byKey(const Key('home-card-stack'));
+    await tester.ensureVisible(deck);
+    await tester.pumpAndSettle();
+    await measure('stack-swipe', () async {
+      for (final dx in [-220.0, 220.0]) {
+        await tester.timedDrag(
+          deck,
+          Offset(dx, 0),
+          const Duration(milliseconds: 220),
+        );
+        await tester.pumpAndSettle();
+      }
+    });
+    await measure('whats-new', () async {
+      showWhatsNewSheet(
+        kRootNavigatorKey.currentContext!,
+        version: latestWhatsNewVersion,
+        items: whatsNewFor(latestWhatsNewVersion)!,
+      );
+      await tester.pumpAndSettle();
+      await binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    });
     await tester.tap(find.text('Insights').hitTestable().last);
     await tester.pumpAndSettle();
     final rows = find.byType(ShareRow);
@@ -76,6 +121,6 @@ void main() {
     }
     await tester.ensureVisible(row);
     await tester.pumpAndSettle();
-    await measure('insights-category', row);
+    await measure('insights-category', () => tapAndBack(row));
   });
 }

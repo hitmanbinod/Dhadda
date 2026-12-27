@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../theme/palette.dart';
-import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../whats_new.dart';
@@ -11,77 +10,25 @@ import 'goal_card.dart' show GoalRingPainter;
 import 'safe_to_spend_card.dart';
 
 /// A release's picture: three mini phones over a soft gradient, the outer two
-/// tilted, the middle one raised. They rise into place 60ms apart.
-class WhatsNewHero extends StatefulWidget {
+/// tilted, the middle one raised. A still picture: the card around it is what
+/// moves.
+class WhatsNewHero extends StatelessWidget {
   const WhatsNewHero({super.key, required this.phones})
     : assert(phones.length == 3);
 
   final List<WhatsNewPhone> phones;
 
-  @override
-  State<WhatsNewHero> createState() => _WhatsNewHeroState();
-}
-
-class _WhatsNewHeroState extends State<WhatsNewHero>
-    with SingleTickerProviderStateMixin {
-  static const int _totalMs = 500;
   static const double _tilt = 8 * math.pi / 180;
-  static const double _phone = DesignTokens.noticeHeroPhone;
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: _totalMs),
-  );
-  late final Animation<double> _left = _at(60);
-  late final Animation<double> _centre = _at(0);
-  late final Animation<double> _right = _at(120);
-  bool _started = false;
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
-    if (Motion.of(context) == Duration.zero) {
-      _c.value = 1;
-    } else {
-      _c.forward();
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  Animation<double> _at(int startMs) => _c.drive(
-    CurveTween(
-      curve: Interval(
-        startMs / _totalMs,
-        (startMs + 380) / _totalMs,
-        curve: Easing.emphasizedDecelerate,
-      ),
-    ),
-  );
-
-  /// Moves only: the card is already fading, and a fade inside a fade makes
-  /// the GPU draw every phone twice.
-  Widget _rise(Animation<double> a, WhatsNewPhone phone) => AnimatedBuilder(
-    animation: a,
-    builder: (_, c) =>
-        Transform.translate(offset: Offset(0, 18 * (1 - a.value)), child: c),
-    child: RepaintBoundary(
-      child: SizedBox(
-        width: _phone,
-        child: FittedBox(child: _MiniBody(phone)),
-      ),
-    ),
+  static Widget _mini(WhatsNewPhone phone) => SizedBox(
+    width: DesignTokens.noticeHeroPhone,
+    child: FittedBox(child: _MiniBody(phone)),
   );
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final [left, centre, right] = widget.phones;
+    final [left, centre, right] = phones;
     return ExcludeSemantics(
       child: MediaQuery.withNoTextScaling(
         child: ClipRRect(
@@ -111,20 +58,14 @@ class _WhatsNewHeroState extends State<WhatsNewHero>
                   Positioned(
                     left: 26,
                     top: 21,
-                    child: Transform.rotate(
-                      angle: -_tilt,
-                      child: _rise(_left, left),
-                    ),
+                    child: Transform.rotate(angle: -_tilt, child: _mini(left)),
                   ),
                   Positioned(
                     right: 26,
                     top: 21,
-                    child: Transform.rotate(
-                      angle: _tilt,
-                      child: _rise(_right, right),
-                    ),
+                    child: Transform.rotate(angle: _tilt, child: _mini(right)),
                   ),
-                  Positioned(top: 9, child: _rise(_centre, centre)),
+                  Positioned(top: 9, child: _mini(centre)),
                 ],
               ),
             ),
@@ -347,9 +288,7 @@ class _MiniBody extends StatelessWidget {
         width: 12,
         height: 12,
         decoration: BoxDecoration(
-          color: selected
-              ? colors.card
-              : colors.accent.withValues(alpha: 0.16),
+          color: selected ? colors.card : colors.accent.withValues(alpha: 0.16),
           borderRadius: BorderRadius.circular(4),
         ),
       ),

@@ -125,6 +125,7 @@ class AppIcons {
   static const IconData wallpaper = Icons.wallpaper_outlined;
   static const IconData widgets = Icons.widgets_outlined;
   static const IconData customize = Icons.dashboard_customize_outlined;
+  static const IconData stacked = Icons.layers_outlined;
   static const IconData widgetToday = Icons.today_outlined;
   static const IconData widgetQuickAdd = Icons.add_circle_outline;
   static const IconData widgetStrip = Icons.view_week_outlined;

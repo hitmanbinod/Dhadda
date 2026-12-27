@@ -591,12 +591,13 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     });
   }
 
-  /// Back after [_lead]: the same motion, the other way.
+  /// Back after [_lead]: the same glide, the other way. The page is as it was
+  /// left, with nothing on it pointed out.
   void _returnFromLead() {
     final to = _cameFrom;
     final carry = _carry.currentState;
     if (to == null || (carry?.leaving ?? false)) return;
-    carry?.begin(back: true);
+    carry?.begin();
     setState(() => _index = to);
   }
 
@@ -621,6 +622,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       onOpenDay: _openHistoryDay,
       onOpenMonth: _openHistoryMonth,
       onOpenOwed: () => _lead(3, _loanAdd.openOwed),
+      onOpenLedger: () => _lead(3, () {}),
       monthRequest: _homeMonth,
       onOpenReview: _openReview,
     ),
@@ -715,7 +717,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   }
 
   /// The review's biggest day. The review is still closing over the tabs, so
-  /// History is simply there under it, and its date glows once it is gone.
+  /// History is simply there under it, with its date filter in view.
   void _openReviewDay(String account, DateTime day) {
     final from = _index;
     _carry.currentState?.cancel();
@@ -724,12 +726,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       _index = 1;
       if (from != 1) _cameFrom = from;
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _carry.currentState?.point(
-        CarryTo.date,
-        wait: DesignTokens.motionPageExit,
-      );
-    });
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _carry.currentState?.reveal(CarryTo.date),
+    );
   }
 
   /// Insights "See all": same filters and range, sorted by highest amount.

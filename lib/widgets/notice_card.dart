@@ -1,6 +1,8 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show PaintingContextCallback;
 
 import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
@@ -25,44 +27,132 @@ Future<T?> showNoticeCard<T>(
     barrierColor: SheetStyle.scrimOf(context),
     transitionDuration: Motion.of(context),
     pageBuilder: (context, _, _) => builder(context),
-    transitionBuilder: (_, anim, _, child) =>
-        _CardTransition(animation: anim, child: child),
+    // The card moves itself ([_CardMotion]).
+    transitionBuilder: (_, _, _, child) => child,
   );
 }
 
-/// Fades and scales the card. Holds one curve for the route's whole life:
-/// the route calls its transition builder again on every frame.
-class _CardTransition extends StatefulWidget {
-  const _CardTransition({required this.animation, required this.child});
+/// Fades and scales the card with its route. The card is drawn once, on the
+/// first frame, and only that picture moves: scaling live text draws every
+/// letter again at a new size on each frame, and fading it needs a second
+/// full pass. At rest it is the live card again.
+class _CardMotion extends StatefulWidget {
+  const _CardMotion({required this.child});
 
-  final Animation<double> animation;
   final Widget child;
 
   @override
-  State<_CardTransition> createState() => _CardTransitionState();
+  State<_CardMotion> createState() => _CardMotionState();
 }
 
-class _CardTransitionState extends State<_CardTransition> {
-  late final CurvedAnimation _curved = CurvedAnimation(
-    parent: widget.animation,
-    curve: Easing.emphasizedDecelerate,
-    reverseCurve: Curves.easeIn,
-  );
-  late final Animation<double> _scale = _curved.drive(
-    Tween<double>(begin: 0.94, end: 1),
-  );
+class _CardMotionState extends State<_CardMotion> {
+  final SnapshotController _picture = SnapshotController();
+  _CardMotionPainter? _painter;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context)?.animation ?? kAlwaysCompleteAnimation;
+    if (_painter?.route == route) return;
+    _release();
+    _painter = _CardMotionPainter(route);
+    route.addStatusListener(_onStatus);
+    _onStatus(route.status);
+  }
+
+  void _onStatus(AnimationStatus status) =>
+      _picture.allowSnapshotting = status.isAnimating;
+
+  void _release() {
+    _painter?.route.removeStatusListener(_onStatus);
+    _painter?.dispose();
+  }
 
   @override
   void dispose() {
-    _curved.dispose();
+    _release();
+    _picture.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => FadeTransition(
-    opacity: _curved,
-    child: ScaleTransition(scale: _scale, child: widget.child),
+  Widget build(BuildContext context) => SnapshotWidget(
+    controller: _picture,
+    painter: _painter!,
+    mode: SnapshotMode.permissive,
+    autoresize: true,
+    child: widget.child,
   );
+}
+
+class _CardMotionPainter extends SnapshotPainter {
+  _CardMotionPainter(this.route) {
+    route.addListener(notifyListeners);
+  }
+
+  final Animation<double> route;
+
+  /// Where the route was on the first frame after the card was built. That
+  /// frame is the slow one: starting from here, the card never skips ahead.
+  double? _from;
+
+  double get _shown {
+    final v = route.value;
+    if (route.status == AnimationStatus.reverse) {
+      return Curves.easeIn.transform(v);
+    }
+    if (v > 0) _from ??= v;
+    final from = _from ?? 0;
+    return from >= 1
+        ? 1
+        : Easing.emphasizedDecelerate.transform(
+            ((v - from) / (1 - from)).clamp(0.0, 1.0),
+          );
+  }
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset offset,
+    Size size,
+    PaintingContextCallback painter,
+  ) => painter(context, offset);
+
+  @override
+  void paintSnapshot(
+    PaintingContext context,
+    Offset offset,
+    Size size,
+    ui.Image image,
+    Size sourceSize,
+    double pixelRatio,
+  ) {
+    final shown = _shown;
+    if (shown <= 0) return;
+    final area = offset & size;
+    final scale = 0.94 + 0.06 * shown;
+    context.canvas.drawImageRect(
+      image,
+      Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
+      Rect.fromCenter(
+        center: area.center,
+        width: size.width * scale,
+        height: size.height * scale,
+      ),
+      Paint()
+        ..filterQuality = FilterQuality.medium
+        ..color = const Color(0xFF000000).withValues(alpha: shown),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CardMotionPainter old) => old.route != route;
+
+  @override
+  void dispose() {
+    route.removeListener(notifyListeners);
+    super.dispose();
+  }
 }
 
 /// One button of a [NoticeCard]; the first is the bold one.
@@ -119,37 +209,39 @@ class NoticeCard extends StatelessWidget {
               namesRoute: true,
               explicitChildNodes: true,
               label: title,
-              child: Material(
-                color: colors.card,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(
-                    DesignTokens.noticeRadius,
-                  ),
-                  side: BorderSide(
-                    color: colors.cardBorder,
-                    width: DesignTokens.formDividerWidth,
-                  ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Flexible(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(
-                          DesignTokens.noticePadding,
-                          18,
-                          DesignTokens.noticePadding,
-                          14,
-                        ),
-                        child: _content(colors),
-                      ),
+              child: _CardMotion(
+                child: Material(
+                  color: colors.card,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
+                      DesignTokens.noticeRadius,
                     ),
-                    for (final (i, action) in actions.indexed)
-                      _button(colors, action, i == 0),
-                  ],
+                    side: BorderSide(
+                      color: colors.cardBorder,
+                      width: DesignTokens.formDividerWidth,
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Flexible(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(
+                            DesignTokens.noticePadding,
+                            18,
+                            DesignTokens.noticePadding,
+                            14,
+                          ),
+                          child: _content(colors),
+                        ),
+                      ),
+                      for (final (i, action) in actions.indexed)
+                        _button(colors, action, i == 0),
+                    ],
+                  ),
                 ),
               ),
             ),

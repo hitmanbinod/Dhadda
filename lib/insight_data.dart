@@ -8,10 +8,12 @@ import 'package:flutter/material.dart';
 
 import 'theme/app_icons.dart';
 
+import 'analytics.dart' show projectSpend;
 import 'app_dates.dart';
 import 'calendar/period.dart';
 import 'format.dart';
 import 'models.dart';
+import 'plan_math.dart' show openBillDues;
 
 /// Which window the Compare pill uses, if any.
 enum InsightCompare {
@@ -303,6 +305,8 @@ class InsightData {
     required this.categories,
     this.recurring = const <RecurringSpend>[],
     this.paymentCounts = const <String, int>{},
+    this.billsPaid = 0,
+    this.billsDue = 0,
   });
 
   final InsightFilters filters;
@@ -362,6 +366,11 @@ class InsightData {
   /// Repeating spends of the last six months (the Recurring spends card).
   final List<RecurringSpend> recurring;
 
+  /// The part of [spend] that paid bills, and the bills still open in the
+  /// window. The projection counts each once.
+  final double billsPaid;
+  final double billsDue;
+
   double get net => income - spend;
   double get savingRate => income > 0 ? net / income : 0;
   double get averagePerDay => elapsedDays > 0 ? spend / elapsedDays : 0;
@@ -393,10 +402,16 @@ class InsightData {
       ? (spend - previousSpend) / previousSpend
       : null;
 
-  /// Month-end / period-end projection at the current pace.
+  /// Month-end / period-end projection. The same rule as Home's Forecast.
   double? get projected =>
       elapsedDays > 0 && elapsedDays < totalDays && spend > 0
-      ? averagePerDay * totalDays
+      ? projectSpend(
+          spent: spend,
+          billsPaid: billsPaid,
+          billsDue: billsDue,
+          elapsed: elapsedDays,
+          days: totalDays,
+        )
       : null;
 
   int get activeMonths {
@@ -635,6 +650,7 @@ InsightData computeInsightData({
   required List<Category> categories,
   required List<Ledger> ledgers,
   required String Function(Txn) ledgerOf,
+  List<Bill> bills = const [],
 }) {
   final (windowStart, windowEnd, totalDays) = _window(filters, now, txns);
   final startMs = windowStart.millisecondsSinceEpoch;
@@ -688,6 +704,7 @@ InsightData computeInsightData({
   final sixStartMs = sixStart.millisecondsSinceEpoch;
 
   var spend = 0.0;
+  var billsPaid = 0.0;
   var income = 0.0;
   var previousSpend = 0.0;
   var previousIncome = 0.0;
@@ -740,6 +757,7 @@ InsightData computeInsightData({
       if (t.isExpense) expenseCount++;
       if (t.isExpense) {
         spend += s;
+        if (t.billId != null) billsPaid += s;
         byCategory[t.categoryId] = (byCategory[t.categoryId] ?? 0) + s;
         byPayment[t.mode] = (byPayment[t.mode] ?? 0) + s;
         paymentCounts[t.mode] = (paymentCounts[t.mode] ?? 0) + 1;
@@ -803,6 +821,10 @@ InsightData computeInsightData({
     previousByCategory: previousByCategory,
     byPayment: byPayment,
     paymentCounts: paymentCounts,
+    billsPaid: billsPaid,
+    billsDue: filters.date == 'month'
+        ? _billsDue(bills, txns, filters, now, windowEnd)
+        : 0,
     byDay: byDay,
     previousByDay: previousByDay,
     trend: trend,
@@ -829,6 +851,22 @@ InsightData computeInsightData({
     ),
   );
 }
+
+/// Bills the pills let through that are still open in a running window.
+double _billsDue(
+  List<Bill> bills,
+  List<Txn> txns,
+  InsightFilters filters,
+  DateTime now,
+  DateTime end,
+) => sumMoney(
+  openBillDues(
+    bills.where((b) => insightPillsMatchBill(b, filters)),
+    txns,
+    today: DateTime(now.year, now.month, now.day),
+    through: DateTime(end.year, end.month, end.day - 1),
+  ).map((d) => d.bill.amount),
+);
 
 /// One cumulative spend value per day, starting at [start]. Empty days keep
 /// the running total flat so the trend reads as one continuous timeline.

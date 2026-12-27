@@ -131,15 +131,28 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
 
 - **Home** (`lib/screens/home_screen.dart`): AD/BS month pager, Balance with
   hide eye, Stats, By-category breakdown with budget bars, Events, Recent,
-  Today ring, Daily rhythm, Forecast. Events uses the same `EventThreadCard`
+  and seven small cards (Safe to spend, Today, Daily rhythm, Forecast, Coming
+  up, Goals, To settle). The last six are optional and built by
+  `lib/home_glance.dart` as `GlanceData`: null means nothing to show, and the
+  section is left out. They are reckoned only when switched on, and cached in
+  the screen by (store revision, day, month, look). "Stack small cards"
+  (`ExpenseStore.homeStack`, `home_stack_v1`, off by default) puts them in one
+  `CardStack` where the first of them stands; Safe to spend joins only with a
+  plan. Forecast and Insights share `projectSpend` (`lib/analytics.dart`): bills
+  count once each, paid or due, and only the rest carries on at its pace.
+  Events uses the same `EventThreadCard`
   as History, with no long-press menu; cards start
   collapsed and the screen owns their expansion state. Sections are
   reordered/hidden in Edit Home (`lib/home_layout.dart`). Header avatar →
   Settings; tray glyph → Account switcher (All Accounts is the custom
   `assets/icons/account_all.svg`); three dots → Home menu (Edit Home, Scan messages, Link to PC,
   Widgets).
+- **Taps that lead to another tab** go through `_lead` in `lib/main.dart`: it
+  announces the carry to `TabCarry` (`lib/widgets/tab_carry.dart`), sets the
+  filter and remembers the tab it came from, so Android Back returns there.
+  Any other change of tab, and locking, forgets it.
 - **Performance** (Dec 2026): all four tabs stay mounted in an
-  `IndexedStack`. Only the open tab builds on the first frame; the others warm
+  `IndexedStack` (inside `TabCarry`). Only the open tab builds on the first frame; the others warm
   up one per frame (`_warmNextTab`) and stay built. The page widgets are cached
   in the shell, so a tab hop does not rebuild hidden tabs; each page watches the
   store itself and rebuilds on store changes. The app root is a

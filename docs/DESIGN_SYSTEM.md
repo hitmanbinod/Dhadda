@@ -155,13 +155,15 @@ light mode (see `docs/glow-audit.md`).
   | Selection pill | `lib/widgets/pill_track.dart` (`PillTrack`) | the one pill shared by the floating nav and every `SegmentedTabs`: the release bottom nav's glide, 300 ms on a strong ease-in-out `Cubic(0.77, 0, 0.175, 1)` (`motion.pillSlide` and `motion.pillCurve*`), no overshoot, redirects from its current position when tapped mid-flight; chosen by the owner on 2026-12-12 after comparing it with a spring on the phone. One item is centred; the tab page content still swaps instantly |
   | Rolling amounts | `lib/widgets/rolling_amount.dart` | every animated money figure (Home hero, `StatStrip`). At rest it is a `MoneyText`; for 400 ms after a change only the differing characters roll (up when it grew, down when it shrank) in a row of the same one-line `RichText` pieces, so size and baseline never move |
   | Meters | `lib/widgets/meter_fill.dart` | first sight in a session fills 0 to value in 600 ms ease-out, later changes ease in 300 ms; a rebuild, scroll or tab return never replays |
+  | Carry | `lib/widgets/tab_carry.dart` (`TabCarry`, `CarryLabel`, `CarryTarget`) | a tap on one tab that opens another: the destination is there at once and glides in from its own side (32dp) in 260 ms, the page left fades off it as one picture in 160 ms (never through an empty screen: in dark mode that read as a flash), the tapped name or bar travels to the filter it set in 420 ms and becomes it. About half a second in all; no glow or other mark on either page (the owner's word, 2026-12-28). Back only glides, the other way (0.4 s). Texts fly as pictures drawn once, figures on the arriving page do not roll, and a slow frame pauses the clock instead of skipping ahead. A jump that sets no filter only glides. A tap on the bottom bar is not carried: it stays instant |
+  | Card stack | `lib/widgets/card_stack.dart` | follows the finger; settles in 340 ms ease-out; commits past 35% of the width or on a flick; never moves by itself |
   | Saved check | `lib/widgets/saved_check.dart`, `choice_grid` / `category_grid` `checkedId`, `add_screen.dart` | after a successful save the chosen tile's glyph cross-fades to a check and the screen holds 350 ms before closing |
   | Home entrance | `home_screen.dart` | sections fade and rise 8 px, 40 ms apart (six steps), once per app process |
   | Haptics | `lib/theme/haptics.dart`, `MainActivity.kt` | `confirm()` (saved) and `reject()` (every delete, via `delete.dart`) use the platform CONFIRM/REJECT on Android 11+ and a light/medium impact below; `AppFilterChip` ticks; `selection()` drops a second tick within 80 ms |
 
   **Reduce motion** (Android "Remove animations", `MediaQuery.disableAnimationsOf`):
   amounts jump to the value, meters show their final fill, the Home stagger
-  is skipped, the pill snaps, the page transition is none (zero duration),
+  is skipped, the pill snaps, a carry and the card stack swap at once, the page transition is none (zero duration),
   and the saved check appears without the hold. Haptics still fire.
   Consistency: every segmented control and the nav bar use `PillTrack`,
   and every animated money figure uses `RollingAmount`; never copy either
@@ -169,6 +171,13 @@ light mode (see `docs/glow-audit.md`).
   Later idea, not built: predictive back. Production does not set
   `android:enableOnBackInvokedCallback`, and Flutter's predictive builder
   cannot wrap a custom transition, so back is the plain reverse today.
+- **Small cards (Home)** share one shape, `lib/widgets/glance_card.dart`: a 24sp figure with its unit and an
+  optional end text, a 56dp picture of it, one 12sp line that explains it. Every one is 156dp high at normal
+  text size and all grow together (up to 1.6x), so they line up and can stack. Usual picture: `GlanceBar`, an
+  8dp bar over up to three amounts. A new small card fills in `GlanceData`; never a layout of its own.
+- **A motion that leads** must cost little: prepare the destination before the clock starts, paint one page
+  at a time, fade by drawing the page colour over it (no opacity layer), draw what travels in one painter, and
+  hold the bars' glass flat (`ScrollActivityScope.hold`).
 - **Press feedback answers on touch-down** (UI revamp, Dec 2026). Tappable
   `AppCard`s, nav items and the Add button use `PressScale`
   (`lib/widgets/press_scale.dart`): 0.97 (nav/Add 0.92) on a critically damped
@@ -569,12 +578,12 @@ Emoji tab before a pick, the preview keeps the selected icon.
   edges), 20dp radius, surface colour, over the sheets' scrim, no blur. Title 17/600, one 13sp line, an
   optional 4dp progress bar, an optional hairline with a 12/600 label, picture, up to three title and
   caption pairs, then 48dp hairline-divided text buttons, the first bold. Large text scrolls the body; the
-  buttons stay. Entrance `Motion.base` on `Easing.emphasizedDecelerate`: fade and scale from 0.94; reduced
-  motion shows it at once.
+  buttons stay. Entrance `Motion.base` on `Easing.emphasizedDecelerate`: fade and scale from 0.94, as one
+  picture taken on the first frame (`SnapshotWidget`), never live text; reduced motion shows it at once.
 - **What's new** (`whats_new_sheet.dart`, `whats_new_hero.dart`): "What's new in x.y" and "Dhadda is up to
   date." on the notice card. Its picture (`kWhatsNewHeroes`, plain data in `lib/whats_new.dart`) is a 104dp
   panel with three 62dp mini phones drawn from theme colours, left -8 deg, centre raised, right +8 deg,
-  rising 60ms apart (move only). A version without one has no panel. The card always shows what is new in
+  still: only the card moves. A version without one has no panel. The card always shows what is new in
   the version being shipped: when a release gains a user-facing feature, update `kWhatsNew` and its picture.
 - **Update in the header** (`update_action.dart`): a `TopBarAction` before the tab's own actions, on every
   tab, only while an update downloads, is ready or stopped. A 26dp ring (2.5dp stroke, track and accent)

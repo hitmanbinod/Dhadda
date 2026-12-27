@@ -13,6 +13,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../test_perf/ui_bench_test.dart' show synthetic;
 
+/// A highlight or a travelling name is a rounded shape; the page left is a
+/// square picture.
+final paintsNothingButTheFade = isNot(paints..rrect());
+
 void main() {
   Future<ExpenseStore> open(WidgetTester tester, {bool still = false}) async {
     tester.view.physicalSize = const Size(393, 852);
@@ -64,6 +68,17 @@ void main() {
       )
       .opacity;
 
+  /// Frame by frame, as on a phone: one long frame only pauses the carry.
+  Future<void> run(WidgetTester tester, int ms) async {
+    for (var t = 0; t < ms; t += 10) {
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+  }
+
+  final over = find.byWidgetPredicate(
+    (w) => w is CustomPaint && '${w.painter.runtimeType}' == '_CarryPainter',
+  );
+
   testWidgets('Spent carries to the type filter, Back returns', (tester) async {
     await open(tester);
     await tester.tap(find.text('Spent').hitTestable().first);
@@ -71,21 +86,46 @@ void main() {
     expect(shown(tester), 0, reason: 'History is prepared out of sight');
     await tester.pump();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 60));
-    expect(shown(tester), 0, reason: 'Home is still fading');
+    expect(shown(tester), 1, reason: 'there from the first frame');
+    expect(over, paints..drawImageRect(), reason: 'under Home, fading');
+    await run(tester, 60);
     expect(hidden(tester, CarryTo.type), 0);
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(shown(tester), 1);
-    await tester.pump(const Duration(milliseconds: 340));
+    await run(tester, 440);
     expect(hidden(tester, CarryTo.type), 1, reason: 'the name has landed');
+    expect(over, findsNothing, reason: 'and nothing marks it');
     await tester.pumpAndSettle();
     expect(chip(tester, 'Expense').active, isTrue);
 
     expect(await back(tester), isTrue);
+    // Only the glide: once Home is in, nothing is drawn over it, so nothing
+    // on it is pointed out.
+    for (var i = 0; i < 4; i++) {
+      await tester.pump();
+    }
+    expect(over, findsOneWidget);
+    await run(tester, 100);
+    expect(over, paintsNothingButTheFade);
+    await run(tester, 200);
+    expect(over, findsNothing);
     await tester.pumpAndSettle();
     expect(shown(tester), 0);
     // The next Back is the system's: it leaves the app.
     expect(await back(tester), isFalse);
+  });
+
+  testWidgets('a slow frame pauses the carry, it does not skip', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.tap(find.text('Spent').hitTestable().first);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump();
+    }
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(over, findsOneWidget, reason: 'one frame is at most 33 ms of it');
+    await tester.pumpAndSettle();
+    expect(shown(tester), 1);
+    expect(over, findsNothing);
   });
 
   testWidgets('a category lands on a pill that is fully in view', (

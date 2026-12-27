@@ -215,6 +215,9 @@ void main() {
         HomeSection.todayRing,
         HomeSection.rhythm,
         HomeSection.forecast,
+        HomeSection.comingUp,
+        HomeSection.goals,
+        HomeSection.toSettle,
       ]);
       final above = moveHomeSectionInLayout(layout, 2, 0);
       expect(above.map((s) => s.section).take(3).toList(), [
@@ -353,8 +356,7 @@ void main() {
       expect(find.text('Budgets'), findsNothing);
       expect(find.text('Daily rhythm'), findsOneWidget);
       expect(find.text('Forecast'), findsOneWidget);
-      // Section header plus the card's own label.
-      expect(find.text('Today'), findsNWidgets(2));
+      expect(find.text('Today'), findsOneWidget);
       expect(find.byKey(const Key('home-today-card')), findsOneWidget);
       expect(find.byKey(const Key('home-forecast-card')), findsOneWidget);
 

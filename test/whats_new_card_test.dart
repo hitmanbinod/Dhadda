@@ -62,6 +62,33 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the card moves as one picture, and is live at rest', (
+    tester,
+  ) async {
+    final picture = find.descendant(
+      of: find.byType(NoticeCard),
+      matching: find.byType(SnapshotWidget),
+    );
+    bool moving() =>
+        tester.widget<SnapshotWidget>(picture).controller.allowSnapshotting;
+    await open(tester);
+    expect(moving(), isTrue);
+    // A slow first frame: the card still starts from nothing.
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(picture, isNot(paints..drawImageRect()));
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(picture, paints..drawImageRect());
+    await tester.pumpAndSettle();
+    expect(moving(), isFalse);
+    await tester.tap(find.byKey(const Key('whats-new-done')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(moving(), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.byType(NoticeCard), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('1.11.0 card: three rows, hero', (tester) async {
     await open(tester, version: '1.11.0');
     await tester.pumpAndSettle();
@@ -164,15 +191,16 @@ void main() {
     await open(tester, reduce: true);
     expect(find.text("What's new in 1.10"), findsOneWidget);
     expect(find.text('रू 1,240 / day'), findsOneWidget);
-    final op = tester.widget<FadeTransition>(
-      find
-          .ancestor(
-            of: find.text('Due dates, reminders and money put aside.'),
-            matching: find.byType(FadeTransition),
-          )
-          .first,
+    // The live card, not a picture still on its way in.
+    final card = tester.widget<SnapshotWidget>(
+      find.ancestor(
+        of: find.text('Due dates, reminders and money put aside.'),
+        matching: find.byType(SnapshotWidget),
+      ),
     );
-    expect(op.opacity.value, 1.0);
+    expect(card.controller.allowSnapshotting, isFalse);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
   testWidgets('a version without a hero omits the panel', (tester) async {

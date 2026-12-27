@@ -20,6 +20,9 @@ class ToggleListItem {
   /// An extra control for this row, under its text and in line with it.
   final Widget? below;
 
+  /// A quiet sign after the title.
+  final IconData? badge;
+
   const ToggleListItem({
     required this.id,
     required this.title,
@@ -27,6 +30,7 @@ class ToggleListItem {
     required this.visible,
     this.locked = false,
     this.below,
+    this.badge,
   });
 }
 
@@ -63,6 +67,9 @@ class ReorderableToggleList extends StatelessWidget {
   final void Function(int index, bool visible) onToggle;
   final ScrollController? controller;
 
+  /// Above the list's card, scrolling with it.
+  final Widget? header;
+
   const ReorderableToggleList({
     super.key,
     required this.items,
@@ -71,6 +78,7 @@ class ReorderableToggleList extends StatelessWidget {
     required this.onReorder,
     required this.onToggle,
     this.controller,
+    this.header,
   });
 
   @override
@@ -88,6 +96,7 @@ class ReorderableToggleList extends StatelessWidget {
       itemCount: items.length,
       proxyDecorator: segmentProxyDecorator(colors, items.length),
       onReorderItem: onReorder,
+      header: header,
       footer: Padding(
         padding: const EdgeInsets.only(top: Spacing.sm),
         child: Text(
@@ -171,14 +180,24 @@ class ReorderableToggleList extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    item.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.body.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: colors.textPrimary,
-                    ),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          item.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppType.body.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      if (item.badge != null) ...[
+                        const SizedBox(width: 6),
+                        Icon(item.badge, size: 16, color: colors.textSecondary),
+                      ],
+                    ],
                   ),
                   const SizedBox(height: 2),
                   Text(

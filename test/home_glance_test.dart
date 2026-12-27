@@ -1,0 +1,524 @@
+// Home's small cards: their figures, the forecast rule, the dates under Daily
+// rhythm, and the stack they can share.
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:expense/analytics.dart';
+import 'package:expense/app_dates.dart';
+import 'package:expense/home_glance.dart';
+import 'package:expense/home_layout.dart';
+import 'package:expense/insight_data.dart';
+import 'package:expense/models.dart';
+import 'package:expense/screens/edit_home_screen.dart';
+import 'package:expense/screens/home_screen.dart';
+import 'package:expense/store.dart';
+import 'package:expense/theme/palette.dart';
+import 'package:expense/widgets/card_stack.dart';
+import 'package:expense/widgets/glance_card.dart';
+import 'package:expense/widgets/rhythm_strip.dart';
+import 'package:expense/widgets/safe_to_spend_card.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'plan_support.dart';
+
+/// Set to a folder to write what the cards look like.
+const _shots = String.fromEnvironment('SHOTS');
+
+Loan _loan(
+  String person,
+  double amount, {
+  bool borrowed = false,
+  DateTime? due,
+}) => Loan(
+  id: 'l-$person',
+  person: person,
+  lent: amount,
+  dateLent: DateTime(2026, 12).millisecondsSinceEpoch,
+  dueDate: due?.millisecondsSinceEpoch,
+  kind: borrowed ? 'borrowed' : 'lent',
+);
+
+Txn _paid(String id, DateTime date, double amount, String bill) => Txn(
+  id: id,
+  type: 'expense',
+  amount: amount,
+  categoryId: 'bills',
+  date: date.millisecondsSinceEpoch,
+  mode: 'bank',
+  billId: bill,
+  billDue: '2026-12-01',
+);
+
+HomeGlance _glance(ExpenseStore store, {DateTime? now, DateTime? month}) {
+  final day = now ?? kToday;
+  final period = appCalendar.periodOf(month ?? day);
+  return HomeGlance(
+    store: store,
+    colors: AppColors.dark,
+    period: period,
+    now: day,
+    days: MonthDays.of(store.ledgerTransactions, period, day),
+    safe: period.contains(day) ? safeToSpendFor(store, day) : null,
+  );
+}
+
+GlanceBar _bar(GlanceData data) => switch (data.graphic) {
+  final GlanceBar bar => bar,
+  _ => throw StateError('not a bar'),
+};
+
+String _digits(String s) => s.replaceAll(RegExp(r'[^0-9.]'), '');
+
+void main() {
+  setUpAll(() async {
+    if (_shots.isEmpty) return;
+    final root = Platform.environment['FLUTTER_ROOT'];
+    final dir = '$root/bin/cache/artifacts/material_fonts';
+    for (final (family, match) in [
+      ('Roboto', RegExp(r'roboto-(regular|medium|bold)\.ttf$')),
+      ('MaterialIcons', RegExp(r'materialicons.*\.otf$')),
+    ]) {
+      final loader = FontLoader(family);
+      for (final f in Directory(dir).listSync().whereType<File>()) {
+        if (!match.hasMatch(f.path.toLowerCase())) continue;
+        loader.addFont(f.readAsBytes().then((b) => ByteData.view(b.buffer)));
+      }
+      await loader.load();
+    }
+  });
+
+  Future<void> shoot(WidgetTester tester, String name) async {
+    if (_shots.isEmpty) return;
+    final layer =
+        tester.renderObject(find.byType(MaterialApp)).debugLayer ??
+        (tester.binding.renderViews.first.debugLayer!);
+    await tester.runAsync(() async {
+      final image = await (layer as OffsetLayer).toImage(
+        Offset.zero & tester.view.physicalSize,
+      );
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('$_shots/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+    });
+  }
+
+  group('forecast', () {
+    test('a bill counts once, everyday spending carries on', () {
+      final period = appCalendar.periodOf(DateTime(2026, 12, 10));
+      final now = DateTime(2026, 12, 10, 12);
+      // 20,000 of rent and 5,000 over ten days; 2,000 of bills to come.
+      expect(
+        projectPeriodEndSpend(
+          25000,
+          period,
+          asOf: now,
+          billsPaid: 20000,
+          billsDue: 2000,
+        ),
+        20000 + 2000 + 5000 / 10 * 31,
+      );
+      // Without bills it is the plain pace, as before.
+      expect(
+        projectPeriodEndSpend(5000, period, asOf: now),
+        closeTo(5000 / 10 * 31, 1e-9),
+      );
+    });
+
+    testWidgets('Home and Insights say the same', (tester) async {
+      final store = await planStore(tester);
+      final rent = await addBill(tester, store, 'Rent', '2026-12-01');
+      await addBill(tester, store, 'Water', '2026-12-20', amount: 700);
+      store.transactions = [
+        for (var d = 1; d <= 15; d++)
+          txn('t$d', DateTime(2026, 12, d, 9), amount: 200),
+        _paid('rent', DateTime(2026, 12, 1, 9), 1500, rent),
+      ];
+      final forecast = _glance(store).forecast()!;
+      expect(_digits(forecast.figure), '${31 * 200 + 1500 + 700}');
+      expect(forecast.unit, 'by Dec 31');
+      expect(forecast.noteEnd, '16 days left');
+      final insights = computeInsightData(
+        txns: store.transactions,
+        filters: const InsightFilters(),
+        now: kToday,
+        categories: store.categories,
+        ledgers: store.ledgers(),
+        ledgerOf: (t) => t.ledgerId,
+        bills: store.bills,
+      );
+      expect(insights.projected, closeTo(31 * 200 + 1500 + 700, 0.01));
+    });
+
+    testWidgets('quiet before day 5; a past month is its total', (
+      tester,
+    ) async {
+      final store = await planStore(tester);
+      store.transactions = [
+        txn('a', DateTime(2026, 12, 2, 9), amount: 300),
+        txn('b', DateTime(2026, 11, 9, 9), amount: 900),
+      ];
+      final early = _glance(store, now: DateTime(2026, 12, 3, 9)).forecast()!;
+      expect(early.note, 'Forecast starts on day 5');
+      expect(_digits(early.figure), '300');
+      final past = _glance(store, month: DateTime(2026, 11, 5));
+      expect(_digits(past.forecast()!.figure), '900');
+      expect(past.today(), isNull);
+      expect(past.comingUp(), isNull);
+      expect(
+        _glance(store, month: DateTime(2027, 1, 5)).forecast(),
+        isNull,
+        reason: 'nothing to say about a month that has not begun',
+      );
+    });
+  });
+
+  testWidgets('Today: the figures of Safe to spend, split by category', (
+    tester,
+  ) async {
+    final store = await planStore(tester);
+    await tester.runAsync(() => store.setMonthlyLimit(30000));
+    store.transactions = [
+      txn('a', kToday, amount: 300),
+      txn('b', kToday, amount: 150, categoryId: 'transport'),
+      _paid('c', kToday, 9000, 'some-bill'),
+    ];
+    final safe = safeToSpendFor(store, kToday);
+    final today = _glance(store).today()!;
+    expect(_digits(today.figure), '450');
+    expect(_digits(today.unit), '${safe.perDay.round()}');
+    expect(today.note, endsWith('left today'));
+    expect(today.noteAlert, isFalse);
+
+    store.transactions = [txn('a', kToday, amount: 29000)];
+    final over = _glance(store).today()!;
+    expect(over.noteAlert, isTrue);
+    expect(over.note, endsWith('over today'));
+  });
+
+  testWidgets('Today without a plan compares with the usual day', (
+    tester,
+  ) async {
+    final store = await planStore(tester);
+    store.transactions = [
+      for (var d = 1; d <= 14; d++) txn('t$d', DateTime(2026, 12, d, 9)),
+    ];
+    final today = _glance(store).today()!;
+    expect(_digits(today.note), '500');
+    expect(_bar(today).legend.single.name, 'Nothing spent yet today');
+  });
+
+  testWidgets('Coming up, Goals and To settle hide until they have something', (
+    tester,
+  ) async {
+    final store = await planStore(tester);
+    expect(_glance(store).comingUp(), isNull);
+    expect(_glance(store).goals(), isNull);
+    expect(_glance(store).toSettle(), isNull);
+
+    await addBill(tester, store, 'Internet', '2026-12-17', amount: 1200);
+    await addBill(tester, store, 'Water', '2026-12-24', amount: 300);
+    await addBill(tester, store, 'Far off', '2026-12-31', amount: 999);
+    final coming = _glance(store).comingUp()!;
+    expect(_digits(coming.figure), '1500');
+    expect(coming.note, 'Internet is due in 2 days');
+    expect(coming.noteEnd, '2 bills');
+    expect(_bar(coming).legend.first.name, 'Internet, 17');
+
+    for (final (name, target, date) in [
+      ('Trip', 9000.0, null),
+      ('New phone', 45000.0, '2027-09-01'),
+    ]) {
+      final id = await tester.runAsync(
+        () => store.addGoal(name: name, target: target, targetDate: date),
+      );
+      await tester.runAsync(
+        () => store.addGoalMove('$id', 4500, date: kToday),
+      );
+    }
+    final goals = _glance(store).goals()!;
+    expect(goals.note, 'New phone, by September 2027');
+    expect(goals.meta, '10%');
+    expect(goals.noteEnd, '1 more');
+
+    store.loans = [
+      _loan('Hari', 1200, due: DateTime(2026, 12, 20)),
+      _loan('Sita', 500, borrowed: true),
+    ];
+    final settle = _glance(store).toSettle()!;
+    expect(_digits(settle.figure), '700');
+    expect(settle.unit, 'in your favour');
+    expect(settle.note, contains('Hari pays you'));
+    expect(settle.noteEnd, '2 people');
+  });
+
+  testWidgets('the eye hides every amount', (tester) async {
+    final store = await planStore(tester);
+    await addBill(tester, store, 'Internet', '2026-12-17', amount: 1200);
+    store.transactions = [txn('a', kToday, amount: 4321)];
+    store.hideBalance = true;
+    final g = _glance(store);
+    for (final d in [g.today()!, g.rhythm()!, g.forecast()!, g.comingUp()!]) {
+      final said = [d.figure, d.unit, d.note].join(' ');
+      expect(said, isNot(contains('4,321')));
+      expect(d.figure, contains('•'));
+    }
+  });
+
+  group('Daily rhythm', () {
+    test('a date under 1, every fifth day and today, never touching', () {
+      List<int> dates(int days, int today) => [
+        for (final i in RhythmStrip.datedDays(days, today)) i + 1,
+      ];
+      expect(dates(31, -1), [1, 5, 10, 15, 20, 25, 30]);
+      expect(dates(31, 17), [1, 5, 10, 15, 18, 25, 30]);
+      expect(dates(31, 14), [1, 5, 10, 15, 20, 25, 30]);
+      expect(dates(31, 1), [2, 5, 10, 15, 20, 25, 30]);
+    });
+
+    testWidgets('a bar opens its own day, in BS months too', (tester) async {
+      final store = await planStore(tester);
+      await tester.runAsync(() => store.setCalendarSystem('bs'));
+      DateTime? opened;
+      final data = _glance(store).rhythm(onOpenDay: (d) => opened = d)!;
+      await tester.pumpWidget(
+        planApp(
+          store,
+          home: Scaffold(body: Center(child: GlanceCard(data: data))),
+        ),
+      );
+      final start = appCalendar.periodOf(kToday).start;
+      final chart = tester.getRect(find.byKey(const Key('home-rhythm-chart')));
+      final days = appCalendar.periodOf(kToday).daysInPeriod;
+      await tester.tapAt(
+        Offset(chart.left + chart.width * 3.5 / days, chart.center.dy),
+      );
+      await tester.pump();
+      expect(opened, DateTime(start.year, start.month, start.day + 3));
+    });
+  });
+
+  testWidgets('every card is as tall as the others, at any text size', (
+    tester,
+  ) async {
+    final store = await planStore(tester, size: const Size(393, 2000));
+    await tester.runAsync(() => store.setMonthlyLimit(30000));
+    await addBill(tester, store, 'Internet', '2026-12-17', amount: 1200);
+    await addBill(tester, store, 'Netflix', '2026-12-20', amount: 490);
+    await addBill(tester, store, 'Water', '2026-12-24', amount: 300);
+    final id = await tester.runAsync(
+      () => store.addGoal(
+        name: 'New phone',
+        target: 45000,
+        targetDate: '2027-09-01',
+      ),
+    );
+    await tester.runAsync(() => store.addGoalMove('$id', 18500, date: kToday));
+    store.loans = [
+      _loan('Hari', 1200, due: DateTime(2026, 12, 20)),
+      _loan('Sita', 500, borrowed: true),
+    ];
+    store.transactions = [
+      for (var d = 1; d < 15; d++)
+        txn('t$d', DateTime(2026, 12, d, 9), amount: 200.0 + d * 97 % 900),
+      txn('x', kToday, amount: 300),
+      txn('y', kToday, amount: 150, categoryId: 'transport'),
+      txn('z', kToday, amount: 90, categoryId: 'shopping'),
+    ];
+    final g = _glance(store);
+    final cards = [
+      g.safeToSpend()!,
+      g.today()!,
+      g.rhythm()!,
+      g.forecast()!,
+      g.comingUp()!,
+      g.goals()!,
+      g.toSettle()!,
+    ];
+    for (final (scale, height) in [(1.0, 156.0), (1.3, null), (2.0, null)]) {
+      await tester.pumpWidget(
+        planApp(
+          store,
+          textScale: scale,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                spacing: 16,
+                children: [for (final c in cards) GlanceCard(data: c)],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final sizes = {
+        for (final e in find.byType(GlanceCard).evaluate()) e.size!.height,
+      };
+      expect(sizes, hasLength(1), reason: 'text scale $scale: $sizes');
+      if (height != null) expect(sizes.single, height);
+      await shoot(tester, 'cards-$scale');
+    }
+  });
+
+  group('stack', () {
+    GlanceData plain(String name) => GlanceData(
+      figure: name,
+      unit: '',
+      graphic: const SizedBox(),
+      note: 'note of $name',
+    );
+    Future<void> show(WidgetTester tester, List<String> names) async {
+      final store = await planStore(tester, size: const Size(393, 800));
+      await tester.pumpWidget(
+        planApp(
+          store,
+          home: Scaffold(
+            body: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                CardStack(
+                  cards: [
+                    for (final n in names)
+                      (id: n, title: 'Title $n', data: plain(n)),
+                  ],
+                ),
+                const SizedBox(height: 2000),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final deck = find.byKey(const Key('home-card-stack'));
+
+    testWidgets('one card at rest; swipes go round both ways', (tester) async {
+      await show(tester, ['A', 'B', 'C']);
+      expect(find.byType(GlanceBody), findsOneWidget);
+      expect(tester.getSize(deck).height, 172);
+      expect(find.text('Title A'), findsOneWidget);
+
+      await tester.fling(deck, const Offset(-120, 0), 900);
+      await tester.pumpAndSettle();
+      expect(find.text('Title B'), findsOneWidget);
+      expect(find.byType(GlanceBody), findsOneWidget);
+
+      await tester.fling(deck, const Offset(120, 0), 900);
+      await tester.pumpAndSettle();
+      await tester.fling(deck, const Offset(120, 0), 900);
+      await tester.pumpAndSettle();
+      expect(find.text('Title C'), findsOneWidget);
+    });
+
+    testWidgets('never more than two cards, and a short drag goes back', (
+      tester,
+    ) async {
+      await show(tester, ['A', 'B', 'C', 'D']);
+      final drag = await tester.startGesture(tester.getCenter(deck));
+      await drag.moveBy(const Offset(-30, 0));
+      await drag.moveBy(const Offset(-60, 0));
+      await tester.pump();
+      expect(find.byType(GlanceBody), findsNWidgets(2));
+      await tester.pump(const Duration(milliseconds: 300));
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(find.text('Title A'), findsOneWidget);
+      expect(find.byType(GlanceBody), findsOneWidget);
+    });
+
+    testWidgets('the dots bring the next; a vertical drag scrolls Home', (
+      tester,
+    ) async {
+      await show(tester, ['A', 'B']);
+      await tester.tap(find.byKey(const Key('home-stack-dots')));
+      await tester.pumpAndSettle();
+      expect(find.text('Title B'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('home-stack-dots')));
+      await tester.pumpAndSettle();
+      expect(find.text('Title A'), findsOneWidget);
+      final before = tester.getTopLeft(deck).dy;
+      await tester.drag(deck, const Offset(0, -100));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(deck).dy, lessThan(before - 50));
+    });
+
+    testWidgets('the front card stays when others come and go', (tester) async {
+      await show(tester, ['A', 'B', 'C']);
+      await tester.tap(find.byKey(const Key('home-stack-dots')));
+      await tester.pumpAndSettle();
+      await show(tester, ['X', 'A', 'B']);
+      await tester.pumpAndSettle();
+      expect(find.text('Title B'), findsOneWidget);
+      await show(tester, ['X', 'A']);
+      await tester.pumpAndSettle();
+      expect(find.text('Title X'), findsOneWidget);
+    });
+  });
+
+  testWidgets('Home: apart by default, one place when stacked', (tester) async {
+    final store = await planStore(tester, size: const Size(393, 2600));
+    final now = DateTime.now();
+    await tester.runAsync(() => store.setMonthlyLimit(30000));
+    await tester.runAsync(
+      () => store.setHomeLayout([
+        for (final s in defaultHomeLayout()) s.copyWith(visible: true),
+      ]),
+    );
+    store.transactions = [txn('a', now, amount: 100)];
+    Widget home() =>
+        planApp(store, home: Scaffold(body: HomeScreen(onAdd: () {})));
+    await tester.pumpWidget(home());
+    await tester.pumpAndSettle();
+    expect(find.byType(CardStack), findsNothing);
+    expect(find.byType(SafeToSpendCard), findsOneWidget);
+    expect(find.byKey(const Key('home-today-card')), findsOneWidget);
+    // Switched on, but with nothing to show.
+    expect(find.text('To settle'), findsNothing);
+    expect(find.text('Goals'), findsNothing);
+    await shoot(tester, 'home-apart');
+
+    await tester.runAsync(() => store.setHomeStack(true));
+    await tester.pumpAndSettle();
+    expect(find.byType(CardStack), findsOneWidget);
+    expect(find.byType(SafeToSpendCard), findsNothing);
+    expect(find.text('Safe to spend'), findsOneWidget);
+    expect(find.byType(GlanceBody), findsOneWidget);
+    await shoot(tester, 'home-stacked');
+    if (_shots.isNotEmpty) {
+      final drag = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('home-card-stack'))),
+      );
+      await drag.moveBy(const Offset(-20, 0));
+      await drag.moveBy(const Offset(-170, 0));
+      await tester.pump();
+      await shoot(tester, 'home-swiping');
+      await drag.up();
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('Edit home keeps the switch; Reset and Undo follow it', (
+    tester,
+  ) async {
+    final store = await planStore(tester, size: const Size(393, 1600));
+    await tester.pumpWidget(planApp(store, home: const EditHomeScreen()));
+    await tester.pumpAndSettle();
+    expect(store.homeStack, isFalse);
+    await tester.tap(find.text('Stack small cards'));
+    await settle(tester);
+    expect(store.homeStack, isTrue);
+    await shoot(tester, 'edit-home');
+    final reloaded = ExpenseStore();
+    await tester.runAsync(reloaded.load);
+    expect(reloaded.homeStack, isTrue);
+
+    await tester.tap(find.byKey(const Key('edit-home-reset')));
+    await tester.pumpAndSettle();
+    expect(store.homeStack, isFalse);
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect(store.homeStack, isTrue);
+  });
+}

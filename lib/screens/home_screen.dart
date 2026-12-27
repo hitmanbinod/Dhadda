@@ -7,6 +7,7 @@ import '../analytics.dart';
 import '../app_dates.dart';
 import '../calendar/period.dart';
 import '../format.dart';
+import '../home_glance.dart';
 import '../home_layout.dart';
 import '../plan_math.dart';
 import '../review_math.dart';
@@ -29,12 +30,13 @@ import '../widgets/app_list_row.dart';
 import '../widgets/app_screen.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/budget_row.dart';
+import '../widgets/card_stack.dart';
+import '../widgets/glance_card.dart';
 import '../widgets/safe_to_spend_card.dart';
 import '../widgets/delete.dart';
 import '../widgets/swipe_to_delete.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/loading_placeholder.dart';
-import '../widgets/meter_fill.dart';
 import '../widgets/money_text.dart';
 import '../widgets/rolling_amount.dart';
 import '../widgets/entry_actions.dart';
@@ -93,6 +95,9 @@ class HomeScreen extends StatefulWidget {
   /// Opens the loans still owed to the owner (the money bar's Lent out).
   final VoidCallback? onOpenOwed;
 
+  /// Opens Ledger, where every loan is (the To settle card).
+  final VoidCallback? onOpenLedger;
+
   /// Shell-driven month paging (keyboard shortcuts).
   final HomeMonthRequest? monthRequest;
 
@@ -113,6 +118,7 @@ class HomeScreen extends StatefulWidget {
     this.onOpenDay,
     this.onOpenMonth,
     this.onOpenOwed,
+    this.onOpenLedger,
     this.monthRequest,
     this.onOpenReview,
     this.now,
@@ -367,31 +373,17 @@ class _HomeScreenState extends State<HomeScreen>
         .take(5)
         .toList(growable: false);
 
-    // The optional rhythm/today sections need one pass over this month's
-    // expenses. Other layouts keep the original single-pass analytics only.
-    final days = period.daysInPeriod;
-    final needsDaily = layout.any(
-      (s) =>
-          s.visible &&
-          (s.section == HomeSection.rhythm ||
-              s.section == HomeSection.todayRing),
-    );
-    final daily = List<double>.filled(days, 0);
-    if (needsDaily) {
-      for (final t in scoped) {
-        if (!t.isExpense) continue;
-        final d = t.dateTime;
-        if (!period.contains(d)) continue;
-        daily[period.dayIndex(d)] += t.amount;
-      }
-    }
-    final todaySpend = isCurrentMonth ? daily[period.dayIndex(now)] : 0.0;
-    final budgetTotal = budgets.fold<double>(
-      0,
-      (sum, c) => sum + store.budgetFor(c.id),
-    );
     final safe = isCurrentMonth ? _safeToSpend(store, now) : null;
-    final projected = projectPeriodEndSpend(spend, period);
+    final glances = _glances(store, colors, period, now, safe, scoped);
+    // The small cards that share one place, in the order of Edit home.
+    final deck = <StackedCard>[
+      if (store.homeStack)
+        for (final s in layout)
+          if (s.visible)
+            if (glances[s.section] case final data?)
+              (id: s.section.id, title: s.section.title, data: data),
+    ];
+    final stacked = {if (deck.length > 1) for (final c in deck) c.id};
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -465,6 +457,7 @@ class _HomeScreenState extends State<HomeScreen>
         }
 
         if (review != null && reviewAfter == null) reviewCard();
+        var stackShown = false;
         for (final setting in layout) {
           if (!setting.visible) continue;
           final section = setting.section;
@@ -478,13 +471,22 @@ class _HomeScreenState extends State<HomeScreen>
           if (section == HomeSection.events && monthEvents.isEmpty) continue;
           // What is safe to spend is only about the current month.
           if (section == HomeSection.safeToSpend && !isCurrentMonth) continue;
+          final glance = glances[section];
+          if (section.stacks &&
+              section != HomeSection.safeToSpend &&
+              glance == null) {
+            continue;
+          }
+          final inStack = stacked.contains(section.id);
+          if (inStack && stackShown) continue;
 
           // The first gap is smaller because the bar already reserves 8dp
           // below the fixed 48dp title row.
           final titled =
+              inStack ||
               section != HomeSection.balance &&
-              section != HomeSection.stats &&
-              section != HomeSection.safeToSpend;
+                  section != HomeSection.stats &&
+                  section != HomeSection.safeToSpend;
           // Recent's 48dp "See all" row borrows 12dp from the gap above it
           // and from the one below, so its title sits where the others do.
           final seeAllExtra = SectionHeader.extraEach(Sizes.minTap);
@@ -493,7 +495,8 @@ class _HomeScreenState extends State<HomeScreen>
                 ? TopBarTokens.titleToFirstSection
                 : titled
                 ? Spacing.section -
-                      (section == HomeSection.recent ||
+                      (inStack ||
+                              section == HomeSection.recent ||
                               section == HomeSection.budgets
                           ? seeAllExtra
                           : 0)
@@ -501,6 +504,11 @@ class _HomeScreenState extends State<HomeScreen>
           );
           firstSection = false;
 
+          if (inStack) {
+            stackShown = true;
+            cardSection(CardStack(key: const Key('home-stack'), cards: deck));
+            continue;
+          }
           switch (section) {
             case HomeSection.balance:
               cardSection(_balanceHero(store, colors, balance, comparison));
@@ -651,60 +659,20 @@ class _HomeScreenState extends State<HomeScreen>
               );
               break;
             case HomeSection.todayRing:
-              cardSection(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SectionHeader('Today'),
-                    const SizedBox(height: AppSpacing.headingToCard),
-                    _todayCard(
-                      colors,
-                      // With a plan: the same figures as Safe to spend, so
-                      // bill payments are left out of today.
-                      spendToday: budgetTotal > 0 && safe != null
-                          ? safe.everydayToday
-                          : todaySpend,
-                      dailyAllowance: safe?.perDay ?? 0,
-                      hasBudget: budgetTotal > 0,
-                      currentMonth: isCurrentMonth,
-                    ),
-                  ],
-                ),
-              );
-              break;
             case HomeSection.rhythm:
-              cardSection(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SectionHeader('Daily rhythm'),
-                    const SizedBox(height: AppSpacing.headingToCard),
-                    _rhythmCard(
-                      context,
-                      colors,
-                      daily: daily,
-                      month: _month,
-                      spend: spend,
-                      currentMonth: isCurrentMonth,
-                    ),
-                  ],
-                ),
-              );
-              break;
             case HomeSection.forecast:
+            case HomeSection.comingUp:
+            case HomeSection.goals:
+            case HomeSection.toSettle:
               cardSection(
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SectionHeader('Forecast'),
+                    SectionHeader(section.title),
                     const SizedBox(height: AppSpacing.headingToCard),
-                    _forecastCard(
-                      colors,
-                      month: _month,
-                      spend: spend,
-                      budgetTotal: budgetTotal,
-                      projected: projected,
-                      currentMonth: isCurrentMonth,
+                    GlanceCard(
+                      key: Key('home-${_glanceKeys[section]}-card'),
+                      data: glance!,
                     ),
                   ],
                 ),
@@ -797,6 +765,86 @@ class _HomeScreenState extends State<HomeScreen>
       _safe = safeToSpendFor(store, now);
     }
     return _safe!;
+  }
+
+  static const _glanceKeys = {
+    HomeSection.todayRing: 'today',
+    HomeSection.rhythm: 'rhythm',
+    HomeSection.forecast: 'forecast',
+    HomeSection.comingUp: 'coming',
+    HomeSection.goals: 'goals',
+    HomeSection.toSettle: 'settle',
+  };
+
+  Object? _glanceKey;
+  final Map<HomeSection, GlanceData?> _glanceData = {};
+  MonthDays? _monthDays;
+
+  /// The small cards that are switched on, each reckoned once and again only
+  /// when the data, the day, the month or the look changes. A card that is off
+  /// costs nothing.
+  Map<HomeSection, GlanceData?> _glances(
+    ExpenseStore store,
+    AppColors colors,
+    Period period,
+    DateTime now,
+    SafeToSpend? safe,
+    List<Txn> scoped,
+  ) {
+    final key = (
+      store,
+      store.revision,
+      '${isoDay(now)} ${appCalendar.id} ${isoDay(period.start)}',
+      store.hideBalance,
+      displaySymbol(),
+      colors,
+    );
+    if (key != _glanceKey) {
+      _glanceKey = key;
+      _glanceData.clear();
+      _monthDays = null;
+    }
+    final on = [
+      for (final s in store.homeLayout)
+        if (s.visible && s.section.stacks) s.section,
+    ];
+    // Safe to spend has a card of its own; its small shape is for the stack.
+    if (!store.homeStack) on.remove(HomeSection.safeToSpend);
+    if (on.isEmpty) return const {};
+    final glance = HomeGlance(
+      store: store,
+      colors: colors,
+      period: period,
+      now: now,
+      days: _monthDays ??= MonthDays.of(scoped, period, now),
+      safe: safe,
+    );
+    return {
+      for (final section in on)
+        section: _glanceData.putIfAbsent(
+          section,
+          () => switch (section) {
+            HomeSection.safeToSpend => glance.safeToSpend(
+              onTap: () => _openPlan(PlanSegment.budgets),
+            ),
+            HomeSection.todayRing => glance.today(),
+            HomeSection.rhythm => glance.rhythm(
+              onOpenDay: (day) => widget.onOpenDay?.call(day),
+            ),
+            HomeSection.forecast => glance.forecast(),
+            HomeSection.comingUp => glance.comingUp(
+              onTap: () => _openPlan(PlanSegment.bills),
+            ),
+            HomeSection.goals => glance.goals(
+              onTap: () => _openPlan(PlanSegment.goals),
+            ),
+            HomeSection.toSettle => glance.toSettle(
+              onTap: () => widget.onOpenLedger?.call(),
+            ),
+            _ => null,
+          },
+        ),
+    };
   }
 
   (Object, int, String)? _reviewKey;
@@ -1522,395 +1570,6 @@ class _HomeScreenState extends State<HomeScreen>
     return '${pct.round()}%';
   }
 
-  /// Today's spend against the daily slice of the total category budget.
-  /// Quiet when there is no budget: the caption still names today's spend.
-  Widget _todayCard(
-    AppColors colors, {
-    required double spendToday,
-    required double dailyAllowance,
-    required bool hasBudget,
-    required bool currentMonth,
-  }) {
-    if (!currentMonth) {
-      return AppCard(
-        key: const Key('home-today-card'),
-        child: Row(
-          children: [
-            Icon(Icons.today_outlined, size: 22, color: colors.textSecondary),
-            const SizedBox(width: Spacing.md),
-            Expanded(
-              child: Text(
-                'Current month only',
-                style: AppType.body.copyWith(
-                  fontSize: 14,
-                  color: colors.textSecondary,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    // Over plan leaves nothing for the day: any spending is over.
-    final allowed = dailyAllowance > 0;
-    final ratio = !hasBudget
-        ? 0.0
-        : allowed
-        ? (spendToday / dailyAllowance).clamp(0.0, 1.0)
-        : (spendToday > 0 ? 1.0 : 0.0);
-    final over =
-        hasBudget && moneyCents(spendToday) > moneyCents(dailyAllowance);
-    final barColor = over ? colors.expense : colors.accent;
-    final percent = hasBudget && allowed
-        ? (spendToday / dailyAllowance * 100).round()
-        : 0;
-    final footnote = !hasBudget
-        ? 'Today ${moneyOrHidden(spendToday, _hideAmounts)}'
-        : over
-        ? '${moneyOrHidden(spendToday - dailyAllowance, _hideAmounts)} over today'
-        : '${moneyOrHidden(dailyAllowance - spendToday, _hideAmounts)} left today';
-
-    return AppCard(
-      key: const Key('home-today-card'),
-      child: Row(
-        children: [
-          Semantics(
-            label: hasBudget
-                ? 'Today ${moneyOrHidden(spendToday, _hideAmounts)} of '
-                      '${moneyOrHidden(dailyAllowance, _hideAmounts)} daily allowance'
-                : 'Today ${moneyOrHidden(spendToday, _hideAmounts)}',
-            child: ExcludeSemantics(
-              child: SizedBox(
-                width: 64,
-                height: 64,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    MeterFill(
-                      meterKey: 'home-today-ring',
-                      value: ratio,
-                      builder: (context, shown) => CustomPaint(
-                        painter: _RingPainter(
-                          progress: shown,
-                          color: barColor,
-                          track: colors.track,
-                        ),
-                      ),
-                    ),
-                    Center(
-                      child: hasBudget && allowed
-                          ? Text(
-                              '$percent%',
-                              style: AppType.captionStrong.copyWith(
-                                fontSize: 12,
-                                color: over
-                                    ? colors.expense
-                                    : colors.textPrimary,
-                              ),
-                            )
-                          : Icon(
-                              Icons.today_outlined,
-                              size: 20,
-                              color: over
-                                  ? colors.expense
-                                  : colors.textSecondary,
-                            ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: Spacing.lg),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Today',
-                  style: AppType.caption.copyWith(color: colors.textSecondary),
-                ),
-                const SizedBox(height: Spacing.xs),
-                MoneyLabel(
-                  moneyOrHidden(spendToday, _hideAmounts),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.sectionTitle.copyWith(
-                    fontSize: 24,
-                    fontFeatures: AppType.tabular,
-                    color: colors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: Spacing.xs),
-                MoneyLabel(
-                  footnote,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.caption.copyWith(
-                    fontSize: 12,
-                    color: over ? colors.expense : colors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// One thin bar per day. Heights use the 90th percentile so rent does not
-  /// flatten the rest; coral marks days above twice the daily average.
-  Widget _rhythmCard(
-    BuildContext context,
-    AppColors colors, {
-    required List<double> daily,
-    required DateTime month,
-    required double spend,
-    required bool currentMonth,
-  }) {
-    final days = daily.length;
-    final now = DateTime.now();
-    final todayIndex = currentMonth ? now.day - 1 : -1;
-    final elapsed = currentMonth ? todayIndex + 1 : days;
-    final average = elapsed > 0 ? spend / elapsed : 0.0;
-    final positives = daily.where((v) => v > 0).toList()..sort();
-    final p90 = positives.isEmpty
-        ? 0.0
-        : positives[((positives.length * 0.9).ceil() - 1).clamp(
-            0,
-            positives.length - 1,
-          )];
-
-    return AppCard(
-      key: const Key('home-rhythm-card'),
-      padding: const EdgeInsets.fromLTRB(
-        Spacing.lg,
-        Spacing.md,
-        Spacing.lg,
-        Spacing.md,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          LayoutBuilder(
-            builder: (context, constraints) {
-              return Semantics(
-                label:
-                    'Daily spending for ${monthStr(month)}. '
-                    'Tap a bar to open that day in History.',
-                child: GestureDetector(
-                  key: const Key('home-rhythm-chart'),
-                  behavior: HitTestBehavior.opaque,
-                  onTapDown: (details) {
-                    if (widget.onOpenDay == null || constraints.maxWidth <= 0) {
-                      return;
-                    }
-                    final index =
-                        (details.localPosition.dx / constraints.maxWidth * days)
-                            .floor()
-                            .clamp(0, days - 1);
-                    Haptics.selection();
-                    widget.onOpenDay!(
-                      DateTime(month.year, month.month, index + 1),
-                    );
-                  },
-                  child: SizedBox(
-                    height: 64,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        for (var i = 0; i < days; i++)
-                          Expanded(
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: days > 20 ? 1 : 2,
-                              ),
-                              child: Align(
-                                alignment: Alignment.bottomCenter,
-                                child: Container(
-                                  height: _rhythmHeight(
-                                    daily[i],
-                                    p90,
-                                    future: todayIndex >= 0 && i > todayIndex,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: _rhythmColor(
-                                      colors,
-                                      daily[i],
-                                      future: todayIndex >= 0 && i > todayIndex,
-                                      today: i == todayIndex,
-                                      over:
-                                          average > 0 && daily[i] > average * 2,
-                                    ),
-                                    borderRadius: BorderRadius.circular(2),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: Spacing.sm),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Tap for History',
-                  style: AppType.caption.copyWith(
-                    fontSize: 12,
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ),
-              Text(
-                '1 – $days',
-                style: AppType.caption.copyWith(
-                  fontSize: 12,
-                  color: colors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  double _rhythmHeight(double value, double p90, {required bool future}) {
-    if (future || value <= 0 || p90 <= 0) return 3;
-    return (value / p90).clamp(0.0, 1.0) * 52 + 4;
-  }
-
-  Color _rhythmColor(
-    AppColors colors,
-    double value, {
-    required bool future,
-    required bool today,
-    required bool over,
-  }) {
-    if (future || value <= 0) return colors.track;
-    if (over) return colors.expense;
-    if (today) return colors.accent;
-    return colors.textSecondary.withValues(alpha: 0.35);
-  }
-
-  /// Compact month-end projection; quiet before day five and on past months.
-  Widget _forecastCard(
-    AppColors colors, {
-    required DateTime month,
-    required double spend,
-    required double budgetTotal,
-    required double? projected,
-    required bool currentMonth,
-  }) {
-    if (!currentMonth) {
-      final now = DateTime.now();
-      final past =
-          month.year < now.year ||
-          (month.year == now.year && month.month < now.month);
-      return AppCard(
-        key: const Key('home-forecast-card'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              past ? 'Month total' : 'Forecast',
-              style: AppType.caption.copyWith(color: colors.textSecondary),
-            ),
-            const SizedBox(height: Spacing.xs),
-            MoneyLabel(
-              past ? moneyOrHidden(spend, _hideAmounts) : 'Month start',
-              style: past
-                  ? AppType.sectionTitle.copyWith(
-                      fontSize: 24,
-                      fontFeatures: AppType.tabular,
-                      color: colors.textPrimary,
-                    )
-                  : AppType.body.copyWith(
-                      fontSize: 14,
-                      color: colors.textSecondary,
-                    ),
-            ),
-            if (past) ...[
-              const SizedBox(height: Spacing.xs),
-              Text(
-                'Closed month',
-                style: AppType.caption.copyWith(
-                  fontSize: 12,
-                  color: colors.textSecondary,
-                ),
-              ),
-            ],
-          ],
-        ),
-      );
-    }
-
-    if (projected == null) {
-      return AppCard(
-        key: const Key('home-forecast-card'),
-        child: Text(
-          'After five days',
-          style: AppType.body.copyWith(
-            fontSize: 14,
-            color: colors.textSecondary,
-          ),
-        ),
-      );
-    }
-
-    final over =
-        budgetTotal > 0 && moneyCents(projected) > moneyCents(budgetTotal);
-    final delta = (projected - budgetTotal).abs();
-    final active = appCalendar.periodOf(month);
-    final daysLeft =
-        active.daysInPeriod - (active.dayIndex(DateTime.now()) + 1);
-    final footnote = budgetTotal <= 0
-        ? '$daysLeft days left at today’s pace'
-        : over
-        ? '${moneyOrHidden(delta, _hideAmounts)} over budget at this pace'
-        : '${moneyOrHidden(delta, _hideAmounts)} under budget at this pace';
-
-    return AppCard(
-      key: const Key('home-forecast-card'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Projected month end',
-            style: AppType.caption.copyWith(color: colors.textSecondary),
-          ),
-          const SizedBox(height: Spacing.xs),
-          MoneyLabel(
-            moneyOrHidden(projected, _hideAmounts),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppType.sectionTitle.copyWith(
-              fontSize: 24,
-              fontFeatures: AppType.tabular,
-              color: over ? colors.expense : colors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: Spacing.xs),
-          MoneyLabel(
-            footnote,
-            style: AppType.caption.copyWith(
-              fontSize: 12,
-              color: over ? colors.expense : colors.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _recentRow(
     BuildContext context,
     AppColors colors,
@@ -2004,46 +1663,6 @@ class _HomeScreenState extends State<HomeScreen>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
     }
   }
-}
-
-/// A quiet two-arc ring for the Today card. The progress is already clamped
-/// to 0..1; the track stays visible when there is no budget.
-class _RingPainter extends CustomPainter {
-  final double progress;
-  final Color color;
-  final Color track;
-
-  const _RingPainter({
-    required this.progress,
-    required this.color,
-    required this.track,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final radius = (size.shortestSide - 6) / 2;
-    final rect = Rect.fromCircle(center: center, radius: radius);
-    final trackPaint = Paint()
-      ..color = track
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 6
-      ..strokeCap = StrokeCap.round;
-    canvas.drawCircle(center, radius, trackPaint);
-    if (progress <= 0) return;
-    final arcPaint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 6
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(rect, -math.pi / 2, progress * 2 * math.pi, false, arcPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _RingPainter oldDelegate) =>
-      oldDelegate.progress != progress ||
-      oldDelegate.color != color ||
-      oldDelegate.track != track;
 }
 
 /// Home's loading placeholder: the same 20 dp edges and rhythm as the real

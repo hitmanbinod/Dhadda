@@ -1,7 +1,9 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../theme/page_transition.dart';
 import '../theme/palette.dart';
@@ -111,22 +113,88 @@ class _Run {
     return runs;
   }
 
-  void paint(Canvas canvas, Offset at, Color color, [double scale = 1]) {
-    if (color.a == 0) return;
+  void paint(Canvas canvas, Offset at, Color color) {
     final painter = TextPainter(
-      text: TextSpan(text: text, style: style.copyWith(color: color)),
+      text: TextSpan(
+        text: text,
+        style: style.copyWith(color: color),
+      ),
       textDirection: TextDirection.ltr,
       textScaler: scaler,
       maxLines: 1,
       ellipsis: '\u2026',
     )..layout(maxWidth: box.width + 1);
-    canvas.save();
-    // Scaled about the middle of its left edge, so it stays on its line.
-    canvas.translate(at.dx, at.dy + box.height / 2);
-    canvas.scale(scale);
-    painter.paint(canvas, Offset(0, -painter.height / 2));
-    canvas.restore();
+    painter.paint(canvas, at + Offset(0, (box.height - painter.height) / 2));
     painter.dispose();
+  }
+}
+
+/// The two texts of a flight as pictures, drawn once before it starts. Text
+/// drawn live at a new size and colour is laid out, and its letters drawn
+/// again, on every frame.
+class _Flight {
+  _Flight._(this.name, this.filter, this.label, this.same, this.grow);
+
+  factory _Flight(
+    _Run? name,
+    List<_Run> filter,
+    Size size,
+    Color ink,
+    double ratio,
+  ) {
+    ui.Image picture(Size size, void Function(Canvas canvas) draw) {
+      final recorder = ui.PictureRecorder();
+      draw(Canvas(recorder)..scale(ratio));
+      final picture = recorder.endRecording();
+      final image = picture.toImageSync(
+        math.max(1, (size.width * ratio).ceil()),
+        math.max(1, (size.height * ratio).ceil()),
+      );
+      picture.dispose();
+      return image;
+    }
+
+    // The filter's own label: its longest text (the others are its icons).
+    final label = filter.reduce(
+      (a, b) => b.text.length > a.text.length ? b : a,
+    );
+    final to = label.style.color ?? ink;
+    return _Flight._(
+      name == null
+          ? null
+          : picture(
+              name.box.size,
+              (c) => name.paint(c, Offset.zero, name.style.color ?? to),
+            ),
+      picture(size, (c) {
+        for (final run in filter) {
+          run.paint(c, run.box.topLeft, to);
+        }
+      }),
+      label.box,
+      name?.text == label.text,
+      (label.style.fontSize ?? 1) /
+          (name?.style.fontSize ?? label.style.fontSize ?? 1),
+    );
+  }
+
+  /// The tapped name; null when a bar was tapped.
+  final ui.Image? name;
+
+  /// Everything written on the filter, at the filter's own size.
+  final ui.Image filter;
+
+  /// Where the filter's label stands in it.
+  final Rect label;
+
+  /// The name and the label are the same word; [grow] is the size it lands
+  /// at against the size it leaves with.
+  final bool same;
+  final double grow;
+
+  void dispose() {
+    name?.dispose();
+    filter.dispose();
   }
 }
 
@@ -136,19 +204,20 @@ class _Run {
 /// A plain [index] change swaps the page in one frame, as a tap on the bottom
 /// bar does. A change announced with [TabCarryState.begin] is carried:
 ///
-/// 1. the page fades toward the side it came from,
-/// 2. the destination glides in from its own side of the tab bar, top first,
-/// 3. the tapped name (or a day's bar) travels to the filter it set,
-/// 4. that filter glows once.
+/// 1. the destination is there at once, gliding in from its own side of the
+///    tab bar,
+/// 2. the page left, now a picture, fades off it toward the other side,
+/// 3. the tapped name (or a day's bar) travels to the filter it set, and is
+///    that filter once it is there. Nothing else marks it.
 ///
 /// Built to stay smooth on slow phones:
 /// - The destination is rebuilt and laid out before the clock starts, so the
 ///   heaviest frame is never a frame of the motion.
-/// - Only one page is ever painted, in its own layer that just moves.
-/// - Nothing fades through an opacity layer. A page fades by drawing the page
-///   colour over it: one quad.
-/// - Name, filter and glow are a few shapes in one painter; no widget
-///   rebuilds while they move, except the single page swap.
+/// - Only one page is ever painted, in its own layer that just moves. The one
+///   being left is a picture: one quad, no opacity layer.
+/// - Name and filter are two shapes and two pictures in one painter; no widget
+///   rebuilds while they move.
+/// - A slow frame pauses the clock; the motion never skips ahead.
 /// - The bottom bar's glass is flat meanwhile.
 ///
 /// Reduced motion: no carry, the page swaps at once.
@@ -186,13 +255,6 @@ class TabCarry extends StatefulWidget {
     }
   }
 
-  /// How long after now a page being carried in can be seen. Zero otherwise.
-  /// A figure that rolls to its new value waits this long, so it is seen.
-  static Duration arrivalDelay(BuildContext context) =>
-      maybeOf(context)?._pending != null
-      ? Duration(milliseconds: (DesignTokens.motionCarryOut * 2).round())
-      : Duration.zero;
-
   /// The page is being prepared out of sight: settle at once, don't animate.
   static bool arriving(BuildContext context) =>
       maybeOf(context)?._pending != null;
@@ -202,24 +264,22 @@ class TabCarry extends StatefulWidget {
 }
 
 class _Plan {
-  _Plan({this.target, this.source, this.back = false, this.wait});
+  _Plan({this.target, this.source});
 
   final CarryTo? target;
   final _Source? source;
-  final bool back;
-
-  /// The page is already there: only the glow plays, after this many
-  /// milliseconds.
-  final double? wait;
 }
 
 class TabCarryState extends State<TabCarry>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _clock = AnimationController(vsync: this)
-    ..addListener(_onTick)
-    ..addStatusListener((status) {
-      if (status == AnimationStatus.completed) _finish();
-    });
+  /// Milliseconds into the carry.
+  final ValueNotifier<double> _at = ValueNotifier(0);
+  late final Ticker _ticker = createTicker(_onTick);
+  Duration _last = Duration.zero;
+
+  /// The most one frame moves the clock. The page's first frame can be slow;
+  /// the carry then goes on from where it was instead of skipping ahead.
+  static const double _step = 1000 / 30;
 
   final GlobalKey _pages = GlobalKey();
   final Map<CarryTo, _CarryTargetState> _targets = {};
@@ -227,63 +287,40 @@ class TabCarryState extends State<TabCarry>
 
   _Source? _armed;
 
-  /// Where the last carry started, for the glow on the way back.
-  _Source? _origin;
-
   /// Announced, and not yet moving.
   _Plan? _pending;
   _Plan? _running;
   late int _shown = widget.index;
   int _dir = 1;
 
-  /// What the filter looks like where it lands, read once.
-  List<_Run> _landing = const [];
+  _Flight? _flight;
+
+  /// The page being left, as it looked. The new page is there under it from
+  /// the first frame, so its slow first paint comes before anything moves and
+  /// the screen is never empty in between.
+  ui.Image? _left;
 
   static const double _out = DesignTokens.motionCarryOut;
   static const double _in = DesignTokens.motionCarryIn;
-  static const double _lag = DesignTokens.motionCarryLag;
   static const double _flyFrom = DesignTokens.motionCarryFlyDelay;
   static const double _fly = DesignTokens.motionCarryFly;
-  static const double _glow = DesignTokens.motionCarryGlow;
 
-  bool get _flies => _running?.source != null && _landing.isNotEmpty;
-  double get _glowAt =>
-      _running?.wait ?? (_flies ? _flyFrom + _fly : _out + _in * 0.6);
-  double get _ms => _clock.value * (_glowAt + _glow);
+  double get _total => _flight != null ? _flyFrom + _fly : _in;
 
   /// True until the old page has gone: a second tap on it is ignored.
-  bool get leaving =>
-      _pending != null || (_running != null && _shown != widget.index);
+  bool get leaving => _pending != null;
 
   /// Announces that the next [TabCarry.index] change comes from a tap that
-  /// leads somewhere. [target] is the [CarryTarget] it sets, if any; [back]
-  /// returns to where the last one started.
-  void begin({CarryTo? target, bool back = false}) {
+  /// leads somewhere, or from Back. [target] is the [CarryTarget] it sets, if
+  /// any.
+  void begin({CarryTo? target}) {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
-    _pending = _Plan(
-      target: target,
-      source: back || target == null ? null : _armed,
-      back: back,
-    );
-    if (!back) _origin = _armed;
+    _pending = _Plan(target: target, source: target == null ? null : _armed);
   }
 
   /// Drops a carry that was announced and has not started: the next change of
   /// tab is a plain one.
   void cancel() => _pending = null;
-
-  /// Glows [target] once on the page that is already open, after [wait] (a
-  /// page above it is still leaving).
-  void point(CarryTo target, {required double wait}) {
-    if (_pending != null) return;
-    _reveal(target);
-    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
-    _origin = null;
-    setState(() => _running = _Plan(target: target, wait: wait));
-    _clock
-      ..duration = Duration(milliseconds: (wait + _glow).round())
-      ..forward(from: 0);
-  }
 
   @override
   void didUpdateWidget(TabCarry oldWidget) {
@@ -294,7 +331,8 @@ class TabCarryState extends State<TabCarry>
       _cut();
       return;
     }
-    _clock.stop();
+    _ticker.stop();
+    _land();
     _running = null;
     _shown = oldWidget.index;
     _dir = widget.index > oldWidget.index ? 1 : -1;
@@ -305,7 +343,7 @@ class TabCarryState extends State<TabCarry>
   void _prepare(_Plan plan) {
     if (!mounted || _pending != plan) return;
     if (_shown == widget.index) return _cut();
-    _reveal(plan.target);
+    reveal(plan.target);
     // The filter row may just have moved: read it after one more layout.
     WidgetsBinding.instance
       ..addPostFrameCallback((_) => _start(plan))
@@ -315,44 +353,66 @@ class TabCarryState extends State<TabCarry>
   void _start(_Plan plan) {
     if (!mounted || _pending != plan) return;
     final target = _targets[plan.target]?.context.findRenderObject();
+    final source = plan.source;
+    final runs = source != null && target is RenderBox && target.attached
+        ? _Run.of(target)
+        : const <_Run>[];
+    final pages =
+        _pages.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final ratio = MediaQuery.devicePixelRatioOf(context);
     setState(() {
+      _left = pages.toImageSync(pixelRatio: ratio);
+      _shown = widget.index;
       _pending = null;
       _running = plan;
-      _landing = plan.source != null && target != null && target.attached
-          ? _Run.of(target)
-          : const [];
+      _flight = runs.isEmpty
+          ? null
+          : _Flight(
+              source!.run,
+              runs,
+              (target! as RenderBox).size,
+              AppColors.of(context).accent,
+              ratio,
+            );
     });
-    if (_flies) _hidden.value = plan.target;
-    final total = Duration(milliseconds: (_glowAt + _glow).round());
-    ScrollActivityScope.maybeOf(context)?.hold(total);
-    _clock
-      ..duration = total
-      ..forward(from: 0);
+    if (_flight != null) _hidden.value = plan.target;
+    ScrollActivityScope.maybeOf(context)
+        ?.hold(Duration(milliseconds: _total.round()));
+    _at.value = 0;
+    _last = Duration.zero;
+    _ticker
+      ..stop()
+      ..start();
   }
 
-  void _onTick() {
-    if (_running == null) return;
-    if (_shown != widget.index && _ms >= _out) {
-      setState(() => _shown = widget.index);
-    }
-    if (_hidden.value != null && _ms >= _glowAt) _hidden.value = null;
+  void _onTick(Duration elapsed) {
+    final passed = (elapsed - _last).inMicroseconds / 1000;
+    _last = elapsed;
+    _at.value += math.min(passed, _step);
+    if (_at.value >= _total) _finish();
+  }
+
+  void _land() {
+    _flight?.dispose();
+    _flight = null;
+    _left?.dispose();
+    _left = null;
   }
 
   void _finish() {
-    if (!mounted) return;
+    _ticker.stop();
     setState(() {
-      _shown = widget.index;
       _running = null;
-      _landing = const [];
+      _land();
     });
     _hidden.value = null;
   }
 
   void _cut() {
-    _clock.stop();
+    _ticker.stop();
     _pending = null;
     _running = null;
-    _landing = const [];
+    _land();
     _shown = widget.index;
     // Its listeners may be building right now.
     if (_hidden.value != null) {
@@ -363,7 +423,7 @@ class TabCarryState extends State<TabCarry>
   }
 
   /// Scrolls the filter row just enough to show [target] in full.
-  void _reveal(CarryTo? target) {
+  void reveal(CarryTo? target) {
     final context = _targets[target]?.context;
     if (context == null) return;
     final position = Scrollable.maybeOf(context)?.position;
@@ -372,9 +432,7 @@ class TabCarryState extends State<TabCarry>
       return;
     }
     final end = RenderAbstractViewport.of(box).getOffsetToReveal(box, 1).offset;
-    position.jumpTo(
-      math.max(0.0, end + AppFilterChip.gap).clamp(0.0, position.maxScrollExtent),
-    );
+    position.jumpTo(end.clamp(0.0, position.maxScrollExtent));
   }
 
   Rect? _measure(BuildContext context, [Rect? part]) {
@@ -406,25 +464,20 @@ class TabCarryState extends State<TabCarry>
     return _Source(measure: () => _measure(found), run: runs.first);
   }
 
-  double _slide() {
-    if (_running == null || _running!.wait != null) return 0;
-    final t = _ms;
-    if (_shown != widget.index) {
-      return -_dir *
-          DesignTokens.motionCarryLeave *
-          Curves.easeIn.transform((t / _out).clamp(0.0, 1.0));
-    }
-    return _dir *
-        DesignTokens.motionCarryEnter *
-        (1 -
-            const CriticallyDampedCurve().transform(
-              ((t - _out) / (_in + _lag)).clamp(0.0, 1.0),
-            ));
-  }
+  /// How far along the glide is, 0 to 1.
+  double get _glide => const CriticallyDampedCurve().transform(
+    (_at.value / _in).clamp(0.0, 1.0),
+  );
+
+  double _slide() => _running == null
+      ? 0
+      : _dir * DesignTokens.motionCarryEnter * (1 - _glide);
 
   @override
   void dispose() {
-    _clock.dispose();
+    _ticker.dispose();
+    _at.dispose();
+    _land();
     _hidden.dispose();
     super.dispose();
   }
@@ -439,7 +492,7 @@ class TabCarryState extends State<TabCarry>
         children: [
           ClipRect(
             child: AnimatedBuilder(
-              animation: _clock,
+              animation: _at,
               child: RepaintBoundary(
                 key: _pages,
                 child: IndexedStack(index: _shown, children: widget.children),
@@ -456,7 +509,6 @@ class TabCarryState extends State<TabCarry>
                 child: CustomPaint(
                   painter: _CarryPainter(
                     this,
-                    page: colors.background,
                     accent: colors.accent,
                     chip: AppFilterChip.solidAccentFill(
                       colors.accent,
@@ -481,18 +533,13 @@ class _CarryScope extends InheritedWidget {
   bool updateShouldNotify(_CarryScope old) => state != old.state;
 }
 
-/// Everything that moves over the page: the fade, the carried name and the
-/// glow.
+/// Everything that moves over the page: the page being left and the carried
+/// name.
 class _CarryPainter extends CustomPainter {
-  _CarryPainter(
-    this.carry, {
-    required this.page,
-    required this.accent,
-    required this.chip,
-  }) : super(repaint: carry._clock);
+  _CarryPainter(this.carry, {required this.accent, required this.chip})
+    : super(repaint: carry._at);
 
   final TabCarryState carry;
-  final Color page;
   final Color accent;
   final Color chip;
 
@@ -505,150 +552,106 @@ class _CarryPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final plan = carry._running;
     if (plan == null) return;
-    final t = carry._ms;
-    if (plan.wait == null) _fade(canvas, size, t);
+    final t = carry._at.value;
+    final left = carry._left;
+    if (left != null) {
+      final dx = -carry._dir * DesignTokens.motionCarryLeave * carry._glide;
+      _picture(
+        canvas,
+        left,
+        Offset(dx, 0) & size,
+        1 - Curves.easeOut.transform(_part(t, 0, TabCarryState._out)),
+      );
+    }
+    final flight = carry._flight;
     final target = carry._targets[plan.target];
-    final landing = target == null ? null : carry._measure(target.context);
-    if (carry._flies && landing != null && t < carry._glowAt) {
-      _name(canvas, plan.source!, landing, t);
-    }
-    final glow = _part(t, carry._glowAt, TabCarryState._glow);
-    if (glow > 0 && glow < 1) {
-      final at = plan.back ? carry._origin?.measure()?.inflate(4) : landing;
-      if (at != null) _halo(canvas, at, glow);
-    }
+    if (flight == null || target == null) return;
+    final landing = carry._measure(target.context);
+    if (landing != null) _name(canvas, plan.source!, flight, landing, t);
   }
 
-  /// The page colour over the page. Coming in, the top clears first.
-  void _fade(Canvas canvas, Size size, double t) {
-    final area = Offset.zero & size;
-    if (carry._shown != carry.widget.index) {
-      final a = Curves.easeIn.transform(_part(t, 0, TabCarryState._out));
-      canvas.drawRect(area, Paint()..color = page.withValues(alpha: a));
-      return;
-    }
-    double left(double delay) =>
-        1 -
-        Curves.easeOut.transform(
-          _part(t, TabCarryState._out + delay, TabCarryState._in),
-        );
-    final top = left(0), bottom = left(TabCarryState._lag);
-    if (bottom <= 0) return;
-    canvas.drawRect(
-      area,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [page.withValues(alpha: top), page.withValues(alpha: bottom)],
-        ).createShader(area),
-    );
-  }
-
-  void _name(Canvas canvas, _Source source, Rect landing, double t) {
+  void _name(
+    Canvas canvas,
+    _Source source,
+    _Flight flight,
+    Rect landing,
+    double t,
+  ) {
     final from = source.measure();
     if (from == null) return;
-    final runs = carry._landing;
-    // The filter's own label: its longest text (the others are its icons).
-    final label = runs.reduce((a, b) => b.text.length > a.text.length ? b : a);
-    final run = source.run;
+    final bar = flight.name == null;
+    final label = flight.label;
     // A name starts as the finished pill, invisible, with its label exactly
     // over the name. A bar starts as the bar.
-    final start = run == null
+    final start = bar
         ? from
-        : (Offset(
-                from.left - label.box.left,
-                from.center.dy - label.box.center.dy,
-              ) &
+        : (Offset(from.left - label.left, from.center.dy - label.center.dy) &
               landing.size);
     final p = _travel.transform(
       _part(t, TabCarryState._flyFrom, TabCarryState._fly),
     );
     final box = Rect.lerp(start, landing, p)!;
     final radius = Radius.circular(
-      run == null
+      bar
           ? source.radius + (landing.height / 2 - source.radius) * p
           : landing.height / 2,
     );
     final solid = _part(t, TabCarryState._flyFrom, TabCarryState._out);
-    final fill = source.fill == null
-        ? chip.withValues(alpha: solid)
-        : Color.lerp(source.fill, chip, p)!;
     canvas.drawRRect(
       RRect.fromRectAndRadius(box, radius),
-      Paint()..color = fill,
+      Paint()
+        ..color = source.fill == null
+            ? chip.withValues(alpha: solid)
+            : Color.lerp(source.fill, chip, p)!,
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(box.deflate(0.5), radius),
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..color = accent.withValues(alpha: run == null ? p : solid),
+        ..color = accent.withValues(alpha: bar ? p : solid),
     );
 
-    final to = label.style.color ?? accent;
-    if (run == null) {
+    if (bar) {
       // The date appears once the bar is wide enough to hold it.
-      final a = _part(p, 0.55, 0.35);
-      final shift = box.center - landing.center;
-      for (final r in runs) {
-        r.paint(
-          canvas,
-          landing.topLeft + shift + r.box.topLeft,
-          to.withValues(alpha: a),
-        );
-      }
+      final at = landing.shift(box.center - landing.center);
+      _picture(canvas, flight.filter, at, _part(p, 0.55, 0.35));
       return;
     }
     final change = _part(t, TabCarryState._flyFrom, TabCarryState._fly * 0.6);
-    final color = run.style.color ?? to;
-    if (run.text == label.text) {
-      // The same word: one text that takes the filter's size and colour.
-      final size = (run.style.fontSize ?? 1) / (label.style.fontSize ?? 1);
-      label.paint(
-        canvas,
-        box.topLeft + label.box.topLeft,
-        Color.lerp(color, to, change)!,
-        size + (1 - size) * change,
-      );
-    } else {
-      final middle = box.top + label.box.center.dy;
-      run.paint(
-        canvas,
-        Offset(box.left + label.box.left, middle - run.box.height / 2),
-        color.withValues(alpha: 1 - _part(change, 0, 0.5)),
-      );
-      label.paint(
-        canvas,
-        box.topLeft + label.box.topLeft,
-        to.withValues(alpha: _part(change, 0.4, 0.6)),
-      );
-    }
-    for (final r in runs) {
-      if (r == label) continue;
-      r.paint(
-        canvas,
-        box.topLeft + r.box.topLeft,
-        to.withValues(alpha: _part(change, 0.4, 0.6)),
-      );
-    }
+    // Both are scaled about the middle of the label's left edge, so the word
+    // stays on its line.
+    final anchor = box.topLeft + label.centerLeft;
+    // The same word takes the filter's size on the way.
+    final size = flight.same ? 1 + (flight.grow - 1) * change : 1.0;
+    final k = flight.same ? size / flight.grow : 1.0;
+    _picture(
+      canvas,
+      flight.filter,
+      anchor - label.centerLeft * k & landing.size * k,
+      flight.same ? change : _part(change, 0.4, 0.6),
+    );
+    _picture(
+      canvas,
+      flight.name!,
+      anchor - Offset(0, from.height * size / 2) & from.size * size,
+      1 - (flight.same ? _part(change, 0.5, 0.5) : _part(change, 0, 0.5)),
+    );
   }
 
-  /// One soft ring that swells and is gone; the filter stays readable.
-  void _halo(Canvas canvas, Rect at, double t) {
-    final strength = t < 0.3 ? t / 0.3 : 1 - (t - 0.3) / 0.7;
-    final spread = DesignTokens.motionCarryGlowSpread * Curves.easeOut.transform(t);
-    final ring = at.inflate(spread);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(ring, Radius.circular(ring.shortestSide / 2)),
+  static void _picture(Canvas canvas, ui.Image image, Rect at, double alpha) {
+    if (alpha <= 0) return;
+    canvas.drawImageRect(
+      image,
+      Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
+      at,
       Paint()
-        ..color = accent.withValues(
-          alpha: DesignTokens.motionCarryGlowAlpha * strength,
-        ),
+        ..filterQuality = FilterQuality.low
+        ..color = const Color(0xFF000000).withValues(alpha: alpha),
     );
   }
 
   @override
   bool shouldRepaint(_CarryPainter old) =>
-      page != old.page || accent != old.accent || chip != old.chip;
+      accent != old.accent || chip != old.chip;
 }

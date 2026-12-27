@@ -365,6 +365,9 @@ class ExpenseStore extends ChangeNotifier {
   /// Home's "By category" card draws a half ring; false draws the bar.
   bool homeRing = true;
 
+  /// Home's small cards share one place ("Stack small cards"). Off by default.
+  bool homeStack = false;
+
   /// Card widths (12-column grid) chosen in the computer page's Edit Home,
   /// by web card id. The phone has no card widths; it only keeps them so the
   /// choice survives an app restart. Empty means every card is at its default.
@@ -1285,6 +1288,7 @@ class ExpenseStore extends ChangeNotifier {
     // Until this install has saved once under the new default, it is a ring.
     homeRing =
         meta['home_ring_v1'] != true || meta['home_chart_v1'] != 'bar';
+    homeStack = meta['home_stack_v1'] == true;
     reviewNotify = meta['review_notify_v1'] == true;
     reviewDismissed = '${meta['review_dismissed_v1'] ?? ''}';
     // Events used to default off. Existing installs get one migration to the
@@ -1456,6 +1460,7 @@ class ExpenseStore extends ChangeNotifier {
         'home_layout_v1': encodeHomeLayout(homeLayout),
         'home_chart_v1': homeChart,
         'home_ring_v1': true,
+        'home_stack_v1': homeStack,
         'review_notify_v1': reviewNotify,
         'review_dismissed_v1': reviewDismissed,
         'home_spans_v1': jsonEncode(homeSpans),
@@ -1878,6 +1883,13 @@ class ExpenseStore extends ChangeNotifier {
     homeRing = ring;
     _saveAll();
     await cloudChangeHook?.call('settings', 'homeChart', {'value': homeChart});
+    notifyListeners();
+  }
+
+  Future<void> setHomeStack(bool stack) async {
+    homeStack = stack;
+    _saveAll();
+    await cloudChangeHook?.call('settings', 'homeStack', {'value': stack});
     notifyListeners();
   }
 
@@ -5569,6 +5581,9 @@ class ExpenseStore extends ChangeNotifier {
                 break;
               case 'homeLayout':
                 if (value is String) homeLayout = decodeHomeLayout(value);
+                break;
+              case 'homeStack':
+                if (value is bool) homeStack = value;
                 break;
               case 'homeChart':
                 if (value is String) homeRing = value == 'ring';

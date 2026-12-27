@@ -262,6 +262,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
       categories: store.categories,
       ledgers: store.ledgers(),
       ledgerOf: (t) => t.ledgerId.isEmpty ? store.currentLedgerId : t.ledgerId,
+      bills: store.bills,
     );
     _memo[key] = data;
     return data;

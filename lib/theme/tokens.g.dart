@@ -182,6 +182,12 @@ abstract final class DesignTokens {
   static const double accountSheetDashGap = 3.0;
   static const double accountSheetMenuWidth = 232.0;
 
+  static const double cardStackStep = 8.0;
+  static const double cardStackInset = 0.03;
+  static const double cardStackGap = 22.0;
+  static const double cardStackCommit = 0.35;
+  static const double cardStackFling = 350.0;
+
   static const double homeSectionsStatsPadV = 14.0;
   static const double homeSectionsStatsLabelSize = 12.0;
   static const double homeSectionsStatsLabelGap = 6.0;
@@ -386,15 +392,12 @@ abstract final class DesignTokens {
   static const double motionMorphDuration = 420.0;
   static const double motionFlipDuration = 320.0;
   static const double motionDayTotalFade = 200.0;
-  static const double motionCarryOut = 120.0;
-  static const double motionCarryIn = 180.0;
-  static const double motionCarryLag = 80.0;
+  static const double motionCarryOut = 160.0;
+  static const double motionCarryIn = 260.0;
   static const double motionCarryLeave = 16.0;
   static const double motionCarryEnter = 32.0;
   static const double motionCarryFlyDelay = 40.0;
   static const double motionCarryFly = 420.0;
-  static const double motionCarryGlow = 360.0;
-  static const double motionCarryGlowSpread = 6.0;
-  static const double motionCarryGlowAlpha = 0.24;
+  static const double motionCardStackSettle = 340.0;
 
 }

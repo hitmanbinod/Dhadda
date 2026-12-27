@@ -2544,3 +2544,17 @@ Branch `feat/motion-foundation`, one session, separate commits:
   to run there); HyperOS's installer untried; the changed GitHub workflow has never run.
   Checks: 2081 tests pass, debug build passes and has no updater; signed arm64 release (31 MB) has the
   updater, version code 18 and the release certificate. Nothing pushed.
+- 2026-12-28, at the owner's word ("Implement the carry on back animation", "Build all of it"), 1.15.0 (19):
+  taps that open History or Ledger are carried and Back returns (`TabCarry`); Today, Daily rhythm and
+  Forecast redesigned; Coming up, Goals and To settle added; "Stack small cards"; the forecast rule fixed on
+  Home and in Insights. Mocks approved first: `build/mocks/history_motion.html`, `build/mocks/home_stack.html`.
+  Ideas for the new cards came from looking at PennyWise on the owner's phone; none of its code or look is used.
+  After trying it the owner had every glow removed from the carry, both ways. What's new still lagged when
+  opened from Settings: the card now moves as one picture drawn on its first frame, and its mini phones are
+  still. The fly was not smooth in dark mode: the screen went empty (black) between the pages, History's
+  slow first frame fell inside the motion, and texts were laid out on every frame. Now the new page is there
+  from the start, the old one fades off it as one picture, texts fly as pictures, totals do not roll.
+  Full suite 2105 pass.
+  Not done: nothing measured on the Redmi yet (`carry_perf_test.dart` now covers the carry, the stack and
+  What's new; the owner has to tap Install for the bench app). Next, waiting for the owner's word on
+  `build/mocks/stack_clean.html`: a flat stack, hold to edit, one Edit stack sheet.

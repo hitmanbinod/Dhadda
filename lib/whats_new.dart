@@ -78,6 +78,20 @@ class WhatsNewPhone {
 /// Release notes by version: up to three rows each. A version with no entry
 /// shows nothing. Copy follows the Copy rules in docs/DESIGN_SYSTEM.md.
 const Map<String, List<WhatsNewItem>> kWhatsNew = {
+  '1.15.0': [
+    WhatsNewItem(
+      title: 'New cards for Home',
+      caption: 'Coming up, Goals and To settle, in Edit home.',
+    ),
+    WhatsNewItem(
+      title: 'Stack small cards',
+      caption: 'They share one place. Swipe between them.',
+    ),
+    WhatsNewItem(
+      title: 'See where a tap leads',
+      caption: 'It moves to its filter. Back returns to it.',
+    ),
+  ],
   '1.14.0': [
     WhatsNewItem(
       title: 'Updates in the app',
@@ -195,6 +209,12 @@ const Map<String, List<WhatsNewItem>> kWhatsNew = {
 /// Each release's picture: three mini phones, left, centre, right. A version
 /// with no entry shows no picture.
 const Map<String, List<WhatsNewPhone>> kWhatsNewHeroes = {
+  // Edit home, Home with its cards, History filtered by a tap.
+  '1.15.0': [
+    WhatsNewPhone(title: 'Edit home', rows: 5),
+    WhatsNewPhone(title: 'Poush 2083', safe: true, rows: 4),
+    WhatsNewPhone(title: 'History', rows: 6),
+  ],
   // Settings, the update's list, History while it downloads.
   '1.14.0': [
     WhatsNewPhone(title: 'Settings', rows: 5),
