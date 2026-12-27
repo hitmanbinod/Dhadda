@@ -2530,3 +2530,5 @@ Branch `feat/motion-foundation`, one session, separate commits:
   its public code (270dp card; ideas only, its code is GPL). Both cards shrink. After "Download now" the card
   closes and a ring in the header shows progress on every tab; "Update ready · Install" when done. Not
   approved, no app code. To check when building: the ring beside long month titles on Home.
+- Watched BitChord download on the Redmi: its header ring (26dp) shows the percentage inside and its card stays
+  open. The mock's ring now shows the percentage too; Dhadda's card still closes by itself, as the owner asked.
