@@ -1,7 +1,7 @@
 # Phase 4: Capture (plan)
 
 Status: **4.1 approved by the owner and built on 2026-12-26**, with exact rules for
-Siddhartha Bank; other banks wait for sample messages. 4.4 is built (1.12.0); 4.2 is on trial and 4.3 waits for a statement sample. Mock for release 4.1: `build/mocks/capture_sms.html`
+Siddhartha Bank; other banks wait for sample messages. 4.4 is built (1.12.0); 4.2 is on trial and 4.3 waits for approval. Mock for release 4.1: `build/mocks/capture_sms.html`
 (git-ignored; `mocks` entry in `.claude/launch.json`).
 
 ## Intent
@@ -190,8 +190,50 @@ survive.** Read from the system log; the captured notifications were not read.
 
 ### 4.3 File import
 
-The eSewa statement and Dhadda's own CSV: pick a file, preview, skip what is already there,
-add, with Undo. Reading Excel must not add a package without the owner's OK.
+Draft of 2026-12-27, **not approved**. Mock: `build/mocks/file_import.html`. Version 1.13.0.
+
+**What the eSewa statement looks like.** Not from a file of our own: read in the public code and
+tests of `praharshaAdhikari/dhukuti` on 2026-12-27 (no licence: facts only, no code). Its sample
+files are made up in eSewa's layout.
+- An old Excel file (`.xls`), every cell stored as text.
+- Lines at the top: From Date, To Date, Channel, Dr/Cr, Generated On.
+- Columns: Reference Code, Date Time, Description, Dr. (out), Cr. (in), Status, Balance (NPR).
+  Newest first. Only `COMPLETE` rows moved money.
+- Descriptions such as "Paid for ...", "Money transferred from NABIL BANK LTD.", "Fund
+  transferred to ...", "Bank transfer charges".
+
+**Reading `.xls` needs no new package** (tried with a throwaway script, not app code): our own
+reader, from Microsoft's published format, read files made with Excel. 5,000 rows, Devanagari
+included, in 0.4 s on the PC with every balance adding up; 3,000 damaged copies never crashed or
+hung. Not timed on the phone. A real eSewa file may still differ from Excel's.
+
+**What is built**
+1. A row "Import statement" in Settings, Backup, under Import backup. It opens the file picker.
+2. Readers, tests first: eSewa `.xls`; Dhadda's own CSV; any CSV with clear headings (date,
+   description, and debit and credit or one amount). What the file is, is decided from its content.
+3. The rows go through the sorter, records, category guess, review sheet and Undo that bank SMS
+   uses. Always reviewed; nothing is added by itself.
+4. **Already added:** eSewa by Reference Code; Dhadda's CSV by date and time, type, amount and
+   note; other CSVs by reference if there is one, otherwise by date, text and amount. They are
+   counted at the top of the sheet. A typed entry that looks the same goes to Check first.
+   Two rows that agree in everything but the balance are two payments, and both are offered.
+5. **Own money:** loads from a bank are asked once per bank name and remembered, not once per row.
+   The sorter remembers numbers only today, so this is an addition to it.
+6. **All or nothing:** a row that can't be read, or balances that don't add up in an unfiltered
+   eSewa file, refuses the whole file. A filtered file is fine.
+7. A date that can be read day first or month first is settled by the rest of the file, or asked
+   once. Dates in BS are not read in CSVs from banks.
+8. A statement in another currency than Dhadda's is refused, with the reason.
+9. The picker's copy of the file is deleted after reading.
+
+**Not in it:** PDF and `.xlsx`; password-protected files; sharing a file to Dhadda from another
+app; the web page (phone only, row in `design/PARITY.md`).
+
+**With 4.2 later:** the same eSewa payment can come first as a notification, which has no reference.
+Matching those one to one by time and amount belongs to 4.2, or a month's file would ask about each.
+
+**Before release:** the owner imports one real eSewa statement in Dhadda Dev and says whether the
+counts and a few rows are right. Nothing from it needs to be pasted.
 
 ### 4.4 Bulk select in History
 
@@ -228,4 +270,4 @@ SMS read in the background.
 - **For 4.1:** bank names, and 3 or 4 SMS from each (money out, money in, wallet load,
   failed), with names, numbers and codes changed.
 - **For 4.2:** approval of the plan and mock, then the trial on the owner's phone.
-- **For 4.3:** the column headings and two or three rows of an eSewa statement.
+- **For 4.3:** approval of the plan and mock, then one real eSewa statement tried in Dhadda Dev.

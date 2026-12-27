@@ -2491,3 +2491,6 @@ Branch `feat/motion-foundation`, one session, separate commits:
   files pass (9/9). `lan_seal_test` passes at normal PC speed (62 ms stall, limit 100). Full suite not rerun.
   Before the 1.12.1 work, Autostart for Dhadda Dev on the Redmi was turned on again at the owner's word (it
   read "ignore" after the 1.12.0 install); the trial listener was connected. Not rechecked: phone not connected.
+- 2026-12-27, evening: 4.3 (file import) planned and mocked, not approved, no app code. The eSewa layout was
+  found in a public project, so no sample is needed to start; `.xls` read without a new package (throwaway
+  script). Plan in `docs/PHASE4_CAPTURE_PLAN.md`, mock `build/mocks/file_import.html`.
