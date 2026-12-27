@@ -57,6 +57,7 @@ import 'widgets/app_snack_bar.dart';
 import 'widgets/floating_bottom_bar.dart';
 import 'widgets/keyboard_builder.dart';
 import 'widgets/scroll_activity.dart';
+import 'widgets/tab_carry.dart';
 import 'widgets/profile_avatar.dart';
 import 'startup_timing.dart';
 import 'widget_bridge.dart';
@@ -220,7 +221,13 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   set _index(int i) {
     if (i != 1) _selection.clear();
     _tab = i;
+    _cameFrom = null;
   }
+
+  /// The tab whose tap opened this one; Back returns there. Any other change
+  /// of tab forgets it.
+  int? _cameFrom;
+  final GlobalKey<TabCarryState> _carry = GlobalKey<TabCarryState>();
   String? _quickAction;
   late final LinkEngine _link;
   final LanHostController _lanHost = lanHost;
@@ -366,12 +373,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       ReviewScreen.route(
         monthStart: monthStart,
         account: account,
-        onOpenDay: nav.canPop()
-            ? null
-            : (account, day) => _openHistorySpendingDay(
-                InsightFilters(account: account),
-                day,
-              ),
+        onOpenDay: nav.canPop() ? null : _openReviewDay,
       ),
     );
   }
@@ -509,7 +511,10 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         // show the pairing screen instead of the PIN pad.
         _popToRoot();
         _selection.clear();
-        setState(() => _locked = true);
+        setState(() {
+          _locked = true;
+          _cameFrom = null;
+        });
       }
     }
   }
@@ -566,7 +571,34 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     }
   }
 
-  void _go(int i) => setState(() => _index = i);
+  void _go(int i) {
+    _carry.currentState?.cancel();
+    setState(() => _index = i);
+  }
+
+  /// A tap inside one tab that leads to another: [open] prepares it, then the
+  /// page is carried there and Back leads home again. [target] is the part of
+  /// History the tap set.
+  void _lead(int to, VoidCallback open, {CarryTo? target}) {
+    final carry = _carry.currentState;
+    if (carry?.leaving ?? false) return;
+    final from = _index;
+    if (from != to) carry?.begin(target: target);
+    open();
+    setState(() {
+      _index = to;
+      if (from != to) _cameFrom = from;
+    });
+  }
+
+  /// Back after [_lead]: the same motion, the other way.
+  void _returnFromLead() {
+    final to = _cameFrom;
+    final carry = _carry.currentState;
+    if (to == null || (carry?.leaving ?? false)) return;
+    carry?.begin(back: true);
+    setState(() => _index = to);
+  }
 
   static const _tabCount = 4;
   final List<bool> _built = [true, false, false, false];
@@ -585,10 +617,10 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       onOpenQrCards: _openQrCards,
       onOpenSettings: _openSettings,
       onLinkToPc: () => _openSync(autoStart: true),
-      onSeeAll: () => _go(1),
+      onSeeAll: () => _lead(1, () {}),
       onOpenDay: _openHistoryDay,
       onOpenMonth: _openHistoryMonth,
-      onOpenOwed: _loanAdd.openOwed,
+      onOpenOwed: () => _lead(3, _loanAdd.openOwed),
       monthRequest: _homeMonth,
       onOpenReview: _openReview,
     ),
@@ -602,7 +634,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     2 => InsightsScreen(
       onAdd: _openAdd,
       onOpenSettings: _openSettings,
-      onOpenLent: () => _go(3),
+      onOpenLent: () => _lead(3, () {}),
       onOpenAccount: _openHistoryAccount,
       onOpenCategory: _openHistoryCategory,
       onOpenPayment: _openHistoryPayment,
@@ -638,44 +670,71 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
 
   /// Home's rhythm strip: filter History to that day, then switch tabs.
   void _openHistoryDay(DateTime day) {
-    _historyDay.open(day);
-    setState(() => _index = 1);
+    _lead(1, () => _historyDay.open(day), target: CarryTo.date);
   }
 
   /// Home's Spent or Income: that type in the month Home shows.
   void _openHistoryMonth(String type, DateTime start, DateTime end) {
-    _historyDay.openMonth(type, start, end);
-    setState(() => _index = 1);
+    _lead(
+      1,
+      () => _historyDay.openMonth(type, start, end),
+      target: CarryTo.type,
+    );
   }
 
   /// Insights "How you pay": filter History to that account, then switch.
   void _openHistoryAccount(String accountId) {
-    _historyDay.openAccount(accountId);
-    setState(() => _index = 1);
+    _lead(
+      1,
+      () => _historyDay.openAccount(accountId),
+      target: CarryTo.account,
+    );
   }
 
   /// Insights "Where it went": filter History to that category, then switch.
   void _openHistoryCategory(String categoryId) {
-    _historyDay.openCategory(categoryId);
-    setState(() => _index = 1);
+    _lead(
+      1,
+      () => _historyDay.openCategory(categoryId),
+      target: CarryTo.category,
+    );
   }
 
   /// Insights "How you pay": filter History to that payment mode, then switch.
   void _openHistoryPayment(String mode) {
-    _historyDay.openPayment(mode);
-    setState(() => _index = 1);
+    _lead(1, () => _historyDay.openPayment(mode), target: CarryTo.payment);
   }
 
   /// Insights calendar: that day in History, with the same pills.
   void _openHistorySpendingDay(InsightFilters filters, DateTime day) {
-    _historyDay.openSpendingDay(filters, day);
-    setState(() => _index = 1);
+    _lead(
+      1,
+      () => _historyDay.openSpendingDay(filters, day),
+      target: CarryTo.date,
+    );
+  }
+
+  /// The review's biggest day. The review is still closing over the tabs, so
+  /// History is simply there under it, and its date glows once it is gone.
+  void _openReviewDay(String account, DateTime day) {
+    final from = _index;
+    _carry.currentState?.cancel();
+    _historyDay.openSpendingDay(InsightFilters(account: account), day);
+    setState(() {
+      _index = 1;
+      if (from != 1) _cameFrom = from;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _carry.currentState?.point(
+        CarryTo.date,
+        wait: DesignTokens.motionPageExit,
+      );
+    });
   }
 
   /// Insights "See all": same filters and range, sorted by highest amount.
   void _openHistoryLargest(InsightData data) {
-    _historyDay.openLargest(data);
-    setState(() => _index = 1);
+    _lead(1, () => _historyDay.openLargest(data), target: CarryTo.sort);
   }
 
   void _openAdd() {
@@ -1022,7 +1081,14 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     // Every tab draws its own large title now (Settings is a pushed route),
     // so the shell only owns the navigation chrome.
 
-    return CallbackShortcuts(
+    // Back returns to the tap that led here before it leaves the app.
+    return PopScope(
+      canPop: _cameFrom == null,
+      onPopInvokedWithResult: (didPop, _) {
+        // History leaves selecting first (its own scope).
+        if (!didPop && !_selection.active) _returnFromLead();
+      },
+      child: CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
         SingleActivator(LogicalKeyboardKey.keyN): () => _shortcut(() {
           _openAdd();
@@ -1157,7 +1223,8 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
                                         if (wide)
                                           _topBar(context, store, colors),
                                         Expanded(
-                                          child: IndexedStack(
+                                          child: TabCarry(
+                                            key: _carry,
                                             index: _index,
                                             children: pages,
                                           ),
@@ -1197,6 +1264,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
           ),
         ),
       ),
+    ),
     );
   }
 

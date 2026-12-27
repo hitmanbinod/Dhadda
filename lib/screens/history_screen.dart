@@ -45,6 +45,7 @@ import '../widgets/pinned_strip.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/range_picker_dialog.dart';
 import '../widgets/stat_strip.dart';
+import '../widgets/tab_carry.dart';
 import '../widgets/top_bar_action.dart';
 import '../widgets/money_label.dart';
 
@@ -1064,12 +1065,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     ),
                     // Accent while the order is not newest first, like the
                     // bar's search icon while a query is active.
-                    icon: Icon(
-                      AppIcons.sort,
-                      size: DesignTokens.historySearchTrailingIcon,
-                      color: _sort == 'newest'
-                          ? colors.textSecondary
-                          : colors.accent,
+                    icon: CarryTarget(
+                      id: CarryTo.sort,
+                      child: Icon(
+                        AppIcons.sort,
+                        size: DesignTokens.historySearchTrailingIcon,
+                        color: _sort == 'newest'
+                            ? colors.textSecondary
+                            : colors.accent,
+                      ),
                     ),
                   ),
                   if (_hasSearchText)
@@ -1201,10 +1205,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
             count: _activeFilterCount,
             onClear: _clearFilters,
           ),
-          _datePill(colors),
+          CarryTarget(id: CarryTo.date, child: _datePill(colors)),
           const SizedBox(width: AppFilterChip.gap),
           _pill(
             anchorKey: _allPillKey,
+            carry: CarryTo.type,
             colors: colors,
             label: _type == 'all'
                 ? 'Type'
@@ -1243,6 +1248,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           const SizedBox(width: AppFilterChip.gap),
           _pill(
             anchorKey: _catPillKey,
+            carry: CarryTo.category,
             colors: colors,
             label: _cat == 'all' ? 'Category' : store.categoryOf(_cat).name,
             active: _cat != 'all',
@@ -1256,6 +1262,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           const SizedBox(width: AppFilterChip.gap),
           _pill(
             anchorKey: _paymentPillKey,
+            carry: CarryTo.payment,
             colors: colors,
             label: () {
               if (_paymentMethod != 'all') {
@@ -1281,6 +1288,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           const SizedBox(width: AppFilterChip.gap),
           _pill(
             anchorKey: _accountPillKey,
+            carry: CarryTo.account,
             colors: colors,
             label: () {
               if (_account == 'all') {
@@ -1499,8 +1507,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     required String selected,
     required ValueChanged<String> onSelected,
     bool alignRight = false,
+    CarryTo? carry,
   }) {
-    return AppFilterChip(
+    final chip = AppFilterChip(
       key: anchorKey,
       label: label,
       active: active,
@@ -1516,6 +1525,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         alignRight: alignRight,
       ),
     );
+    return carry == null ? chip : CarryTarget(id: carry, child: chip);
   }
 
   /// Scrolls a pill fully into view, measures it, then opens the shared menu.

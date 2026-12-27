@@ -9,6 +9,7 @@ import 'app_card.dart';
 import 'rolling_amount.dart';
 import 'money_label.dart';
 import 'press_scale.dart';
+import 'tab_carry.dart';
 
 /// One column of a [StatStrip].
 class StatItem {
@@ -568,17 +569,20 @@ class _StatCellState extends State<_StatCell>
     }
     final cell = _cellFrame(
       colors,
-      Text(
-        widget.item.label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: _labelStyle(colors),
+      CarryLabel(
+        child: Text(
+          widget.item.label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: _labelStyle(colors),
+        ),
       ),
       widget.metrics,
       row,
     );
-    final onTap = widget.item.onTap;
-    if (onTap == null) return cell;
+    final open = widget.item.onTap;
+    if (open == null) return cell;
+    void onTap() => TabCarry.from(context, open);
     return Semantics(
       container: true,
       button: true,

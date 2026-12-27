@@ -4,6 +4,7 @@ import '../format.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'money_text.dart';
+import 'tab_carry.dart';
 
 /// A money value that rolls when it changes. At rest it IS a [MoneyText]
 /// (same size, same baseline, same glyphs). Only while a change animates
@@ -42,9 +43,11 @@ class _RollingAmountState extends State<RollingAmount>
       milliseconds: DesignTokens.motionRollDuration.round(),
     ),
   );
-  late final CurvedAnimation _eased = CurvedAnimation(
-    parent: _roll,
-    curve: Curves.easeOutCubic,
+
+  /// The share of [_roll] spent waiting for the page to come into view.
+  double _wait = 0;
+  double get _eased => Curves.easeOutCubic.transform(
+    ((_roll.value - _wait) / (1 - _wait)).clamp(0.0, 1.0),
   );
 
   late String _to;
@@ -71,13 +74,18 @@ class _RollingAmountState extends State<RollingAmount>
       _roll.stop();
       _roll.value = 0;
     } else {
-      _roll.forward(from: 0);
+      final wait = TabCarry.arrivalDelay(context);
+      final roll = DesignTokens.motionRollDuration;
+      final total = wait.inMilliseconds + roll;
+      _wait = wait.inMilliseconds / total;
+      _roll
+        ..duration = Duration(milliseconds: total.round())
+        ..forward(from: 0);
     }
   }
 
   @override
   void dispose() {
-    _eased.dispose();
     _roll.dispose();
     super.dispose();
   }
@@ -155,7 +163,7 @@ class _RollingAmountState extends State<RollingAmount>
 
   Widget _slot(TextStyle style, String now, String? before) {
     if (before == now) return _glyph(now, style);
-    final t = _eased.value;
+    final t = _eased;
     // Growing: the old glyph leaves upward and the new one climbs in from
     // below. Shrinking: the mirror image.
     final dir = _up ? 1.0 : -1.0;

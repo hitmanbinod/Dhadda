@@ -386,5 +386,15 @@ abstract final class DesignTokens {
   static const double motionMorphDuration = 420.0;
   static const double motionFlipDuration = 320.0;
   static const double motionDayTotalFade = 200.0;
+  static const double motionCarryOut = 120.0;
+  static const double motionCarryIn = 180.0;
+  static const double motionCarryLag = 80.0;
+  static const double motionCarryLeave = 16.0;
+  static const double motionCarryEnter = 32.0;
+  static const double motionCarryFlyDelay = 40.0;
+  static const double motionCarryFly = 420.0;
+  static const double motionCarryGlow = 360.0;
+  static const double motionCarryGlowSpread = 6.0;
+  static const double motionCarryGlowAlpha = 0.24;
 
 }

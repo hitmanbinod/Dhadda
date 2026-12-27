@@ -11,6 +11,7 @@ import '../theme/typography.dart';
 import 'app_icon.dart';
 import 'money_label.dart';
 import 'rolling_amount.dart';
+import 'tab_carry.dart';
 
 /// Horizontal inset of these rows: the card's own 20dp edge. The card gives
 /// them no side padding, so a press fills the card from edge to edge.
@@ -89,7 +90,7 @@ class ShareRow extends StatelessWidget {
       button: onTap != null,
       label: onTap != null ? semanticsLabel : null,
       child: InkWell(
-        onTap: onTap,
+        onTap: onTap == null ? null : () => TabCarry.from(context, onTap!),
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: kShareRowInset,
@@ -114,14 +115,16 @@ class ShareRow extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppType.body.copyWith(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: colors.textPrimary,
+                          CarryLabel(
+                            child: Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppType.body.copyWith(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: colors.textPrimary,
+                              ),
                             ),
                           ),
                           if (subtitle != null) ...[

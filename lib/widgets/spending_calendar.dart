@@ -14,6 +14,7 @@ import '../theme/typography.dart';
 import 'bill_labels.dart';
 import 'money_label.dart';
 import 'segmented_tabs.dart';
+import 'tab_carry.dart';
 
 /// Marks the day cells for accessibility tooling: a month grid's days are 44dp
 /// rows, not 48dp targets.
@@ -497,11 +498,15 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.amount.copyWith(color: colors.textPrimary),
+                  CarryLabel(
+                    child: Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.amount.copyWith(
+                        color: colors.textPrimary,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -547,7 +552,12 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
           ? row
           : Semantics(
               button: true,
-              child: InkWell(onTap: onTap, child: row),
+              child: Builder(
+                builder: (context) => InkWell(
+                  onTap: () => TabCarry.from(context, onTap),
+                  child: row,
+                ),
+              ),
             ),
     );
   }

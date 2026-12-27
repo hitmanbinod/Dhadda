@@ -6,6 +6,7 @@ import '../theme/palette.dart';
 import '../theme/typography.dart';
 import 'app_filter_chip.dart';
 import 'pill_track.dart';
+import 'tab_carry.dart';
 
 /// The first item of History's and Insights' filter pill row: a dark
 /// "Clear · N" chip that resets every pill that differs from its default.
@@ -45,7 +46,11 @@ class _FilterClearChipState extends State<FilterClearChip>
     super.didUpdateWidget(old);
     if (widget.count > 0) _shown = widget.count;
     if ((widget.count > 0) != (old.count > 0)) {
-      final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+      // Settled at once while History is prepared out of sight, so the pills
+      // stand where a carried name will land.
+      final reduce =
+          TabCarry.arriving(context) ||
+          (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
       final target = widget.count > 0 ? 1.0 : 0.0;
       if (reduce) {
         _ctrl.value = target;
