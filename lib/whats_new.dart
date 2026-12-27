@@ -18,6 +18,23 @@ class WhatsNewItem {
 /// Release notes by version: up to three rows each. A version with no entry
 /// shows nothing. Copy follows the Copy rules in docs/DESIGN_SYSTEM.md.
 const Map<String, List<WhatsNewItem>> kWhatsNew = {
+  '1.12.1': [
+    WhatsNewItem(
+      icon: AppIcons.reminder,
+      title: 'Stays open',
+      caption: 'No longer closes when notifications are off.',
+    ),
+    WhatsNewItem(
+      icon: AppIcons.selectAll,
+      title: 'Select several entries',
+      caption: 'Hold one in History, then tap the others.',
+    ),
+    WhatsNewItem(
+      icon: AppIcons.category,
+      title: 'Change them together',
+      caption: 'Category, account, event or delete, with Undo.',
+    ),
+  ],
   '1.12.0': [
     WhatsNewItem(
       icon: AppIcons.selectAll,

@@ -11,6 +11,7 @@ import 'group_detail_screen.dart';
 import 'new_group_screen.dart';
 import 'split_bill_screen.dart';
 import '../store.dart';
+import '../sync/reminders.dart';
 import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
 import '../theme/icon_tokens.dart';
@@ -1097,6 +1098,8 @@ class _LentScreenState extends State<LentScreen> {
     final enabled = choice.switchValue;
     final picked = enabled ? choice.dateTime : null;
     await store.setReminderAt(l.id, picked);
+    // Not awaited: Android's question must not hold up the message below.
+    if (picked != null) Reminders.refresh(store, askPermission: true);
     if (!context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     AppSnackBar.showOn(

@@ -244,3 +244,29 @@ fixed by deleting the stale `app-debug.apk` and rebuilding plain
   frames) — always `flutter build apk --debug` fresh before a manual
   install. Fresh-install cold start on this phone takes 60–90s of
   black before first frame (dexopt + DB + shaders); not an app bug.
+
+## 13. Device matrix for 1.12.1 (2026-12-27)
+
+What was tried, how, and what was not. "Phone" means a real phone; "host" means `flutter test` on the
+PC, which has no Android system underneath. **1.12.1 itself has not been on any phone yet.**
+No amount of testing proves an app works on every phone.
+
+| Case | Phone | Host or build | Not tested |
+|---|---|---|---|
+| Android 17, 64-bit (Galaxy S24, SM-S921E) | 1.12.0, fresh install, notifications refused: FAIL, removed by Android (its own log) | loop reproduced and fixed (`notification_ask_test`) | 1.12.1 |
+| Android 15, 64-bit (Redmi Note 13) | 1.12.0 installed over 1.11.0; not opened by us | - | 1.12.1 |
+| Galaxy F22 | 1.12.0 arm64 runs (owner's report; Android version not recorded) | - | 1.12.1 |
+| OnePlus Nord CE3 (friend) | 1.11.0 "crashes" (reported); no log read | - | cause, 1.12.1 |
+| Android 7 to 12 | none recorded | `minSdk` 24 in the APK; version checks in the Kotlin code read | everything |
+| Android 13, 14, 16 | none recorded | - | everything, including the loop, expected there from the code |
+| 32-bit phone | none | armeabi-v7a APK builds, has all 8 native libraries | starting it |
+| 16 KB memory pages | none (the S24 uses 4 KB) | all arm64 libraries aligned | starting it |
+| Small and large screens | - | screens pumped at 360x740 up to 1280x800, some with larger text | tablets and foldables |
+| Fresh install | S24 with 1.12.0, see above | first-run and seed tests | 1.12.1 |
+| Upgrade from 1.11.0 with data | - | `migration_test`, `migration_stress_test`; same signing key, higher version code | 1.12.1 over 1.11.0 |
+| Notifications refused, then resume | S24 with 1.12.0: FAIL | 1 question per start | 1.12.1 |
+| Link to PC past 6 hours, Android 15+ | none | compiles; no automatic test | `onTimeout` |
+| Native crash on Skia, back to Impeller | none | compiles; no automatic test | the switch |
+
+The host suite ran on a PC slowed to about 30% of its clock speed; its failures are listed in
+`docs/SESSION_LOG.md`. The other Android versions need an emulator image or a phone.

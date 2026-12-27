@@ -32,7 +32,7 @@ not verified is marked `UNVERIFIED:`. The older large context file is kept at
 | Sync | record-level v2 merge, link/relay, direct WiFi, LAN pairing | `lib/sync/` |
 | Charts / QR / PDF | `fl_chart`, `qr_flutter`, `flutter_zxing`, `pdf` | `pubspec.yaml` |
 | Security | PIN with PBKDF2-HMAC-SHA256, biometric, encrypted backup (Argon2id + XChaCha20-Poly1305) | `lib/security.dart`, `lib/sync/backup_crypto.dart` |
-| Version | `1.12.0+15` | `pubspec.yaml`, `lib/version.dart` |
+| Version | `1.12.1+16` | `pubspec.yaml`, `lib/version.dart` |
 
 ## 3. Architecture in one paragraph
 
@@ -172,7 +172,9 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   the next launch (one miss can be a swipe-away or a system kill, so it is
   forgiven); that path is native and independent. The other way round
   (Android 11+, also native): if the last run ended in a native crash on
-  Impeller, the next launch saves Skia, once per Android version. A launcher
+  Impeller, the next launch saves Skia, once per Android version; a native
+  crash on Skia goes back to Impeller the same way (`skia_crash_sdk`), so both
+  ways together always end. A launcher
   `enable-impeller` extra (benchmarks) overrides the saved choice and skips
   measuring. If a future Flutter removes the Skia option the argument is
   ignored and the app
@@ -675,6 +677,13 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
   source is saved archived; no tombstone, unlike `Store.mergeAccount`). A loan's
   `remindAt` arriving through sync reschedules the phone's reminders because the
   merge path ends in `onLoansChanged` (`Reminders.refresh`).
+- **Notification permission:** `Reminders.refresh` asks only with `askPermission: true`: at the start
+  of the app and on a tap that sets or turns on a reminder. Never on resume: Android's question is a
+  window of its own, so every answer resumes the app, and asking there loops until Android removes
+  the app ("rapid activity launch"; seen on a Galaxy S24, 204 questions in 14 seconds). Held by
+  `test/notification_ask_test.dart`. The same goes for anything else that opens a window on resume.
+- **Link to PC service:** stops itself on Android 15's 6-hour daily limit (`onTimeout`), survives a
+  refused `startForeground`, and is not restarted by Android (the server lives in Dart).
 - **Shelved:** Cloudflare Worker/D1 vault (`archive/cloudflare-sync/`,
   `lib/sync/cloud_sync.dart`) is behind `kEnableCloudSync = false`; do not
   deploy it. Settings → Web access has no reachable UI.

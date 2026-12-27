@@ -392,7 +392,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                   onChanged: (v) async {
                     await store.setReviewNotify(v);
                     // Asks for notification permission when turned on.
-                    if (v) await Reminders.refresh(store);
+                    if (v) await Reminders.refresh(store, askPermission: true);
                   },
                 ),
             ],

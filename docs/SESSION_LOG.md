@@ -2468,3 +2468,17 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - 2026-12-27 10:24, at the owner's word: 1.12.0 (15) from e072b7e installed over both Dhadda Dev and the
   main app (arm64). Dev's database file unchanged and the trial's listener reconnected, but Autostart for
   Dhadda Dev reads "ignore" again, so a swipe would end the trial. Nothing opened or tapped by us.
+- 2026-12-27: the S24 "crash" is Android removing the app ("rapid activity launch"), read from the
+  phone's own log: refused notification permission was asked for again on every resume, 204 times in
+  14 s. In the code since 1.3.1. Fixed in 1.12.1 (16): asked at the start and when a reminder is set or
+  turned on, never on resume. Regression test `notification_ask_test` fails before (25, its stop), passes
+  after. Also, from reading the code and without a phone test: renderer goes back to Impeller after a
+  native crash on Skia; Link to PC stops at Android 15's 6-hour limit.
+  Full suite: 1965 pass, 5 fail. Two are the date failures above. Three are time limits on a PC running
+  at about 30% speed: `lan_seal_test` (stall under 100 ms; 193 ms alone), `lan_server_test` lockout and
+  `sync_v2_store_test` 1k/5k (30 s limit). LAN and sync-engine code unchanged.
+  With a 180 s limit the last two pass; `lan_seal_test` still needs a retry at normal speed.
+  Analyzer: no errors, the one old warning. Debug and split release (arm64, armv7) builds pass; same
+  signer, code 16. 1.12.0 symbols kept in `build/symbols-1.12.0`. Coverage: `docs/TESTING.md` section 13.
+  `dart tool/build_embedded_web.dart --check` in `docs/RELEASE.md` fails: that bundle was archived.
+  Not done: 1.12.1 on any phone.

@@ -256,8 +256,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     _link = LinkEngine(store);
     _link.start();
     store.onLoansChanged = () => Reminders.refresh(store);
-    store.onBillsChanged = () =>
-        Reminders.refresh(store, askPermission: false);
+    store.onBillsChanged = () => Reminders.refresh(store);
     Reminders.openBill.addListener(_onOpenBill);
     Reminders.openReview.addListener(_onOpenReview);
     // Off the first frame: reminders are not visible and refresh does I/O.
@@ -389,7 +388,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     if (!store.loaded) return;
     _remindersBooted = true;
     store.removeListener(_maybeBootReminders);
-    Reminders.refresh(store);
+    Reminders.refresh(store, askPermission: true);
   }
 
   /// Runs the orphan-receipt cleanup once, after the store has loaded. Before

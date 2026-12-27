@@ -83,6 +83,16 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('1.12.1 card: three rows, hero', (tester) async {
+    await open(tester, version: '1.12.1');
+    await tester.pumpAndSettle();
+    expect(find.text('Stays open'), findsOneWidget);
+    expect(find.text('Select several entries'), findsOneWidget);
+    expect(find.text('Change them together'), findsOneWidget);
+    expect(find.text('3 selected'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   // The card must say what is new in the version being shipped.
   test('the shipped version has its own notes', () {
     expect(latestWhatsNewVersion, kAppVersion);

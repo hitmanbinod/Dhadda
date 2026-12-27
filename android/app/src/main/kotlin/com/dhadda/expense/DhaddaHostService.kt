@@ -14,6 +14,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import io.flutter.plugin.common.MethodChannel
@@ -65,9 +66,27 @@ class DhaddaHostService : Service() {
             IntentFilter(ACTION_STOP),
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
-        startForeground(NOTIFICATION_ID, notification())
+        try {
+            startForeground(NOTIFICATION_ID, notification())
+        } catch (e: Exception) {
+            // Android 12+ refuses this from the background, and Android 15+
+            // once the day's time for this kind of service is used up. The
+            // page still works while the app is open.
+            Log.w("DhaddaHost", "foreground service refused", e)
+            stopSelf()
+            return
+        }
         acquireLocks()
         handler.post(idleCheck)
+    }
+
+    /**
+     * Android 15+: the day's time for this kind of service (6 hours) is used
+     * up. Not stopping within a few seconds crashes the app.
+     */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        requestDartStop()
+        stopSelf()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -77,7 +96,9 @@ class DhaddaHostService : Service() {
             return START_NOT_STICKY
         }
         lastConnected = System.currentTimeMillis()
-        return START_STICKY
+        // The server lives in Dart and dies with the process: a service that
+        // Android starts again by itself would have nothing to keep alive.
+        return START_NOT_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

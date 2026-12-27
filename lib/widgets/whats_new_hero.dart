@@ -11,6 +11,7 @@ import 'safe_to_spend_card.dart';
 typedef WhatsNewHero = List<Widget> Function(BuildContext context);
 
 const Map<String, WhatsNewHero> kWhatsNewHeroes = {
+  '1.12.1': whatsNewHero112,
   '1.12.0': whatsNewHero112,
   '1.11.0': whatsNewHero111,
   '1.10.0': whatsNewHero110,

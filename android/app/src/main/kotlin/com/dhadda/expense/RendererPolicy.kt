@@ -23,7 +23,9 @@ import io.flutter.plugin.common.MethodChannel
  * while on Impeller, this launch uses Skia and keeps it. Impeller's Vulkan
  * path crashes inside some phones' graphics drivers, before or without any
  * slow frame to measure. Done once per Android version, so a crash that has
- * nothing to do with drawing cannot flip the renderer back and forth.
+ * nothing to do with drawing cannot flip the renderer back and forth. A native
+ * crash on Skia goes back to Impeller by the same rule, also once, so a phone
+ * is never left on a renderer that crashes at every start.
  *
  * The measuring and the decision rule live in Dart (policy_v 2): this object
  * only stores what Dart sends and reports it back, plus the launch argument.
@@ -52,7 +54,9 @@ object RendererPolicy {
     private const val KEY_GESTURES = "gestures"
     // Android version on which a native crash already moved this app to Skia.
     private const val KEY_CRASH_SDK = "crash_sdk"
-    // The policy version whose layout [leaveImpellerAfterCrash] writes; same
+    // The same for the way back: a native crash on Skia, to Impeller.
+    private const val KEY_SKIA_CRASH_SDK = "skia_crash_sdk"
+    // The policy version whose layout [switchedAfterCrash] writes; same
     // as policyVersion in lib/renderer_policy.dart.
     private const val POLICY_V = 2
     // FlutterShellArgs.ARG_KEY_TOGGLE_IMPELLER
@@ -82,7 +86,11 @@ object RendererPolicy {
         }
         val p = prefs(context)
         active = p.getString(KEY_RENDERER, "impeller") ?: "impeller"
-        if (active != "skia" && leaveImpellerAfterCrash(context, p)) active = "skia"
+        if (active == "skia") {
+            if (switchedAfterCrash(context, p, KEY_SKIA_CRASH_SDK, "impeller")) active = "impeller"
+        } else if (switchedAfterCrash(context, p, KEY_CRASH_SDK, "skia")) {
+            active = "skia"
+        }
         if (active != "skia") return
         val missed = unconfirmed(p)
         if (missed >= MAX_UNCONFIRMED) {
@@ -98,13 +106,19 @@ object RendererPolicy {
         intent.putExtra(EXTRA_IMPELLER, false)
     }
 
-    /** True when the last run crashed natively on Impeller; Skia is then saved. */
-    private fun leaveImpellerAfterCrash(
+    /**
+     * True when the last run crashed natively; [to] is then saved for good.
+     * [doneKey] remembers the Android version this switch was made on: each
+     * way happens once, so this always ends.
+     */
+    private fun switchedAfterCrash(
         context: Context,
         p: android.content.SharedPreferences,
+        doneKey: String,
+        to: String,
     ): Boolean {
         val sdk = Build.VERSION.SDK_INT
-        if (sdk < Build.VERSION_CODES.R || p.getInt(KEY_CRASH_SDK, 0) == sdk) return false
+        if (sdk < Build.VERSION_CODES.R || p.getInt(doneKey, 0) == sdk) return false
         val last = try {
             context.getSystemService(ActivityManager::class.java)
                 ?.getHistoricalProcessExitReasons(context.packageName, 0, 1)
@@ -114,11 +128,11 @@ object RendererPolicy {
         }
         if (last?.reason != ApplicationExitInfo.REASON_CRASH_NATIVE) return false
         p.edit()
-            .putString(KEY_RENDERER, "skia")
+            .putString(KEY_RENDERER, to)
             .putBoolean(KEY_DECIDED, true)
             .putInt(KEY_POLICY_V, POLICY_V)
             .putInt(KEY_SDK, sdk)
-            .putInt(KEY_CRASH_SDK, sdk)
+            .putInt(doneKey, sdk)
             .remove(KEY_UNCONFIRMED)
             .commit()
         return true

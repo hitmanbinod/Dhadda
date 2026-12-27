@@ -262,10 +262,15 @@ class Reminders {
   /// Rebuilds every reminder from current data: call on boot, on resume, and
   /// after any loan or bill change. Calls that arrive while one is running are
   /// folded into a single further run, so two never interleave.
-  /// [askPermission] is false for bill changes, which add no prompts.
+  ///
+  /// [askPermission] is only for the start of the app and for a tap that sets
+  /// or turns on a reminder. Never pass it on resume: Android's question is a
+  /// window of its own, so the app resumes after every answer, and a question
+  /// refused for good is answered at once. Asking on resume then never ends,
+  /// and Android removes the app ("rapid activity launch").
   static Future<void> refresh(
     ExpenseStore store, {
-    bool askPermission = true,
+    bool askPermission = false,
   }) {
     if (kIsWeb) return Future<void>.value();
     _next = store;

@@ -3,6 +3,16 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased (1.12.1: Stays open)
+
+- Fixed: on Android 13 and later, Dhadda closed itself soon after opening once notifications had
+  been refused. It asked again every time it came to the front, over and over, until Android
+  removed it. It now asks once when it starts, and when you set a reminder.
+- Fixed: a loan without a reminder no longer brings up the notification question.
+- Link to PC no longer closes the app on Android 15 and later when it has run for 6 hours in a day.
+- If the older drawing engine crashes on a phone, Dhadda goes back to the newer one from the next
+  start (Android 11 and later).
+
 ## Unreleased (1.12.0: Select several entries)
 
 - History: hold an entry to select it, then tap the others, or Select all for everything the

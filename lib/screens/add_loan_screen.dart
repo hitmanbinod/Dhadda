@@ -139,6 +139,8 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
             _remindTime.minute,
           ),
         );
+        // Not awaited: Android's question must not hold up the form.
+        unawaited(Reminders.refresh(store, askPermission: true));
       }
     }
     if (mounted) Navigator.of(context).pop();

@@ -156,7 +156,7 @@ Future<void> _askNotificationsOnce(ExpenseStore store) async {
   if (prefs.getBool(kBillPermissionAskedKey) ?? false) return;
   await prefs.setBool(kBillPermissionAskedKey, true);
   // Not awaited: the permission dialog must not hold up the caller.
-  Reminders.refresh(store);
+  Reminders.refresh(store, askPermission: true);
 }
 
 class BillSheet extends StatefulWidget {
