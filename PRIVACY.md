@@ -1,6 +1,6 @@
 # Dhadda privacy
 
-Last changed: 26 December 2026
+Last changed: 27 December 2026
 
 ## In short
 
@@ -8,7 +8,7 @@ No account, no ads, no tracking. What you record stays on this phone unless you 
 
 ## SMS
 
-Read only if you allow it, on this phone, to find payments. Whole messages are never saved or sent. Dhadda keeps a code for each payment message so it isn’t added twice. Entries made from messages are yours to edit or delete.
+Read only if you allow it, on this phone, to find payments. Whole messages are never saved or sent. Dhadda keeps a code for each payment message so it isn’t added twice and can be shown from its entry. Entries made from messages are yours to edit or delete.
 
 ## Your computer
 
@@ -21,6 +21,10 @@ Used only when you scan a code or add a picture. Pictures stay on this phone.
 ## Backups
 
 Files you export are yours to keep safe. Dhadda never uploads them.
+
+## Statements
+
+A statement you import is read on this phone. Dhadda keeps the entries you add, not the file.
 
 ## Deleting
 

@@ -58,6 +58,8 @@ void main() {
       'Export encrypted backup',
       'Needs a passphrase',
       'Import backup',
+      'Import statement',
+      'eSewa, or a CSV file from a bank or Dhadda',
       'Receipts',
       'Link to PC',
       'SMS import',
@@ -73,7 +75,7 @@ void main() {
     }
     expect(find.textContaining('Developer'), findsNothing);
     expect(find.textContaining('example.com'), findsNothing);
-    expect(find.text('Dhadda 1.12.1'), findsOneWidget);
+    expect(find.text('Dhadda 1.13.0'), findsOneWidget);
     expect(find.text('Built Dec 27, 2026'), findsOneWidget);
     // Change PIN and Fingerprint only appear while the lock is on.
     expect(find.byKey(const Key('settings-change-pin')), findsNothing);

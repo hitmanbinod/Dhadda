@@ -126,12 +126,34 @@ class HistoryDayRequest extends ChangeNotifier {
   /// a calendar day.
   String insightSort = 'newest';
 
+  /// Home's Spent or Income: the type, and the month on show from
+  /// [monthStart] up to but not including [monthEnd].
+  String? _monthType;
+  String? get monthType => _monthType;
+  DateTime? monthStart;
+  DateTime? monthEnd;
+
+  /// The current account's entries of [type] in one month, newest first, with
+  /// every other filter and the search cleared.
+  void openMonth(String type, DateTime start, DateTime end) {
+    _day = null;
+    _accountId = null;
+    _categoryId = null;
+    _paymentMode = null;
+    insightFilters = null;
+    _monthType = type;
+    monthStart = start;
+    monthEnd = end;
+    notifyListeners();
+  }
+
   void open(DateTime day) {
     _day = DateTime(day.year, day.month, day.day);
     _accountId = null;
     _categoryId = null;
     _paymentMode = null;
     insightFilters = null;
+    _monthType = null;
     notifyListeners();
   }
 
@@ -141,6 +163,7 @@ class HistoryDayRequest extends ChangeNotifier {
     _categoryId = null;
     _paymentMode = null;
     insightFilters = null;
+    _monthType = null;
     notifyListeners();
   }
 
@@ -151,6 +174,7 @@ class HistoryDayRequest extends ChangeNotifier {
     _categoryId = categoryId;
     _paymentMode = null;
     insightFilters = null;
+    _monthType = null;
     notifyListeners();
   }
 
@@ -162,6 +186,7 @@ class HistoryDayRequest extends ChangeNotifier {
     _categoryId = null;
     _paymentMode = mode;
     insightFilters = null;
+    _monthType = null;
     notifyListeners();
   }
 
@@ -175,6 +200,7 @@ class HistoryDayRequest extends ChangeNotifier {
     insightStart = data.start;
     insightEnd = data.end;
     insightSort = 'high';
+    _monthType = null;
     notifyListeners();
   }
 
@@ -189,6 +215,7 @@ class HistoryDayRequest extends ChangeNotifier {
     insightStart = DateTime(day.year, day.month, day.day);
     insightEnd = DateTime(day.year, day.month, day.day + 1);
     insightSort = 'newest';
+    _monthType = null;
     notifyListeners();
   }
 }
@@ -493,6 +520,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
       _sort = request.insightSort;
       return;
     }
+    final monthType = request?.monthType;
+    if (monthType != null) {
+      _applyMonth(monthType, request!.monthStart!, request.monthEnd!);
+      return;
+    }
     final day = request?.day;
     final account = request?.accountId;
     if (day == null) {
@@ -523,6 +555,26 @@ class _HistoryScreenState extends State<HistoryScreen> {
     _payment = (mode == null || mode.isEmpty) ? 'all' : mode;
   }
 
+  /// This month and last month keep their own keys, so the pill reads as
+  /// usual; any other month is a custom range named after it.
+  void _applyMonth(String type, DateTime start, DateTime end) {
+    final current = appCalendar.periodOf(DateTime.now());
+    final previous = appCalendar.previous(current);
+    bool shows(Period p) => p.start == start && p.end == end;
+    _account = 'all';
+    _paymentMethod = 'all';
+    _type = type;
+    _dateKey = shows(current)
+        ? 'month'
+        : shows(previous)
+        ? 'lastMonth'
+        : 'custom';
+    final custom = _dateKey == 'custom';
+    _customFrom = custom ? start : null;
+    _customTo = custom ? DateTime(end.year, end.month, end.day - 1) : null;
+    _customLabel = custom ? monthStr(start) : null;
+  }
+
   /// A rhythm-bar tap or an Insights account tap lands here: clear
   /// search/filters first so the requested slice is never hidden behind an
   /// old query, then show exactly that day or account.
@@ -534,6 +586,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final category = request.categoryId;
     final mode = request.paymentMode;
     if (request.insightFilters == null &&
+        request.monthType == null &&
         day == null &&
         (mode == null || mode.isEmpty) &&
         (account == null || account.isEmpty) &&

@@ -1,5 +1,6 @@
 // What the actions on several selected entries did, so each can be undone.
 import 'models.dart';
+import 'sync/capture_sort.dart' show CaptureRecord;
 
 /// The one field [ExpenseStore.changeEntries] changes per call.
 enum EntryField { category, ledger, project }
@@ -40,6 +41,14 @@ class EntryDeletion {
   });
 
   bool get isEmpty => entries.isEmpty;
+}
+
+/// An entry taken out as the owner's own money, with its records as they were.
+class CapturedMove {
+  final Txn entry;
+  final List<CaptureRecord> records;
+
+  const CapturedMove({required this.entry, required this.records});
 }
 
 class GroupAdd {

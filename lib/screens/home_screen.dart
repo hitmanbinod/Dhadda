@@ -85,6 +85,13 @@ class HomeScreen extends StatefulWidget {
   /// Opens History filtered to one day (the rhythm strip).
   final ValueChanged<DateTime>? onOpenDay;
 
+  /// Opens History on one type ('expense' or 'income') for the month from
+  /// [start] up to [end] (the money bar's Spent and Income).
+  final void Function(String type, DateTime start, DateTime end)? onOpenMonth;
+
+  /// Opens the loans still owed to the owner (the money bar's Lent out).
+  final VoidCallback? onOpenOwed;
+
   /// Shell-driven month paging (keyboard shortcuts).
   final HomeMonthRequest? monthRequest;
 
@@ -103,6 +110,8 @@ class HomeScreen extends StatefulWidget {
     this.onLinkToPc,
     this.onSeeAll,
     this.onOpenDay,
+    this.onOpenMonth,
+    this.onOpenOwed,
     this.monthRequest,
     this.onOpenReview,
     this.now,
@@ -503,6 +512,8 @@ class _HomeScreenState extends State<HomeScreen>
                   income: income,
                   lent: store.pendingLoansTotal,
                   masked: hidden,
+                  start: period.start,
+                  end: period.end,
                 ),
               );
               break;
@@ -1148,13 +1159,36 @@ class _HomeScreenState extends State<HomeScreen>
     required double income,
     required double lent,
     required bool masked,
+    required DateTime start,
+    required DateTime end,
   }) {
+    final month = widget.onOpenMonth;
+    VoidCallback? open(String type) =>
+        month == null ? null : () => month(type, start, end);
     return StatStrip(
       masked: masked,
       items: [
-        StatItem('Spent', spend, colors.expense),
-        StatItem('Income', income, colors.income),
-        StatItem('Lent out', lent, colors.textPrimary),
+        StatItem(
+          'Spent',
+          spend,
+          colors.expense,
+          onTap: open('expense'),
+          hint: 'opens History',
+        ),
+        StatItem(
+          'Income',
+          income,
+          colors.income,
+          onTap: open('income'),
+          hint: 'opens History',
+        ),
+        StatItem(
+          'Lent out',
+          lent,
+          colors.textPrimary,
+          onTap: widget.onOpenOwed,
+          hint: 'opens Ledger',
+        ),
       ],
     );
   }

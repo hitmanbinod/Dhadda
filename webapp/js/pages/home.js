@@ -277,7 +277,7 @@
 
   /* 'ring' or 'bar', as chosen on the phone or here. */
   function chartChoice() {
-    return S.load().meta.homeChart === 'ring' ? 'ring' : 'bar';
+    return S.load().meta.homeChart === 'bar' ? 'bar' : 'ring';
   }
 
   /* Saved on leaving edit mode, so Cancel drops it like a size change. */
@@ -649,7 +649,7 @@
         if (window.confirm('Reset home layout?')) {
           L.setLayout(L.defaultLayout());
           state.draft = L.getLayout();
-          state.draftChart = 'bar';
+          state.draftChart = 'ring';
           state.drag = null;
           renderHome(screen);
         }

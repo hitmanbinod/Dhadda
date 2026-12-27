@@ -180,12 +180,16 @@ class CaptureSorted {
   /// What the owner left out before and can still add. Never waits or pairs.
   final List<CaptureRow> skipped;
 
+  /// Rows of a file dealt with before; not counted for SMS.
+  final int already;
+
   const CaptureSorted({
     required this.ready,
     required this.check,
     required this.moved,
     required this.leftOut,
     this.skipped = const [],
+    this.already = 0,
   });
 
   /// How many rows wait for the owner.
@@ -221,14 +225,16 @@ final _accountNumber = RegExp(
   caseSensitive: false,
 );
 
-/// The account the message is about, as opposed to the other side's.
-String _ownAccount(SmsCandidate c) {
-  for (final m in _accountNumber.allMatches(c.body)) {
+/// The account a message is about, as opposed to the [other] side's.
+String ownAccountIn(String body, {String other = ''}) {
+  for (final m in _accountNumber.allMatches(body)) {
     final n = m.group(1)!.replaceAll(RegExp(r'[Xx#]'), '*');
-    if (n.length >= 2 && n != c.other) return n;
+    if (n.length >= 2 && n != other) return n;
   }
   return '';
 }
+
+String _ownAccount(SmsCandidate c) => ownAccountIn(c.body, other: c.other);
 
 class _Message {
   final SmsCandidate candidate;
@@ -255,8 +261,12 @@ CaptureSorted sortCaptures({
   bool Function(SmsCandidate) trusted = _never,
 
   /// "Is this yours?" answered for one message that names no number, by
-  /// record id.
-  Map<String, bool> answers = const {},
+  /// record id; null is "Not sure", which leaves it out.
+  Map<String, bool?> answers = const {},
+
+  /// The messages are the rows of one statement: each is its own payment, so
+  /// they are never taken for one another.
+  bool file = false,
 }) {
   final records = {for (final r in known) r.id: r};
   final ordered = [...messages]..sort((a, b) => a.dateMs.compareTo(b.dateMs));
@@ -267,6 +277,13 @@ CaptureSorted sortCaptures({
   final batchIds = <String>{};
   final batchRefs = <String>{};
   final senders = <String, String>{};
+  var already = 0;
+
+  // Looked up once per message, so a long statement stays quick.
+  final refOwners = <String, Set<String>>{};
+  for (final r in records.values) {
+    if (r.refKey.isNotEmpty) (refOwners[r.refKey] ??= {}).add(r.id);
+  }
 
   for (final m in ordered) {
     final why = m.reading.leftOut;
@@ -298,28 +315,54 @@ CaptureSorted sortCaptures({
     );
     final saved = records[id];
     if (saved != null && saved.status != 'held') {
+      // One left out before is offered again, so it is not "already added".
+      if (saved.status != 'skipped') already++;
       feeOnly.add(_Message(c, m.dateMs, record, dropped: true));
       continue;
     }
     final ref = record.refKey;
     if (ref.isNotEmpty &&
-        (records.values.any((r) => r.id != id && r.refKey == ref) ||
+        ((refOwners[ref]?.any((other) => other != id) ?? false) ||
             !batchRefs.add(ref))) {
+      already++;
       continue;
     }
     live.add(_Message(c, m.dateMs, record, held: saved != null));
   }
 
-  bool isMine(String n) => n.isNotEmpty && mine.any((x) => sameNumber(n, x));
+  // Banks known by name are kept in the same lists as numbers; a name is
+  // never compared with a number.
+  final named = RegExp(r'\p{L}{2}', unicode: true);
+  List<String> numbers(List<String> list) => [
+        for (final x in list)
+          if (!named.hasMatch(x)) x
+      ];
+  Set<String> names(List<String> list) => {
+        for (final x in list)
+          if (named.hasMatch(x)) x.toLowerCase()
+      };
+  final myNumbers = numbers(mine), otherNumbers = numbers(notMine);
+  final myBanks = names(mine), otherBanks = names(notMine);
+
+  bool isMine(String n) =>
+      n.isNotEmpty && myNumbers.any((x) => sameNumber(n, x));
   bool isNotMine(String n) =>
-      !isMine(n) && n.isNotEmpty && notMine.any((x) => sameNumber(n, x));
+      !isMine(n) &&
+      n.isNotEmpty &&
+      otherNumbers.any((x) => sameNumber(n, x));
+  bool myBank(SmsCandidate c) =>
+      c.otherBank.isNotEmpty && myBanks.contains(c.otherBank.toLowerCase());
+  bool otherBank(SmsCandidate c) =>
+      c.otherBank.isNotEmpty &&
+      !myBank(c) &&
+      otherBanks.contains(c.otherBank.toLowerCase());
 
   bool movable(SmsCandidate c) =>
       c.kind == MoneyKind.load || c.kind == MoneyKind.transfer;
 
   // Neither a shop, a refund, cash, a guess, nor someone else's account.
   bool canPair(SmsCandidate c) {
-    if (!c.clear || isNotMine(c.other)) return false;
+    if (!c.clear || isNotMine(c.other) || otherBank(c)) return false;
     if (movable(c)) return true;
     return c.kind == MoneyKind.payment &&
         c.merchant.isEmpty &&
@@ -328,10 +371,13 @@ CaptureSorted sortCaptures({
   }
 
   bool pairs(_Message out, _Message into) {
+    // One statement is one account: its rows are never two sides of a move.
+    if (file) return false;
     final a = out.candidate, b = into.candidate;
     if (!movable(a) && !movable(b)) return false;
-    if (answers[out.record.id] == false || answers[into.record.id] == false) {
-      return false;
+    // "No" and "Not sure" are never paired behind the owner's back.
+    for (final id in [out.record.id, into.record.id]) {
+      if (answers.containsKey(id) && answers[id] != true) return false;
     }
     final diff = _paisa(a.amount) - _paisa(b.amount);
     if (diff != 0 &&
@@ -355,12 +401,81 @@ CaptureSorted sortCaptures({
     for (final m in live)
       if (m.candidate.isIncome && canPair(m.candidate)) m
   ];
+  // Only sides whose amounts can meet are compared: the same sum, or one
+  // higher by the charge of either.
+  Map<int, List<_Message>> byAmount(Iterable<_Message> list,
+      [int Function(SmsCandidate)? amount]) {
+    final at = <int, List<_Message>>{};
+    for (final m in list) {
+      final key = amount == null
+          ? _paisa(m.candidate.amount)
+          : amount(m.candidate);
+      (at[key] ??= []).add(m);
+    }
+    return at;
+  }
+
+  final inAt = byAmount(ins), outAt = byAmount(outs);
+  final inWithCharge = byAmount(
+    ins.where((m) => m.candidate.charge > 0),
+    (c) => _paisa(c.amount) + _paisa(c.charge),
+  );
+  final outLessCharge = byAmount(
+    outs.where((m) => m.candidate.charge > 0),
+    (c) => _paisa(c.amount) - _paisa(c.charge),
+  );
+  const window = 2 * 60 * 60 * 1000;
+
+  /// Those of [sorted] (oldest first) within [window] of [date] that pair.
+  void collect(List<_Message>? sorted, int date, Set<_Message> into,
+      bool Function(_Message) matches) {
+    if (sorted == null) return;
+    var low = 0, high = sorted.length;
+    while (low < high) {
+      final mid = (low + high) >> 1;
+      if (sorted[mid].date < date - window) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    for (var i = low; i < sorted.length; i++) {
+      // Two are enough to know there is no single partner.
+      if (sorted[i].date > date + window || into.length > 1) break;
+      if (matches(sorted[i])) into.add(sorted[i]);
+    }
+  }
+
+  Set<_Message> insFor(_Message out) {
+    final c = out.candidate;
+    final found = <_Message>{};
+    bool ok(_Message i) => pairs(out, i);
+    collect(inAt[_paisa(c.amount)], out.date, found, ok);
+    collect(inWithCharge[_paisa(c.amount)], out.date, found, ok);
+    if (c.charge > 0) {
+      collect(inAt[_paisa(c.amount) - _paisa(c.charge)], out.date, found, ok);
+    }
+    return found;
+  }
+
+  Set<_Message> outsFor(_Message into) {
+    final c = into.candidate;
+    final found = <_Message>{};
+    bool ok(_Message o) => pairs(o, into);
+    collect(outAt[_paisa(c.amount)], into.date, found, ok);
+    collect(outLessCharge[_paisa(c.amount)], into.date, found, ok);
+    if (c.charge > 0) {
+      collect(outAt[_paisa(c.amount) + _paisa(c.charge)], into.date, found, ok);
+    }
+    return found;
+  }
+
   final partner = <_Message, _Message>{};
   for (final out in outs) {
-    final found = ins.where((i) => pairs(out, i)).toList();
+    final found = insFor(out);
     if (found.length != 1) continue;
     final into = found.single;
-    if (outs.where((o) => pairs(o, into)).length != 1) continue;
+    if (outsFor(into).length != 1) continue;
     partner[out] = into;
     partner[into] = out;
   }
@@ -370,13 +485,54 @@ CaptureSorted sortCaptures({
     for (final r in records.values)
       if (r.txnId.isNotEmpty) r.txnId
   };
-  final loose = [
-    for (final e in entries)
-      if (!linked.contains(e.id)) e
-  ];
-  final earlier = <_Message>[];
+  final loose = <(int, bool), List<int>>{};
+  for (final e in entries) {
+    if (linked.contains(e.id)) continue;
+    (loose[(_paisa(e.amount), e.type == 'income')] ??= []).add(e.date);
+  }
+  // A record can look like a message by its text, or by amount and direction.
+  final byText = <String, List<CaptureRecord>>{};
+  final bySum = <(int, bool), List<CaptureRecord>>{};
+  for (final r in records.values) {
+    // The statement's own rows are told apart by the file itself.
+    if (file && senders.containsKey(r.id)) continue;
+    (byText[r.textKey] ??= []).add(r);
+    (bySum[(_paisa(r.amount), r.isIncome)] ??= []).add(r);
+  }
+  for (final list in bySum.values) {
+    list.sort((a, b) => a.date.compareTo(b.date));
+  }
   const day = 24 * 60 * 60 * 1000;
   const soon = 10 * 60 * 1000;
+
+  /// The same text at any time, or the same sum within a day.
+  Iterable<CaptureRecord> twins(CaptureRecord r) sync* {
+    yield* byText[r.textKey] ?? const <CaptureRecord>[];
+    final list = bySum[(_paisa(r.amount), r.isIncome)];
+    if (list == null) return;
+    var low = 0, high = list.length;
+    while (low < high) {
+      final mid = (low + high) >> 1;
+      if (list[mid].date < r.date - day) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    for (var i = low; i < list.length && list[i].date <= r.date + day; i++) {
+      yield list[i];
+    }
+  }
+
+  final earlier = <_Message>{};
+  final earlierByText = <String, List<_Message>>{};
+  final earlierBySum = <(int, bool), List<_Message>>{};
+  void seen(_Message m) {
+    if (!earlier.add(m) || file) return;
+    final r = m.record;
+    (earlierByText[r.textKey] ??= []).add(m);
+    (earlierBySum[(_paisa(r.amount), r.isIncome)] ??= []).add(m);
+  }
 
   bool looksAlike(_Message m, CaptureRecord other, String? otherSender) {
     final mine = m.record;
@@ -398,22 +554,33 @@ CaptureSorted sortCaptures({
     return (other.date - mine.date).abs() <= window;
   }
 
-  bool typedAlready(_Message m) => loose.any((e) =>
-      _paisa(e.amount) == _paisa(m.record.amount) &&
-      (e.type == 'income') == m.record.isIncome &&
-      (e.date - m.date).abs() <= day);
+  bool typedAlready(_Message m) =>
+      loose[(_paisa(m.record.amount), m.record.isIncome)]
+          ?.any((date) => (date - m.date).abs() <= day) ??
+      false;
+
+  bool seenBefore(_Message m, List<_Message>? list) =>
+      list?.any((e) =>
+          looksAlike(m, e.record, e.candidate.sender.toLowerCase())) ??
+      false;
 
   bool duplicate(_Message m) =>
-      records.values.any((r) => looksAlike(m, r, senders[r.id])) ||
-      earlier.any((e) =>
-          looksAlike(m, e.record, e.candidate.sender.toLowerCase())) ||
+      twins(m.record).any((r) => looksAlike(m, r, senders[r.id])) ||
+      seenBefore(m, earlierByText[m.record.textKey]) ||
+      seenBefore(m,
+          earlierBySum[(_paisa(m.record.amount), m.record.isIncome)]) ||
       typedAlready(m);
 
   /// For one left out before: only a twin that made an entry counts.
   bool hasEntry(_Message m) =>
-      records.values.any(
+      twins(m.record).any(
           (r) => r.txnId.isNotEmpty && looksAlike(m, r, senders[r.id])) ||
       typedAlready(m);
+
+  final entered = {
+    for (final r in records.values)
+      if (r.txnId.isNotEmpty && r.refKey.isNotEmpty) r.refKey
+  };
 
   final ready = <CaptureRow>[];
   final check = <CaptureRow>[];
@@ -422,11 +589,7 @@ CaptureSorted sortCaptures({
 
   // Unless the same payment made an entry under another message meanwhile.
   void offerAgain(CaptureRow row) {
-    final ref = row.record.refKey;
-    if (ref.isNotEmpty &&
-        records.values.any((r) => r.txnId.isNotEmpty && r.refKey == ref)) {
-      return;
-    }
+    if (entered.contains(row.record.refKey)) return;
     skipped.add(row);
   }
 
@@ -484,8 +647,14 @@ CaptureSorted sortCaptures({
     final c = m.candidate;
     final other = partner[m];
     final answer = answers[m.record.id];
+    if (other == null && answer == null && answers.containsKey(m.record.id)) {
+      offerAgain(CaptureRow(candidate: c, record: m.record));
+      addCharge(m, null);
+      seen(m);
+      continue;
+    }
     final own = c.kind == MoneyKind.cash ||
-        (movable(c) && (answer ?? (c.own || isMine(c.other))));
+        (movable(c) && (answer ?? (c.own || isMine(c.other) || myBank(c))));
     if (other != null || own) {
       // The pair's row is made when its first side comes up.
       if (other == null) {
@@ -504,7 +673,7 @@ CaptureSorted sortCaptures({
         ));
       }
       addCharge(m, null);
-      earlier.add(m);
+      seen(m);
       continue;
     }
 
@@ -516,9 +685,11 @@ CaptureSorted sortCaptures({
       doubt = Doubt.unclear;
     } else if (answer == null &&
         movable(c) &&
-        (c.other.isEmpty
-            ? c.ask || c.kind == MoneyKind.load
-            : !isMine(c.other) && !isNotMine(c.other))) {
+        (c.otherBank.isNotEmpty
+            ? !myBank(c) && !otherBank(c)
+            : c.other.isEmpty
+                ? c.ask || c.kind == MoneyKind.load
+                : !isMine(c.other) && !isNotMine(c.other))) {
       ask = true;
     } else if (duplicate(m)) {
       doubt = Doubt.duplicate;
@@ -534,7 +705,7 @@ CaptureSorted sortCaptures({
     // A charge is only as sure as the amount it came with.
     addCharge(
         m, doubt == Doubt.duplicate || doubt == Doubt.unclear ? doubt : null);
-    earlier.add(m);
+    seen(m);
   }
 
   return CaptureSorted(
@@ -543,6 +714,7 @@ CaptureSorted sortCaptures({
     moved: moved,
     leftOut: leftOut,
     skipped: skipped,
+    already: file ? already : 0,
   );
 }
 

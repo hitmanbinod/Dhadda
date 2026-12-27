@@ -639,6 +639,8 @@ void main() {
   testWidgets('Home long press still opens details', (tester) async {
     await start(tester);
     await add('Momo', 450);
+    // The bar is lower than the ring, so Recent is within reach.
+    await store.setHomeRing(false);
     await open(tester);
     await tester.tap(find.byKey(const Key('nav-home')));
     await tester.pumpAndSettle();

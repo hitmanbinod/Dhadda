@@ -351,6 +351,15 @@ void main() {
       expect(again.ownAccounts, ['98****0002']);
     });
 
+    test('a bank without a number is kept by its name', () async {
+      final s = await _store(null);
+      await s.rememberBank(' Sample Bank Ltd. ', mine: false);
+      await s.rememberBank('SAMPLE BANK LTD.', mine: true);
+      await s.rememberBank('  ', mine: true);
+      expect(s.ownAccounts, ['SAMPLE BANK LTD.']);
+      expect(s.notOwnAccounts, isEmpty);
+    });
+
     test('the count to check notifies only on a change', () async {
       final s = await _store(null);
       var told = 0;
@@ -358,6 +367,59 @@ void main() {
       s.smsToCheck = 2;
       s.smsToCheck = 2;
       expect(told, 1);
+    });
+  });
+
+  group('moved after all', () {
+    test('the entry goes, its record is moved, and Undo puts both back',
+        () async {
+      final db = _db();
+      final s = await _store(db);
+      await _save(s, 't1');
+      expect(s.capturesOf('t1'), [_rec('r-t1', txnId: 't1')]);
+      final move = (await s.moveCaptured('t1'))!;
+      expect(s.transactions, isEmpty);
+      var saved = await db.loadDomain();
+      expect(saved.transactions, isEmpty);
+      expect(saved.captures, [_rec('r-t1', status: 'moved')]);
+
+      expect(await s.undoMove(move), isTrue);
+      expect(s.transactions.single.id, 't1');
+      saved = await db.loadDomain();
+      expect(saved.transactions.single.id, 't1');
+      expect(saved.captures, [_rec('r-t1', txnId: 't1')]);
+      expect(await db.loadTombstones(), isEmpty);
+    });
+
+    test('a typed or split entry stays', () async {
+      final s = await _store(null);
+      await _save(s, 't1');
+      await s.addTransaction(
+        type: 'expense',
+        amount: 5,
+        categoryId: 'other',
+        date: DateTime(2026, 9, 2),
+        note: '',
+        mode: 'cash',
+      );
+      final typed = s.transactions.firstWhere((t) => t.id != 't1').id;
+      expect(await s.moveCaptured(typed), isNull);
+      await s.splitTransaction('t1', const [SplitPart('Ana', 50)]);
+      expect(await s.moveCaptured('t1'), isNull);
+      expect(s.transactions, hasLength(2));
+    });
+
+    test('a failed write changes nothing', () async {
+      final db = _Failing(
+        AppDb(NativeDatabase(File('${_dir.path}/d${_files++}.sqlite'))),
+      );
+      _open.add(db);
+      final s = await _store(db);
+      await _save(s, 't1');
+      db.fail = true;
+      expect(await s.moveCaptured('t1'), isNull);
+      expect(s.transactions.single.id, 't1');
+      expect(s.capturesOf('t1'), hasLength(1));
     });
   });
 

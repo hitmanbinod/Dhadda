@@ -79,6 +79,23 @@ class LoanAddRequest extends ChangeNotifier {
   /// details) can ask Ledger to show a loan. Null when no shell is running.
   static LoanAddRequest? current;
 
+  bool _openOwed = false;
+
+  /// Home's "Lent out": Loans, pending, only money still owed to the owner.
+  /// Taken once with [takeOpenOwed].
+  bool get pendingOwed => _openOwed;
+
+  void openOwed() {
+    _openOwed = true;
+    notifyListeners();
+  }
+
+  bool takeOpenOwed() {
+    final open = _openOwed;
+    _openOwed = false;
+    return open;
+  }
+
   String? _openLoanId;
 
   /// A loan Ledger should open (its own account, All filter, expanded) as
@@ -149,6 +166,9 @@ class _LentScreenState extends State<LentScreen> {
     if (widget.addRequest?.pendingLoanId != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _applyOpenLoan());
     }
+    if (widget.addRequest?.pendingOwed ?? false) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _applyOpenOwed());
+    }
   }
 
   @override
@@ -166,6 +186,20 @@ class _LentScreenState extends State<LentScreen> {
     _applyAddRequest();
     _applySectionAdd();
     _applyOpenLoan();
+    _applyOpenOwed();
+  }
+
+  void _applyOpenOwed() {
+    final request = widget.addRequest;
+    if (request == null || !mounted || !request.takeOpenOwed()) return;
+    setState(() {
+      _section = 'loans';
+      _filter = 'pending';
+      _typeFilter = 'lent';
+      _expanded.clear();
+    });
+    if (_scrollCtrl.hasClients) _scrollCtrl.jumpTo(0);
+    request.setSection('loans');
   }
 
   /// A loan opened from elsewhere (Entry details' "Split with"): switch to

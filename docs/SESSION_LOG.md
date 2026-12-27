@@ -2503,3 +2503,15 @@ Branch `feat/motion-foundation`, one session, separate commits:
   line, with the reason. On an exported copy of 2440b75 with the fix: analyze exits 0, 1970 tests pass
   (Windows; not yet run on GitHub). Still needed for a tagged release: the four signing secrets, none set
   (RELEASE.md 3.3); v1.7.0 stopped only there. Nothing pushed.
+- 2026-12-27, night: 1.13.0 (17) built on `feat/capture` at the owner's word ("Build it all"): file import
+  (4.3), From SMS on Transaction details, the new account question with "Not sure", Select all beside Ready,
+  the money bar opens History and Ledger, half ring by default. Two Sonnet workers built it, Opus reviewed.
+  Fixed in review: rows of one statement could pair up as a move between own accounts; "Exam fee" was read
+  as a bank charge; the "already added" count also showed for SMS.
+  Full suite: 2040 pass, 1 fail (`lan_seal_test`, a time limit, 243 ms under load; alone it passes, 30 ms).
+  Debug and release builds (arm64) pass; analyzer: no errors or warnings. Not installed anywhere.
+  Web tests pass. Details, "What was this?" and the question sheet were rendered and match the mock.
+  5,000-row eSewa-shaped file: read in 0.8 s, sorted in 0.3 to 0.7 s, on the PC.
+  Not done: nothing tried on a phone (file picker, `readAt`, long files); no real eSewa statement; the web's
+  money figures open nothing (web pending). The Ledger list shows loans of every account while "To receive"
+  and Home's Lent out count the current one: older than this release, left as it is.

@@ -255,6 +255,9 @@ void showDeletedSnack(
   );
 }
 
+/// Removes an entry's receipts once it is gone for good.
+Future<void> cleanEntryReceipts(String id) => _cleanDeletedReceipts(id);
+
 Future<void> _cleanDeletedReceipts(String id) async {
   try {
     await (await ReceiptStore.create()).removeEntry(id);

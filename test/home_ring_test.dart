@@ -45,18 +45,21 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
   }
 
-  testWidgets('Home draws the bar until the half ring is chosen', (
+  testWidgets('Home draws the half ring until the bar is chosen', (
     tester,
   ) async {
     tall(tester);
     final store = await readyStore();
     await tester.pumpWidget(app(store, HomeScreen(onAdd: () {})));
     await tester.pumpAndSettle();
+    expect(find.byType(HalfRing), findsOneWidget);
+
+    await store.setHomeRing(false);
+    await tester.pumpAndSettle();
     expect(find.byType(HalfRing), findsNothing);
 
     await store.setHomeRing(true);
     await tester.pumpAndSettle();
-    expect(find.byType(HalfRing), findsOneWidget);
     expect(find.text('This month'), findsOneWidget);
 
     // A row picks its slice, and the middle of the ring names it.
@@ -74,24 +77,46 @@ void main() {
     await tester.pumpWidget(app(store, const EditHomeScreen()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Half ring'));
+    await tester.tap(find.text('Bar'));
     await tester.pumpAndSettle();
-    expect(store.homeRing, isTrue);
+    expect(store.homeRing, isFalse);
     final reloaded = ExpenseStore();
     await reloaded.load();
-    expect(reloaded.homeRing, isTrue);
+    expect(reloaded.homeRing, isFalse, reason: 'a choice is kept');
 
     await tester.tap(find.byKey(const Key('edit-home-reset')));
     await tester.pumpAndSettle();
-    expect(store.homeRing, isFalse);
+    expect(store.homeRing, isTrue);
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
-    expect(store.homeRing, isTrue);
+    expect(store.homeRing, isFalse);
 
     // Nothing to choose while the section is off.
     await tester.tap(find.byKey(const Key('edit-home-switch-categories')));
     await tester.pumpAndSettle();
     expect(find.text('Half ring'), findsNothing);
+  });
+
+  test('a phone that saved the old default moves to the ring once', () async {
+    final store = await readyStore();
+    await store.setHomeRing(false);
+    final prefs = await SharedPreferences.getInstance();
+    // As versions before 1.13.0 wrote it: "bar", chosen or not.
+    var found = 0;
+    for (final key in prefs.getKeys()) {
+      final raw = prefs.get(key);
+      if (raw is! String || !raw.contains('"home_ring_v1":true')) continue;
+      found++;
+      await prefs.setString(key, raw.replaceAll(',"home_ring_v1":true', ''));
+    }
+    expect(found, 1);
+    final moved = ExpenseStore();
+    await moved.load();
+    expect(moved.homeRing, isTrue);
+    await moved.setHomeRing(false);
+    final after = ExpenseStore();
+    await after.load();
+    expect(after.homeRing, isFalse);
   });
 
   testWidgets('the card and the choice fit a 320dp screen with large text', (
@@ -123,7 +148,7 @@ void main() {
               (r) => r['t'] == 'settings' && r['id'] == 'homeChart',
             )['data']
             as Map)['value'];
-    expect(sent(), 'bar');
+    expect(sent(), 'ring');
     await data.applyRows([
       {
         't': 'settings',
@@ -131,10 +156,10 @@ void main() {
         'ua': DateTime.now().millisecondsSinceEpoch + 50000,
         'device_id': 'web',
         'd': 0,
-        'data': {'value': 'ring'},
+        'data': {'value': 'bar'},
       },
     ]);
-    expect(store.homeRing, isTrue);
-    expect(sent(), 'ring');
+    expect(store.homeRing, isFalse);
+    expect(sent(), 'bar');
   });
 }

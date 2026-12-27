@@ -26,6 +26,7 @@ class SmsBridge(private val activity: Activity) :
     companion object {
         const val REQUEST_CODE = 0x5E55
         const val MAX_ROWS = 3000
+        const val MAX_AT = 20
 
         // One for the process: the activity, and this bridge, are recreated.
         private val io = Executors.newSingleThreadExecutor()
@@ -97,13 +98,41 @@ class SmsBridge(private val activity: Activity) :
         }
     }
 
+    /** The messages within a second of [date], however old. */
+    fun readAt(date: Long, result: MethodChannel.Result) {
+        io.execute {
+            try {
+                val rows = select(
+                    "${Telephony.Sms.DATE} BETWEEN ? AND ?",
+                    arrayOf((date - 1000).toString(), (date + 1000).toString()),
+                    MAX_AT,
+                )
+                main.post { result.success(rows) }
+            } catch (e: Exception) {
+                main.post { result.error("SMS", "$e", null) }
+            }
+        }
+    }
+
     private fun query(limit: Int, since: Long?): List<Map<String, Any?>> {
+        val oldest = System.currentTimeMillis() - 90L * 24 * 3600 * 1000
+        val from = maxOf(since ?: oldest, oldest)
+        return select(
+            "${Telephony.Sms.DATE} >= ?",
+            arrayOf(from.toString()),
+            limit.coerceIn(1, MAX_ROWS),
+        )
+    }
+
+    private fun select(
+        where: String,
+        args: Array<String>,
+        cap: Int,
+    ): List<Map<String, Any?>> {
         if (!granted()) {
             throw SecurityException("sms permission denied")
         }
         val out = mutableListOf<Map<String, Any?>>()
-        val oldest = System.currentTimeMillis() - 90L * 24 * 3600 * 1000
-        val from = maxOf(since ?: oldest, oldest)
         val cursor = activity.contentResolver.query(
             Telephony.Sms.Inbox.CONTENT_URI,
             arrayOf(
@@ -112,13 +141,12 @@ class SmsBridge(private val activity: Activity) :
                 Telephony.Sms.BODY,
                 Telephony.Sms.DATE,
             ),
-            "${Telephony.Sms.DATE} >= ?",
-            arrayOf(from.toString()),
+            where,
+            args,
             "${Telephony.Sms.DATE} DESC",
         ) ?: throw IllegalStateException("no sms cursor")
         cursor.use {
             var n = 0
-            val cap = limit.coerceIn(1, MAX_ROWS)
             while (it.moveToNext() && n < cap) {
                 n++
                 out.add(

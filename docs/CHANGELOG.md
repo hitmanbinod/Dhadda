@@ -3,6 +3,23 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased (1.13.0: Import a statement)
+
+- New: Settings > Backup > Import statement. Reads eSewa's `.xls` statement, a CSV file from a bank,
+  or Dhadda's own CSV. You look everything over before it is added, and Undo takes it all back.
+- Payments already in Dhadda are not added again. One you typed yourself that looks the same waits
+  under "Check first".
+- If a row can't be read or the balances don't add up, nothing is added.
+- Transaction details: an entry made from an SMS shows its bank and the original SMS, read from the
+  phone's messages and not saved.
+- "What was this?" on such an entry marks it as moved between your own accounts, or opens Split.
+- From SMS: the account question now shows the weekday, the time and the bank's own words, and has
+  "Not sure", which leaves the transfer out without asking again.
+- From SMS: Select all beside Ready.
+- Home: tap Spent, Income or Lent out to open what is behind it.
+- Home's By category shows the half ring by default. Phones on the bar switch once; the bar is still in
+  Edit home.
+
 ## Unreleased (1.12.1: Stays open)
 
 - Fixed: on Android 13 and later, Dhadda closed itself soon after opening once notifications had

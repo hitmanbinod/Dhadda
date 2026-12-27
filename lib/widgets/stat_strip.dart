@@ -8,6 +8,7 @@ import '../theme/typography.dart';
 import 'app_card.dart';
 import 'rolling_amount.dart';
 import 'money_label.dart';
+import 'press_scale.dart';
 
 /// One column of a [StatStrip].
 class StatItem {
@@ -17,10 +18,18 @@ class StatItem {
     this.color, {
     this.negative = false,
     this.empty = false,
+    this.onTap,
+    this.hint,
   });
 
   /// There is no figure to show: the cell reads "—".
   final bool empty;
+
+  /// Makes the whole cell a button.
+  final VoidCallback? onTap;
+
+  /// Where [onTap] leads, read after the figure ("opens History").
+  final String? hint;
 
   final String label;
 
@@ -59,6 +68,9 @@ class StatLeading {
 /// tapped. Cells that fit stay centred and still. Reduced motion shrinks the
 /// text until everything fits and never glides; the hidden-balance form never
 /// glides. The value row has one height and one baseline at every scale.
+///
+/// A cell with [StatItem.onTap] is a button, and a tap on it opens rather than
+/// replays its glide.
 ///
 /// Inside another card (the Insights summary) it is [bare]: the same cells and
 /// dividers without a card of its own.
@@ -520,7 +532,7 @@ class _StatCellState extends State<_StatCell>
         key: const Key('stat-glide'),
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
-        onTap: () => _play(),
+        onTap: widget.item.onTap == null ? () => _play() : null,
         child: CustomPaint(
           foregroundPainter: _FadePainter(
             progress: _c,
@@ -554,7 +566,7 @@ class _StatCellState extends State<_StatCell>
         child: _value(style),
       );
     }
-    return _cellFrame(
+    final cell = _cellFrame(
       colors,
       Text(
         widget.item.label,
@@ -565,6 +577,37 @@ class _StatCellState extends State<_StatCell>
       widget.metrics,
       row,
     );
+    final onTap = widget.item.onTap;
+    if (onTap == null) return cell;
+    return Semantics(
+      container: true,
+      button: true,
+      excludeSemantics: true,
+      label: _spoken,
+      onTap: onTap,
+      child: InkWell(
+        onTap: onTap,
+        hoverColor: colors.accent.withValues(alpha: 0.05),
+        focusColor: colors.accent.withValues(alpha: 0.10),
+        child: PressScale(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Sizes.minTap),
+            child: cell,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// What TalkBack reads for a cell that is a button.
+  String get _spoken {
+    final item = widget.item;
+    final value = item.empty
+        ? 'nothing'
+        : widget.masked
+        ? 'amount hidden'
+        : '${item.negative ? '−' : ''}${money(item.value)}';
+    return [item.label, value, ?item.hint].join(', ');
   }
 }
 

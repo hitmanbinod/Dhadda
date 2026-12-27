@@ -23,6 +23,7 @@ import '../widgets/money_text.dart';
 import '../widgets/popup_menu.dart';
 import '../widgets/receipt_preview.dart';
 import '../widgets/receipt_viewer.dart';
+import '../widgets/sms_origin_section.dart';
 import '../widgets/split_sheet.dart';
 import '../widgets/split_with_section.dart';
 import '../widgets/top_bar_action.dart';
@@ -182,6 +183,64 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
     if (request == null) return;
     Navigator.of(context).popUntil((route) => route.isFirst);
     request.openLoan(loan.id);
+  }
+
+  Future<void> _askWhatWasThis() async {
+    final txn = _txn;
+    final store = widget.store;
+    final merchant = (txn.merchant ?? '').trim();
+    final label = merchant.isNotEmpty
+        ? merchant
+        : txn.note.trim().isNotEmpty
+        ? txn.note.trim()
+        : store.categoryOf(txn.categoryId).name;
+    final answer = await showWhatWasThis(
+      context,
+      subtitle:
+          '$label \u00B7 '
+          '${moneyOrHidden(txn.amount, store.hideBalance, store.currencySymbol)}',
+      income: _income,
+      split: store.splitsOf(txn.id).isNotEmpty,
+    );
+    if (!mounted) return;
+    switch (answer) {
+      case SmsAnswer.moved:
+        await _markMoved();
+      case SmsAnswer.shared:
+        await _split();
+      case null:
+        break;
+    }
+  }
+
+  /// The entry was the owner's own money: it goes, with Undo. Its receipts
+  /// stay until the Undo has gone, as for a delete.
+  Future<void> _markMoved() async {
+    final store = widget.store;
+    final id = _txn.id;
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final move = await store.moveCaptured(id);
+    if (move == null) {
+      AppSnackBar.showOn(messenger, 'Could not save. Nothing was changed.');
+      return;
+    }
+    if (mounted) navigator.pop();
+    AppSnackBar.undo(
+      messenger,
+      'Moved, not counted',
+      icon: AppIcons.movedMoney,
+      onUndo: () async {
+        if (!await store.undoMove(move)) {
+          AppSnackBar.showOn(messenger, 'Could not undo.');
+        }
+      },
+      onExpire: () {
+        if (!store.transactions.any((t) => t.id == id)) {
+          unawaited(cleanEntryReceipts(id));
+        }
+      },
+    );
   }
 
   Future<void> _share() async {
@@ -449,6 +508,11 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
                       onEdit: _split,
                       onOpenLoan: _openLoan,
                     ),
+                  SmsOriginSection(
+                    records: widget.store.capturesOf(_txn.id),
+                    hidden: widget.store.hideBalance,
+                    onWhatWasThis: _askWhatWasThis,
+                  ),
                   const SizedBox(height: DesignTokens.detailsReceiptTop),
                   _receiptSection(colors),
                   const SizedBox(height: Spacing.xl),
@@ -637,11 +701,17 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
           ? CrossAxisAlignment.start
           : CrossAxisAlignment.center,
       children: [
-        Text(
-          label,
-          style: AppType.body.copyWith(
-            fontSize: DesignTokens.formDetailLabelSize,
-            color: colors.textSecondary,
+        // Wraps only at very large text, so the value keeps some room.
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+          ),
+          child: Text(
+            label,
+            style: AppType.body.copyWith(
+              fontSize: DesignTokens.formDetailLabelSize,
+              color: colors.textSecondary,
+            ),
           ),
         ),
         const SizedBox(width: DesignTokens.formRowGap),

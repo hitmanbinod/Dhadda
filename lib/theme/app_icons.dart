@@ -133,6 +133,8 @@ class AppIcons {
   static const IconData widgetWeek = Icons.show_chart;
   static const IconData backup = Icons.backup_outlined;
   static const IconData sms = Icons.sms_outlined;
+  static const IconData statement = Icons.table_view_outlined;
+  static const IconData question = Icons.help_outline;
   static const IconData block = Icons.block_outlined;
   static const IconData wallet = Icons.account_balance_wallet_outlined;
   static const IconData movedMoney = Icons.swap_horiz;

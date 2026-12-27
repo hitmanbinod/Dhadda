@@ -244,7 +244,7 @@ void main() {
       // The question first, then the sections, then the two folded lines.
       var above = 0.0;
       for (final title in [
-        'Is this account yours?',
+        'Between your own accounts?',
         'Check first',
         'Ready',
         'Moved between your accounts',
@@ -431,23 +431,23 @@ void main() {
       messages([_spent, _ask]);
       await scan(tester, s);
       await tapText(tester, 'Bhatbhateni');
-      await tapText(tester, 'Mine');
+      await tapText(tester, 'Yes');
       expect(s.ownAccounts, ['9800000002']);
       expect(find.text('Moved between your accounts'), findsOneWidget);
-      expect(find.text('Is this account yours?'), findsNothing);
+      expect(find.text('Between your own accounts?'), findsNothing);
       await tapText(tester, movedFold);
       expect(ticked(tester, 'Bhatbhateni'), isFalse);
       expect(ticked(tester, 'To 9800000002'), isFalse);
     });
 
-    testWidgets('Someone else’s makes it ready and ticked', (tester) async {
+    testWidgets('No makes it ready and ticked', (tester) async {
       final s = await newStore();
       messages([_spent, _ask]);
       await scan(tester, s);
-      await tapText(tester, 'Someone else’s');
+      await tapText(tester, 'No');
       expect(s.notOwnAccounts, ['9800000002']);
       expect(find.text('2 ready'), findsOneWidget);
-      expect(find.text('Is this account yours?'), findsNothing);
+      expect(find.text('Between your own accounts?'), findsNothing);
       expect(ctaText(tester), 'Add 2');
       // Cancel keeps the answer and nothing else.
       await tapText(tester, 'Cancel');
@@ -463,10 +463,10 @@ void main() {
         final s = await newStore();
         messages([_askNoNumber]);
         await scan(tester, s);
-        await tapText(tester, mine ? 'Mine' : 'Someone else’s');
+        await tapText(tester, mine ? 'Yes' : 'No');
         expect(s.ownAccounts, isEmpty);
         expect(s.notOwnAccounts, isEmpty);
-        expect(find.textContaining('Is this account yours?'), findsNothing);
+        expect(find.textContaining('Between your own'), findsNothing);
         expect(ctaText(tester), mine ? 'Done' : 'Add 1');
         expect(
           find.text('Moved between your accounts'),
@@ -593,7 +593,7 @@ void main() {
       expect(420 - tester.getRect(cta).right, 20);
       expect(card.height, greaterThanOrEqualTo(48));
       final buttons = [
-        for (final label in ['Mine', 'Someone else’s'])
+        for (final label in ['Yes', 'No', 'Not sure'])
           tester.getRect(
             find.ancestor(
               of: find.text(label),
@@ -604,11 +604,13 @@ void main() {
       for (final b in buttons) {
         expect(b.height, greaterThanOrEqualTo(48));
       }
-      // Two equal halves of the card inside its 14dp padding, 8 apart.
-      expect(buttons[0].width, buttons[1].width);
+      // Three equal parts of the card inside its 14dp padding, 8 apart.
+      expect(buttons[1].width, moreOrLessEquals(buttons[0].width));
+      expect(buttons[2].width, moreOrLessEquals(buttons[0].width));
       expect(buttons[0].left, 21 + 14);
-      expect(420 - buttons[1].right, 21 + 14);
-      expect(buttons[1].left - buttons[0].right, 8);
+      expect(420 - buttons[2].right, moreOrLessEquals(21 + 14));
+      expect(buttons[1].left - buttons[0].right, moreOrLessEquals(8));
+      expect(buttons[2].left - buttons[1].right, moreOrLessEquals(8));
     });
 
     testWidgets('money rows are one height, long names and remarks too', (
@@ -637,15 +639,15 @@ void main() {
       messages([_ask, _askNoNumber]);
       await scan(tester, s);
       expect(find.text('1 of 2'), findsOneWidget);
-      expect(find.text('Mine'), findsOneWidget);
+      expect(find.text('Yes'), findsOneWidget);
       // The newest first; the other waits its turn.
       expect(find.text('To 9800000002'), findsOneWidget);
-      expect(find.text('No account number given'), findsNothing);
-      await tapText(tester, 'Someone else’s');
+      expect(find.textContaining('ESEWA LOAD'), findsNothing);
+      await tapText(tester, 'No');
       expect(find.text('2 of 2'), findsOneWidget);
-      expect(find.text('No account number given'), findsOneWidget);
-      await tapText(tester, 'Someone else’s');
-      expect(find.text('Is this account yours?'), findsNothing);
+      expect(find.textContaining('ESEWA LOAD'), findsOneWidget);
+      await tapText(tester, 'No');
+      expect(find.text('Between your own accounts?'), findsNothing);
       expect(ctaText(tester), 'Add 2');
     });
 
@@ -775,6 +777,100 @@ void main() {
       expect(label, contains('1,200'));
       expect(label, contains(appDayShort(_start)));
       handle.dispose();
+    });
+  });
+
+  group('the question', () {
+    testWidgets('weekday, time and the message, digits masked when hidden', (
+      tester,
+    ) async {
+      final s = await newStore();
+      await s.setHideBalance(true);
+      messages([_askNoNumber]);
+      await scan(tester, s);
+      final time = TimeOfDay.fromDateTime(_start).format(
+        tester.element(find.text('Not sure')),
+      );
+      expect(
+        find.textContaining(', $time'),
+        findsOneWidget,
+        reason: 'weekday and time',
+      );
+      final quote = find.descendant(
+        of: find.byKey(const Key('sms-ask-quote')),
+        matching: find.byType(Text),
+      );
+      final text = tester.widget<Text>(quote);
+      expect(text.maxLines, 3);
+      expect(text.data, contains('ESEWA LOAD'));
+      expect(text.data, isNot(contains('900')));
+      expect(text.data, isNot(contains('1234')));
+    });
+
+    testWidgets('Not sure goes to Left out, is not asked again, can be added', (
+      tester,
+    ) async {
+      final s = await newStore();
+      s.smsToCheck = 3;
+      messages([_ask]);
+      await scan(tester, s);
+      await tapText(tester, 'Not sure');
+      expect(s.ownAccounts, isEmpty);
+      expect(s.notOwnAccounts, isEmpty);
+      expect(find.text('Between your own accounts?'), findsNothing);
+      expect(find.text('Nothing new to add'), findsOneWidget);
+      await tapText(tester, 'Done');
+      expect(s.captures.single.status, 'skipped');
+      expect(s.smsToCheck, 0);
+      expect(s.transactions, isEmpty);
+
+      await tapText(tester, 'go');
+      expect(find.text('Between your own accounts?'), findsNothing);
+      await tapText(tester, 'Left out');
+      await tapText(tester, 'You left this out');
+      await tapText(tester, 'Add 1');
+      expect(s.transactions, hasLength(1));
+    });
+
+    testWidgets('Select all ticks and unticks Ready only', (tester) async {
+      final handle = tester.ensureSemantics();
+      final s = await newStore();
+      messages([_spent, _got, _refund, _atm]);
+      await scan(tester, s);
+      await openFolds(tester);
+      final all = find.byKey(const Key('sms-select-all'));
+      expect(tester.getSize(all).height, greaterThanOrEqualTo(48));
+      expect(tester.getSize(all).width, greaterThanOrEqualTo(48));
+      expect(420 - tester.getRect(all).right, 20);
+      expect(find.byTooltip('Unselect all'), findsOneWidget);
+      await tester.tap(all);
+      await tester.pumpAndSettle();
+      for (final title in ['Bhatbhateni', 'Sita', 'Bank charge']) {
+        expect(ticked(tester, title), isFalse, reason: title);
+      }
+      expect(ctaText(tester), 'Done');
+      await tapText(tester, 'Daraz');
+      await tester.tap(find.byTooltip('Select all'));
+      await tester.pumpAndSettle();
+      expect(ticked(tester, 'Bhatbhateni'), isTrue);
+      expect(ticked(tester, 'Sita'), isTrue);
+      // Check first and Moved are left as they were.
+      expect(ticked(tester, 'Daraz'), isTrue);
+      expect(ticked(tester, 'Cash from ATM'), isFalse);
+      handle.dispose();
+    });
+
+    testWidgets('the Ready heading is as tall as Check first', (tester) async {
+      final s = await newStore();
+      messages([_spent, _refund]);
+      await scan(tester, s);
+      double below(String title, String row) =>
+          tester.getTopLeft(rowWith(row)).dy -
+          tester.getCenter(find.text(title)).dy;
+      expect(
+        below('Ready', 'Bhatbhateni'),
+        moreOrLessEquals(below('Check first', 'Daraz'), epsilon: 1),
+      );
     });
   });
 

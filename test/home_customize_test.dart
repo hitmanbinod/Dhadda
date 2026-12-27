@@ -9,6 +9,7 @@ import 'package:expense/screens/settings_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/sync/link_sync.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/widgets/stat_strip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -286,9 +287,9 @@ void main() {
         findsNothing,
       );
       // Every amount masks: hero, three stat cells, Safe to spend, the budget
-      // line and the category and Today amounts (the eye is complete since
-      // 1.9).
-      expect(find.text(hiddenMoney()), findsNWidgets(7));
+      // line, the ring's middle, and the category and Today amounts (the eye
+      // is complete since 1.9).
+      expect(find.text(hiddenMoney()), findsNWidgets(8));
       expect(find.textContaining('Over by ${hiddenMoney()}'), findsOneWidget);
       expect(find.text(money(500)), findsNothing);
       expect(find.byTooltip('Show balance'), findsOneWidget);
@@ -348,7 +349,7 @@ void main() {
       await tester.pumpWidget(homeShell(store));
       await tester.pumpAndSettle();
 
-      expect(find.text('Spent'), findsNothing);
+      expect(find.byType(StatStrip), findsNothing);
       expect(find.text('Budgets'), findsNothing);
       expect(find.text('Daily rhythm'), findsOneWidget);
       expect(find.text('Forecast'), findsOneWidget);

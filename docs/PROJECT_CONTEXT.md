@@ -32,7 +32,7 @@ not verified is marked `UNVERIFIED:`. The older large context file is kept at
 | Sync | record-level v2 merge, link/relay, direct WiFi, LAN pairing | `lib/sync/` |
 | Charts / QR / PDF | `fl_chart`, `qr_flutter`, `flutter_zxing`, `pdf` | `pubspec.yaml` |
 | Security | PIN with PBKDF2-HMAC-SHA256, biometric, encrypted backup (Argon2id + XChaCha20-Poly1305) | `lib/security.dart`, `lib/sync/backup_crypto.dart` |
-| Version | `1.12.1+16` | `pubspec.yaml`, `lib/version.dart` |
+| Version | `1.13.0+17` | `pubspec.yaml`, `lib/version.dart` |
 
 ## 3. Architecture in one paragraph
 
@@ -294,7 +294,8 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   "Where it went" (`webapp/js/pages/insights.js`, `test/web/insights.test.mjs`).
 - **Home chart choice:** "By category" draws a bar or that half ring
   (`ExpenseStore.homeRing`, meta `home_chart_v1` = `ring`/`bar`, synced as the setting
-  `homeChart`). The phone's Edit home and the web's Edit home both change it.
+  `homeChart`). The ring is the default since 1.13.0; without `home_ring_v1` in the meta a saved
+  `bar` is the old default, so it becomes the ring once. The phone's Edit home and the web's Edit home both change it.
   The shared report (`insight_report.dart`) still draws the older donut and bar.
 - **Spending calendar** (`InsightCard.calendar`, `widgets/spending_calendar.dart`,
   `calendarMonthCells` in `plan_math.dart`):
@@ -542,6 +543,31 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
 - **Auto** (`runAutoCapture`): adds only messages from after `smsAutoSince` whose sender is in
   `kTrustedSmsBanks` (Siddhartha Bank); it counts the rest as waiting (`smsToCheck`, not saved).
 - The native side reads up to 3000 messages, never older than 90 days, off the UI thread.
+  `readAt` reads the few within a second of one time, however old.
+- **"Not sure"** (1.13.0): `CaptureSorter` answers are `bool?`; null puts the row in `skipped`, and
+  finishing the sheet saves it so.
+- **From SMS on an entry** (`lib/widgets/sms_origin_section.dart`): `SmsReader.original` finds the
+  message again by the record's time and id; its text is never stored. "Moved between my accounts" is
+  `ExpenseStore.moveCaptured` / `undoMove`: the entry goes, its records become `moved`.
+
+### Import statement (2026-12, 1.13.0)
+
+- **Flow** (`lib/sync/statement_import.dart`): pick, read, then the SMS review sheet with another
+  `ReviewSource`. The picker's copy is deleted after reading. No new package.
+- **Readers** (`statement_xls.dart` BIFF8, `statement_csv.dart`, `statement_read.dart`): what a file is
+  comes from its content. Kinds: eSewa `.xls`, Dhadda's CSV, any CSV with a date and debit and credit,
+  or one amount with a sign or a type. 10 MB at most; over 100 KB it is read off the main isolate.
+- **All or nothing:** an unreadable row refuses the file. An eSewa file with Channel and Dr/Cr both ALL
+  must also have balances that follow from row to row. eSewa's layout comes from a public project;
+  no real statement has been tried.
+- **Same payment:** eSewa by Reference Code; a bank CSV by reference and day, else date, text and amount;
+  Dhadda's CSV by time, type, amount and note. Equal rows in one file are numbered, so each counts.
+  `CaptureSorted.already` is how many were dealt with before.
+- **One file is one account:** its rows are never paired as two sides of a move (`sortCaptures(file:)`).
+- **Banks by name:** a load that names only a bank (`SmsCandidate.otherBank`) is asked once per bank;
+  `rememberBank` keeps the name in `ownAccounts` / `notOwnAccounts` beside the numbers.
+- **Dates** that read both ways are asked (`StatementAskDate`). BS dates, PDF, `.xlsx` and
+  password-protected files are refused.
 
 ### Motion foundation (2026-12)
 

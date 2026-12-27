@@ -78,7 +78,7 @@ final _siddhartha = <_Narration>[
     final open = cut < 0 && rest.endsWith(' -');
     return _told(
       kind: MoneyKind.payment,
-      merchant: _name(
+      merchant: tidyName(
         cut >= 0
             ? rest.substring(0, cut)
             : open
@@ -150,14 +150,14 @@ final _siddhartha = <_Narration>[
           (name.length > 1 && greeted.startsWith(name.toUpperCase()))) {
         continue;
       }
-      return _told(merchant: _name(name));
+      return _told(merchant: tidyName(name));
     }
     return _told(ask: true);
   }),
   // "BANK /Name/MOB_..._XP-123/CODE". A reference counts only when whole.
   _n(r'^[A-Z][A-Z .&]*(?: /|/(?=[^/]+/MOB))([^/]+)(?:/(.*))?$', (m, line) {
     return _told(
-      merchant: _name(m[1]!),
+      merchant: tidyName(m[1]!),
       reference: RegExp(r'XP-(\d+)/').firstMatch(m[2] ?? '')?[1] ?? '',
     );
   }),
@@ -184,7 +184,7 @@ _Told _person(String rest) {
   if (who.isEmpty || RegExp(r'\bBANK\b').hasMatch(who.toUpperCase())) {
     return _told(note: note, ask: true);
   }
-  return _told(merchant: _name(who), note: note);
+  return _told(merchant: tidyName(who), note: note);
 }
 
 /// A mobile number only when all ten digits are there.
@@ -206,7 +206,8 @@ final _suffix = RegExp(
 final _wordStart = RegExp(r'(^|[.\-(/&])([a-z])');
 
 /// A name in capitals is put in title case; any other is left as written.
-String _name(String raw) {
+/// Company endings are dropped.
+String tidyName(String raw) {
   final s = _remark(raw.replaceAll(_suffix, ' '));
   if (s != s.toUpperCase()) return s;
   final words = s.split(' ');

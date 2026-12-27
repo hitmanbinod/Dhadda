@@ -18,8 +18,8 @@ const kPrivacySections = <({String title, String body})>[
     body:
         'Read only if you allow it, on this phone, to find payments. Whole '
         'messages are never saved or sent. Dhadda keeps a code for each '
-        'payment message so it isn’t added twice. Entries made from messages '
-        'are yours to edit or delete.',
+        'payment message so it isn’t added twice and can be shown from its '
+        'entry. Entries made from messages are yours to edit or delete.',
   ),
   (
     title: 'Your computer',
@@ -36,6 +36,12 @@ const kPrivacySections = <({String title, String body})>[
     title: 'Backups',
     body:
         'Files you export are yours to keep safe. Dhadda never uploads them.',
+  ),
+  (
+    title: 'Statements',
+    body:
+        'A statement you import is read on this phone. Dhadda keeps the '
+        'entries you add, not the file.',
   ),
   (
     title: 'Deleting',

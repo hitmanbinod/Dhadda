@@ -35,7 +35,7 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | Events: create, edit, delete | done | Phone has no archive/close: delete leaves entries untagged. Now the Events tab of Ledger (as on the phone), no longer in History: table with dates, entries and spent, side panel with by-category bar and entries, Edit/Delete use the same editor (2026-12-15) |
 | Insights periods (Month, 3 months, 6 months, Year) | done | |
 | Insights "Where it went": half ring with centre total and dates, slice tap, share rows with change line, five rows plus "N more categories" past six | done | `webapp/js/pages/insights.js`, `css/pages.css`, `test/web/insights.test.mjs`. Differs: the change is against the previous whole period (the web has no Compare choice), the slices do not animate between periods, and the web's centre has no Income wording (no Type filter). 2026-12-25 |
-| Home "By category": bar or half ring, chosen in Edit home | done | `webapp/js/pages/home.js`, `test/web/home_ring.test.mjs`; the choice syncs both ways (`homeChart`). The web ring does not animate between months |
+| Home "By category": half ring (the default since 1.13.0) or bar, chosen in Edit home | done | `webapp/js/pages/home.js`, `test/web/home_ring.test.mjs`; the choice syncs both ways (`homeChart`). The web ring does not animate between months |
 | Insights summary: Income, Net, Per day as three equal centred cells | done | 2026-12-25 |
 | Insights redesign of Cash flow, Spending trend, How you pay, Largest expenses and the three-row lists with "Show all" | phone only | The web Insights has none of these cards (see the Edit Insights row) |
 | Insights: category drill-down with trend | done | Side panel: total, share, month by month, newest 100 entries |
@@ -92,6 +92,9 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | Short lists as bottom sheets; snackbar radius | web pending | Presentation only: the web keeps its own menus and toast |
 | Imported e-wallet texts filed under E-wallet (was Cash) | phone only | SMS import is on the phone |
 | Bank SMS (1.11.0): review sheet, My accounts, the "to check" counts, "Scan messages" with the message icon | phone only | Messages are on the phone, and what was done with them is not sent to the computer. Entries it adds sync like any other |
+| Import statement (1.13.0): eSewa `.xls`, bank CSV, Dhadda's CSV | phone only | Uses the phone's records of what was already added, which are not sent to the computer. Entries it adds sync like any other |
+| Transaction details "From SMS" and "What was this?" (1.13.0) | phone only | The messages and the records of them are on the phone |
+| Home money bar: Spent, Income and Lent out open their lists (1.13.0) | web pending | The web's History has no type filter and only this or last month, and its Ledger filters can't be set from another page |
 | SMS explanation sheet before Android's question, and the Privacy page (1.11.0) | phone only | The permission and the messages are on the phone; the Privacy page is in the phone's Settings, and `PRIVACY.md` holds the same text |
 | Category rules matched on the merchant, and offered for it (1.11.0) | web pending | The web's suggestion and rule prompt were not changed |
 | Insights spending calendar (day tints, bill dots, the day's total and bills, open in History) | web pending | The web Insights draws only four of the phone's cards and reads no bills; it keeps the card's place and on/off state in the shared layout |

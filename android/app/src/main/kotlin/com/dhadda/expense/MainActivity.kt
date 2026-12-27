@@ -252,6 +252,10 @@ class MainActivity : FlutterFragmentActivity() {
                     call.argument<Number>("since")?.toLong(),
                     result,
                 )
+                "readAt" -> sms.readAt(
+                    call.argument<Number>("date")?.toLong() ?: 0L,
+                    result,
+                )
                 else -> result.notImplemented()
             }
         }

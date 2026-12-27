@@ -362,8 +362,8 @@ class ExpenseStore extends ChangeNotifier {
 
   List<HomeSectionSetting> homeLayout = defaultHomeLayout();
 
-  /// Home's "By category" card draws a half ring instead of the bar.
-  bool homeRing = false;
+  /// Home's "By category" card draws a half ring; false draws the bar.
+  bool homeRing = true;
 
   /// Card widths (12-column grid) chosen in the computer page's Edit Home,
   /// by web card id. The phone has no card widths; it only keeps them so the
@@ -401,7 +401,8 @@ class ExpenseStore extends ChangeNotifier {
   /// When Auto was last switched on (ms); 0 = never. Auto adds nothing older.
   int smsAutoSince = 0;
 
-  /// Numbers the owner said are, and are not, their own: digits and '*'.
+  /// Numbers the owner said are, and are not, their own: digits and '*'. A
+  /// bank a statement names without a number is kept by its name.
   List<String> ownAccounts = [];
   List<String> notOwnAccounts = [];
 
@@ -1280,7 +1281,10 @@ class ExpenseStore extends ChangeNotifier {
           ? meta['home_layout_v1'] as String
           : null,
     );
-    homeRing = meta['home_chart_v1'] == 'ring';
+    // The bar used to be the default and was saved even when nobody chose it.
+    // Until this install has saved once under the new default, it is a ring.
+    homeRing =
+        meta['home_ring_v1'] != true || meta['home_chart_v1'] != 'bar';
     reviewNotify = meta['review_notify_v1'] == true;
     reviewDismissed = '${meta['review_dismissed_v1'] ?? ''}';
     // Events used to default off. Existing installs get one migration to the
@@ -1451,6 +1455,7 @@ class ExpenseStore extends ChangeNotifier {
           ]),
         'home_layout_v1': encodeHomeLayout(homeLayout),
         'home_chart_v1': homeChart,
+        'home_ring_v1': true,
         'review_notify_v1': reviewNotify,
         'review_dismissed_v1': reviewDismissed,
         'home_spans_v1': jsonEncode(homeSpans),
@@ -1924,6 +1929,21 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// [rememberAccount] for a bank that a statement only names.
+  Future<void> rememberBank(String name, {required bool mine}) async {
+    final clean = name.trim();
+    if (clean.isEmpty) return;
+    final low = clean.toLowerCase();
+    List<String> without(List<String> list) => [
+      for (final n in list)
+        if (n.toLowerCase() != low) n,
+    ];
+    ownAccounts = [...without(ownAccounts), if (mine) clean];
+    notOwnAccounts = [...without(notOwnAccounts), if (!mine) clean];
+    await _saveAll();
+    notifyListeners();
+  }
+
   /// Replaces the saved own numbers. One added here is no longer someone
   /// else's; one removed is simply unknown again.
   Future<void> setOwnAccounts(List<String> numbers) async {
@@ -2019,6 +2039,62 @@ class ExpenseStore extends ChangeNotifier {
         removed: [for (final id in ids) _makeTomb(SyncType.txn, id)],
       );
     });
+    notifyListeners();
+    return ok;
+  }
+
+  /// The records of what entry [txnId] was made from; empty for a typed one.
+  List<CaptureRecord> capturesOf(String txnId) => [
+    for (final r in captures)
+      if (r.txnId == txnId) r,
+  ];
+
+  /// The entry turned out to be the owner's own money on the move: it goes,
+  /// and what it came from counts as moved. Null when it came from nothing,
+  /// was split, or could not be saved. [undoMove] needs the result.
+  Future<CapturedMove?> moveCaptured(String txnId) async {
+    final entry = transactions.where((t) => t.id == txnId).firstOrNull;
+    final from = capturesOf(txnId);
+    if (entry == null || from.isEmpty || splitsOf(txnId).isNotEmpty) {
+      return null;
+    }
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    final moved = [
+      for (final r in from) r.copyWith(txnId: '', status: 'moved'),
+    ];
+    transactions = [
+      for (final t in transactions)
+        if (t.id != txnId) t,
+    ];
+    captures = mergeCaptures([...captures, ...moved]);
+    _touch();
+    final ok = await _persistDomain(before, prevUpdated, (d) {
+      return d.saveCaptured(
+        records: moved,
+        removed: [_makeTomb(SyncType.txn, txnId)],
+      );
+    });
+    if (!ok) return null;
+    notifyListeners();
+    if (entry.billId != null) _billsChanged();
+    return CapturedMove(entry: entry, records: from);
+  }
+
+  /// Undo of [moveCaptured]: the entry first, so a failure in between leaves
+  /// an entry that is only no longer linked to its message.
+  Future<bool> undoMove(CapturedMove move) async {
+    if (!await restoreEntries(EntryDeletion(entries: [move.entry]))) {
+      return false;
+    }
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    captures = mergeCaptures([...captures, ...move.records]);
+    final ok = await _persistDomain(
+      before,
+      prevUpdated,
+      (d) => d.saveCaptured(records: move.records),
+    );
     notifyListeners();
     return ok;
   }

@@ -33,7 +33,7 @@ class _EditHomeScreenState extends State<EditHomeScreen> {
     final before = [...store.homeLayout];
     final ring = store.homeRing;
     store.resetHomeLayout();
-    store.setHomeRing(false);
+    store.setHomeRing(true);
     AppSnackBar.undo(
       ScaffoldMessenger.of(context),
       'Home reset to default.',

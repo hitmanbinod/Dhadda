@@ -88,6 +88,8 @@ void main() {
     var added = 0;
     var seeAll = 0;
     var openedQr = 0;
+    // The segment bar is the choice beside the default ring.
+    await store.setHomeRing(false);
 
     await tester.pumpWidget(
       shell(

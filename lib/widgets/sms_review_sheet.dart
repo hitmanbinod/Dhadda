@@ -1,11 +1,16 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../app_dates.dart';
 import '../format.dart';
 import '../store.dart';
 import '../sync/capture_sort.dart';
 import '../sync/sms.dart';
+import '../sync/sms_banks.dart';
+import '../sync/sms_parse.dart';
 import '../sync/sms_scan.dart';
 import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
@@ -27,20 +32,56 @@ import 'tonal_pill_button.dart';
 /// Left out messages listed before "and N more".
 const _leftOutShown = 20;
 
-/// What a scan found, to look over before anything is added.
+/// Where the rows under review came from.
+class ReviewSource {
+  const ReviewSource(this.from, {required this.icon, required this.file});
+
+  /// "SMS", "eSewa": as in "From eSewa" and "Added 3 from eSewa".
+  final String from;
+  final IconData icon;
+
+  /// A statement: it counts what is already added and asks no SMS questions.
+  final bool file;
+
+  static const sms = ReviewSource('SMS', icon: AppIcons.sms, file: false);
+}
+
+/// A statement whose dates read both ways. [sorter] reads it as answered.
+class DateQuestion {
+  const DateQuestion({
+    required this.sample,
+    required this.dayFirst,
+    required this.monthFirst,
+    required this.sorter,
+  });
+
+  final String sample;
+  final DateTime dayFirst;
+  final DateTime monthFirst;
+  final CaptureSorter Function(bool dayFirst) sorter;
+}
+
+/// What a scan or a statement found, to look over before anything is added.
 Future<void> showSmsReviewSheet(
   BuildContext context, {
   required ExpenseStore store,
   required CaptureSorter sorter,
   required ScaffoldMessengerState messenger,
+  ReviewSource source = ReviewSource.sms,
+  DateQuestion? dates,
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
   backgroundColor: AppColors.of(context).surface2,
   barrierColor: SheetStyle.scrimOf(context),
   shape: SheetStyle.shape(context),
-  builder: (_) =>
-      SmsReviewSheet(store: store, sorter: sorter, messenger: messenger),
+  builder: (_) => SmsReviewSheet(
+    store: store,
+    sorter: sorter,
+    messenger: messenger,
+    source: source,
+    dates: dates,
+  ),
 );
 
 class SmsReviewSheet extends StatefulWidget {
@@ -49,10 +90,14 @@ class SmsReviewSheet extends StatefulWidget {
     required this.store,
     required this.sorter,
     required this.messenger,
+    this.source = ReviewSource.sms,
+    this.dates,
   });
 
   final ExpenseStore store;
   final CaptureSorter sorter;
+  final ReviewSource source;
+  final DateQuestion? dates;
 
   /// The screen's, for the message after the sheet has closed.
   final ScaffoldMessengerState messenger;
@@ -62,23 +107,62 @@ class SmsReviewSheet extends StatefulWidget {
 }
 
 class _SmsReviewSheetState extends State<SmsReviewSheet> {
-  late CaptureSorted _sorted = widget.sorter();
+  late CaptureSorter _sorter = widget.sorter;
+  late CaptureSorted _sorted;
 
   /// Ticks the owner set, by record id. A row without one is ticked when it
   /// is ready, so sorting again keeps what was chosen.
   final _choice = <String, bool>{};
 
-  /// "Is this yours?" for messages that name no number worth remembering.
-  final _answers = <String, bool>{};
+  /// "Is this yours?" for messages that name no number worth remembering;
+  /// null is "Not sure".
+  final _answers = <String, bool?>{};
   bool _saving = false;
   bool _failed = false;
   bool _movedOpen = false;
   bool _leftOpen = false;
+  bool _dated = false;
 
   /// How many questions this sheet started with, for "1 of 4".
-  late final int _asked = _sorted.check.where((r) => r.askOwner).length;
+  late int _asked;
+
+  // Put in order once per sort, not on every build.
+  late List<CaptureRow> _ready, _doubts, _skipped;
+  late List<List<CaptureRow>> _questions;
+  late List<MovedRow> _moved;
 
   ExpenseStore get _store => widget.store;
+  bool get _file => widget.source.file;
+
+  @override
+  void initState() {
+    super.initState();
+    _show(_sorter());
+    _asked = _questions.length;
+  }
+
+  void _show(CaptureSorted sorted) {
+    _sorted = sorted;
+    _ready = _newestFirst(sorted.ready, (r) => r.candidate.date);
+    final check = _newestFirst(sorted.check, (r) => r.candidate.date);
+    _doubts = [
+      for (final r in check)
+        if (!r.askOwner) r,
+    ];
+    // A bank a statement only names is one question for all its rows.
+    final questions = <String, List<CaptureRow>>{};
+    for (final r in check) {
+      if (!r.askOwner) continue;
+      final bank = r.candidate.otherBank.toLowerCase();
+      (questions[bank.isEmpty ? r.record.id : 'bank:$bank'] ??= []).add(r);
+    }
+    _questions = [...questions.values];
+    _moved = _newestFirst(
+      sorted.moved,
+      (m) => (m.moneyOut ?? m.moneyIn)!.date,
+    );
+    _skipped = _newestFirst(sorted.skipped, (r) => r.candidate.date);
+  }
 
   bool _ticked(String id, {bool ready = false}) => _choice[id] ?? ready;
 
@@ -91,19 +175,53 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
     });
   }
 
-  Future<void> _answer(CaptureRow row, bool mine) async {
+  /// Ticks every Ready row, or none when all are ticked.
+  void _selectAll(bool ticked) {
     if (_saving) return;
     Haptics.selection();
-    final number = row.candidate.other;
-    if (number.isNotEmpty && sameNumber(number, number)) {
+    setState(() {
+      for (final r in _ready) {
+        _choice[r.record.id] = !ticked;
+      }
+      _failed = false;
+    });
+  }
+
+  Future<void> _answer(List<CaptureRow> rows, bool? mine) async {
+    if (_saving) return;
+    Haptics.selection();
+    final c = rows.first.candidate;
+    final number = c.other;
+    if (mine != null && c.otherBank.isNotEmpty) {
+      await _store.rememberBank(c.otherBank, mine: mine);
+    } else if (mine != null &&
+        number.isNotEmpty &&
+        sameNumber(number, number)) {
       await _store.rememberAccount(number, mine: mine);
     } else {
-      _answers[row.record.id] = mine;
+      for (final row in rows) {
+        _answers[row.record.id] = mine;
+      }
     }
     if (!mounted) return;
     setState(() {
-      _sorted = widget.sorter(_answers);
+      _show(_sorter(_answers));
       _failed = false;
+    });
+  }
+
+  void _answerDate(bool dayFirst) {
+    if (_saving) return;
+    Haptics.selection();
+    setState(() {
+      _dated = true;
+      _failed = false;
+      _sorter = widget.dates!.sorter(dayFirst);
+      // Another reading of the dates is other rows.
+      _choice.clear();
+      _answers.clear();
+      _show(_sorter());
+      _asked = _questions.length;
     });
   }
 
@@ -152,8 +270,16 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
         others.addAll(move.records.map((r) => r.copyWith(status: 'moved')));
       }
     }
-    // One left unticked keeps the record it already has.
-    picks.addAll(_sorted.skipped.where((r) => _ticked(r.record.id)));
+    // One left unticked keeps the record it already has; "Not sure" has none
+    // yet, and gets one so it is not asked again.
+    for (final row in _sorted.skipped) {
+      final id = row.record.id;
+      if (_ticked(id)) {
+        picks.add(row);
+      } else if (_answers.containsKey(id) && _answers[id] == null) {
+        others.add(row.record.copyWith(status: 'skipped'));
+      }
+    }
     final waiting = _sorted.check.where((r) => r.askOwner).length;
     final built = buildCaptured(_store, picks);
     for (final record in built.records) {
@@ -168,7 +294,7 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
     // Times and a count only, never content.
     if (kDebugMode) {
       debugPrint(
-        'SMS save: ${watch.elapsedMilliseconds} ms, '
+        '${widget.source.from} save: ${watch.elapsedMilliseconds} ms, '
         '${built.entries.length} entries',
       );
     }
@@ -181,7 +307,8 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
       }
       return;
     }
-    _store.smsToCheck = waiting;
+    // A statement's questions are asked again when it is imported again.
+    if (!_file) _store.smsToCheck = waiting;
     final have = {for (final t in _store.transactions) t.id};
     final added = [
       for (final t in built.entries)
@@ -195,8 +322,8 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
     if (added.isEmpty || !messenger.mounted) return;
     AppSnackBar.undo(
       messenger,
-      'Added ${added.length} from SMS',
-      icon: AppIcons.sms,
+      'Added ${added.length} from ${widget.source.from}',
+      icon: widget.source.icon,
       onUndo: () async {
         if (!await store.undoCaptured(added)) {
           AppSnackBar.showOn(messenger, 'Could not undo.');
@@ -233,11 +360,13 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
     LeftOut.offer => 'Offer',
     LeftOut.request => 'Payment request',
     LeftOut.otherCurrency => 'Other currency',
+    LeftOut.notCompleted => 'Not completed',
   };
 
   static String _mode(String mode) => switch (mode) {
     'ewallet' => 'E-wallet',
     'cash' => 'Cash',
+    'card' => 'Card',
     _ => 'Bank',
   };
 
@@ -286,9 +415,18 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
   }) {
     final c = row.candidate;
     final category = _store.categoryOf(captureCategory(_store, row));
-    final title = captureTitle(row);
+    // Dhadda's own file may hold an entry with a category and nothing else.
+    final title = c.category.isNotEmpty && c.note.isEmpty
+        ? category.name
+        : captureTitle(row);
     final doubt = row.doubt;
-    final remark = c.note.isNotEmpty && c.note != title ? c.note : '';
+    final remark = c.note.isNotEmpty && c.note != title
+        ? c.note
+        : !_file
+        ? ''
+        : c.account.isNotEmpty
+        ? c.account
+        : _mode(c.mode);
     return _row(
       id: row.record.id,
       category: category,
@@ -305,25 +443,76 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
     );
   }
 
+  /// Digits are masked as the amounts are.
+  String _masked(String line, {bool always = false}) =>
+      always || _store.hideBalance
+      ? line.replaceAll(RegExp(r'\p{Nd}[\p{Nd},.]*', unicode: true), '••••')
+      : line;
+
+  /// The bank's own words about a transfer, to tell which one it was.
+  String _quote(SmsCandidate c) {
+    final narration = bankNarration(c.sender, c.body);
+    return _masked(
+      (narration.isEmpty ? c.body : narration)
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim(),
+    );
+  }
+
+  Widget _answerRow(List<Widget> buttons) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      DesignTokens.listPaddingH,
+      0,
+      DesignTokens.listPaddingH,
+      Spacing.sm,
+    ),
+    // Large text needs the card's width for each.
+    child: _largeText
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: buttons,
+          )
+        : Row(
+            children: [
+              for (final (i, button) in buttons.indexed) ...[
+                if (i > 0) const SizedBox(width: Spacing.sm),
+                Expanded(child: button),
+              ],
+            ],
+          ),
+  );
+
+  Widget _answerButton(
+    String key,
+    String label,
+    VoidCallback onPressed, {
+    bool neutral = true,
+  }) => TonalPillButton(
+    key: Key(key),
+    label: label,
+    compact: true,
+    neutral: neutral,
+    maxLines: 2,
+    onPressed: onPressed,
+  );
+
   /// The one question on show.
-  Widget _askCard(CaptureRow row) {
+  Widget _askCard(List<CaptureRow> rows) {
+    final colors = AppColors.of(context);
+    final row = rows.first;
     final c = row.candidate;
     final id = row.record.id;
-    final mine = TonalPillButton(
-      key: Key('sms-mine-$id'),
-      label: 'Mine',
-      compact: true,
-      maxLines: 2,
-      onPressed: () => _answer(row, true),
+    final bank = c.otherBank;
+    final time = MaterialLocalizations.of(context).formatTimeOfDay(
+      TimeOfDay.fromDateTime(c.date),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
     );
-    final other = TonalPillButton(
-      key: Key('sms-notmine-$id'),
-      label: 'Someone else’s',
-      compact: true,
-      neutral: true,
-      maxLines: 2,
-      onPressed: () => _answer(row, false),
-    );
+    var total = 0.0;
+    for (final r in rows) {
+      total += r.candidate.amount;
+    }
+    final quote = _file ? '' : _quote(c);
     return AppCardSegment(
       first: true,
       last: true,
@@ -336,40 +525,101 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
               key: Key('sms-row-$id'),
               category: _store.categoryOf(captureCategory(_store, row)),
               leading: const SettingsIconBadge(AppIcons.wallet),
-              title: askTitle(c),
-              subtitle: c.other.isEmpty
-                  ? 'No account number given'
-                  : c.note.isNotEmpty
-                  ? c.note
-                  : _mode(c.mode),
-              amount: _money(c.amount, c.isIncome),
-              amountColor: _moneyColor(c.isIncome),
-              amountCaption: appDayShort(c.date),
+              title: bank.isEmpty
+                  ? askTitle(c)
+                  : '${rows.any((r) => r.candidate.isIncome) ? 'From' : 'To'}'
+                        ' $bank',
+              subtitle: bank.isEmpty
+                  ? '${DateFormat.EEEE().format(c.date)}, $time'
+                  : rows.length == 1
+                  ? 'Once in this statement'
+                  : '${rows.length} times in this statement',
+              subtitleMaxLines: _largeText ? 2 : 1,
+              amount: bank.isEmpty
+                  ? _money(c.amount, c.isIncome)
+                  : _money(total, null),
+              amountColor: _moneyColor(bank.isEmpty ? c.isIncome : null),
+              amountCaption: bank.isEmpty ? appDayShort(c.date) : 'in total',
               amountBelow: _largeText,
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              DesignTokens.listPaddingH,
-              0,
-              DesignTokens.listPaddingH,
-              Spacing.sm,
+          if (quote.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                DesignTokens.listPaddingH,
+                0,
+                DesignTokens.listPaddingH,
+                Spacing.sm,
+              ),
+              child: Container(
+                key: const Key('sms-ask-quote'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Spacing.md,
+                  vertical: Spacing.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.field,
+                  borderRadius: Radii.fieldRadius,
+                ),
+                child: Text(
+                  '“$quote”',
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.caption.copyWith(color: colors.textPrimary),
+                ),
+              ),
             ),
-            // Large text needs the card's width for each.
-            child: _largeText
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [mine, other],
-                  )
-                : Row(
-                    children: [
-                      Expanded(child: mine),
-                      const SizedBox(width: Spacing.sm),
-                      Expanded(child: other),
-                    ],
-                  ),
+          _answerRow([
+            _answerButton(
+              'sms-mine-$id',
+              'Yes',
+              () => _answer(rows, true),
+              neutral: false,
+            ),
+            _answerButton('sms-notmine-$id', 'No', () => _answer(rows, false)),
+            _answerButton(
+              'sms-unsure-$id',
+              'Not sure',
+              () => _answer(rows, null),
+            ),
+          ]),
+        ],
+      ),
+    );
+  }
+
+  Widget _dateCard(DateQuestion dates) {
+    final format = DateFormat('d MMMM');
+    return AppCardSegment(
+      first: true,
+      last: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MergeSemantics(
+            child: AppListRow(
+              category: _store.categoryOf('other'),
+              leading: const SettingsIconBadge(AppIcons.calendar),
+              title: 'The file doesn’t say',
+              subtitle: 'Used for every row',
+              subtitleMaxLines: _largeText ? 2 : 1,
+              amount: '',
+            ),
           ),
+          _answerRow([
+            _answerButton(
+              'statement-date-day',
+              format.format(dates.dayFirst),
+              () => _answerDate(true),
+              neutral: false,
+            ),
+            _answerButton(
+              'statement-date-month',
+              format.format(dates.monthFirst),
+              () => _answerDate(false),
+            ),
+          ]),
         ],
       ),
     );
@@ -394,11 +644,11 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
   }
 
   Widget _leftOutRow(LeftOutRow row) {
-    var line = row.body.replaceAll(RegExp(r'\s+'), ' ').trim();
     // A one-time code is never shown, hidden amounts or not.
-    if (_store.hideBalance || row.reason == LeftOut.code) {
-      line = line.replaceAll(RegExp(r'\p{Nd}[\p{Nd},.]*', unicode: true), '••••');
-    }
+    final line = _masked(
+      row.body.replaceAll(RegExp(r'\s+'), ' ').trim(),
+      always: row.reason == LeftOut.code,
+    );
     return MergeSemantics(
       child: AppListRow(
         category: _store.categoryOf('other'),
@@ -421,32 +671,80 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
     return [for (final i in order) rows[i]];
   }
 
+  /// The Ready heading ends in Select all. Its 48dp target reaches into the
+  /// space around the heading, so the heading is no taller than the others.
+  Widget _readyHeading(double top) {
+    final painter = TextPainter(
+      text: TextSpan(text: 'Ready', style: FormSectionTitle.styleOf(context)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final line = painter.height;
+    painter.dispose();
+    final extra = math.max(0.0, (Sizes.minTap - line) / 2);
+    final all = _ready.every((r) => _ticked(r.record.id, ready: true));
+    return Padding(
+      padding: EdgeInsets.only(
+        top: math.max(0, top - extra),
+        bottom: math.max(0, Spacing.md - extra),
+      ),
+      child: SizedBox(
+        height: math.max(Sizes.minTap, line),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Padding(
+                padding: const EdgeInsets.only(right: 24 + Spacing.md),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FormSectionTitle(
+                    'Ready',
+                    maxLines: 3,
+                    trailing: '${_ready.length}',
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 0,
+              top: 0,
+              bottom: 0,
+              width: Sizes.minTap,
+              child: IconButton(
+                key: const Key('sms-select-all'),
+                tooltip: all ? 'Unselect all' : 'Select all',
+                onPressed: () => _selectAll(all),
+                // The glyph ends on the sheet's right edge.
+                padding: EdgeInsets.zero,
+                alignment: Alignment.centerRight,
+                icon: Icon(
+                  AppIcons.selectAll,
+                  size: 24,
+                  color: AppColors.of(context).accent,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// The body as a list of builders, so a long one is built as it scrolls.
   List<WidgetBuilder> _body() {
-    final ready = _newestFirst(_sorted.ready, (r) => r.candidate.date);
-    final check = _newestFirst(_sorted.check, (r) => r.candidate.date);
-    final asks = [
-      for (final r in check)
-        if (r.askOwner) r,
-    ];
-    final doubts = [
-      for (final r in check)
-        if (!r.askOwner) r,
-    ];
     final items = <WidgetBuilder>[];
+    double top() => items.isEmpty ? 0.0 : Spacing.xl;
     void heading(String title, String? count) {
-      final top = items.isEmpty ? 0.0 : Spacing.xl;
+      final gap = top();
       items.add(
         (_) => Padding(
-          padding: EdgeInsets.only(top: top, bottom: Spacing.md),
+          padding: EdgeInsets.only(top: gap, bottom: Spacing.md),
           child: FormSectionTitle(title, maxLines: 3, trailing: count),
         ),
       );
     }
 
-    void section(String title, List<CaptureRow> rows, {required bool ready}) {
-      if (rows.isEmpty) return;
-      heading(title, '${rows.length}');
+    void section(List<CaptureRow> rows, {required bool ready}) {
       for (var i = 0; i < rows.length; i++) {
         items.add(
           (_) => AppCardSegment(
@@ -459,25 +757,36 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
       }
     }
 
-    if (asks.isNotEmpty) {
-      heading(
-        'Is this account yours?',
-        _asked > 1 ? '${(_asked - asks.length + 1).clamp(1, _asked)} of $_asked' : null,
-      );
-      items.add((_) => _askCard(asks.first));
+    final dates = widget.dates;
+    if (dates != null && !_dated) {
+      heading('Which date is ${dates.sample}?', null);
+      items.add((_) => _dateCard(dates));
     }
-    section('Check first', doubts, ready: false);
-    section('Ready', ready, ready: true);
+    if (_questions.isNotEmpty) {
+      heading(
+        'Between your own accounts?',
+        _asked > 1
+            ? '${(_asked - _questions.length + 1).clamp(1, _asked)} of $_asked'
+            : null,
+      );
+      items.add((_) => _askCard(_questions.first));
+    }
+    if (_doubts.isNotEmpty) {
+      heading('Check first', '${_doubts.length}');
+      section(_doubts, ready: false);
+    }
+    if (_ready.isNotEmpty) {
+      final gap = top();
+      items.add((_) => _readyHeading(gap));
+      section(_ready, ready: true);
+    }
     return items..addAll(_folds(spaced: items.isNotEmpty));
   }
 
   /// One card: what moved and what was left out, a line each until opened.
   List<WidgetBuilder> _folds({required bool spaced}) {
-    final moved = _newestFirst(
-      _sorted.moved,
-      (m) => (m.moneyOut ?? m.moneyIn)!.date,
-    );
-    final skipped = _newestFirst(_sorted.skipped, (r) => r.candidate.date);
+    final moved = _moved;
+    final skipped = _skipped;
     // Sorted oldest first; the newest are the ones worth a look.
     final left = _sorted.leftOut.reversed.take(_leftOutShown).toList();
     final leftCount = skipped.length + _sorted.leftOut.length;
@@ -565,13 +874,18 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
     final colors = AppColors.of(context);
     final items = _body();
     final count = _count;
+    final toCheck = _questions.length + _doubts.length;
+    final found = [
+      if (_ready.isNotEmpty) '${_ready.length} ready',
+      if (toCheck > 0) '$toCheck to check',
+    ];
     final summary = [
-      if (_sorted.ready.isNotEmpty) '${_sorted.ready.length} ready',
-      if (_sorted.check.isNotEmpty) '${_sorted.check.length} to check',
+      if (found.isEmpty) 'Nothing new to add' else ...found,
+      if (_sorted.already > 0) '${_sorted.already} already added',
     ].join(' · ');
     return FormSheetShell(
-      title: 'From SMS',
-      subtitle: summary.isEmpty ? 'Nothing new to add' : summary,
+      title: 'From ${widget.source.from}',
+      subtitle: summary,
       itemCount: items.length,
       itemBuilder: (context, i) => items[i](context),
       footer: Column(
@@ -591,7 +905,7 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
             ),
           FormSheetFooter(
             cta: count == 0 ? 'Done' : 'Add $count',
-            enabled: !_saving,
+            enabled: !_saving && (widget.dates == null || _dated),
             saveKey: const Key('sms-review-save'),
             leftAction: (
               key: const Key('form-sheet-cancel'),

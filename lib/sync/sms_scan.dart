@@ -73,7 +73,7 @@ Future<List<SmsReading>> _readAll(ExpenseStore store, List<_Raw> raw) async {
 }
 
 /// Sorts messages already read, against what the store holds at the time.
-typedef CaptureSorter = CaptureSorted Function([Map<String, bool> answers]);
+typedef CaptureSorter = CaptureSorted Function([Map<String, bool?> answers]);
 
 /// Reads the inbox from [sinceMs] and sorts what it finds. Messages in the
 /// old imported list stay skipped.
@@ -91,7 +91,7 @@ Future<CaptureSorter> openCaptures(
   bool Function(SmsCandidate) trusted = isTrustedSms,
 }) async {
   // Entries and rules may have changed since the last scan.
-  _guessers[store] = null;
+  resetCategoryGuesses(store);
   final watch = Stopwatch()..start();
   final rows = await SmsReader.readInbox(limit: _inboxLimit, since: sinceMs);
   final nativeMs = watch.elapsedMilliseconds;
@@ -123,7 +123,7 @@ Future<CaptureSorter> openCaptures(
       ),
   ];
   var timed = !kDebugMode;
-  return ([Map<String, bool> answers = const {}]) {
+  return ([Map<String, bool?> answers = const {}]) {
     final sorting = Stopwatch()..start();
     final sorted = sortCaptures(
       messages: messages,
@@ -156,6 +156,16 @@ String captureCategory(ExpenseStore store, CaptureRow row) {
       store.categories.any((x) => x.id == 'other')) {
     return 'other';
   }
+  // A file may name the category itself.
+  if (c.category.isNotEmpty) {
+    final wanted = c.category.trim().toLowerCase();
+    for (final x in store.categories) {
+      if ((x.type == 'income') == c.isIncome &&
+          x.name.trim().toLowerCase() == wanted) {
+        return x.id;
+      }
+    }
+  }
   final guesser = _guessers[store] ??= CategoryGuesser(
     categories: store.categories,
     rules: store.categoryRules,
@@ -168,6 +178,20 @@ String captureCategory(ExpenseStore store, CaptureRow row) {
     income: c.isIncome,
   );
 }
+
+/// The payment method a file names, else the usual one for the mode.
+String _accountId(ExpenseStore store, SmsCandidate c) {
+  final wanted = c.account.trim().toLowerCase();
+  if (wanted.isNotEmpty) {
+    for (final a in store.activeAccounts) {
+      if (a.name.trim().toLowerCase() == wanted) return a.id;
+    }
+  }
+  return store.accountIdForModeOrDefault(c.mode);
+}
+
+/// Forgets what was learned from entries before a new scan or import.
+void resetCategoryGuesses(ExpenseStore store) => _guessers[store] = null;
 
 /// The entries and records for the rows picked.
 ({List<Txn> entries, List<CaptureRecord> records}) buildCaptured(
@@ -190,7 +214,7 @@ String captureCategory(ExpenseStore store, CaptureRow row) {
       date: c.date.millisecondsSinceEpoch,
       note: note,
       mode: c.mode,
-      accountId: store.accountIdForModeOrDefault(c.mode),
+      accountId: _accountId(store, c),
       projectId: '',
       ledgerId: store.currentLedgerId,
       merchant: c.isIncome ? null : normalizedMerchant(c.merchant),

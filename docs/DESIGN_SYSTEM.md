@@ -41,6 +41,8 @@ screen and in every state. A screen never restyles its own copy.
 - **Money bars** (`StatStrip`): Home (Spent, Income, Lent out) and History
   (Spent, Income, Net) are one card: 12dp label, 17/w600 value with a muted
   symbol, 14dp vertical padding. A negative value reads "−रू 100".
+  A cell with `StatItem.onTap` is a button over the whole cell (Home's three); a
+  tap on it opens and does not replay the glide.
 - **Delete badge** (`RemoveBadge`): 24dp `expense` disc, 12dp `onAccent`
   cross, 1.5dp background ring, 4dp inside the top-right corner of the tile or
   photo it deletes. Clearing a field or closing a window keeps a plain cross.
@@ -622,7 +624,7 @@ Emoji tab before a pick, the preview keeps the selected icon.
   row (up to three overlapping 32dp tiles) that opens the rest in place, and one grey slice.
 - **Home "By category"** can draw the same `HalfRing` and `HalfRingCentre` instead of its bar.
   Edit home has the choice under Categories (`SegmentedTabs`, "Bar" / "Half ring", shown while
-  the section is on; the bar is the default and Reset returns to it). Its slices are the card's
+  the section is on; the half ring is the default since 1.13.0 and Reset returns to it). Its slices are the card's
   rows (six categories and "Others"), and a row or a slice picks the other.
 - **Share rows** (`ShareRow`, `lib/widgets/share_row.dart`; Where it went and How you pay):
   40dp radius-12 tile tinted 18% (`AppIconTiles.share`) with the glyph, name 15/w600 over a
@@ -796,8 +798,15 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
 - **Amount caption** (`AppListRow.amountCaption`): the date under the amount, at the subtitle's
   size, text-secondary. At large text both move under the subtitle (`amountBelow`).
 - **Amounts** as History: "−" expense colour, "+" income colour; moved money has no sign.
-- **Question card:** one at a time, "1 of 4" at the heading; two equal compact
-  `TonalPillButton`s 8 apart inside the card's 14 padding, stacked at large text.
+- **Question card:** "Between your own accounts?", one at a time, "1 of 4" at the heading. The
+  subtitle is the weekday and time; the bank's own words sit in a quiet box (`field`,
+  `Radii.fieldRadius`, 12/8 padding, caption, up to 3 lines). Three equal compact
+  `TonalPillButton`s (Yes, No, Not sure) 8 apart inside the card's 14 padding, stacked at large text.
+- **Select all beside Ready:** a 24dp `AppIcons.selectAll` in accent after the count, its glyph on the
+  sheet's right edge, 48dp target. The target reaches into the space around the heading.
+- **From SMS on Transaction details** (`SmsOriginSection`): `SectionHeader` and a `FormGroupCard`
+  between Split with and Receipt: Bank or Wallet, "What was this?" (chevron), "Original SMS" (opens in
+  place, `Motion.base`). "Imported" with one row when the message is not on this phone.
 - **Fold row:** title, count and chevron, at least 48dp, closed when the sheet opens, announced
   as an expandable button. Its rows open in the same card under it.
 - **Action snack bar** (`AppSnackBar.action`): the Undo card with another verb ("Try again",

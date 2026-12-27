@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'capture_sort.dart' show CaptureRecord, captureId, chargeId;
+
 export 'sms_parse.dart';
 
 /// The inbox could not be read: never the same as an empty one.
@@ -55,6 +57,28 @@ class SmsReader {
     } catch (_) {
       throw const SmsReadFailed();
     }
+  }
+
+  /// The message [record] was made from, looked up again because its text is
+  /// never stored. Null without permission (never asks), on failure, or when
+  /// it is no longer in the inbox.
+  static Future<({String sender, String body})?> original(
+    CaptureRecord record,
+  ) async {
+    if (!await hasPermission()) return null;
+    try {
+      final raw = await _ch.invokeMethod<List>('readAt', {'date': record.date});
+      for (final row in (raw ?? const []).whereType<Map>()) {
+        final sender = '${row['sender'] ?? ''}';
+        final body = '${row['body'] ?? ''}';
+        final date = (row['date'] as num?)?.toInt() ?? 0;
+        final id = captureId(sender, body, date);
+        if (id == record.id || chargeId(id) == record.id) {
+          return (sender: sender, body: body);
+        }
+      }
+    } catch (_) {}
+    return null;
   }
 
   static Future<Set<String>> importedIds() async {

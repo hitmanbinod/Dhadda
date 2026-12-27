@@ -1,7 +1,7 @@
 # Phase 4: Capture (plan)
 
 Status: **4.1 approved by the owner and built on 2026-12-26**, with exact rules for
-Siddhartha Bank; other banks wait for sample messages. 4.4 is built (1.12.0); 4.2 is on trial and 4.3 is approved, with the screen changes under it waiting for approval. Mock for release 4.1: `build/mocks/capture_sms.html`
+Siddhartha Bank; other banks wait for sample messages. 4.4 is built (1.12.0); 4.2 is on trial and 4.3 is built with the screen changes under it (1.13.0, 2026-12-27; no real eSewa statement tried yet). Mock for release 4.1: `build/mocks/capture_sms.html`
 (git-ignored; `mocks` entry in `.claude/launch.json`).
 
 ## Intent
@@ -236,8 +236,8 @@ Matching those one to one by time and amount belongs to 4.2, or a month's file w
 **Before release:** the owner imports one real eSewa statement in Dhadda Dev and says whether the
 counts and a few rows are right. Nothing from it needs to be pasted.
 
-**Screen changes asked for with it** (owner, 2026-12-27). Mock: `build/mocks/sms_details.html`, **not
-approved**. Same version, 1.13.0.
+**Screen changes asked for with it** (owner, 2026-12-27). Mock: `build/mocks/sms_details.html`,
+**approved and built 2026-12-27**. Same version, 1.13.0.
 1. **Transaction details** get a part "From SMS" when the entry came from one, after PennyWise's page:
    the bank and account ending, "What was this?" and "Original SMS", which opens in place.
    - The SMS is **looked up on the phone** by the record's id and time when the page opens, not saved, so
@@ -291,4 +291,4 @@ SMS read in the background.
 - **For 4.1:** bank names, and 3 or 4 SMS from each (money out, money in, wallet load,
   failed), with names, numbers and codes changed.
 - **For 4.2:** approval of the plan and mock, then the trial on the owner's phone.
-- **For 4.3:** approval of the screen changes, then one real eSewa statement tried in Dhadda Dev.
+- **For 4.3:** one real eSewa statement tried in Dhadda Dev.

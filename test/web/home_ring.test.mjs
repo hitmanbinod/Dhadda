@@ -1,5 +1,5 @@
-// Home's "By category" card on the computer (webapp/js/pages/home.js): the bar
-// by default, the half ring when the phone or this page chooses it.
+// Home's "By category" card on the computer (webapp/js/pages/home.js): the half
+// ring by default, the bar when the phone or this page chooses it.
 // Run: node test/web/home_ring.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -85,8 +85,11 @@ function render(meta) {
 
 const count = (html, pattern) => (html.match(pattern) || []).length;
 
-// Bar by default.
-const bar = render({});
+// The half ring by default.
+assert.equal(count(render({}).screen.innerHTML, /data-slice=/g), 7);
+
+// The bar, when the phone says so.
+const bar = render({ homeChart: 'bar' });
 assert.match(bar.screen.innerHTML, /class="split"/);
 assert.equal(count(bar.screen.innerHTML, /data-slice=/g), 0);
 
@@ -106,5 +109,12 @@ bar.click({ 'data-act': 'layout-done' });
 assert.deepEqual(JSON.parse(JSON.stringify(bar.sent)),
   [{ t: 'settings', id: 'homeChart', data: { value: 'ring' } }]);
 assert.equal(bar.data.meta.homeChart, 'ring');
+
+// Reset goes back to the default.
+const reset = render({ homeChart: 'bar' });
+reset.window.dhaddaHome.enterEdit();
+reset.click({ 'data-act': 'layout-reset' });
+reset.click({ 'data-act': 'layout-done' });
+assert.equal(reset.data.meta.homeChart, 'ring');
 
 console.log('home ring: ok');

@@ -6,7 +6,8 @@ const kBankCharge = 'Bank charge';
 /// Reads bank / wallet transaction SMS. Pure Dart, fully unit-tested.
 
 /// Why a message about money made no entry.
-enum LeftOut { code, failed, offer, request, otherCurrency }
+/// notCompleted comes only from a statement.
+enum LeftOut { code, failed, offer, request, otherCurrency, notCompleted }
 
 /// cash = ATM / cash withdrawal; load = bank <-> wallet;
 /// transfer = to / from an account or person.
@@ -36,6 +37,13 @@ class SmsCandidate {
   /// The institution on the other side, when named.
   final String otherName;
 
+  /// A bank a statement only names, with no number; asked once by name.
+  final String otherBank;
+
+  /// The category and payment method a file names; empty to guess them.
+  final String category;
+  final String account;
+
   /// False when the direction or amount had to be guessed.
   final bool clear;
 
@@ -63,6 +71,9 @@ class SmsCandidate {
     this.clear = true,
     this.own = false,
     this.ask = false,
+    this.otherBank = '',
+    this.category = '',
+    this.account = '',
   });
 }
 

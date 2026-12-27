@@ -11,11 +11,19 @@ import 'safe_to_spend_card.dart';
 typedef WhatsNewHero = List<Widget> Function(BuildContext context);
 
 const Map<String, WhatsNewHero> kWhatsNewHeroes = {
+  '1.13.0': whatsNewHero113,
   '1.12.1': whatsNewHero112,
   '1.12.0': whatsNewHero112,
   '1.11.0': whatsNewHero111,
   '1.10.0': whatsNewHero110,
 };
+
+/// 1.13: Settings, a statement looked over, the entries it adds.
+List<Widget> whatsNewHero113(BuildContext context) => const [
+  _MiniBody(title: 'Backup', rows: 5),
+  _MiniBody(title: 'From eSewa', ticks: 4, rows: 6),
+  _MiniBody(title: 'Poush 2083', safe: true, rows: 4),
+];
 
 /// 1.12: History, several entries selected in it, the group they went to.
 List<Widget> whatsNewHero112(BuildContext context) => const [

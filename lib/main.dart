@@ -578,6 +578,8 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       onLinkToPc: () => _openSync(autoStart: true),
       onSeeAll: () => _go(1),
       onOpenDay: _openHistoryDay,
+      onOpenMonth: _openHistoryMonth,
+      onOpenOwed: _loanAdd.openOwed,
       monthRequest: _homeMonth,
       onOpenReview: _openReview,
     ),
@@ -619,15 +621,21 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   /// The Ledger segment decides whether the shared + button is available.
   void _onLedgerChanged() {
     if (!mounted) return;
-    // A loan opened from Entry details: show the Ledger tab.
+    // A loan opened from Entry details, or Home's Lent out: show the tab.
     setState(() {
-      if (_loanAdd.pendingLoanId != null) _index = 3;
+      if (_loanAdd.pendingLoanId != null || _loanAdd.pendingOwed) _index = 3;
     });
   }
 
   /// Home's rhythm strip: filter History to that day, then switch tabs.
   void _openHistoryDay(DateTime day) {
     _historyDay.open(day);
+    setState(() => _index = 1);
+  }
+
+  /// Home's Spent or Income: that type in the month Home shows.
+  void _openHistoryMonth(String type, DateTime start, DateTime end) {
+    _historyDay.openMonth(type, start, end);
     setState(() => _index = 1);
   }
 

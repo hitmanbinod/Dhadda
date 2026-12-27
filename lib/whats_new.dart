@@ -18,6 +18,23 @@ class WhatsNewItem {
 /// Release notes by version: up to three rows each. A version with no entry
 /// shows nothing. Copy follows the Copy rules in docs/DESIGN_SYSTEM.md.
 const Map<String, List<WhatsNewItem>> kWhatsNew = {
+  '1.13.0': [
+    WhatsNewItem(
+      icon: AppIcons.statement,
+      title: 'Import a statement',
+      caption: 'From eSewa, or a CSV file from your bank.',
+    ),
+    WhatsNewItem(
+      icon: AppIcons.sms,
+      title: 'See the original SMS',
+      caption: 'Open an entry to read what the bank sent.',
+    ),
+    WhatsNewItem(
+      icon: AppIcons.insightChart,
+      title: 'Tap your totals',
+      caption: 'Spent, Income and Lent out open their lists.',
+    ),
+  ],
   '1.12.1': [
     WhatsNewItem(
       icon: AppIcons.reminder,

@@ -10,6 +10,7 @@ import '../security.dart';
 import '../store.dart';
 import '../sync/sms.dart';
 import '../sync/sms_scan.dart';
+import '../sync/statement_import.dart';
 import '../version.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -490,6 +491,13 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                 icon: AppIcons.download,
                 title: 'Import backup',
                 onTap: () => importBackupFile(context, store),
+              ),
+              SettingsRow(
+                key: const Key('settings-import-statement'),
+                icon: AppIcons.statement,
+                title: 'Import statement',
+                subtitle: 'eSewa, or a CSV file from a bank or Dhadda',
+                onTap: () => importStatement(context, store),
               ),
               FutureBuilder(
                 future: _receiptUsage,
