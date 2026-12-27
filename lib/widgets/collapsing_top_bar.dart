@@ -7,6 +7,7 @@ import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import 'scroll_activity.dart';
 import 'top_bar_action.dart';
+import 'update_action.dart';
 
 /// The bar's selecting mode: close, "N selected" and Select all take the
 /// place of the title and actions. On while [count] is above zero.
@@ -173,6 +174,10 @@ class _BarContent extends StatelessWidget {
                 TopBarTokens.titleBottomPaddingCollapsed) *
             t;
     final titleScale = 1 - (1 - titleScaleAtCollapsed) * t;
+    final actions = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [const UpdateAction(), trailing],
+    );
 
     // Cap the system font scale for the title only, so very large
     // accessibility fonts can never clip or overflow the bar.
@@ -246,7 +251,7 @@ class _BarContent extends StatelessWidget {
               height: TopBarTokens.titleLineHeight,
               child: Center(
                 child: header == null
-                    ? trailing
+                    ? actions
                     : Opacity(
                         opacity:
                             ((t - DesignTokens.homeHeaderFadeEnd) /
@@ -254,7 +259,7 @@ class _BarContent extends StatelessWidget {
                                 .clamp(0.0, 1.0),
                         child: IgnorePointer(
                           ignoring: t < DesignTokens.homeHeaderFadeEnd,
-                          child: trailing,
+                          child: actions,
                         ),
                       ),
               ),

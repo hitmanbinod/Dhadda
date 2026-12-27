@@ -3,6 +3,18 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased (1.14.0: Updates in the app)
+
+- New: copies from GitHub can update themselves. When there is a newer version, a small card shows what is
+  new and its size. Nothing is downloaded or installed without a tap.
+- After "Download now" the card closes and Dhadda stays usable. A ring at the top of every tab shows the
+  percentage; a dropped download carries on where it stopped. "Update ready" offers Install when it is done.
+- The file must match GitHub's checksum and be a newer Dhadda signed with the same key, or it is thrown away.
+- Settings > About: one row, "Dhadda 1.14.0", with a dot while an update is waiting. It opens the update, or
+  What's new when there is none; the separate What's new row is gone.
+- Settings > Private by design: "Updates" says what the check does, with a switch to turn it off.
+- What's new is a smaller card.
+
 ## Unreleased (1.13.0: Import a statement)
 
 - New: Settings > Backup > Import statement. Reads eSewa's `.xls` statement, a CSV file from a bank,

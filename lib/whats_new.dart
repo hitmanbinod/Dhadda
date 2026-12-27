@@ -1,143 +1,238 @@
-import 'package:flutter/widgets.dart';
+// Plain Dart on purpose: tool/update_manifest.dart reads this file to describe
+// a release, so an older app can show what the new one brings.
 
-import 'theme/app_icons.dart';
-
-/// One row of the "What's new" sheet.
+/// One row of the "What's new" card.
 class WhatsNewItem {
-  final IconData icon;
   final String title;
   final String caption;
 
-  const WhatsNewItem({
-    required this.icon,
+  const WhatsNewItem({required this.title, required this.caption});
+
+  Map<String, Object?> toJson() => {'title': title, 'caption': caption};
+
+  /// Null unless both texts are there.
+  static WhatsNewItem? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final title = json['title'];
+    final caption = json['caption'];
+    if (title is! String || caption is! String || title.isEmpty) return null;
+    return WhatsNewItem(title: title, caption: caption);
+  }
+}
+
+/// One mini phone of a release's picture, as data the app draws from.
+class WhatsNewPhone {
+  const WhatsNewPhone({
     required this.title,
-    required this.caption,
+    this.segment,
+    this.safe = false,
+    this.ticks,
+    this.selected = 0,
+    required this.rows,
   });
+
+  final String title;
+
+  /// The chosen Plan segment: 1 draws bill rows, 2 goal rows. Null is Home.
+  final int? segment;
+  final bool safe;
+
+  /// Rows end in a tick circle, the first this many filled. Null draws none.
+  final int? ticks;
+
+  /// How many rows, from the top, are filled as selected entries.
+  final int selected;
+  final int rows;
+
+  Map<String, Object?> toJson() => {
+    'title': title,
+    'segment': ?segment,
+    if (safe) 'safe': true,
+    'ticks': ?ticks,
+    if (selected > 0) 'selected': selected,
+    'rows': rows,
+  };
+
+  static WhatsNewPhone? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final title = json['title'];
+    final rows = json['rows'];
+    if (title is! String || rows is! int) return null;
+    int? number(String key) {
+      final v = json[key];
+      return v is int ? v.clamp(0, 8) : null;
+    }
+
+    final segment = number('segment');
+    return WhatsNewPhone(
+      title: title,
+      segment: segment != null && segment <= 2 ? segment : null,
+      safe: json['safe'] == true,
+      ticks: number('ticks'),
+      selected: number('selected') ?? 0,
+      rows: rows.clamp(0, 8),
+    );
+  }
 }
 
 /// Release notes by version: up to three rows each. A version with no entry
 /// shows nothing. Copy follows the Copy rules in docs/DESIGN_SYSTEM.md.
 const Map<String, List<WhatsNewItem>> kWhatsNew = {
+  '1.14.0': [
+    WhatsNewItem(
+      title: 'Updates in the app',
+      caption: 'Get the next version without leaving Dhadda.',
+    ),
+    WhatsNewItem(
+      title: 'Carry on while it downloads',
+      caption: 'A ring at the top shows how far it is.',
+    ),
+    WhatsNewItem(
+      title: 'Import a statement',
+      caption: 'From eSewa, or a CSV file from your bank.',
+    ),
+  ],
   '1.13.0': [
     WhatsNewItem(
-      icon: AppIcons.statement,
       title: 'Import a statement',
       caption: 'From eSewa, or a CSV file from your bank.',
     ),
     WhatsNewItem(
-      icon: AppIcons.sms,
       title: 'See the original SMS',
       caption: 'Open an entry to read what the bank sent.',
     ),
     WhatsNewItem(
-      icon: AppIcons.insightChart,
       title: 'Tap your totals',
       caption: 'Spent, Income and Lent out open their lists.',
     ),
   ],
   '1.12.1': [
     WhatsNewItem(
-      icon: AppIcons.reminder,
       title: 'Stays open',
       caption: 'No longer closes when notifications are off.',
     ),
     WhatsNewItem(
-      icon: AppIcons.selectAll,
       title: 'Select several entries',
       caption: 'Hold one in History, then tap the others.',
     ),
     WhatsNewItem(
-      icon: AppIcons.category,
       title: 'Change them together',
       caption: 'Category, account, event or delete, with Undo.',
     ),
   ],
   '1.12.0': [
     WhatsNewItem(
-      icon: AppIcons.selectAll,
       title: 'Select several entries',
       caption: 'Hold one in History, then tap the others.',
     ),
     WhatsNewItem(
-      icon: AppIcons.category,
       title: 'Change them together',
       caption: 'Category, account, event or delete, with Undo.',
     ),
     WhatsNewItem(
-      icon: AppIcons.group,
       title: 'Add to a group',
       caption: 'Share and split many expenses in one go.',
     ),
   ],
   '1.11.0': [
     WhatsNewItem(
-      icon: AppIcons.sms,
       title: 'Check before adding',
       caption: 'See what your bank SMS say, then add.',
     ),
     WhatsNewItem(
-      icon: AppIcons.movedMoney,
       title: 'Your own money',
       caption: 'Moves between your accounts aren’t spending.',
     ),
     WhatsNewItem(
-      icon: AppIcons.block,
       title: 'Fewer mistakes',
       caption: 'Failed payments and codes are left out.',
     ),
   ],
   '1.10.0': [
     WhatsNewItem(
-      icon: AppIcons.monthlyPlan,
       title: 'Safe to spend',
       caption: 'What you can spend each day, on Home.',
     ),
     WhatsNewItem(
-      icon: AppIcons.bill,
       title: 'Bills and goals',
       caption: 'Due dates, reminders and money put aside.',
     ),
     WhatsNewItem(
-      icon: AppIcons.insightChart,
       title: 'New Insights',
       caption: 'A half ring, a calendar and a monthly review.',
     ),
   ],
   '1.9.0': [
     WhatsNewItem(
-      icon: AppIcons.hidden,
       title: 'Hide amounts everywhere',
       caption: 'Turn it on from the eye beside Balance.',
     ),
     WhatsNewItem(
-      icon: AppIcons.insightChart,
       title: 'Clearer Insights',
       caption: 'How you pay, recurring spends, rolling totals.',
     ),
     WhatsNewItem(
-      icon: AppIcons.filter,
       title: 'Tidier History',
       caption: 'Filters in order and quieter day totals.',
     ),
   ],
   '1.8.0': [
     WhatsNewItem(
-      icon: AppIcons.split,
       title: 'Split with',
       caption: 'Share a cost; each part shows in Ledger.',
     ),
     WhatsNewItem(
-      icon: AppIcons.category,
       title: 'More icons and emoji',
       caption: 'Money, bills, food and travel choices.',
     ),
     WhatsNewItem(
-      icon: AppIcons.share,
       title: 'Share an entry',
       caption: 'Send any entry as plain text.',
     ),
   ],
 };
+
+/// Each release's picture: three mini phones, left, centre, right. A version
+/// with no entry shows no picture.
+const Map<String, List<WhatsNewPhone>> kWhatsNewHeroes = {
+  // Settings, the update's list, History while it downloads.
+  '1.14.0': [
+    WhatsNewPhone(title: 'Settings', rows: 5),
+    WhatsNewPhone(title: 'Dhadda 1.14', ticks: 3, rows: 6),
+    WhatsNewPhone(title: 'Poush 2083', safe: true, rows: 4),
+  ],
+  // Settings, a statement looked over, the entries it adds.
+  '1.13.0': [
+    WhatsNewPhone(title: 'Backup', rows: 5),
+    WhatsNewPhone(title: 'From eSewa', ticks: 4, rows: 6),
+    WhatsNewPhone(title: 'Poush 2083', safe: true, rows: 4),
+  ],
+  '1.12.1': _hero112,
+  '1.12.0': _hero112,
+  // The owner's accounts, the SMS review, the entries it adds.
+  '1.11.0': [
+    WhatsNewPhone(title: 'My accounts', rows: 3),
+    WhatsNewPhone(title: 'From SMS', ticks: 3, rows: 5),
+    WhatsNewPhone(title: 'Poush 2083', safe: true, rows: 4),
+  ],
+  // Plan's bills, Safe to spend on Home, Plan's goals.
+  '1.10.0': [
+    WhatsNewPhone(title: 'Plan', segment: 1, rows: 3),
+    WhatsNewPhone(title: 'Poush 2083', safe: true, rows: 4),
+    WhatsNewPhone(title: 'Plan', segment: 2, rows: 3),
+  ],
+};
+
+/// History, several entries selected in it, the group they went to.
+const _hero112 = [
+  WhatsNewPhone(title: 'History', rows: 6),
+  WhatsNewPhone(title: '3 selected', selected: 3, rows: 6),
+  WhatsNewPhone(title: 'Flatmates', rows: 3),
+];
+
+/// "1.10.0" -> "1.10".
+String whatsNewTitleVersion(String version) =>
+    version.split('+').first.split('.').take(2).join('.');
 
 /// The newest version that has notes.
 String get latestWhatsNewVersion =>

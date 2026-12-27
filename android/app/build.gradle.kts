@@ -33,6 +33,16 @@ val allowUnsignedRelease =
 // own package with -P bench=true (see the profile build type below).
 val benchBuild = project.findProperty("bench")?.toString() == "true"
 
+// Whether Dhadda can update itself from GitHub Releases. Google Play forbids
+// it and F-Droid updates its own copies, so it is on only for a signed release
+// APK; an app bundle (Play) and an unsigned build (F-Droid) leave it out.
+// -P dhaddaUpdater=true|false decides otherwise, e.g. to try it in a profile
+// build.
+val updaterBuild = project.findProperty("dhaddaUpdater")?.toString()?.toBoolean()
+    ?: (hasReleaseKeys &&
+        gradle.startParameter.taskNames.none { it.contains("bundle", ignoreCase = true) })
+val updaterAsked = project.findProperty("dhaddaUpdater")?.toString() == "true"
+
 android {
     namespace = "com.dhadda.expense"
     compileSdk = flutter.compileSdkVersion
@@ -144,6 +154,15 @@ android {
 // and .dev launcher shortcuts. Release never sees src/debug.
 if (!benchBuild) {
     android.sourceSets.getByName("profile").res.srcDir("src/debug/res")
+}
+
+// The updater's one permission, REQUEST_INSTALL_PACKAGES (see updaterBuild).
+if (updaterBuild) {
+    android.sourceSets.getByName("release").manifest.srcFile("src/updater/AndroidManifest.xml")
+}
+if (updaterAsked) {
+    // Replaces src/profile's manifest, whose INTERNET is in src/main too.
+    android.sourceSets.getByName("profile").manifest.srcFile("src/updater/AndroidManifest.xml")
 }
 
 kotlin {

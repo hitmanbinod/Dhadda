@@ -32,7 +32,7 @@ not verified is marked `UNVERIFIED:`. The older large context file is kept at
 | Sync | record-level v2 merge, link/relay, direct WiFi, LAN pairing | `lib/sync/` |
 | Charts / QR / PDF | `fl_chart`, `qr_flutter`, `flutter_zxing`, `pdf` | `pubspec.yaml` |
 | Security | PIN with PBKDF2-HMAC-SHA256, biometric, encrypted backup (Argon2id + XChaCha20-Poly1305) | `lib/security.dart`, `lib/sync/backup_crypto.dart` |
-| Version | `1.13.0+17` | `pubspec.yaml`, `lib/version.dart` |
+| Version | `1.14.0+18` | `pubspec.yaml`, `lib/version.dart` |
 
 ## 3. Architecture in one paragraph
 
@@ -551,6 +551,29 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   message again by the record's time and id; its text is never stored. "Moved between my accounts" is
   `ExpenseStore.moveCaptured` / `undoMove`: the entry goes, its records become `moved`.
 
+### Updates in the app (2026-12, 1.14.0)
+
+- **Which copies:** only APKs whose manifest asks for `REQUEST_INSTALL_PACKAGES`: a signed release APK, or
+  `-P dhaddaUpdater=true`. A Play bundle, an unsigned (F-Droid) build, debug and profile builds and copies a
+  store installed have no updater; `UpdateBridge.setup` then answers null and nothing asks GitHub.
+- **Flow** (`lib/updates/`, global `appUpdates`): `UpdateController.start` once the app is open and unlocked,
+  two seconds after the first frame; `check` at most once a day (`releases/latest`), then the release's
+  `update.json` for the notes. State is one `ValueListenable<UpdateState>`: none, available, downloading,
+  ready, failed. Only the ring, the card and the dot listen to it; no screen rebuilds for progress.
+- **Download** (`update_download.dart`): its own isolate for network, disk and SHA-256. `.part` is resumed
+  with a Range request; five failures in a row stop it. Progress is sent only when the percentage changes,
+  at most four times a second. Kept in the app's cache; older files are cleared at the next opening.
+- **Safety:** only https files under Dhadda's own GitHub releases, with GitHub's size and SHA-256; then
+  Android's package reader must see the same app id, a higher version code and the same signer
+  (`UpdateBridge.kt`); then Android's installer asks the user and checks the signer itself.
+- **Prompts:** the card comes up by itself only on the tabs, with nothing open and no keyboard. Closing it any
+  way puts it off three days for that version. Android's one-time "Allow from this source" is explained
+  first; a tapped Install carries on for ten minutes, even if Android closed Dhadda meanwhile.
+- Preferences (this phone only, not in backups): `update_check_v1`, `update_checked_at_v1`,
+  `update_found_v1`, `update_later_v1`, `update_install_asked_v1`. Erase all data clears them.
+- Trying it: `--dart-define=DHADDA_UPDATE_FEED=<url>` with `--android-project-arg dhaddaUpdater=true` on a
+  profile build reads another feed of the same shape and trusts that host's files.
+
 ### Import statement (2026-12, 1.13.0)
 
 - **Flow** (`lib/sync/statement_import.dart`): pick, read, then the SMS review sheet with another
@@ -603,7 +626,7 @@ Rules and numbers: `docs/DESIGN_SYSTEM.md`.
   launcher shortcut, widget, Entry details title and Delete); the type stays where
   it is known (Add title, groups, split bill).
 - **What's new** (`lib/whats_new.dart`, `widgets/whats_new_sheet.dart`): a
-  bottom sheet once, on the first launch where `lastSeenVersion` is older than
+  small card once, on the first launch where `lastSeenVersion` is older than
   the app version and the user is onboarded. Notes are one const map keyed by
   version (up to three rows); a version with no entry shows nothing and is
   just marked seen. Any dismissal writes `lastSeenVersion`; Start writes the

@@ -26,6 +26,10 @@ Files you export are yours to keep safe. Dhadda never uploads them.
 
 A statement you import is read on this phone. Dhadda keeps the entries you add, not the file.
 
+## Updates
+
+Once a day Dhadda asks GitHub for a newer version. GitHub sees your internet address, as any website does. Your entries are never sent. A copy from an app store doesn’t ask.
+
 ## Deleting
 
 Erase all data, in Settings, removes what Dhadda keeps on this phone. Uninstalling does too.

@@ -1,0 +1,253 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
+import 'package:expense/updates/update_controller.dart';
+import 'package:expense/updates/update_download.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'update_support.dart';
+
+void main() {
+  late Directory dir;
+  late HttpServer server;
+  late FakePlatform platform;
+  late DateTime now;
+  late int asked;
+  late String version;
+  late bool wrongFile;
+  final body = Uint8List.fromList(List.generate(200000, (i) => i * 31 % 256));
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    dir = await Directory.systemTemp.createTemp('dhadda_update');
+    platform = FakePlatform(folder: '${dir.path}/update');
+    now = DateTime(2027, 1, 10, 9);
+    asked = 0;
+    version = '9.1.0';
+    wrongFile = false;
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final base = 'http://127.0.0.1:${server.port}';
+    server.listen((r) async {
+      final res = r.response;
+      switch (r.uri.path) {
+        case '/latest':
+          asked++;
+          Map<String, Object?> asset(String name, List<int> bytes) => {
+            'name': name,
+            'size': bytes.length,
+            'digest': 'sha256:${sha256.convert(bytes)}',
+            'browser_download_url': '$base/$name',
+          };
+          res.write(
+            jsonEncode({
+              'tag_name': 'v$version',
+              'assets': [
+                asset('dhadda-v$version-arm64-v8a.apk', body),
+                asset('update.json', const []),
+              ],
+            }),
+          );
+        case '/update.json':
+          res.write(
+            jsonEncode({
+              'version': version,
+              'notes': [
+                {'title': 'Better', 'caption': 'Much better.'},
+              ],
+            }),
+          );
+        default:
+          res.add(wrongFile ? Uint8List(body.length) : body);
+      }
+      await res.close();
+    });
+  });
+
+  tearDown(() async {
+    await server.close(force: true);
+    await dir.delete(recursive: true);
+  });
+
+  UpdateController make() => UpdateController(
+    platform: platform,
+    client: http.Client.new,
+    feed: Uri.parse('http://127.0.0.1:${server.port}/latest'),
+    now: () => now,
+    startDelay: Duration.zero,
+  );
+
+  Future<UpdateController> started() async {
+    final c = make();
+    await c.start();
+    return c;
+  }
+
+  test('finds, downloads, verifies and installs, in that order', () async {
+    final c = await started();
+    final found = c.state.value as UpdateAvailable;
+    expect(found.update.version, '9.1.0');
+    expect(found.update.notes.single.title, 'Better');
+    expect(platform.installed, isEmpty);
+
+    final seen = <int>[];
+    c.state.addListener(() {
+      final s = c.state.value;
+      if (s is UpdateDownloading) seen.add(s.percent);
+    });
+    await c.download();
+    expect(c.state.value, isA<UpdateReady>());
+    expect(seen, isNotEmpty);
+    expect(platform.installed, isEmpty, reason: 'only a tap installs');
+
+    expect(await c.install(), isTrue);
+    expect(platform.installed.single, endsWith('dhadda-9.1.0.apk'));
+  });
+
+  test('asks GitHub once a day, across openings', () async {
+    await started();
+    expect(asked, 1);
+    // Opened again the same day: the same update, without asking.
+    now = now.add(const Duration(hours: 5));
+    final again = await started();
+    expect(again.state.value, isA<UpdateAvailable>());
+    expect(
+      (again.state.value as UpdateFound).update.notes.single.title,
+      'Better',
+    );
+    expect(asked, 1);
+    now = now.add(const Duration(hours: 20));
+    await again.check();
+    expect(asked, 2);
+  });
+
+  test('a clock set back does not stop checks', () async {
+    await started();
+    now = now.subtract(const Duration(days: 40));
+    await (await started()).check();
+    expect(asked, 2);
+  });
+
+  test('turned off, it never asks and forgets what it found', () async {
+    final c = await started();
+    await c.setChecksOn(false);
+    expect(c.state.value, isA<UpdateNone>());
+    now = now.add(const Duration(days: 3));
+    await c.check();
+    final next = await started();
+    expect(next.state.value, isA<UpdateNone>());
+    expect(asked, 1);
+    await next.setChecksOn(true);
+    await next.check();
+    expect(await next.checksOn, isTrue);
+  });
+
+  test('a store copy never asks', () async {
+    platform.folder = null;
+    final c = await started();
+    await c.check();
+    expect(c.supported, isFalse);
+    expect(asked, 0);
+  });
+
+  test('nothing newer leaves nothing', () async {
+    version = '1.0.0';
+    final c = await started();
+    expect(c.state.value, isA<UpdateNone>());
+    expect(await c.shouldOffer(), isFalse);
+  });
+
+  test('a wrong file is never offered for install', () async {
+    wrongFile = true;
+    final c = await started();
+    await c.download();
+    expect((c.state.value as UpdateFailed).problem, UpdateProblem.damaged);
+    await c.install();
+    expect(platform.installed, isEmpty);
+    // Try again works from there.
+    wrongFile = false;
+    await c.download();
+    expect(c.state.value, isA<UpdateReady>());
+  });
+
+  test('a file Android would refuse is removed', () async {
+    platform.genuine = false;
+    final c = await started();
+    await c.download();
+    expect((c.state.value as UpdateFailed).problem, UpdateProblem.refused);
+    expect(Directory(platform.folder!).listSync(), isEmpty);
+  });
+
+  test('a finished download survives closing the app', () async {
+    await (await started()).download();
+    final next = await started();
+    expect(next.state.value, isA<UpdateReady>());
+  });
+
+  test('a download the app was closed on carries on', () async {
+    await started();
+    File('${platform.folder}/dhadda-9.1.0.apk.part')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(body.sublist(0, 5000));
+    final next = await started();
+    while (next.state.value is! UpdateReady) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(File('${platform.folder}/dhadda-9.1.0.apk').existsSync(), isTrue);
+  });
+
+  test('old downloads are cleared', () async {
+    await (await started()).download();
+    version = '9.2.0';
+    now = now.add(const Duration(days: 2));
+    final next = await started();
+    expect((next.state.value as UpdateAvailable).update.version, '9.2.0');
+    expect(Directory(platform.folder!).listSync(), isEmpty);
+  });
+
+  test('Later puts the card away for three days, for that version', () async {
+    final c = await started();
+    expect(await c.shouldOffer(), isTrue);
+    await c.later();
+    expect(await c.shouldOffer(), isFalse);
+    now = now.add(const Duration(days: 2, hours: 23));
+    expect(await c.shouldOffer(), isFalse);
+    now = now.add(const Duration(hours: 1));
+    expect(await c.shouldOffer(), isTrue);
+    await c.later();
+    version = '9.2.0';
+    await c.check();
+    expect(await c.shouldOffer(), isTrue);
+  });
+
+  test('an install that needed permission carries on once', () async {
+    platform.allowed = false;
+    final c = await started();
+    await c.download();
+    expect(await c.install(), isFalse);
+    await c.askToInstall();
+    expect(platform.opened, 1);
+    // Came back without allowing it.
+    expect(await c.resumeInstall(), isFalse);
+    // Allowed; Android closed Dhadda meanwhile.
+    platform.allowed = true;
+    await started();
+    expect(platform.installed, hasLength(1));
+    expect(await (await started()).resumeInstall(), isFalse);
+    expect(platform.installed, hasLength(1));
+  });
+
+  test('a permission given much later installs nothing by itself', () async {
+    platform.allowed = false;
+    final c = await started();
+    await c.download();
+    await c.askToInstall();
+    platform.allowed = true;
+    now = now.add(const Duration(minutes: 11));
+    expect(await c.resumeInstall(), isFalse);
+    expect(platform.installed, isEmpty);
+  });
+}

@@ -1,6 +1,7 @@
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/version.dart';
 import 'package:expense/whats_new.dart';
+import 'package:expense/widgets/notice_card.dart';
 import 'package:expense/widgets/whats_new_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -102,6 +103,17 @@ void main() {
     expect(find.text('Tap your totals'), findsOneWidget);
     expect(find.text('From eSewa'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('is the small card, not the old wide one', (tester) async {
+    await open(tester, version: '1.14.0');
+    await tester.pumpAndSettle();
+    final card = find.descendant(
+      of: find.byType(NoticeCard),
+      matching: find.byType(Material),
+    );
+    expect(tester.getSize(card.first).width, 270);
+    expect(tester.getSize(find.byKey(const Key('whats-new-done'))).height, 48);
   });
 
   // The card must say what is new in the version being shipped.

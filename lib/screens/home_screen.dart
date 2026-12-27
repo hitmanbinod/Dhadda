@@ -46,6 +46,7 @@ import '../widgets/review_sections.dart';
 import '../widgets/section_header.dart';
 import '../widgets/spend_comparison.dart';
 import '../widgets/stat_strip.dart';
+import '../widgets/update_action.dart';
 import '../sync/sms_scan.dart';
 import 'edit_home_screen.dart';
 import 'plan_screen.dart';
@@ -897,6 +898,7 @@ class _HomeScreenState extends State<HomeScreen>
             ),
           ),
           const SizedBox(width: Spacing.sm),
+          const UpdateAction(height: Spacing.tapCompact, besideTitle: false),
           _accountSwitchButton(
             store,
             key: const Key('home-account-switch'),

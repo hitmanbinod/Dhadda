@@ -1,50 +1,139 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../theme/palette.dart';
+import '../theme/tokens.dart';
+import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import '../whats_new.dart';
 import 'goal_card.dart' show GoalRingPainter;
 import 'safe_to_spend_card.dart';
 
-/// Builds the three mini phone screens (left, centre, right) of a release's
-/// hero. The card frames, tilts and animates them. A version with no entry
-/// here shows no hero panel.
-typedef WhatsNewHero = List<Widget> Function(BuildContext context);
+/// A release's picture: three mini phones over a soft gradient, the outer two
+/// tilted, the middle one raised. They rise into place 60ms apart.
+class WhatsNewHero extends StatefulWidget {
+  const WhatsNewHero({super.key, required this.phones})
+    : assert(phones.length == 3);
 
-const Map<String, WhatsNewHero> kWhatsNewHeroes = {
-  '1.13.0': whatsNewHero113,
-  '1.12.1': whatsNewHero112,
-  '1.12.0': whatsNewHero112,
-  '1.11.0': whatsNewHero111,
-  '1.10.0': whatsNewHero110,
-};
+  final List<WhatsNewPhone> phones;
 
-/// 1.13: Settings, a statement looked over, the entries it adds.
-List<Widget> whatsNewHero113(BuildContext context) => const [
-  _MiniBody(title: 'Backup', rows: 5),
-  _MiniBody(title: 'From eSewa', ticks: 4, rows: 6),
-  _MiniBody(title: 'Poush 2083', safe: true, rows: 4),
-];
+  @override
+  State<WhatsNewHero> createState() => _WhatsNewHeroState();
+}
 
-/// 1.12: History, several entries selected in it, the group they went to.
-List<Widget> whatsNewHero112(BuildContext context) => const [
-  _MiniBody(title: 'History', rows: 6),
-  _MiniBody(title: '3 selected', selected: 3, rows: 6),
-  _MiniBody(title: 'Flatmates', rows: 3),
-];
+class _WhatsNewHeroState extends State<WhatsNewHero>
+    with SingleTickerProviderStateMixin {
+  static const int _totalMs = 500;
+  static const double _tilt = 8 * math.pi / 180;
+  static const double _phone = DesignTokens.noticeHeroPhone;
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: _totalMs),
+  );
+  late final Animation<double> _left = _at(60);
+  late final Animation<double> _centre = _at(0);
+  late final Animation<double> _right = _at(120);
+  bool _started = false;
 
-/// 1.11: the owner's accounts, the SMS review, the entries it adds.
-List<Widget> whatsNewHero111(BuildContext context) => const [
-  _MiniBody(title: 'My accounts', rows: 3),
-  _MiniBody(title: 'From SMS', ticks: 3, rows: 5),
-  _MiniBody(title: 'Poush 2083', safe: true, rows: 4),
-];
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (Motion.of(context) == Duration.zero) {
+      _c.value = 1;
+    } else {
+      _c.forward();
+    }
+  }
 
-/// 1.10: Plan's bills, Safe to spend on Home, Plan's goals.
-List<Widget> whatsNewHero110(BuildContext context) => const [
-  _MiniBody(title: 'Plan', segment: 1, rows: 3),
-  _MiniBody(title: 'Poush 2083', safe: true, rows: 4),
-  _MiniBody(title: 'Plan', segment: 2, rows: 3),
-];
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  Animation<double> _at(int startMs) => _c.drive(
+    CurveTween(
+      curve: Interval(
+        startMs / _totalMs,
+        (startMs + 380) / _totalMs,
+        curve: Easing.emphasizedDecelerate,
+      ),
+    ),
+  );
+
+  /// Moves only: the card is already fading, and a fade inside a fade makes
+  /// the GPU draw every phone twice.
+  Widget _rise(Animation<double> a, WhatsNewPhone phone) => AnimatedBuilder(
+    animation: a,
+    builder: (_, c) =>
+        Transform.translate(offset: Offset(0, 18 * (1 - a.value)), child: c),
+    child: RepaintBoundary(
+      child: SizedBox(
+        width: _phone,
+        child: FittedBox(child: _MiniBody(phone)),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final [left, centre, right] = widget.phones;
+    return ExcludeSemantics(
+      child: MediaQuery.withNoTextScaling(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(DesignTokens.noticeHeroRadius),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color.alphaBlend(
+                    colors.accent.withValues(alpha: 0.16),
+                    colors.card,
+                  ),
+                  Color.alphaBlend(
+                    colors.expense.withValues(alpha: 0.10),
+                    colors.card,
+                  ),
+                ],
+              ),
+            ),
+            child: SizedBox(
+              height: DesignTokens.noticeHeroHeight,
+              child: Stack(
+                alignment: Alignment.topCenter,
+                children: [
+                  Positioned(
+                    left: 26,
+                    top: 21,
+                    child: Transform.rotate(
+                      angle: -_tilt,
+                      child: _rise(_left, left),
+                    ),
+                  ),
+                  Positioned(
+                    right: 26,
+                    top: 21,
+                    child: Transform.rotate(
+                      angle: _tilt,
+                      child: _rise(_right, right),
+                    ),
+                  ),
+                  Positioned(top: 9, child: _rise(_centre, centre)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// Frame of one mini phone: 104x196, rounded, outlined in the text colour.
 class WhatsNewMiniPhone extends StatelessWidget {
@@ -80,27 +169,9 @@ class WhatsNewMiniPhone extends StatelessWidget {
 }
 
 class _MiniBody extends StatelessWidget {
-  const _MiniBody({
-    required this.title,
-    this.segment,
-    this.safe = false,
-    this.ticks,
-    this.selected = 0,
-    required this.rows,
-  });
+  const _MiniBody(this.phone);
 
-  final String title;
-
-  /// The chosen Plan segment: 1 draws bill rows, 2 goal rows. Null is Home.
-  final int? segment;
-  final int rows;
-  final bool safe;
-
-  /// Rows end in a tick circle, the first this many filled. Null draws none.
-  final int? ticks;
-
-  /// How many rows, from the top, are filled as selected entries.
-  final int selected;
+  final WhatsNewPhone phone;
 
   static const _segments = ['Budgets', 'Bills', 'Goals'];
 
@@ -110,6 +181,8 @@ class _MiniBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final WhatsNewPhone(:title, :segment, :safe, :ticks, :selected, :rows) =
+        phone;
     return WhatsNewMiniPhone(
       child: SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
@@ -128,7 +201,7 @@ class _MiniBody extends StatelessWidget {
             const SizedBox(height: 7),
             if (safe) ...[_safeCard(colors), const SizedBox(height: 6)],
             if (segment != null) ...[
-              _segmented(colors, segment!),
+              _segmented(colors, segment),
               const SizedBox(height: 6),
             ],
             for (var i = 0; i < rows; i++)
@@ -137,7 +210,7 @@ class _MiniBody extends StatelessWidget {
                   : _row(
                       colors,
                       pay: segment == 1,
-                      ticked: ticks == null ? null : i < ticks!,
+                      ticked: ticks == null ? null : i < ticks,
                       selected: i < selected,
                     ),
           ],

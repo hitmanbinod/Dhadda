@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Lets Dhadda open Android's installer for an update the user downloaded.
+         Merged only into builds shared from GitHub (dhaddaUpdater in
+         build.gradle.kts): never into a Play bundle or an F-Droid build. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+</manifest>

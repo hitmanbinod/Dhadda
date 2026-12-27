@@ -116,6 +116,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         RendererPolicy.register(this, flutterEngine.dartExecutor.binaryMessenger)
+        UpdateBridge(this).register(flutterEngine.dartExecutor.binaryMessenger)
         // Haptics vocabulary: CONFIRM / REJECT exist from API 30; Dart falls
         // back to impacts below that, so "unsupported" is a normal answer.
         MethodChannel(

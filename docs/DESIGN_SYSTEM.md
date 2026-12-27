@@ -564,21 +564,24 @@ Emoji tab before a pick, the preview keeps the selected icon.
   `SettingsCard`, a full-width `SegmentedTabs` AD / BS, then the pinned filled
   accent "Start" (`PinnedSaveBar`, which takes an optional `below` row for the
   48dp "Restore a backup" text button).
-- **What's new** (card, 2026-12-18; `lib/widgets/whats_new_sheet.dart`,
-  `lib/widgets/whats_new_hero.dart`): a centred card (28dp radius, 20dp side
-  margins, surface colour) over the same scrim as the sheets, no blur. Centred "What's new
-  in x.y" and "Dhadda is up to date.", a per-release hero (`kWhatsNewHeroes`:
-  three mini phones drawn from theme colours, left -8 deg, centre raised,
-  right +8 deg; a version without one has no panel), up to three icon rows,
-  then hairline-divided 54dp text buttons ("Got it"; "See all changes" only
-  when an `onSeeAll` screen is passed). Entrance `Motion.base`
-  (250ms) on `Easing.emphasizedDecelerate`: scrim fades, card fades and scales
-  from 0.94, phones rise 60ms apart (move only, no fade of their own); reduced
+- **Notice card** (2026-12-27; `lib/widgets/notice_card.dart`, tokens `notice.*`): the one small centred
+  card for What's new and Software update. 270dp wide (up to 1.4x with large text, never past the 20dp
+  edges), 20dp radius, surface colour, over the sheets' scrim, no blur. Title 17/600, one 13sp line, an
+  optional 4dp progress bar, an optional hairline with a 12/600 label, picture, up to three title and
+  caption pairs, then 48dp hairline-divided text buttons, the first bold. Large text scrolls the body; the
+  buttons stay. Entrance `Motion.base` on `Easing.emphasizedDecelerate`: fade and scale from 0.94; reduced
   motion shows it at once.
-  Large text scrolls the body; the buttons stay. The old bottom sheet is in
-  git: `git revert 5ec473a` restores it. The card always shows what is new in
-  the version being shipped: when a release gains a user-facing feature, update
-  `kWhatsNew` and the hero with it.
+- **What's new** (`whats_new_sheet.dart`, `whats_new_hero.dart`): "What's new in x.y" and "Dhadda is up to
+  date." on the notice card. Its picture (`kWhatsNewHeroes`, plain data in `lib/whats_new.dart`) is a 104dp
+  panel with three 62dp mini phones drawn from theme colours, left -8 deg, centre raised, right +8 deg,
+  rising 60ms apart (move only). A version without one has no panel. The card always shows what is new in
+  the version being shipped: when a release gains a user-facing feature, update `kWhatsNew` and its picture.
+- **Update in the header** (`update_action.dart`): a `TopBarAction` before the tab's own actions, on every
+  tab, only while an update downloads, is ready or stopped. A 26dp ring (2.5dp stroke, track and accent)
+  with the percentage in 9/600; filled accent with an arrow up when ready; expense colour with "!" when it
+  stopped. `CollapsingTopBar` adds it, so tabs never place it themselves (Home's own header row does). On
+  phones narrower than 380dp it gives way to the eye that shows hidden amounts. Settings > About marks a
+  waiting update with an 8dp accent dot before the version row's chevron.
 - **New-ledger Home:** header, month, Balance and money bar, then one section
   `AppCard` with `EmptyState` ("No entries yet" / "Your month fills in as you
   add." / "Add expense").

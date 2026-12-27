@@ -4,6 +4,7 @@ import 'package:expense/store.dart';
 import 'package:expense/sync/file_sync.dart';
 import 'package:expense/sync/link_sync.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/version.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -75,7 +76,7 @@ void main() {
     }
     expect(find.textContaining('Developer'), findsNothing);
     expect(find.textContaining('example.com'), findsNothing);
-    expect(find.text('Dhadda 1.13.0'), findsOneWidget);
+    expect(find.text('Dhadda $kAppVersion'), findsOneWidget);
     expect(find.text('Built Dec 27, 2026'), findsOneWidget);
     // Change PIN and Fingerprint only appear while the lock is on.
     expect(find.byKey(const Key('settings-change-pin')), findsNothing);

@@ -143,6 +143,24 @@ abstract final class DesignTokens {
   static const double homeHeaderTop = 32.0;
   static const double homeExtraHeight = 24.0;
 
+  static const double noticeWidth = 270.0;
+  static const double noticeRadius = 20.0;
+  static const double noticePadding = 16.0;
+  static const double noticeTitleSize = 17.0;
+  static const double noticeSubtitleSize = 13.0;
+  static const double noticeItemSize = 14.0;
+  static const double noticeCaptionSize = 12.5;
+  static const double noticeActionHeight = 48.0;
+  static const double noticeActionSize = 16.0;
+  static const double noticeBarHeight = 4.0;
+  static const double noticeHeroHeight = 104.0;
+  static const double noticeHeroRadius = 12.0;
+  static const double noticeHeroPhone = 62.0;
+  static const double noticeRing = 26.0;
+  static const double noticeRingStroke = 2.5;
+  static const double noticeRingText = 9.0;
+  static const double noticeDot = 8.0;
+
   static const double accountSheetRadius = 28.0;
   static const double accountSheetHandleWidth = 36.0;
   static const double accountSheetHandleHeight = 4.0;

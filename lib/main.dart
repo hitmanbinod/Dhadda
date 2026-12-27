@@ -35,6 +35,8 @@ import 'screens/welcome_screen.dart';
 import 'screens/widget_picker_screen.dart';
 
 import 'whats_new.dart';
+import 'updates/update_controller.dart';
+import 'widgets/update_card.dart';
 import 'widgets/whats_new_sheet.dart';
 import 'receipts.dart';
 import 'scroll_capture.dart';
@@ -271,6 +273,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     _loanAdd.addListener(_onLedgerChanged);
     LoanAddRequest.current = _loanAdd;
     _maybeCleanReceipts();
+    appUpdates.state.addListener(_onUpdateState);
     WidgetsBinding.instance.addObserver(this);
     _initWidgets();
     _checkLock();
@@ -456,6 +459,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    appUpdates.state.removeListener(_onUpdateState);
     _link.stop();
     _historyDay.dispose();
     _historySearch.dispose();
@@ -484,6 +488,11 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       final store = context.read<ExpenseStore>();
       Reminders.refresh(store);
       _autoSms(store);
+      if (_locked) {
+        _updatesDue = true;
+      } else if (!_updatesDue) {
+        _runUpdates();
+      }
     } else if (state == AppLifecycleState.hidden ||
         state == AppLifecycleState.paused) {
       // Re-lock when the app leaves the foreground. Without this, the
@@ -876,6 +885,45 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     );
   }
 
+  /// Set until the updater has run for this opening; waits out the PIN.
+  bool _updatesDue = true;
+  UpdateState _updateWas = const UpdateNone();
+
+  /// Looks for a newer version and, unless something else is open or it was
+  /// put off, brings up the update card. Carries on an install that waited
+  /// for Android's permission.
+  Future<void> _runUpdates() async {
+    await appUpdates.start();
+    if (await appUpdates.resumeInstall()) return;
+    await appUpdates.check();
+    if (!await appUpdates.shouldOffer() || !mounted || _locked) return;
+    // Read without subscribing: the shell must not rebuild with the keyboard.
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+        (kRootNavigatorKey.currentState?.canPop() ?? true) ||
+        View.of(context).viewInsets.bottom > 0) {
+      return;
+    }
+    await showUpdateCard(context);
+  }
+
+  /// The download finished while the app was being used.
+  void _onUpdateState() {
+    final was = _updateWas;
+    final now = _updateWas = appUpdates.state.value;
+    if (was is! UpdateDownloading || now is! UpdateReady) return;
+    if (!mounted || _locked || updateCardOpen) return;
+    AppSnackBar.action(
+      ScaffoldMessenger.maybeOf(context),
+      'Update ready',
+      icon: AppIcons.download,
+      actionLabel: 'Install',
+      onAction: () {
+        final root = kRootNavigatorKey.currentContext;
+        if (root != null) installUpdate(root);
+      },
+    );
+  }
+
   bool _whatsNewChecked = false;
 
   /// Once, on the first launch after an update (never on a fresh install:
@@ -941,6 +989,10 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       return const WelcomeScreen();
     }
     _maybeShowWhatsNew(store);
+    if (_updatesDue && store.loaded) {
+      _updatesDue = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _runUpdates());
+    }
 
     // Only the open tab is built on the first frame; the others follow one per
     // frame (see _warmNextTab) and then stay built. A tab opened before its

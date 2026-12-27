@@ -122,6 +122,8 @@ build:
 output: build/app/outputs/flutter-apk/app-release.apk
 ```
 
+An unsigned build has no in-app updater and no `REQUEST_INSTALL_PACKAGES`: F-Droid updates its own copies.
+
 Note `--android-project-arg` takes `key=value` — it adds the `-P` itself, so
 do not include it. (An earlier draft of this doc used a `properties:` YAML
 field; that field does not exist in F-Droid's build metadata. The correct

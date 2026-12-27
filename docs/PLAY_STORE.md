@@ -23,6 +23,12 @@ An app that is not the phone's SMS app may read SMS for budgeting only under an 
 **If Google refuses:** ship the Play version without `READ_SMS`, and keep it in the GitHub and
 F-Droid versions. This needs a separate build variant. Not started.
 
+## Updates in the app
+
+Google Play does not let an app update itself from anywhere else. The updater and its
+`REQUEST_INSTALL_PACKAGES` are left out of an app bundle automatically (`updaterBuild` in
+`android/app/build.gradle.kts`). Before submitting, check that the bundle's manifest does not list it.
+
 ## Notifications (planned for 4.2, payment apps)
 
 Read on 2026-12-26: Google Play's

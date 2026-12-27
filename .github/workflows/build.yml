@@ -1,6 +1,8 @@
 # Free CI: tests, a web compile check and an Android APK artifact on every push.
-# Push a tag like v1.3.1 to also cut a GitHub Release with a SIGNED APK +
-# SHA256SUMS. Unsigned (dev) APKs are never attached to releases.
+# Push a tag like v1.3.1 to also cut a GitHub Release with SIGNED APKs (one for
+# every phone, one per phone type), update.json and SHA256SUMS. The app reads
+# that release to update itself: do not rename the files (docs/RELEASE.md 3.7).
+# Unsigned (dev) APKs are never attached to releases.
 # Tag-release setup: add protected Actions secrets DHADDA_KEYSTORE_BASE64,
 # DHADDA_KEYSTORE_PASSWORD, DHADDA_KEY_ALIAS, DHADDA_KEY_PASSWORD (see
 # docs/RELEASE.md). No secrets are needed for non-tag builds.
@@ -89,14 +91,45 @@ jobs:
           else
             DHADDA_ALLOW_UNSIGNED_RELEASE=1 flutter build apk --release --split-debug-info=build/symbols
           fi
+          mkdir -p dist
+          mv build/app/outputs/flutter-apk/app-release.apk dist/
+      # What the app downloads: a file per phone type (a third of the size) and
+      # the release's What's new. All files share one version code, so a phone
+      # can move between them. The checks stop a release that phones would
+      # refuse, or that could never update itself again.
+      - name: Update files (tag releases only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          mv dist/app-release.apk "dist/dhadda-$GITHUB_REF_NAME.apk"
+          flutter build apk --release --split-per-abi --split-debug-info=build/symbols-split \
+            --android-project-arg force-version-code-ignoring-abi=true
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            mv "build/app/outputs/flutter-apk/app-$abi-release.apk" "dist/dhadda-$GITHUB_REF_NAME-$abi.apk"
+          done
+          dart run tool/update_manifest.dart dist/update.json "$GITHUB_REF_NAME"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          code=$(sed -n 's/^version: .*+\([0-9]*\).*$/\1/p' pubspec.yaml)
+          for apk in dist/*.apk; do
+            "$tools/apksigner" verify --print-certs "$apk" | tee certs.txt
+            grep -qi "SHA-256 digest: $DHADDA_CERT_SHA256" certs.txt \
+              || { echo "::error::$apk is not signed with Dhadda's key"; exit 1; }
+            "$tools/aapt2" dump badging "$apk" > badging.txt
+            grep -q "versionCode='$code'" badging.txt \
+              || { echo "::error::$apk has another version code than $code"; exit 1; }
+            grep -q "REQUEST_INSTALL_PACKAGES" badging.txt \
+              || { echo "::error::$apk cannot update itself"; exit 1; }
+          done
+        env:
+          # The public fingerprint of the release certificate (in every APK).
+          DHADDA_CERT_SHA256: 9759a35674ee5e94c93aef6a7da4430a114cdccb738c600cefbb123de858d387
       - uses: actions/upload-artifact@v4
         with:
           name: expense-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: dist/
       - uses: actions/upload-artifact@v4
         with:
           name: expense-symbols
-          path: build/symbols
+          path: build/symbols*
 
   # Golden images are recorded on Windows. Linux draws text edges a little
   # differently (1-8% of pixels), so the Linux jobs skip the comparison
@@ -132,12 +165,15 @@ jobs:
           path: dist
       - run: |
           cd dist
-          mv app-release.apk "dhadda-${{ github.ref_name }}.apk"
-          sha256sum "dhadda-${{ github.ref_name }}.apk" > SHA256SUMS
+          test -f "dhadda-${{ github.ref_name }}.apk" && test -f update.json
+          sha256sum dhadda-*.apk update.json > SHA256SUMS
           cat SHA256SUMS
-      - name: GitHub Release (signed APK + checksums only)
+      # Files are attached to a draft that is published once all are there, so
+      # no phone ever sees half a release.
+      - name: GitHub Release (signed APKs, update.json and checksums only)
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/dhadda-${{ github.ref_name }}.apk
+            dist/dhadda-*.apk
+            dist/update.json
             dist/SHA256SUMS

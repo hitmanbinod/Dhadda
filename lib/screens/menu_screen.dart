@@ -14,6 +14,7 @@ import '../sync/statement_import.dart';
 import '../version.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/account_avatar_sheet.dart';
 import '../widgets/app_card.dart';
@@ -27,6 +28,8 @@ import '../widgets/accent_sheet.dart';
 import '../widgets/pin_pad_sheet.dart';
 import '../widgets/sms_consent_sheet.dart';
 import '../widgets/sms_senders_sheet.dart';
+import '../updates/update_controller.dart';
+import '../widgets/update_card.dart';
 import '../widgets/whats_new_sheet.dart';
 import '../whats_new.dart';
 import '../sync/lan_host.dart';
@@ -612,19 +615,15 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                 icon: AppIcons.info,
                 title: 'Dhadda $kAppVersion',
                 subtitle: _builtOn(),
+                trailing: const _UpdateMark(),
+                onTap: () => appUpdates.state.value is UpdateNone
+                    ? showWhatsNewSheet(
+                        context,
+                        version: latestWhatsNewVersion,
+                        items: whatsNewFor(latestWhatsNewVersion)!,
+                      )
+                    : showUpdateCard(context),
               ),
-              if (whatsNewFor(_whatsNewVersion) != null)
-                SettingsRow(
-                  key: const Key('settings-whats-new'),
-                  icon: AppIcons.newReleases,
-                  title: "What's new",
-                  trailing: const SettingsChevron(),
-                  onTap: () => showWhatsNewSheet(
-                    context,
-                    version: _whatsNewVersion,
-                    items: whatsNewFor(_whatsNewVersion)!,
-                  ),
-                ),
               SettingsRow(
                 key: const Key('settings-private'),
                 icon: AppIcons.shield,
@@ -859,7 +858,35 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
   }
 }
 
-/// The notes Settings' "What's new" row opens: this version's in a release
-/// build; in a debug build the newest notes written so far, so an unreleased
-/// card can be previewed on the phone before the version is bumped.
-String get _whatsNewVersion => kDebugMode ? latestWhatsNewVersion : kAppVersion;
+/// The end of the version row: a dot before the chevron while a newer version
+/// is waiting.
+class _UpdateMark extends StatelessWidget {
+  const _UpdateMark();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<UpdateState>(
+    valueListenable: appUpdates.state,
+    builder: (context, state, chevron) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (state is! UpdateNone) ...[
+          Semantics(
+            label: 'Update available',
+            child: Container(
+              key: const Key('settings-update-dot'),
+              width: DesignTokens.noticeDot,
+              height: DesignTokens.noticeDot,
+              decoration: BoxDecoration(
+                color: AppColors.of(context).accent,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          const SizedBox(width: Spacing.xs),
+        ],
+        chevron!,
+      ],
+    ),
+    child: const SettingsChevron(),
+  );
+}

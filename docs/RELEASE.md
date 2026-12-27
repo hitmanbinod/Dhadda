@@ -152,8 +152,8 @@ git push origin v1.4.0              # push ONLY the tag
 Push `master` before tagging. A tag whose history is not on the default
 branch means the release's provenance is not reviewable from the repo.
 
-Tag triggers the `release` job, which attaches `dhadda-v1.4.0.apk` plus
-`SHA256SUMS`. The build is only signed if the four secrets exist.
+Tag triggers the `release` job, which attaches `dhadda-v1.4.0.apk` (every phone), one APK per
+phone type, `update.json` and `SHA256SUMS`. The build is only signed if the four secrets exist.
 
 ### 3.5 Verify the release
 
@@ -165,9 +165,8 @@ Get-FileHash build\app\outputs\flutter-apk\app-release.apk -Algorithm SHA256
 apksigner verify --print-certs dhadda-v1.4.0.apk
 ```
 
-CI does not currently run `apksigner verify` itself, so this manual step is
-the only signer check. A misconfigured key would ship and only the user would
-notice.
+CI also checks the signer of every APK against the release certificate's fingerprint and stops the
+release if it differs.
 
 ### 3.6 Then F-Droid
 
@@ -175,6 +174,21 @@ The F-Droid recipe (including the Gradle property that lets F-Droid build
 without your key) is in `docs/FDROID.md` §6. Users switching between the
 GitHub-signed and F-Droid-signed installs must **reinstall** — Android
 refuses to replace an app signed by a different key.
+
+### 3.7 What the app's updater relies on
+
+Dhadda reads the latest GitHub release to update itself, so a release is also an update for everyone:
+
+- Tag `vX.Y.Z`, equal to `pubspec.yaml`. A pre-release or a draft is never offered.
+- File names stay `dhadda-vX.Y.Z.apk`, `dhadda-vX.Y.Z-<type>.apk` and `update.json`
+  (`dart run tool/update_manifest.dart` writes it from `lib/whats_new.dart` and fails without notes).
+- The build number in `pubspec.yaml` goes up every release. All files use it as it is
+  (`force-version-code-ignoring-abi`): Flutter's usual +1000 per type would lock phones to one kind of file.
+- Same signing key, always. Android refuses anything else.
+- The first version with the updater (1.14.0) has to be installed by hand once.
+- To take a bad release back, delete it or mark it a pre-release, then release a higher version.
+
+Google Play builds must not carry the updater: an app bundle leaves it out by itself.
 
 ## 4. Embedded web bundle vs GitHub Pages (two different artifacts)
 

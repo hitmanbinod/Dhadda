@@ -2532,3 +2532,15 @@ Branch `feat/motion-foundation`, one session, separate commits:
   approved, no app code. To check when building: the ring beside long month titles on Home.
 - Watched BitChord download on the Redmi: its header ring (26dp) shows the percentage inside and its card stays
   open. The mock's ring now shows the percentage too; Dhadda's card still closes by itself, as the owner asked.
+- 2026-12-28, at the owner's word ("Build it"): in-app updates built, 1.14.0 (18): small notice card for What's new
+  and Software update, header ring, About dot, Privacy switch, download with resume and checks, release workflow.
+  Tried end to end on the PC's emulator (Android 15) with a local stand-in for GitHub: card, download with
+  the line dropped half way (resumed), permission, Android's installer, 18 to 19 over the old copy, setup kept.
+  A file Android would refuse was refused. Scrolling History on the emulator: 13.4 fps idle, 13.7 during a
+  download (software drawing: only the comparison means anything).
+  Found while trying: a release whose `lib/version.dart` was not raised would offer itself forever;
+  `tool/update_manifest.dart` now stops such a release.
+  Not done: nothing on the Redmi (`integration_test/update_perf_test.dart` and `popup_perf_test.dart` are ready
+  to run there); HyperOS's installer untried; the changed GitHub workflow has never run.
+  Checks: 2081 tests pass, debug build passes and has no updater; signed arm64 release (31 MB) has the
+  updater, version code 18 and the release certificate. Nothing pushed.
