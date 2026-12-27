@@ -2465,3 +2465,6 @@ Branch `feat/motion-foundation`, one session, separate commits:
   Two existing tests fail because of today's date, not this work: `bs_ui_test` expects Mangsir 2083
   (it is Poush now) and `form_batch2_test` picks the 15th for a reminder, which is past.
   Not checked: TalkBack, and the web button in a browser.
+- 2026-12-27 10:24, at the owner's word: 1.12.0 (15) from e072b7e installed over both Dhadda Dev and the
+  main app (arm64). Dev's database file unchanged and the trial's listener reconnected, but Autostart for
+  Dhadda Dev reads "ignore" again, so a swipe would end the trial. Nothing opened or tapped by us.
