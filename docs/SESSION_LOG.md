@@ -2457,3 +2457,5 @@ Branch `feat/motion-foundation`, one session, separate commits:
   other apps' access unchanged. Next: a whole night and real payments, then decide on 4.2.
 - 2026-12-27: 4.4 bulk select planned and mocked (`build/mocks/bulk_select.html`), waiting for the owner.
   Nothing built.
+- 2026-12-27: bulk select mock redrawn after the owner's PennyWise screenshot (hold selects, tap opens,
+  filled rows, floating bar, Group instead of Payment). Waiting for the owner. Nothing built.
