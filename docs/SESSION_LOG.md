@@ -2526,3 +2526,7 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - In-app updates (GitHub Releases, for friends testing builds): mock `build/mocks/update_popup.html`, second
   round, not approved, no app code. The update shows on the What's new card and downloads there; Settings has
   only a dot on the "Dhadda 1.x" row; the off switch sits in Privacy. The four signing secrets are on GitHub.
+- In-app updates, third mock round (same file), at the owner's word: BitChord's size, seen on the Redmi and in
+  its public code (270dp card; ideas only, its code is GPL). Both cards shrink. After "Download now" the card
+  closes and a ring in the header shows progress on every tab; "Update ready · Install" when done. Not
+  approved, no app code. To check when building: the ring beside long month titles on Home.
