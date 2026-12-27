@@ -2455,3 +2455,5 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - 2026-12-27 09:23, with the owner's OK, over adb: Autostart on for Dhadda Dev and its notification
   access switched off and on. Swiped away once: the listener was back within two seconds. Main app and
   other apps' access unchanged. Next: a whole night and real payments, then decide on 4.2.
+- 2026-12-27: 4.4 bulk select planned and mocked (`build/mocks/bulk_select.html`), waiting for the owner.
+  Nothing built.
