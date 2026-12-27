@@ -2565,3 +2565,9 @@ Branch `feat/motion-foundation`, one session, separate commits:
   finger landed on a date heading. It now gives today enough rows at any hour. Nothing was wrong with scrolling.
   Checks: 2112 tests pass, debug and profile builds pass, 1.15.0 installed on Dhadda Dev.
   Not measured on the Redmi.
+- 2026-12-28, at the owner's word ("install and do the github thing"), for 1.14.0: the signed arm64 release was
+  installed on the Redmi over 1.13.0 (data kept), and `feat/capture` was pushed up to 95f4504 after the secret
+  scan. GitHub's trial build passed (tests, picture checks, web, Android):
+  https://github.com/hitmanbinod/Dhadda/actions/runs/52154708093.
+  Still never run: the workflow's signing, split-file and release steps, which only run on a `v*` tag. Nothing is
+  published; GitHub's latest release is still 1.9.0. The 1.15.0 commits are not pushed.
