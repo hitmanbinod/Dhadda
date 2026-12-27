@@ -13,8 +13,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Batch 2 gates: the six former AlertDialogs are now shared FormSheets with
 /// the same fields, validation and save logic. Added for this batch only.
-/// A day of this month the date pickers accept in every sheet: after today
-/// (reminders cannot be set in the past) and not today's tomorrow default.
+/// The day the date pickers tap: after today and not tomorrow, which is the
+/// reminder default. Late in the month it is the 15th, which is past, so a
+/// reminder must pick it from next month (`pickDate(future: true)`).
 int pickedDay() {
   final today = DateTime.now().day;
   return today <= 25 ? today + 2 : 15;
@@ -102,10 +103,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> pickDate(WidgetTester tester) async {
+  Future<void> pickDate(WidgetTester tester, {bool future = false}) async {
     await tester.tap(find.byKey(const Key('form-sheet-date')));
     await tester.pumpAndSettle();
     final day = pickedDay();
+    if (future && day <= DateTime.now().day) {
+      await tester.tap(find.byTooltip('Next month'));
+      await tester.pumpAndSettle();
+    }
     final cell = find.descendant(
       of: find.byType(DatePickerDialog),
       matching: find.text('$day'),
@@ -279,7 +284,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await pickDate(tester);
+      await pickDate(tester, future: true);
       await pickTime(tester);
       await tapCta(tester);
       await tester.pumpAndSettle();
@@ -290,6 +295,7 @@ void main() {
       expect(when.minute, 45);
       expect(when.hour, isNot(9));
       expect(when.day, pickedDay());
+      expect(when.isAfter(DateTime.now()), isTrue);
     });
   });
 

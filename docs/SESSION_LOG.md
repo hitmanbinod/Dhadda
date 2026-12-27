@@ -2486,3 +2486,8 @@ Branch `feat/motion-foundation`, one session, separate commits:
   notifications refused for good (Android answers in about 30 ms) it asked once per start, not again on
   7 returns from the home screen, and stayed open; no crash and no "rapid activity launch" in the log.
   The entries were not looked at.
+- 2026-12-27, later: the two date failures are fixed in the tests only (`bs_ui_test`, `form_batch2_test`): the
+  expected BS month follows today, and late in the month the reminder day is picked from next month. Both
+  files pass (9/9). `lan_seal_test` passes at normal PC speed (62 ms stall, limit 100). Full suite not rerun.
+  Before the 1.12.1 work, Autostart for Dhadda Dev on the Redmi was turned on again at the owner's word (it
+  read "ignore" after the 1.12.0 install); the trial listener was connected. Not rechecked: phone not connected.

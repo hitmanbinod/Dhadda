@@ -1,3 +1,4 @@
+import 'package:expense/calendar/bs_calendar_system.dart';
 import 'package:expense/screens/home_screen.dart';
 import 'package:expense/screens/insights_screen.dart';
 import 'package:expense/screens/settings_screen.dart';
@@ -54,15 +55,19 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(monthLabel(tester), 'Mangsir 2083');
+    // Home opens on today's month, so the expected names follow the date.
+    const calendar = BsCalendarSystem();
+    final current = calendar.periodOf(DateTime.now());
+    final next = calendar.next(current);
+    expect(monthLabel(tester), current.label);
     final title = find.byKey(const Key('home-month-title'));
     final center = tester.getCenter(title);
     await tester.dragFrom(center + const Offset(60, 0), const Offset(-120, 0));
     await tester.pumpAndSettle();
-    expect(monthLabel(tester), 'Poush 2083');
+    expect(monthLabel(tester), next.label);
     await tester.dragFrom(center - const Offset(60, 0), const Offset(120, 0));
     await tester.pumpAndSettle();
-    expect(monthLabel(tester), 'Mangsir 2083');
+    expect(monthLabel(tester), current.label);
 
     // Data stays Gregorian: the entry's stored date is untouched.
     expect(
