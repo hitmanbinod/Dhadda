@@ -2515,3 +2515,6 @@ Branch `feat/motion-foundation`, one session, separate commits:
   Not done: nothing tried on a phone (file picker, `readAt`, long files); no real eSewa statement; the web's
   money figures open nothing (web pending). The Ledger list shows loans of every account while "To receive"
   and Home's Lent out count the current one: older than this release, left as it is.
+- 2026-12-27 23:15, at the owner's word: 1.13.0 (17) installed over 1.12.0 on the Redmi, both apps; first-install
+  dates unchanged, so data was kept. Not opened by us. The trial listener is still allowed; Autostart for
+  Dhadda Dev reads "ignore".
