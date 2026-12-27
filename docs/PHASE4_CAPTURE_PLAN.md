@@ -168,6 +168,20 @@ notification since access was given: name only, text unread. **Not proven yet**;
 **Gate before building the rest:** a small trial on the owner's phone: real eSewa notifications,
 the listener still connected on HyperOS after a night, and "Add another app" showing names.
 
+**Trial, first night (checked over adb 2026-12-27 09:13, HyperOS 2, Android 15): it did not
+survive.** Read from the system log; the captured notifications were not read.
+- 22:08:32: Dhadda Dev was swiped away in the recent apps list. HyperOS ended the whole app
+  ("SwipeUpClean"), and the listener with it.
+- 22:08:42: Android tried to reconnect the listener. HyperOS refused ("AutoStartManagerService:
+  Reject service"), because its own **Autostart** setting is off for Dhadda Dev, as it is for the
+  main app. Eleven hours later the listener was still off, though access still showed as allowed.
+- Not yet known: whether it comes back by itself after a swipe with Autostart on. That is the next
+  test. If it does not, 4.2 does not hold on this phone.
+- If it does, 4.2 also needs: a step that explains Autostart and opens it on phones that have it
+  (HyperOS has a page for it; other makers not checked), the row in Settings going by whether the
+  listener is really connected and not by whether access is allowed, and a reconnect each time
+  Dhadda opens. How to reconnect from the app is not proven: `requestRebind` may do nothing here.
+
 **Google Play:** no rule or form for notification access was found on the policy pages (read
 2026-12-26); the general rules on explanation and consent apply. See `docs/PLAY_STORE.md`.
 

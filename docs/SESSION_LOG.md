@@ -2449,3 +2449,6 @@ Branch `feat/motion-foundation`, one session, separate commits:
   Impeller, a native crash moves the next start to Skia, a second one does not switch again. Setting
   put back, database unchanged. Release 1.11.0 (14) from 71d1773 for all phone types is ready for the
   friend; whether it fixes their crash is not known.
+- 2026-12-27 09:13: the trial's listener did not survive the night. Swiping Dhadda Dev away at 22:08
+  ended it, and HyperOS refused to restart it because Autostart is off for the app. Next: the same
+  test with Autostart on. Details in `docs/PHASE4_CAPTURE_PLAN.md`, 4.2. Nothing on the phone changed.
