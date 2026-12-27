@@ -175,12 +175,15 @@ survive.** Read from the system log; the captured notifications were not read.
 - 22:08:42: Android tried to reconnect the listener. HyperOS refused ("AutoStartManagerService:
   Reject service"), because its own **Autostart** setting is off for Dhadda Dev, as it is for the
   main app. Eleven hours later the listener was still off, though access still showed as allowed.
-- Not yet known: whether it comes back by itself after a swipe with Autostart on. That is the next
-  test. If it does not, 4.2 does not hold on this phone.
-- If it does, 4.2 also needs: a step that explains Autostart and opens it on phones that have it
-  (HyperOS has a page for it; other makers not checked), the row in Settings going by whether the
-  listener is really connected and not by whether access is allowed, and a reconnect each time
-  Dhadda opens. How to reconnect from the app is not proven: `requestRebind` may do nothing here.
+- **With Autostart on it comes back** (one swipe, 2026-12-27 09:23): the same "SwipeUpClean" ended
+  the app, and the listener was connected again within two seconds. Autostart was set over adb with
+  the owner's OK, for Dhadda Dev only. Still to pass: a whole night, and real payments.
+- Opening the app does not reconnect a stopped listener (two minutes open, still off). Switching
+  notification access off and on does.
+- So 4.2 also needs: a step that explains Autostart and opens it on phones that have it (HyperOS
+  has a page for it; other makers not checked), the row in Settings going by whether the listener
+  is really connected and not by whether access is allowed, and a reconnect each time Dhadda opens.
+  How to reconnect from the app is not proven: `requestRebind` may do nothing here.
 
 **Google Play:** no rule or form for notification access was found on the policy pages (read
 2026-12-26); the general rules on explanation and consent apply. See `docs/PLAY_STORE.md`.

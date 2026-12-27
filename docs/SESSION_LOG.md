@@ -2452,3 +2452,6 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - 2026-12-27 09:13: the trial's listener did not survive the night. Swiping Dhadda Dev away at 22:08
   ended it, and HyperOS refused to restart it because Autostart is off for the app. Next: the same
   test with Autostart on. Details in `docs/PHASE4_CAPTURE_PLAN.md`, 4.2. Nothing on the phone changed.
+- 2026-12-27 09:23, with the owner's OK, over adb: Autostart on for Dhadda Dev and its notification
+  access switched off and on. Swiped away once: the listener was back within two seconds. Main app and
+  other apps' access unchanged. Next: a whole night and real payments, then decide on 4.2.
