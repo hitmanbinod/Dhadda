@@ -5,6 +5,7 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import 'app_card.dart';
+import 'settings_row.dart';
 
 /// One line of a [ReorderableToggleList].
 class ToggleListItem {
@@ -20,8 +21,11 @@ class ToggleListItem {
   /// An extra control for this row, under its text and in line with it.
   final Widget? below;
 
-  /// A quiet sign after the title.
-  final IconData? badge;
+  /// The row opens something: a chevron in place of the switch.
+  final VoidCallback? onOpen;
+
+  /// It cannot be moved, though it is not [locked].
+  final bool fixed;
 
   const ToggleListItem({
     required this.id,
@@ -30,7 +34,8 @@ class ToggleListItem {
     required this.visible,
     this.locked = false,
     this.below,
-    this.badge,
+    this.onOpen,
+    this.fixed = false,
   });
 }
 
@@ -67,9 +72,6 @@ class ReorderableToggleList extends StatelessWidget {
   final void Function(int index, bool visible) onToggle;
   final ScrollController? controller;
 
-  /// Above the list's card, scrolling with it.
-  final Widget? header;
-
   const ReorderableToggleList({
     super.key,
     required this.items,
@@ -78,7 +80,6 @@ class ReorderableToggleList extends StatelessWidget {
     required this.onReorder,
     required this.onToggle,
     this.controller,
-    this.header,
   });
 
   @override
@@ -96,7 +97,6 @@ class ReorderableToggleList extends StatelessWidget {
       itemCount: items.length,
       proxyDecorator: segmentProxyDecorator(colors, items.length),
       onReorderItem: onReorder,
-      header: header,
       footer: Padding(
         padding: const EdgeInsets.only(top: Spacing.sm),
         child: Text(
@@ -147,6 +147,15 @@ class ReorderableToggleList extends StatelessWidget {
               child: Icon(AppIcons.lock, size: 20, color: colors.textSecondary),
             ),
           )
+        : item.fixed
+        ? SizedBox.square(
+            dimension: Sizes.minTap,
+            child: Icon(
+              AppIcons.stacked,
+              size: 22,
+              color: colors.textSecondary,
+            ),
+          )
         : Semantics(
             label: 'Reorder ${item.title}',
             button: true,
@@ -162,7 +171,7 @@ class ReorderableToggleList extends StatelessWidget {
               ),
             ),
           );
-    return ConstrainedBox(
+    final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 56),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -180,24 +189,14 @@ class ReorderableToggleList extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          item.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppType.body.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: colors.textPrimary,
-                          ),
-                        ),
-                      ),
-                      if (item.badge != null) ...[
-                        const SizedBox(width: 6),
-                        Icon(item.badge, size: 16, color: colors.textSecondary),
-                      ],
-                    ],
+                  Text(
+                    item.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.body.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: colors.textPrimary,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -217,6 +216,8 @@ class ReorderableToggleList extends StatelessWidget {
                 'Always on',
                 style: AppType.caption.copyWith(color: colors.textSecondary),
               )
+            else if (item.onOpen != null)
+              const SettingsChevron()
             else
               Semantics(
                 toggled: item.visible,
@@ -230,6 +231,10 @@ class ReorderableToggleList extends StatelessWidget {
           ],
         ),
       ),
+    );
+    if (item.onOpen == null) return row;
+    return MergeSemantics(
+      child: InkWell(onTap: item.onOpen, child: row),
     );
   }
 }

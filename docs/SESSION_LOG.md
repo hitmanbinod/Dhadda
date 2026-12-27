@@ -2556,5 +2556,12 @@ Branch `feat/motion-foundation`, one session, separate commits:
   from the start, the old one fades off it as one picture, texts fly as pictures, totals do not roll.
   Full suite 2105 pass.
   Not done: nothing measured on the Redmi yet (`carry_perf_test.dart` now covers the carry, the stack and
-  What's new; the owner has to tap Install for the bench app). Next, waiting for the owner's word on
-  `build/mocks/stack_clean.html`: a flat stack, hold to edit, one Edit stack sheet.
+  What's new; the owner has to tap Install for the bench app).
+- 2026-12-28, later, at the owner's word ("As in the mock for now", `build/mocks/stack_clean.html`): the stack is
+  one flat card with dots that fade, a hold opens Edit stack, and Edit home has one "Card stack" row in place of
+  the switch. Which cards are in it is saved per card; the old switch is carried over. Also at the owner's word,
+  the totals roll again during the fly, now drawing only the digits that change.
+  `scroll_consistency_test.dart` failed soon after midnight, on the commit before too: with few rows "today" its
+  finger landed on a date heading. It now gives today enough rows at any hour. Nothing was wrong with scrolling.
+  Checks: 2112 tests pass, debug and profile builds pass, 1.15.0 installed on Dhadda Dev.
+  Not measured on the Redmi.

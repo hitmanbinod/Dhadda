@@ -1,3 +1,4 @@
+import 'dart:convert';
 // Home's small cards: their figures, the forecast rule, the dates under Daily
 // rhythm, and the stack they can share.
 import 'dart:io';
@@ -13,6 +14,7 @@ import 'package:expense/screens/edit_home_screen.dart';
 import 'package:expense/screens/home_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/palette.dart';
+import 'package:expense/widgets/app_card.dart';
 import 'package:expense/widgets/card_stack.dart';
 import 'package:expense/widgets/glance_card.dart';
 import 'package:expense/widgets/rhythm_strip.dart';
@@ -21,6 +23,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'plan_support.dart';
 
@@ -369,7 +372,11 @@ void main() {
       graphic: const SizedBox(),
       note: 'note of $name',
     );
-    Future<void> show(WidgetTester tester, List<String> names) async {
+    Future<void> show(
+      WidgetTester tester,
+      List<String> names, {
+      Future<String?> Function(String)? onEdit,
+    }) async {
       final store = await planStore(tester, size: const Size(393, 800));
       await tester.pumpWidget(
         planApp(
@@ -379,6 +386,7 @@ void main() {
               padding: const EdgeInsets.all(20),
               children: [
                 CardStack(
+                  onEdit: onEdit,
                   cards: [
                     for (final n in names)
                       (id: n, title: 'Title $n', data: plain(n)),
@@ -397,7 +405,7 @@ void main() {
     testWidgets('one card at rest; swipes go round both ways', (tester) async {
       await show(tester, ['A', 'B', 'C']);
       expect(find.byType(GlanceBody), findsOneWidget);
-      expect(tester.getSize(deck).height, 172);
+      expect(tester.getSize(deck).height, 156, reason: 'one flat card');
       expect(find.text('Title A'), findsOneWidget);
 
       await tester.fling(deck, const Offset(-120, 0), 900);
@@ -428,25 +436,69 @@ void main() {
       expect(find.byType(GlanceBody), findsOneWidget);
     });
 
-    testWidgets('the dots bring the next; a vertical drag scrolls Home', (
+    testWidgets('the card stays still while its content slides', (
       tester,
     ) async {
       await show(tester, ['A', 'B']);
-      await tester.tap(find.byKey(const Key('home-stack-dots')));
+      final card = find.descendant(of: deck, matching: find.byType(AppCard));
+      final at = tester.getRect(card);
+      final drag = await tester.startGesture(tester.getCenter(deck));
+      await tester.pump(const Duration(milliseconds: 400));
+      await drag.moveBy(const Offset(-30, 0));
+      await drag.moveBy(const Offset(-80, 0));
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.getRect(card), at);
+      expect(find.text('note of B'), findsOneWidget);
+      await drag.up();
       await tester.pumpAndSettle();
-      expect(find.text('Title B'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('home-stack-dots')));
+    });
+
+    testWidgets('dots leave after a while and come with a touch', (
+      tester,
+    ) async {
+      double dots() => tester
+          .widget<AnimatedOpacity>(find.byKey(const Key('home-stack-dots')))
+          .opacity;
+      await show(tester, ['A', 'B']);
+      expect(dots(), 1);
+      await tester.pump(const Duration(milliseconds: 2100));
+      expect(dots(), 0);
+      await tester.fling(deck, const Offset(-120, 0), 900);
       await tester.pumpAndSettle();
-      expect(find.text('Title A'), findsOneWidget);
+      expect(dots(), 1);
+      await tester.pump(const Duration(milliseconds: 2100));
+      expect(dots(), 0);
+    });
+
+    testWidgets('a vertical drag scrolls Home', (tester) async {
+      await show(tester, ['A', 'B']);
       final before = tester.getTopLeft(deck).dy;
       await tester.drag(deck, const Offset(0, -100));
       await tester.pumpAndSettle();
       expect(tester.getTopLeft(deck).dy, lessThan(before - 50));
     });
 
+    testWidgets('a hold edits, and the card picked there is shown', (
+      tester,
+    ) async {
+      final asked = <String>[];
+      await show(
+        tester,
+        ['A', 'B', 'C'],
+        onEdit: (id) async {
+          asked.add(id);
+          return 'C';
+        },
+      );
+      await tester.longPress(deck);
+      await tester.pumpAndSettle();
+      expect(asked, ['A']);
+      expect(find.text('Title C'), findsOneWidget);
+    });
+
     testWidgets('the front card stays when others come and go', (tester) async {
       await show(tester, ['A', 'B', 'C']);
-      await tester.tap(find.byKey(const Key('home-stack-dots')));
+      await tester.fling(deck, const Offset(-120, 0), 900);
       await tester.pumpAndSettle();
       await show(tester, ['X', 'A', 'B']);
       await tester.pumpAndSettle();
@@ -479,7 +531,14 @@ void main() {
     expect(find.text('Goals'), findsNothing);
     await shoot(tester, 'home-apart');
 
-    await tester.runAsync(() => store.setHomeStack(true));
+    await tester.runAsync(
+      () => store.setHomeLayout(
+        withHomeStack(store.homeLayout, [
+          for (final s in store.homeLayout)
+            if (s.section.stacks) s.section,
+        ]),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(CardStack), findsOneWidget);
     expect(find.byType(SafeToSpendCard), findsNothing);
@@ -495,30 +554,157 @@ void main() {
       await tester.pump();
       await shoot(tester, 'home-swiping');
       await drag.up();
+      await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
     }
   });
 
-  testWidgets('Edit home keeps the switch; Reset and Undo follow it', (
+  group('stack layout', () {
+    const today = HomeSection.todayRing, rhythm = HomeSection.rhythm;
+    const forecast = HomeSection.forecast, recent = HomeSection.recent;
+    List<HomeSection> order(List<HomeSectionSetting> l) => [
+      for (final s in l) s.section,
+    ];
+    bool visible(List<HomeSectionSetting> l, HomeSection s) =>
+        l.firstWhere((e) => e.section == s).visible;
+
+    test('its cards stand together and move as one row', () {
+      final l = withHomeStack(defaultHomeLayout(), [rhythm, today]);
+      expect(homeStackOf(l), [rhythm, today]);
+      expect(order(l).indexOf(today), order(l).indexOf(rhythm) + 1);
+      expect(decodeHomeLayout(encodeHomeLayout(l)), l);
+      final rows = homeRows(l);
+      final at = rows.indexWhere((r) => r.first.stacked);
+      expect(rows[at], hasLength(2));
+      final moved = moveHomeSectionInLayout(l, at, 1);
+      expect(order(moved).take(3), [HomeSection.balance, rhythm, today]);
+      expect(order(moved), hasLength(HomeSection.values.length));
+    });
+
+    test('taken out leaves Home; shown separately keeps its place', () {
+      final l = withHomeStack(defaultHomeLayout(), [today, rhythm, forecast]);
+      final out = withHomeStack(l, [today, forecast]);
+      expect(homeStackOf(out), [today, forecast]);
+      expect(visible(out, rhythm), isFalse);
+      final apart = withHomeStack(l, const [], keep: true);
+      expect(homeStackOf(apart), isEmpty);
+      expect(visible(apart, rhythm), isTrue);
+      expect(apart, hasLength(HomeSection.values.length));
+    });
+
+    test('a hidden card is not stacked, and only small cards are', () {
+      final l = withHomeStack(defaultHomeLayout(), [today, rhythm]);
+      final hidden = normalizeHomeLayout([
+        for (final s in l) s.section == today ? s.copyWith(visible: false) : s,
+      ]);
+      expect(homeStackOf(hidden), [rhythm]);
+      final odd = normalizeHomeLayout([
+        for (final s in l) s.section == recent ? s.copyWith(stacked: true) : s,
+      ]);
+      expect(homeStackOf(odd), [today, rhythm]);
+    });
+  });
+
+  testWidgets('the old one-switch stack is carried over', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'expense_meta_v1': jsonEncode({
+        'home_stack_v1': true,
+        'home_layout_v1': jsonEncode([
+          {'id': 'balance', 'visible': true},
+          {'id': 'safeToSpend', 'visible': true},
+          {'id': 'todayRing', 'visible': true},
+          {'id': 'rhythm', 'visible': false},
+          {'id': 'forecast', 'visible': true},
+        ]),
+      }),
+    });
+    final store = ExpenseStore();
+    await tester.runAsync(store.load);
+    expect(homeStackOf(store.homeLayout), [
+      HomeSection.safeToSpend,
+      HomeSection.todayRing,
+      HomeSection.forecast,
+    ]);
+  });
+
+  testWidgets('Edit home and Edit stack: add, take out, undo, apart, reset', (
     tester,
   ) async {
-    final store = await planStore(tester, size: const Size(393, 1600));
+    final store = await planStore(tester, size: const Size(393, 1400));
+    store.transactions = [txn('a', DateTime.now(), amount: 100)];
     await tester.pumpWidget(planApp(store, home: const EditHomeScreen()));
     await tester.pumpAndSettle();
-    expect(store.homeStack, isFalse);
-    await tester.tap(find.text('Stack small cards'));
-    await settle(tester);
-    expect(store.homeStack, isTrue);
-    await shoot(tester, 'edit-home');
-    final reloaded = ExpenseStore();
-    await tester.runAsync(reloaded.load);
-    expect(reloaded.homeStack, isTrue);
-
-    await tester.tap(find.byKey(const Key('edit-home-reset')));
+    expect(find.text('Stack small cards'), findsNothing);
+    await tester.tap(find.text('Card stack'));
     await tester.pumpAndSettle();
-    expect(store.homeStack, isFalse);
+    expect(find.text('Edit stack'), findsOneWidget);
+
+    Future<void> move(HomeSection s) async {
+      await tester.tap(find.byKey(Key('stack-move-${s.id}')));
+      await settle(tester);
+    }
+
+    await move(HomeSection.todayRing);
+    expect(find.textContaining('One card stands alone'), findsOneWidget);
+    await move(HomeSection.rhythm);
+    await move(HomeSection.forecast);
+    List<HomeSection> stack() => homeStackOf(store.homeLayout);
+    expect(stack(), [
+      HomeSection.todayRing,
+      HomeSection.rhythm,
+      HomeSection.forecast,
+    ]);
+    await shoot(tester, 'stack-sheet');
+
+    await move(HomeSection.rhythm);
+    expect(stack(), [HomeSection.todayRing, HomeSection.forecast]);
     await tester.tap(find.text('Undo'));
     await settle(tester);
-    expect(store.homeStack, isTrue);
+    expect(stack(), hasLength(3));
+
+    // Drag the first row below the second.
+    final handle = find.bySemanticsLabel('Reorder Today').hitTestable();
+    final drag = await tester.startGesture(tester.getCenter(handle));
+    await tester.pump(const Duration(milliseconds: 100));
+    for (var i = 0; i < 8; i++) {
+      await drag.moveBy(const Offset(0, 10));
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+    await drag.up();
+    await settle(tester);
+    expect(stack().first, HomeSection.rhythm);
+
+    final reloaded = ExpenseStore();
+    await tester.runAsync(reloaded.load);
+    expect(homeStackOf(reloaded.homeLayout), stack());
+
+    await tester.tap(find.byKey(const Key('stack-done')));
+    await tester.pumpAndSettle();
+    expect(find.text('Daily rhythm, Today, Forecast'), findsOneWidget);
+    await shoot(tester, 'edit-home');
+
+    await tester.tap(find.text('Card stack'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('stack-apart')));
+    await settle(tester);
+    expect(find.text('Edit stack'), findsNothing);
+    expect(stack(), isEmpty);
+    expect(
+      store.homeLayout
+          .firstWhere((s) => s.section == HomeSection.rhythm)
+          .visible,
+      isTrue,
+    );
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect(stack(), hasLength(3));
+
+    await tester.tap(find.byKey(const Key('edit-home-reset')));
+    await settle(tester);
+    expect(stack(), isEmpty);
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect(stack(), hasLength(3));
+    expect(tester.takeException(), isNull);
   });
 }

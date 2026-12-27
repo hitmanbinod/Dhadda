@@ -4,6 +4,7 @@ import 'package:expense/main.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/widgets/app_filter_chip.dart';
+import 'package:expense/widgets/rolling_amount.dart';
 import 'package:expense/widgets/share_row.dart';
 import 'package:expense/widgets/tab_carry.dart';
 import 'package:flutter/material.dart';
@@ -89,10 +90,20 @@ void main() {
     expect(shown(tester), 1, reason: 'there from the first frame');
     expect(over, paints..drawImageRect(), reason: 'under Home, fading');
     await run(tester, 60);
+    bool rolls() => find
+        .descendant(
+          of: find.byType(RollingAmount),
+          matching: find.byType(FractionalTranslation),
+        )
+        .evaluate()
+        .isNotEmpty;
+    expect(rolls(), isTrue, reason: 'the totals roll while the name flies');
     expect(hidden(tester, CarryTo.type), 0);
     await run(tester, 440);
     expect(hidden(tester, CarryTo.type), 1, reason: 'the name has landed');
     expect(over, findsNothing, reason: 'and nothing marks it');
+    await run(tester, 40);
+    expect(rolls(), isFalse, reason: 'they land with it');
     await tester.pumpAndSettle();
     expect(chip(tester, 'Expense').active, isTrue);
 

@@ -161,8 +161,8 @@
   --accountSheet-dash-length:4px;
   --accountSheet-dash-gap:3px;
   --accountSheet-menu-width:232px;
-  --cardStack-step:8px;
-  --cardStack-inset:0.03px;
+  --cardStack-row:60px;
+  --cardStack-selected:0.09px;
   --cardStack-gap:22px;
   --cardStack-commit:0.35px;
   --cardStack-fling:350px;

@@ -47,6 +47,7 @@ import '../widgets/profile_avatar.dart';
 import '../widgets/review_sections.dart';
 import '../widgets/section_header.dart';
 import '../widgets/spend_comparison.dart';
+import '../widgets/stack_sheet.dart';
 import '../widgets/stat_strip.dart';
 import '../widgets/update_action.dart';
 import '../sync/sms_scan.dart';
@@ -377,11 +378,10 @@ class _HomeScreenState extends State<HomeScreen>
     final glances = _glances(store, colors, period, now, safe, scoped);
     // The small cards that share one place, in the order of Edit home.
     final deck = <StackedCard>[
-      if (store.homeStack)
-        for (final s in layout)
-          if (s.visible)
-            if (glances[s.section] case final data?)
-              (id: s.section.id, title: s.section.title, data: data),
+      for (final s in layout)
+        if (s.stacked)
+          if (glances[s.section] case final data?)
+            (id: s.section.id, title: s.section.title, data: data),
     ];
     final stacked = {if (deck.length > 1) for (final c in deck) c.id};
 
@@ -495,9 +495,9 @@ class _HomeScreenState extends State<HomeScreen>
                 ? TopBarTokens.titleToFirstSection
                 : titled
                 ? Spacing.section -
-                      (inStack ||
-                              section == HomeSection.recent ||
-                              section == HomeSection.budgets
+                      (!inStack &&
+                              (section == HomeSection.recent ||
+                                  section == HomeSection.budgets)
                           ? seeAllExtra
                           : 0)
                 : Spacing.block,
@@ -506,7 +506,14 @@ class _HomeScreenState extends State<HomeScreen>
 
           if (inStack) {
             stackShown = true;
-            cardSection(CardStack(key: const Key('home-stack'), cards: deck));
+            cardSection(
+              CardStack(
+                key: const Key('home-stack'),
+                cards: deck,
+                onEdit: (id) =>
+                    showStackSheet(context, selected: homeSectionFromId(id)),
+              ),
+            );
             continue;
           }
           switch (section) {
@@ -809,7 +816,9 @@ class _HomeScreenState extends State<HomeScreen>
         if (s.visible && s.section.stacks) s.section,
     ];
     // Safe to spend has a card of its own; its small shape is for the stack.
-    if (!store.homeStack) on.remove(HomeSection.safeToSpend);
+    if (!homeStackOf(store.homeLayout).contains(HomeSection.safeToSpend)) {
+      on.remove(HomeSection.safeToSpend);
+    }
     if (on.isEmpty) return const {};
     final glance = HomeGlance(
       store: store,

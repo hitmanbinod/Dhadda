@@ -79,7 +79,7 @@ extension HomeSectionInfo on HomeSection {
     _ => true,
   };
 
-  /// The small cards that can share one place on Home ("Stack small cards").
+  /// The small cards that can share one place on Home, the card stack.
   bool get stacks => switch (this) {
     HomeSection.safeToSpend ||
     HomeSection.todayRing ||
@@ -107,24 +107,44 @@ class HomeSectionSetting {
   final HomeSection section;
   final bool visible;
 
-  const HomeSectionSetting({required this.section, required this.visible});
+  /// In the card stack. Such a card is always visible.
+  final bool stacked;
 
-  HomeSectionSetting copyWith({bool? visible}) =>
-      HomeSectionSetting(section: section, visible: visible ?? this.visible);
+  const HomeSectionSetting({
+    required this.section,
+    required this.visible,
+    this.stacked = false,
+  });
 
-  Map<String, Object> toJson() => {'id': section.id, 'visible': visible};
+  /// A card that is hidden leaves the stack too.
+  HomeSectionSetting copyWith({bool? visible, bool? stacked}) {
+    final shown = visible ?? this.visible;
+    return HomeSectionSetting(
+      section: section,
+      visible: shown,
+      stacked: shown && (stacked ?? this.stacked),
+    );
+  }
+
+  Map<String, Object> toJson() => {
+    'id': section.id,
+    'visible': visible,
+    if (stacked) 'stacked': true,
+  };
 
   @override
   bool operator ==(Object other) =>
       other is HomeSectionSetting &&
       other.section == section &&
-      other.visible == visible;
+      other.visible == visible &&
+      other.stacked == stacked;
 
   @override
-  int get hashCode => Object.hash(section, visible);
+  int get hashCode => Object.hash(section, visible, stacked);
 
   @override
-  String toString() => 'HomeSectionSetting(${section.id}, $visible)';
+  String toString() =>
+      'HomeSectionSetting(${section.id}, $visible${stacked ? ', stacked' : ''})';
 }
 
 const _defaultOrder = [
@@ -172,10 +192,7 @@ List<HomeSectionSetting> normalizeHomeLayout(
     // After Stats, or first when the layout has no Stats row.
     rest.insert(
       rest.indexWhere((s) => s.section == HomeSection.stats) + 1,
-      const HomeSectionSetting(
-        section: HomeSection.safeToSpend,
-        visible: true,
-      ),
+      const HomeSectionSetting(section: HomeSection.safeToSpend, visible: true),
     );
   }
   for (final section in HomeSection.values) {
@@ -184,8 +201,64 @@ List<HomeSectionSetting> normalizeHomeLayout(
   }
   return [
     const HomeSectionSetting(section: HomeSection.balance, visible: true),
-    ...rest,
+    ..._stackTogether(rest),
   ];
+}
+
+/// The stack is one place: its cards stand together where the first one is.
+List<HomeSectionSetting> _stackTogether(List<HomeSectionSetting> rows) {
+  bool isIn(HomeSectionSetting s) => s.stacked && s.section.stacks;
+  final at = rows.indexWhere(isIn);
+  return [
+    for (final (i, s) in rows.indexed) ...[
+      if (i == at)
+        for (final c in rows)
+          if (isIn(c)) c.copyWith(visible: true),
+      if (!isIn(s)) s.stacked ? s.copyWith(stacked: false) : s,
+    ],
+  ];
+}
+
+/// The cards of the stack, in order.
+List<HomeSection> homeStackOf(Iterable<HomeSectionSetting> layout) => [
+  for (final s in layout)
+    if (s.stacked) s.section,
+];
+
+/// [layout] with exactly [stack] in the stack, in that order. The stack keeps
+/// its place; a new one stands where its first card was. A card taken out
+/// leaves Home, or gets a place of its own when [keep] is set.
+List<HomeSectionSetting> withHomeStack(
+  List<HomeSectionSetting> layout,
+  List<HomeSection> stack, {
+  bool keep = false,
+}) {
+  var at = layout.indexWhere((s) => s.stacked);
+  if (at < 0 && stack.isNotEmpty) {
+    at = layout.indexWhere((s) => s.section == stack.first);
+  }
+  return normalizeHomeLayout([
+    for (final (i, s) in layout.indexed) ...[
+      if (i == at)
+        for (final section in stack)
+          HomeSectionSetting(section: section, visible: true, stacked: true),
+      if (!stack.contains(s.section))
+        s.stacked ? HomeSectionSetting(section: s.section, visible: keep) : s,
+    ],
+  ]);
+}
+
+/// The layout as rows that move as one: every section, and the whole stack.
+List<List<HomeSectionSetting>> homeRows(List<HomeSectionSetting> layout) {
+  final rows = <List<HomeSectionSetting>>[];
+  for (final s in layout) {
+    if (s.stacked && rows.isNotEmpty && rows.last.first.stacked) {
+      rows.last.add(s);
+    } else {
+      rows.add([s]);
+    }
+  }
+  return rows;
 }
 
 /// Decodes `home_layout_v1`. Unknown ids are ignored; an absent or corrupt
@@ -201,7 +274,11 @@ List<HomeSectionSetting> decodeHomeLayout(String? raw) {
       final section = homeSectionFromId('${item['id'] ?? ''}');
       if (section == null) continue;
       settings.add(
-        HomeSectionSetting(section: section, visible: item['visible'] == true),
+        HomeSectionSetting(
+          section: section,
+          visible: item['visible'] == true,
+          stacked: item['visible'] == true && item['stacked'] == true,
+        ),
       );
     }
     if (settings.isEmpty) return defaultHomeLayout();
@@ -215,7 +292,7 @@ String encodeHomeLayout(Iterable<HomeSectionSetting> layout) => jsonEncode([
   for (final setting in normalizeHomeLayout(layout)) setting.toJson(),
 ]);
 
-/// Moves one row using ReorderableListView's `onReorderItem` indices, which
+/// Moves one of [homeRows] using ReorderableListView's `onReorderItem` indices, which
 /// already account for the removed item. Balance is pinned at 0, so anything
 /// dropped above it lands directly below it.
 List<HomeSectionSetting> moveHomeSectionInLayout(
@@ -223,12 +300,11 @@ List<HomeSectionSetting> moveHomeSectionInLayout(
   int oldIndex,
   int newIndex,
 ) {
-  final next = [...layout];
-  if (oldIndex <= 0 || oldIndex >= next.length) return next;
-  final maxTarget = next.length - 1;
-  if (maxTarget < 1) return next;
-  final target = newIndex.clamp(1, maxTarget);
-  final moved = next.removeAt(oldIndex);
-  next.insert(target, moved);
-  return next;
+  final rows = homeRows(layout);
+  if (oldIndex <= 0 || oldIndex >= rows.length || rows.length < 2) {
+    return [...layout];
+  }
+  final target = newIndex.clamp(1, rows.length - 1);
+  rows.insert(target, rows.removeAt(oldIndex));
+  return [for (final row in rows) ...row];
 }

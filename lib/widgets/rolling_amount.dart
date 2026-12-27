@@ -37,12 +37,21 @@ class RollingAmount extends StatefulWidget {
 
 class _RollingAmountState extends State<RollingAmount>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _roll = AnimationController(
-    vsync: this,
-    duration: Duration(milliseconds: DesignTokens.motionRollDuration.round()),
-  );
+  late final AnimationController _roll =
+      AnimationController(
+        vsync: this,
+        duration: Duration(
+          milliseconds: DesignTokens.motionRollDuration.round(),
+        ),
+      )..addStatusListener((status) {
+        if (status == AnimationStatus.completed) setState(() {});
+      });
 
-  double get _eased => Curves.easeOutCubic.transform(_roll.value);
+  /// The share of [_roll] spent waiting for the page to come into view.
+  double _wait = 0;
+  double get _eased => Curves.easeOutCubic.transform(
+    ((_roll.value - _wait) / (1 - _wait)).clamp(0.0, 1.0),
+  );
 
   late String _to;
   String _from = '';
@@ -60,10 +69,7 @@ class _RollingAmountState extends State<RollingAmount>
     super.didUpdateWidget(old);
     final next = moneyNumber(widget.value);
     if (next == _to) return;
-    // On a page being carried in, only the carry moves.
-    final reduce =
-        TabCarry.arriving(context) ||
-        (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     _up = widget.value >= old.value;
     _from = _to;
     _to = next;
@@ -71,7 +77,13 @@ class _RollingAmountState extends State<RollingAmount>
       _roll.stop();
       _roll.value = 0;
     } else {
-      _roll.forward(from: 0);
+      // Carried in, it rolls with the flying name and lands with it.
+      final (wait, roll) =
+          TabCarry.arrival(context) ?? (0.0, DesignTokens.motionRollDuration);
+      _wait = wait / (wait + roll);
+      _roll
+        ..duration = Duration(milliseconds: (wait + roll).round())
+        ..forward(from: 0);
     }
   }
 
@@ -90,18 +102,14 @@ class _RollingAmountState extends State<RollingAmount>
       semanticsLabel: widget.semanticsLabel,
       negative: widget.negative,
     );
-    return AnimatedBuilder(
-      animation: _roll,
-      child: money,
-      builder: (context, rest) {
-        if (!_roll.isAnimating) return rest!;
-        return Semantics(
-          label:
-              widget.semanticsLabel ??
-              '${displaySymbol(widget.symbol)} ${moneyNumber(widget.value)}',
-          child: ExcludeSemantics(child: _rolling(context)),
-        );
-      },
+    if (!_roll.isAnimating) return money;
+    // Built once for the whole roll; from frame to frame only the changing
+    // digits move, in their own layer.
+    return Semantics(
+      label:
+          widget.semanticsLabel ??
+          '${displaySymbol(widget.symbol)} ${moneyNumber(widget.value)}',
+      child: ExcludeSemantics(child: RepaintBoundary(child: _rolling(context))),
     );
   }
 
@@ -150,9 +158,15 @@ class _RollingAmountState extends State<RollingAmount>
     return [for (var i = 0; i < to.length; i++) _slot(style, to[i], before(i))];
   }
 
+  Widget _climb(double Function(double t) at, Widget glyph) => AnimatedBuilder(
+    animation: _roll,
+    child: glyph,
+    builder: (context, glyph) =>
+        FractionalTranslation(translation: Offset(0, at(_eased)), child: glyph),
+  );
+
   Widget _slot(TextStyle style, String now, String? before) {
     if (before == now) return _glyph(now, style);
-    final t = _eased;
     // Growing: the old glyph leaves upward and the new one climbs in from
     // below. Shrinking: the mirror image.
     final dir = _up ? 1.0 : -1.0;
@@ -160,18 +174,12 @@ class _RollingAmountState extends State<RollingAmount>
       child: Stack(
         children: [
           // The new glyph sizes the slot.
-          FractionalTranslation(
-            translation: Offset(0, dir * (1 - t)),
-            child: _glyph(now, style),
-          ),
+          _climb((t) => dir * (1 - t), _glyph(now, style)),
           if (before != null)
             Positioned(
               left: 0,
               top: 0,
-              child: FractionalTranslation(
-                translation: Offset(0, -dir * t),
-                child: _glyph(before, style),
-              ),
+              child: _climb((t) => -dir * t, _glyph(before, style)),
             ),
         ],
       ),

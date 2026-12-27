@@ -273,7 +273,6 @@ class CloudSync {
     await queue('settings', 'calendarSystem', {'value': store.calendarSystem});
     await queue('settings', 'homeLayout', {'value': encodeHomeLayout(store.homeLayout)});
     await queue('settings', 'homeChart', {'value': store.homeChart});
-    await queue('settings', 'homeStack', {'value': store.homeStack});
   }
 
   Future<int> push() async {

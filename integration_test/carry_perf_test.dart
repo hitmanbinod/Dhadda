@@ -35,10 +35,9 @@ void main() {
     final store = ExpenseStore();
     await store.load();
     store.transactions = synthetic(store);
-    store.homeStack = true;
     store.homeLayout = [
       for (final s in store.homeLayout)
-        s.section.stacks ? s.copyWith(visible: true) : s,
+        s.section.stacks ? s.copyWith(visible: true, stacked: true) : s,
     ];
     final refreshHz = PlatformDispatcher.instance.displays.first.refreshRate;
     Future<void> show(Brightness brightness) => tester.pumpWidget(

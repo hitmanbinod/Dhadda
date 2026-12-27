@@ -4,6 +4,7 @@ import 'analytics.dart';
 import 'app_dates.dart';
 import 'calendar/period.dart';
 import 'format.dart';
+import 'home_layout.dart';
 import 'plan_math.dart';
 import 'store.dart';
 import 'theme/palette.dart';
@@ -11,7 +12,7 @@ import 'widgets/glance_card.dart';
 import 'widgets/goal_card.dart' show goalTint;
 import 'widgets/meter_fill.dart';
 import 'widgets/rhythm_strip.dart';
-import 'widgets/safe_to_spend_card.dart' show PlanBarPainter;
+import 'widgets/safe_to_spend_card.dart' show PlanBarPainter, planPeriod, safeToSpendFor;
 
 /// The month's spending day by day: one pass, shared by Today, Daily rhythm
 /// and Forecast.
@@ -54,6 +55,33 @@ class MonthDays {
     }
     return MonthDays._(daily, everyday, today);
   }
+}
+
+/// Every small card as it is this month, for the stack's editor. Null: it has
+/// nothing to show yet.
+Map<HomeSection, GlanceData?> glancePreviews(
+  ExpenseStore store,
+  AppColors colors,
+  DateTime now,
+) {
+  final period = planPeriod(now);
+  final glance = HomeGlance(
+    store: store,
+    colors: colors,
+    period: period,
+    now: now,
+    days: MonthDays.of(store.ledgerTransactions, period, now),
+    safe: safeToSpendFor(store, now),
+  );
+  return {
+    HomeSection.safeToSpend: glance.safeToSpend(),
+    HomeSection.todayRing: glance.today(),
+    HomeSection.rhythm: glance.rhythm(),
+    HomeSection.forecast: glance.forecast(),
+    HomeSection.comingUp: glance.comingUp(),
+    HomeSection.goals: glance.goals(),
+    HomeSection.toSettle: glance.toSettle(),
+  };
 }
 
 /// Builds Home's small cards. Each returns null when it has nothing to show,

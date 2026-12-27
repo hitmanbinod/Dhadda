@@ -135,10 +135,12 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   up, Goals, To settle). The last six are optional and built by
   `lib/home_glance.dart` as `GlanceData`: null means nothing to show, and the
   section is left out. They are reckoned only when switched on, and cached in
-  the screen by (store revision, day, month, look). "Stack small cards"
-  (`ExpenseStore.homeStack`, `home_stack_v1`, off by default) puts them in one
-  `CardStack` where the first of them stands; Safe to spend joins only with a
-  plan. Forecast and Insights share `projectSpend` (`lib/analytics.dart`): bills
+  the screen by (store revision, day, month, look). Any of the seven can share
+  one place, the `CardStack`: `HomeSectionSetting.stacked`, saved with the
+  layout; `normalizeHomeLayout` keeps them together and Edit home moves them as
+  one row (`homeRows`). `showStackSheet` edits it. The older all-or-nothing
+  switch (`home_stack_v1`) is read once on load. Safe to spend shows in the
+  stack only with a plan. Forecast and Insights share `projectSpend` (`lib/analytics.dart`): bills
   count once each, paid or due, and only the rest carries on at its pace.
   Events uses the same `EventThreadCard`
   as History, with no long-press menu; cards start

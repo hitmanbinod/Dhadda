@@ -84,8 +84,8 @@ const Map<String, List<WhatsNewItem>> kWhatsNew = {
       caption: 'Coming up, Goals and To settle, in Edit home.',
     ),
     WhatsNewItem(
-      title: 'Stack small cards',
-      caption: 'They share one place. Swipe between them.',
+      title: 'Card stack',
+      caption: 'Small cards in one place. Swipe, or hold to edit.',
     ),
     WhatsNewItem(
       title: 'See where a tap leads',

@@ -182,8 +182,8 @@ abstract final class DesignTokens {
   static const double accountSheetDashGap = 3.0;
   static const double accountSheetMenuWidth = 232.0;
 
-  static const double cardStackStep = 8.0;
-  static const double cardStackInset = 0.03;
+  static const double cardStackRow = 60.0;
+  static const double cardStackSelected = 0.09;
   static const double cardStackGap = 22.0;
   static const double cardStackCommit = 0.35;
   static const double cardStackFling = 350.0;
@@ -399,5 +399,6 @@ abstract final class DesignTokens {
   static const double motionCarryFlyDelay = 40.0;
   static const double motionCarryFly = 420.0;
   static const double motionCardStackSettle = 340.0;
+  static const double motionCardStackDots = 2000.0;
 
 }

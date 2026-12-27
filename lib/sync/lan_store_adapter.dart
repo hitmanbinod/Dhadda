@@ -149,10 +149,7 @@ class ExpenseLanDataStore implements LanDataStore {
       final next = store.homeLayout.map((setting) {
         final webId = _toWeb[setting.section.id];
         if (webId == null || !hidden.containsKey(webId)) return setting;
-        return HomeSectionSetting(
-          section: setting.section,
-          visible: hidden[webId] != true,
-        );
+        return setting.copyWith(visible: hidden[webId] != true);
       }).toList();
       return encodeHomeLayout(next);
     } catch (_) {

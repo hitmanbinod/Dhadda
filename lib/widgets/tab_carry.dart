@@ -255,6 +255,19 @@ class TabCarry extends StatefulWidget {
     }
   }
 
+  /// For a figure that rolls to its new value on a page being carried in: how
+  /// long the page left still covers it, and how long the name flies after
+  /// that. Null when nothing is being carried.
+  static (double wait, double roll)? arrival(BuildContext context) =>
+      maybeOf(context)?._pending == null
+      ? null
+      : (
+          DesignTokens.motionCarryOut,
+          DesignTokens.motionCarryFlyDelay +
+              DesignTokens.motionCarryFly -
+              DesignTokens.motionCarryOut,
+        );
+
   /// The page is being prepared out of sight: settle at once, don't animate.
   static bool arriving(BuildContext context) =>
       maybeOf(context)?._pending != null;

@@ -12,11 +12,13 @@ Releases + F-Droid only.
   Forecast draws the month against your plan.
 - Home, new small cards, off until switched on in Edit home: Coming up (bills due in 14 days), Goals (the
   one nearest its date) and To settle (loans both ways). A card with nothing to show stays away.
-- Edit home > Stack small cards: the small cards share one place. Swipe, or tap the dots. Off by default.
+- Home, card stack: small cards can share one place. Swipe between them; hold to edit. The same editor is
+  under Edit home > Card stack: add, take out, reorder, see each card. Off until you add cards.
 - Forecast, on Home and in Insights, counts each bill once and carries on only everyday spending. Before,
   rent paid on the 1st was multiplied over the month.
 - Today follows a monthly limit too, not only category budgets.
 - What's new and Software update open more lightly: the card is drawn once and that picture moves.
+- The totals in History roll to their new values while the tapped name flies, and settle as it lands.
 - The glide to History no longer passes through an empty (in dark mode, black) screen.
 - Fixed: with the BS calendar, a Daily rhythm bar opened the wrong day.
 - Today is no longer shown for past months, like Safe to spend.

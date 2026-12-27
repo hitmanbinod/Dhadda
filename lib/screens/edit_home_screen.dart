@@ -4,13 +4,11 @@ import 'package:provider/provider.dart';
 import '../home_layout.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
-import '../theme/tokens.dart';
-import '../widgets/app_card.dart';
 import '../widgets/app_snack_bar.dart';
 import '../widgets/page_top_bar.dart';
 import '../widgets/reorderable_toggle_list.dart';
 import '../widgets/segmented_tabs.dart';
-import '../widgets/settings_row.dart';
+import '../widgets/stack_sheet.dart';
 import '../widgets/top_bar_action.dart';
 
 /// Pushed "Edit home": drag to reorder, switch sections on or off. Every
@@ -35,18 +33,31 @@ class _EditHomeScreenState extends State<EditHomeScreen> {
   void _reset(ExpenseStore store) {
     final before = [...store.homeLayout];
     final ring = store.homeRing;
-    final stack = store.homeStack;
     store.resetHomeLayout();
     store.setHomeRing(true);
-    store.setHomeStack(false);
     AppSnackBar.undo(
       ScaffoldMessenger.of(context),
       'Home reset to default.',
       onUndo: () {
         store.setHomeLayout(before);
         store.setHomeRing(ring);
-        store.setHomeStack(stack);
       },
+    );
+  }
+
+  ToggleListItem _stackRow(BuildContext context, List<HomeSection> stack) {
+    final names = [for (final s in stack) s.title];
+    return ToggleListItem(
+      id: 'stack',
+      title: 'Card stack',
+      description: switch (names.length) {
+        0 => 'Small cards in one place. Swipe between them.',
+        < 4 => names.join(', '),
+        _ => '${names[0]}, ${names[1]} and ${names.length - 2} more',
+      },
+      visible: true,
+      fixed: stack.isEmpty,
+      onOpen: () => showStackSheet(context),
     );
   }
 
@@ -54,6 +65,8 @@ class _EditHomeScreenState extends State<EditHomeScreen> {
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
     final layout = store.homeLayout;
+    final rows = homeRows(layout);
+    final stack = homeStackOf(layout);
 
     return Scaffold(
       body: SafeArea(
@@ -76,50 +89,42 @@ class _EditHomeScreenState extends State<EditHomeScreen> {
             Expanded(
               child: ReorderableToggleList(
                 controller: _scroll,
-                header: Padding(
-                  padding: const EdgeInsets.only(bottom: Spacing.block),
-                  child: AppCard(
-                    padding: EdgeInsets.zero,
-                    child: SettingsSwitchRow(
-                      key: const Key('edit-home-stack'),
-                      icon: AppIcons.stacked,
-                      title: 'Stack small cards',
-                      subtitle:
-                          'Cards with this sign share one place. Swipe '
-                          'between them.',
-                      value: store.homeStack,
-                      onChanged: store.setHomeStack,
-                    ),
-                  ),
-                ),
                 rowKeyPrefix: 'edit-home-',
                 switchKeyPrefix: 'edit-home-switch-',
                 items: [
-                  for (final s in layout)
-                    ToggleListItem(
-                      id: s.section.id,
-                      title: s.section.title,
-                      description: s.section.description,
-                      visible: s.section.locked ? true : s.visible,
-                      locked: s.section.locked,
-                      badge: s.section.stacks ? AppIcons.stacked : null,
-                      below: s.section == HomeSection.categories && s.visible
-                          ? SegmentedTabs(
-                              key: const Key('edit-home-chart'),
-                              labels: const ['Bar', 'Half ring'],
-                              selectedIndex: store.homeRing ? 1 : 0,
-                              onChanged: (i) => store.setHomeRing(i == 1),
-                            )
-                          : null,
-                    ),
+                  for (final row in rows)
+                    if (row.first.stacked)
+                      _stackRow(context, stack)
+                    else
+                      ToggleListItem(
+                        id: row.first.section.id,
+                        title: row.first.section.title,
+                        description: row.first.section.description,
+                        visible: row.first.section.locked || row.first.visible,
+                        locked: row.first.section.locked,
+                        below:
+                            row.first.section == HomeSection.categories &&
+                                row.first.visible
+                            ? SegmentedTabs(
+                                key: const Key('edit-home-chart'),
+                                labels: const ['Bar', 'Half ring'],
+                                selectedIndex: store.homeRing ? 1 : 0,
+                                onChanged: (i) => store.setHomeRing(i == 1),
+                              )
+                            : null,
+                      ),
+                  // Nothing in it yet: it has no place to move.
+                  if (stack.isEmpty) _stackRow(context, stack),
                 ],
                 onReorder: (oldIndex, newIndex) => store.setHomeLayout(
                   moveHomeSectionInLayout(layout, oldIndex, newIndex),
                 ),
                 onToggle: (index, value) {
-                  final next = [...store.homeLayout];
-                  next[index] = next[index].copyWith(visible: value);
-                  store.setHomeLayout(next);
+                  final section = rows[index].first.section;
+                  store.setHomeLayout([
+                    for (final s in store.homeLayout)
+                      s.section == section ? s.copyWith(visible: value) : s,
+                  ]);
                 },
               ),
             ),

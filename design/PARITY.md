@@ -19,7 +19,7 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | Currency symbol (रू, ₹, $ …) follows the phone | done | Phone sends `currencySymbol`; amount fields read "रू 0" like the phone |
 | Home: Edit Home (section order and visibility) | done | Follows the phone's layout; card widths now persist on the phone (`home_spans_v1`) |
 | Home small cards: Today, Daily rhythm (dates), Forecast, Coming up, Goals, To settle | web pending | The web Home has its own cards; these come with its next Home round. The figures' rules are in `lib/home_glance.dart` |
-| Home: Stack small cards | phone only | Saves height on a phone; the web page has the room |
+| Home: card stack, Edit stack | phone only | Saves height on a phone; the web page has the room |
 | Forecast counts each bill once | web pending | The web shows no projection today; if it gets one, use `projectSpend` (`lib/analytics.dart`) |
 | Tap that opens History: carried motion and Back | phone only | The web has links and the browser's own Back; its pages show the filter at once |
 | Calendar AD/BS follows the phone | done | One shared calendar on Home, History, Insights, Ledger; switching on Home applies everywhere |

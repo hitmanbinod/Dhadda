@@ -36,8 +36,20 @@ void main() {
               : s,
       ]),
     );
-    store.transactions = synthetic(store);
     final now = DateTime.now().millisecondsSinceEpoch;
+    // Today always has rows down to the finger. Soon after midnight it would
+    // have only a few, and the finger would land on a date heading.
+    store.transactions = [
+      for (var i = 0; i < 14; i++)
+        Txn(
+          id: 'today$i',
+          type: 'expense',
+          amount: 100.0 + i,
+          categoryId: store.categories.first.id,
+          date: now,
+        ),
+      ...synthetic(store),
+    ];
     store.loans = [
       for (var i = 0; i < 40; i++)
         Loan(
