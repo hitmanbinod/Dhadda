@@ -2498,3 +2498,8 @@ Branch `feat/motion-foundation`, one session, separate commits:
   `build/mocks/sms_details.html`, not approved, no app code. Trial, read over adb at 22:01: listener
   connected, but Autostart for Dhadda Dev read "ignore" again though it was set to allow over adb in the
   morning. Cause not known; left as it is, and the owner was asked to switch it on in the phone's Settings.
+- 2026-12-27, night: GitHub builds had failed since 1.9.0 on one analyzer warning in
+  `test_mock/screens_now_test.dart` (warnings fail CI), so tests and signing never ran. Now ignored on that
+  line, with the reason. On an exported copy of 2440b75 with the fix: analyze exits 0, 1970 tests pass
+  (Windows; not yet run on GitHub). Still needed for a tagged release: the four signing secrets, none set
+  (RELEASE.md 3.3); v1.7.0 stopped only there. Nothing pushed.

@@ -56,6 +56,8 @@ Future<void> _loadFonts() async {
 }
 
 Future<ExpenseStore> _sampleStore() async {
+  // This is a test, but the analyzer only counts files under test/ as tests.
+  // ignore: invalid_use_of_visible_for_testing_member
   SharedPreferences.setMockInitialValues({});
   final store = ExpenseStore();
   await store.load();
