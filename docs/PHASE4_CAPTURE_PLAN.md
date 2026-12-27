@@ -1,7 +1,7 @@
 # Phase 4: Capture (plan)
 
 Status: **4.1 approved by the owner and built on 2026-12-26**, with exact rules for
-Siddhartha Bank; other banks wait for sample messages. 4.4 is built (1.12.0); 4.2 is on trial and 4.3 waits for approval. Mock for release 4.1: `build/mocks/capture_sms.html`
+Siddhartha Bank; other banks wait for sample messages. 4.4 is built (1.12.0); 4.2 is on trial and 4.3 is approved, with the screen changes under it waiting for approval. Mock for release 4.1: `build/mocks/capture_sms.html`
 (git-ignored; `mocks` entry in `.claude/launch.json`).
 
 ## Intent
@@ -190,7 +190,8 @@ survive.** Read from the system log; the captured notifications were not read.
 
 ### 4.3 File import
 
-Draft of 2026-12-27, **not approved**. Mock: `build/mocks/file_import.html`. Version 1.13.0.
+**Approved by the owner on 2026-12-27**, CSV files from other banks included. Mock:
+`build/mocks/file_import.html`. Version 1.13.0.
 
 **What the eSewa statement looks like.** Not from a file of our own: read in the public code and
 tests of `praharshaAdhikari/dhukuti` on 2026-12-27 (no licence: facts only, no code). Its sample
@@ -235,6 +236,26 @@ Matching those one to one by time and amount belongs to 4.2, or a month's file w
 **Before release:** the owner imports one real eSewa statement in Dhadda Dev and says whether the
 counts and a few rows are right. Nothing from it needs to be pasted.
 
+**Screen changes asked for with it** (owner, 2026-12-27). Mock: `build/mocks/sms_details.html`, **not
+approved**. Same version, 1.13.0.
+1. **Transaction details** get a part "From SMS" when the entry came from one, after PennyWise's page:
+   the bank and account ending, "What was this?" and "Original SMS", which opens in place.
+   - The SMS is **looked up on the phone** by the record's id and time when the page opens, not saved, so
+     decision 8 stands and it works for entries already added. No SMS found (deleted, no permission,
+     another phone): that row is left out. One-time codes never make entries, so none can show.
+   - "What was this?": Moved between my accounts (takes the entry out, marks its record as moved, with
+     Undo) or Shared with someone (the Split sheet that exists).
+   - Not taken from PennyWise: Exclude from analytics (would change every total), Classification (that is
+     Account here).
+2. **The account question** becomes "Between your own accounts?" with the weekday, time and the bank's own
+   words, and Yes, No, Not sure. Not sure goes to Left out: not counted, not asked again, can be added.
+   Without an account number an answer holds for that one transfer only.
+3. **Select all** beside Ready in the review sheet, for SMS and files. It never ticks Check first.
+4. **Home's money bar opens:** Spent and Income go to History for the month on show with that type; Lent out
+   goes to Ledger, loans still owed to you. A long amount no longer glides when tapped.
+5. **Half ring** is the default for By category. Phones on Bar switch once, like the Events default did
+   (`home_events_v1`); a later choice is kept. Phone and web.
+
 ### 4.4 Bulk select in History
 
 Built 2026-12-27 as 1.12.0. Mock: `build/mocks/bulk_select.html`, approved with bar B (names).
@@ -270,4 +291,4 @@ SMS read in the background.
 - **For 4.1:** bank names, and 3 or 4 SMS from each (money out, money in, wallet load,
   failed), with names, numbers and codes changed.
 - **For 4.2:** approval of the plan and mock, then the trial on the owner's phone.
-- **For 4.3:** approval of the plan and mock, then one real eSewa statement tried in Dhadda Dev.
+- **For 4.3:** approval of the screen changes, then one real eSewa statement tried in Dhadda Dev.

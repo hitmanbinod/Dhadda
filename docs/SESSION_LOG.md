@@ -2494,3 +2494,7 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - 2026-12-27, evening: 4.3 (file import) planned and mocked, not approved, no app code. The eSewa layout was
   found in a public project, so no sample is needed to start; `.xls` read without a new package (throwaway
   script). Plan in `docs/PHASE4_CAPTURE_PLAN.md`, mock `build/mocks/file_import.html`.
+- 2026-12-27, 22:15: the owner approved 4.3 and asked for SMS and Home changes; mocked together in
+  `build/mocks/sms_details.html`, not approved, no app code. Trial, read over adb at 22:01: listener
+  connected, but Autostart for Dhadda Dev read "ignore" again though it was set to allow over adb in the
+  morning. Cause not known; left as it is, and the owner was asked to switch it on in the phone's Settings.
