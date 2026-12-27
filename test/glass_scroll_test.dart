@@ -226,6 +226,30 @@ void main() {
     expect(navFillAlpha(), closeTo(DesignTokens.navCapsuleFillAlpha, 0.01));
   });
 
+  testWidgets('flat while a sheet covers it, glass once the sheet has left', (
+    tester,
+  ) async {
+    await start(tester);
+    expect(blurs(), findsOneWidget);
+    final nav = Navigator.of(tester.element(find.byType(FloatingBottomBar)));
+    showModalBottomSheet<void>(
+      context: nav.context,
+      builder: (_) => const SizedBox(height: 200),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(blurs(), findsNothing, reason: 'flat from the first frame');
+    await tester.pumpAndSettle();
+    expect(blurs(), findsNothing, reason: 'flat for as long as it is covered');
+
+    nav.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(blurs(), findsNothing, reason: 'the sheet is still leaving');
+    await tester.pumpAndSettle();
+    expect(blurs(), findsOneWidget);
+  });
+
   testWidgets('a bar outside any scope keeps its glass (the top bar has its own)', (tester) async {
     await tester.pumpWidget(harness(scoped: false));
     controller.jumpTo(TopBarTokens.collapseRange);

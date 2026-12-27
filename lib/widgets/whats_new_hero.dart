@@ -69,8 +69,8 @@ class WhatsNewMiniPhone extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: colors.shadow.withValues(alpha: 0.25),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
           ),
         ],
       ),

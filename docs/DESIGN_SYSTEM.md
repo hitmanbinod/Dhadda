@@ -193,8 +193,11 @@ light mode (see `docs/glow-audit.md`).
   (`BackdropFilter.grouped` under RootShell's `BackdropGroup`) that turns into
   a flat fill at `glass.plainAlpha` 0.94 while a list scrolls
   (`ScrollActivityScope`, `motion.glassGrace` 100 ms, `motion.glassRestore`
-  150 ms; zero under reduced motion). A new frosted surface must use
-  `GlassSurface`.
+  150 ms; zero under reduced motion). It is also flat while any other route
+  (sheet, dialog, menu, pushed page) covers it, and is glass again 350 ms after
+  that route starts to leave. A new frosted surface must use `GlassSurface`.
+- **No popup blurs the screen behind it.** The scrim alone separates it. A
+  full-screen blur is redrawn on every frame of the entrance.
 - **The pinned strip** (`PinnedStrip`, `lib/widgets/pinned_strip.dart`, formerly
   `PinnedGlassStrip`): the controls pinned under the collapsed bar (History
   pills, Insights period tabs + pills) are a solid background like the bar.
@@ -563,14 +566,15 @@ Emoji tab before a pick, the preview keeps the selected icon.
   48dp "Restore a backup" text button).
 - **What's new** (card, 2026-12-18; `lib/widgets/whats_new_sheet.dart`,
   `lib/widgets/whats_new_hero.dart`): a centred card (28dp radius, 20dp side
-  margins, surface colour) over the scrim plus a 6dp blur. Centred "What's new
+  margins, surface colour) over the same scrim as the sheets, no blur. Centred "What's new
   in x.y" and "Dhadda is up to date.", a per-release hero (`kWhatsNewHeroes`:
   three mini phones drawn from theme colours, left -8 deg, centre raised,
   right +8 deg; a version without one has no panel), up to three icon rows,
   then hairline-divided 54dp text buttons ("Got it"; "See all changes" only
-  when an `onSeeAll` screen is passed). Entrance 340ms on
-  `Easing.emphasizedDecelerate`: scrim and blur fade, card scales from 0.94,
-  phones rise 60ms apart, rows fade up; reduced motion shows it at once.
+  when an `onSeeAll` screen is passed). Entrance `Motion.base`
+  (250ms) on `Easing.emphasizedDecelerate`: scrim fades, card fades and scales
+  from 0.94, phones rise 60ms apart (move only, no fade of their own); reduced
+  motion shows it at once.
   Large text scrolls the body; the buttons stay. The old bottom sheet is in
   git: `git revert 5ec473a` restores it. The card always shows what is new in
   the version being shipped: when a release gains a user-facing feature, update

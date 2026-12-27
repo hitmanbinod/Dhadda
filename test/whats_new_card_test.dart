@@ -109,6 +109,21 @@ void main() {
     expect(latestWhatsNewVersion, kAppVersion);
   });
 
+  testWidgets('never blurs the screen, opening or closing', (tester) async {
+    await open(tester);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(find.byType(BackdropFilter), findsNothing);
+    }
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('whats-new-done')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(BackdropFilter), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.text("What's new in 1.10"), findsNothing);
+  });
+
   testWidgets('dark theme renders', (tester) async {
     await open(tester, brightness: Brightness.dark);
     await tester.pumpAndSettle();

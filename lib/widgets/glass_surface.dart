@@ -14,7 +14,12 @@ import 'scroll_activity.dart';
 /// drawn flatter and more opaque ([plainAlpha]): the blur is the costliest
 /// thing on screen during a fling. The swap to flat is instant; the glass
 /// comes back with a short fade (`motion.glassRestore`, zero under reduced
-/// motion) once scrolling has stopped. Outside a scope it is always glass.
+/// motion) once scrolling has stopped. Outside a scope it never swaps for a
+/// scroll.
+///
+/// It is also flat while another route covers this one (a sheet, dialog, menu
+/// or pushed page), and turns back to glass once that route has left. Every
+/// frame of the covering animation would otherwise blur the bar again.
 ///
 /// Layers, bottom to top, inside one clip:
 /// 1. the backdrop blur, an empty box that exists only while blurring;
@@ -62,7 +67,13 @@ class _GlassSurfaceState extends State<GlassSurface>
   /// 0 = glass, 1 = flat.
   late final AnimationController _flat = AnimationController(vsync: this);
   ScrollMotion? _activity;
+  bool _covered = false;
   Duration _restore = Duration.zero;
+
+  /// How long a leaving route gets before the glass comes back.
+  Duration _uncover = Duration.zero;
+
+  bool get _busy => _covered || _activity?.moving.value == true;
 
   @override
   void didChangeDependencies() {
@@ -71,17 +82,34 @@ class _GlassSurfaceState extends State<GlassSurface>
       context,
       Duration(milliseconds: DesignTokens.motionGlassRestore.round()),
     );
+    _uncover = Motion.of(context, Motion.slow);
     final activity = ScrollActivityScope.maybeOf(context);
     if (activity != _activity) {
       _activity?.moving.removeListener(_onMoving);
       _activity = activity;
       activity?.moving.addListener(_onMoving);
-      _flat.value = activity?.moving.value == true ? 1 : 0;
+      _flat.value = _busy ? 1 : 0;
+    }
+    final covered = ModalRoute.isCurrentOf(context) == false;
+    if (covered != _covered) {
+      _covered = covered;
+      if (_busy) {
+        _flat.value = 1;
+      } else {
+        final total = _uncover + _restore;
+        _flat.animateTo(
+          0,
+          duration: total,
+          curve: total == Duration.zero
+              ? Curves.linear
+              : Interval(_uncover.inMicroseconds / total.inMicroseconds, 1),
+        );
+      }
     }
   }
 
   void _onMoving() {
-    if (_activity!.moving.value) {
+    if (_busy) {
       // Setting the value also stops a fade that is still running.
       _flat.value = 1;
     } else {

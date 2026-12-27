@@ -2518,3 +2518,11 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - 2026-12-27 23:15, at the owner's word: 1.13.0 (17) installed over 1.12.0 on the Redmi, both apps; first-install
   dates unchanged, so data was kept. Not opened by us. The trial listener is still allowed; Autostart for
   Dhadda Dev reads "ignore".
+- 2026-12-27, late: the owner reported What's new lagging on open and close. Cause by reading the code: a
+  full-screen blur redrawn every frame, plus fades inside a fade. Blur removed (scrim only, like the sheets);
+  the entrance is 250 ms. The bottom bar's glass is now flat while any route covers it. 2043 tests pass,
+  arm64 profile build passes. NOT measured on a phone: the owner was using it. Ready to run:
+  `integration_test/popup_perf_test.dart`. Nothing pushed.
+- In-app updates (GitHub Releases, for friends testing builds): mock `build/mocks/update_popup.html`, second
+  round, not approved, no app code. The update shows on the What's new card and downloads there; Settings has
+  only a dot on the "Dhadda 1.x" row; the off switch sits in Privacy. The four signing secrets are on GitHub.

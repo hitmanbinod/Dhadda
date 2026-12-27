@@ -207,7 +207,8 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   App Bundle removes them.
   On-device scroll benchmark (real frames, profile mode):
   `flutter run --profile --android-project-arg bench=true -t integration_test/scroll_perf_test.dart -d <id>`
-  prints `PERF app <tab> {fps, dropped, build_*, raster_*}` per tab. With
+  prints `PERF app <tab> {fps, dropped, build_*, raster_*}` per tab;
+  `integration_test/popup_perf_test.dart` does the same for What's new and a sheet. With
   `bench=true` profile builds install as `com.dhadda.expense.bench`, separate
   from .dev and production. Without it a profile build IS the owner's fast
   .dev test app (Dec 2026, owner's choice): same package, label, blue icon and

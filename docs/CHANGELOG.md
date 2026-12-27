@@ -19,6 +19,8 @@ Releases + F-Droid only.
 - Home: tap Spent, Income or Lent out to open what is behind it.
 - Home's By category shows the half ring by default. Phones on the bar switch once; the bar is still in
   Edit home.
+- What's new opens and closes without blurring the screen, and the bottom bar stops redrawing its
+  glass while a sheet, menu, dialog or page is over it. Less work for the phone in every popup.
 
 ## Unreleased (1.12.1: Stays open)
 
