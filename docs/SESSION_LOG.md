@@ -2624,3 +2624,11 @@ Branch `feat/motion-foundation`, one session, separate commits:
   Checks: update and privacy tests pass, debug build passes; the full suite ran just before, on b0ea4ef. Not pushed.
   Owner's rule from today: a release build that goes out to users is approved by them first, and updates are not
   pushed time and again.
+- 2026-12-28, redesign of Home and the app's look: plan and mock only, no app code changed. The owner finds Home
+  "vibecoded" and wants the app to look made by professional designers, with no change to how it works. Research,
+  measurements (25 text sizes, 17 corner sizes, expense red in 52 places) and the proposal are in
+  `build/mocks/home_redesign.html` (git-ignored; the owner has it as a private page too).
+  Waiting for the owner: Spent as the main figure, a solid bottom bar, quiet icon colours in lists, Google Sans
+  built in, less motion. The solid bar and the motion reverse earlier approvals, so build neither without a yes.
+  Found on the way, not fixed: the drawing helper `test_mock/screens_now_test.dart` fails on "Insights now" because it
+  looks for "Customize insights"; that row has said "Edit insights" since 51ca075.
