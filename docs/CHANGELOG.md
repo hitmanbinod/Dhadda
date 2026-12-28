@@ -3,7 +3,7 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
-## 1.16.0 (Spending calendar, not released)
+## 1.16.0 — 2026-12-28 (Spending calendar)
 
 - Home, new small card: Spending calendar. The left side says what you spent this week and how that compares
   with last week by the same day; the right side is the month, a dot for each day that grows with what was
