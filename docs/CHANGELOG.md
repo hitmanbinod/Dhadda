@@ -3,7 +3,9 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
-## Unreleased (1.15.0: Home cards)
+## 1.15.0 — 2026-12-28 (Home cards)
+
+The first public release since 1.9.0: it also brings everything under 1.10.0 to 1.14.0 below.
 
 - Tapping something that opens History now shows where it leads: the page glides over, the name you tapped
   moves to the filter it set. Back glides to the same spot, with nothing marked there.
@@ -23,7 +25,7 @@ Releases + F-Droid only.
 - Fixed: with the BS calendar, a Daily rhythm bar opened the wrong day.
 - Today is no longer shown for past months, like Safe to spend.
 
-## Unreleased (1.14.0: Updates in the app)
+## 1.14.0 (Updates in the app, released with 1.15.0)
 
 - New: copies from GitHub can update themselves. When there is a newer version, a small card shows what is
   new and its size. Nothing is downloaded or installed without a tap.
@@ -35,7 +37,7 @@ Releases + F-Droid only.
 - Settings > Private by design: "Updates" says what the check does, with a switch to turn it off.
 - What's new is a smaller card.
 
-## Unreleased (1.13.0: Import a statement)
+## 1.13.0 (Import a statement, released with 1.15.0)
 
 - New: Settings > Backup > Import statement. Reads eSewa's `.xls` statement, a CSV file from a bank,
   or Dhadda's own CSV. You look everything over before it is added, and Undo takes it all back.
@@ -54,7 +56,7 @@ Releases + F-Droid only.
 - What's new opens and closes without blurring the screen, and the bottom bar stops redrawing its
   glass while a sheet, menu, dialog or page is over it. Less work for the phone in every popup.
 
-## Unreleased (1.12.1: Stays open)
+## 1.12.1 (Stays open, released with 1.15.0)
 
 - Fixed: on Android 13 and later, Dhadda closed itself soon after opening once notifications had
   been refused. It asked again every time it came to the front, over and over, until Android
@@ -64,7 +66,7 @@ Releases + F-Droid only.
 - If the older drawing engine crashes on a phone, Dhadda goes back to the newer one from the next
   start (Android 11 and later).
 
-## Unreleased (1.12.0: Select several entries)
+## 1.12.0 (Select several entries, released with 1.15.0)
 
 - History: hold an entry to select it, then tap the others, or Select all for everything the
   filters show. A tap still opens an entry; a hold no longer does.
@@ -76,7 +78,7 @@ Releases + F-Droid only.
 - On the computer: "Change account" for the selected entries.
 - A row no longer keeps its pressed tint after a very quick tap.
 
-## Unreleased (1.11.0: Bank SMS)
+## 1.11.0 (Bank SMS, released with 1.15.0)
 
 - A payment that names nobody is called by its bank ("Siddhartha Bank"), not the sender's code.
 - Scrolling screenshots no longer fail when words sit at the centre of the page.
@@ -119,7 +121,7 @@ Releases + F-Droid only.
 - If the newer drawing engine crashes on a phone, Dhadda uses the older one from the next start
   (Android 11 and later).
 
-## Unreleased (1.10.0: Planning)
+## 1.10.0 (Planning, released with 1.15.0)
 
 - New: a review of each finished month: what you spent, earned and kept, how it went against
   your plan, your top categories, bills, goals and days. Open it from Home in the first week
@@ -179,7 +181,7 @@ Releases + F-Droid only.
 - Fixed: imported e-wallet texts were filed under Cash.
 - Fixed: a long message at the bottom of the screen was drawn as an oval.
 
-## Unreleased (1.10.0: Ledger + Settings)
+## 1.10.0 (Ledger + Settings, released with 1.15.0)
 
 - Edit sheets: the bottom row is now just Cancel on the left and Save on the right. Delete is
   a trash icon beside the title (edit rule, edit account); Edit category and Edit type no
