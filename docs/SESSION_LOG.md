@@ -2594,4 +2594,6 @@ Branch `feat/motion-foundation`, one session, separate commits:
   behind one shared address could miss updates for a while. `github.com/.../releases/latest/download/update.json`
   and `SHA256SUMS` are plain downloads and answered at the same moment; the app does not use them yet.
   A copy that already checked today asks again after a day, or at once after switching Updates off and on in
-  Settings > Private by design. Not done: the update on the Redmi itself (1.14.0 to 1.15.0).
+  Settings > Private by design. On the Redmi, 1.14.0 showed no card
+  while that limit was used up (updater present, switch on). At the owner's word 1.15.0 was then installed by hand,
+  the published file, data kept. Still untested: an in-app update on a real phone; it needs a version above 1.15.0.
