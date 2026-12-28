@@ -2585,3 +2585,13 @@ Branch `feat/motion-foundation`, one session, separate commits:
   The same on Impeller (first launch on a new install): History 50 idle and 50 downloading; carry 57, dark 67,
   stack 46, What's new 58, Insights 70. Still slowest on Skia: single frames of 30 to 98 ms, mostly at the start of a trip.
   No app code changed. `com.dhadda.expense.bench` is left installed on the phone.
+- 2026-12-28, at the owner's word ("Publish 1.15.0"): `feat/capture` fast-forwarded into `master` (08d3bc1), tagged
+  v1.15.0, published: https://github.com/hitmanbinod/Dhadda/releases/tag/v1.15.0. First run of the signing, split-file
+  and release steps: all passed (27 minutes or less). All four APKs carry the release certificate; GitHub's digests
+  match SHA256SUMS. 1.15.0 also brings everything since 1.9.0.
+  Found: `api.github.com` answers 60 anonymous questions an hour per internet address, and the owner's was used up,
+  so a check there gets a 403 until the hour is over. The app stays quiet and asks again at the next opening. People
+  behind one shared address could miss updates for a while. `github.com/.../releases/latest/download/update.json`
+  and `SHA256SUMS` are plain downloads and answered at the same moment; the app does not use them yet.
+  A copy that already checked today asks again after a day, or at once after switching Updates off and on in
+  Settings > Private by design. Not done: the update on the Redmi itself (1.14.0 to 1.15.0).
