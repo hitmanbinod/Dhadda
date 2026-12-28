@@ -3,7 +3,7 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
-## Unreleased
+## 1.15.1 — 2026-12-28 (Updates found reliably)
 
 - Updates are found even when GitHub's hourly limit for your internet connection is used up. Before, Dhadda
   then missed a new version without saying so.

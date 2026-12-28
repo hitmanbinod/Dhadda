@@ -2604,3 +2604,5 @@ Branch `feat/motion-foundation`, one session, separate commits:
   has no file list, so the new check says "nothing newer" there; the next release is the first it can find.
   Checks: 2114 tests pass, debug build passes and has no updater. Not tried in the app on a phone or emulator;
   the workflow's new `update.json` runs first on the next tag. Version not raised, nothing pushed.
+- 2026-12-28, at the owner's word ("Publish 1.15.1"): version raised to 1.15.1 (20), What's new leads with the
+  update fix. Release result: see the next entry.
