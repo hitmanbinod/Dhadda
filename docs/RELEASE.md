@@ -181,7 +181,10 @@ Dhadda reads the latest GitHub release to update itself, so a release is also an
 
 - Tag `vX.Y.Z`, equal to `pubspec.yaml`. A pre-release or a draft is never offered.
 - File names stay `dhadda-vX.Y.Z.apk`, `dhadda-vX.Y.Z-<type>.apk` and `update.json`
-  (`dart run tool/update_manifest.dart` writes it from `lib/whats_new.dart` and fails without notes).
+  (`dart run tool/update_manifest.dart` writes it from `lib/whats_new.dart` and the APKs beside it, and fails
+  without notes or without the all-phones APK).
+- `update.json` lists each APK's size and SHA-256: never replace a published file, release a new version.
+  1.14.0 and 1.15.0 find updates through GitHub's API instead, from the same files.
 - The build number in `pubspec.yaml` goes up every release. All files use it as it is
   (`force-version-code-ignoring-abi`): Flutter's usual +1000 per type would lock phones to one kind of file.
 - Same signing key, always. Android refuses anything else.

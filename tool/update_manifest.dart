@@ -1,21 +1,39 @@
-// Writes update.json for a release: what its What's new card says, so the
-// version people have now can show it before they update. CI runs it on a tag:
+// Writes update.json for a release: its files with sizes and checksums, which is
+// how Dhadda finds an update, and what its What's new card says, so the version
+// people have now can show it before they update. CI runs it on a tag, once the
+// release's APKs are beside it:
 //   dart run tool/update_manifest.dart <out-file> [version]
-// Fails when the version has no notes, or the tag and the app disagree.
+// Fails when the version has no notes, the tag and the app disagree, or there
+// is no all-phones APK.
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:expense/updates/app_update.dart';
 import 'package:expense/whats_new.dart';
 
-Map<String, Object?> manifestFor(String version) {
+Map<String, Object?> manifestFor(String version, List<File> apks) {
   final items = whatsNewFor(version);
   if (items == null) throw StateError('No What’s new for $version');
-  return ReleaseNotes(
-    version: version,
-    items: items,
-    hero: kWhatsNewHeroes[version],
-  ).toJson();
+  final files = [
+    for (final apk in apks)
+      {
+        'name': apk.uri.pathSegments.last,
+        'size': apk.lengthSync(),
+        'sha256': '${sha256.convert(apk.readAsBytesSync())}',
+      },
+  ];
+  if (!files.any((f) => f['name'] == 'dhadda-v$version.apk')) {
+    throw StateError('dhadda-v$version.apk is not beside update.json');
+  }
+  return {
+    ...ReleaseNotes(
+      version: version,
+      items: items,
+      hero: kWhatsNewHeroes[version],
+    ).toJson(),
+    'files': files,
+  };
 }
 
 void main(List<String> args) {
@@ -34,14 +52,17 @@ void main(List<String> args) {
     exit(1);
   }
   // An app that thinks it is older than its file would offer itself forever.
-  if (!File(
-    'lib/version.dart',
-  ).readAsStringSync().contains("kAppVersion = '$built'")) {
+  if (!File('lib/version.dart')
+      .readAsStringSync()
+      .contains("kAppVersion = '$built'")) {
     stderr.writeln('kAppVersion in lib/version.dart is not $built');
     exit(1);
   }
-  File(args.first)
-    ..parent.createSync(recursive: true)
-    ..writeAsStringSync(jsonEncode(manifestFor(built)));
-  stdout.writeln('update.json for $built');
+  final out = File(args.first).absolute;
+  final apks = [
+    for (final entry in out.parent.listSync())
+      if (entry is File && entry.path.endsWith('.apk')) entry,
+  ]..sort((a, b) => a.path.compareTo(b.path));
+  out.writeAsStringSync(jsonEncode(manifestFor(built, apks)));
+  stdout.writeln('update.json for $built, ${apks.length} files');
 }

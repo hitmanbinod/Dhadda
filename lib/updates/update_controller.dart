@@ -84,14 +84,16 @@ class UpdateController {
   /// may close Dhadda.
   static const installAskedFor = Duration(minutes: 10);
 
-  /// GitHub, unless a test build names another feed; then that host's files
-  /// are trusted instead of GitHub's.
+  /// The latest release's update.json; a test build can name another host with
+  /// the same folders. A plain download on purpose: api.github.com answers only
+  /// 60 questions an hour per internet address, and many phones share one.
   final Uri feed;
   static final Uri _defaultFeed = Uri.parse(
     const String.fromEnvironment(
       'DHADDA_UPDATE_FEED',
       defaultValue:
-          'https://api.github.com/repos/hitmanbinod/Dhadda/releases/latest',
+          'https://github.com/hitmanbinod/Dhadda/releases/latest/download/'
+          'update.json',
     ),
   );
 
@@ -166,28 +168,14 @@ class UpdateController {
     _checking = true;
     final client = _client();
     try {
-      final release = readRelease(
+      final update = readRelease(
         await _getJson(client, feed),
+        feed: feed,
         current: currentAppVersion,
         abis: _setup!.abis,
-        trusted: feed.host == 'api.github.com'
-            ? isGitHubDownload
-            : (url) => url.host == feed.host,
       );
       await prefs.setInt(kCheckedAt, now.millisecondsSinceEpoch);
-      if (release == null) return;
-      var update = release.update;
-      if (release.notes != null) {
-        // An update without its notes is still an update.
-        try {
-          final notes = ReleaseNotes.fromJson(
-            await _getJson(client, release.notes!),
-          );
-          if (notes?.version == update.version) {
-            update = update.withNotes(notes!);
-          }
-        } catch (_) {}
-      }
+      if (update == null) return;
       if (!await checksOn || _state.value is UpdateDownloading) return;
       await prefs.setString(kFound, update.encode());
       await _found(update);
@@ -201,13 +189,7 @@ class UpdateController {
 
   Future<Object?> _getJson(http.Client client, Uri url) async {
     final response = await client
-        .get(
-          url,
-          headers: const {
-            'accept': 'application/vnd.github+json',
-            'user-agent': 'Dhadda',
-          },
-        )
+        .get(url, headers: const {'user-agent': 'Dhadda'})
         .timeout(const Duration(seconds: 20));
     if (response.statusCode != 200 || response.bodyBytes.length > 1 << 20) {
       throw const FormatException();
@@ -240,9 +222,10 @@ class UpdateController {
       final folder = Directory(_setup!.folder);
       if (!await folder.exists()) return;
       await for (final entry in folder.list()) {
-        if (keep != null && entry.uri.pathSegments.last.startsWith(
-          Uri.file(keep).pathSegments.last,
-        )) {
+        if (keep != null &&
+            entry.uri.pathSegments.last.startsWith(
+              Uri.file(keep).pathSegments.last,
+            )) {
           continue;
         }
         await entry.delete(recursive: true);
@@ -351,9 +334,7 @@ class UpdateController {
     final prefs = await SharedPreferences.getInstance();
     final asked = prefs.getInt(kInstallAsked);
     if (asked == null) return false;
-    final since = _now().difference(
-      DateTime.fromMillisecondsSinceEpoch(asked),
-    );
+    final since = _now().difference(DateTime.fromMillisecondsSinceEpoch(asked));
     if (since.isNegative || since > installAskedFor) {
       await prefs.remove(kInstallAsked);
       return false;

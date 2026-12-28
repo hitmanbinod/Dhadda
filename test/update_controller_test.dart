@@ -19,6 +19,7 @@ void main() {
   late int asked;
   late String version;
   late bool wrongFile;
+  late bool busy;
   final body = Uint8List.fromList(List.generate(200000, (i) => i * 31 % 256));
 
   setUp(() async {
@@ -29,39 +30,40 @@ void main() {
     asked = 0;
     version = '9.1.0';
     wrongFile = false;
+    busy = false;
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    final base = 'http://127.0.0.1:${server.port}';
+    // Laid out like GitHub: "latest" sends on to the release's own files.
     server.listen((r) async {
       final res = r.response;
-      switch (r.uri.path) {
-        case '/latest':
-          asked++;
-          Map<String, Object?> asset(String name, List<int> bytes) => {
-            'name': name,
-            'size': bytes.length,
-            'digest': 'sha256:${sha256.convert(bytes)}',
-            'browser_download_url': '$base/$name',
-          };
-          res.write(
-            jsonEncode({
-              'tag_name': 'v$version',
-              'assets': [
-                asset('dhadda-v$version-arm64-v8a.apk', body),
-                asset('update.json', const []),
-              ],
-            }),
-          );
-        case '/update.json':
-          res.write(
-            jsonEncode({
-              'version': version,
-              'notes': [
-                {'title': 'Better', 'caption': 'Much better.'},
-              ],
-            }),
-          );
-        default:
-          res.add(wrongFile ? Uint8List(body.length) : body);
+      final files = '/releases/download/v$version';
+      final path = r.uri.path;
+      if (busy) {
+        asked++;
+        res.statusCode = HttpStatus.tooManyRequests;
+      } else if (path == '/releases/latest/download/update.json') {
+        asked++;
+        res.statusCode = HttpStatus.found;
+        res.headers.set('location', '$files/update.json');
+      } else if (path == '$files/update.json') {
+        res.write(
+          jsonEncode({
+            'version': version,
+            'notes': [
+              {'title': 'Better', 'caption': 'Much better.'},
+            ],
+            'files': [
+              {
+                'name': 'dhadda-v$version-arm64-v8a.apk',
+                'size': body.length,
+                'sha256': '${sha256.convert(body)}',
+              },
+            ],
+          }),
+        );
+      } else if (path == '$files/dhadda-v$version-arm64-v8a.apk') {
+        res.add(wrongFile ? Uint8List(body.length) : body);
+      } else {
+        res.statusCode = HttpStatus.notFound;
       }
       await res.close();
     });
@@ -75,7 +77,9 @@ void main() {
   UpdateController make() => UpdateController(
     platform: platform,
     client: http.Client.new,
-    feed: Uri.parse('http://127.0.0.1:${server.port}/latest'),
+    feed: Uri.parse(
+      'http://127.0.0.1:${server.port}/releases/latest/download/update.json',
+    ),
     now: () => now,
     startDelay: Duration.zero,
   );
@@ -121,6 +125,17 @@ void main() {
     expect(asked, 1);
     now = now.add(const Duration(hours: 20));
     await again.check();
+    expect(asked, 2);
+  });
+
+  test('a check that was turned away is tried at the next opening', () async {
+    busy = true;
+    final c = await started();
+    expect(c.state.value, isA<UpdateNone>());
+    busy = false;
+    now = now.add(const Duration(minutes: 1));
+    await c.check();
+    expect(c.state.value, isA<UpdateAvailable>());
     expect(asked, 2);
   });
 

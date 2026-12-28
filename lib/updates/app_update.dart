@@ -57,13 +57,12 @@ class AppUpdate {
   }
 }
 
-/// A release's own "What's new", written to update.json by
-/// tool/update_manifest.dart.
+/// A release's own "What's new", the part of its update.json that an update
+/// shows. tool/update_manifest.dart writes that file.
 class ReleaseNotes {
   const ReleaseNotes({required this.version, required this.items, this.hero});
 
   static const none = ReleaseNotes(version: '', items: []);
-  static const fileName = 'update.json';
 
   final String version;
   final List<WhatsNewItem> items;
@@ -87,71 +86,50 @@ class ReleaseNotes {
     ];
     return ReleaseNotes(
       version: version,
-      items: [
-        for (final item in notes.take(3)) ?WhatsNewItem.fromJson(item),
-      ],
+      items: [for (final item in notes.take(3)) ?WhatsNewItem.fromJson(item)],
       hero: phones.length == 3 ? phones : null,
     );
   }
 }
 
-/// GitHub's answer for the latest release, read for one phone: the update and
-/// where its notes are. Null when there is nothing newer than [current] or
-/// nothing this phone can use.
-({AppUpdate update, Uri? notes})? readRelease(
+/// The latest release's update.json, read for one phone. Null when there is
+/// nothing newer than [current] or nothing this phone can use.
+///
+/// The file only names versions and sizes; where to download from is worked
+/// out from [feed], so it can never point Dhadda at another site.
+AppUpdate? readRelease(
   Object? json, {
+  required Uri feed,
   required String current,
   required List<String> abis,
-  bool Function(Uri) trusted = isGitHubDownload,
 }) {
-  if (json is! Map) return null;
-  if (json['draft'] == true || json['prerelease'] == true) return null;
-  final tag = json['tag_name'];
-  final list = json['assets'];
-  if (tag is! String || list is! List) return null;
-  final version = tag.startsWith('v') ? tag.substring(1) : tag;
+  final notes = ReleaseNotes.fromJson(json);
+  final files = json is Map ? json['files'] : null;
+  // 1.15.0 and older releases list no files.
+  if (notes == null || files is! List) return null;
+  final version = notes.version;
   if (!RegExp(r'^\d+\.\d+\.\d+$').hasMatch(version)) return null;
   if (!versionIsBefore(current, version)) return null;
-
-  final assets = <String, Map<dynamic, dynamic>>{
-    for (final asset in list)
-      if (asset is Map && asset['name'] is String)
-        asset['name'] as String: asset,
-  };
-  Uri? link(Map<dynamic, dynamic>? asset) {
-    final url = Uri.tryParse('${asset?['browser_download_url']}');
-    return url != null && trusted(url) ? url : null;
-  }
 
   // The phone's own type first: a third of the size of the all-phones file.
   for (final name in [
     for (final abi in abis) 'dhadda-v$version-$abi.apk',
     'dhadda-v$version.apk',
   ]) {
-    final asset = assets[name];
-    final url = link(asset);
-    final size = asset?['size'];
-    final digest = RegExp(
-      r'^sha256:([0-9a-f]{64})$',
-    ).firstMatch('${asset?['digest']}');
-    if (url == null || size is! int || size <= 0 || digest == null) continue;
-    return (
-      update: AppUpdate(
+    for (final file in files) {
+      if (file is! Map || file['name'] != name) continue;
+      final size = file['size'];
+      final sha256 = file['sha256'];
+      if (size is! int || size <= 0 || sha256 is! String) continue;
+      if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(sha256)) continue;
+      return AppUpdate(
         version: version,
-        url: url,
+        // From releases/latest/download/ to this very release's files.
+        url: feed.resolve('../../download/v$version/$name'),
         size: size,
-        sha256: digest.group(1)!,
-      ),
-      notes: link(assets[ReleaseNotes.fileName]),
-    );
+        sha256: sha256,
+      ).withNotes(notes);
+    }
   }
   return null;
 }
-
-/// Only Dhadda's own release files, and only over https.
-bool isGitHubDownload(Uri url) =>
-    url.scheme == 'https' &&
-    url.host == 'github.com' &&
-    url.path.toLowerCase().startsWith(
-      '/hitmanbinod/dhadda/releases/download/',
-    );

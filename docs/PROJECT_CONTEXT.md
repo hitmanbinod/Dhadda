@@ -572,13 +572,16 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   `-P dhaddaUpdater=true`. A Play bundle, an unsigned (F-Droid) build, debug and profile builds and copies a
   store installed have no updater; `UpdateBridge.setup` then answers null and nothing asks GitHub.
 - **Flow** (`lib/updates/`, global `appUpdates`): `UpdateController.start` once the app is open and unlocked,
-  two seconds after the first frame; `check` at most once a day (`releases/latest`), then the release's
-  `update.json` for the notes. State is one `ValueListenable<UpdateState>`: none, available, downloading,
+  two seconds after the first frame; `check` at most once a day, one request for the latest release's
+  `update.json` (version, files, notes), written by `tool/update_manifest.dart`. It is a plain download on
+  purpose: `api.github.com` answers 60 questions an hour per internet address, which many phones can share
+  (1.14.0 and 1.15.0 still ask there). A check that fails is tried at the next opening. State is one `ValueListenable<UpdateState>`: none, available, downloading,
   ready, failed. Only the ring, the card and the dot listen to it; no screen rebuilds for progress.
 - **Download** (`update_download.dart`): its own isolate for network, disk and SHA-256. `.part` is resumed
   with a Range request; five failures in a row stop it. Progress is sent only when the percentage changes,
   at most four times a second. Kept in the app's cache; older files are cleared at the next opening.
-- **Safety:** only https files under Dhadda's own GitHub releases, with GitHub's size and SHA-256; then
+- **Safety:** `update.json` names versions, sizes and SHA-256, never addresses: the app works out the link
+  itself, always under Dhadda's own GitHub releases over https. The file must match size and SHA-256; then
   Android's package reader must see the same app id, a higher version code and the same signer
   (`UpdateBridge.kt`); then Android's installer asks the user and checks the signer itself.
 - **Prompts:** the card comes up by itself only on the tabs, with nothing open and no keyboard. Closing it any
@@ -587,7 +590,8 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
 - Preferences (this phone only, not in backups): `update_check_v1`, `update_checked_at_v1`,
   `update_found_v1`, `update_later_v1`, `update_install_asked_v1`. Erase all data clears them.
 - Trying it: `--dart-define=DHADDA_UPDATE_FEED=<url>` with `--android-project-arg dhaddaUpdater=true` on a
-  profile build reads another feed of the same shape and trusts that host's files.
+  profile build reads another host laid out like GitHub: `<host>/releases/latest/download/update.json` and
+  `<host>/releases/download/v<version>/<file>`.
 
 ### Import statement (2026-12, 1.13.0)
 

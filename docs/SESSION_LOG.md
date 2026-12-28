@@ -2597,3 +2597,10 @@ Branch `feat/motion-foundation`, one session, separate commits:
   Settings > Private by design. On the Redmi, 1.14.0 showed no card
   while that limit was used up (updater present, switch on). At the owner's word 1.15.0 was then installed by hand,
   the published file, data kept. Still untested: an in-app update on a real phone; it needs a version above 1.15.0.
+- 2026-12-28, at the owner's word ("Fix it"): the update check reads the latest release's `update.json` as a plain
+  download instead of asking `api.github.com`; `tool/update_manifest.dart` now lists each APK's name, size and
+  SHA-256 in it. The app builds the link itself, so the file cannot point elsewhere. Tried against GitHub while the
+  API had 0 of 60 questions left: `update.json` 200, a resumed APK request 206. The published 1.15.0 `update.json`
+  has no file list, so the new check says "nothing newer" there; the next release is the first it can find.
+  Checks: 2114 tests pass, debug build passes and has no updater. Not tried in the app on a phone or emulator;
+  the workflow's new `update.json` runs first on the next tag. Version not raised, nothing pushed.
