@@ -1,5 +1,5 @@
-// Home's Spending calendar: the week and day figures, the month opening in
-// place, picking a day, and sharing the card stack.
+// Home's Spending calendar: the week and day figures, two months in the same
+// card, picking a day in either, and sharing the card stack.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -10,7 +10,6 @@ import 'package:expense/month_dots.dart';
 import 'package:expense/screens/home_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/palette.dart';
-import 'package:expense/theme/top_bar_tokens.dart';
 import 'package:expense/widgets/card_stack.dart';
 import 'package:expense/widgets/glance_card.dart';
 import 'package:flutter/material.dart';
@@ -181,6 +180,29 @@ void main() {
       expect(d.days[d.today].number, appDayOfMonth(kToday));
     });
 
+    testWidgets('two months read by one measure, totals as on Home', (
+      tester,
+    ) async {
+      final store = await planStore(tester);
+      store.transactions = [
+        txn('a', DateTime(2026, 12, 14, 9), amount: 1000),
+        // Entered ahead: Home's Spent counts it, so the month does too.
+        txn('b', DateTime(2026, 12, 28, 9), amount: 50.5),
+        txn('c', DateTime(2026, 11, 10, 9), amount: 500),
+        txn('d', DateTime(2026, 11, 30, 9), amount: 25),
+      ];
+      final d = _dots(store);
+      final before = MonthDots.of(
+        store.transactions,
+        appCalendar.periodOf(DateTime(2026, 11, 30)),
+        kToday,
+        top: d.top,
+      );
+      expect((d.name, d.monthCents), ('December', 105050));
+      expect((before.name, before.monthCents), ('November', 52500));
+      expect(before.days.firstWhere((x) => x.number == 10).size, 0.5);
+    });
+
     testWidgets('a month to come has no card', (tester) async {
       final store = await planStore(tester);
       final period = appCalendar.periodOf(DateTime(2027, 2));
@@ -197,16 +219,23 @@ void main() {
   });
 
   final card = find.byKey(const Key('home-calendar'));
-  final close = find.byKey(const Key('home-calendar-close'));
 
-  /// The middle of a day of December in the open month.
-  Offset day(WidgetTester tester, int number, {int lead = 2}) {
+  /// The middle of a day in the open card: December 2026 on the right, or
+  /// November, which starts on a Sunday, on the left.
+  Offset day(WidgetTester tester, int number, {bool november = false}) {
     final box = tester.getRect(card).deflate(16);
-    final i = lead + number - 1;
+    final i = (november ? 0 : 2) + number - 1;
+    final half = (box.width - 26) / 2;
+    final column = (half - 14.6) / 6;
     return Offset(
-      box.left + (i % 7 + 0.5) * box.width / 7,
-      box.top + 114 + (i ~/ 7 + 0.5) * 48,
+      box.left + (november ? 0 : half + 26) + 7.3 + (i % 7) * column,
+      box.top + 32.5 + (i ~/ 7) * 20.4,
     );
+  }
+
+  Future<void> open(WidgetTester tester) async {
+    await tester.tapAt(tester.getRect(card).centerRight - const Offset(60, 0));
+    await tester.pumpAndSettle();
   }
 
   Future<ExpenseStore> show(
@@ -268,70 +297,99 @@ void main() {
     return store;
   }
 
-  testWidgets('closed as tall as the others, opens and closes in place', (
+  testWidgets('opens two months at the same height, a tap beside closes', (
     tester,
   ) async {
+    final handle = tester.ensureSemantics();
     await show(tester);
     final frame = find.byType(GlanceCard);
-    expect(tester.getSize(frame).height, 156);
+    final before = tester.getRect(frame);
+    expect(before.height, 156);
     expect(find.text('This week'), findsOneWidget);
+    expect(find.semantics.byLabel(RegExp('^November')), findsNothing);
     await shoot(tester, 'cal-closed');
 
     await tester.tap(card);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    final midway = tester.getSize(frame).height;
-    expect(midway, inExclusiveRange(156, 390));
+    for (var i = 0; i < 25; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.getRect(frame), before);
+      if (i == 8) await shoot(tester, 'cal-half');
+    }
     await tester.pumpAndSettle();
-    // December 2026 stands on five rows.
-    expect(tester.getSize(frame).height, 2 + 32 + 124 + 5 * 48 - 8);
+    expect(find.semantics.byLabel(RegExp('^November')), findsOne);
+    expect(find.semantics.byLabel(RegExp('^December, .*spent')), findsOne);
     await shoot(tester, 'cal-open');
 
-    await tester.tap(close);
+    // The months' names are beside the days.
+    await tester.tapAt(tester.getTopLeft(card) + const Offset(40, 24));
     await tester.pumpAndSettle();
-    expect(tester.getSize(frame).height, 156);
+    expect(find.semantics.byLabel(RegExp('^November')), findsNothing);
+    expect(tester.getRect(frame), before);
     expect(tester.takeException(), isNull);
+    handle.dispose();
   });
 
-  testWidgets('a day shows its own figure and opens its entries', (
-    tester,
-  ) async {
+  testWidgets('a day turns the card back with its own figure', (tester) async {
     DateTime? opened;
     await show(tester, onOpenDay: (d) => opened = d);
-    await tester.tap(card);
-    await tester.pumpAndSettle();
+    final entries = find.byKey(const Key('home-calendar-entries'));
+    await open(tester);
     await tester.tapAt(day(tester, 14));
     await tester.pumpAndSettle();
     expect(find.text('Mon, Dec 14'), findsOneWidget);
     expect(find.text('2 entries'), findsOneWidget);
     await shoot(tester, 'cal-day');
-    await tester.tap(find.byKey(const Key('home-calendar-entries')));
+    await tester.tap(entries);
     expect(opened, DateTime(2026, 12, 14));
 
-    // Days to come and other months' days are not picked.
+    // The month before answers the same way, and stands on the right then.
+    await open(tester);
+    await tester.tapAt(day(tester, 12, november: true));
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 150));
+    await shoot(tester, 'cal-november-half');
+    await tester.pumpAndSettle();
+    expect(find.text('Thu, Nov 12'), findsOneWidget);
+    await shoot(tester, 'cal-november');
+    await tester.tap(entries);
+    expect(opened, DateTime(2026, 11, 12));
+    await open(tester);
+    await shoot(tester, 'cal-november-open');
+
+    // A day to come is not picked: the card closes as it was.
     await tester.tapAt(day(tester, 20));
     await tester.pumpAndSettle();
-    expect(find.text('Mon, Dec 14'), findsOneWidget);
-    await tester.tapAt(day(tester, 0));
-    await tester.pumpAndSettle();
-    expect(find.text('Mon, Dec 14'), findsOneWidget);
+    expect(find.text('Thu, Nov 12'), findsOneWidget);
 
     // Nothing spent today: said, and nothing to open.
+    await open(tester);
     await tester.tapAt(day(tester, 15));
     await tester.pumpAndSettle();
     expect(find.text('Nothing spent'), findsOneWidget);
-    expect(find.byKey(const Key('home-calendar-entries')), findsNothing);
+    expect(entries, findsNothing);
+    await open(tester);
+    await shoot(tester, 'cal-empty-open');
 
     // Again gives the week back.
     await tester.tapAt(day(tester, 15));
     await tester.pumpAndSettle();
     expect(find.text('This week'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
-    await tester.tapAt(day(tester, 14));
-    await tester.pumpAndSettle();
-    await tester.tap(close);
-    await tester.pumpAndSettle();
-    expect(find.text('This week'), findsOneWidget);
+  testWidgets('every day of both months can be tapped', (tester) async {
+    await show(tester);
+    for (final (november, last) in [(true, 30), (false, 15)]) {
+      for (var n = 1; n <= last; n++) {
+        await open(tester);
+        await tester.tapAt(day(tester, n, november: november));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining(RegExp(', ${november ? 'Nov' : 'Dec'} $n\$')),
+          findsOneWidget,
+        );
+      }
+    }
   });
 
   testWidgets('coming back to Home finds nothing marked', (tester) async {
@@ -354,8 +412,7 @@ void main() {
       ),
     );
     await tester.pumpWidget(home(0));
-    await tester.tap(card);
-    await tester.pumpAndSettle();
+    await open(tester);
     await tester.tapAt(day(tester, 14));
     await tester.pumpAndSettle();
     expect(find.text('Mon, Dec 14'), findsOneWidget);
@@ -363,103 +420,44 @@ void main() {
     await tester.pumpWidget(home(0));
     expect(find.text('Mon, Dec 14'), findsNothing);
     expect(find.text('This week'), findsOneWidget);
-    // Still open, where it was left.
-    expect(tester.getSize(find.byType(GlanceCard)).height, 390);
   });
 
-  testWidgets('opened low on the page, it comes into view', (tester) async {
-    await show(tester, above: 560);
-    final before = tester.getTopLeft(card).dy;
-    await tester.tap(card);
-    await tester.pumpAndSettle();
-    final box = tester.getRect(card);
-    expect(box.top, lessThan(before));
-    expect(box.bottom, lessThan(852 - 70));
-    expect(tester.takeException(), isNull);
-  });
-
-  for (final still in [false, true]) {
-    testWidgets('on Home it opens in one scroll and the page stays put, '
-        '${still ? 'without' : 'with'} motion', (tester) async {
-      final store = await planStore(tester, size: const Size(393, 700));
-      _fill(store);
-      await tester.runAsync(
-        () => store.setHomeLayout([
-          for (final s in defaultHomeLayout())
-            if (s.section == HomeSection.balance ||
-                s.section == HomeSection.stats)
-              s
-            else if (s.section != HomeSection.calendar)
-              s.copyWith(visible: false),
-          const HomeSectionSetting(
-            section: HomeSection.calendar,
-            visible: true,
-          ),
-        ]),
-      );
-      final offsets = <double>[];
-      var ends = 0;
-      await tester.pumpWidget(
-        planApp(
-          store,
-          home: Builder(
-            builder: (context) => MediaQuery(
-              data: MediaQuery.of(context).copyWith(disableAnimations: still),
-              child: Scaffold(
-                body: NotificationListener<ScrollNotification>(
-                  onNotification: (n) {
-                    if (n is ScrollUpdateNotification) {
-                      offsets.add(n.metrics.pixels);
-                    }
-                    if (n is ScrollEndNotification) ends++;
-                    return false;
-                  },
-                  child: HomeScreen(onAdd: () {}, now: () => kToday),
-                ),
-              ),
-            ),
+  testWidgets('on Home nothing moves when it opens', (tester) async {
+    final store = await planStore(tester, size: const Size(393, 700));
+    _fill(store);
+    await tester.runAsync(
+      () => store.setHomeLayout([
+        for (final s in defaultHomeLayout())
+          if (s.section == HomeSection.balance ||
+              s.section == HomeSection.stats)
+            s
+          else if (s.section != HomeSection.calendar)
+            s.copyWith(visible: false),
+        const HomeSectionSetting(section: HomeSection.calendar, visible: true),
+      ]),
+    );
+    var scrolled = 0;
+    await tester.pumpWidget(
+      planApp(
+        store,
+        home: Scaffold(
+          body: NotificationListener<ScrollUpdateNotification>(
+            onNotification: (_) {
+              scrolled++;
+              return false;
+            },
+            child: HomeScreen(onAdd: () {}, now: () => kToday),
           ),
         ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(card);
-      for (var i = 0; i < 60; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
-      }
-      expect(offsets, isNotEmpty);
-      expect(offsets, [...offsets]..sort(), reason: 'never back');
-      expect(ends, 1);
-      expect(
-        offsets.last,
-        greaterThanOrEqualTo(TopBarTokens.collapseRange - 0.5),
-      );
-      expect(tester.getRect(card).bottom, lessThan(700 - 70));
-      await tester.tap(close);
-      await tester.pumpAndSettle();
-      expect(tester.getSize(card).height, 154);
-      expect(tester.takeException(), isNull);
-    });
-  }
-
-  testWidgets('also when it is the last thing on the page', (tester) async {
-    await show(tester, above: 640, below: 120);
-    final page = tester.state<ScrollableState>(find.byType(Scrollable).first);
-    page.position.jumpTo(page.position.maxScrollExtent);
-    await tester.pump();
+      ),
+    );
+    await tester.pumpAndSettle();
+    final before = tester.getRect(card);
     await tester.tap(card);
     await tester.pumpAndSettle();
-    expect(tester.getRect(card).bottom, lessThan(852 - 70));
-    await tester.tap(close);
-    await tester.pumpAndSettle();
-    expect(page.position.outOfRange, isFalse);
-  });
-
-  testWidgets('a page that has room stays where it is', (tester) async {
-    await show(tester, above: 40);
-    final before = tester.getTopLeft(card).dy;
-    await tester.tap(card);
-    await tester.pumpAndSettle();
-    expect(tester.getTopLeft(card).dy, before);
+    expect(tester.getRect(card), before);
+    expect(scrolled, 0);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('in the stack: opens the card, a swipe closes it', (
@@ -468,12 +466,12 @@ void main() {
     await show(tester, stacked: true);
     final deck = find.byKey(const Key('home-card-stack'));
     expect(tester.getSize(deck).height, 156);
-    await tester.tap(card);
-    await tester.pumpAndSettle();
-    expect(tester.getSize(deck).height, 390);
+    await open(tester);
+    expect(tester.getSize(deck).height, 156);
     await tester.tapAt(day(tester, 14));
     await tester.pumpAndSettle();
     expect(find.text('Mon, Dec 14'), findsOneWidget);
+    await open(tester);
     await shoot(tester, 'cal-stack');
 
     await tester.fling(deck, const Offset(-120, 0), 900);
@@ -495,8 +493,8 @@ void main() {
     await show(tester, hide: true);
     expect(find.textContaining('1,900'), findsNothing);
     expect(find.bySemanticsLabel(RegExp('1,900')), findsNothing);
-    await tester.tap(card);
-    await tester.pumpAndSettle();
+    await open(tester);
+    expect(find.semantics.byLabel(RegExp(r'^December, .*\d')), findsNothing);
     await tester.tapAt(day(tester, 14));
     await tester.pumpAndSettle();
     expect(find.textContaining('1,500'), findsNothing);
@@ -523,9 +521,13 @@ void main() {
     tester.semantics.tap(monday);
     await tester.pumpAndSettle();
     expect(find.text('Mon, Dec 14'), findsOneWidget);
-    tester.semantics.tap(find.semantics.byLabel('Close the month'));
+    expect(monday, findsNothing);
+    tester.semantics.tap(find.semantics.byLabel('Spending calendar'));
     await tester.pumpAndSettle();
-    expect(find.text('This week'), findsOneWidget);
+    expect(monday, findsOne);
+    tester.semantics.tap(find.semantics.byLabel(RegExp('^November, ')));
+    await tester.pumpAndSettle();
+    expect(monday, findsNothing);
     handle.dispose();
   });
 
@@ -545,7 +547,11 @@ void main() {
     );
     await tester.tap(card);
     await tester.pump();
-    expect(tester.getSize(find.byType(GlanceCard)).height, 390);
+    expect(tester.hasRunningAnimations, isFalse);
+    await tester.tapAt(day(tester, 14));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Mon, Dec 14'), findsOneWidget);
     expect(tester.hasRunningAnimations, isFalse);
   });
 

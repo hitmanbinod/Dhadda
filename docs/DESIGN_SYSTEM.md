@@ -175,15 +175,21 @@ light mode (see `docs/glow-audit.md`).
   optional end text, a 56dp picture of it, one 12sp line that explains it. Every one is 156dp high at normal
   text size and all grow together (up to 1.6x), so they line up and can stack. Usual picture: `GlanceBar`, an
   8dp bar over up to three amounts. A new small card fills in `GlanceData`; never a layout of its own.
-  One exception, approved by the owner on 2026-12-28: a card that opens up (`GlanceData.whole`), as tall as the
-  others while closed.
+  One exception, approved by the owner on 2026-12-28: a card that draws itself and has a second side
+  (`GlanceData.whole`), as tall as the others on both.
 - **Spending calendar (Home)** (`lib/widgets/home_calendar.dart`): three texts on the left (13sp, 24sp bold, 12sp) in about
   40% of the card, a 1dp hairline, the month as dots in the other 60% (the owner's split, 2026-12-28), weeks from Sunday. The named week, or the picked day, is in the
   accent; other days are the accent at 30% over the card. An open ring is a day without spending, a speck a day to
-  come; days of other months stand at 40% so that weeks are whole. A tap anywhere opens the month in place in
-  360 ms (`motion.monthOpen`): one value moves everything, one painter draws it, and the page scrolls along just
-  enough to show it all. Open, a day is a seventh of the width by 48dp. Only closed does the whole card shrink
-  when pressed (`GlancePress`). In the stack a swipe closes it, and coming back from History nothing stays marked.
+  come; days of other months stand at 40% so that weeks are whole. A tap shows two months in the same
+  156dp (the owner's choice over a card that grows, 2026-12-28), in 320 ms (`motion.monthOpen`): one value moves
+  everything, one painter draws it. Open: two halves with a 26dp gutter and the hairline in its middle; month name
+  and total at 11.5sp; one 14.6dp circle per day of spending with its date inside at 9sp (12.4dp and 8.5sp when a
+  month needs six rows). Size means spending closed, shade does open: accent at 8 to 28%, both months by one
+  measure. The dates are faint on purpose, 60% ink, and go no fainter or smaller; today has a 1dp ring in the
+  accent at 45%, a picked day is filled. No weekday letters and no days of other months while open. A day is about
+  22 x 20dp to tap, below the usual 48dp: the card says at once which day it took, and a second tap corrects it.
+  Only closed does the whole card shrink when pressed (`GlancePress`). In the stack a swipe closes it, and coming
+  back from History nothing stays marked.
 - **Edit stack** (`lib/widgets/stack_sheet.dart`): the one place to edit the card stack, opened by holding it or
   from the "Card stack" row of Edit home. 88% high: the chosen card as it looks now, "In the stack" (drag, tap to
   look, take out) and "Add a card". Changes are live, each with an Undo inside the sheet; rows glide to their new

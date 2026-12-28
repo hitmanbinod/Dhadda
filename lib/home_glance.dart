@@ -14,7 +14,8 @@ import 'widgets/goal_card.dart' show goalTint;
 import 'widgets/home_calendar.dart';
 import 'widgets/meter_fill.dart';
 import 'widgets/rhythm_strip.dart';
-import 'widgets/safe_to_spend_card.dart' show PlanBarPainter, planPeriod, safeToSpendFor;
+import 'widgets/safe_to_spend_card.dart'
+    show PlanBarPainter, planPeriod, safeToSpendFor;
 
 /// The month's spending day by day: one pass, shared by Today, Daily rhythm
 /// and Forecast.
@@ -266,15 +267,30 @@ class HomeGlance {
     );
   }
 
-  /// The week and the month as dots. The only card that opens up.
+  /// The week and the month as dots. The only card with two sides: tapped, it
+  /// shows the month before beside this one.
   GlanceData? calendar({ValueChanged<DateTime>? onOpenDay}) {
     if (period.start.isAfter(now)) return null;
     final dots = MonthDots.of(store.ledgerTransactions, period, now);
+    final eve = DateTime(
+      period.start.year,
+      period.start.month,
+      period.start.day - 1,
+    );
+    final earlier = appCalendar.supports(eve)
+        ? MonthDots.of(
+            store.ledgerTransactions,
+            appCalendar.periodOf(eve),
+            now,
+            top: dots.top,
+          )
+        : null;
     return GlanceData.whole(
       figure: _money(dots.weekCents / 100),
       unit: _current ? 'this week' : 'in the biggest week',
       whole: (open, padding) => HomeCalendar(
         data: dots,
+        earlier: earlier,
         hidden: _hidden,
         open: open,
         padding: padding,

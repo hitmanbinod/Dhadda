@@ -2632,3 +2632,8 @@ Branch `feat/motion-foundation`, one session, separate commits:
   built in, less motion. The solid bar and the motion reverse earlier approvals, so build neither without a yes.
   Found on the way, not fixed: the drawing helper `test_mock/screens_now_test.dart` fails on "Insights now" because it
   looks for "Customize insights"; that row has said "Edit insights" since 51ca075.
+- 2026-12-28, at the owner's word ("Build it"), from the approved mock (`build/mocks/spend_calendar_inplace.html`):
+  the Spending calendar opens at the same height with two months side by side, in place of a month that grew
+  taller. Gone with it: the page scrolling along, the close arrow and the stack's growing frame. Owner's words on
+  the look: dates inside the circles and faint, today's ring subtle, small dates, more space between days.
+  Checks: 2132 tests pass, analyze clean, debug build passes. Not pushed.

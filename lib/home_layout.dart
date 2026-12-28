@@ -70,7 +70,7 @@ extension HomeSectionInfo on HomeSection {
     HomeSection.comingUp => 'Bills due in the next 14 days.',
     HomeSection.goals => 'The savings goal nearest its date.',
     HomeSection.toSettle => 'What people owe you and what you owe.',
-    HomeSection.calendar => 'This week and the month, a dot for each day.',
+    HomeSection.calendar => 'Your week, and two months day by day.',
   };
 
   bool get defaultVisible => switch (this) {

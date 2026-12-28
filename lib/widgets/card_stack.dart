@@ -19,9 +19,9 @@ typedef StackedCard = ({String id, String title, GlanceData data});
 /// Home's small cards in one place: one card like any other, whose content a
 /// sideways swipe changes. The card itself never moves, so it always lines up
 /// with its neighbours; it goes round and never changes by itself. A card that
-/// opens up makes it taller, and closes as soon as it is swiped. The title
-/// names what is shown, the dots beside it are there while they are needed.
-/// Holding the card edits the stack.
+/// opens up does so at the same height, and closes as soon as it is swiped.
+/// The title names what is shown, the dots beside it are there while they are
+/// needed. Holding the card edits the stack.
 ///
 /// Built to cost nothing: at rest only one content exists, while moving two,
 /// each in its own layer that only slides. Nothing is rebuilt from frame to
@@ -256,19 +256,13 @@ class _CardStackState extends State<CardStack>
                     AppCard(
                       padding: EdgeInsets.zero,
                       onTap: onTap,
-                      child: ConstrainedBox(
+                      child: SizedBox(
                         // The card's border is the other 2dp.
-                        constraints: BoxConstraints(
-                          minHeight: GlanceMetrics.of(context).card - 2,
-                        ),
+                        height: GlanceMetrics.of(context).card - 2,
                         child: Stack(
-                          fit: StackFit.passthrough,
                           children: [
                             if (_side != 0)
-                              Positioned(
-                                top: 0,
-                                left: 0,
-                                right: 0,
+                              Positioned.fill(
                                 child: ExcludeSemantics(
                                   child: IgnorePointer(
                                     child: _Slide(
@@ -280,12 +274,13 @@ class _CardStackState extends State<CardStack>
                                   ),
                                 ),
                               ),
-                            // The one that decides how tall the card is.
-                            _Slide(
-                              move: _move,
-                              from: 0,
-                              width: _width,
-                              child: _content(front),
+                            Positioned.fill(
+                              child: _Slide(
+                                move: _move,
+                                from: 0,
+                                width: _width,
+                                child: _content(front),
+                              ),
                             ),
                           ],
                         ),

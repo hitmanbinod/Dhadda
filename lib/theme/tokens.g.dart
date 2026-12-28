@@ -400,6 +400,6 @@ abstract final class DesignTokens {
   static const double motionCarryFly = 420.0;
   static const double motionCardStackSettle = 340.0;
   static const double motionCardStackDots = 2000.0;
-  static const double motionMonthOpen = 360.0;
+  static const double motionMonthOpen = 320.0;
 
 }

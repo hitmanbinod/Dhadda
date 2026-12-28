@@ -8,8 +8,10 @@ Releases + F-Droid only.
 - Home, new small card: Spending calendar. The left side says what you spent this week and how that compares
   with last week by the same day; the right side is the month, a dot for each day that grows with what was
   spent. A past month names its biggest week instead.
-- Tap it and the month opens where it is. Tap a day for its total, and the line under it for its entries in
-  History. Tap the day again, or close, to go back to the week.
+- Tap it and the same card shows two months side by side, last month and this one, each with its total. A deeper
+  shade is a bigger day. The card stays as tall as it was and nothing on Home moves.
+- Tap a day in either month and the card turns back with that day's total; the line under it opens its entries
+  in History. Pick the same day again to go back to the week.
 - Off until switched on in Edit home. It can join the card stack; a swipe there closes it.
 - A new version is noticed the same day: opening Dhadda looks for one if the last look was four hours ago or
   more. Before, it looked once a day.

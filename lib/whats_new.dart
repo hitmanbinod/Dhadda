@@ -88,8 +88,8 @@ const Map<String, List<WhatsNewItem>> kWhatsNew = {
       caption: 'What you spent, beside last week by today.',
     ),
     WhatsNewItem(
-      title: 'Tap to open the month',
-      caption: 'Pick a day to see its total and entries.',
+      title: 'Two months in one tap',
+      caption: 'Pick any day to see its total and entries.',
     ),
   ],
   '1.15.1': [

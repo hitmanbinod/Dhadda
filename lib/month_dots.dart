@@ -42,6 +42,9 @@ class MonthDots {
     required this.weekCents,
     required this.label,
     required this.note,
+    required this.name,
+    required this.monthCents,
+    required this.top,
   });
 
   /// Seven for every row.
@@ -58,12 +61,26 @@ class MonthDots {
   /// How the week compares, or its dates.
   final String note;
 
+  /// The month's own name, and all that is entered in it: the same figure as
+  /// Home's Spent.
+  final String name;
+  final int monthCents;
+
+  /// The spending from which a day is as big as they get. Handed to the month
+  /// beside this one, so that both are read by the same measure.
+  final int top;
+
   int get rows => days.length ~/ 7;
 
   /// Days looked at to tell a big day from a usual one.
   static const int _span = 92;
 
-  static MonthDots of(Iterable<Txn> txns, Period month, DateTime now) {
+  static MonthDots of(
+    Iterable<Txn> txns,
+    Period month,
+    DateTime now, {
+    int? top,
+  }) {
     DateTime add(DateTime d, int days) =>
         DateTime(d.year, d.month, d.day + days);
     final lead = month.start.weekday % 7;
@@ -80,7 +97,13 @@ class MonthDots {
     final entries = List<int>.filled(before + cells, 0);
     final from = add(first, -before).millisecondsSinceEpoch;
     final to = add(first, end).millisecondsSinceEpoch;
+    final monthFrom = month.start.millisecondsSinceEpoch;
+    final monthTo = month.end.millisecondsSinceEpoch;
+    var monthCents = 0;
     for (final t in txns) {
+      if (t.isExpense && t.date >= monthFrom && t.date < monthTo) {
+        monthCents += moneyCents(t.amount);
+      }
       if (t.date < from || t.date >= to) continue;
       final i = before + daysBetween(first, t.dateTime);
       entries[i]++;
@@ -97,7 +120,8 @@ class MonthDots {
     // Rent must not flatten the rest: from the 90th percentile on, a day is
     // as big as they get.
     final spent = cents.where((c) => c > 0).toList()..sort();
-    final top = spent.isEmpty ? 1 : spent[(spent.length * 0.9).ceil() - 1];
+    final most =
+        top ?? (spent.isEmpty ? 1 : spent[(spent.length * 0.9).ceil() - 1]);
 
     final int week;
     final int weekCents;
@@ -134,7 +158,7 @@ class MonthDots {
               number: outside ? appDayOfMonth(date) : i - lead + 1,
               cents: c,
               entries: entries[before + i],
-              size: c <= 0 ? 0 : (c / top).clamp(0.0, 1.0),
+              size: c <= 0 ? 0 : (c / most).clamp(0.0, 1.0),
               future: i >= end,
               outside: outside,
             );
@@ -145,6 +169,9 @@ class MonthDots {
       weekCents: weekCents,
       label: label,
       note: note,
+      name: appMonthName(month.start),
+      monthCents: monthCents,
+      top: most,
     );
   }
 

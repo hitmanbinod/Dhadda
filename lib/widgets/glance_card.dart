@@ -29,8 +29,8 @@ class GlanceData {
     this.onTap,
   }) : whole = null;
 
-  /// A card that draws itself and can open up where it stands. Closed, it is
-  /// as tall as the others. [figure] and [unit] still say in words what it
+  /// A card that draws itself and can open up where it stands. Open or closed,
+  /// it is as tall as the others. [figure] and [unit] still say in words what it
   /// shows, for the stack's editor.
   const GlanceData.whole({
     required this.figure,

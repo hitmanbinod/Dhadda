@@ -147,7 +147,10 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   (`lib/month_dots.dart`) works it out in one pass: whole Sunday weeks, this
   week to today against last week to the same weekday (a past month: its
   biggest week), dots sized against the 90th percentile of the last 92 days.
-  Entries dated ahead do not count until their day.
+  Entries dated ahead do not count until their day, except in the months'
+  totals, which match Home's Spent. A tap shows the month before beside the
+  shown one in the same card, sized by the same `top`; a day picked in either
+  stays in the words until picked again or Home is left.
   Events uses the same `EventThreadCard`
   as History, with no long-press menu; cards start
   collapsed and the screen owns their expansion state. Sections are
