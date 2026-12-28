@@ -11,6 +11,7 @@ import 'dart:ui';
 
 import 'package:expense/home_layout.dart';
 import 'package:expense/main.dart';
+import 'package:expense/models.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/whats_new.dart';
@@ -26,6 +27,34 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../test_perf/ui_bench_test.dart' show synthetic;
 import 'frame_summary.dart';
 
+/// Every stretch of motion as `length:` and its late frames, each as
+/// `when+gap(build/raster)` in ms. A late frame at the very start is the wait
+/// before the motion; one inside it is a stutter.
+List<String> _late(List<FrameTiming> frames, double refreshHz) {
+  int end(FrameTiming f) => f.timestampInMicroseconds(FramePhase.rasterFinish);
+  final out = <String>[];
+  var start = 0;
+  var late = <String>[];
+  for (var i = 1; i <= frames.length; i++) {
+    final gap = i == frames.length
+        ? 1 << 30
+        : end(frames[i]) - end(frames[i - 1]);
+    if (gap > 100000) {
+      final length = (end(frames[i - 1]) - end(frames[start])) ~/ 1000;
+      out.add('$length:[${late.join(',')}]');
+      start = i;
+      late = [];
+    } else if (gap > 1.5e6 / refreshHz) {
+      final f = frames[i];
+      late.add(
+        '${(end(f) - end(frames[start])) ~/ 1000}+${gap ~/ 1000}'
+        '(${f.buildDuration.inMilliseconds}/${f.rasterDuration.inMilliseconds})',
+      );
+    }
+  }
+  return out;
+}
+
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
@@ -34,11 +63,31 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final store = ExpenseStore();
     await store.load();
-    store.transactions = synthetic(store);
-    store.homeLayout = [
-      for (final s in store.homeLayout)
-        s.section.stacks ? s.copyWith(visible: true, stacked: true) : s,
+    // Small amounts: a total too long for the money bar glides for seconds and
+    // would water down the numbers.
+    store.transactions = [
+      for (final t in synthetic(store))
+        Txn(
+          id: t.id,
+          type: t.type,
+          amount: (t.amount / 40).roundToDouble(),
+          categoryId: t.categoryId,
+          date: t.date,
+          note: t.note,
+          mode: t.mode,
+          merchant: t.merchant,
+        ),
     ];
+    // First on Home, so that it is on screen without scrolling.
+    final stacked = withHomeStack(store.homeLayout, [
+      for (final s in store.homeLayout)
+        if (s.section.stacks) s.section,
+    ]);
+    store.homeLayout = moveHomeSectionInLayout(
+      stacked,
+      homeRows(stacked).indexWhere((row) => row.first.stacked),
+      1,
+    );
     final refreshHz = PlatformDispatcher.instance.displays.first.refreshRate;
     Future<void> show(Brightness brightness) => tester.pumpWidget(
       ChangeNotifierProvider<ExpenseStore>.value(
@@ -75,6 +124,7 @@ void main() {
       await tester.pump();
       SchedulerBinding.instance.removeTimingsCallback(collect);
       print('PERF carry $name ${jsonEncode(frameSummary(frames, refreshHz))}');
+      print('PERF late $name ${_late(frames, refreshHz).join(' ')}');
     }
 
     await measure(

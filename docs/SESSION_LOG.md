@@ -2564,7 +2564,14 @@ Branch `feat/motion-foundation`, one session, separate commits:
   `scroll_consistency_test.dart` failed soon after midnight, on the commit before too: with few rows "today" its
   finger landed on a date heading. It now gives today enough rows at any hour. Nothing was wrong with scrolling.
   Checks: 2112 tests pass, debug and profile builds pass, 1.15.0 installed on Dhadda Dev.
-  Not measured on the Redmi.
+- 2026-12-28, measured on the Redmi Note 13 (120 Hz, `carry_perf_test.dart`, made-up entries, Skia, which is
+  what Dhadda uses on that phone). Frames a second / raster average / raster p90: Home to History and back
+  106 / 5.6 / 7.0 ms, the same in dark mode 110 / 5.0 / 6.1, stack swipe 111 / 8.3 / 10.1, What's new 117 / 4.4 /
+  6.5, Insights to History 112 / 5.0 / 5.9. The longest frames (30 to 45 ms) are mostly where a trip starts,
+  while the carry's clock waits; inside a motion late frames are mostly 12 to 25 ms. Nothing changed after it.
+  On Impeller the same trip is 45 to 49 fps (20 to 22 ms raster): what a first launch on such a phone gets until
+  `RendererPolicy` has measured enough. There is no measurement from before the rework to compare with.
+  Force the renderer with `am start ... --ez enable-impeller false`.
 - 2026-12-28, at the owner's word ("install and do the github thing"), for 1.14.0: the signed arm64 release was
   installed on the Redmi over 1.13.0 (data kept), and `feat/capture` was pushed up to 95f4504 after the secret
   scan. GitHub's trial build passed (tests, picture checks, web, Android):
