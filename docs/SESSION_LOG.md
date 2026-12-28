@@ -2578,3 +2578,10 @@ Branch `feat/motion-foundation`, one session, separate commits:
   https://github.com/hitmanbinod/Dhadda/actions/runs/52154708093.
   Still never run: the workflow's signing, split-file and release steps, which only run on a `v*` tag. Nothing is
   published; GitHub's latest release is still 1.9.0. The 1.15.0 commits are not pushed.
+- 2026-12-28, at the owner's word ("Speed test first"), 1.15.0 on the Redmi Note 13 (120 Hz, Skia, made-up entries),
+  frames a second / raster average / raster p90. Flinging History (`update_perf_test.dart`): idle 108 / 5.0 / 5.9 ms,
+  while an update downloads 110 / 5.0 / 5.8, so a download costs nothing you can see. `carry_perf_test.dart` again,
+  a second run that agrees with the one above: 108, dark 108, stack 111, What's new 116, Insights 112.
+  The same on Impeller (first launch on a new install): History 50 idle and 50 downloading; carry 57, dark 67,
+  stack 46, What's new 58, Insights 70. Still slowest on Skia: single frames of 30 to 98 ms, mostly at the start of a trip.
+  No app code changed. `com.dhadda.expense.bench` is left installed on the phone.
