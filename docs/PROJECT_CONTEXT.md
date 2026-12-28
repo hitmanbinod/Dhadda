@@ -578,7 +578,7 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   `-P dhaddaUpdater=true`. A Play bundle, an unsigned (F-Droid) build, debug and profile builds and copies a
   store installed have no updater; `UpdateBridge.setup` then answers null and nothing asks GitHub.
 - **Flow** (`lib/updates/`, global `appUpdates`): `UpdateController.start` once the app is open and unlocked,
-  two seconds after the first frame; `check` at most once a day, one request for the latest release's
+  two seconds after the first frame; `check` at most every four hours, one request for the latest release's
   `update.json` (version, files, notes), written by `tool/update_manifest.dart`. It is a plain download on
   purpose: `api.github.com` answers 60 questions an hour per internet address, which many phones can share
   (1.14.0 and 1.15.0 still ask there). A check that fails is tried at the next opening. State is one `ValueListenable<UpdateState>`: none, available, downloading,

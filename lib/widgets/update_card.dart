@@ -85,7 +85,8 @@ class _UpdateCard extends StatelessWidget {
         // Only while it closes, after checks were turned off.
         if (state is! UpdateFound) return const SizedBox.shrink();
         final AppUpdate(:version, :size, :notes, :hero) = state.update;
-        final name = 'Dhadda ${whatsNewTitleVersion(version)}';
+        // In full: "1.15" would look like the 1.15.0 already here.
+        final name = 'Dhadda $version';
         void download() {
           close();
           appUpdates.download();

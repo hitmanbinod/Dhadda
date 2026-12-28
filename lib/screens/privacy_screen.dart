@@ -50,9 +50,10 @@ const kPrivacySections = <({String title, String body})>[
   (
     title: 'Updates',
     body:
-        'Once a day Dhadda asks GitHub for a newer version. GitHub sees your '
-        'internet address, as any website does. Your entries are never sent. '
-        'A copy from an app store doesn’t ask.',
+        'When you open Dhadda, it asks GitHub for a newer version, at most '
+        'every four hours. GitHub sees your internet address, as any website '
+        'does. Your entries are never sent. A copy from an app store doesn’t '
+        'ask.',
   ),
   (
     title: 'Deleting',

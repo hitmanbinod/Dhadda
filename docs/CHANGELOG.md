@@ -11,6 +11,9 @@ Releases + F-Droid only.
 - Tap it and the month opens where it is. Tap a day for its total, and the line under it for its entries in
   History. Tap the day again, or close, to go back to the week.
 - Off until switched on in Edit home. It can join the card stack; a swipe there closes it.
+- A new version is noticed the same day: opening Dhadda looks for one if the last look was four hours ago or
+  more. Before, it looked once a day.
+- The update card gives the full version, "Dhadda 1.16.0". Before, 1.15.1 was shown as "1.15".
 
 ## 1.15.1 — 2026-12-28 (Updates found reliably)
 

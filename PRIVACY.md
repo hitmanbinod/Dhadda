@@ -1,6 +1,6 @@
 # Dhadda privacy
 
-Last changed: 27 December 2026
+Last changed: 28 December 2026
 
 ## In short
 
@@ -28,7 +28,7 @@ A statement you import is read on this phone. Dhadda keeps the entries you add, 
 
 ## Updates
 
-Once a day Dhadda asks GitHub for a newer version. GitHub sees your internet address, as any website does. Your entries are never sent. A copy from an app store doesn’t ask.
+When you open Dhadda, it asks GitHub for a newer version, at most every four hours. GitHub sees your internet address, as any website does. Your entries are never sent. A copy from an app store doesn’t ask.
 
 ## Deleting
 

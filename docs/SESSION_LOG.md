@@ -2614,3 +2614,13 @@ Branch `feat/motion-foundation`, one session, separate commits:
   is the week's total like the other cards. "N entries" counts everything History lists that day, income too.
   Found by its own test: following the opening with `jumpTo` made Home's top bar snap back; it is one scroll now.
   Checks: 2138 tests pass, analyze clean, debug build passes. Not pushed.
+- 2026-12-28, 1.15.1 published (https://github.com/hitmanbinod/Dhadda/releases/tag/v1.15.1; `master` and the tag are
+  936bc8f): four APKs with the release certificate, checksums match, and the app's new check, run against the live
+  release, picks the right file for each phone type. **First in-app update on a real phone:** the Redmi went from
+  1.15.0 to 1.15.1 from its own card through HyperOS's installer, entries kept. The card had not come up by itself:
+  that day's one check was made before 1.15.1 was out.
+- 2026-12-28, at the owner's word ("Add both"), for 1.16.0: the update check runs at most every four hours (was a
+  day; the Privacy page says so) and the update card gives the full version. What's new keeps its three calendar rows.
+  Checks: update and privacy tests pass, debug build passes; the full suite ran just before, on b0ea4ef. Not pushed.
+  Owner's rule from today: a release build that goes out to users is approved by them first, and updates are not
+  pushed time and again.

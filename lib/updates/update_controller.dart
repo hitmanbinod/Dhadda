@@ -77,7 +77,7 @@ class UpdateController {
   static const kLater = 'update_later_v1';
   static const kInstallAsked = 'update_install_asked_v1';
 
-  static const checkEvery = Duration(days: 1);
+  static const checkEvery = Duration(hours: 4);
   static const laterFor = Duration(days: 3);
 
   /// How long a tap on Install outlives a visit to Android's settings, which
@@ -154,7 +154,7 @@ class UpdateController {
     await check();
   }
 
-  /// Asks GitHub, at most once a day and only while checks are on.
+  /// Asks GitHub, at most every [checkEvery] and only while checks are on.
   Future<void> check() async {
     if (_checking || !supported || !await checksOn) return;
     if (_state.value is UpdateDownloading) return;

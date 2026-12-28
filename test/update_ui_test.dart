@@ -76,7 +76,7 @@ void main() {
     updates.debugState = UpdateAvailable(testUpdate);
     await openCard(tester);
     expect(find.text('Software update'), findsOneWidget);
-    expect(find.text('Dhadda 9.1 · 31 MB'), findsOneWidget);
+    expect(find.text('Dhadda 9.1.0 · 31 MB'), findsOneWidget);
     expect(find.text('Import a statement'), findsOneWidget);
     expect(find.text('Download now'), findsOneWidget);
     final card = find.descendant(
@@ -101,7 +101,7 @@ void main() {
     );
     updates.debugState = UpdateReady(testUpdate);
     await tester.pump();
-    expect(find.text('Dhadda 9.1 is ready to install.'), findsOneWidget);
+    expect(find.text('Dhadda 9.1.0 is ready to install.'), findsOneWidget);
     await tester.tap(find.byKey(const Key('update-install')));
     await tester.pumpAndSettle();
     expect(platform.installed.single, 'folder/dhadda-9.1.0.apk');

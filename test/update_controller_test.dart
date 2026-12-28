@@ -111,11 +111,11 @@ void main() {
     expect(platform.installed.single, endsWith('dhadda-9.1.0.apk'));
   });
 
-  test('asks GitHub once a day, across openings', () async {
+  test('asks GitHub every four hours at most, across openings', () async {
     await started();
     expect(asked, 1);
-    // Opened again the same day: the same update, without asking.
-    now = now.add(const Duration(hours: 5));
+    // Opened again soon after: the same update, without asking.
+    now = now.add(const Duration(hours: 3));
     final again = await started();
     expect(again.state.value, isA<UpdateAvailable>());
     expect(
@@ -123,7 +123,7 @@ void main() {
       'Better',
     );
     expect(asked, 1);
-    now = now.add(const Duration(hours: 20));
+    now = now.add(const Duration(hours: 1));
     await again.check();
     expect(asked, 2);
   });
