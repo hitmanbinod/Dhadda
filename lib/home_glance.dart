@@ -5,11 +5,13 @@ import 'app_dates.dart';
 import 'calendar/period.dart';
 import 'format.dart';
 import 'home_layout.dart';
+import 'month_dots.dart';
 import 'plan_math.dart';
 import 'store.dart';
 import 'theme/palette.dart';
 import 'widgets/glance_card.dart';
 import 'widgets/goal_card.dart' show goalTint;
+import 'widgets/home_calendar.dart';
 import 'widgets/meter_fill.dart';
 import 'widgets/rhythm_strip.dart';
 import 'widgets/safe_to_spend_card.dart' show PlanBarPainter, planPeriod, safeToSpendFor;
@@ -81,6 +83,7 @@ Map<HomeSection, GlanceData?> glancePreviews(
     HomeSection.comingUp: glance.comingUp(),
     HomeSection.goals: glance.goals(),
     HomeSection.toSettle: glance.toSettle(),
+    HomeSection.calendar: glance.calendar(),
   };
 }
 
@@ -260,6 +263,23 @@ class HomeGlance {
           ? 'Nothing spent yet'
           : 'Most on ${appDayShort(day(most))}, '
                 '${_money(roundMoney(days.daily[most]))}',
+    );
+  }
+
+  /// The week and the month as dots. The only card that opens up.
+  GlanceData? calendar({ValueChanged<DateTime>? onOpenDay}) {
+    if (period.start.isAfter(now)) return null;
+    final dots = MonthDots.of(store.ledgerTransactions, period, now);
+    return GlanceData.whole(
+      figure: _money(dots.weekCents / 100),
+      unit: _current ? 'this week' : 'in the biggest week',
+      whole: (open, padding) => HomeCalendar(
+        data: dots,
+        hidden: _hidden,
+        open: open,
+        padding: padding,
+        onOpenDay: onOpenDay,
+      ),
     );
   }
 

@@ -671,6 +671,7 @@ class _HomeScreenState extends State<HomeScreen>
             case HomeSection.comingUp:
             case HomeSection.goals:
             case HomeSection.toSettle:
+            case HomeSection.calendar:
               cardSection(
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -781,6 +782,7 @@ class _HomeScreenState extends State<HomeScreen>
     HomeSection.comingUp: 'coming',
     HomeSection.goals: 'goals',
     HomeSection.toSettle: 'settle',
+    HomeSection.calendar: 'calendar',
   };
 
   Object? _glanceKey;
@@ -849,6 +851,9 @@ class _HomeScreenState extends State<HomeScreen>
             ),
             HomeSection.toSettle => glance.toSettle(
               onTap: () => widget.onOpenLedger?.call(),
+            ),
+            HomeSection.calendar => glance.calendar(
+              onOpenDay: (day) => widget.onOpenDay?.call(day),
             ),
             _ => null,
           },

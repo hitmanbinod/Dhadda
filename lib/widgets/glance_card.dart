@@ -5,6 +5,12 @@ import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import 'app_card.dart';
 import 'money_label.dart';
+import 'press_scale.dart';
+
+/// Draws a card's whole inside. [open] says whether it is opened up, and is
+/// null in a picture of the card; [padding] is the card's own.
+typedef GlanceWhole =
+    Widget Function(ValueNotifier<bool>? open, EdgeInsets padding);
 
 /// One of Home's small cards: a figure, a picture of it, one line that
 /// explains it. Every one has the same parts and the same height, so they line
@@ -21,7 +27,22 @@ class GlanceData {
     this.figureAlert = false,
     this.noteAlert = false,
     this.onTap,
-  });
+  }) : whole = null;
+
+  /// A card that draws itself and can open up where it stands. Closed, it is
+  /// as tall as the others. [figure] and [unit] still say in words what it
+  /// shows, for the stack's editor.
+  const GlanceData.whole({
+    required this.figure,
+    required this.unit,
+    required GlanceWhole this.whole,
+  }) : meta = '',
+       graphic = const SizedBox.shrink(),
+       note = '',
+       noteEnd = '',
+       figureAlert = false,
+       noteAlert = false,
+       onTap = null;
 
   final String figure;
 
@@ -42,6 +63,8 @@ class GlanceData {
   final bool noteAlert;
 
   final VoidCallback? onTap;
+
+  final GlanceWhole? whole;
 }
 
 /// The parts' heights. They grow with the text size, up to [_maxScale]; cards
@@ -67,26 +90,78 @@ class GlanceMetrics {
 }
 
 /// [data] in its own card.
-class GlanceCard extends StatelessWidget {
+class GlanceCard extends StatefulWidget {
   const GlanceCard({super.key, required this.data});
 
   final GlanceData data;
 
   @override
-  Widget build(BuildContext context) => AppCard(
-    onTap: data.onTap,
-    child: GlanceBody(data: data),
-  );
+  State<GlanceCard> createState() => _GlanceCardState();
 }
 
-/// What is inside a [GlanceCard], without the card.
-class GlanceBody extends StatelessWidget {
-  const GlanceBody({super.key, required this.data});
+class _GlanceCardState extends State<GlanceCard> {
+  final ValueNotifier<bool> _open = ValueNotifier(false);
 
-  final GlanceData data;
+  @override
+  void dispose() {
+    _open.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final data = widget.data;
+    final card = AppCard(
+      padding: EdgeInsets.zero,
+      onTap: data.onTap,
+      child: GlanceBody(data: data, open: _open, padding: kGlancePadding),
+    );
+    return data.whole == null ? card : GlancePress(open: _open, child: card);
+  }
+}
+
+/// The app's press for a card that opens up: closed the whole card answers,
+/// open only what is in it.
+class GlancePress extends StatelessWidget {
+  const GlancePress({super.key, required this.open, required this.child});
+
+  final ValueNotifier<bool> open;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: open,
+    child: child,
+    builder: (context, open, child) =>
+        PressScale(enabled: !open, child: child!),
+  );
+}
+
+/// Between a small card's edge and its content.
+const EdgeInsets kGlancePadding = EdgeInsets.all(Spacing.lg);
+
+/// What is inside a [GlanceCard], without the card.
+class GlanceBody extends StatelessWidget {
+  const GlanceBody({
+    super.key,
+    required this.data,
+    this.open,
+    this.padding = EdgeInsets.zero,
+  });
+
+  final GlanceData data;
+
+  /// See [GlanceWhole].
+  final ValueNotifier<bool>? open;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) => switch (data.whole) {
+    final whole? => whole(open, padding),
+    null => Padding(padding: padding, child: _parts(context)),
+  };
+
+  Widget _parts(BuildContext context) {
     final colors = AppColors.of(context);
     final metrics = GlanceMetrics.of(context);
     final quiet = AppType.caption.copyWith(color: colors.textSecondary);

@@ -2606,3 +2606,11 @@ Branch `feat/motion-foundation`, one session, separate commits:
   the workflow's new `update.json` runs first on the next tag. Version not raised, nothing pushed.
 - 2026-12-28, at the owner's word ("Publish 1.15.1"): version raised to 1.15.1 (20), What's new leads with the
   update fix. Release result: see the next entry.
+- 2026-12-28, at the owner's word ("Build it"), from the approved mock: Home's Spending calendar card, version
+  1.16.0 (21). New `lib/month_dots.dart`, `lib/widgets/home_calendar.dart`, `test/home_calendar_test.dart`;
+  `GlanceData.whole` and an openable `CardStack` for it. Beside the mock: at the owner's word the
+  month has 60% of the closed card, the words 40%; the figure uses the app's own rolling
+  digits, date ranges the app's "Nov 1 – 7", an empty week says "Nothing spent yet", and the line in Edit stack
+  is the week's total like the other cards. "N entries" counts everything History lists that day, income too.
+  Found by its own test: following the opening with `jumpTo` made Home's top bar snap back; it is one scroll now.
+  Checks: 2138 tests pass, analyze clean, debug build passes. Not pushed.

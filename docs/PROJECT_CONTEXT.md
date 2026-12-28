@@ -131,17 +131,23 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
 
 - **Home** (`lib/screens/home_screen.dart`): AD/BS month pager, Balance with
   hide eye, Stats, By-category breakdown with budget bars, Events, Recent,
-  and seven small cards (Safe to spend, Today, Daily rhythm, Forecast, Coming
-  up, Goals, To settle). The last six are optional and built by
+  and eight small cards (Safe to spend, Today, Daily rhythm, Forecast, Coming
+  up, Goals, To settle, Spending calendar). The last seven are optional and built by
   `lib/home_glance.dart` as `GlanceData`: null means nothing to show, and the
   section is left out. They are reckoned only when switched on, and cached in
-  the screen by (store revision, day, month, look). Any of the seven can share
+  the screen by (store revision, day, month, look). Any of the eight can share
   one place, the `CardStack`: `HomeSectionSetting.stacked`, saved with the
   layout; `normalizeHomeLayout` keeps them together and Edit home moves them as
   one row (`homeRows`). `showStackSheet` edits it. The older all-or-nothing
   switch (`home_stack_v1`) is read once on load. Safe to spend shows in the
   stack only with a plan. Forecast and Insights share `projectSpend` (`lib/analytics.dart`): bills
   count once each, paid or due, and only the rest carries on at its pace.
+  Spending calendar (`HomeSection.calendar`, `widgets/home_calendar.dart`) is
+  not the Insights one (`widgets/spending_calendar.dart`). `MonthDots`
+  (`lib/month_dots.dart`) works it out in one pass: whole Sunday weeks, this
+  week to today against last week to the same weekday (a past month: its
+  biggest week), dots sized against the 90th percentile of the last 92 days.
+  Entries dated ahead do not count until their day.
   Events uses the same `EventThreadCard`
   as History, with no long-press menu; cards start
   collapsed and the screen owns their expansion state. Sections are

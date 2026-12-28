@@ -218,6 +218,7 @@ void main() {
         HomeSection.comingUp,
         HomeSection.goals,
         HomeSection.toSettle,
+        HomeSection.calendar,
       ]);
       final above = moveHomeSectionInLayout(layout, 2, 0);
       expect(above.map((s) => s.section).take(3).toList(), [

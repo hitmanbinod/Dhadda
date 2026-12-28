@@ -78,6 +78,20 @@ class WhatsNewPhone {
 /// Release notes by version: up to three rows each. A version with no entry
 /// shows nothing. Copy follows the Copy rules in docs/DESIGN_SYSTEM.md.
 const Map<String, List<WhatsNewItem>> kWhatsNew = {
+  '1.16.0': [
+    WhatsNewItem(
+      title: 'Spending calendar',
+      caption: 'A dot for each day. Add it in Edit home.',
+    ),
+    WhatsNewItem(
+      title: 'Your week at a glance',
+      caption: 'What you spent, beside last week by today.',
+    ),
+    WhatsNewItem(
+      title: 'Tap to open the month',
+      caption: 'Pick a day to see its total and entries.',
+    ),
+  ],
   '1.15.1': [
     WhatsNewItem(
       title: 'Finds updates reliably',
@@ -223,6 +237,7 @@ const Map<String, List<WhatsNewItem>> kWhatsNew = {
 /// Each release's picture: three mini phones, left, centre, right. A version
 /// with no entry shows no picture.
 const Map<String, List<WhatsNewPhone>> kWhatsNewHeroes = {
+  '1.16.0': _hero115,
   '1.15.1': _hero115,
   '1.15.0': _hero115,
   // Settings, the update's list, History while it downloads.

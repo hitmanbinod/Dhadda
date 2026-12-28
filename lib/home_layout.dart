@@ -17,6 +17,7 @@ enum HomeSection {
   comingUp,
   goals,
   toSettle,
+  calendar,
 }
 
 /// Section copy and defaults used by Home and the Edit Home screen.
@@ -35,6 +36,7 @@ extension HomeSectionInfo on HomeSection {
     HomeSection.comingUp => 'comingUp',
     HomeSection.goals => 'goals',
     HomeSection.toSettle => 'toSettle',
+    HomeSection.calendar => 'calendar',
   };
 
   String get title => switch (this) {
@@ -51,6 +53,7 @@ extension HomeSectionInfo on HomeSection {
     HomeSection.comingUp => 'Coming up',
     HomeSection.goals => 'Goals',
     HomeSection.toSettle => 'To settle',
+    HomeSection.calendar => 'Spending calendar',
   };
 
   String get description => switch (this) {
@@ -67,6 +70,7 @@ extension HomeSectionInfo on HomeSection {
     HomeSection.comingUp => 'Bills due in the next 14 days.',
     HomeSection.goals => 'The savings goal nearest its date.',
     HomeSection.toSettle => 'What people owe you and what you owe.',
+    HomeSection.calendar => 'This week and the month, a dot for each day.',
   };
 
   bool get defaultVisible => switch (this) {
@@ -75,7 +79,8 @@ extension HomeSectionInfo on HomeSection {
     HomeSection.forecast ||
     HomeSection.comingUp ||
     HomeSection.goals ||
-    HomeSection.toSettle => false,
+    HomeSection.toSettle ||
+    HomeSection.calendar => false,
     _ => true,
   };
 
@@ -87,7 +92,8 @@ extension HomeSectionInfo on HomeSection {
     HomeSection.forecast ||
     HomeSection.comingUp ||
     HomeSection.goals ||
-    HomeSection.toSettle => true,
+    HomeSection.toSettle ||
+    HomeSection.calendar => true,
     _ => false,
   };
 
@@ -161,6 +167,7 @@ const _defaultOrder = [
   HomeSection.comingUp,
   HomeSection.goals,
   HomeSection.toSettle,
+  HomeSection.calendar,
 ];
 
 /// Clean first-run layout: header, balance, stats, categories, events, recent.

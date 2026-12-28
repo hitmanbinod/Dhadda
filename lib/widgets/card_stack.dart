@@ -10,7 +10,6 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import 'app_card.dart';
 import 'glance_card.dart';
-import 'press_scale.dart';
 import 'scroll_activity.dart';
 import 'section_header.dart';
 
@@ -19,7 +18,8 @@ typedef StackedCard = ({String id, String title, GlanceData data});
 
 /// Home's small cards in one place: one card like any other, whose content a
 /// sideways swipe changes. The card itself never moves, so it always lines up
-/// with its neighbours; it goes round and never changes by itself. The title
+/// with its neighbours; it goes round and never changes by itself. A card that
+/// opens up makes it taller, and closes as soon as it is swiped. The title
 /// names what is shown, the dots beside it are there while they are needed.
 /// Holding the card edits the stack.
 ///
@@ -58,6 +58,9 @@ class _CardStackState extends State<CardStack>
   late final ValueNotifier<int> _named = ValueNotifier(_front);
   final ValueNotifier<bool> _dots = ValueNotifier(true);
   Timer? _dotsOut;
+
+  /// The card in front is opened up; the others never are.
+  final ValueNotifier<bool> _open = ValueNotifier(false);
   bool? _seen;
   double _width = 1;
 
@@ -87,6 +90,7 @@ class _CardStackState extends State<CardStack>
       _side = 0;
       // Not through the listener: this is already a build.
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _open.value = false;
         if (mounted && !_move.isAnimating) _move.value = 0;
       });
     }
@@ -99,6 +103,7 @@ class _CardStackState extends State<CardStack>
     _move.dispose();
     _named.dispose();
     _dots.dispose();
+    _open.dispose();
     super.dispose();
   }
 
@@ -167,6 +172,7 @@ class _CardStackState extends State<CardStack>
 
   void _step(int way) {
     if (_move.isAnimating || _side != 0) return;
+    _open.value = false;
     _settle(way.toDouble());
   }
 
@@ -176,23 +182,25 @@ class _CardStackState extends State<CardStack>
     final id = await widget.onEdit!(_frontId);
     if (!mounted) return;
     if (id != null && widget.cards.any((c) => c.id == id)) {
+      if (id != _frontId) _open.value = false;
       setState(() => _frontId = id);
       _named.value = _front;
     }
     _wake();
   }
 
-  /// The app's press, which tells a hold is under way. A card that opens
-  /// something already has it.
-  static Widget _pressable(Widget card, {required bool tapped}) =>
-      tapped ? card : PressScale(child: card);
+  /// The app's press, which tells a hold is under way. A card that leads
+  /// somewhere already has it.
+  Widget _pressable(Widget card, {required bool tapped}) =>
+      tapped ? card : GlancePress(open: _open, child: card);
 
   Widget _content(int index) {
     final card = widget.cards[index];
-    return Padding(
+    return GlanceBody(
       key: _keys.putIfAbsent(card.id, GlobalKey.new),
-      padding: const EdgeInsets.all(Spacing.lg),
-      child: GlanceBody(data: card.data),
+      data: card.data,
+      open: _open,
+      padding: kGlancePadding,
     );
   }
 
@@ -231,6 +239,7 @@ class _CardStackState extends State<CardStack>
                 excludeFromSemantics: true,
                 onHorizontalDragStart: (_) {
                   _wake();
+                  _open.value = false;
                   _move.stop();
                   // The bar's glass stays flat while the content moves.
                   ScrollActivityScope.maybeOf(context)
@@ -247,13 +256,19 @@ class _CardStackState extends State<CardStack>
                     AppCard(
                       padding: EdgeInsets.zero,
                       onTap: onTap,
-                      child: SizedBox(
+                      child: ConstrainedBox(
                         // The card's border is the other 2dp.
-                        height: GlanceMetrics.of(context).card - 2,
+                        constraints: BoxConstraints(
+                          minHeight: GlanceMetrics.of(context).card - 2,
+                        ),
                         child: Stack(
+                          fit: StackFit.passthrough,
                           children: [
                             if (_side != 0)
-                              Positioned.fill(
+                              Positioned(
+                                top: 0,
+                                left: 0,
+                                right: 0,
                                 child: ExcludeSemantics(
                                   child: IgnorePointer(
                                     child: _Slide(
@@ -265,13 +280,12 @@ class _CardStackState extends State<CardStack>
                                   ),
                                 ),
                               ),
-                            Positioned.fill(
-                              child: _Slide(
-                                move: _move,
-                                from: 0,
-                                width: _width,
-                                child: _content(front),
-                              ),
+                            // The one that decides how tall the card is.
+                            _Slide(
+                              move: _move,
+                              from: 0,
+                              width: _width,
+                              child: _content(front),
                             ),
                           ],
                         ),

@@ -3,6 +3,15 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## 1.16.0 (Spending calendar, not released)
+
+- Home, new small card: Spending calendar. The left side says what you spent this week and how that compares
+  with last week by the same day; the right side is the month, a dot for each day that grows with what was
+  spent. A past month names its biggest week instead.
+- Tap it and the month opens where it is. Tap a day for its total, and the line under it for its entries in
+  History. Tap the day again, or close, to go back to the week.
+- Off until switched on in Edit home. It can join the card stack; a swipe there closes it.
+
 ## 1.15.1 — 2026-12-28 (Updates found reliably)
 
 - Updates are found even when GitHub's hourly limit for your internet connection is used up. Before, Dhadda

@@ -11,10 +11,18 @@ import 'package:flutter/physics.dart';
 /// pointer past the touch slop (a scroll) releases it. It only listens, so
 /// the child's own tap handling is untouched. Off under reduced motion.
 class PressScale extends StatefulWidget {
-  const PressScale({super.key, required this.child, this.pressedScale = 0.97});
+  const PressScale({
+    super.key,
+    required this.child,
+    this.pressedScale = 0.97,
+    this.enabled = true,
+  });
 
   final Widget child;
   final double pressedScale;
+
+  /// Off for content whose own parts are pressed, not the whole.
+  final bool enabled;
 
   /// Apple-style spring from a response (seconds) and damping ratio.
   static SpringDescription spring(double response, [double dampingRatio = 1]) {
@@ -48,6 +56,7 @@ class _PressScaleState extends State<PressScale>
   }
 
   void _press(PointerDownEvent e) {
+    if (!widget.enabled) return;
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
     _downAt = e.position;
     _to(widget.pressedScale, PressScale._down);
