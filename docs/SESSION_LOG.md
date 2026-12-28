@@ -2637,3 +2637,7 @@ Branch `feat/motion-foundation`, one session, separate commits:
   taller. Gone with it: the page scrolling along, the close arrow and the stack's growing frame. Owner's words on
   the look: dates inside the circles and faint, today's ring subtle, small dates, more space between days.
   Checks: 2132 tests pass, analyze clean, debug build passes. Not pushed.
+- 2026-12-28, at the owner's word ("push and release"): 1.16.0 (21) published
+  (https://github.com/hitmanbinod/Dhadda/releases/tag/v1.16.0; `master` and the tag are 9ecae05). Secret scan clean, CI
+  green, checksums match, all four APKs carry the release certificate. Installed over 1.15.1 on the Redmi by adb,
+  at the owner's word; first install date unchanged. Not opened there by hand yet.
