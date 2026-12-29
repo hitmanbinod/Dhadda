@@ -1,6 +1,8 @@
 import 'package:expense/screens/lent_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/top_bar_tokens.dart';
+
 import 'package:expense/widgets/app_screen.dart';
 import 'package:expense/widgets/collapsing_top_bar.dart';
 import 'package:expense/widgets/page.dart' show tabScrollBottomPadding;
@@ -47,7 +49,7 @@ void main() {
 
     expect(controller.position.maxScrollExtent, 0);
     expect(find.text('Insights'), findsOneWidget);
-    expect(tester.getTopLeft(find.text('Insights')).dy, lessThan(160));
+    expect(tester.getTopLeft(find.text('Insights')).dy, lessThan(TopBarTokens.expandedHeight));
 
     final scroll = tester.widget<CustomScrollView>(
       find.byType(CustomScrollView),
@@ -75,17 +77,20 @@ void main() {
     );
     expect(
       controller.position.maxScrollExtent,
-      closeTo(156 + content + clearance - viewport, 1),
+      closeTo(
+        TopBarTokens.expandedHeight + content + clearance - viewport,
+        1,
+      ),
     );
 
     controller.jumpTo(controller.position.maxScrollExtent);
     await tester.pump();
     expect(find.text('Insights'), findsOneWidget);
-    expect(tester.getTopLeft(find.text('Insights')).dy, lessThan(160));
+    expect(tester.getTopLeft(find.text('Insights')).dy, lessThan(TopBarTokens.expandedHeight));
   });
 
   // Phone bug (Ledger with one loan expanded): the list could scroll only
-  // ~80dp, less than the 100dp collapse. The collapse snap aimed at 100,
+  // ~40dp, less than the 56dp collapse. The collapse snap aimed at 56,
   // stopped at the end, saw a new scroll end mid-range and snapped again,
   // forever; the list never went idle and every tap became a scroll.
   testWidgets('a list shorter than the collapse settles and takes taps', (
@@ -125,19 +130,19 @@ void main() {
       ),
     );
 
-    // Size the content so the list can scroll exactly 80dp: past the 45dp
-    // snap point, short of the full 100dp collapse.
+    // Size the content so the list can scroll exactly 40dp: past the 25dp
+    // snap point, short of the full 56dp collapse.
     await tester.pumpWidget(build(600));
     await tester.pumpAndSettle();
-    final content = 600 + 80 - controller.position.maxScrollExtent;
+    final content = 600 + 40 - controller.position.maxScrollExtent;
     await tester.pumpWidget(build(content));
     await tester.pumpAndSettle();
-    expect(controller.position.maxScrollExtent, closeTo(80, 0.5));
+    expect(controller.position.maxScrollExtent, closeTo(40, 0.5));
 
-    await tester.drag(find.text('Tap me'), const Offset(0, -85));
+    await tester.drag(find.text('Tap me'), const Offset(0, -60));
     // With the bug this never settles (pumpAndSettle times out).
     await tester.pumpAndSettle();
-    expect(controller.offset, closeTo(80, 0.5));
+    expect(controller.offset, closeTo(40, 0.5));
     expect(controller.position.isScrollingNotifier.value, isFalse);
 
     await tester.tap(find.text('Tap me'));

@@ -2,6 +2,8 @@ import 'package:expense/home_layout.dart';
 import 'package:expense/plan_math.dart';
 import 'package:expense/screens/home_screen.dart';
 import 'package:expense/screens/plan_screen.dart';
+import 'package:expense/widgets/glance_graphics.dart';
+
 import 'package:expense/widgets/safe_to_spend_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -125,7 +127,7 @@ void main() {
     expect(find.textContaining('4,500', findRichText: true), findsNothing);
     expect(
       find.byWidgetPredicate(
-        (w) => w is CustomPaint && w.painter is PlanBarPainter,
+        (w) => w is TickGauge && w.spent > 0 && w.held > 0,
       ),
       findsOneWidget,
     );
@@ -157,24 +159,16 @@ void main() {
     final card = tester.widget<SafeToSpendCard>(find.byType(SafeToSpendCard));
     expect(card.data.perDay, safe.perDay);
     final left = safe.perDay - safe.everydayToday;
-    expect(
+    // In Today's ring: what is left of the day.
+    final ring = tester.widget<DayRing>(
       find.descendant(
         of: find.byKey(const Key('home-today-card')),
-        matching: find.textContaining('left today'),
+        matching: find.byType(DayRing),
       ),
-      findsOneWidget,
     );
-    final footnote = tester
-        .widgetList<Text>(
-          find.descendant(
-            of: find.byKey(const Key('home-today-card')),
-            matching: find.byType(Text),
-          ),
-        )
-        .map((t) => t.data ?? '')
-        .firstWhere((t) => t.endsWith('left today'));
+    expect(ring.caption, 'left');
     expect(
-      double.parse(footnote.replaceAll(RegExp(r'[^0-9.]'), '')),
+      double.parse(ring.figure.replaceAll(RegExp(r'[^0-9.]'), '')),
       closeTo(left, 0.01),
     );
 

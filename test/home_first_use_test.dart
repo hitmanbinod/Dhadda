@@ -2,7 +2,7 @@ import 'package:expense/data/prefs_domain_store.dart';
 import 'package:expense/screens/home_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
-import 'package:expense/widgets/empty_state.dart';
+import 'package:expense/widgets/titled_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -39,7 +39,7 @@ void main() {
     await pumpHome(tester, store);
 
     expect(find.byKey(const Key('home-first-use')), findsOneWidget);
-    expect(find.byType(EmptyState), findsOneWidget);
+    expect(find.byType(BlankCard), findsOneWidget);
     expect(find.text('No entries yet'), findsOneWidget);
     expect(find.text('Your month fills in as you add.'), findsOneWidget);
     expect(find.text('Add transaction'), findsOneWidget);
@@ -60,13 +60,13 @@ void main() {
       date: DateTime(now.year - 1, now.month, 10),
     );
     // Tall enough that Recent, under the Safe to spend card, is built.
-    tester.view.physicalSize = const Size(412, 1800);
+    tester.view.physicalSize = const Size(412, 2600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await pumpHome(tester, store);
 
     expect(find.byKey(const Key('home-first-use')), findsNothing);
-    expect(find.text('By category'), findsOneWidget);
+    expect(find.text('No spending yet'), findsOneWidget);
     expect(find.text('Recent'), findsOneWidget);
   });
 }

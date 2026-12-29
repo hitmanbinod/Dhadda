@@ -150,8 +150,9 @@ void main() {
     final tiles = tester.widgetList<DecoratedBox>(find.byType(DecoratedBox));
     final tileRects = tiles
         .where((w) =>
-            (w.decoration as BoxDecoration?)?.borderRadius ==
-            BorderRadius.circular(12))
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).borderRadius ==
+                BorderRadius.circular(12))
         .map((w) => tester.getRect(find.byWidget(w)))
         .toList();
     if (tileRects.isNotEmpty) report('EventMediumTile', tileRects.first);
@@ -178,8 +179,9 @@ void main() {
     final accountTiles = tester
         .widgetList<DecoratedBox>(find.byType(DecoratedBox))
         .where((w) =>
-            (w.decoration as BoxDecoration?)?.borderRadius ==
-            BorderRadius.circular(12))
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).borderRadius ==
+                BorderRadius.circular(12))
         .map((w) => tester.getRect(find.byWidget(w)))
         .toList();
     if (accountTiles.isNotEmpty) report('AccountSwitcherTile', accountTiles.first);

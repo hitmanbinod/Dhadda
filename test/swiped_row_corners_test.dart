@@ -19,7 +19,7 @@ const _cardLeft = 20.0;
 const _cardWidth = 320.0;
 const _top = 24.0;
 const _rowHeight = 64.0;
-const _radius = 20.0; // Radii.cardLargeRadius
+const _radius = 24.0; // Ledger's panel corner
 
 class _Px {
   _Px(this.data, this.width);
@@ -169,12 +169,13 @@ void main() {
         for (var y = top.round() + 25; y < bottom.round() - 25; y += 7) {
           expect(
             _dist(img.at((left - 6).round(), y), bg),
-            lessThan(2),
+            // The card's soft shadow is all there is: a leak would be loud.
+            lessThan(9),
             reason: 'no paint left of the card at y=$y',
           );
         }
         // The border runs unbroken down both sides, in every row.
-        for (var y = top.round() + 60; y < bottom.round() - 60; y += 5) {
+        for (var y = top.round() + 70; y < bottom.round() - 70; y += 5) {
           expect(
             _dist(img.at(borderLeftX, y), border),
             lessThan(6),

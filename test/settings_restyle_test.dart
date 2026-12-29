@@ -2,6 +2,8 @@ import 'package:expense/screens/settings_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/sync/link_sync.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/palette.dart';
+
 import 'package:expense/widgets/settings_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,6 +43,8 @@ void main() {
     addTearDown(engine.stop);
     await tester.pumpWidget(shell(store, engine));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settings-appearance')));
+    await tester.pumpAndSettle();
   }
 
   Color accentDot(WidgetTester tester) {
@@ -65,9 +69,13 @@ void main() {
     tester,
   ) async {
     await pumpAccentRow(tester, matchWallpaper: false);
-    expect(find.text('Ocean'), findsOneWidget);
+    // Untouched: the theme's own.
+    expect(find.text('From theme'), findsOneWidget);
     expect(find.text('Wallpaper'), findsNothing);
-    expect(accentDot(tester), const Color(kDefaultAccent));
+    expect(
+      accentDot(tester),
+      AppColors.of(tester.element(find.text('From theme'))).accent,
+    );
   });
 
   testWidgets('accent row shows the wallpaper colour when Match wallpaper is on', (
@@ -75,7 +83,7 @@ void main() {
   ) async {
     await pumpAccentRow(tester, matchWallpaper: true);
     expect(find.text('Wallpaper'), findsOneWidget);
-    expect(find.text('Ocean'), findsNothing);
+    expect(find.text('From theme'), findsNothing);
     expect(accentDot(tester), const Color(0xFF112233));
   });
 
@@ -91,7 +99,6 @@ void main() {
 
     for (final title in [
       'General',
-      'Appearance',
       'Home',
       'Money',
       'Privacy',
@@ -103,12 +110,12 @@ void main() {
       expect(find.text(title), findsOneWidget, reason: title);
     }
     expect(find.text('Open sync'), findsNothing);
-    expect(find.byType(SettingsSectionTitle), findsNWidgets(9));
+    expect(find.byType(SettingsSectionTitle), findsNWidgets(8));
     expect(find.byKey(const Key('settings-widgets')), findsOneWidget);
     expect(find.byType(SettingsCard), findsWidgets);
     expect(find.byType(SettingsIconBadge), findsWidgets);
-    // Theme selector + calendar toggle + SMS mode, all accent-bound pills.
-    expect(find.byType(PillSegments), findsNWidgets(3));
+    // Calendar toggle and SMS mode, both accent-bound pills.
+    expect(find.byType(PillSegments), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 

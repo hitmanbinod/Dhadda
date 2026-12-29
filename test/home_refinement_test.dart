@@ -140,20 +140,12 @@ void main() {
     expect(find.textContaining('Overspent'), findsNothing);
     expect(find.textContaining(' · '), findsNothing);
 
-    // Top 32 + header 44 + 24 gap + title 48 + 8 below = 156;
-    // the Balance label is 16dp below the title row (8 + 8).
-    expect(TopBarTokens.headerHeight, Spacing.tapCompact);
-    expect(TopBarTokens.headerToTitle, Spacing.xl);
-    expect(TopBarTokens.titleLineHeight, 48);
+    // Top 32 + header 56 + 24 to the first section = 112, one row.
+    expect(TopBarTokens.expandedHeight, 112);
     expect(
-      DesignTokens.homeHeaderTop +
-          TopBarTokens.headerHeight +
-          TopBarTokens.headerToTitle +
-          TopBarTokens.titleLineHeight +
-          TopBarTokens.titleBottomPaddingExpanded,
-      TopBarTokens.expandedHeight,
+      TopBarTokens.expandedHeight - TopBarTokens.collapsedHeight,
+      TopBarTokens.collapseRange,
     );
-    expect(TopBarTokens.titleToFirstSection + Spacing.sm, Spacing.lg);
     expect(tester.takeException(), isNull);
   });
 

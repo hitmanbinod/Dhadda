@@ -7,6 +7,12 @@ import 'package:expense/theme/palette.dart';
 import 'package:expense/theme/tokens.dart';
 import 'package:expense/widgets/event_thread_card.dart';
 import 'package:expense/widgets/popup_menu.dart';
+import 'package:expense/theme/tokens.g.dart';
+
+import 'package:expense/widgets/app_card.dart';
+
+import 'package:expense/theme/shape.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -111,8 +117,9 @@ void main() {
       )
       .firstWhere(
         (w) =>
-            (w.decoration as BoxDecoration?)?.borderRadius ==
-            BorderRadius.circular(AppIconTiles.medium.radius),
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).borderRadius ==
+                BorderRadius.circular(AppIconTiles.medium.radius),
       );
 
   EventThreadLinePainter painter(WidgetTester tester, String id) => tester
@@ -167,30 +174,22 @@ void main() {
     final decorated = tester.widgetList<DecoratedBox>(
       find.descendant(of: card, matching: find.byType(DecoratedBox)),
     );
-    final bordered = decorated
-        .where((w) => (w.decoration as BoxDecoration?)?.border != null)
-        .toList();
-    expect(bordered, hasLength(1));
+    final outline = decorated
+        .map((w) => w.decoration)
+        .whereType<CardDecoration>()
+        .single;
+    expect(outline.radius, AppShape.of(tester.element(card)).panelRadius);
     expect(
-      (bordered.single.decoration as BoxDecoration).borderRadius,
-      Radii.cardLargeRadius,
-    );
-    expect(
-      find.descendant(
-        of: card,
-        matching: find.byWidgetPredicate(
-          (w) =>
-              w is DecoratedBox &&
-              (w.decoration as BoxDecoration?)?.borderRadius ==
-                  BorderRadius.circular(16),
-        ),
-      ),
-      findsNothing,
+      decorated
+          .map((w) => w.decoration)
+          .whereType<BoxDecoration>()
+          .where((d) => d.border != null),
+      isEmpty,
     );
 
-    // AppCard's 1dp border top and bottom plus 64dp header, three 60dp
-    // rows and the 8dp trailing pad.
-    expect(tester.getRect(card).height, closeTo(2 + 64 + 3 * 60 + 8, 1));
+    // AppCard's 1dp border and 2dp of space top and bottom, the event and
+    // three entries, 60dp each.
+    expect(tester.getRect(card).height, closeTo(2 + 4 + 4 * 60, 1));
   });
 
   testWidgets('thread strokes exist only in the gaps, never below a tile', (
@@ -206,28 +205,15 @@ void main() {
     );
 
     final p = painter(tester, project.id);
-    expect(EventThreadLinePainter.x, 36);
+    // Under the middle of the tiles, on the grid of the plain rows.
+    expect(p.x, DesignTokens.listPaddingH + 20);
     expect(p.segments, hasLength(3));
-    expect(
-      p.segments.first.top,
-      closeTo(EventThreadLine.headerTileBottom + 4, 0.01),
-    );
-    expect(
-      p.segments.first.bottom,
-      closeTo(EventThreadLine.tileTop(0) - 4, 0.01),
-    );
-    for (var i = 1; i < 3; i++) {
-      expect(
-        p.segments[i].top,
-        closeTo(EventThreadLine.tileBottom(i - 1) + 4, 0.01),
-      );
-      expect(
-        p.segments[i].bottom,
-        closeTo(EventThreadLine.tileTop(i) - 4, 0.01),
-      );
-      expect(p.segments[i].bottom, lessThan(EventThreadLine.tileBottom(i)));
+    const line = EventThreadLine(3);
+    for (var i = 0; i < 3; i++) {
+      expect(p.segments[i].top, closeTo(line.tileBottom(i - 1) + 2, 0.01));
+      expect(p.segments[i].bottom, closeTo(line.tileTop(i) - 2, 0.01));
+      expect(p.segments[i].bottom - p.segments[i].top, closeTo(16, 0.01));
     }
-    expect(p.segments.last.bottom, lessThan(EventThreadLine.tileBottom(2)));
   });
 
   testWidgets('collapsed card is header only with no line', (tester) async {
@@ -244,7 +230,7 @@ void main() {
     );
 
     final card = find.byKey(ValueKey('event-card-${project.id}'));
-    expect(tester.getRect(card).height, closeTo(2 + 64, 1));
+    expect(tester.getRect(card).height, closeTo(2 + 4 + 60, 1));
     expect(
       tester
           .widgetList<CustomPaint>(
@@ -298,7 +284,7 @@ void main() {
       expect(
         painter(tester, project.id).color,
         Color.alphaBlend(
-          const Color(0xFFE91E63).withValues(alpha: dark ? 0.35 : 0.25),
+          const Color(0xFFE91E63).withValues(alpha: dark ? 0.45 : 0.40),
           colors.card,
         ),
       );
@@ -473,7 +459,7 @@ void main() {
           )
           .dx;
       expect(entryLeft, closeTo(headerLeft, 1));
-      expect(headerLeft - cardRect.left, closeTo(69, 1));
+      expect(headerLeft - cardRect.left, closeTo(67, 1));
 
       final amount = tester.getRect(
         find.byKey(ValueKey('event-entry-amount-${txns.first.id}')),

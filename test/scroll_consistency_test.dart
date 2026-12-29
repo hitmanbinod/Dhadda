@@ -143,7 +143,7 @@ void main() {
       r['curve'] = curve.join(' ');
 
       // Snap after a slow release mid-collapse.
-      for (final dy in const [30.0, 70.0]) {
+      for (final dy in const [20.0, 45.0]) {
         await toTop();
         final s = await tester.startGesture(centre());
         await s.moveBy(const Offset(0, -20));

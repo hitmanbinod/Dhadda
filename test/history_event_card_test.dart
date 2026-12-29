@@ -11,6 +11,10 @@ import 'package:expense/theme/tokens.dart';
 import 'package:expense/widgets/event_share.dart';
 import 'package:expense/widgets/event_thread_card.dart';
 import 'package:expense/widgets/popup_menu.dart';
+import 'package:expense/widgets/app_card.dart';
+
+import 'package:expense/theme/shape.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -77,20 +81,20 @@ void main() {
 
   /// One card surface, no inset panel: only the AppCard outline may draw a
   /// border, and no inner surface may use the old 12dp panel radius.
-  BoxDecoration cardSurface(WidgetTester tester, String projectId) {
+  CardDecoration cardSurface(WidgetTester tester, String projectId) {
     final card = find.byKey(ValueKey('event-card-$projectId'));
     final decorated = tester.widgetList<DecoratedBox>(
       find.descendant(of: card, matching: find.byType(DecoratedBox)),
     );
-    final bordered = decorated
-        .where((w) => (w.decoration as BoxDecoration?)?.border != null)
-        .toList();
-    expect(bordered, hasLength(1));
-    final surface = bordered.single.decoration as BoxDecoration;
-    expect(surface.borderRadius, Radii.cardLargeRadius);
+    final surface = decorated
+        .map((w) => w.decoration)
+        .whereType<CardDecoration>()
+        .single;
+    expect(surface.radius, AppShape.of(tester.element(card)).panelRadius);
     for (final d in decorated) {
-      final decoration = d.decoration as BoxDecoration?;
-      if (decoration == null || decoration.border != null) continue;
+      final decoration = d.decoration;
+      if (decoration is! BoxDecoration) continue;
+      expect(decoration.border, isNull);
       expect(decoration.borderRadius, isNot(Radii.cardRadius));
     }
     expect(
@@ -227,7 +231,7 @@ void main() {
         .getTopLeft(find.byKey(ValueKey('event-entry-title-${txns.first.id}')))
         .dx;
     expect(entryTitleLeft, closeTo(headerTitleLeft, 1));
-    expect(headerTitleLeft - cardRect.left, closeTo(69, 1));
+    expect(headerTitleLeft - cardRect.left, closeTo(67, 1));
   });
 
   testWidgets('event card has no dividers or connector lines', (tester) async {
@@ -435,7 +439,7 @@ void main() {
   });
 
   for (final brightness in [Brightness.light, Brightness.dark]) {
-    testWidgets('text weights 600 / 500 / 600, opaque, ${brightness.name}', (
+    testWidgets('one text size and weight for the event and its entries, opaque, ${brightness.name}', (
       tester,
     ) async {
       final (store, project, txns) = await seeded();
@@ -453,13 +457,10 @@ void main() {
         find.descendant(of: find.byKey(amountKey), matching: find.byType(Text)),
       );
 
-      expect(header.style?.fontSize, greaterThan(entry.style!.fontSize!));
-      expect(header.style?.fontSize, 17);
-      expect(header.style?.fontWeight, FontWeight.w600);
-      expect(entry.style?.fontSize, 14);
-      expect(entry.style?.fontWeight, FontWeight.w500);
-      expect(amount.style?.fontSize, 14);
-      expect(amount.style?.fontWeight, FontWeight.w600);
+      for (final style in [header.style, entry.style, amount.style]) {
+        expect(style?.fontSize, 16);
+        expect(style?.fontWeight, FontWeight.w500);
+      }
       expect(header.style?.letterSpacing, isNull);
 
       for (final style in [header.style, entry.style, amountText.style]) {
@@ -481,7 +482,7 @@ void main() {
       seed: const Color(0xFF009688),
       brightness: Brightness.light,
     );
-    expect(surface.color, colors.card);
+    expect(surface.fill, colors.card);
 
     final tile = tester
         .widgetList<DecoratedBox>(
@@ -492,8 +493,9 @@ void main() {
         )
         .firstWhere(
           (w) =>
-              (w.decoration as BoxDecoration?)?.borderRadius ==
-              BorderRadius.circular(AppIconTiles.medium.radius),
+              w.decoration is BoxDecoration &&
+              (w.decoration as BoxDecoration).borderRadius ==
+                  BorderRadius.circular(AppIconTiles.medium.radius),
         );
     expect(
       (tile.decoration as BoxDecoration).color,
@@ -501,7 +503,7 @@ void main() {
     );
     expect(
       threadPainter(tester, project.id).color,
-      Color.alphaBlend(colors.accent.withValues(alpha: 0.25), colors.card),
+      Color.alphaBlend(colors.accent.withValues(alpha: 0.40), colors.card),
     );
     expect(((tile.decoration as BoxDecoration).color!.a * 255).round(), 36);
   });
@@ -525,8 +527,9 @@ void main() {
         )
         .firstWhere(
           (w) =>
-              (w.decoration as BoxDecoration?)?.borderRadius ==
-              BorderRadius.circular(AppIconTiles.medium.radius),
+              w.decoration is BoxDecoration &&
+              (w.decoration as BoxDecoration).borderRadius ==
+                  BorderRadius.circular(AppIconTiles.medium.radius),
         );
     expect(
       (tile.decoration as BoxDecoration).color,
@@ -534,7 +537,7 @@ void main() {
     );
     expect(
       threadPainter(tester, project.id).color,
-      Color.alphaBlend(colors.accent.withValues(alpha: 0.35), colors.card),
+      Color.alphaBlend(colors.accent.withValues(alpha: 0.45), colors.card),
     );
   });
 

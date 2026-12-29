@@ -191,11 +191,11 @@ void main() {
       return (rich.text as TextSpan).children!.last.style!.color!;
     }
 
-    // Shortfall: magnitude only, in the expense (red) role.
-    expect(heroColor(450, negative: true), colors.expense);
+    // Shortfall: magnitude only, in the balance card's spent colour.
+    expect(heroColor(450, negative: true), colors.heroSpent);
     expect(find.text(money(-450)), findsNothing);
 
-    // Surplus: same magnitude display, in the income (green) role.
+    // Surplus: the balance card's own text colour.
     await store.addTransaction(
       type: 'income',
       amount: 1000,
@@ -205,7 +205,7 @@ void main() {
       mode: 'bank',
     );
     await tester.pumpAndSettle();
-    expect(heroColor(550), colors.income);
+    expect(heroColor(550), colors.heroInk);
   });
 
   testWidgets('shared bar collapses on scroll and re-expands at the top', (

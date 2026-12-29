@@ -60,7 +60,7 @@ void main() {
 
     await store.setHomeRing(true);
     await tester.pumpAndSettle();
-    expect(find.text('This month'), findsOneWidget);
+    expect(find.byType(HalfRing), findsOneWidget);
 
     // A row picks its slice, and the middle of the ring names it.
     await tester.tap(find.byKey(const Key('home-cat-food')));

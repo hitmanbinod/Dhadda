@@ -154,10 +154,10 @@ void main() {
     await store.setCurrentLedger(id);
     await _pumpHome(tester, store);
 
-    // Expanded header + faded collapsed copy both show the same emoji.
-    expect(find.text('🌱'), findsNWidgets(2));
+    // One account switch in the header, then its row in the menu.
+    expect(find.text('🌱'), findsOneWidget);
     await _openAccounts(tester);
-    expect(find.text('🌱'), findsNWidgets(3));
+    expect(find.text('🌱'), findsNWidgets(2));
 
     await tester.longPress(find.byKey(ValueKey('account-$id')));
     await tester.pumpAndSettle();
@@ -169,7 +169,7 @@ void main() {
 
     expect(store.ledgerOf(id).iconValue, 'card');
     expect(find.text('🌱'), findsNothing);
-    expect(find.byIcon(Icons.credit_card), findsNWidgets(2));
+    expect(find.byIcon(Icons.credit_card), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

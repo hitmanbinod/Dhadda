@@ -20,12 +20,12 @@ void main() {
     final light = AppTheme.build(seed, Brightness.light);
     final lightColors = light.extension<AppColors>()!;
 
-    expect(dark.scaffoldBackgroundColor, const Color(0xFF0B100F));
-    expect(darkColors.background, const Color(0xFF0B100F));
-    expect(darkColors.card, const Color(0xFF121A18));
-    expect(darkColors.expense, const Color(0xFFF2A092));
-    expect(darkColors.income, const Color(0xFF8FD3A9));
-    expect(light.scaffoldBackgroundColor, const Color(0xFFF5F3EE));
+    expect(dark.scaffoldBackgroundColor, const Color(0xFF070B0A));
+    expect(darkColors.background, const Color(0xFF070B0A));
+    expect(darkColors.card, const Color(0xFF1A2421));
+    expect(darkColors.expense, const Color(0xFFFF8E7C));
+    expect(darkColors.income, const Color(0xFF62D392));
+    expect(light.scaffoldBackgroundColor, AppColors.light.background);
 
     for (final colors in [darkColors, lightColors]) {
       expect(
@@ -51,8 +51,8 @@ void main() {
     }
 
     final card = dark.cardTheme.shape! as RoundedRectangleBorder;
-    expect(card.borderRadius, BorderRadius.circular(Radii.cardLarge));
-    expect(card.side.color, darkColors.cardBorder);
+    expect(card.borderRadius, BorderRadius.circular(24));
+    expect(card.side.color, darkColors.cardEdge);
     expect(
       AppType.heroAmount.fontFeatures,
       contains(const FontFeature.tabularFigures()),

@@ -50,9 +50,9 @@ void main() {
     final searchIcon = find.byKey(const Key('history-search-icon'));
     final bar = find.byKey(CollapsingTopBar.surfaceKey);
     final restFilters = tester.getRect(filters);
-    // At rest the search row sits 8dp under the expanded 156dp bar, the
+    // At rest the search row sits 8dp under the expanded 112dp bar, the
     // pills right under it, and the bar shows Export instead of search.
-    expect(tester.getRect(bar).height, 156);
+    expect(tester.getRect(bar).height, 112);
     expect(
       tester.getRect(field).top - tester.getRect(bar).bottom,
       closeTo(8, 0.5),
@@ -82,11 +82,11 @@ void main() {
     final ctrl = tester
         .widget<CustomScrollView>(find.byType(CustomScrollView))
         .controller!;
-    ctrl.jumpTo(100);
+    ctrl.jumpTo(56);
     await tester.pump();
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -20));
     await tester.pumpAndSettle();
-    expect(ctrl.offset == 100 || ctrl.offset == 156, isTrue);
+    expect(ctrl.offset, anyOf(56, 112));
 
     // The search icon brings the full search row back, focused.
     ctrl.jumpTo(400);

@@ -46,8 +46,7 @@ void main() {
       'Name and avatar',
       'Display currency',
       'Calendar',
-      'Theme',
-      'Accent colour',
+      'Appearance',
       'Edit home',
       'Edit insights',
       'Widgets',
@@ -133,6 +132,8 @@ void main() {
     tester,
   ) async {
     final store = await pump(tester);
+    await tester.tap(find.byKey(const Key('settings-appearance')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('settings-accent')));
     await tester.pumpAndSettle();
     expect(find.text('Accent colour'), findsWidgets);

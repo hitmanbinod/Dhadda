@@ -357,8 +357,11 @@ void main() {
       expect(find.text('Budgets'), findsNothing);
       expect(find.text('Daily rhythm'), findsOneWidget);
       expect(find.text('Forecast'), findsOneWidget);
-      expect(find.text('Today'), findsOneWidget);
-      expect(find.byKey(const Key('home-today-card')), findsOneWidget);
+      final todayCard = find.byKey(const Key('home-today-card'));
+      expect(
+        find.descendant(of: todayCard, matching: find.text('Today')),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('home-forecast-card')), findsOneWidget);
 
       final recentY = tester.getTopLeft(find.text('Recent')).dy;

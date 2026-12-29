@@ -223,13 +223,13 @@ void main() {
   /// The middle of a day in the open card: December 2026 on the right, or
   /// November, which starts on a Sunday, on the left.
   Offset day(WidgetTester tester, int number, {bool november = false}) {
-    final box = tester.getRect(card).deflate(16);
+    final box = tester.getRect(card).deflate(kGlancePadding.left);
     final i = (november ? 0 : 2) + number - 1;
-    final half = (box.width - 26) / 2;
-    final column = (half - 14.6) / 6;
+    final half = (box.width - 21) / 2;
+    final column = (half - 6 * 3) / 7 + 3;
     return Offset(
-      box.left + (november ? 0 : half + 26) + 7.3 + (i % 7) * column,
-      box.top + 32.5 + (i ~/ 7) * 20.4,
+      box.left + (november ? 0 : half + 21) + (i % 7 + 0.5) * column - 1.5,
+      box.top + 66 + 11.5 + (i ~/ 7) * 26,
     );
   }
 
@@ -280,13 +280,13 @@ void main() {
                         figure: 'Other',
                         unit: '',
                         graphic: SizedBox(),
-                        note: 'note',
+                        meta: 'note',
                       ),
                     ),
                   ],
                 )
               else
-                GlanceCard(data: data),
+                GlanceCard(title: 'Spending calendar', data: data),
               SizedBox(height: below),
             ],
           ),
@@ -304,7 +304,7 @@ void main() {
     await show(tester);
     final frame = find.byType(GlanceCard);
     final before = tester.getRect(frame);
-    expect(before.height, 156);
+    expect(before.height, 240);
     expect(find.text('This week'), findsOneWidget);
     expect(find.semantics.byLabel(RegExp('^November')), findsNothing);
     await shoot(tester, 'cal-closed');
@@ -404,7 +404,9 @@ void main() {
           children: [
             ListView(
               padding: const EdgeInsets.all(20),
-              children: [GlanceCard(data: data)],
+              children: [
+                GlanceCard(title: 'Spending calendar', data: data),
+              ],
             ),
             const Text('History'),
           ],
@@ -465,9 +467,9 @@ void main() {
   ) async {
     await show(tester, stacked: true);
     final deck = find.byKey(const Key('home-card-stack'));
-    expect(tester.getSize(deck).height, 156);
+    expect(tester.getSize(deck).height, 240);
     await open(tester);
-    expect(tester.getSize(deck).height, 156);
+    expect(tester.getSize(deck).height, 240);
     await tester.tapAt(day(tester, 14));
     await tester.pumpAndSettle();
     expect(find.text('Mon, Dec 14'), findsOneWidget);
@@ -477,12 +479,12 @@ void main() {
     await tester.fling(deck, const Offset(-120, 0), 900);
     await tester.pumpAndSettle();
     expect(find.text('note'), findsOneWidget);
-    expect(tester.getSize(deck).height, 156);
+    expect(tester.getSize(deck).height, 240);
 
     await tester.fling(deck, const Offset(120, 0), 900);
     await tester.pumpAndSettle();
     expect(find.text('This week'), findsOneWidget);
-    expect(tester.getSize(deck).height, 156);
+    expect(tester.getSize(deck).height, 240);
     expect(tester.takeException(), isNull);
   });
 
@@ -540,7 +542,11 @@ void main() {
         home: MediaQuery(
           data: const MediaQueryData(disableAnimations: true),
           child: Scaffold(
-            body: ListView(children: [GlanceCard(data: _data(store))]),
+            body: ListView(
+              children: [
+                GlanceCard(title: 'Spending calendar', data: _data(store)),
+              ],
+            ),
           ),
         ),
       ),

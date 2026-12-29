@@ -130,10 +130,10 @@ void main() {
             expect(symbolSizes, sizes, reason: 'symbol is as big as digits');
             // (The test font is as wide as it is tall, so only tiny amounts fit.)
             if (items.last.value == 9) {
-              expect(sizes.single, 17, reason: 'nothing scaled when it fits');
+              expect(sizes.single, 16, reason: 'nothing scaled when it fits');
             } else {
-              expect(sizes.single, lessThan(17));
-              expect(sizes.single, greaterThanOrEqualTo(17 * 0.82 - 0.01));
+              expect(sizes.single, lessThan(16));
+              expect(sizes.single, greaterThanOrEqualTo(16 * 0.82 - 0.01));
             }
           }
           // Masked form still works and stays one size.
@@ -214,9 +214,12 @@ void main() {
       await tester.pumpAndSettle();
       final balance = find.byType(RollingAmount).first;
       final eye = find.byKey(const Key('home-balance-eye'));
+      // Centred on its own line, under the eye's.
+      expect(tester.getCenter(balance).dx, closeTo(width / 2, 2));
       expect(
-        tester.getRect(balance).right,
-        lessThanOrEqualTo(tester.getRect(eye).left + 0.5),
+        tester.getRect(balance).top,
+        // The 24dp glyph is centred in its larger target.
+        greaterThanOrEqualTo(tester.getCenter(eye).dy + 12 - 0.5),
       );
       final styles = spanStyles(tester, balance);
       expect(styles.map((s) => s!.fontSize).toSet().length, 1);

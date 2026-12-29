@@ -287,7 +287,7 @@ void main() {
 
     await store.setCurrentLedger(customId);
     await tester.pump();
-    expect(find.byIcon(Icons.flight), findsNWidgets(2));
+    expect(find.byIcon(Icons.flight), findsOneWidget);
     expect(find.byIcon(Icons.switch_account_outlined), findsNothing);
 
     await store.selectAllAccounts();

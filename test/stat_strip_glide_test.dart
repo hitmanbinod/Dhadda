@@ -117,7 +117,7 @@ void main() {
         r.digitsStyle.fontSize!,
     };
     expect(sizes.length, 1);
-    expect(sizes.single, closeTo(17 * 0.82, 0.01));
+    expect(sizes.single, closeTo(16 * 0.82, 0.01));
     await tester.pumpAndSettle();
   });
 

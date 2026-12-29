@@ -11,6 +11,8 @@ import 'package:expense/insight_layout.dart';
 import 'package:expense/models.dart';
 import 'package:expense/plan_math.dart';
 import 'package:expense/store.dart';
+import 'package:expense/theme/looks.dart';
+
 import 'package:expense/theme/palette.dart';
 import 'package:expense/widgets/spending_calendar.dart';
 import 'package:flutter/material.dart';
@@ -310,23 +312,28 @@ void main() {
     });
   });
 
-  test('day numbers read at 4.5:1 on every tint, both themes', () {
-    for (final brightness in Brightness.values) {
-      for (final seed in ExpenseStore.accentChoices) {
-        final colors = AppColors.resolve(
-          seed: Color(seed),
-          brightness: brightness,
-        );
-        for (var step = 1; step <= kCalendarTints.length; step++) {
-          final fill = Color.alphaBlend(
-            calendarTint(colors, step),
-            colors.card,
+  test('day numbers read at 4.5:1 on every tint, in every theme', () {
+    for (final look in AppLook.values) {
+      for (final brightness in Brightness.values) {
+        for (final seed in [null, ...ExpenseStore.accentChoices]) {
+          final colors = AppColors.resolve(
+            seed: seed == null ? null : Color(seed),
+            brightness: brightness,
+            look: look,
           );
-          expect(
-            contrastRatio(calendarInk(colors, step), fill),
-            greaterThanOrEqualTo(4.5),
-            reason: '${brightness.name} ${seed.toRadixString(16)} step $step',
-          );
+          for (var step = 1; step <= kCalendarTints.length; step++) {
+            final fill = Color.alphaBlend(
+              calendarTint(colors, step),
+              colors.card,
+            );
+            expect(
+              contrastRatio(calendarInk(colors, step), fill),
+              greaterThanOrEqualTo(4.5),
+              reason:
+                  '${look.id} ${brightness.name} '
+                  '${seed?.toRadixString(16)} step $step',
+            );
+          }
         }
       }
     }

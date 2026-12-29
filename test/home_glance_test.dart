@@ -6,6 +6,8 @@ import 'dart:ui' as ui;
 
 import 'package:expense/analytics.dart';
 import 'package:expense/app_dates.dart';
+import 'package:expense/format.dart';
+
 import 'package:expense/home_glance.dart';
 import 'package:expense/home_layout.dart';
 import 'package:expense/insight_data.dart';
@@ -17,6 +19,8 @@ import 'package:expense/theme/palette.dart';
 import 'package:expense/widgets/app_card.dart';
 import 'package:expense/widgets/card_stack.dart';
 import 'package:expense/widgets/glance_card.dart';
+import 'package:expense/widgets/glance_graphics.dart';
+
 import 'package:expense/widgets/rhythm_strip.dart';
 import 'package:expense/widgets/safe_to_spend_card.dart';
 import 'package:flutter/material.dart';
@@ -67,11 +71,6 @@ HomeGlance _glance(ExpenseStore store, {DateTime? now, DateTime? month}) {
     safe: period.contains(day) ? safeToSpendFor(store, day) : null,
   );
 }
-
-GlanceBar _bar(GlanceData data) => switch (data.graphic) {
-  final GlanceBar bar => bar,
-  _ => throw StateError('not a bar'),
-};
 
 String _digits(String s) => s.replaceAll(RegExp(r'[^0-9.]'), '');
 
@@ -141,7 +140,7 @@ void main() {
       final forecast = _glance(store).forecast()!;
       expect(_digits(forecast.figure), '${31 * 200 + 1500 + 700}');
       expect(forecast.unit, 'by Dec 31');
-      expect(forecast.noteEnd, '16 days left');
+      expect((forecast.graphic! as PaceChart).end, '16 days left');
       final insights = computeInsightData(
         txns: store.transactions,
         filters: const InsightFilters(),
@@ -163,7 +162,7 @@ void main() {
         txn('b', DateTime(2026, 11, 9, 9), amount: 900),
       ];
       final early = _glance(store, now: DateTime(2026, 12, 3, 9)).forecast()!;
-      expect(early.note, 'Forecast starts on day 5');
+      expect(early.meta, 'Forecast starts on day 5');
       expect(_digits(early.figure), '300');
       final past = _glance(store, month: DateTime(2026, 11, 5));
       expect(_digits(past.forecast()!.figure), '900');
@@ -191,13 +190,15 @@ void main() {
     final today = _glance(store).today()!;
     expect(_digits(today.figure), '450');
     expect(_digits(today.unit), '${safe.perDay.round()}');
-    expect(today.note, endsWith('left today'));
-    expect(today.noteAlert, isFalse);
+    final ring = today.aside! as DayRing;
+    expect(ring.caption, 'left');
+    expect(_digits(ring.figure), _digits(money(safe.todayLeft)));
+    expect(ring.alert, isFalse);
 
     store.transactions = [txn('a', kToday, amount: 29000)];
     final over = _glance(store).today()!;
-    expect(over.noteAlert, isTrue);
-    expect(over.note, endsWith('over today'));
+    expect(over.figureAlert, isTrue);
+    expect((over.aside! as DayRing).caption, 'over');
   });
 
   testWidgets('Today without a plan compares with the usual day', (
@@ -208,8 +209,12 @@ void main() {
       for (var d = 1; d <= 14; d++) txn('t$d', DateTime(2026, 12, d, 9)),
     ];
     final today = _glance(store).today()!;
-    expect(_digits(today.note), '500');
-    expect(_bar(today).legend.single.name, 'Nothing spent yet today');
+    final ring = today.aside! as DayRing;
+    expect(_digits(ring.figure), '500');
+    expect(ring.caption, 'usual day');
+    final legend = today.graphic! as DayLegend;
+    expect(legend.keys, isEmpty);
+    expect(legend.empty, 'Nothing spent yet today');
   });
 
   testWidgets('Coming up, Goals and To settle hide until they have something', (
@@ -225,9 +230,11 @@ void main() {
     await addBill(tester, store, 'Far off', '2026-12-31', amount: 999);
     final coming = _glance(store).comingUp()!;
     expect(_digits(coming.figure), '1500');
-    expect(coming.note, 'Internet is due in 2 days');
-    expect(coming.noteEnd, '2 bills');
-    expect(_bar(coming).legend.first.name, 'Internet, 17');
+    expect(coming.meta, '2 bills, first in 2 days');
+    expect(
+      (coming.graphic! as DueStrip).legend.map((k) => k.name),
+      ['Internet, Thu', 'Water, Dec 24'],
+    );
 
     for (final (name, target, date) in [
       ('Trip', 9000.0, null),
@@ -241,9 +248,11 @@ void main() {
       );
     }
     final goals = _glance(store).goals()!;
-    expect(goals.note, 'New phone, by September 2027');
-    expect(goals.meta, '10%');
-    expect(goals.noteEnd, '1 more');
+    final slab = goals.graphic! as GoalSlab;
+    expect(slab.goal.name, 'New phone');
+    expect(slab.by, 'by September 2027');
+    expect(slab.share, closeTo(0.1, 1e-9));
+    expect(goals.meta, '1 more');
 
     store.loans = [
       _loan('Hari', 1200, due: DateTime(2026, 12, 20)),
@@ -252,8 +261,8 @@ void main() {
     final settle = _glance(store).toSettle()!;
     expect(_digits(settle.figure), '700');
     expect(settle.unit, 'in your favour');
-    expect(settle.note, contains('Hari pays you'));
-    expect(settle.noteEnd, '2 people');
+    expect((settle.graphic! as SettleTiles).note, 'Hari is due on Dec 20');
+    expect(settle.meta, '2 people');
   });
 
   testWidgets('the eye hides every amount', (tester) async {
@@ -263,21 +272,21 @@ void main() {
     store.hideBalance = true;
     final g = _glance(store);
     for (final d in [g.today()!, g.rhythm()!, g.forecast()!, g.comingUp()!]) {
-      final said = [d.figure, d.unit, d.note].join(' ');
+      final said = [d.figure, d.unit, d.meta, d.verdict].join(' ');
       expect(said, isNot(contains('4,321')));
       expect(d.figure, contains('•'));
     }
   });
 
   group('Daily rhythm', () {
-    test('a date under 1, every fifth day and today, never touching', () {
+    test('a date under 1, every tenth day and today, never touching', () {
       List<int> dates(int days, int today) => [
         for (final i in RhythmStrip.datedDays(days, today)) i + 1,
       ];
-      expect(dates(31, -1), [1, 5, 10, 15, 20, 25, 30]);
-      expect(dates(31, 17), [1, 5, 10, 15, 18, 25, 30]);
-      expect(dates(31, 14), [1, 5, 10, 15, 20, 25, 30]);
-      expect(dates(31, 1), [2, 5, 10, 15, 20, 25, 30]);
+      expect(dates(31, -1), [1, 10, 20, 30]);
+      expect(dates(31, 17), [1, 10, 18, 30]);
+      expect(dates(31, 14), [1, 10, 15, 20, 30]);
+      expect(dates(31, 1), [2, 10, 20, 30]);
     });
 
     testWidgets('a bar opens its own day, in BS months too', (tester) async {
@@ -288,7 +297,7 @@ void main() {
       await tester.pumpWidget(
         planApp(
           store,
-          home: Scaffold(body: Center(child: GlanceCard(data: data))),
+          home: Scaffold(body: Center(child: GlanceCard(title: 'Daily rhythm', data: data))),
         ),
       );
       final start = appCalendar.periodOf(kToday).start;
@@ -339,7 +348,7 @@ void main() {
       g.goals()!,
       g.toSettle()!,
     ];
-    for (final (scale, height) in [(1.0, 156.0), (1.3, null), (2.0, null)]) {
+    for (final (scale, height) in [(1.0, 240.0), (1.3, null), (2.0, null)]) {
       await tester.pumpWidget(
         planApp(
           store,
@@ -349,7 +358,9 @@ void main() {
               padding: const EdgeInsets.all(20),
               child: Column(
                 spacing: 16,
-                children: [for (final c in cards) GlanceCard(data: c)],
+                children: [
+                  for (final c in cards) GlanceCard(title: 'Card', data: c),
+                ],
               ),
             ),
           ),
@@ -370,7 +381,7 @@ void main() {
       figure: name,
       unit: '',
       graphic: const SizedBox(),
-      note: 'note of $name',
+      meta: 'note of $name',
     );
     Future<void> show(
       WidgetTester tester,
@@ -405,7 +416,7 @@ void main() {
     testWidgets('one card at rest; swipes go round both ways', (tester) async {
       await show(tester, ['A', 'B', 'C']);
       expect(find.byType(GlanceBody), findsOneWidget);
-      expect(tester.getSize(deck).height, 156, reason: 'one flat card');
+      expect(tester.getSize(deck).height, 240, reason: 'one flat card');
       expect(find.text('Title A'), findsOneWidget);
 
       await tester.fling(deck, const Offset(-120, 0), 900);
@@ -453,21 +464,26 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('dots leave after a while and come with a touch', (
+    testWidgets('dots stand under the card, the shown one wide', (
       tester,
     ) async {
-      double dots() => tester
-          .widget<AnimatedOpacity>(find.byKey(const Key('home-stack-dots')))
-          .opacity;
+      final dots = find.byKey(const Key('home-stack-dots'));
+      List<double> widths() => [
+        for (final e in find
+            .descendant(of: dots, matching: find.byType(AnimatedContainer))
+            .evaluate())
+          e.size!.width,
+      ];
       await show(tester, ['A', 'B']);
-      expect(dots(), 1);
-      await tester.pump(const Duration(milliseconds: 2100));
-      expect(dots(), 0);
+      // The second one's 6 beside it are a gap.
+      expect(widths(), [18, 6 + 6]);
+      expect(
+        tester.getTopLeft(dots).dy,
+        greaterThan(tester.getRect(find.byType(AppCard)).bottom),
+      );
       await tester.fling(deck, const Offset(-120, 0), 900);
       await tester.pumpAndSettle();
-      expect(dots(), 1);
-      await tester.pump(const Duration(milliseconds: 2100));
-      expect(dots(), 0);
+      expect(widths(), [6, 6 + 18]);
     });
 
     testWidgets('a vertical drag scrolls Home', (tester) async {

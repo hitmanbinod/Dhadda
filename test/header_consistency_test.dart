@@ -49,10 +49,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // The last column is the one that ends on the 20dp card edge.
+    // The last column is the one that ends on the 20dp card edge: the avatar.
     const lastColumn =
         width - TopBarTokens.horizontalPadding - TopBarTokens.actionVisual / 2;
-    const firstColumn = lastColumn - TopBarTokens.actionTap;
+    const firstColumn =
+        lastColumn - TopBarTokens.actionTap - TopBarTokens.avatarGap;
+    // Home's 3 dots at rest: the glyph, not its target, is near the edge.
+    const homeDots = width - TopBarTokens.actionTap / 2;
 
     List<double> actionColumns() {
       final actions = find.byType(TopBarAction).hitTestable();
@@ -103,7 +106,9 @@ void main() {
             actionColumns(),
             tab == 'home'
                 // Scrolled, Home's 3 dots give way to the avatar (below).
-                ? (collapsed ? [firstColumn] : [firstColumn, lastColumn])
+                ? (collapsed
+                      ? [firstColumn]
+                      : [homeDots - TopBarTokens.actionTap, homeDots])
                 : hidden
                 ? [firstColumn - TopBarTokens.actionTap, firstColumn]
                 : [firstColumn],

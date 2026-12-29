@@ -15,6 +15,10 @@ import 'package:expense/widgets/section_header.dart';
 import 'package:expense/widgets/segmented_tabs.dart';
 import 'package:expense/widgets/stat_strip.dart';
 import 'package:expense/theme/tokens.g.dart';
+import 'package:expense/widgets/balance_card.dart';
+
+import 'package:expense/widgets/titled_card.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -153,12 +157,22 @@ void main() {
     );
   });
 
-  testWidgets('Home: 24 above every section title', (tester) async {
+  testWidgets('Home: 12 between every two cards', (tester) async {
     await pumpShell(tester);
-    final gaps = aboveTitles(tester);
-    expect(gaps, isNotEmpty);
-    // Layout sums can land a float ulp off a whole number.
-    expect(gaps, everyElement(closeTo(Spacing.section, 0.001)));
+    final cards = [
+      for (final e in visible(
+        find.byWidgetPredicate(
+          (w) => w is AppCard || w is HeroCard || w is BlankCard,
+        ),
+      ).evaluate())
+        tester.getRect(find.byWidget(e.widget)),
+    ]..sort((a, b) => a.top.compareTo(b.top));
+    expect(cards.length, greaterThan(1));
+    for (var i = 1; i < cards.length; i++) {
+      // A blank card is drawn with the shared card inside it.
+      if (cards[i].top <= cards[i - 1].top + 1) continue;
+      expect(cards[i].top - cards[i - 1].bottom, closeTo(Spacing.md, 0.001));
+    }
   });
 
   testWidgets('Insights: title, pills and cards', (tester) async {

@@ -157,8 +157,8 @@ void main() {
       await tester.pump();
       expect(find.byKey(const Key('account-mode-business')), findsNothing);
       expect(find.byKey(const Key('account-mode-all')), findsNothing);
-      // Expanded header + faded collapsed copy render the same bare glyph.
-      expect(find.byIcon(Icons.flight), findsNWidgets(2));
+      // One account switch, at rest and scrolled.
+      expect(find.byIcon(Icons.flight), findsOneWidget);
       expect(find.byIcon(Icons.switch_account_outlined), findsNothing);
 
       await store.selectAllAccounts();

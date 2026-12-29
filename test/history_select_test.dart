@@ -191,12 +191,6 @@ void main() {
     await tapRow(tester, 'Lakeside dinner');
     expect(find.text('2 selected'), findsOneWidget);
 
-    // Under the last entry, still on the card: nothing.
-    final card = tester.getRect(find.byKey(ValueKey('event-card-$trip')));
-    await tester.longPressAt(Offset(card.center.dx, card.bottom - 4));
-    await tester.pumpAndSettle();
-    expect(find.text('Share'), findsNothing);
-
     // A header tap still folds, and the selection stays.
     await tapOn(tester, find.byKey(ValueKey('event-title-$trip')));
     expect(row('Bus tickets'), findsNothing);

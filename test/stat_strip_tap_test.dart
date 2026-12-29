@@ -41,9 +41,9 @@ void main() {
     await tester.tap(find.byKey(const Key('stat-glide')));
     await tester.pumpAndSettle();
     expect(taps, 1);
-    // The label's corner of the cell taps too.
+    // The edge of the cell taps too, inside the card's round corner.
     final label = tester.getTopLeft(find.text('Spent'));
-    await tester.tapAt(Offset(2, label.dy));
+    await tester.tapAt(Offset(12, label.dy));
     await tester.pumpAndSettle();
     expect(taps, 2);
     await tester.tap(find.byKey(const Key('stat-glide')));

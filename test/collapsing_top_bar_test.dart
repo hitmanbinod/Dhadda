@@ -97,7 +97,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 20));
   }
 
-  testWidgets('rest: 156dp bar, 38sp bold title, opaque, no blur', (
+  testWidgets('rest: 112dp bar, 28sp bold title, opaque, no blur', (
     tester,
   ) async {
     await tester.pumpWidget(harness(width: 360));
@@ -109,7 +109,7 @@ void main() {
         .style;
     expect(style.fontSize, TopBarTokens.titleFontSize);
     expect(style.fontWeight, FontWeight.w700);
-    expect(style.letterSpacing, -0.8);
+    expect(style.letterSpacing, -0.4);
     expect(title.maxLines, 1);
     expect(title.overflow, TextOverflow.ellipsis);
     expect(barAlpha(tester), 1);
@@ -134,11 +134,11 @@ void main() {
       closeTo((TopBarTokens.expandedHeight + TopBarTokens.collapsedHeight) / 2,
           0.01),
     );
-    expect(titleScale(tester), closeTo(0.775, 0.01));
+    expect(titleScale(tester), closeTo((1 + 20 / 28) / 2, 0.01));
     expect(barAlpha(tester), 1);
   });
 
-  testWidgets('fully collapsed: 56dp bar, ~21sp title, solid', (
+  testWidgets('fully collapsed: 56dp bar, 20sp title, solid', (
     tester,
   ) async {
     await tester.pumpWidget(harness(width: 360));
@@ -146,7 +146,7 @@ void main() {
 
     await scrollTo(tester, TopBarTokens.collapseRange);
     expect(barHeight(tester), TopBarTokens.collapsedHeight);
-    expect(TopBarTokens.titleFontSize * titleScale(tester), closeTo(20.9, 0.1));
+    expect(TopBarTokens.titleFontSize * titleScale(tester), closeTo(20, 0.01));
     await glassReturns(tester);
     expect(barAlpha(tester), 1);
     expect(barBlur(), findsNothing);
@@ -169,7 +169,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await slowDragBy(-30); // ~39%: expanded
+    await slowDragBy(-22); // ~39%: expanded
     expect(controller.offset, 0);
     expect(barHeight(tester), TopBarTokens.expandedHeight);
 
@@ -243,7 +243,7 @@ void main() {
       );
       await scrollTo(tester, TopBarTokens.collapseRange);
       expect(barHeight(tester), TopBarTokens.collapsedHeight);
-      expect(titleScale(tester), closeTo(0.55, 0.01));
+      expect(titleScale(tester), closeTo(20 / 28, 0.01));
     }
   });
 }
