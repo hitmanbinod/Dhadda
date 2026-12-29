@@ -5,16 +5,15 @@ import '../calendar/period.dart';
 import '../format.dart';
 import '../plan_math.dart';
 import '../store.dart';
-import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import 'app_card.dart';
-import 'empty_state.dart';
-import 'meter_fill.dart';
+import 'card_head.dart';
+import 'glance_graphics.dart' show TickGauge;
 import 'money_label.dart';
-import 'money_text.dart' show symbolOverhang;
 import 'rolling_amount.dart';
+import 'titled_card.dart' show BlankCard;
 
 /// The app calendar's month around [day] (Gregorian outside the BS table).
 Period planPeriod(DateTime day) {
@@ -37,9 +36,9 @@ SafeToSpend safeToSpendFor(
   ledgerId: ledgerId,
 );
 
-/// Home's "Safe to spend": one figure per day, the plan as a bar (spent,
-/// bills reserved, left) and a caption. Without a plan it asks for one and
-/// never shows a made-up number.
+/// Home's "Safe to spend": one figure per day, the plan as a row of ticks
+/// (spent, held for bills, left) and what that is in money. Without a plan it
+/// asks for one and never shows a made-up number.
 class SafeToSpendCard extends StatelessWidget {
   const SafeToSpendCard({
     super.key,
@@ -60,28 +59,27 @@ class SafeToSpendCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     if (!data.hasPlan) {
-      return AppCard(
+      return BlankCard(
         onTap: onTap,
-        child: EmptyState(
-          icon: AppIcons.monthlyPlan,
-          title: 'Set a monthly plan',
-          message:
-              'Set a monthly limit or budget categories to get a daily '
-              'amount.',
-          actionLabel: onAddBudget == null ? null : 'Add budget',
-          onAction: onAddBudget,
-          padding: EdgeInsets.zero,
+        picture: const TickGauge(
+          meterKey: 'home-safe-blank',
+          spent: 0,
+          held: 0,
+          over: false,
         ),
+        title: 'Set a monthly plan',
+        message:
+            'Set a monthly limit or budget categories to get a daily amount.',
+        actionLabel: onAddBudget == null ? null : 'Add budget',
+        onAction: onAddBudget,
       );
     }
 
     final over = data.left < 0;
     final value = over ? -data.left : data.perDay;
     final unit = over ? 'over plan' : '/ day';
-    final captionStyle = AppType.caption.copyWith(color: colors.textSecondary);
-    final hero = AppType.largeTitle.copyWith(
-      fontWeight: FontWeight.w700,
-      fontFeatures: AppType.tabular,
+    final quiet = AppType.label.copyWith(color: colors.textSecondary);
+    final figure = AppType.figure.copyWith(
       color: over ? colors.expense : colors.textPrimary,
     );
     final spent = (data.spent / data.plan).clamp(0.0, 1.0);
@@ -89,81 +87,58 @@ class SafeToSpendCard extends StatelessWidget {
     // Left out when nothing is held for bills: "0 in bills" reads as if no
     // bill were due, and a bill outside the budgets is not held.
     final bills = data.reserved > 0
-        ? ' · ${moneyOrHidden(data.reserved, hidden)} in bills'
+        ? '${moneyOrHidden(data.reserved, hidden)} in bills'
         : '';
     final days = '${data.daysLeft} ${data.daysLeft == 1 ? 'day' : 'days'} left';
 
     return AppCard(
       onTap: onTap,
+      padding: const EdgeInsets.all(Spacing.cardInset),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(child: Text('Safe to spend', style: captionStyle)),
-              Icon(
-                AppIcons.chevronRight,
-                size: 20,
-                color: colors.textSecondary,
-              ),
-            ],
-          ),
+          CardHead('Safe to spend', trailing: CardHeadNote(days)),
           const SizedBox(height: Spacing.xs),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
               Flexible(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    left: symbolOverhang(displaySymbol(), hero.fontSize!),
-                  ),
-                  child: hidden
-                      ? MoneyLabel(hiddenMoney(), maxLines: 1, style: hero)
-                      : FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: RollingAmount(value: value, digitsStyle: hero),
-                        ),
-                ),
+                child: hidden
+                    ? MoneyLabel(hiddenMoney(), maxLines: 1, style: figure)
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: RollingAmount(value: value, digitsStyle: figure),
+                      ),
               ),
-              const SizedBox(width: Spacing.xs),
-              Text(
-                unit,
-                style: AppType.body.copyWith(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
-                  color: colors.textSecondary,
-                ),
-              ),
+              const SizedBox(width: Spacing.sm),
+              Text(unit, style: quiet),
             ],
           ),
           const SizedBox(height: Spacing.md),
-          ExcludeSemantics(
-            child: MeterFill(
-              meterKey: 'home-safe-to-spend',
-              value: 1,
-              builder: (context, shown) => SizedBox(
-                height: 8,
-                child: CustomPaint(
-                  painter: PlanBarPainter(
-                    spent: spent * shown,
-                    reserved: reserved * shown,
-                    spentColor: colors.expense,
-                    reservedColor: colors.warn,
-                    track: colors.track,
+          TickGauge(
+            meterKey: 'home-safe-to-spend',
+            spent: spent,
+            held: reserved,
+            over: over,
+          ),
+          if (!over || bills.isNotEmpty) ...[
+            const SizedBox(height: Spacing.md),
+            // Under each other when the text is large.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: Spacing.md,
+              children: [
+                if (!over)
+                  MoneyLabel(
+                    '${moneyOrHidden(data.left, hidden)} left this month',
+                    style: quiet,
                   ),
-                ),
-              ),
+                if (bills.isNotEmpty) MoneyLabel(bills, style: quiet),
+              ],
             ),
-          ),
-          const SizedBox(height: Spacing.sm),
-          MoneyLabel(
-            over
-                ? '$days$bills'
-                : '${moneyOrHidden(data.left, hidden)} left this month$bills',
-            style: captionStyle,
-          ),
+          ],
         ],
       ),
     );

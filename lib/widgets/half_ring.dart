@@ -176,7 +176,7 @@ class HalfRing extends StatelessWidget {
   /// What sits inside the ring, bottom aligned; it shrinks to fit.
   final Widget center;
 
-  static const double dimmed = 0.32;
+  static const double dimmed = 0.28;
   static const Duration _data = Duration(milliseconds: 300);
 
   @override
@@ -420,10 +420,9 @@ class HalfRingCentre extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final quiet = AppType.caption.copyWith(color: colors.textSecondary);
-    final figure = AppType.statValue.copyWith(
-      fontSize: 28,
-      fontWeight: FontWeight.w700,
+    final quiet = AppType.label.copyWith(color: colors.textSecondary);
+    final figure = AppType.figure.copyWith(
+      height: 34 / 28,
       color: colors.textPrimary,
     );
     return AnimatedSwitcher(
@@ -437,7 +436,7 @@ class HalfRingCentre extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: quiet.copyWith(fontWeight: FontWeight.w500),
+            style: quiet,
           ),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -445,9 +444,47 @@ class HalfRingCentre extends StatelessWidget {
                 ? MoneyLabel(hiddenMoney(), style: figure)
                 : RollingAmount(value: value, digitsStyle: figure),
           ),
-          Text(caption, maxLines: 1, style: quiet),
+          if (caption.isNotEmpty) Text(caption, maxLines: 1, style: quiet),
         ],
       ),
     );
   }
+}
+
+/// A half ring's outline before there is anything to draw: six empty slices.
+class HalfRingGhost extends StatelessWidget {
+  const HalfRingGhost({super.key, this.width = 160});
+
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size(width, width / 2 + 2),
+    painter: _GhostPainter(AppColors.of(context).track),
+  );
+}
+
+class _GhostPainter extends CustomPainter {
+  const _GhostPainter(this.color);
+
+  final Color color;
+
+  static const List<double> _shares = [42, 24, 15, 10, 7, 3];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const full = HalfRingGeometry._(HalfRingGeometry.maxOuter);
+    final scale = size.width / full.size.width;
+    canvas
+      ..save()
+      ..scale(scale)
+      ..translate(0, -6);
+    for (final slice in full.slices(halfRingSweeps(_shares))) {
+      canvas.drawPath(slice, Paint()..color = color);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_GhostPainter old) => old.color != color;
 }

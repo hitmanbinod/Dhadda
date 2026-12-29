@@ -18,24 +18,24 @@ import '../theme/app_spacing.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/half_ring.dart';
 import '../widgets/account_picker_menu.dart';
-import '../widgets/app_card.dart';
+import '../widgets/balance_card.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_list_row.dart';
 import '../widgets/app_screen.dart';
-import '../widgets/category_icon.dart';
+import '../widgets/category_tile.dart';
 import '../widgets/budget_row.dart';
 import '../widgets/card_stack.dart';
 import '../widgets/glance_card.dart';
 import '../widgets/safe_to_spend_card.dart';
 import '../widgets/delete.dart';
 import '../widgets/swipe_to_delete.dart';
-import '../widgets/empty_state.dart';
 import '../widgets/loading_placeholder.dart';
 import '../widgets/money_text.dart';
 import '../widgets/rolling_amount.dart';
@@ -45,11 +45,12 @@ import '../widgets/home_more_menu.dart';
 import '../widgets/page.dart' show kPageMaxWidth;
 import '../widgets/profile_avatar.dart';
 import '../widgets/review_sections.dart';
-import '../widgets/section_header.dart';
 import '../widgets/spend_comparison.dart';
 import '../widgets/stack_sheet.dart';
 import '../widgets/stat_strip.dart';
+import '../widgets/titled_card.dart';
 import '../widgets/update_action.dart';
+import '../updates/update_controller.dart';
 import '../sync/sms_scan.dart';
 import 'edit_home_screen.dart';
 import 'plan_screen.dart';
@@ -439,9 +440,15 @@ class _HomeScreenState extends State<HomeScreen>
             [HomeSection.stats, HomeSection.balance].where(
               (s) => layout.any((e) => e.visible && e.section == s),
             ).firstOrNull;
-        void reviewCard() {
-          gap(firstSection ? TopBarTokens.titleToFirstSection : Spacing.block);
+        // Cards stand on one even gap; the bar already leaves its own above
+        // the first.
+        void nextCard() {
+          if (!firstSection) gap(Spacing.md);
           firstSection = false;
+        }
+
+        void reviewCard() {
+          nextCard();
           cardSection(
             ReviewCard(
               key: const Key('home-review-card'),
@@ -458,6 +465,25 @@ class _HomeScreenState extends State<HomeScreen>
 
         if (review != null && reviewAfter == null) reviewCard();
         var stackShown = false;
+        var moneyShown = false;
+        final shown = [for (final s in layout) if (s.visible) s.section];
+        final joined =
+            (shown.indexOf(HomeSection.balance) -
+                        shown.indexOf(HomeSection.stats))
+                    .abs() ==
+                1 &&
+            shown.contains(HomeSection.balance) &&
+            shown.contains(HomeSection.stats);
+        final strip = _stats(
+          colors,
+          spend: spend,
+          income: income,
+          lent: store.pendingLoansTotal,
+          masked: hidden,
+          start: period.start,
+          end: period.end,
+          onHero: joined,
+        );
         for (final setting in layout) {
           if (!setting.visible) continue;
           final section = setting.section;
@@ -480,29 +506,15 @@ class _HomeScreenState extends State<HomeScreen>
           final inStack = stacked.contains(section.id);
           if (inStack && stackShown) continue;
 
-          // The first gap is smaller because the bar already reserves 8dp
-          // below the fixed 48dp title row.
-          final titled =
-              inStack ||
-              section != HomeSection.balance &&
-                  section != HomeSection.stats &&
-                  section != HomeSection.safeToSpend;
-          // Recent's 48dp "See all" row borrows 12dp from the gap above it
-          // and from the one below, so its title sits where the others do.
-          final seeAllExtra = SectionHeader.extraEach(Sizes.minTap);
-          gap(
-            firstSection
-                ? TopBarTokens.titleToFirstSection
-                : titled
-                ? Spacing.section -
-                      (!inStack &&
-                              (section == HomeSection.recent ||
-                                  section == HomeSection.budgets)
-                          ? seeAllExtra
-                          : 0)
-                : Spacing.block,
-          );
-          firstSection = false;
+          final money =
+              section == HomeSection.balance || section == HomeSection.stats;
+          // The money bar is a panel of the balance card when the two stand
+          // together, whichever comes first.
+          if (money && joined) {
+            if (moneyShown) continue;
+            moneyShown = true;
+          }
+          nextCard();
 
           if (inStack) {
             stackShown = true;
@@ -518,19 +530,17 @@ class _HomeScreenState extends State<HomeScreen>
           }
           switch (section) {
             case HomeSection.balance:
-              cardSection(_balanceHero(store, colors, balance, comparison));
-              break;
             case HomeSection.stats:
               cardSection(
-                _stats(
-                  colors,
-                  spend: spend,
-                  income: income,
-                  lent: store.pendingLoansTotal,
-                  masked: hidden,
-                  start: period.start,
-                  end: period.end,
-                ),
+                section == HomeSection.stats && !joined
+                    ? strip
+                    : _balanceHero(
+                        store,
+                        colors,
+                        balance,
+                        comparison,
+                        panel: joined ? strip : null,
+                      ),
               );
               break;
             case HomeSection.safeToSpend:
@@ -548,121 +558,82 @@ class _HomeScreenState extends State<HomeScreen>
               break;
             case HomeSection.categories:
               cardSection(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SectionHeader('By category'),
-                    const SizedBox(height: AppSpacing.headingToCard),
-                    _categoriesCard(
-                      context,
-                      colors,
-                      slices: slices,
-                      spotlight: spotlight,
-                      spend: spend,
-                      ring: store.homeRing,
-                      period: isCurrentMonth ? 'This month' : monthStr(_month),
-                    ),
-                  ],
-                ),
+                _categoriesCard(
+                  context,
+                  colors,
+                  slices: slices,
+                  spotlight: spotlight,
+                  spend: spend,
+                  ring: store.homeRing,
+                                  ),
               );
               break;
             case HomeSection.budgets:
               cardSection(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                TitledCard(
+                  title: 'Budgets',
+                  onSeeAll: () => _openPlan(PlanSegment.budgets),
                   children: [
-                    SectionHeader(
-                      'Budgets',
-                      minHeight: Sizes.minTap,
-                      trailing: SectionHeaderAction(
-                        'See all',
-                        onPressed: () => _openPlan(PlanSegment.budgets),
+                    for (final (i, c) in budgets.indexed) ...[
+                      if (i > 0)
+                        Divider(
+                          height: 1,
+                          thickness: 1,
+                          indent: Spacing.cardInset,
+                          endIndent: Spacing.cardInset,
+                          color: colors.hairline,
+                        ),
+                      BudgetRow(
+                        category: c,
+                        budget: store.budgetFor(c.id),
+                        used: byCat[c.id] ?? 0,
+                        masked: hidden,
+                        inset: Spacing.cardInset,
                       ),
-                    ),
-                    SizedBox(
-                      height:
-                          AppSpacing.headingToCard -
-                          SectionHeader.extraEach(Sizes.minTap),
-                    ),
-                    AppCard.group(
-                      children: [
-                        for (final c in budgets)
-                          BudgetRow(
-                            category: c,
-                            budget: store.budgetFor(c.id),
-                            used: byCat[c.id] ?? 0,
-                            masked: hidden,
-                          ),
-                      ],
-                    ),
+                    ],
                   ],
                 ),
               );
               break;
             case HomeSection.events:
               cardSection(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                TitledCard(
+                  title: 'Events',
+                  bottom: Spacing.sm,
                   children: [
-                    const SectionHeader('Events'),
-                    const SizedBox(height: AppSpacing.headingToCard),
-                    Column(
-                      children: [
-                        for (final e in monthEvents.entries) ...[
-                          if (e.key != monthEvents.keys.first)
-                            const SizedBox(height: Spacing.block),
-                          EventThreadCard(
-                            key: ValueKey('home-${e.key.id}'),
-                            store: store,
-                            project: e.key,
-                            txns: e.value,
-                            expanded: _expandedEvents.contains(e.key.id),
-                            onToggle: () => _toggleEvent(e.key.id),
-                          ),
-                        ],
-                      ],
-                    ),
+                    const SizedBox(height: Spacing.sm - 2),
+                    for (final e in monthEvents.entries)
+                      EventThreadCard(
+                        key: ValueKey('home-${e.key.id}'),
+                        store: store,
+                        project: e.key,
+                        txns: e.value,
+                        expanded: _expandedEvents.contains(e.key.id),
+                        onToggle: () => _toggleEvent(e.key.id),
+                        bare: true,
+                      ),
                   ],
                 ),
               );
               break;
             case HomeSection.recent:
               cardSection(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SectionHeader(
-                      'Recent',
-                      minHeight: Sizes.minTap,
-                      trailing: SectionHeaderAction(
-                        'See all',
-                        onPressed: widget.onSeeAll,
-                      ),
-                    ),
-                    SizedBox(
-                      height:
-                          AppSpacing.headingToCard -
-                          SectionHeader.extraEach(Sizes.minTap),
-                    ),
-                    if (recent.isEmpty)
-                      AppCard(
-                        child: EmptyState(
-                          icon: Icons.receipt_long_outlined,
-                          title: 'No entries yet',
-                          message: 'Your latest spending shows here.',
-                          actionLabel: 'Add transaction',
-                          onAction: widget.onAdd,
-                        ),
+                recent.isEmpty
+                    ? _blankRing(
+                        colors,
+                        title: 'No entries yet',
+                        message: 'Your latest spending shows here.',
                       )
-                    else
-                      AppCard.group(
+                    : TitledCard(
+                        title: 'Recent',
+                        onSeeAll: widget.onSeeAll,
+                        bottom: Spacing.sm,
                         children: [
+                          const SizedBox(height: Spacing.sm - 2),
                           for (final txn in recent)
                             _recentRow(context, colors, store, txn),
                         ],
                       ),
-                  ],
-                ),
               );
               break;
             case HomeSection.todayRing:
@@ -673,37 +644,27 @@ class _HomeScreenState extends State<HomeScreen>
             case HomeSection.toSettle:
             case HomeSection.calendar:
               cardSection(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SectionHeader(section.title),
-                    const SizedBox(height: AppSpacing.headingToCard),
-                    GlanceCard(
-                      key: Key('home-${_glanceKeys[section]}-card'),
-                      data: glance!,
-                    ),
-                  ],
+                GlanceCard(
+                  key: Key('home-${_glanceKeys[section]}-card'),
+                  title: section.title,
+                  data: glance!,
                 ),
               );
               break;
           }
-          if (review != null && section == reviewAfter) reviewCard();
+          if (review != null && (joined && money || section == reviewAfter)) {
+            reviewCard();
+          }
         }
 
         if (firstUse) {
-          gap(
-            firstSection ? TopBarTokens.titleToFirstSection : Spacing.section,
-          );
+          nextCard();
           cardSection(
-            AppCard(
+            _blankRing(
+              colors,
               key: const Key('home-first-use'),
-              child: EmptyState(
-                icon: Icons.receipt_long_outlined,
-                title: 'No entries yet',
-                message: 'Your month fills in as you add.',
-                actionLabel: 'Add transaction',
-                onAction: widget.onAdd,
-              ),
+              title: 'No entries yet',
+              message: 'Your month fills in as you add.',
             ),
           );
         }
@@ -740,21 +701,16 @@ class _HomeScreenState extends State<HomeScreen>
             ),
           ),
           header: _accountRow(store, colors),
-          // The header slot fades out at 50% collapse. Keep both controls
-          // reachable by fading the same pair into the trailing slot, so
-          // the account sheet always opens regardless of scroll offset.
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _accountSwitchButton(
-                store,
-                key: const Key('home-account-switch-collapsed'),
-              ),
-              // Scrolled: the avatar takes the 3 dots' slot and opens the
-              // same menu, so every tab's bar ends on the avatar.
-              _moreMenu(avatarStore: store),
-            ],
+          // One account switch in one place, scrolled or not. Only the last
+          // slot changes: the 3 dots give way to the avatar, which opens the
+          // same menu, so every tab's scrolled bar ends on the avatar.
+          trailing: AccountPickerButton(
+            store: store,
+            semanticKey: const Key('home-account-switch'),
+            keyed: true,
           ),
+          restEnd: _moreMenu(buttonKey: const Key('home-more')),
+          end: _moreMenu(avatarStore: store),
           slivers: slivers,
           onRefresh: _doSync,
         );
@@ -893,99 +849,93 @@ class _HomeScreenState extends State<HomeScreen>
   /// screen watches the store, so a toggle rebuilds every section.
   bool get _hideAmounts => context.read<ExpenseStore>().hideBalance;
 
-  /// Fixed 44dp header slot: [avatar] [name + greeting] ... [account] [dots].
-  /// The greeting never carries an account suffix — the bare icon is the
-  /// account indicator.
+  /// The header at rest: [avatar] [greeting over the name]. The bar keeps the
+  /// account switch and the 3 dots in one place beside it. The greeting never
+  /// carries an account suffix: the glyph is the account indicator.
   Widget _accountRow(ExpenseStore store, AppColors colors) {
     final name = store.userName.trim();
-    return SizedBox(
-      height: TopBarTokens.headerHeight,
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              button: true,
-              label: 'Open settings',
-              child: InkWell(
-                key: const Key('home-profile'),
-                onTap: widget.onOpenSettings,
-                borderRadius: Radii.iconRadius,
-                child: SizedBox(
-                  height: Spacing.tapCompact,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AccountAvatarButton(store: store),
-                      const SizedBox(width: DesignTokens.homeGap),
-                      Flexible(
-                        // Large accessibility fonts must never grow this row:
-                        // the header stays exactly 44dp on every tab.
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                name.isEmpty ? 'Set your name' : name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppType.body.copyWith(
-                                  fontSize: DesignTokens.homeNameSize,
-                                  fontWeight: FontWeight.w600,
-                                  color: colors.textPrimary,
-                                ),
+    return ValueListenableBuilder(
+      valueListenable: appUpdates.state,
+      builder: (context, update, child) => Padding(
+        // Room for the actions of the bar.
+        padding: EdgeInsets.only(
+          right:
+              (UpdateAction.shownFor(update) ? 3 : 2) * TopBarTokens.actionTap,
+        ),
+        child: child,
+      ),
+      child: SizedBox(
+        height: TopBarTokens.headerHeight,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Semantics(
+            button: true,
+            label: 'Open settings',
+            child: InkWell(
+              key: const Key('home-profile'),
+              onTap: widget.onOpenSettings,
+              borderRadius: AppShape.of(context).cornerRadius(Radii.icon),
+              child: SizedBox(
+                height: TopBarTokens.headerHeight,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AccountAvatarButton(store: store),
+                    const SizedBox(width: DesignTokens.homeGap),
+                    Flexible(
+                      // Large accessibility fonts must never grow this row:
+                      // the header stays exactly 48dp on every tab.
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              homeGreeting('', DateTime.now()),
+                              maxLines: 1,
+                              style: AppType.label.copyWith(
+                                fontSize: DesignTokens.homeGreetingSize,
+                                color: colors.textSecondary,
                               ),
-                              Text(
-                                // Greeting never carries the account (or the
-                                // name) — the bare account glyph is the only
-                                // account indicator in this row.
-                                homeGreeting('', DateTime.now()),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppType.caption.copyWith(
-                                  fontSize: DesignTokens.homeGreetingSize,
-                                  color: colors.textSecondary,
-                                ),
+                            ),
+                            Text(
+                              name.isEmpty ? 'Set your name' : name,
+                              maxLines: 1,
+                              style: AppType.value.copyWith(
+                                fontSize: DesignTokens.homeNameSize,
+                                height: 20 / 16,
+                                color: colors.textPrimary,
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-          const SizedBox(width: Spacing.sm),
-          const UpdateAction(height: Spacing.tapCompact, besideTitle: false),
-          _accountSwitchButton(
-            store,
-            key: const Key('home-account-switch'),
-            keyed: true,
-            height: Spacing.tapCompact,
-          ),
-          _moreMenu(
-            buttonKey: const Key('home-more'),
-            height: Spacing.tapCompact,
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _accountSwitchButton(
-    ExpenseStore store, {
+  /// A card with nothing in it yet and the way to start.
+  Widget _blankRing(
+    AppColors colors, {
     Key? key,
-    bool keyed = false,
-    double height = TopBarTokens.actionTap,
-  }) => AccountPickerButton(
-    store: store,
-    semanticKey: key,
-    keyed: keyed,
-    height: height,
+    required String title,
+    required String message,
+  }) => BlankCard(
+    key: key,
+    picture: const HalfRingGhost(),
+    title: title,
+    message: message,
+    actionLabel: 'Add transaction',
+    onAction: widget.onAdd,
   );
 
   Widget _moreMenu({
@@ -1102,86 +1052,119 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
+  /// The deep card: the month's balance, how it compares, and the money bar.
   Widget _balanceHero(
     ExpenseStore store,
     AppColors colors,
     double balance,
-    SpendComparison? comparison,
-  ) {
+    SpendComparison? comparison, {
+    Widget? panel,
+  }) {
     final hidden = store.hideBalance;
-    // Direction is carried by colour alone: a shortfall is shown as a
-    // magnitude in the expense (red) role, a surplus in the income (green)
-    // role. No minus sign, and no colour hint while the amount is hidden.
-    final balanceColor = balance < 0
-        ? colors.expense
-        : balance > 0
-        ? colors.income
-        : colors.textPrimary;
-    final captionStyle = AppType.caption.copyWith(color: colors.textSecondary);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Balance', style: captionStyle),
-        const SizedBox(height: AppSpacing.labelToValue),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                // The amount travels with the month title: same direction,
-                // same timing, so a swipe reads as one surface moving.
-                child: _monthSwitcher(
-                  key: ValueKey('balance-${_month.year}-${_month.month}'),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        left: symbolOverhang(
-                          displaySymbol(),
-                          AppType.heroAmount.fontSize!,
+    final figure = AppType.balance.copyWith(
+      // A shortfall is a magnitude in the spent colour, with no minus sign
+      // and no hint while the amount is hidden.
+      color: balance < 0 && !hidden ? colors.heroSpent : colors.heroInk,
+    );
+    const top = Spacing.screen - 2;
+    const inset = EdgeInsets.fromLTRB(
+      Spacing.screen - Spacing.sm,
+      top,
+      Spacing.screen - Spacing.sm,
+      0,
+    );
+    return HeroCard(
+      padding: const EdgeInsets.fromLTRB(
+        Spacing.sm,
+        0,
+        Spacing.sm,
+        Spacing.sm,
+      ),
+      child: Stack(
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: inset,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 24),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        heightFactor: 1,
+                        child: Text(
+                          'Balance',
+                          style: AppType.label.copyWith(color: colors.heroMute),
                         ),
                       ),
-                      child: hidden
-                          ? MoneyLabel(
-                              hiddenMoney(),
-                              maxLines: 1,
-                              style: AppType.heroAmount.copyWith(
-                                color: colors.textPrimary,
-                              ),
-                            )
-                          : RollingAmount(
-                              value: balance.abs(),
-                              digitsStyle: AppType.heroAmount.copyWith(
-                                color: balanceColor,
-                              ),
-                              // Colour alone carries the sign on screen; say
-                              // it.
-                              semanticsLabel:
-                                  'Balance ${balance < 0 ? 'minus ' : ''}'
-                                  '${money(balance.abs())}',
-                            ),
                     ),
-                  ),
+                    // The amount travels with the month title: same
+                    // direction, same timing, so a swipe reads as one surface
+                    // moving.
+                    _monthSwitcher(
+                      key: ValueKey('balance-${_month.year}-${_month.month}'),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            left: symbolOverhang(
+                              displaySymbol(),
+                              figure.fontSize!,
+                            ),
+                          ),
+                          child: hidden
+                              ? MoneyLabel(
+                                  hiddenMoney(),
+                                  maxLines: 1,
+                                  style: figure,
+                                )
+                              : RollingAmount(
+                                  value: balance.abs(),
+                                  digitsStyle: figure,
+                                  // Colour alone carries the sign on screen;
+                                  // say it.
+                                  semanticsLabel:
+                                      'Balance ${balance < 0 ? 'minus ' : ''}'
+                                      '${money(balance.abs())}',
+                                ),
+                        ),
+                      ),
+                    ),
+                    if (comparison != null)
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 24),
+                        child: Center(
+                          heightFactor: 1,
+                          child: SpendComparisonLine(
+                            key: const Key('home-spend-comparison'),
+                            comparison: comparison,
+                            hidden: hidden,
+                            onHero: true,
+                          ),
+                        ),
+                      ),
+                    SizedBox(height: panel == null ? Spacing.md : 14),
+                  ],
                 ),
               ),
-            ),
-            _balanceEye(colors, store: store, hidden: hidden),
-          ],
-        ),
-        if (comparison != null) ...[
-          const SizedBox(height: AppSpacing.insightGap),
-          SpendComparisonLine(
-            key: const Key('home-spend-comparison'),
-            comparison: comparison,
-            hidden: hidden,
+              if (panel != null) HeroPanel(child: panel),
+            ],
+          ),
+          Positioned(
+            // Its 48dp target is centred on the 24dp label line.
+            top: top + (24 - DesignTokens.homeSectionsEyeTap) / 2,
+            right: 0,
+            child: _balanceEye(colors, store: store, hidden: hidden),
           ),
         ],
-      ],
+      ),
     );
   }
 
-  /// Plain icon-only toggle in the right gutter; no tinted tile.
+  /// Plain icon-only toggle at the end of the label line; no tinted tile.
   Widget _balanceEye(
     AppColors colors, {
     required ExpenseStore store,
@@ -1193,22 +1176,20 @@ class _HomeScreenState extends State<HomeScreen>
       child: Semantics(
         button: true,
         label: tooltip,
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            key: const Key('home-balance-eye'),
-            onTap: () {
-              Haptics.selection();
-              store.setHideBalance(!hidden);
-            },
-            child: SizedBox(
-              width: DesignTokens.homeSectionsEyeTap,
-              height: DesignTokens.homeSectionsEyeTap,
-              child: Icon(
-                hidden ? AppIcons.visible : AppIcons.hidden,
-                size: DesignTokens.homeSectionsEyeIcon,
-                color: colors.textSecondary,
-              ),
+        child: InkResponse(
+          key: const Key('home-balance-eye'),
+          radius: DesignTokens.homeSectionsEyeTap / 2,
+          onTap: () {
+            Haptics.selection();
+            store.setHideBalance(!hidden);
+          },
+          child: SizedBox(
+            width: DesignTokens.homeSectionsEyeTap,
+            height: DesignTokens.homeSectionsEyeTap,
+            child: Icon(
+              hidden ? AppIcons.visible : AppIcons.hidden,
+              size: DesignTokens.homeSectionsEyeIcon,
+              color: colors.heroMute,
             ),
           ),
         ),
@@ -1216,7 +1197,8 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  /// One card, three equal columns: Spent, Income, Lent out.
+  /// Three equal columns: Spent, Income, Lent out. A card of its own, or the
+  /// panel in the balance card.
   Widget _stats(
     AppColors colors, {
     required double spend,
@@ -1225,36 +1207,37 @@ class _HomeScreenState extends State<HomeScreen>
     required bool masked,
     required DateTime start,
     required DateTime end,
+    required bool onHero,
   }) {
     final month = widget.onOpenMonth;
     VoidCallback? open(String type) =>
         month == null ? null : () => month(type, start, end);
-    return StatStrip(
-      masked: masked,
-      items: [
+    final items = [
         StatItem(
           'Spent',
           spend,
-          colors.expense,
+          onHero ? colors.heroSpent : colors.expense,
           onTap: open('expense'),
           hint: 'opens History',
         ),
         StatItem(
           'Income',
           income,
-          colors.income,
+          onHero ? colors.heroIncome : colors.income,
           onTap: open('income'),
           hint: 'opens History',
         ),
         StatItem(
           'Lent out',
           lent,
-          colors.textPrimary,
+          onHero ? colors.heroInk : colors.textPrimary,
           onTap: widget.onOpenOwed,
           hint: 'opens Ledger',
         ),
-      ],
-    );
+      ];
+    return onHero
+        ? StatStrip.onHero(items: items, masked: masked)
+        : StatStrip(items: items, masked: masked);
   }
 
   Widget _categoriesCard(
@@ -1264,81 +1247,81 @@ class _HomeScreenState extends State<HomeScreen>
     required _Slice? spotlight,
     required double spend,
     required bool ring,
-    required String period,
   }) {
     if (slices.isEmpty) {
-      return AppCard(
-        child: EmptyState(
-          icon: AppIcons.pieChart,
-          title: 'No spending yet',
-          message: 'Your spending by category shows here.',
-          padding: const EdgeInsets.symmetric(vertical: Spacing.lg),
-        ),
+      return const BlankCard(
+        picture: HalfRingGhost(),
+        title: 'No spending yet',
+        message: 'Your spending by category shows here.',
       );
     }
 
     final selectedId = spotlight?.id;
-    return AppCard(
-      radius: Radii.cardLargeRadius,
-      padding: const EdgeInsets.fromLTRB(
-        Spacing.lg,
-        Spacing.md,
-        Spacing.lg,
-        Spacing.md,
-      ),
-      child: Column(
-        children: [
-          if (ring)
-            _categoryRing(
-              colors,
-              slices: slices,
-              spend: spend,
-              selected: spotlight,
-              period: period,
-            )
-          else
-            _categoryBar(
-              colors,
-              slices: slices,
-              spend: spend,
-              selectedId: selectedId,
-            ),
-          const SizedBox(height: Spacing.sm),
-          for (final slice in slices)
-            _categoryRow(
-              context,
-              colors,
-              slice,
-              spend: spend,
-              selected: slice.id == selectedId,
-            ),
-        ],
-      ),
+    return TitledCard(
+      title: 'By category',
+      bottom: Spacing.sm,
+      children: [
+        Padding(
+          padding: ring
+              ? const EdgeInsets.fromLTRB(
+                  Spacing.sm,
+                  Spacing.lg,
+                  Spacing.sm,
+                  Spacing.md,
+                )
+              : const EdgeInsets.fromLTRB(
+                  Spacing.cardInset,
+                  Spacing.lg,
+                  Spacing.cardInset,
+                  Spacing.sm,
+                ),
+          child: ring
+              ? _categoryRing(
+                  colors,
+                  slices: slices,
+                  spend: spend,
+                  selected: spotlight,
+                )
+              : _categoryBar(
+                  colors,
+                  slices: slices,
+                  spend: spend,
+                  selectedId: selectedId,
+                ),
+        ),
+        for (final slice in slices)
+          _categoryRow(
+            context,
+            colors,
+            slice,
+            spend: spend,
+            selected: slice.id == selectedId,
+          ),
+      ],
     );
   }
 
-  Widget _sliceTile(_Slice slice, {double size = Sizes.iconTile}) {
-    final glyph = glyphColorOnTile(
-      slice.color,
-      AppIconTile.fillOf(
-        context,
-        style: AppIconTiles.small,
-        tint: slice.color,
-        alwaysFilled: true,
-      ),
-      Theme.of(context).brightness,
-    );
+  Widget _sliceTile(_Slice slice) {
+    final category = slice.category;
+    if (category != null) return CategoryTile(category: category);
     return AppIconTile(
-      style: AppIconTiles.small,
+      style: AppIconTiles.medium,
       tint: slice.color,
       alwaysFilled: true,
-      child: slice.category == null
-          ? AppIcon(slice.icon, size: size - 16, color: glyph)
-          : CategoryIcon(
-              category: slice.category!,
-              size: size - 16,
-              color: glyph,
-            ),
+      child: AppIcon(
+        slice.icon,
+        size: AppIconSize.nav,
+        color: glyphColorOnTile(
+          slice.color,
+          AppIconTile.fillOf(
+            context,
+            style: AppIconTiles.medium,
+            tint: slice.color,
+            alwaysFilled: true,
+          ),
+          Theme.of(context).brightness,
+        ),
+      ),
     );
   }
 
@@ -1348,7 +1331,6 @@ class _HomeScreenState extends State<HomeScreen>
     required List<_Slice> slices,
     required double spend,
     required _Slice? selected,
-    required String period,
   }) {
     return HalfRing(
       slices: [
@@ -1363,8 +1345,9 @@ class _HomeScreenState extends State<HomeScreen>
         selected: selected?.id,
         title: selected?.name ?? 'Spent',
         value: selected?.value ?? spend,
+        // The month is the screen's own title.
         caption: selected == null
-            ? period
+            ? ''
             : '${_percent(selected.value, spend)} of spending',
         hidden: _hideAmounts,
       ),
@@ -1503,75 +1486,59 @@ class _HomeScreenState extends State<HomeScreen>
     required double spend,
     required bool selected,
   }) {
-    // Every row carries the same height whether selected or not, so the
-    // badge, name, percentage and amount share one exact vertical track.
-    final rowRadius = BorderRadius.circular(
-      DesignTokens.homeSectionsCategoryRowRadius,
-    );
-    return InkWell(
-      key: Key('home-cat-${slice.id}'),
-      onTap: () => _setSpotlight(slice.id),
-      onLongPress: () => _setSpotlight(slice.id),
-      borderRadius: rowRadius,
-      child: AnimatedContainer(
-        duration: Motion.of(context, Motion.fast),
-        curve: Motion.ease,
-        height: DesignTokens.homeSectionsCategoryRowHeight,
-        padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
-        decoration: BoxDecoration(
-          color: selected ? colors.selectedFill : Colors.transparent,
-          borderRadius: rowRadius,
-        ),
-        child: Row(
-          children: [
-            _sliceTile(slice, size: DesignTokens.homeSectionsCategoryTile),
-            const SizedBox(width: Spacing.md),
-            Expanded(
-              child: Text(
-                slice.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppType.body.copyWith(
-                  fontSize: DesignTokens.homeSectionsCategoryNameSize,
-                  fontWeight: FontWeight.w500,
-                  color: colors.textPrimary,
-                ),
-              ),
-            ),
-            // Percentage and amount stop growing at 1.2x text; the name takes
-            // the rest and ellipsizes, so the row never overflows.
-            MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.1,
-              child: Row(
-                children: [
-                  Text(
-                    _percent(slice.value, spend),
-                    style: AppType.caption.copyWith(
-                      fontSize: DesignTokens.homeSectionsCategoryPercentSize,
-                      color: colors.textSecondary,
+    // Every row is as high picked as not, so nothing below it moves.
+    return PickedRow(
+      picked: selected,
+      child: InkWell(
+        key: Key('home-cat-${slice.id}'),
+        onTap: () => _setSpotlight(slice.id),
+        onLongPress: () => _setSpotlight(slice.id),
+        borderRadius: AppShape.of(context).innerRadius,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: DesignTokens.homeSectionsCategoryRowHeight,
+          ),
+          child: Row(
+            children: [
+              _sliceTile(slice),
+              const SizedBox(width: Spacing.md),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      slice.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.value.copyWith(color: colors.textPrimary),
                     ),
-                  ),
-                  const SizedBox(width: Spacing.md),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minWidth: DesignTokens.homeSectionsCategoryAmountMinWidth,
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: MoneyLabel(
-                        moneyOrHidden(slice.value, _hideAmounts),
-                        maxLines: 1,
-                        style: AppType.amount.copyWith(
-                          fontSize: DesignTokens.homeSectionsCategoryNameSize,
-                        ),
+                    Text(
+                      _percent(slice.value, spend),
+                      maxLines: 1,
+                      style: AppType.label.copyWith(
+                        color: colors.textSecondary,
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+              const SizedBox(width: Spacing.md),
+              // The amount stops growing at 1.1x text; the name takes the
+              // rest and ellipsizes, so the row never overflows.
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.1,
+                child: MoneyLabel(
+                  moneyOrHidden(slice.value, _hideAmounts),
+                  maxLines: 1,
+                  style: AppType.value.copyWith(
+                    fontFeatures: AppType.tabular,
+                    color: colors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1591,6 +1558,7 @@ class _HomeScreenState extends State<HomeScreen>
     Txn txn,
   ) {
     final c = store.categoryOf(txn.categoryId);
+    final income = txn.type == 'income';
     return SwipeToDelete(
       key: ValueKey('home-recent-${txn.id}'),
       // The delete itself fires REJECT.
@@ -1598,13 +1566,19 @@ class _HomeScreenState extends State<HomeScreen>
       child: AppListRow(
         category: c,
         title: txn.note.isEmpty ? c.name : txn.note,
-        subtitle:
-            '${dayStr(txn.dateTime)} · ${c.name} · '
-            '${store.accountName(txn.effectiveAccountId)}',
+        // The day stands under the amount. The account is named only when
+        // Home shows more than one.
+        subtitle: [
+          if (txn.note.isNotEmpty) c.name,
+          paymentModeLabel(txn.mode),
+          if (store.allAccounts) store.accountName(txn.effectiveAccountId),
+        ].join(' · '),
         amount:
-            '${txn.type == 'income' ? '+' : '\u2212'}'
+            '${income ? '+' : '\u2212'}'
             '${moneyOrHidden(txn.amount, store.hideBalance)}',
-        amountColor: txn.type == 'income' ? colors.income : colors.expense,
+        amountColor: income ? colors.income : colors.textPrimary,
+        amountCaption: appDayNear(txn.dateTime, DateTime.now()),
+        inset: Spacing.cardInset,
         onTap: () => showEntryActions(context, store, txn),
         // The same sheet; AppListRow plays the icon hop first.
         onLongPress: () => showEntryActions(context, store, txn),
@@ -1680,7 +1654,7 @@ class _HomeScreenState extends State<HomeScreen>
 }
 
 /// Home's loading placeholder: the same 20 dp edges and rhythm as the real
-/// screen (header row, month title, balance, stat strip, By category, Recent).
+/// screen (header row, month title, balance card, By category, Recent).
 class _HomeSkeleton extends StatelessWidget {
   const _HomeSkeleton();
 
@@ -1713,22 +1687,10 @@ class _HomeSkeleton extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.headerToTitle),
           const LoadingBlock(width: 220, height: 32, radius: Radii.icon),
-          const SizedBox(height: AppSpacing.titleToFirstSection + 16),
-          const LoadingBlock(width: 64, height: 12, radius: Radii.icon),
-          const SizedBox(height: Spacing.sm),
-          const LoadingBlock(width: 160, height: 44, radius: Radii.icon),
-          const SizedBox(height: Spacing.lg),
-          const LoadingBlock(height: 76),
-          const SizedBox(height: AppSpacing.sectionGap),
-          const LoadingBlock(width: 140, height: 20, radius: Radii.icon),
-          const SizedBox(height: AppSpacing.headingToCard),
-          const LoadingBlock(height: 120, radius: Radii.cardLarge),
-          const SizedBox(height: AppSpacing.sectionGap),
-          const LoadingBlock(width: 100, height: 20, radius: Radii.icon),
-          const SizedBox(height: AppSpacing.headingToCard),
-          const LoadingBlock(height: 56),
-          const SizedBox(height: Spacing.sm),
-          const LoadingBlock(height: 56),
+          const SizedBox(height: AppSpacing.titleToFirstSection + 8),
+          const LoadingBlock(height: 212, radius: Radii.cardLarge),
+          const SizedBox(height: Spacing.md),
+          const LoadingBlock(height: 320, radius: Radii.cardLarge),
         ],
       ),
     );

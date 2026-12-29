@@ -10,12 +10,11 @@ import 'plan_math.dart';
 import 'store.dart';
 import 'theme/palette.dart';
 import 'widgets/glance_card.dart';
+import 'widgets/glance_graphics.dart';
 import 'widgets/goal_card.dart' show goalTint;
 import 'widgets/home_calendar.dart';
-import 'widgets/meter_fill.dart';
 import 'widgets/rhythm_strip.dart';
-import 'widgets/safe_to_spend_card.dart'
-    show PlanBarPainter, planPeriod, safeToSpendFor;
+import 'widgets/safe_to_spend_card.dart' show planPeriod, safeToSpendFor;
 
 /// The month's spending day by day: one pass, shared by Today, Daily rhythm
 /// and Forecast.
@@ -130,26 +129,26 @@ class HomeGlance {
       figure: _money(over ? -s.left : s.perDay),
       unit: over ? 'over plan' : '/ day',
       meta: '${_count(s.daysLeft, 'day')} left',
+      figureEnd: 'Plan ${_money(s.plan)}',
       figureAlert: over,
-      graphic: GlanceBar(
-        painter: PlanBarPainter(
-          spent: spent,
-          reserved: (s.reserved / s.plan).clamp(0.0, 1.0 - spent),
-          spentColor: colors.expense,
-          reservedColor: colors.warn,
-          track: colors.track,
-        ),
+      graphic: PlanGauge(
+        spent: spent,
+        held: (s.reserved / s.plan).clamp(0.0, 1.0 - spent),
+        over: over,
         legend: [
-          (color: colors.expense, name: 'Spent', amount: _money(s.spent)),
-          (color: colors.warn, name: 'Bills', amount: _money(s.reserved)),
           (
-            color: colors.textSecondary,
+            color: over ? colors.expense : colors.accent,
+            name: 'Spent',
+            amount: _money(s.spent),
+          ),
+          (color: colors.held, name: 'Bills', amount: _money(s.reserved)),
+          (
+            color: over ? colors.expense : colors.textSecondary,
             name: over ? 'Over' : 'Left',
             amount: _money(s.left.abs()),
           ),
         ],
       ),
-      note: 'Plan ${_money(s.plan)}',
       onTap: onTap,
     );
   }
@@ -190,40 +189,30 @@ class HomeGlance {
       if (rest > 0) (rest / whole, colors.textSecondary),
     ];
 
-    final String note;
-    if (planned) {
-      note = over
-          ? '${_money(roundMoney(spent - allowed))} over today'
-          : '${_money(s.todayLeft)} left today';
-    } else if (period.dayIndex(now) case final before when before > 0) {
-      final usual = sumMoney(days.everyday.take(before)) / before;
-      note = 'Usual day ${_about(usual)}';
-    } else {
-      note = 'First day of the month';
-    }
+    final before = period.dayIndex(now);
+    // In the ring: what is left of the day, or without a plan a usual one.
+    final (String figure, String caption) = planned
+        ? over
+              ? (_money(roundMoney(spent - allowed)), 'over')
+              : (_money(s.todayLeft), 'left')
+        : before > 0
+        ? (
+            _about(sumMoney(days.everyday.take(before)) / before),
+            'usual day',
+          )
+        : ('', 'First day');
     return GlanceData(
       figure: _money(spent),
       unit: planned ? 'of ${_money(allowed)}' : 'today',
       meta: appDayShort(now),
       figureAlert: over,
-      noteAlert: over,
-      graphic: parts.isEmpty
-          ? _empty('Nothing spent yet today')
-          : MeterFill(
-              meterKey: 'home-today',
-              value: 1,
-              builder: (context, shown) => GlanceBar(
-                painter: SharesPainter(
-                  parts: shares,
-                  track: colors.track,
-                  tick: over && allowed > 0 ? allowed / spent : null,
-                  tickColor: colors.textPrimary,
-                  shown: shown,
-                ),
-                legend: parts,
-              ),
-            ),
-      note: note,
+      graphic: DayLegend(keys: parts, empty: 'Nothing spent yet today'),
+      aside: DayRing(
+        parts: shares,
+        figure: figure,
+        caption: caption,
+        alert: over,
+      ),
     );
   }
 
@@ -233,11 +222,6 @@ class HomeGlance {
       t.billId == null &&
       (store.monthlyLimitOf(t.ledgerId) > 0 ||
           store.budgetsIn(t.ledgerId).containsKey(t.categoryId));
-
-  Widget _empty(String text) => GlanceBar(
-    painter: SharesPainter(parts: const [], track: colors.track),
-    legend: [(color: colors.track, name: text, amount: '')],
-  );
 
   GlanceData? rhythm({ValueChanged<DateTime>? onOpenDay}) {
     final start = period.start;
@@ -258,9 +242,12 @@ class HomeGlance {
         todayIndex: todayIndex,
         semanticsLabel:
             'Daily spending. Tap a bar to open that day in History.',
+        todayAmount: todayIndex < 0 || days.daily[todayIndex] <= 0
+            ? ''
+            : _money(roundMoney(days.daily[todayIndex])),
         onOpenDay: onOpenDay == null ? null : (i) => onOpenDay(day(i)),
       ),
-      note: spent <= 0
+      meta: spent <= 0
           ? 'Nothing spent yet'
           : 'Most on ${appDayShort(day(most))}, '
                 '${_money(roundMoney(days.daily[most]))}',
@@ -309,8 +296,13 @@ class HomeGlance {
       return GlanceData(
         figure: _money(spent),
         unit: 'in the month',
-        graphic: PaceChart(totals: days.totals(length), days: length),
-        note: 'Closed month',
+        graphic: PaceChart(
+          totals: days.totals(length),
+          days: length,
+          start: appDayShort(period.start),
+          end: appDayShort(period.end.subtract(const Duration(hours: 12))),
+        ),
+        meta: 'Closed month',
       );
     }
     final elapsed = period.dayIndex(now) + 1;
@@ -329,14 +321,16 @@ class HomeGlance {
       days: length,
       projected: projected,
       plan: plan,
+      planLabel: plan == null ? '' : 'Plan ${_money(plan)}',
+      start: appDayShort(period.start),
+      end: left,
     );
     if (projected == null) {
       return GlanceData(
         figure: _money(spent),
         unit: 'spent so far',
         graphic: chart,
-        note: 'Forecast starts on day 5',
-        noteEnd: left,
+        meta: 'Forecast starts on day 5',
       );
     }
     final over = plan != null && projected.round() > plan.round();
@@ -344,13 +338,12 @@ class HomeGlance {
       figure: _about(projected),
       unit: 'by ${appDayShort(last)}',
       figureAlert: over,
-      noteAlert: over,
       graphic: chart,
-      note: plan == null
-          ? 'At this pace'
-          : '${_about((projected - plan).abs())} ${over ? 'over' : 'under'} '
-                'your plan',
-      noteEnd: left,
+      meta: 'At this pace',
+      verdict: plan == null
+          ? ''
+          : '${_about((projected - plan).abs())} '
+                '${over ? 'over' : 'under'} plan',
     );
   }
 
@@ -378,35 +371,48 @@ class HomeGlance {
     int away(BillDue d) => daysBetween(_today, d.due);
     final next = dues.first;
     final late = away(next) < 0;
+    final when = switch (away(next)) {
+      < 0 => '${next.bill.name} is ${_count(-away(next), 'day')} late',
+      0 => 'today',
+      1 => 'tomorrow',
+      final n => 'in $n days',
+    };
+    final first = <int, Color>{};
+    for (final d in dues) {
+      if (away(d) >= 0) first.putIfAbsent(away(d), () => tint(d.bill));
+    }
+    final strip = [
+      for (var i = 0; i <= _ahead; i++)
+        DateTime(now.year, now.month, now.day + i),
+    ];
     return GlanceData(
       figure: _money(sumMoney(dues.map((d) => d.bill.amount))),
       unit: 'in the next $_ahead days',
-      graphic: GlanceBar(
-        painter: DueTrackPainter(
-          dots: [
-            for (final d in dues)
-              ((away(d) / _ahead).clamp(0.0, 1.0), tint(d.bill)),
-          ],
-          track: colors.track,
-          card: colors.card,
-        ),
+      meta: late
+          ? when
+          : dues.length == 1
+          ? '1 bill, $when'
+          : '${dues.length} bills, first $when',
+      metaAlert: late,
+      graphic: DueStrip(
+        weekdays: [for (final d in strip) appWeekdayShort(d)[0]],
+        dates: [for (final d in strip) appDayOfMonth(d)],
+        due: first,
         legend: [
           for (final d in dues.take(3))
             (
               color: tint(d.bill),
-              name: '${d.bill.name}, ${appDayOfMonth(d.due)}',
+              name:
+                  '${d.bill.name}, '
+                  '${away(d) < 0
+                      ? 'late'
+                      : away(d) < 7
+                      ? appWeekdayShort(d.due)
+                      : appDayShort(d.due)}',
               amount: _money(d.bill.amount),
             ),
         ],
       ),
-      note: switch (away(next)) {
-        < 0 => '${next.bill.name} is ${_count(-away(next), 'day')} late',
-        0 => '${next.bill.name} is due today',
-        1 => '${next.bill.name} is due tomorrow',
-        final n => '${next.bill.name} is due in $n days',
-      },
-      noteAlert: late,
-      noteEnd: _count(dues.length, 'bill'),
       onTap: onTap,
     );
   }
@@ -435,12 +441,15 @@ class HomeGlance {
     return GlanceData(
       figure: _money(saved),
       unit: 'of ${_money(goal.target)}',
-      meta: '${(share * 100).floor()}%',
-      graphic: GlanceBar(
-        painter: SharesPainter(parts: [(share, tint)], track: colors.track),
+      meta: open.length > 1 ? '${open.length - 1} more' : '',
+      graphic: GoalSlab(
+        goal: goal,
+        tint: tint,
+        share: share,
+        by: date == null ? '' : 'by ${monthStr(date)}',
         legend: [
           (
-            color: colors.textSecondary,
+            color: tint,
             name: 'To go',
             amount: _money(roundMoney(goal.target - saved)),
           ),
@@ -452,8 +461,6 @@ class HomeGlance {
             ),
         ],
       ),
-      note: date == null ? goal.name : '${goal.name}, by ${monthStr(date)}',
-      noteEnd: open.length > 1 ? '${open.length - 1} more' : '',
       onTap: onTap,
     );
   }
@@ -469,23 +476,30 @@ class HomeGlance {
     final receive = store.pendingLoansTotal;
     final owe = store.pendingBorrowedTotal;
     final net = roundMoney(receive - owe);
-    final people = {for (final l in open) l.person.trim().toLowerCase()}.length;
     final dated = [
       for (final l in open)
         if (l.dueDate != null) l,
     ]..sort((a, b) => a.dueDate!.compareTo(b.dueDate!));
+    // Those due first in front, each person once.
+    final people = <String, String>{};
+    for (final l in [...dated, ...open]) {
+      people.putIfAbsent(l.person.trim().toLowerCase(), () => l.person);
+    }
 
     var note = 'No due dates';
     var late = false;
     if (dated.isNotEmpty) {
       final l = dated.first;
       final due = DateTime.fromMillisecondsSinceEpoch(l.dueDate!);
-      final sum = _money(l.pending);
+      final day = appDayShort(due);
       late = daysBetween(_today, due) < 0;
       note = l.isBorrowed
-          ? 'You pay ${l.person} $sum'
-          : '${l.person} pays you $sum';
-      note += late ? ', due ${appDayShort(due)}' : ' by ${appDayShort(due)}';
+          ? late
+                ? 'Pay ${l.person}, due $day'
+                : 'Pay ${l.person} by $day'
+          : late
+          ? '${l.person} was due $day'
+          : '${l.person} is due on $day';
     }
     return GlanceData(
       figure: _money(net.abs()),
@@ -494,22 +508,14 @@ class HomeGlance {
           : net < 0
           ? 'you owe'
           : 'all even',
-      graphic: GlanceBar(
-        painter: SharesPainter(
-          parts: [
-            if (receive > 0) (receive / (receive + owe), colors.income),
-            if (owe > 0) (owe / (receive + owe), colors.expense),
-          ],
-          track: colors.track,
-        ),
-        legend: [
-          (color: colors.income, name: 'To receive', amount: _money(receive)),
-          (color: colors.expense, name: 'To pay back', amount: _money(owe)),
-        ],
+      meta: _count(people.length, 'person', 'people'),
+      graphic: SettleTiles(
+        receive: _money(receive),
+        owe: _money(owe),
+        people: people.values.toList(),
+        note: note,
+        noteAlert: late,
       ),
-      note: note,
-      noteAlert: late,
-      noteEnd: _count(people, 'person', 'people'),
       onTap: onTap,
     );
   }

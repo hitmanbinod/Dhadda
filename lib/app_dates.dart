@@ -42,6 +42,20 @@ String appDayShort(DateTime d) {
   return '${b.day} ${bs.bsMonthName(b.month)}';
 }
 
+/// "Today", "Yesterday", or the short date.
+String appDayNear(DateTime d, DateTime now) {
+  final ago = DateTime.utc(
+    now.year,
+    now.month,
+    now.day,
+  ).difference(DateTime.utc(d.year, d.month, d.day)).inDays;
+  return switch (ago) {
+    0 => 'Today',
+    1 => 'Yesterday',
+    _ => appDayShort(d),
+  };
+}
+
 /// The day of the month: AD 25, BS 10.
 int appDayOfMonth(DateTime d) => _active.isBs ? bs.adToBs(d).day : d.day;
 

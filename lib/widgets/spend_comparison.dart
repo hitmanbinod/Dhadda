@@ -108,6 +108,7 @@ class SpendComparisonLine extends StatelessWidget {
     super.key,
     required this.comparison,
     this.hidden = false,
+    this.onHero = false,
   });
 
   final SpendComparison comparison;
@@ -116,14 +117,15 @@ class SpendComparisonLine extends StatelessWidget {
   /// so the line becomes one muted run of the masked dots at the same height.
   final bool hidden;
 
+  /// On the balance card, in its colours.
+  final bool onHero;
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final lower = comparison.direction < 0;
-    final muted = AppType.caption.copyWith(
-      fontSize: 13,
-      color: colors.textSecondary,
-    );
+    final quiet = onHero ? colors.heroMute : colors.textSecondary;
+    final muted = AppType.label.copyWith(color: quiet);
     if (hidden) {
       return Semantics(
         label: 'Comparison hidden',
@@ -142,7 +144,7 @@ class SpendComparisonLine extends StatelessWidget {
         label: kSpendComparisonNoBaseline,
         child: Row(
           children: [
-            Icon(AppIcons.info, size: 14, color: colors.textSecondary),
+            Icon(AppIcons.info, size: 16, color: quiet),
             const SizedBox(width: AppSpacing.labelToValue),
             Expanded(
               child: Text(
@@ -158,9 +160,10 @@ class SpendComparisonLine extends StatelessWidget {
     }
     return TrendLine(
       direction: comparison.direction,
-      figure: '${comparison.percent}%',
-      tail: lower ? kSpendComparisonLess : kSpendComparisonMore,
+      figure: '${comparison.percent}% ${lower ? 'less' : 'more'}',
+      tail: (lower ? kSpendComparisonLess : kSpendComparisonMore).substring(5),
       same: kSpendComparisonSame,
+      onHero: onHero,
     );
   }
 }
@@ -174,6 +177,7 @@ class TrendLine extends StatelessWidget {
     required this.figure,
     required this.tail,
     required this.same,
+    this.onHero = false,
   });
 
   /// -1 less, 0 same, +1 more.
@@ -184,14 +188,17 @@ class TrendLine extends StatelessWidget {
   /// The whole sentence when [direction] is 0.
   final String same;
 
+  /// On the balance card, in its colours.
+  final bool onHero;
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final tint = direction < 0 ? colors.income : colors.expense;
-    final muted = AppType.caption.copyWith(
-      fontSize: 13,
-      color: colors.textSecondary,
-    );
+    final tint = direction < 0
+        ? (onHero ? colors.heroIncome : colors.income)
+        : (onHero ? colors.heroSpent : colors.expense);
+    final quiet = onHero ? colors.heroMute : colors.textSecondary;
+    final muted = AppType.label.copyWith(color: quiet);
     return Semantics(
       label: direction == 0 ? same : '$figure $tail',
       child: ExcludeSemantics(
@@ -199,8 +206,8 @@ class TrendLine extends StatelessWidget {
           children: [
             Icon(
               direction > 0 ? AppIcons.arrowUp : AppIcons.arrowDown,
-              size: 14,
-              color: direction == 0 ? colors.textSecondary : tint,
+              size: 16,
+              color: direction == 0 ? quiet : tint,
             ),
             const SizedBox(width: AppSpacing.labelToValue),
             Expanded(
@@ -212,18 +219,11 @@ class TrendLine extends StatelessWidget {
                           TextSpan(
                             text: figure,
                             style: muted.copyWith(
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                               color: tint,
                             ),
                           ),
-                          TextSpan(text: ' ', style: muted),
-                          TextSpan(
-                            text: tail,
-                            style: muted.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: tint,
-                            ),
-                          ),
+                          TextSpan(text: ' $tail', style: muted),
                         ],
                 ),
                 maxLines: 1,

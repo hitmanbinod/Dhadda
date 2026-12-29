@@ -1,17 +1,22 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
+import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import 'glance_card.dart' show GlanceMetrics;
+import 'money_label.dart';
 import 'tab_carry.dart';
 
-/// Home's Daily rhythm: one thin bar per day of the month over quiet dates.
+/// Home's Daily rhythm: one round bar per day of the month over quiet dates.
 ///
-/// Heights use the 90th percentile so rent does not flatten the rest; coral
-/// marks days above twice the daily average. Dates stand under day 1 and every
-/// fifth day, so any bar is at most two away from one, and under today in the
-/// accent. A tap on a bar or the date below it opens that day, and the bar
+/// Heights use the 90th percentile so rent does not flatten the rest. The
+/// biggest day is in the text colour, today in the accent with its amount over
+/// it, and a dashed line marks the usual day. Dates stand under day 1, 10, 20
+/// and today. A tap on a bar or the date below it opens that day, and the bar
 /// itself travels to History's date filter (see [TabCarry]).
 class RhythmStrip extends StatelessWidget {
   const RhythmStrip({
@@ -19,6 +24,7 @@ class RhythmStrip extends StatelessWidget {
     required this.daily,
     required this.todayIndex,
     required this.semanticsLabel,
+    this.todayAmount = '',
     this.onOpenDay,
   });
 
@@ -30,20 +36,25 @@ class RhythmStrip extends StatelessWidget {
 
   final String semanticsLabel;
 
+  /// Written over today's bar. Empty: nothing spent today, or no today.
+  final String todayAmount;
+
   /// Called with the index of the tapped day.
   final ValueChanged<int>? onOpenDay;
 
-  static const double _radius = 2;
-  static const double _dateSize = 11;
+  static const double _bar = 6;
+  static const double _radius = _bar / 2;
+  static const double _empty = 5;
+  static const double _tallest = 72;
+  static const double _bubble = 24;
   static const double _dateWidth = 32;
-  static const double _datesHeight = 16;
 
-  /// Days that get a date: 1, 5, 10 ... and today. A date that would touch
-  /// today's gives way to it.
+  /// Days that get a date: 1, 10, 20 ... and today. A date that would touch
+  /// today's, or a neighbour's, gives way.
   static List<int> datedDays(int days, int todayIndex) => [
     for (var i = 0; i < days; i++)
       if (i == todayIndex ||
-          ((i == 0 || (i + 1) % 5 == 0) &&
+          ((i == 0 || (i + 1) % 10 == 0) &&
               (todayIndex < 0 || (i - todayIndex).abs() >= 3)))
         i,
   ];
@@ -52,8 +63,9 @@ class RhythmStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final metrics = GlanceMetrics.of(context);
-    final datesHeight = _datesHeight * metrics.scale;
-    final chartHeight = metrics.graphic - datesHeight;
+    final datesHeight = 16 * metrics.scale;
+    final chartHeight = metrics.graphic - datesHeight - Spacing.xs;
+    const barsHeight = _tallest;
     final days = daily.length;
     final spend = daily.fold(0.0, (sum, v) => sum + v);
     final elapsed = todayIndex >= 0 ? todayIndex + 1 : days;
@@ -65,27 +77,31 @@ class RhythmStrip extends StatelessWidget {
             0,
             positives.length - 1,
           )];
-    final gap = days > 20 ? 1.0 : 2.0;
-
-    double heightOf(int i) =>
-        (todayIndex >= 0 && i > todayIndex) || daily[i] <= 0 || p90 <= 0
-        ? 3
-        : (daily[i] / p90).clamp(0.0, 1.0) * (chartHeight - 4) + 4;
-    Color colorOf(int i) {
-      if ((todayIndex >= 0 && i > todayIndex) || daily[i] <= 0) {
-        return colors.track;
-      }
-      if (average > 0 && daily[i] > average * 2) return colors.expense;
-      if (i == todayIndex) return colors.accent;
-      return colors.textSecondary.withValues(alpha: 0.35);
+    var most = 0;
+    for (var i = 1; i < days; i++) {
+      if (daily[i] > daily[most]) most = i;
     }
 
-    final date = AppType.caption.copyWith(
-      fontSize: _dateSize,
-      height: _datesHeight / _dateSize,
+    bool none(int i) =>
+        (todayIndex >= 0 && i > todayIndex) || daily[i] <= 0 || p90 <= 0;
+    double heightOf(int i) => none(i)
+        ? _empty
+        : (daily[i] / p90).clamp(0.0, 1.0) * (barsHeight - _bar) + _bar;
+    Color colorOf(int i) => none(i)
+        ? colors.track
+        : i == todayIndex
+        ? colors.accent
+        : i == most
+        ? colors.textPrimary
+        : colors.held;
+
+    final date = AppType.small.copyWith(
       fontFeatures: AppType.tabular,
       color: colors.textSecondary,
     );
+    final usual = p90 <= 0
+        ? 0.0
+        : (average / p90).clamp(0.0, 1.0) * (barsHeight - _bar) + _bar;
     return LayoutBuilder(
       builder: (context, constraints) {
         final slot = constraints.maxWidth / days;
@@ -107,9 +123,9 @@ class RhythmStrip extends StatelessWidget {
                       context,
                       () => onOpenDay!(i),
                       rect: Rect.fromLTWH(
-                        i * slot + gap,
+                        (i + 0.5) * slot - _bar / 2,
                         chartHeight - heightOf(i),
-                        slot - 2 * gap,
+                        _bar,
                         heightOf(i),
                       ),
                       fill: colorOf(i),
@@ -123,23 +139,37 @@ class RhythmStrip extends StatelessWidget {
                 children: [
                   SizedBox(
                     height: chartHeight,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                    child: Stack(
+                      clipBehavior: Clip.none,
                       children: [
-                        for (var i = 0; i < days; i++)
-                          Expanded(
-                            child: Container(
-                              height: heightOf(i),
-                              margin: EdgeInsets.symmetric(horizontal: gap),
-                              decoration: BoxDecoration(
-                                color: colorOf(i),
-                                borderRadius: BorderRadius.circular(_radius),
-                              ),
+                        Positioned.fill(
+                          child: CustomPaint(
+                            painter: _BarsPainter(
+                              heights: [
+                                for (var i = 0; i < days; i++) heightOf(i),
+                              ],
+                              colors: [
+                                for (var i = 0; i < days; i++) colorOf(i),
+                              ],
+                              usual: usual,
+                              guide: colors.textSecondary,
+                            ),
+                          ),
+                        ),
+                        if (todayAmount.isNotEmpty && !none(todayIndex))
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: heightOf(todayIndex) + Spacing.xs,
+                            child: _amount(
+                              colors,
+                              slot * (todayIndex + 0.5) / constraints.maxWidth,
                             ),
                           ),
                       ],
                     ),
                   ),
+                  const SizedBox(height: Spacing.xs),
                   SizedBox(
                     height: datesHeight,
                     child: Stack(
@@ -147,12 +177,16 @@ class RhythmStrip extends StatelessWidget {
                       children: [
                         for (final i in datedDays(days, todayIndex))
                           Positioned(
-                            left: (i + 0.5) * slot - _dateWidth / 2,
+                            left: i == 0
+                                ? slot / 2 - _bar / 2
+                                : (i + 0.5) * slot - _dateWidth / 2,
                             width: _dateWidth,
                             child: Text(
                               '${i + 1}',
                               key: ValueKey('rhythm-date-${i + 1}'),
-                              textAlign: TextAlign.center,
+                              textAlign: i == 0
+                                  ? TextAlign.start
+                                  : TextAlign.center,
                               maxLines: 1,
                               style: i == todayIndex
                                   ? date.copyWith(
@@ -173,4 +207,115 @@ class RhythmStrip extends StatelessWidget {
       },
     );
   }
+
+  /// Today's amount, centred on its bar as far as the card's edges allow.
+  Widget _amount(AppColors colors, double at) => SizedBox(
+    height: _bubble,
+    child: CustomSingleChildLayout(
+      delegate: _OverBar(at),
+      child: Container(
+        height: _bubble,
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
+        decoration: BoxDecoration(
+          color: colors.accent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        // As wide as its amount, not as the card.
+        child: Center(
+          widthFactor: 1,
+          child: MoneyLabel(
+            todayAmount,
+            maxLines: 1,
+            textScaler: TextScaler.noScaling,
+            style: AppType.small.copyWith(
+              fontWeight: FontWeight.w500,
+              color: colors.onAccent,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Puts the bubble over [at], a share of the width, and keeps it inside.
+class _OverBar extends SingleChildLayoutDelegate {
+  const _OverBar(this.at);
+
+  final double at;
+
+  @override
+  Size getSize(BoxConstraints constraints) =>
+      Size(constraints.maxWidth, RhythmStrip._bubble);
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      constraints.loosen();
+
+  @override
+  Offset getPositionForChild(Size size, Size child) => Offset(
+    (size.width * at - child.width / 2).clamp(
+      0.0,
+      math.max(0.0, size.width - child.width),
+    ),
+    0,
+  );
+
+  @override
+  bool shouldRelayout(_OverBar old) => old.at != at;
+}
+
+/// The bars and the dashed line of a usual day behind them.
+class _BarsPainter extends CustomPainter {
+  const _BarsPainter({
+    required this.heights,
+    required this.colors,
+    required this.usual,
+    required this.guide,
+  });
+
+  final List<double> heights;
+  final List<Color> colors;
+  final double usual;
+  final Color guide;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final slot = size.width / heights.length;
+    final paint = Paint();
+    for (final (i, height) in heights.indexed) {
+      paint.color = colors[i];
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            (i + 0.5) * slot - RhythmStrip._bar / 2,
+            size.height - height,
+            RhythmStrip._bar,
+            height,
+          ),
+          const Radius.circular(RhythmStrip._radius),
+        ),
+        paint,
+      );
+    }
+    if (usual <= 0) return;
+    final at = size.height - usual;
+    final dash = Paint()
+      ..color = guide
+      ..strokeWidth = 1;
+    for (var from = 0.0; from < size.width; from += 7) {
+      canvas.drawLine(
+        Offset(from, at),
+        Offset(math.min(from + 3, size.width), at),
+        dash,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BarsPainter old) =>
+      old.usual != usual ||
+      old.guide != guide ||
+      !listEquals(old.heights, heights) ||
+      !listEquals(old.colors, colors);
 }

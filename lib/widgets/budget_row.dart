@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../format.dart';
-import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
@@ -21,7 +20,11 @@ class BudgetRow extends StatelessWidget {
     required this.masked,
     this.onTap,
     this.meterPrefix = 'home-budget',
+    this.inset = Spacing.lg,
   });
+
+  /// Left and right of the content: Home's card keeps [Spacing.cardInset].
+  final double inset;
 
   /// Names the bar's fill; a page showing other figures than today's passes its
   /// own, so it does not spend Home's first fill.
@@ -45,78 +48,50 @@ class BudgetRow extends StatelessWidget {
 
     final row = Padding(
       key: Key('home-budget-${category.id}'),
-      padding: const EdgeInsets.fromLTRB(
-        Spacing.lg,
-        Spacing.md,
-        Spacing.lg,
-        Spacing.md,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: inset, vertical: Spacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ConstrainedBox(
-            // At least the row height; large text grows it.
-            constraints: const BoxConstraints(
-              minHeight: DesignTokens.homeSectionsCategoryRowHeight,
-            ),
-            child: Row(
-              children: [
-                CategoryTile(
-                  category: category,
-                  size: DesignTokens.homeSectionsCategoryTile,
-                  iconSize: AppIconSize.chip,
-                ),
-                const SizedBox(width: Spacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        category.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.body.copyWith(
-                          fontSize: DesignTokens.homeSectionsCategoryNameSize,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: Spacing.xs),
-                      MoneyLabel(
-                        over
-                            ? 'Over by ${masked ? hiddenMoney() : money(used - budget)}'
-                            : '${masked ? hiddenMoney() : money(used)} of '
-                                  '${masked ? hiddenMoney() : money(budget)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.caption.copyWith(
-                          color: over ? colors.expense : colors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: Spacing.sm),
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minWidth: DesignTokens.homeSectionsCategoryAmountMinWidth,
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      '$pct%',
-                      style: AppType.caption.copyWith(
-                        fontSize: DesignTokens.homeSectionsCategoryPercentSize,
+          Row(
+            children: [
+              CategoryTile(category: category),
+              const SizedBox(width: Spacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      category.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.value.copyWith(color: colors.textPrimary),
+                    ),
+                    MoneyLabel(
+                      over
+                          ? 'Over by ${masked ? hiddenMoney() : money(used - budget)}'
+                          : '${masked ? hiddenMoney() : money(used)} of '
+                                '${masked ? hiddenMoney() : money(budget)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.label.copyWith(
                         color: over ? colors.expense : colors.textSecondary,
                       ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: Spacing.sm),
+              Text(
+                '$pct%',
+                style: AppType.label.copyWith(
+                  fontFeatures: AppType.tabular,
+                  color: over ? colors.expense : colors.textSecondary,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: Spacing.sm),
+          const SizedBox(height: 10),
           ClipRRect(
             borderRadius: BorderRadius.circular(
               DesignTokens.homeSectionsBudgetBarRadius,

@@ -12,6 +12,7 @@ import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
@@ -153,23 +154,33 @@ class ReviewCard extends StatelessWidget {
     final kept = data.kept;
     final figure = moneyOrHidden(kept.abs(), hidden);
     return AppCard(
+      color: colors.review,
       padding: const EdgeInsets.fromLTRB(
-        Spacing.lg,
-        Spacing.md,
-        Spacing.xs,
-        Spacing.md,
+        Spacing.cardInset,
+        13,
+        Spacing.sm - 3,
+        13,
       ),
       onTap: onTap,
       child: Row(
         children: [
-          AppIconTile(
-            style: AppIconTiles.medium,
-            tint: colors.accent,
-            alwaysFilled: true,
+          Container(
+            width: AppIconTileSize.medium,
+            height: AppIconTileSize.medium,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colors.accent,
+              borderRadius: BorderRadius.circular(
+                AppShape.of(context).tileAt(
+                  AppIconTiles.medium.radius,
+                  AppIconTileSize.medium,
+                ),
+              ),
+            ),
             child: AppIcon(
               AppIcons.review,
-              size: AppIconSize.row,
-              color: colors.accent,
+              size: AppIconSize.nav,
+              color: colors.onAccent,
             ),
           ),
           const SizedBox(width: Spacing.md),
@@ -180,15 +191,11 @@ class ReviewCard extends StatelessWidget {
               children: [
                 Text(
                   data.title,
-                  style: AppType.body.copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: colors.textPrimary,
-                  ),
+                  style: AppType.value.copyWith(color: colors.textPrimary),
                 ),
-                const SizedBox(height: 2),
                 MoneyLabel(
                   kept < 0 ? 'Over income by $figure' : 'Kept $figure',
-                  style: AppType.caption.copyWith(color: colors.textSecondary),
+                  style: AppType.label.copyWith(color: colors.reviewMute),
                 ),
               ],
             ),
@@ -198,7 +205,7 @@ class ReviewCard extends StatelessWidget {
             tooltip: 'Dismiss',
             onPressed: onDismiss,
             icon: const Icon(AppIcons.close, size: 20),
-            color: colors.textSecondary,
+            color: colors.reviewMute,
           ),
         ],
       ),

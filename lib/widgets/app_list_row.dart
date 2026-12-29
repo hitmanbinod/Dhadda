@@ -15,7 +15,7 @@ import 'category_tile.dart';
 import 'money_label.dart';
 import 'selection_fill.dart';
 
-/// Shared category row: a 36dp category tile, title/subtitle column and a
+/// Shared category row: a 40dp category tile, title/subtitle column and a
 /// right-aligned amount capped at 120dp. Sizes come from design tokens.
 class AppListRow extends StatefulWidget {
   final Category category;
@@ -54,6 +54,13 @@ class AppListRow extends StatefulWidget {
   /// A quiet line under the amount (a date). It moves with the amount.
   final String? amountCaption;
 
+  /// Left and right of the content: Home's cards keep [Spacing.cardInset].
+  final double inset;
+
+  /// Before [trailing]. 0 for one that may be nothing and brings its own gap,
+  /// so that amounts still end on one line.
+  final double trailingGap;
+
   const AppListRow({
     super.key,
     required this.category,
@@ -70,6 +77,8 @@ class AppListRow extends StatefulWidget {
     this.subtitleMaxLines = 1,
     this.amountBelow = false,
     this.amountCaption,
+    this.inset = DesignTokens.listPaddingH,
+    this.trailingGap = Spacing.xs,
     this.onSelect,
     this.selecting = false,
     this.selected = false,
@@ -255,7 +264,8 @@ class _AppListRowState extends State<AppListRow>
     final amount = MoneyLabel(
       widget.amount,
       maxLines: 1,
-      style: AppType.amount.copyWith(
+      style: AppType.value.copyWith(
+        fontFeatures: AppType.tabular,
         color: ink(widget.amountColor ?? colors.textPrimary),
       ),
     );
@@ -265,8 +275,7 @@ class _AppListRowState extends State<AppListRow>
             widget.amountCaption!,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppType.caption.copyWith(
-              fontSize: DesignTokens.listSubtitleSize,
+            style: AppType.label.copyWith(
               color: ink(colors.textSecondary),
             ),
           );
@@ -306,9 +315,7 @@ class _AppListRowState extends State<AppListRow>
                 widget.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppType.body.copyWith(
-                  fontSize: DesignTokens.listTitleSize,
-                  fontWeight: FontWeight.w600,
+                style: AppType.value.copyWith(
                   color: ink(colors.textPrimary),
                 ),
               ),
@@ -317,8 +324,7 @@ class _AppListRowState extends State<AppListRow>
                   widget.subtitle!,
                   maxLines: widget.subtitleMaxLines,
                   overflow: TextOverflow.ellipsis,
-                  style: AppType.caption.copyWith(
-                    fontSize: DesignTokens.listSubtitleSize,
+                  style: AppType.label.copyWith(
                     color: ink(widget.subtitleColor ?? colors.textSecondary),
                   ),
                 ),
@@ -343,7 +349,7 @@ class _AppListRowState extends State<AppListRow>
           ),
         ],
         if (widget.trailing != null) ...[
-          const SizedBox(width: Spacing.xs),
+          SizedBox(width: widget.trailingGap),
           if (widget.onSelect == null)
             widget.trailing!
           else
@@ -356,9 +362,9 @@ class _AppListRowState extends State<AppListRow>
     );
 
     final padded = Padding(
-      padding: const EdgeInsets.symmetric(
+      padding: EdgeInsets.symmetric(
         vertical: DesignTokens.listPaddingV,
-        horizontal: DesignTokens.listPaddingH,
+        horizontal: widget.inset,
       ),
       child: content,
     );

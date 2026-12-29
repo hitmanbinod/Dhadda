@@ -149,3 +149,11 @@ String homeAccountGreeting(String accountName, DateTime now) {
   final n = accountName.trim();
   return n.isEmpty ? 'Good $daypart' : 'Good $daypart · $n';
 }
+
+/// How an entry was paid, in words. Never the account it belongs to.
+String paymentModeLabel(String mode) => switch (mode) {
+  'bank' => 'Bank',
+  'card' => 'Card',
+  'ewallet' || 'wallet' => 'E-wallet',
+  _ => 'Cash',
+};

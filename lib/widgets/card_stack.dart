@@ -1,9 +1,6 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
-import '../theme/app_spacing.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -11,7 +8,6 @@ import '../theme/tokens.g.dart';
 import 'app_card.dart';
 import 'glance_card.dart';
 import 'scroll_activity.dart';
-import 'section_header.dart';
 
 /// One card of a [CardStack].
 typedef StackedCard = ({String id, String title, GlanceData data});
@@ -20,8 +16,8 @@ typedef StackedCard = ({String id, String title, GlanceData data});
 /// sideways swipe changes. The card itself never moves, so it always lines up
 /// with its neighbours; it goes round and never changes by itself. A card that
 /// opens up does so at the same height, and closes as soon as it is swiped.
-/// The title names what is shown, the dots beside it are there while they are
-/// needed. Holding the card edits the stack.
+/// Its title is part of what moves; the dots under the card say which of how
+/// many it is. Holding the card edits the stack.
 ///
 /// Built to cost nothing: at rest only one content exists, while moving two,
 /// each in its own layer that only slides. Nothing is rebuilt from frame to
@@ -56,12 +52,9 @@ class _CardStackState extends State<CardStack>
   /// here.
   int _side = 0;
   late final ValueNotifier<int> _named = ValueNotifier(_front);
-  final ValueNotifier<bool> _dots = ValueNotifier(true);
-  Timer? _dotsOut;
 
   /// The card in front is opened up; the others never are.
   final ValueNotifier<bool> _open = ValueNotifier(false);
-  bool? _seen;
   double _width = 1;
 
   int get _count => widget.cards.length;
@@ -71,15 +64,6 @@ class _CardStackState extends State<CardStack>
   }
 
   int _at(int index) => index % _count;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Coming back to Home shows the dots once more.
-    final seen = Visibility.of(context);
-    if (seen != _seen && seen) _wake(building: true);
-    _seen = seen;
-  }
 
   @override
   void didUpdateWidget(CardStack oldWidget) {
@@ -99,10 +83,8 @@ class _CardStackState extends State<CardStack>
 
   @override
   void dispose() {
-    _dotsOut?.cancel();
     _move.dispose();
     _named.dispose();
-    _dots.dispose();
     _open.dispose();
     super.dispose();
   }
@@ -113,24 +95,7 @@ class _CardStackState extends State<CardStack>
     _named.value = _at(_front + _move.value.round());
   }
 
-  /// Shows the dots, and lets them go a while after the last touch.
-  void _wake({bool building = false}) {
-    if (building) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _dots.value = true;
-      });
-    } else {
-      _dots.value = true;
-    }
-    _dotsOut?.cancel();
-    _dotsOut = Timer(
-      Duration(milliseconds: DesignTokens.motionCardStackDots.round()),
-      () => _dots.value = false,
-    );
-  }
-
   void _drag(DragUpdateDetails details) {
-    _wake();
     final next = _move.value - (details.primaryDelta ?? 0) / _width;
     _move.value = next.clamp(-1.0, 1.0);
   }
@@ -148,7 +113,6 @@ class _CardStackState extends State<CardStack>
   }
 
   Future<void> _settle(double to) async {
-    _wake();
     if (to != 0) Haptics.selection();
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
       _move.value = to;
@@ -186,7 +150,6 @@ class _CardStackState extends State<CardStack>
       setState(() => _frontId = id);
       _named.value = _front;
     }
-    _wake();
   }
 
   /// The app's press, which tells a hold is under way. A card that leads
@@ -198,6 +161,7 @@ class _CardStackState extends State<CardStack>
     final card = widget.cards[index];
     return GlanceBody(
       key: _keys.putIfAbsent(card.id, GlobalKey.new),
+      title: card.title,
       data: card.data,
       open: _open,
       padding: kGlancePadding,
@@ -212,14 +176,6 @@ class _CardStackState extends State<CardStack>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ValueListenableBuilder<int>(
-          valueListenable: _named,
-          builder: (context, named, _) => SectionHeader(
-            widget.cards[_at(named)].title,
-            trailing: _Dots(count: _count, active: _at(named), shown: _dots),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.headingToCard),
         LayoutBuilder(
           builder: (context, constraints) {
             _width = constraints.maxWidth + DesignTokens.cardStackGap;
@@ -238,7 +194,6 @@ class _CardStackState extends State<CardStack>
                 behavior: HitTestBehavior.opaque,
                 excludeFromSemantics: true,
                 onHorizontalDragStart: (_) {
-                  _wake();
                   _open.value = false;
                   _move.stop();
                   // The bar's glass stays flat while the content moves.
@@ -249,8 +204,6 @@ class _CardStackState extends State<CardStack>
                 onHorizontalDragEnd: (d) => _release(d.primaryVelocity ?? 0),
                 onHorizontalDragCancel: () => _release(0),
                 onLongPress: edit == null ? null : _edit,
-                child: Listener(
-                  onPointerDown: (_) => _wake(),
                   child: _pressable(
                     tapped: onTap != null,
                     AppCard(
@@ -287,11 +240,19 @@ class _CardStackState extends State<CardStack>
                       ),
                     ),
                   ),
-                ),
               ),
             );
           },
         ),
+        const SizedBox(height: 14),
+        Center(
+          child: ValueListenableBuilder<int>(
+            valueListenable: _named,
+            builder: (context, named, _) =>
+                _Dots(count: _count, active: _at(named)),
+          ),
+        ),
+        const SizedBox(height: 6),
       ],
     );
   }
@@ -326,42 +287,32 @@ class _Slide extends StatelessWidget {
 
 /// Which card is shown. Only a sign: the swipe is on the card.
 class _Dots extends StatelessWidget {
-  const _Dots({required this.count, required this.active, required this.shown});
+  const _Dots({required this.count, required this.active});
 
   final int count;
   final int active;
-  final ValueNotifier<bool> shown;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return ExcludeSemantics(
-      child: ValueListenableBuilder<bool>(
-        valueListenable: shown,
-        builder: (context, on, child) => AnimatedOpacity(
-          key: const Key('home-stack-dots'),
-          opacity: on ? 1 : 0,
-          duration: Motion.of(context, on ? Motion.fast : Motion.slow),
-          curve: Motion.ease,
-          child: child,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < count; i++)
-              AnimatedContainer(
-                duration: Motion.of(context, Motion.fast),
-                curve: Motion.ease,
-                margin: EdgeInsets.only(left: i == 0 ? 0 : 6),
-                width: i == active ? 18 : 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: i == active ? colors.accent : colors.track,
-                  borderRadius: BorderRadius.circular(3),
-                ),
+      child: Row(
+        key: const Key('home-stack-dots'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < count; i++)
+            AnimatedContainer(
+              duration: Motion.of(context, Motion.fast),
+              curve: Motion.ease,
+              margin: EdgeInsets.only(left: i == 0 ? 0 : 6),
+              width: i == active ? 18 : 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: i == active ? colors.accent : colors.track,
+                borderRadius: BorderRadius.circular(3),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }

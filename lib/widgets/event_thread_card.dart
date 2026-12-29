@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../app_dates.dart';
@@ -9,6 +11,8 @@ import '../theme/haptics.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../theme/tokens.g.dart';
+
 import '../theme/typography.dart';
 import 'amount_text.dart';
 import 'app_card.dart';
@@ -26,20 +30,19 @@ import 'selection_fill.dart';
 /// value is changed by this card.
 abstract final class _ThreadGrid {
   static const double tile = AppIconTileSize.medium;
-  static const double headerHeight = 64;
   static const double gap = 12;
-  static const double entryHeight = 60;
-  static const double entryPadX = 16;
-  static const double tileGap = 4;
-  static const double bottomPad = 8;
-  static const double headerTitleSize = 17;
-  static const double entryTitleSize = 14;
-  static const double headerSubtitleSize = 13;
-  static const double headerTotalSize = 15;
-  static const double entrySubtitleSize = 12;
 
-  /// Centre of the header tile column, measured from the card's left edge.
-  static const double lineX = entryPadX + tile / 2;
+  /// The event's own row and each entry's.
+  static const double row = 60;
+  static const double tileGap = 2;
+
+  /// Above the event and under its last row, when the card is its own.
+  static const double pad = 2;
+
+  /// Left and right of a row: the plain rows' edge in History, the cards' own
+  /// on Home.
+  static double inset(bool bare) =>
+      bare ? Spacing.cardInset : DesignTokens.listPaddingH;
 }
 
 /// The colour default stored for an event that has never been given one.
@@ -48,41 +51,32 @@ abstract final class _ThreadGrid {
 const int kUnsetProjectColor = 0xFF009688;
 
 /// Vertical connector segments, measured in card-local dp. Each segment is
-/// drawn strictly in a gap: four dp below one tile and four dp above the next.
+/// drawn strictly in a gap: two dp below one tile and two dp above the next.
 @visibleForTesting
 class EventThreadLine {
-  const EventThreadLine(this.count);
+  const EventThreadLine(this.count, {this.row = _ThreadGrid.row});
 
   final int count;
 
-  /// Tile top/bottom of row [i], with row 0 immediately below the header.
-  static double tileTop(int i) =>
-      _ThreadGrid.headerHeight +
-      i * _ThreadGrid.entryHeight +
-      (_ThreadGrid.entryHeight - _ThreadGrid.tile) / 2;
+  /// One row's height; the event's own row is the first.
+  final double row;
 
-  static double tileBottom(int i) => tileTop(i) + _ThreadGrid.tile;
+  /// Tile top/bottom of entry [i]; -1 is the event itself.
+  double tileTop(int i) =>
+      (i + 1) * row + (row - _ThreadGrid.tile) / 2;
 
-  static const double headerTileBottom =
-      (_ThreadGrid.headerHeight + _ThreadGrid.tile) / 2;
+  double tileBottom(int i) => tileTop(i) + _ThreadGrid.tile;
 
   /// The line is absent when collapsed (count == 0) and stops at the last
   /// entry tile — there is never a segment below it.
   List<({double top, double bottom})> get segments {
-    if (count <= 0) return const <({double top, double bottom})>[];
-    final result = <({double top, double bottom})>[
-      (
-        top: headerTileBottom + _ThreadGrid.tileGap,
-        bottom: tileTop(0) - _ThreadGrid.tileGap,
-      ),
+    return [
+      for (var i = 0; i < count; i++)
+        (
+          top: tileBottom(i - 1) + _ThreadGrid.tileGap,
+          bottom: tileTop(i) - _ThreadGrid.tileGap,
+        ),
     ];
-    for (var i = 1; i < count; i++) {
-      result.add((
-        top: tileBottom(i - 1) + _ThreadGrid.tileGap,
-        bottom: tileTop(i) - _ThreadGrid.tileGap,
-      ));
-    }
-    return result;
   }
 }
 
@@ -90,13 +84,17 @@ class EventThreadLine {
 /// without rasterising the card.
 @visibleForTesting
 class EventThreadLinePainter extends CustomPainter {
-  const EventThreadLinePainter({required this.segments, required this.color});
+  const EventThreadLinePainter({
+    required this.segments,
+    required this.color,
+    required this.x,
+  });
 
   final List<({double top, double bottom})> segments;
   final Color color;
 
   /// Centre of the shared tile column, in card-local dp.
-  static const double x = _ThreadGrid.lineX;
+  final double x;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -107,8 +105,8 @@ class EventThreadLinePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     for (final s in segments) {
       canvas.drawLine(
-        Offset(_ThreadGrid.lineX, s.top),
-        Offset(_ThreadGrid.lineX, s.bottom),
+        Offset(x, s.top),
+        Offset(x, s.bottom),
         paint,
       );
     }
@@ -116,7 +114,10 @@ class EventThreadLinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant EventThreadLinePainter old) =>
-      old.color != color || old.segments.length != segments.length;
+      old.color != color ||
+      old.x != x ||
+      old.segments.length != segments.length ||
+      (segments.isNotEmpty && old.segments.first != segments.first);
 }
 
 /// One event card used by both History and Home. Expansion is owned by the
@@ -136,6 +137,7 @@ class EventThreadCard extends StatefulWidget {
     this.onShare,
     this.onDelete,
     this.selection,
+    this.bare = false,
   }) : assert(
          !showMenu || (onEdit != null && onShare != null && onDelete != null),
          'menu actions are required when showMenu is true',
@@ -156,6 +158,10 @@ class EventThreadCard extends StatefulWidget {
   /// Makes entries selectable (History): holding one selects it, and only the
   /// header, not the whole card, opens the menu on a long press.
   final HistorySelection? selection;
+
+  /// One of several events in a card they share (Home): no card of its own,
+  /// and what counts or dates a row stands under its amount.
+  final bool bare;
 
   @override
   State<EventThreadCard> createState() => _EventThreadCardState();
@@ -194,7 +200,7 @@ class _EventThreadCardState extends State<EventThreadCard> {
     );
     // Solid blends: the thread is a tinted surface, not a translucent layer.
     final lineColor = Color.alphaBlend(
-      tint.withValues(alpha: dark ? 0.35 : 0.25),
+      tint.withValues(alpha: dark ? 0.45 : 0.40),
       colors.card,
     );
 
@@ -206,64 +212,89 @@ class _EventThreadCardState extends State<EventThreadCard> {
           ? _openMenu
           : null,
       behavior: HitTestBehavior.opaque,
-      child: AppCard(
-        key: ValueKey('event-card-${p.id}'),
-        padding: EdgeInsets.zero,
-        child: Stack(
-          children: [
-            if (widget.expanded && widget.txns.isNotEmpty)
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: CustomPaint(
-                    painter: EventThreadLinePainter(
-                      segments: EventThreadLine(widget.txns.length).segments,
-                      color: lineColor,
-                    ),
-                  ),
-                ),
+      child: widget.bare
+          ? KeyedSubtree(
+              key: ValueKey('event-card-${p.id}'),
+              child: _thread(colors, p, tint, iconColor, lineColor),
+            )
+          : AppCard(
+              key: ValueKey('event-card-${p.id}'),
+              padding: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: _ThreadGrid.pad),
+                child: _thread(colors, p, tint, iconColor, lineColor),
               ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _menuAnchor(
-                  colors,
-                  _header(
-                    colors,
-                    p,
-                    icon: renderIcon(p.iconData),
-                    tint: tint,
-                    iconColor: iconColor,
-                  ),
-                ),
-                AnimatedSize(
-                  duration: Motion.of(context, Motion.base),
-                  curve: Motion.ease,
-                  alignment: Alignment.topCenter,
-                  child: widget.expanded
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            for (var i = 0; i < widget.txns.length; i++)
-                              _selectable(
-                                colors,
-                                widget.txns[i],
-                                i == 0 ? null : widget.txns[i - 1],
-                              ),
-                            if (widget.txns.isNotEmpty)
-                              const SizedBox(height: _ThreadGrid.bottomPad),
-                          ],
-                        )
-                      : const SizedBox(width: double.infinity),
-                ),
-              ],
             ),
-          ],
-        ),
-      ),
     );
   }
+
+  Widget _thread(
+    AppColors colors,
+    Project p,
+    Color tint,
+    Color iconColor,
+    Color lineColor,
+  ) => Stack(
+    children: [
+      if (widget.expanded && widget.txns.isNotEmpty)
+        Positioned.fill(
+          child: IgnorePointer(
+            child: CustomPaint(
+              painter: EventThreadLinePainter(
+                segments: EventThreadLine(
+                  widget.txns.length,
+                  row: _rowHeight,
+                ).segments,
+                color: lineColor,
+                x: _ThreadGrid.inset(widget.bare) + _ThreadGrid.tile / 2,
+              ),
+            ),
+          ),
+        ),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _menuAnchor(
+            colors,
+            _header(
+              colors,
+              p,
+              icon: renderIcon(p.iconData),
+              tint: tint,
+              iconColor: iconColor,
+            ),
+          ),
+          // Nothing to animate under reduced motion: a zero-length size
+          // animation would end inside its own layout.
+          if (Motion.of(context) == Duration.zero)
+            _entries(colors)
+          else
+            AnimatedSize(
+              duration: Motion.base,
+              curve: Motion.ease,
+              alignment: Alignment.topCenter,
+              child: _entries(colors),
+            ),
+        ],
+      ),
+    ],
+  );
+
+  Widget _entries(AppColors colors) => widget.expanded
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < widget.txns.length; i++)
+              _selectable(
+                colors,
+                widget.txns[i],
+                i == 0 ? null : widget.txns[i - 1],
+              ),
+          ],
+        )
+      : const SizedBox(width: double.infinity);
 
   /// The menu opens at the finger. A semantics long press has no position
   /// (Flutter reports the origin), so it falls back to the header anchor.
@@ -327,18 +358,22 @@ class _EventThreadCardState extends State<EventThreadCard> {
     final showIncome = spent == 0 && earned > 0;
     final count = txns.length;
     final countLabel = count == 1 ? '1 entry' : '$count entries';
-    final subtitle = txns.isEmpty
+    final range = txns.isEmpty
+        ? ''
+        : appDayRange(txns.first.dateTime, txns.last.dateTime);
+    final subtitle = widget.bare && range.isNotEmpty
+        ? range
+        : range.isEmpty
         ? countLabel
-        : '${appDayRange(txns.first.dateTime, txns.last.dateTime)} · '
-              '$countLabel';
+        : '$range · $countLabel';
 
     return SizedBox(
-      height: _ThreadGrid.headerHeight,
+      height: _rowHeight,
       child: InkWell(
         onTap: widget.onToggle,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: _ThreadGrid.entryPadX,
+          padding: EdgeInsets.symmetric(
+            horizontal: _ThreadGrid.inset(widget.bare),
           ),
           child: Row(
             children: [
@@ -346,7 +381,7 @@ class _EventThreadCardState extends State<EventThreadCard> {
                 style: AppIconTiles.medium,
                 tint: tint,
                 alwaysFilled: true,
-                child: AppIcon(icon, color: iconColor, size: 20),
+                child: AppIcon(icon, color: iconColor, size: AppIconSize.nav),
               ),
               const SizedBox(width: _ThreadGrid.gap),
               Expanded(
@@ -359,21 +394,14 @@ class _EventThreadCardState extends State<EventThreadCard> {
                       key: ValueKey('event-title-${p.id}'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppType.title.copyWith(
-                        fontSize: _ThreadGrid.headerTitleSize,
-                        fontWeight: FontWeight.w600,
-                        color: colors.textPrimary,
-                        shadows: const <Shadow>[],
-                      ),
+                      style: AppType.value.copyWith(color: colors.textPrimary),
                     ),
-                    const SizedBox(height: 2),
                     Text(
                       subtitle,
                       key: ValueKey('event-subtitle-${p.id}'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppType.caption.copyWith(
-                        fontSize: _ThreadGrid.headerSubtitleSize,
+                      style: AppType.label.copyWith(
                         color: colors.textSecondary,
                       ),
                     ),
@@ -381,16 +409,25 @@ class _EventThreadCardState extends State<EventThreadCard> {
                 ),
               ),
               const SizedBox(width: _ThreadGrid.gap),
-              AmountText(
-                showIncome ? earned : spent,
-                key: ValueKey('event-total-${p.id}'),
-                type: showIncome ? 'income' : 'expense',
-                textAlign: TextAlign.right,
-                hidden: widget.store.hideBalance,
-                style: AppType.amount.copyWith(
-                  fontSize: _ThreadGrid.headerTotalSize,
-                  fontWeight: FontWeight.w600,
+              _aside(
+                AmountText(
+                  showIncome ? earned : spent,
+                  key: ValueKey('event-total-${p.id}'),
+                  type: showIncome ? 'income' : 'expense',
+                  // A total under a name is not one entry: no minus on Home.
+                  signed: !widget.bare || showIncome,
+                  colored: !widget.bare || showIncome,
+                  textAlign: TextAlign.right,
+                  hidden: widget.store.hideBalance,
+                  style: AppType.value.copyWith(
+                    fontFeatures: AppType.tabular,
+                    color: widget.bare && !showIncome
+                        ? colors.textPrimary
+                        : null,
+                  ),
                 ),
+                countLabel,
+                colors.textSecondary,
               ),
             ],
           ),
@@ -398,6 +435,39 @@ class _EventThreadCardState extends State<EventThreadCard> {
       ),
     );
   }
+
+  /// A row's height, taller only when large text needs it.
+  double get _rowHeight {
+    final lines = MediaQuery.textScalerOf(context);
+    final text = lines.scale(16) * 22 / 16 + lines.scale(14) * 20 / 14;
+    return math.max(_ThreadGrid.row, text + 8);
+  }
+
+  /// The amount, and on Home what belongs under it.
+  Widget _aside(Widget amount, String under, Color quiet) => widget.bare
+      ? Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            amount,
+            Text(
+              under,
+              maxLines: 1,
+              style: AppType.label.copyWith(color: quiet),
+            ),
+          ],
+        )
+      // Large text on a small phone: the amount shrinks before the name goes.
+      : ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width / 2,
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: amount,
+          ),
+        );
 
   /// An entry that rebuilds alone when its own selection changes. [above]
   /// is the entry over it: two selected rows get a thin line between them.
@@ -454,8 +524,9 @@ class _EventThreadCardState extends State<EventThreadCard> {
     Color ink(Color rest) => Color.lerp(rest, colors.onAccent, fill)!;
     final category = widget.store.categoryOf(t.categoryId);
     final title = t.note.isEmpty ? category.name : t.note;
-    final subtitle =
-        '${appDayShort(t.dateTime)} · ${category.name} · ${_modeLabel(t.mode)}';
+    final kind = '${category.name} · ${paymentModeLabel(t.mode)}';
+    final day = appDayShort(t.dateTime);
+    final subtitle = widget.bare ? kind : '$day · $kind';
     return InkWell(
       onTap: () {
         final selection = widget.selection;
@@ -469,23 +540,14 @@ class _EventThreadCardState extends State<EventThreadCard> {
       // No pressed box on an entry row.
       highlightColor: Colors.transparent,
       child: SizedBox(
-        height: _ThreadGrid.entryHeight,
+        height: _rowHeight,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: _ThreadGrid.entryPadX,
+          padding: EdgeInsets.symmetric(
+            horizontal: _ThreadGrid.inset(widget.bare),
           ),
           child: Row(
             children: [
-              SizedBox(
-                width: _ThreadGrid.tile,
-                child: Center(
-                  child: CategoryTile(
-                    category: category,
-                    size: AppIconTileSize.small,
-                    backing: fill,
-                  ),
-                ),
-              ),
+              CategoryTile(category: category, backing: fill),
               const SizedBox(width: _ThreadGrid.gap),
               Expanded(
                 child: Column(
@@ -497,20 +559,15 @@ class _EventThreadCardState extends State<EventThreadCard> {
                       key: ValueKey('event-entry-title-${t.id}'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppType.body.copyWith(
-                        fontSize: _ThreadGrid.entryTitleSize,
-                        fontWeight: FontWeight.w500,
+                      style: AppType.value.copyWith(
                         color: ink(colors.textPrimary),
-                        shadows: const <Shadow>[],
                       ),
                     ),
-                    const SizedBox(height: 2),
                     Text(
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppType.caption.copyWith(
-                        fontSize: _ThreadGrid.entrySubtitleSize,
+                      style: AppType.label.copyWith(
                         color: ink(colors.textSecondary),
                       ),
                     ),
@@ -518,18 +575,27 @@ class _EventThreadCardState extends State<EventThreadCard> {
                 ),
               ),
               const SizedBox(width: _ThreadGrid.gap),
-              AmountText(
-                t.amount,
-                key: ValueKey('event-entry-amount-${t.id}'),
-                type: t.type,
-                colored: false,
-                textAlign: TextAlign.right,
-                hidden: widget.store.hideBalance,
-                style: AppType.amount.copyWith(
-                  fontSize: _ThreadGrid.entryTitleSize,
-                  fontWeight: FontWeight.w600,
-                  color: ink(t.type == 'income' ? colors.income : colors.expense),
+              _aside(
+                AmountText(
+                  t.amount,
+                  key: ValueKey('event-entry-amount-${t.id}'),
+                  type: t.type,
+                  colored: false,
+                  textAlign: TextAlign.right,
+                  hidden: widget.store.hideBalance,
+                  style: AppType.value.copyWith(
+                    fontFeatures: AppType.tabular,
+                    color: ink(
+                      t.type == 'income'
+                          ? colors.income
+                          : widget.bare
+                          ? colors.textPrimary
+                          : colors.expense,
+                    ),
+                  ),
                 ),
+                day,
+                ink(colors.textSecondary),
               ),
             ],
           ),
@@ -538,11 +604,3 @@ class _EventThreadCardState extends State<EventThreadCard> {
     );
   }
 }
-
-String _modeLabel(String mode) => switch (mode) {
-  'cash' => 'Cash',
-  'bank' => 'Bank',
-  'card' => 'Card',
-  'ewallet' || 'wallet' => 'E-wallet',
-  _ => 'Cash',
-};

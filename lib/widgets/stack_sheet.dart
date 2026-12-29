@@ -7,6 +7,7 @@ import '../store.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
 import '../theme/haptics.dart';
+import '../theme/shape.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
@@ -263,6 +264,7 @@ class _StackSheetState extends State<_StackSheet>
                                 itemCount: stack.length,
                                 proxyDecorator: segmentProxyDecorator(
                                   colors,
+                                  AppShape.of(context),
                                   stack.length,
                                 ),
                                 onReorderStart: (index) {
@@ -382,8 +384,9 @@ class _StackSheetState extends State<_StackSheet>
     return Semantics(
       label: section.title,
       child: AppCard(
+        padding: kGlancePadding,
         child: SizedBox(
-          height: GlanceMetrics.of(context).card - 2 - 2 * Spacing.lg,
+          height: GlanceMetrics.of(context).inside,
           child: AnimatedSwitcher(
             duration: Motion.of(context, Motion.fast),
             child: KeyedSubtree(
@@ -399,7 +402,9 @@ class _StackSheetState extends State<_StackSheet>
                         ),
                       ),
                     )
-                  : IgnorePointer(child: GlanceBody(data: data)),
+                  : IgnorePointer(
+                      child: GlanceBody(title: section.title, data: data),
+                    ),
             ),
           ),
         ),
