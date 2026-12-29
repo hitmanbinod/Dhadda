@@ -2641,3 +2641,71 @@ Branch `feat/motion-foundation`, one session, separate commits:
   (https://github.com/hitmanbinod/Dhadda/releases/tag/v1.16.0; `master` and the tag are 9ecae05). Secret scan clean, CI
   green, checksums match, all four APKs carry the release certificate. Installed over 1.15.1 on the Redmi by adb,
   at the owner's word; first install date unchanged. Not opened there by hand yet.
+- 2026-12-29, full visual redesign, design only (no app code touched): the owner asked for a completely new look with
+  the same features, using nothing from the current system. Doop canvas "Dhadda redesign"
+  (https://doop.design/c/VGi2TEaT4V). Page "Current system (reference only)" records today's design. Page "New
+  directions (pick one)" has Home in three looks, each light, dark and a parts sheet: A Cover (red account-book cover,
+  Anek), B Marigold (yellow, soft tiles, Baloo 2 and Mukta), C Grid (black and white, IBM Plex Sans). Set aside
+  by the owner the same day (next entry), so build none of them.
+- 2026-12-29, refine instead of replace, design only (no app code touched): the owner prefers the current design and
+  wants it fine-tuned on professional design principles. Same Doop canvas, first page "Home, now and refined": today's
+  Home beside the refined one, dark and light, the reasons, and the rules (six text sizes 12/14/16/20/28/64, weights
+  400/500/700, corners 12/20/round, gaps 4/8/12/16/20/32, red only when something needs attention, one row style).
+  The owner then picked "Go further", so a bolder Home now sits beside today's: larger balance, Safe to spend as the one
+  accent-tinted card, no card outlines or row dividers, and the whole half ring visible on the first screen. The first
+  refinement is kept below it. Owner's changes, all drawn: the half ring stays at today's size (radius 154, 50 thick);
+  soft tinted icons, not solid tiles; the date smaller (20); the money bar centred and coloured as today (Spent red,
+  Income green); रू at the same size as the balance; the greeting above the name. Waiting for the owner's word on this
+  version. Then the same rules go to History, Insights, Ledger, Add, Settings and the computer page; the other tabs'
+  titles need to match Home's smaller date. Build nothing before the owner approves the final design.
+- 2026-12-29, Home round two, design only (no app code touched). This replaces the date size and money bar colours in the
+  entry above. Money bar: every amount in the main text colour, at the owner's word. New page "Home, every card": all
+  the small cards, the opened calendar, the review card, By category as a bar and with a slice tapped, an opened event,
+  Safe to spend over plan and with no plan, and first use, each now beside refined, dark and light. Card figures 28,
+  details 14, red only for over budget, below zero, late and delete. New page "Header while scrolling": one header for
+  Home, History, Insights and Ledger, title 28 at rest and 20 scrolled (today 38 and 21), rising 56 over 56 of scroll,
+  buttons still, Home's greeting fading first; a moving demo and light stills. The other three tabs are sketches there.
+  Waiting for the owner's word on Home. Still to check: the accent picker's other colours on these rules.
+- 2026-12-29, Home round three, design only (no app code touched). The owner found the last version still plain and
+  unpolished, and asked for Spent and Income in colour again (red, green; Lent out in the main text colour), cards
+  redesigned after looking at other finance apps (Dribbble, Copilot Money), and a canvas holding only today's design and
+  the new one. This replaces the all-white money bar and the card look in the entry above; the shared scrolling header
+  stays. New look: one deep green card for the balance and money bar; titles inside the cards; corners 24, padding 20;
+  small cards all 240 high; and each card with its own picture: Safe to spend a tick gauge, Today a ring, Daily rhythm
+  bars with the average line, Forecast a line against the plan, Coming up a 14-day strip, Goals a slab that fills, To
+  settle two tiles and the people's initials, the calendar shaded squares, Budgets a ring round each icon. The half ring
+  stays at today's size.
+  The Doop canvas (https://doop.design/c/VGi2TEaT4V) now has "Current", "New design" and "Components" only. Deleted at
+  the owner's word: the three set-aside directions, the earlier refinements, the header page, the old reference page,
+  the notes, and 33 unused components. The pages named in the entries above are therefore gone.
+  Waiting for the owner's word on Home. Still to check: the other accent colours, above all on the balance card.
+- 2026-12-29, Home round four, design only (no app code touched). At the owner's word: Budgets goes back to today's layout
+  (tile, name, share, full-width bar in the category's colour; the rings are gone), and Google Sans is the default font.
+  Both are in the Doop "New design" page; the "Current" frames keep Roboto. The owner also plans to revamp Appearance:
+  a choice of fonts, and themes that change the whole look. Not drawn yet.
+  Found while checking: the dark surfaces are always green-tinted, whatever the accent, and a fresh install's accent is
+  Ocean (blue); page to card is only 1.08:1; `text3` (#5F6E6A) is 3.3:1 on a card, under the 4.5:1 for small text.
+  Google Sans is under the open font licence, has the Devanagari रू and even-width figures; about 730 KB compressed for
+  each weight, before trimming. The mock is drawn in teal, not Ocean.
+- 2026-12-29, themes, design only (no app code touched). At the owner's word, a "Themes" page in the same Doop canvas shows Home
+  and a new Appearance page in four themes, dark and light: Ledger (default, today's look with clearer cards and stronger
+  money colours), Midnight (black or white, outlines), Paper (warm, rounder), Graphite (neutral, small corners). Ledger is
+  also drawn in Ocean, today's default accent (approximate Material tones, not taken from the app).
+  Appearance holds Theme, Light/Auto/Dark, Accent colour (new "From theme" value), Match wallpaper and Font: Google Sans,
+  the phone's own font, Nunito, Source Serif 4. All four samples keep even-width figures and show रू (the last two through
+  a Noto Devanagari fallback, which would have to be bundled too).
+  Text on cards, buttons and the balance card was checked at 4.5:1 or more in every theme.
+  Not drawn yet: the optional Home cards in Midnight, Paper and Graphite, the other tabs, widgets and the computer page.
+  To settle before code: an accent the user already chose must be kept when themes arrive; corner sizes are constants today.
+- 2026-12-29, four more themes and pure black, design only (no app code touched). At the owner's word Ledger, Midnight, Paper
+  and Graphite all stay, and four themes from 2027 trend colours join them, toned down: Tide (blue-green, Pantone's Aqua
+  Splash), Indigo (WGSN Luminous Blue; corners 16, outlines), Moss (WGSN Meadowland Green; flat), Plum (WGSN Peaceful
+  Lilac; corners 28). Russet and clay were left out: too close to the red used for warnings.
+  Pure black is one switch under Light / Auto / Dark, off by default, dark mode only, for every theme: page #000, cards at
+  58% of the theme's card colour with a faint outline, balance card and accent unchanged. Midnight is already pure black,
+  so its switch shows on and dimmed. Make no battery claim in the app: no solid source was found.
+  The Doop "Themes" page now has Home for all eight in dark, pure black and light, and Appearance for all eight in dark and
+  light. Text checked at 4.5:1 or more in the new themes. Doop allows eight token themes, all used, so the four new
+  palettes live in the frames and in the "App Appearance" component, not in the tokens.
+  Not drawn yet: the other tabs, widgets, the computer page, and the optional Home cards outside Ledger.
+  Before code: the app's theme cache is keyed on accent and brightness, so it must also take the theme and the black switch.
