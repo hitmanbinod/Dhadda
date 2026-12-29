@@ -129,8 +129,16 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
 
 ## 5. Features by screen
 
-- **Home** (`lib/screens/home_screen.dart`): AD/BS month pager, Balance with
-  hide eye, Stats, By-category breakdown with budget bars, Events, Recent,
+- **Appearance** (`lib/screens/appearance_screen.dart`, from Settings): theme
+  (`look`), Light / Auto / Dark, Pure black (`pureBlack`), accent, Match
+  wallpaper and font (`font`). All are in the `expense_meta_v1` blob and in
+  backups; an older backup leaves them as they are. `ExpenseStore.accentSeed` is
+  null for "From theme". On the first start after the update a saved accent
+  other than Ocean stays the owner's; Ocean, the old untouched default, cannot be
+  told from a picked Ocean and becomes "From theme". Match wallpaper stays on.
+- **Home** (`lib/screens/home_screen.dart`): AD/BS month pager, the balance card
+  (`HeroCard`: hide eye, comparison, and Stats as a panel in it when the two
+  stand together), By category, Budgets, Events, Recent,
   and eight small cards (Safe to spend, Today, Daily rhythm, Forecast, Coming
   up, Goals, To settle, Spending calendar). The last seven are optional and built by
   `lib/home_glance.dart` as `GlanceData`: null means nothing to show, and the
@@ -146,7 +154,7 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   not the Insights one (`widgets/spending_calendar.dart`). `MonthDots`
   (`lib/month_dots.dart`) works it out in one pass: whole Sunday weeks, this
   week to today against last week to the same weekday (a past month: its
-  biggest week), dots sized against the 90th percentile of the last 92 days.
+  biggest week), days shaded against the 90th percentile of the last 92 days.
   Entries dated ahead do not count until their day, except in the months'
   totals, which match Home's Spent. A tap shows the month before beside the
   shown one in the same card, sized by the same `top`; a day picked in either
@@ -167,11 +175,11 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   up one per frame (`_warmNextTab`) and stay built. The page widgets are cached
   in the shell, so a tab hop does not rebuild hidden tabs; each page watches the
   store itself and rebuilds on store changes. The app root is a
-  `Selector` over the four theme settings, so `MaterialApp` and the theme
+  `Selector` over the theme settings, so `MaterialApp` and the theme
   rebuild only when a theme setting changes. Keep per-build work
   O(entries) with no per-entry date/calendar setup: History builds its date
   window once per filter pass, `computeInsightData` caches day/month keys, and
-  `AppTheme.build` is cached per (seed, brightness). Benchmarks (10k synthetic
+  `AppTheme.build` is cached per (accent, brightness, theme, pure black, font). Benchmarks (10k synthetic
   entries, run on demand, not in the suite): `flutter test
   test_perf/ui_bench_test.dart` (whole app), `screen_bench_test.dart` (per
   tab), `fn_bench_test.dart` (per function).
@@ -210,7 +218,7 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   `AppScreen` `CustomScrollView` (same physics, collapse curve, snap, fling,
   overscroll and collapsed title); `test/scroll_consistency_test.dart`
   enforces it. History's search row scrolls up under the bar once the title
-  has collapsed (scroll offset 100 to 156) and hands its slot to a search
+  has collapsed (right after the title's 56dp) and hands its slot to a search
   icon that replaces Export CSV in the bar, frame by frame with the finger,
   snapping to either end; tapping the icon scrolls to the top and focuses
   search (accent icon while a query is active). The pills pin in a
@@ -449,7 +457,7 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   done row (calculator keys + round check on an amount box, the check alone on other
   fields); the check applies a valid sum, drops the keyboard and never saves.
 - **Settings** (`settings_screen.dart` → `menu_screen.dart`): avatar/name,
-  theme/accent/Material You, AD/BS calendar, hide balance,
+  Appearance (its own page), AD/BS calendar, hide balance,
   Edit Home, widget picker, currency, payment methods, category rules,
   PIN/biometric, Link to PC, receipts usage, backups/export/import, sync,
   SMS import, About, Erase all.

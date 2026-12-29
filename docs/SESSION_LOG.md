@@ -2709,3 +2709,23 @@ Branch `feat/motion-foundation`, one session, separate commits:
   palettes live in the frames and in the "App Appearance" component, not in the tokens.
   Not drawn yet: the other tabs, widgets, the computer page, and the optional Home cards outside Ledger.
   Before code: the app's theme cache is keyed on accent and brightness, so it must also take the theme and the black switch.
+- 2026-12-29, the new look, built (branch feat/capture; not released, not pushed). From the Doop pages "New design" and
+  "Themes": Home with its optional cards, eight themes with a Pure black option, and Appearance as a page of its own.
+  - Themes live in `design/tokens.json` (`themes`) and are generated into `lib/theme/looks.g.dart`. `AppColors` has the
+    colours, `AppShape` the corners; both are theme extensions, so other tabs follow without knowing the theme.
+    `AppTheme.build` caches on accent, brightness, theme, pure black and font.
+  - Accent on update: a stored accent other than Ocean, or Match wallpaper, is kept as the user's own. Ocean was the
+    untouched default and cannot be told apart from a picked Ocean, so it becomes "From theme".
+  - A picked accent or a wallpaper colour is nudged until every text on it, on its tint and on the balance card reaches
+    4.5:1. `test/looks_contrast_test.dart` checks all themes, modes, presets and a wheel of wallpaper colours. It found
+    the balance card's red at 3.7:1 with green and yellow accents, and dates on the calendar's deepest squares at 3.6:1
+    in Graphite; both fixed. Insights' calendar had the same flaw on one tint; fixed too.
+  - Fonts: Google Sans, Nunito, Source Serif 4 as local files with their licences. They take 0.88 MB in the APK. Debug arm64
+    166,763,698 to 166,865,447 bytes; a release was not built, expect about 0.9 MB more there.
+  - Tests: `test/appearance_test.dart` (settings, upgrade, backup), `test/home_looks_test.dart` (every theme and mode at
+    1.6x text on 360dp, other screens in three themes; `--dart-define=SHOTS=<folder>` writes pictures). Older tests that
+    held the old sizes were updated and the 16 golden pictures redrawn after a look at each.
+  - Seen on test pictures, not on a phone. Not done: History, Insights, Ledger, Add and Plan keep their layout until
+    they are drawn; home-screen widgets and the computer page keep the old look (`design/PARITY.md`, web pending).
+  - Left alone: `lent_screen.dart` has an `AnimatedSize` that gets a zero duration under reduced motion; the same pattern
+    threw in the event card while testing.

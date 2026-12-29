@@ -18,12 +18,18 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | Home: balance colour (no minus sign) and "N% less/more than this time last month" | done | Same rule and glyphs as `lib/widgets/spend_comparison.dart` (2026-12-15); months follow AD or BS on both (2026-12-25) |
 | Currency symbol (रू, ₹, $ …) follows the phone | done | Phone sends `currencySymbol`; amount fields read "रू 0" like the phone |
 | Home: Edit Home (section order and visibility) | done | Follows the phone's layout; card widths now persist on the phone (`home_spans_v1`) |
-| Home small cards: Today, Daily rhythm (dates), Forecast, Coming up, Goals, To settle, Spending calendar (week figure, dots, two months side by side) | web pending | The web Home has its own cards; these come with its next Home round. The figures' rules are in `lib/home_glance.dart` and `lib/month_dots.dart` |
+| Home small cards: Today, Daily rhythm (dates), Forecast, Coming up, Goals, To settle, Spending calendar (week figure, squares, two months side by side) | web pending | The web Home has its own cards; these come with its next Home round. The figures' rules are in `lib/home_glance.dart` and `lib/month_dots.dart` |
 | Home: card stack, Edit stack | phone only | Saves height on a phone; the web page has the room |
 | Forecast counts each bill once | web pending | The web shows no projection today; if it gets one, use `projectSpend` (`lib/analytics.dart`) |
 | Tap that opens History: carried motion and Back | phone only | The web has links and the browser's own Back; its pages show the filter at once |
 | Calendar AD/BS follows the phone | done | One shared calendar on Home, History, Insights, Ledger; switching on Home applies everywhere |
 | Theme (Light/Dark/Auto) follows the phone | done | Live; tokens generated from `design/tokens.json` by `scripts/sync_tokens.py` |
+| Eight themes (Ledger, Midnight, Paper, Graphite, Tide, Indigo, Moss, Plum) | web pending | The computer page has not been designed yet; it keeps today's look. Colours are ready in `design/tokens.json` (`themes`) |
+| Pure black | web pending | Same reason: comes with the themes |
+| Accent "From theme" | web pending | Same reason: the page gets the last picked accent, Ocean if none |
+| Font: Google Sans, phone, Nunito, Source Serif 4 | web pending | Same reason; the files would also have to be served by the phone |
+| Redrawn Home (balance card with money bar, titles in cards, tick bar) and the 112dp header | web pending | Same reason |
+| Appearance page | phone only | The phone's own setting; the page follows it |
 | Accent colour follows the phone, Ocean default | done | Default Ocean `#28638A` before pairing |
 | Category, account and event icons and emoji | done | Drawn from the phone's `glyphs` setting and icon font; no copies on the web. The editors list the phone's `pick` lists, so the added pages (8 category/event icon pages, 5 account pages, 8 emoji pages) appear with no web change |
 | Date formats as on the phone | done | `webapp/js/calendar.js` mirrors `lib/app_dates.dart`: AD month-first ("Tue, Dec 15", "Dec 15, 2026", "Nov 12 – 14"), BS day-first, History headers Today/Yesterday (2026-12-15) |

@@ -11,7 +11,10 @@ Everything is consistent and symmetrical, as in an Apple app. One kind of
 control means one shared widget with one size, spacing and position on every
 screen and in every state. A screen never restyles its own copy.
 
-- **Page rhythm**, every screen: 8dp from the title to the first thing;
+- **Home's cards** (2026-12-29) carry their own title (`TitledCard`, `CardHead`),
+  stand 12dp apart and start 8dp under the bar. The rhythm below still holds on
+  the screens that have not been redrawn.
+- **Page rhythm**, every other screen: 8dp from the title to the first thing;
   `Spacing.block` 16dp between controls, cards and day groups;
   `Spacing.section` 24dp above a section that has its own title, 12dp under
   it. Forms keep their own field rhythm. `test/spacing_rhythm_test.dart`
@@ -23,24 +26,24 @@ screen and in every state. A screen never restyles its own copy.
   target, 40dp circle (the avatar's size) only while pressed or open. Actions
   sit edge to edge, so centres are 48dp apart; the last one, or the avatar,
   ends on the 20dp card edge. Nothing in the header scales on collapse.
-  The actions share the title's 48dp row and rise to the title's cap-height
-  centre: `TopBarTokens.titleOpticalLift` (2.4dp) times the title's scale, so
-  2.4dp at rest and 1.3dp in the scrolled bar. Every tab's scrolled bar ends
-  on the avatar: on Home the avatar takes the three dots' slot and opens the
-  same menu (tooltip "More": Edit home, QR cards, Scan messages, Link to PC,
-  Settings). The avatar is never blank: a photo that can't load shows the
-  initial. History's search field: search, sort and clear glyphs are one 22dp
-  size (`history.searchLeadingIcon` / `searchTrailingIcon`); in the scrolled bar
+  The actions stay in one row, centred 28dp under the status bar, at rest and
+  scrolled; only the title glides, 28sp at rest to 20sp. Every tab's scrolled
+  bar ends on the avatar. Home has its greeting (14sp) over the name (16sp) in
+  that row at rest, and its three dots end the row until the avatar takes their
+  place and opens the same menu (`AppScreen.restEnd` / `end`). The avatar is
+  never blank: a photo that can't load shows the initial. History's search
+  field: search, sort and clear glyphs are one 22dp size; in the scrolled bar
   the search is a 24dp `TopBarAction` in the export button's slot.
   `test/header_consistency_test.dart` enforces this on all four tabs. Pushed
   pages use the same widget: Entry details' pencil and three-dots are
-  `TopBarAction`s (the dots through `AppPopupMenu.buttonBuilder`, as Home's more
-  menu), followed by a `Spacing.screen - TopBarTokens.actionInset` (16dp) gap so the
-  last circle ends on the 20dp edge. `FormScaffold.actions` adds that gap itself.
-  `test/entry_share_test.dart` measures it.
-- **Money bars** (`StatStrip`): Home (Spent, Income, Lent out) and History
-  (Spent, Income, Net) are one card: 12dp label, 17/w600 value with a muted
-  symbol, 14dp vertical padding. A negative value reads "−रू 100".
+  `TopBarAction`s, followed by a `Spacing.screen - TopBarTokens.actionInset`
+  (16dp) gap so the last circle ends on the 20dp edge. `FormScaffold.actions`
+  adds that gap itself. `test/entry_share_test.dart` measures it.
+- **Money bars** (`StatStrip`): History (Spent, Income, Net) is a card of its
+  own; Home's (Spent, Income, Lent out) is a panel in the balance card
+  (`StatStrip.onHero`) while Balance and Stats stand next to each other, and a
+  card when they do not. 14sp label, 16/w500 value in even-width figures. A
+  negative value reads "−रू 100".
   A cell with `StatItem.onTap` is a button over the whole cell (Home's three); a
   tap on it opens and does not replay the glide.
 - **Delete badge** (`RemoveBadge`): 24dp `expense` disc, 12dp `onAccent`
@@ -63,22 +66,38 @@ screen and in every state. A screen never restyles its own copy.
   gallery, camera) calls `dropKeyboard()` first.
 - **Edges:** page content, header and trailing controls share the 20dp gutter.
 
-## Colours
+## Themes
 
-Roles are `AppColors extends ThemeExtension` in `lib/theme/palette.dart`:
-`background`, `card`, `surface2`, `cardBorder`, `hairline`, `textPrimary`,
-`textSecondary`, `accent`, `onAccent`, `expense`, `income`, `warn`, `lent`,
-`shadow`, `track`, `field`, `selectedFill`. Read them with `AppColors.of(context)`.
+Settings > Appearance picks one of eight looks (`AppLook`, `lib/theme/looks.dart`):
+Ledger (default), Midnight, Paper, Graphite, Tide, Indigo, Moss, Plum. Every
+colour and corner is in `design/tokens.json` under `themes`; `sync_tokens.py`
+writes `lib/theme/looks.g.dart`. Nothing about a theme is written in a widget.
 
-| Role | Dark ("Ink") | Light ("Paper") |
-|---|---|---|
-| background | `#0B100F` | `#F5F3EE` |
-| surface / card | `#121A18` | `#FFFFFF` |
-| surface2 | `#18221F` | `#EFEDE7` |
-| text primary / secondary | `#ECF3F0` / `#8E9E99` | `#14201D` / `#5C6B67` |
-| accent / on-accent | `#7BDCC0` / `#04201A` | `#0E8C76` / `#FFFFFF` |
-| expense / income | `#F2A092` / `#8FD3A9` | `#B84B3C` / `#23784A` |
-| warn / lent | `#E9C27A` / `#A9A6F0` | `#8A6411` / `#5B57C9` |
+- **Colours** are roles in `AppColors` (`lib/theme/palette.dart`): the page,
+  `card`, `surface2`, `hairline`, `track`, text, `accent`, `accentTint`, `held`
+  (kept for bills), `expense`, `income`, `warn`, `lent`, `review`, and the
+  `hero` set for the balance card. `AppColors.of(context)`.
+- **Corners** are roles in `AppShape` (`lib/theme/shape.dart`): panel (24;
+  Midnight 20, Paper and Plum 28, Graphite 10, Indigo 16), inner, tile, bar.
+  `AppShape.of(context)`; never a number for a card or a tile.
+- **Outline, top gleam and shadow** differ too. `AppCard` and `CardDecoration`
+  paint them. The outline is inside the card and always takes 1dp, seen or not,
+  so content starts `Spacing.cardInset` (19) from it: 20 in all.
+- **Pure black** (dark only, off by default): page #000, cards the theme's card
+  colour at 58% over black with an 8% white outline, track at 85%, no gleam.
+  Accent and balance card stay. Midnight is black already: its switch shows on
+  and cannot be moved. Say nothing about battery life.
+- **Accent**: "From theme" is the theme's own. A picked accent or the wallpaper
+  goes through Material's tones, is moved until text in it reads, and gives the
+  balance card a deep shade of itself.
+- **Contrast**: every pair of text and ground is 4.5:1 or better in every theme,
+  mode, preset and a wheel of wallpaper colours (`test/looks_contrast_test.dart`).
+- **A new theme** is a block in `themes` plus a line in `AppLook`.
+  `test/home_looks_test.dart` draws Home in all of them;
+  `--dart-define=SHOTS=<folder>` writes the pictures.
+
+Event and category colours are the owner's and never change with a theme: the
+tile is the colour at 14%, and a glyph lifts only when it would not read.
 
 Category palette (8): `#7BDCC0 #E7BC73 #8EA7F2 #BE9CEB #F2A092 #7FCBEA
 #EE9DB9 #A8CF7F`. The Edit category colour row offers eight named keys (red,
@@ -87,12 +106,10 @@ selected key has a 2dp accent ring with a 3dp gap. Keys are stored per category
 in settings (`lib/theme/category_palette.dart`), not as hex values: light uses
 the existing `kColorChoices` shades and dark uses the palette tokens (brown is
 derived from its token). Categories without a key keep their original colour.
-Preset accents (16) and avatar ring swatches are in `lib/store.dart`; the
-default is "Ocean" `0xFF28638A` (`kDefaultAccent`, first in the picker; the
-owner's wallpaper colour), used for a fresh install, a missing setting and
-Erase all. A saved accent, including teal, is never replaced. Material You can
-seed the accent on Android 12+; while Match wallpaper is on, the Settings
-accent row shows the wallpaper colour and the label "Wallpaper".
+Preset accents (16) and avatar ring swatches are in `lib/store.dart`. A picked
+accent is never replaced. Material You can seed the accent on Android 12+; while
+Match wallpaper is on, the accent row shows the wallpaper colour and the label
+"Wallpaper".
 
 **Never invent a colour.** Use a role or an existing token. Phase 5 (2026-12-09)
 removed the last raw `Colors.green/red/white/black` and hardcoded hexes from
@@ -115,18 +132,24 @@ all pass 4.5:1. Details and the per-colour table are in
 
 ## Typography
 
-`lib/theme/typography.dart` (`AppType`): largeTitle 34/w700, heroAmount 56/w700
-(tabular), editorAmount 48/w700, yearTitle 22/w500, sectionTitle 20/w600,
-title 17/w600, body 16/w400, statValue 17/w600 tabular, amount 15/w600 tabular,
-caption 13/w400, captionStrong 13/w600, button 15/w600, navLabel 11/w600.
-Amounts use tabular figures. Active filter labels are **w400**: this device has
-no real w600 Roboto face, so Flutter fakes bold by stroking and it halos in
-light mode (see `docs/glow-audit.md`).
+Four fonts (`AppFont`), all in the app: Google Sans (default), the phone's own,
+Nunito, Source Serif 4. Files and licences: `assets/fonts/`. Google Sans draws
+रू and Devanagari for the last two; any other sign falls back to the phone's.
+A `Text` takes the font by itself. **Text drawn or measured by hand does not**:
+`RichText`, `TextPainter`, `DefaultTextStyle` and a button's `textStyle` need
+`.inFont(context)`. `test/home_looks_test.dart` fails on a text that forgot it.
+
+`lib/theme/typography.dart` (`AppType`), the redrawn screens: balance 52/60
+w500, title 28 w700, figure 28/36 w500, cardTitle 16/24 w700, value 16/22 w500,
+label 14/20, small 12/16. The screens still to be redrawn keep sectionTitle
+20/w600, title 17/w600, body 16/w400, statValue 17/w600, amount 15/w600,
+caption 13/w400, button 15/w600, navLabel 11/w600. Amounts use even-width
+figures (`AppType.tabular`).
 
 ## Spacing, radii, motion
 
 - `lib/theme/app_spacing.dart` (`AppSpacing`): page 20, section 24, heading→card
-  12, label→value 4, header top 32, header row 44, header→title 24, title row
+  12, label→value 4, header top 4, header row 48, header→title 8, title row
   48, title→first section 8, popup edge 16, popup row 48, popup inset 20,
   icon gap 16, tap target 44.
 - `lib/theme/tokens.dart`: `Spacing` 4/8/12/16/24/40, `Radii` icon 10,
@@ -135,7 +158,7 @@ light mode (see `docs/glow-audit.md`).
   sheets; the header account glyph is `TopBarTokens.actionIcon` 24).
   Spacing is deliberately symmetrical; prefer 4dp increments.
 - `lib/theme/top_bar_tokens.dart`: collapsing bar expanded
-  32+44+24+48+8 = **156dp**, collapsed 56dp, snap at 45% over 200ms.
+  4+48+8+48+4 = **112dp**, collapsed 56dp, snap at 45% over 200ms.
   `lib/widgets/collapsing_top_bar.dart` + `lib/widgets/app_screen.dart` are the
   one shared implementation used by all four tabs.
 - `Motion`: 150/250/350ms, `easeOutCubic`/`easeOutBack`; zero when reduced
@@ -156,7 +179,7 @@ light mode (see `docs/glow-audit.md`).
   | Rolling amounts | `lib/widgets/rolling_amount.dart` | every animated money figure (Home hero, `StatStrip`). At rest it is a `MoneyText`; for 400 ms after a change only the differing characters roll (up when it grew, down when it shrank) in a row of the same one-line `RichText` pieces, so size and baseline never move. Drawn once per roll: from frame to frame only the changing digits slide, in their own layer |
   | Meters | `lib/widgets/meter_fill.dart` | first sight in a session fills 0 to value in 600 ms ease-out, later changes ease in 300 ms; a rebuild, scroll or tab return never replays |
   | Carry | `lib/widgets/tab_carry.dart` (`TabCarry`, `CarryLabel`, `CarryTarget`) | a tap on one tab that opens another: the destination is there at once and glides in from its own side (32dp) in 260 ms, the page left fades off it as one picture in 160 ms (never through an empty screen: in dark mode that read as a flash), the tapped name or bar travels to the filter it set in 420 ms and becomes it. About half a second in all; no glow or other mark on either page (the owner's word, 2026-12-28). Back only glides, the other way (0.4 s). Texts fly as pictures drawn once, figures on the arriving page roll to their new value while the name flies and land with it (`TabCarry.arrival`), and a slow frame pauses the clock instead of skipping ahead. A jump that sets no filter only glides. A tap on the bottom bar is not carried: it stays instant |
-  | Card stack | `lib/widgets/card_stack.dart` | one flat card: it stays still and lines up with its neighbours, only its content slides, clipped inside. Follows the finger; settles in 340 ms ease-out; commits past 35% of the width or on a flick; never moves by itself. Dots beside the title (a sign, not a button) fade out 2 s after the last touch. A hold opens Edit stack |
+  | Card stack | `lib/widgets/card_stack.dart` | one flat card: it stays still and lines up with its neighbours, only its content slides, clipped inside. Follows the finger; settles in 340 ms ease-out; commits past 35% of the width or on a flick; never moves by itself. Dots under the card (a sign, not a button), the shown one 18dp wide in the accent. A hold opens Edit stack |
   | Saved check | `lib/widgets/saved_check.dart`, `choice_grid` / `category_grid` `checkedId`, `add_screen.dart` | after a successful save the chosen tile's glyph cross-fades to a check and the screen holds 350 ms before closing |
   | Home entrance | `home_screen.dart` | sections fade and rise 8 px, 40 ms apart (six steps), once per app process |
   | Haptics | `lib/theme/haptics.dart`, `MainActivity.kt` | `confirm()` (saved) and `reject()` (every delete, via `delete.dart`) use the platform CONFIRM/REJECT on Android 11+ and a light/medium impact below; `AppFilterChip` ticks; `selection()` drops a second tick within 80 ms |
@@ -171,25 +194,26 @@ light mode (see `docs/glow-audit.md`).
   Later idea, not built: predictive back. Production does not set
   `android:enableOnBackInvokedCallback`, and Flutter's predictive builder
   cannot wrap a custom transition, so back is the plain reverse today.
-- **Small cards (Home)** share one shape, `lib/widgets/glance_card.dart`: a 24sp figure with its unit and an
-  optional end text, a 56dp picture of it, one 12sp line that explains it. Every one is 156dp high at normal
-  text size and all grow together (up to 1.6x), so they line up and can stack. Usual picture: `GlanceBar`, an
-  8dp bar over up to three amounts. A new small card fills in `GlanceData`; never a layout of its own.
-  One exception, approved by the owner on 2026-12-28: a card that draws itself and has a second side
-  (`GlanceData.whole`), as tall as the others on both.
-- **Spending calendar (Home)** (`lib/widgets/home_calendar.dart`): three texts on the left (13sp, 24sp bold, 12sp) in about
-  40% of the card, a 1dp hairline, the month as dots in the other 60% (the owner's split, 2026-12-28), weeks from Sunday. The named week, or the picked day, is in the
-  accent; other days are the accent at 30% over the card. An open ring is a day without spending, a speck a day to
-  come; days of other months stand at 40% so that weeks are whole. A tap shows two months in the same
-  156dp (the owner's choice over a card that grows, 2026-12-28), in 320 ms (`motion.monthOpen`): one value moves
-  everything, one painter draws it. Open: two halves with a 26dp gutter and the hairline in its middle; month name
-  and total at 11.5sp; one 14.6dp circle per day of spending with its date inside at 9sp (12.4dp and 8.5sp when a
-  month needs six rows). Size means spending closed, shade does open: accent at 8 to 28%, both months by one
-  measure. The dates are faint on purpose, 60% ink, and go no fainter or smaller; today has a 1dp ring in the
-  accent at 45%, a picked day is filled. No weekday letters and no days of other months while open. A day is about
-  22 x 20dp to tap, below the usual 48dp: the card says at once which day it took, and a second tap corrects it.
-  Only closed does the whole card shrink when pressed (`GlancePress`). In the stack a swipe closes it, and coming
-  back from History nothing stays marked.
+- **Small cards (Home)** share one shape, `lib/widgets/glance_card.dart`: the
+  title with one quiet note or verdict, a 28sp figure with its unit, and a
+  136dp picture of it (`lib/widgets/glance_graphics.dart`: ticks, day ring,
+  bars, pace, 15 days of bills, goal, two tiles). Every one is 240dp high at
+  normal text size and all grow together (up to 1.6x), so they line up and can
+  stack. A new small card fills in `GlanceData`; never a layout of its own.
+  One exception, approved by the owner on 2026-12-28: a card that draws itself
+  and has a second side (`GlanceData.whole`), as tall as the others on both.
+- **Spending calendar (Home)** (`lib/widgets/home_calendar.dart`): the words on
+  the left, the month on the right as one square per day, weeks from Sunday,
+  letters above. A deeper square is a bigger day; an empty outline is a day
+  without spending, a faint square a day to come, a ring today. A tap shows two
+  months in the same height (the owner's choice over a card that grows,
+  2026-12-28), in 320 ms (`motion.monthOpen`): one value moves everything, one
+  painter draws it. Open: the dates in the squares, both months by one measure,
+  a picked day filled. A day is about 21 x 26dp to tap, below the usual 48dp:
+  the card says at once which day it took, and a second tap corrects it. In the
+  stack a swipe closes it, and coming back from History nothing stays marked.
+- **Blank cards** (`BlankCard`): the outline of what will be there, a title, one
+  line and a 44dp tinted pill (48dp to touch).
 - **Edit stack** (`lib/widgets/stack_sheet.dart`): the one place to edit the card stack, opened by holding it or
   from the "Card stack" row of Edit home. 88% high: the chosen card as it looks now, "In the stack" (drag, tap to
   look, take out) and "Add a card". Changes are live, each with an Undo inside the sheet; rows glide to their new

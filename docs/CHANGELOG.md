@@ -3,6 +3,19 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased (New look)
+
+- Eight themes in Settings > Appearance: Ledger (the default), Midnight, Paper, Graphite, Tide, Indigo, Moss and
+  Plum, each in light and dark. A theme changes colours, corners, outlines and shadows everywhere in the app.
+- Pure black, for any theme in dark mode. Off until switched on. Midnight is always black.
+- Accent colour has a new first choice, "From theme". An accent you picked, or Match wallpaper, stays.
+- Font: Google Sans (new default), your phone's font, Nunito or Source Serif. All are in the app.
+- Appearance is a page of its own in Settings, with a picture of each theme.
+- Home, redrawn: the balance and the money bar are one card, every card carries its own title, larger figures, a
+  tick bar for Safe to spend, bigger pictures on the small cards, and the Spending calendar in squares.
+- Home, Recent: a day under each amount and how it was paid. The account is named when All accounts is shown.
+- The header is lower and calmer: it takes 44dp less, and its buttons no longer move while you scroll.
+
 ## 1.16.0 — 2026-12-28 (Spending calendar)
 
 - Home, new small card: Spending calendar. The left side says what you spent this week and how that compares
