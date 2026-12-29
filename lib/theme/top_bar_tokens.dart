@@ -9,15 +9,16 @@ import 'tokens.dart';
 /// scale, padding or timing. Units are dp/sp; the design preview's px equal dp.
 abstract final class TopBarTokens {
   // --- geometry -----------------------------------------------------------
-  /// 32 top + 44 header + 24 gap + 48 title + 8 bottom.
+  /// 4 top + 48 header + 8 gap + 48 title + 4 bottom = 112. The 40dp avatar
+  /// is drawn at 8..48 and the title's 40dp line at 64..104.
   static const double expandedHeight =
       AppSpacing.headerTop +
       AppSpacing.header +
       AppSpacing.headerToTitle +
       AppSpacing.titleRow +
-      AppSpacing.insightGap;
+      titleBottomPadding;
   static const double collapsedHeight = 56;
-  static const double collapseRange = expandedHeight - collapsedHeight; // 100
+  static const double collapseRange = expandedHeight - collapsedHeight; // 56
 
   /// Symmetrical gutter: title on the left, trailing widgets on the right.
   /// Matches the page's 20dp margin so every tab shares one left edge.
@@ -29,8 +30,8 @@ abstract final class TopBarTokens {
   /// Fixed gap between the header slot and the title block.
   static const double headerToTitle = AppSpacing.headerToTitle;
 
-  /// The Balance label sits 16dp below the title row: 8dp kept at the bar's
-  /// lower edge plus this 8dp gap.
+  /// The gap a tab other than Home, or a pushed page, keeps under its bar.
+  /// Home's first card starts right under the open bar.
   static const double titleToFirstSection = AppSpacing.titleToFirstSection;
 
   /// A pinned control strip (History's and Insights' filter pills) sits this
@@ -40,25 +41,31 @@ abstract final class TopBarTokens {
 
 
   // --- title --------------------------------------------------------------
-  static const double titleFontSize = 38;
+  static const double titleFontSize = 28;
   static const FontWeight titleWeight = FontWeight.w700;
-  static const double titleLetterSpacing = -0.8;
+  static const double titleLetterSpacing = -0.4;
 
   /// Rendered line box; the scale transform shrinks the visual text while the
-  /// box keeps its 40dp layout height (that is what centres it at t = 1).
+  /// box keeps its layout height (that is what centres it at t = 1).
   static const double titleLineHeight = AppSpacing.titleRow;
 
   /// Text line height stays at 1.0 so capped accessibility scaling cannot
   /// make the 48dp row overflow; the row, not the glyph box, owns the height.
   static const double titleLineHeightFactor = 1.0;
 
-  /// Scale is 1 - 0.45 * t: 38sp -> ~21sp, never by animating font size.
-  static const double titleScaleAtCollapsed = 0.55;
+  /// 28sp -> 20sp, never by animating the font size.
+  static const double titleScaleAtCollapsed = 20 / 28;
 
-  /// Expanded bar: header top 32 + 44 header + 24 gap + 48 title + 8 = 156.
-  /// Collapsed bar centres the same 48dp row in 56dp (4 + 48 + 4).
-  static const double titleBottomPaddingExpanded = AppSpacing.insightGap;
-  static const double titleBottomPaddingCollapsed = AppSpacing.labelToValue;
+  /// The 48dp title row ends 4dp above the bar's edge, open or scrolled, so
+  /// the title only travels up; the scrolled bar centres it (4 + 48 + 4).
+  static const double titleBottomPadding = 4;
+
+  /// The actions' row never moves: 4dp from the top, centred in the
+  /// scrolled bar, and the same row as Home's avatar and greeting.
+  static const double actionsTop = AppSpacing.headerTop;
+
+  /// Home's avatar and greeting rise this far while they fade out.
+  static const double headerRise = 16;
 
   /// Large accessibility fonts must never clip or overflow the bar.
   static const double maxTitleFontScale = 1.15;
@@ -69,8 +76,8 @@ abstract final class TopBarTokens {
   static const double minTapTarget = 48;
 
   // --- snap ----------------------------------------------------------------
-  /// 45% of the 100dp collapse range.
-  static const double snapThreshold = 45;
+  /// 45% of the 56dp collapse range.
+  static const double snapThreshold = 25;
   static const Duration snapDuration = Duration(milliseconds: 200);
   static const Curve snapCurve = Curves.easeOutCubic;
 
@@ -84,8 +91,12 @@ abstract final class TopBarTokens {
   /// this much so the avatar ends on the same edge as the cards.
   static const double actionInset = (actionTap - actionVisual) / 2;
 
-  /// How far the 38sp title's cap-height centre sits above its 48dp row's
-  /// centre (measured on the phone: 2.4dp). The actions rise by this much
-  /// times the title's scale: 2.4dp at rest, 1.3dp in the collapsed bar.
-  static const double titleOpticalLift = 2.4;
+  /// Extra room between an action and the avatar: 24dp from the glyph to the
+  /// ring, the same 24dp that separates two glyphs.
+  static const double avatarGap = 8;
+
+  /// At rest Home ends on its 3 dots, whose glyph lines up with the card
+  /// edge: the actions before them sit this much further right than beside
+  /// the avatar, and glide left as it arrives.
+  static const double restShift = 24;
 }

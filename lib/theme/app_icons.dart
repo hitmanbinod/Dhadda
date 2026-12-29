@@ -122,6 +122,7 @@ class AppIcons {
   static const IconData computer = Icons.laptop_mac_outlined;
   static const IconData theme = Icons.brightness_6_outlined;
   static const IconData palette = Icons.palette_outlined;
+  static const IconData pureBlack = Icons.dark_mode_outlined;
   static const IconData wallpaper = Icons.wallpaper_outlined;
   static const IconData widgets = Icons.widgets_outlined;
   static const IconData customize = Icons.dashboard_customize_outlined;

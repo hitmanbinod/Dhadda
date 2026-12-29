@@ -104,10 +104,10 @@ abstract final class DesignTokens {
   static const double listIconTile = 36.0;
   static const double listIconRadius = 10.0;
   static const double listGap = 12.0;
-  static const double listTitleSize = 15.0;
-  static const double listSubtitleSize = 13.0;
+  static const double listTitleSize = 16.0;
+  static const double listSubtitleSize = 14.0;
   static const double listAmountMax = 120.0;
-  static const double listPaddingV = 12.0;
+  static const double listPaddingV = 9.0;
   static const double listPaddingH = 14.0;
 
   static const double searchHeight = 44.0;
@@ -136,11 +136,11 @@ abstract final class DesignTokens {
   static const double homeAvatar = 40.0;
   static const double homeGap = 12.0;
   static const double homeNameSize = 16.0;
-  static const double homeGreetingSize = 13.0;
-  static const double homeTitleChevron = 22.0;
+  static const double homeGreetingSize = 14.0;
+  static const double homeTitleChevron = 24.0;
   static const double homeSwitchIcon = 22.0;
   static const double homeHeaderFadeEnd = 0.5;
-  static const double homeHeaderTop = 32.0;
+  static const double homeHeaderTop = 4.0;
   static const double homeExtraHeight = 24.0;
 
   static const double noticeWidth = 270.0;
@@ -189,23 +189,18 @@ abstract final class DesignTokens {
   static const double cardStackFling = 350.0;
 
   static const double homeSectionsStatsPadV = 14.0;
-  static const double homeSectionsStatsLabelSize = 12.0;
-  static const double homeSectionsStatsLabelGap = 6.0;
+  static const double homeSectionsStatsLabelSize = 14.0;
+  static const double homeSectionsStatsLabelGap = 0.0;
   static const double homeSectionsStatsDividerHeight = 36.0;
-  static const double homeSectionsCategoryBarHeight = 6.0;
+  static const double homeSectionsCategoryBarHeight = 28.0;
   static const double homeSectionsCategoryBarGap = 3.0;
-  static const double homeSectionsCategoryBarRadius = 3.0;
+  static const double homeSectionsCategoryBarRadius = 6.0;
   static const double homeSectionsCategoryBarMinWidth = 6.0;
-  static const double homeSectionsCategoryDimAlpha = 0.38;
-  static const double homeSectionsCategoryRowHeight = 48.0;
-  static const double homeSectionsCategoryRowRadius = 12.0;
-  static const double homeSectionsCategoryTile = 32.0;
-  static const double homeSectionsCategoryNameSize = 15.0;
-  static const double homeSectionsCategoryPercentSize = 13.0;
-  static const double homeSectionsCategoryAmountMinWidth = 76.0;
+  static const double homeSectionsCategoryDimAlpha = 0.28;
+  static const double homeSectionsCategoryRowHeight = 60.0;
   static const double homeSectionsBudgetBarHeight = 6.0;
   static const double homeSectionsBudgetBarRadius = 3.0;
-  static const double homeSectionsEyeIcon = 22.0;
+  static const double homeSectionsEyeIcon = 24.0;
   static const double homeSectionsEyeTap = 48.0;
   static const double homeSectionsSeeAllSize = 14.0;
 

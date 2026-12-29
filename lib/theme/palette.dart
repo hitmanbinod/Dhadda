@@ -1,13 +1,18 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import 'looks.dart';
+import 'looks.g.dart';
 import 'tokens.g.dart';
 
 /// Semantic colour roles for the whole app. Screens read these through
-/// [AppColors.of] instead of picking raw Material colours, so light and
-/// dark stay in step and the accent keeps following the user's seed.
+/// [AppColors.of] instead of picking raw Material colours, so every theme,
+/// light and dark, stays in step.
 ///
-/// Values are the "Quiet Ledger" tokens from design/tokens.json; keep the two
-/// in sync (scripts/sync_tokens.py regenerates lib/theme/tokens.g.dart).
+/// The values are the themes of design/tokens.json (scripts/sync_tokens.py
+/// writes lib/theme/looks.g.dart); [resolve] picks one and applies the user's
+/// accent and Pure black.
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
@@ -20,6 +25,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.textSecondary,
     required this.accent,
     required this.onAccent,
+    required this.accentTint,
+    required this.held,
     required this.expense,
     required this.income,
     required this.warn,
@@ -28,17 +35,40 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.track,
     required this.field,
     required this.selectedFill,
+    required this.cardEdge,
+    required this.gleam,
+    required this.cardShadow,
+    required this.heroTop,
+    required this.hero,
+    required this.heroInk,
+    required this.heroMute,
+    required this.heroPanel,
+    required this.heroLine,
+    required this.heroSpent,
+    required this.heroIncome,
+    required this.heroEdge,
+    required this.review,
+    required this.reviewMute,
   });
 
   final Color background;
   final Color card;
   final Color surface2;
+
+  /// The line around a control (a chip, a field, a popup) and [hairline]
+  /// between rows. A card's own outline is [cardEdge].
   final Color cardBorder;
   final Color hairline;
   final Color textPrimary;
   final Color textSecondary;
   final Color accent;
   final Color onAccent;
+
+  /// The quiet accent fill behind a picked tab or an accent icon.
+  final Color accentTint;
+
+  /// The part of a bar that is set aside (bills reserved).
+  final Color held;
   final Color expense;
   final Color income;
   final Color warn;
@@ -48,47 +78,30 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color field;
   final Color selectedFill;
 
-  /// Dark "Ink" palette from the mock: deep green-black surfaces, mint accent.
-  static const AppColors dark = AppColors(
-    background: DesignTokens.darkBg,
-    card: DesignTokens.darkSurface,
-    surface2: DesignTokens.darkSurfaceTwo,
-    cardBorder: DesignTokens.darkHairline,
-    hairline: DesignTokens.darkHairline,
-    textPrimary: DesignTokens.darkText,
-    textSecondary: DesignTokens.darkTextTwo,
-    accent: DesignTokens.darkAccent,
-    onAccent: DesignTokens.darkOnAccent,
-    expense: DesignTokens.darkExpense,
-    income: DesignTokens.darkIncome,
-    warn: DesignTokens.darkWarn,
-    lent: DesignTokens.darkLent,
-    shadow: DesignTokens.darkShadow,
-    track: Color(0x1AFFFFFF),
-    field: Color(0x12FFFFFF),
-    selectedFill: Color(0x24FFFFFF),
-  );
+  /// A card's outline, its lit top line and its shadow. Each theme uses the
+  /// ones it needs; the others are transparent.
+  final Color cardEdge;
+  final Color gleam;
+  final Color cardShadow;
 
-  /// Light "Paper" palette: warm paper background, deep teal accent.
-  static const AppColors light = AppColors(
-    background: DesignTokens.lightBg,
-    card: DesignTokens.lightSurface,
-    surface2: DesignTokens.lightSurfaceTwo,
-    cardBorder: DesignTokens.lightHairline,
-    hairline: DesignTokens.lightHairline,
-    textPrimary: DesignTokens.lightText,
-    textSecondary: DesignTokens.lightTextTwo,
-    accent: DesignTokens.lightAccent,
-    onAccent: DesignTokens.lightOnAccent,
-    expense: DesignTokens.lightExpense,
-    income: DesignTokens.lightIncome,
-    warn: DesignTokens.lightWarn,
-    lent: DesignTokens.lightLent,
-    shadow: DesignTokens.lightShadow,
-    track: Color(0x14000000),
-    field: Color(0x0D000000),
-    selectedFill: Color(0x1414201D),
-  );
+  /// The balance card: its gradient, texts, inner panel and outline.
+  final Color heroTop;
+  final Color hero;
+  final Color heroInk;
+  final Color heroMute;
+  final Color heroPanel;
+  final Color heroLine;
+  final Color heroSpent;
+  final Color heroIncome;
+  final Color heroEdge;
+
+  /// The review card and the text on it.
+  final Color review;
+  final Color reviewMute;
+
+  /// Ledger, the default theme.
+  static const AppColors dark = LookTokens.ledgerDark;
+  static const AppColors light = LookTokens.ledgerLight;
 
   /// Category swatches from the mock. Dark tones are darkened 25% in light.
   static const List<Color> categoryPalette = DesignTokens.category;
@@ -103,15 +116,122 @@ class AppColors extends ThemeExtension<AppColors> {
         brightness: brightness,
       );
 
-  /// Builds the roles for [seed]. The accent comes from Material's tonal
-  /// palette, which keeps a user-picked colour readable in both themes.
+  /// The roles of [look]. Without a [seed] the accent is the theme's own. With
+  /// one (a picked accent, the wallpaper) it comes from Material's tonal
+  /// palette, which keeps the colour readable in light and dark, and the
+  /// balance card takes a deep shade of it.
   factory AppColors.resolve({
-    required Color seed,
+    Color? seed,
     required Brightness brightness,
+    AppLook look = AppLook.ledger,
+    bool pureBlack = false,
   }) {
-    final scheme = schemeFor(seed, brightness);
-    final base = brightness == Brightness.dark ? dark : light;
-    return base.copyWith(accent: scheme.primary, onAccent: scheme.onPrimary);
+    var colors = look.colors(brightness);
+    if (seed != null) {
+      final scheme = schemeFor(seed, brightness);
+      colors = colors._withAccent(scheme.primary, scheme.onPrimary, brightness);
+    }
+    if (pureBlack && brightness == Brightness.dark && !look.alwaysBlack) {
+      colors = colors._onBlack();
+    }
+    return colors;
+  }
+
+  AppColors _withAccent(Color picked, Color onPicked, Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    // Text in the accent has to stay readable on this theme's page, card and
+    // tinted fills.
+    final accent = _readable(picked, [
+      background,
+      card,
+      surface2,
+      Color.alphaBlend(picked.withValues(alpha: accentTint.a), card),
+    ], textPrimary);
+    final tint = accent.withValues(alpha: accentTint.a);
+    final themed = copyWith(
+      accent: accent,
+      onAccent: contrastRatio(onPicked, accent) >= 4.5 ? onPicked : onAccent,
+      accentTint: tint,
+      held: Color.lerp(card, accent, 0.5),
+      review: Color.alphaBlend(accent.withValues(alpha: 0.12), card),
+      reviewMute: Color.lerp(textSecondary, textPrimary, 0.35),
+    );
+    // Midnight's balance is a plain outlined card: only the outline is accent.
+    if (heroEdge.a > 0) return themed.copyWith(heroEdge: accent);
+    return themed._withHero(accent, flat: heroTop == hero, dark: dark);
+  }
+
+  /// The balance card in a deep shade of [accent], darkened until every text
+  /// on it reads.
+  AppColors _withHero(Color accent, {required bool flat, required bool dark}) {
+    final hsl = HSLColor.fromColor(accent);
+    // A grey accent stays grey.
+    final depth = math.min(hsl.saturation, dark ? 0.5 : 0.6);
+    final ink = hsl.withSaturation(math.min(depth, 0.5)).withLightness(0.975);
+    final mute = hsl.withSaturation(math.min(depth, 0.28)).withLightness(0.76);
+    var lightness = 0.27;
+    while (true) {
+      final top = hsl.withSaturation(depth).withLightness(lightness).toColor();
+      final foot = flat
+          ? top
+          : hsl
+                .withSaturation(depth)
+                .withLightness(lightness * 0.62)
+                .toColor();
+      final made = copyWith(
+        heroTop: top,
+        hero: foot,
+        heroInk: ink.toColor(),
+        heroMute: mute.toColor(),
+      );
+      if (lightness < 0.08 || made._heroReads()) return made;
+      lightness -= 0.01;
+    }
+  }
+
+  bool _heroReads() {
+    for (final base in [heroTop, hero]) {
+      final panel = Color.alphaBlend(heroPanel, base);
+      for (final (text, on) in [
+        (heroInk, base),
+        (heroMute, base),
+        (heroSpent, base),
+        (heroIncome, base),
+        (heroInk, panel),
+        (heroMute, panel),
+        (heroSpent, panel),
+        (heroIncome, panel),
+      ]) {
+        if (contrastRatio(text, on) < 4.5) return false;
+      }
+    }
+    return true;
+  }
+
+  /// The page black, the cards just off it with a faint outline. The balance
+  /// card and the accent keep their colours.
+  AppColors _onBlack() {
+    const black = Color(0xFF000000);
+    Color toBlack(Color c, double keep) => Color.lerp(black, c, keep)!;
+    return copyWith(
+      background: black,
+      card: toBlack(card, 0.58),
+      surface2: toBlack(surface2, 0.62),
+      track: toBlack(track, 0.85),
+      review: toBlack(review, 0.7),
+      cardEdge: const Color(0x14FFFFFF),
+      gleam: const Color(0x00FFFFFF),
+    );
+  }
+
+  /// The least change of [color] toward [ink] that gives it 4.5:1 on every
+  /// one of [surfaces].
+  static Color _readable(Color color, List<Color> surfaces, Color ink) {
+    for (var step = 0; step <= 20; step++) {
+      final tried = Color.lerp(color, ink, step / 20)!;
+      if (surfaces.every((s) => contrastRatio(tried, s) >= 4.5)) return tried;
+    }
+    return ink;
   }
 
   static AppColors of(BuildContext context) {
@@ -131,6 +251,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? textSecondary,
     Color? accent,
     Color? onAccent,
+    Color? accentTint,
+    Color? held,
     Color? expense,
     Color? income,
     Color? warn,
@@ -139,6 +261,20 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? track,
     Color? field,
     Color? selectedFill,
+    Color? cardEdge,
+    Color? gleam,
+    Color? cardShadow,
+    Color? heroTop,
+    Color? hero,
+    Color? heroInk,
+    Color? heroMute,
+    Color? heroPanel,
+    Color? heroLine,
+    Color? heroSpent,
+    Color? heroIncome,
+    Color? heroEdge,
+    Color? review,
+    Color? reviewMute,
   }) {
     return AppColors(
       background: background ?? this.background,
@@ -150,6 +286,8 @@ class AppColors extends ThemeExtension<AppColors> {
       textSecondary: textSecondary ?? this.textSecondary,
       accent: accent ?? this.accent,
       onAccent: onAccent ?? this.onAccent,
+      accentTint: accentTint ?? this.accentTint,
+      held: held ?? this.held,
       expense: expense ?? this.expense,
       income: income ?? this.income,
       warn: warn ?? this.warn,
@@ -158,6 +296,20 @@ class AppColors extends ThemeExtension<AppColors> {
       track: track ?? this.track,
       field: field ?? this.field,
       selectedFill: selectedFill ?? this.selectedFill,
+      cardEdge: cardEdge ?? this.cardEdge,
+      gleam: gleam ?? this.gleam,
+      cardShadow: cardShadow ?? this.cardShadow,
+      heroTop: heroTop ?? this.heroTop,
+      hero: hero ?? this.hero,
+      heroInk: heroInk ?? this.heroInk,
+      heroMute: heroMute ?? this.heroMute,
+      heroPanel: heroPanel ?? this.heroPanel,
+      heroLine: heroLine ?? this.heroLine,
+      heroSpent: heroSpent ?? this.heroSpent,
+      heroIncome: heroIncome ?? this.heroIncome,
+      heroEdge: heroEdge ?? this.heroEdge,
+      review: review ?? this.review,
+      reviewMute: reviewMute ?? this.reviewMute,
     );
   }
 
@@ -174,6 +326,8 @@ class AppColors extends ThemeExtension<AppColors> {
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       accent: Color.lerp(accent, other.accent, t)!,
       onAccent: Color.lerp(onAccent, other.onAccent, t)!,
+      accentTint: Color.lerp(accentTint, other.accentTint, t)!,
+      held: Color.lerp(held, other.held, t)!,
       expense: Color.lerp(expense, other.expense, t)!,
       income: Color.lerp(income, other.income, t)!,
       warn: Color.lerp(warn, other.warn, t)!,
@@ -182,6 +336,20 @@ class AppColors extends ThemeExtension<AppColors> {
       track: Color.lerp(track, other.track, t)!,
       field: Color.lerp(field, other.field, t)!,
       selectedFill: Color.lerp(selectedFill, other.selectedFill, t)!,
+      cardEdge: Color.lerp(cardEdge, other.cardEdge, t)!,
+      gleam: Color.lerp(gleam, other.gleam, t)!,
+      cardShadow: Color.lerp(cardShadow, other.cardShadow, t)!,
+      heroTop: Color.lerp(heroTop, other.heroTop, t)!,
+      hero: Color.lerp(hero, other.hero, t)!,
+      heroInk: Color.lerp(heroInk, other.heroInk, t)!,
+      heroMute: Color.lerp(heroMute, other.heroMute, t)!,
+      heroPanel: Color.lerp(heroPanel, other.heroPanel, t)!,
+      heroLine: Color.lerp(heroLine, other.heroLine, t)!,
+      heroSpent: Color.lerp(heroSpent, other.heroSpent, t)!,
+      heroIncome: Color.lerp(heroIncome, other.heroIncome, t)!,
+      heroEdge: Color.lerp(heroEdge, other.heroEdge, t)!,
+      review: Color.lerp(review, other.review, t)!,
+      reviewMute: Color.lerp(reviewMute, other.reviewMute, t)!,
     );
   }
 }
@@ -194,6 +362,14 @@ double contrastRatio(Color a, Color b) {
   final hi = la > lb ? la : lb;
   final lo = la > lb ? lb : la;
   return (hi + 0.05) / (lo + 0.05);
+}
+
+/// The dark or the light ink, whichever reads better on a solid [fill] (a
+/// category's colour behind a date or a glyph).
+Color inkOn(Color fill) {
+  const dark = Color(0xFF07100E);
+  const light = Color(0xFFFFFFFF);
+  return contrastRatio(dark, fill) >= contrastRatio(light, fill) ? dark : light;
 }
 
 /// Smallest legible adjustment to a saved glyph colour on its own tinted tile.

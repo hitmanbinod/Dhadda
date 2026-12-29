@@ -21,6 +21,9 @@ abstract final class Spacing {
   /// Horizontal page margin on phones.
   static const double screen = AppSpacing.page;
 
+  /// Padding inside a card: with its 1dp outline, content starts 20dp in.
+  static const double cardInset = screen - 1;
+
   /// Compact controls use a 44dp tap area; the general minimum stays 48dp.
   static const double tapCompact = AppSpacing.tapTarget;
 

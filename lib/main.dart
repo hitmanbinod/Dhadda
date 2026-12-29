@@ -47,6 +47,9 @@ import 'sync/link_sync.dart';
 import 'sync/reminders.dart';
 import 'sync/sms_scan.dart';
 import 'theme/app_theme.dart';
+import 'theme/font_licenses.dart';
+import 'theme/looks.dart';
+import 'theme/shape.dart';
 import 'theme/palette.dart';
 import 'theme/tokens.dart';
 import 'theme/tokens.g.dart';
@@ -71,6 +74,7 @@ void main([List<String> args = const []]) {
   // Keep Android's launch screen up until the first frame can show real
   // content (see releaseFirstFrame in RootShell.build), not an empty screen.
   holdFirstFrame();
+  registerFontLicenses();
   // Android long screenshots drive Flutter's scrollable through a MethodChannel.
   scrollCapture.install();
   miuiLongScreenshot.install();
@@ -108,33 +112,36 @@ class ExpenseApp extends StatelessWidget {
       create: (_) => ExpenseStore()..load(),
       // Rebuild the app (and its theme) only when a theme setting changes,
       // not on every data change; screens watch the store themselves.
-      child: Selector<ExpenseStore, (bool, int?, int, String)>(
+      child: Selector<ExpenseStore, _Appearance>(
         selector: (_, store) => (
-          store.materialYou,
-          store.dynamicSeedArgb,
-          store.accent,
-          store.themeMode,
+          seed: store.accentSeed,
+          themeMode: store.themeMode,
+          look: store.look,
+          pureBlack: store.pureBlack,
+          font: store.font,
         ),
-        builder: (_, theme, _) {
-          final (materialYou, dynamicSeedArgb, accent, themeMode) = theme;
-          final seed = (materialYou && dynamicSeedArgb != null)
-              ? Color(dynamicSeedArgb)
-              : Color(accent);
-          return _ThemedApp(seed: seed, themeMode: themeMode);
-        },
+        builder: (_, appearance, _) => _ThemedApp(appearance),
       ),
     );
   }
 }
+
+/// Everything the user can choose in Settings > Appearance.
+typedef _Appearance = ({
+  int? seed,
+  String themeMode,
+  AppLook look,
+  bool pureBlack,
+  AppFont font,
+});
 
 /// The MaterialApp. Only the theme in use is built for the first frame shown;
 /// the other is built right after it, so switching modes still has both ready.
 /// The theme saved in settings arrives while the launch screen still holds the
 /// first frame; it is applied at once, not animated from the default.
 class _ThemedApp extends StatefulWidget {
-  final Color seed;
-  final String themeMode;
-  const _ThemedApp({required this.seed, required this.themeMode});
+  final _Appearance appearance;
+  const _ThemedApp(this.appearance);
 
   @override
   State<_ThemedApp> createState() => _ThemedAppState();
@@ -167,9 +174,21 @@ class _ThemedAppState extends State<_ThemedApp> {
     });
   }
 
+  ThemeData _theme(Brightness brightness) {
+    final a = widget.appearance;
+    final seed = a.seed;
+    return AppTheme.build(
+      seed == null ? null : Color(seed),
+      brightness,
+      look: a.look,
+      pureBlack: a.pureBlack,
+      font: a.font,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final mode = switch (widget.themeMode) {
+    final mode = switch (widget.appearance.themeMode) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
       _ => ThemeMode.system,
@@ -192,10 +211,10 @@ class _ThemedAppState extends State<_ThemedApp> {
         child: child ?? const SizedBox.shrink(),
       ),
       theme: !dark || _bothThemes
-          ? AppTheme.build(widget.seed, Brightness.light)
+          ? _theme(Brightness.light)
           : null,
       darkTheme: dark || _bothThemes
-          ? AppTheme.build(widget.seed, Brightness.dark)
+          ? _theme(Brightness.dark)
           : null,
       themeMode: mode,
       themeAnimationStyle: _shown ? null : AnimationStyle.noAnimation,
@@ -833,7 +852,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
             height: 32,
             decoration: BoxDecoration(
               color: colors.accent,
-              borderRadius: BorderRadius.circular(Radii.card),
+              borderRadius: AppShape.of(context).cornerRadius(Radii.card),
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(Radii.icon),
@@ -910,7 +929,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
                 filled: true,
                 fillColor: colors.surface2,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(Radii.input),
+                  borderRadius: AppShape.of(context).cornerRadius(Radii.input),
                   borderSide: BorderSide.none,
                 ),
               ),
@@ -1171,6 +1190,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
                                         : SystemUiOverlayStyle.dark)
                                     .copyWith(
                                       statusBarColor: Colors.transparent,
+                                      systemNavigationBarColor: AppColors.of(
+                                        context,
+                                      ).background,
                                     ),
                             child: SafeArea(
                               top: true,

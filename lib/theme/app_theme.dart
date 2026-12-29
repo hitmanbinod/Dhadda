@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
+import 'looks.dart';
 import 'page_transition.dart';
 import 'palette.dart';
 import 'tokens.dart';
@@ -11,16 +12,50 @@ import 'typography.dart';
 /// the raw seed theme with the app's semantic roles.
 abstract final class AppTheme {
   /// The root rebuilds on every store change, and a seeded ColorScheme costs
-  /// several ms. The theme depends only on (seed, brightness), so keep one
-  /// per pair; there are at most a handful (accent presets x two modes).
-  static final Map<(int, Brightness), ThemeData> _cache = {};
+  /// several ms, so keep each theme that was built. Everything a theme depends
+  /// on is in the key.
+  static final Map<(int?, Brightness, AppLook, bool, AppFont), ThemeData>
+  _cache = {};
 
-  static ThemeData build(Color seed, Brightness brightness) =>
-      _cache[(seed.toARGB32(), brightness)] ??= _build(seed, brightness);
+  /// Trying out custom accents must not keep a theme for each of them.
+  static const int _cacheLimit = 24;
 
-  static ThemeData _build(Color seed, Brightness brightness) {
-    final scheme = AppColors.schemeFor(seed, brightness);
-    final colors = AppColors.resolve(seed: seed, brightness: brightness);
+  /// [seed] is the user's accent, or null for the one that comes with [look].
+  static ThemeData build(
+    Color? seed,
+    Brightness brightness, {
+    AppLook look = AppLook.ledger,
+    bool pureBlack = false,
+    AppFont font = AppFont.phone,
+  }) {
+    // Light has no pure black: both settings share one theme.
+    final black = pureBlack && brightness == Brightness.dark;
+    final key = (seed?.toARGB32(), brightness, look, black, font);
+    final cached = _cache[key];
+    if (cached != null) return cached;
+    if (_cache.length >= _cacheLimit) _cache.remove(_cache.keys.first);
+    return _cache[key] = _build(seed, brightness, look, black, font);
+  }
+
+  /// The family [font] is drawn with; the phone's is the platform's own.
+  static String? familyOf(AppFont font) =>
+      font.family ?? Typography.material2021().black.labelLarge?.fontFamily;
+
+  static ThemeData _build(
+    Color? seed,
+    Brightness brightness,
+    AppLook look,
+    bool pureBlack,
+    AppFont font,
+  ) {
+    final colors = AppColors.resolve(
+      seed: seed,
+      brightness: brightness,
+      look: look,
+      pureBlack: pureBlack,
+    );
+    final shape = look.shape;
+    final scheme = _scheme(seed, colors, brightness);
     final textTheme = AppType.textTheme(
       primary: colors.textPrimary,
       secondary: colors.textSecondary,
@@ -28,10 +63,12 @@ abstract final class AppTheme {
     // Component themes set their label styles explicitly, bypassing the
     // family the theme merges in from Typography. Carry that resolved family
     // over so no label falls back to a harness font (solid blocks in tests).
-    final resolvedFamily =
-        Typography.material2021().black.labelLarge?.fontFamily;
+    final resolvedFamily = familyOf(font);
     TextStyle fam(TextStyle style) =>
-        style.copyWith(fontFamily: resolvedFamily);
+        style.copyWith(
+          fontFamily: resolvedFamily,
+          fontFamilyFallback: font.fallback,
+        );
     final buttonText = fam(AppType.button);
 
     // Press answers on touch-down with a flat, instant highlight (no ripple).
@@ -50,6 +87,8 @@ abstract final class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
+      fontFamily: font.family,
+      fontFamilyFallback: font.fallback,
       colorScheme: scheme,
       scaffoldBackgroundColor: colors.background,
       canvasColor: colors.background,
@@ -62,7 +101,7 @@ abstract final class AppTheme {
       focusColor: colors.accent.withValues(alpha: 0.12),
       splashFactory: NoSplash.splashFactory,
       materialTapTargetSize: MaterialTapTargetSize.padded,
-      extensions: [colors],
+      extensions: [colors, shape],
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: AppPageTransitionsBuilder(),
@@ -91,15 +130,18 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: Radii.cardLargeRadius,
-          side: BorderSide(color: colors.cardBorder),
+          borderRadius: shape.panelRadius,
+          side: BorderSide(color: colors.cardEdge),
         ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: colors.card,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        shape: const RoundedRectangleBorder(borderRadius: Radii.sheetRadius),
+        shape: RoundedRectangleBorder(
+          borderRadius: shape.panelRadius,
+          side: BorderSide(color: colors.cardEdge),
+        ),
         titleTextStyle: fam(
           AppType.sectionTitle.copyWith(color: colors.textPrimary),
         ),
@@ -115,10 +157,9 @@ abstract final class AppTheme {
         modalElevation: 0,
         // Scrolled content stays inside the rounded top.
         clipBehavior: Clip.antiAlias,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(Radii.sheet),
-          ),
+        shape: RoundedRectangleBorder(
+          borderRadius: shape.sheetRadius,
+          side: BorderSide(color: colors.cardEdge),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -131,7 +172,7 @@ abstract final class AppTheme {
         behavior: SnackBarBehavior.floating,
         // A fixed radius: a message of several lines is never an oval.
         shape: RoundedRectangleBorder(
-          borderRadius: Radii.fieldRadius,
+          borderRadius: shape.cornerRadius(Radii.field),
           side: BorderSide(color: colors.cardBorder),
         ),
         insetPadding: const EdgeInsets.fromLTRB(
@@ -202,7 +243,7 @@ abstract final class AppTheme {
         waitDuration: const Duration(milliseconds: 400),
         decoration: BoxDecoration(
           color: colors.card,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: shape.cornerRadius(8),
           border: Border.all(color: colors.cardBorder),
         ),
         textStyle: fam(AppType.caption.copyWith(color: colors.textPrimary)),
@@ -270,4 +311,26 @@ abstract final class AppTheme {
       ),
     );
   }
+
+  /// Material's scheme with the theme's own surfaces and texts in it, so the
+  /// few widgets that read it stay in step with [AppColors].
+  static ColorScheme _scheme(
+    Color? seed,
+    AppColors colors,
+    Brightness brightness,
+  ) => AppColors.schemeFor(seed ?? colors.accent, brightness).copyWith(
+    primary: colors.accent,
+    onPrimary: colors.onAccent,
+    surface: colors.background,
+    onSurface: colors.textPrimary,
+    onSurfaceVariant: colors.textSecondary,
+    surfaceContainerLowest: colors.background,
+    surfaceContainerLow: colors.card,
+    surfaceContainer: colors.card,
+    surfaceContainerHigh: colors.surface2,
+    surfaceContainerHighest: colors.track,
+    outline: Color.lerp(colors.track, colors.textSecondary, 0.5),
+    outlineVariant: colors.cardBorder,
+    error: colors.expense,
+  );
 }

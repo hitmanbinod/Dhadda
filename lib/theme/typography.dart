@@ -49,6 +49,53 @@ abstract final class AppType {
     fontWeight: FontWeight.w600,
   );
 
+  // Home's cards and Appearance: four sizes and their weights.
+
+  /// The balance.
+  static const TextStyle balance = TextStyle(
+    fontSize: 52,
+    height: 60 / 52,
+    fontWeight: FontWeight.w500,
+    letterSpacing: -1.6,
+    fontFeatures: tabular,
+  );
+
+  /// The one figure a card is about.
+  static const TextStyle figure = TextStyle(
+    fontSize: 28,
+    height: 36 / 28,
+    fontWeight: FontWeight.w500,
+    letterSpacing: -0.6,
+    fontFeatures: tabular,
+  );
+
+  static const TextStyle cardTitle = TextStyle(
+    fontSize: 16,
+    height: 24 / 16,
+    fontWeight: FontWeight.w700,
+  );
+
+  /// A row's name or amount.
+  static const TextStyle value = TextStyle(
+    fontSize: 16,
+    height: 22 / 16,
+    fontWeight: FontWeight.w500,
+  );
+
+  /// What a value is, or a second line under it.
+  static const TextStyle label = TextStyle(
+    fontSize: 14,
+    height: 20 / 14,
+    fontWeight: FontWeight.w400,
+  );
+
+  /// Chart axes and the tab bar.
+  static const TextStyle small = TextStyle(
+    fontSize: 12,
+    height: 16 / 12,
+    fontWeight: FontWeight.w400,
+  );
+
   static const TextStyle body = TextStyle(
     fontSize: 16,
     height: 1.45,
@@ -121,6 +168,19 @@ abstract final class AppType {
       labelLarge: p(button.copyWith(fontSize: 14)),
       labelMedium: p(caption.copyWith(fontWeight: FontWeight.w600)),
       labelSmall: s(caption.copyWith(fontSize: 11)),
+    );
+  }
+}
+
+/// The font chosen in Appearance reaches a [Text] by itself, but not text
+/// that is drawn or measured by hand ([RichText], [TextPainter]).
+extension AppFontStyle on TextStyle {
+  TextStyle inFont(BuildContext context) {
+    if (fontFamily != null) return this;
+    final chosen = DefaultTextStyle.of(context).style;
+    return copyWith(
+      fontFamily: chosen.fontFamily,
+      fontFamilyFallback: chosen.fontFamilyFallback,
     );
   }
 }

@@ -15,14 +15,14 @@ abstract final class AppSpacing {
   /// Label to its value (Balance -> amount).
   static const double labelToValue = 4;
 
-  /// Header row sits 32dp below the status bar/top edge.
-  static const double headerTop = 32;
+  /// Header row sits 4dp below the status bar: its 40dp avatar starts at 8.
+  static const double headerTop = 4;
 
   /// Fixed header row height (avatar, name, account glyph, dots).
-  static const double header = 44;
+  static const double header = 48;
 
   /// Header row to the month-title row.
-  static const double headerToTitle = 24;
+  static const double headerToTitle = 8;
 
   /// Fixed month-title row height, identical on every tab.
   static const double titleRow = 48;
