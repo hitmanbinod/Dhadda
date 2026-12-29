@@ -69,7 +69,7 @@ screen and in every state. A screen never restyles its own copy.
 ## Themes
 
 Settings > Appearance picks one of eight looks (`AppLook`, `lib/theme/looks.dart`):
-Ledger (default), Midnight, Paper, Graphite, Tide, Indigo, Moss, Plum. Every
+Ledger (default, Ocean blue), Midnight, Paper, Graphite, Tide, Indigo, Moss, Plum. Every
 colour and corner is in `design/tokens.json` under `themes`; `sync_tokens.py`
 writes `lib/theme/looks.g.dart`. Nothing about a theme is written in a widget.
 

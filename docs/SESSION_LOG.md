@@ -2729,3 +2729,8 @@ Branch `feat/motion-foundation`, one session, separate commits:
     they are drawn; home-screen widgets and the computer page keep the old look (`design/PARITY.md`, web pending).
   - Left alone: `lent_screen.dart` has an `AnimatedSize` that gets a zero duration under reduced motion; the same pattern
     threw in the event card while testing.
+- 2026-12-29, Ledger from green to Ocean blue, at the owner's word ("stop using the green as default color"). Only Ledger's
+  own colours changed in `design/tokens.json`; its id, corners and place as the default stay. The older `colors` block (the
+  computer page and the exported report), the home-screen widgets' greys and the page's browser bar colour lost their green
+  tint too. Income green, saved category, event and account colours, and the launcher icons are as they were.
+  15 golden pictures redrawn; the differences are the greys.

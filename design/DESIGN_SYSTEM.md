@@ -14,8 +14,8 @@ Source of truth for values: `design/tokens.json`. Generated:
 
 | Group | Values |
 |---|---|
-| Dark "Ink" | bg #0B100F · surface #121A18 · surface-2 #18221F · hairline rgba(255,255,255,.06) · text #ECF3F0 · text-2 #8E9E99 · accent #7BDCC0 · on-accent #04201A · expense #F2A092 · income #8FD3A9 · warn #E9C27A · lent #A9A6F0 |
-| Light "Paper" | bg #F5F3EE · surface #FFFFFF · surface-2 #EFEDE7 · hairline rgba(20,32,29,.08) · text #14201D · text-2 #5C6B67 · accent #0E8C76 · on-accent #FFFFFF · expense #B84B3C · income #23784A · warn #8A6411 · lent #5B57C9 |
+| Dark "Ink" | bg #0B0F11 · surface #12191D · surface-2 #182126 · hairline rgba(255,255,255,.06) · text #ECF2F5 · text-2 #8E9BA3 · accent #97CCF8 · on-accent #00344F · expense #F2A092 · income #8FD3A9 · warn #E9C27A · lent #A9A6F0 |
+| Light "Paper" | bg #F5F3EE · surface #FFFFFF · surface-2 #EFEDE7 · hairline rgba(20,28,32,.08) · text #141C20 · text-2 #5C676E · accent #29638A · on-accent #FFFFFF · expense #B84B3C · income #23784A · warn #8A6411 · lent #5B57C9 |
 | Category | sage #7BDCC0 · amber #E7BC73 · periwinkle #8EA7F2 · lilac #BE9CEB · coral #F2A092 · sky #7FCBEA · rose #EE9DB9 · moss #A8CF7F |
 | Radii | tile 10 · chip 999 · card 18 · sheet 24 · tabbar 24 · input 12 · segmented 10 |
 | Spacing | 4 · 8 · 12 · 16 · 24 · 32 · 48 |

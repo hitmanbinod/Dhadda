@@ -38,11 +38,11 @@
   `background`, `card`, `surface2`, `cardBorder`, `hairline`,
   `textPrimary`, `textSecondary`, `accent`, `onAccent`, `expense`, `income`,
   `warn`, `lent`, `track`, `field`, `selectedFill`.
-  Dark "Ink": bg `#0B100F`, surface `#121A18`, surface2 `#18221F`,
-  text `#ECF3F0` / `#8E9E99`, accent `#7BDCC0`, expense `#F2A092`,
+  Dark "Ink": bg `#0B0F11`, surface `#12191D`, surface2 `#182126`,
+  text `#ECF2F5` / `#8E9BA3`, accent `#97CCF8`, expense `#F2A092`,
   income `#8FD3A9`, warn `#E9C27A`, lent `#A9A6F0`.
   Light "Paper": bg `#F5F3EE`, surface `#FFFFFF`, surface2 `#EFEDE7`,
-  text `#14201D` / `#5C6B67`, accent `#0E8C76`, expense `#B84B3C`,
+  text `#141C20` / `#5C676E`, accent `#29638A`, expense `#B84B3C`,
   income `#23784A`, warn `#8A6411`, lent `#5B57C9`.
   Accent can be re-seeded by the user (`ColorScheme.fromSeed`); 12 accents
   plus Material You on Android. Direction is carried by colour, not sign

@@ -7,6 +7,8 @@ Releases + F-Droid only.
 
 - Eight themes in Settings > Appearance: Ledger (the default), Midnight, Paper, Graphite, Tide, Indigo, Moss and
   Plum, each in light and dark. A theme changes colours, corners, outlines and shadows everywhere in the app.
+- Ledger is Ocean blue. Green is no longer a default colour anywhere in the app; it is still an accent you can pick,
+  and the Moss theme. Income stays green.
 - Pure black, for any theme in dark mode. Off until switched on. Midnight is always black.
 - Accent colour has a new first choice, "From theme". An accent you picked, or Match wallpaper, stays.
 - Font: Google Sans (new default), your phone's font, Nunito or Source Serif. All are in the app.

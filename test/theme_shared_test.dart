@@ -20,9 +20,9 @@ void main() {
     final light = AppTheme.build(seed, Brightness.light);
     final lightColors = light.extension<AppColors>()!;
 
-    expect(dark.scaffoldBackgroundColor, const Color(0xFF070B0A));
-    expect(darkColors.background, const Color(0xFF070B0A));
-    expect(darkColors.card, const Color(0xFF1A2421));
+    expect(dark.scaffoldBackgroundColor, const Color(0xFF070A0C));
+    expect(darkColors.background, const Color(0xFF070A0C));
+    expect(darkColors.card, const Color(0xFF1A2227));
     expect(darkColors.expense, const Color(0xFFFF8E7C));
     expect(darkColors.income, const Color(0xFF62D392));
     expect(light.scaffoldBackgroundColor, AppColors.light.background);
