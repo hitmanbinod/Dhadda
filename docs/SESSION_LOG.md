@@ -2734,3 +2734,10 @@ Branch `feat/motion-foundation`, one session, separate commits:
   computer page and the exported report), the home-screen widgets' greys and the page's browser bar colour lost their green
   tint too. Income green, saved category, event and account colours, and the launcher icons are as they were.
   15 golden pictures redrawn; the differences are the greys.
+- 2026-12-29, Ledger: opening a loan no longer runs a zero-length size animation when animations are turned off
+  (`lent_screen.dart`, test in `test/ledger_states_test.dart`). Only that test file and the analyzer on both files were run;
+  no build, not on the phone.
+- Next: build the "Other tabs" designs (History, Insights, Ledger, Add) from the canvas. Measured and read, no layout code
+  written. Decided so far: one new light-mode colour per theme for the money bar (dark mode reuses the balance card's
+  colours), 4.5:1 checked in `test/looks_contrast_test.dart`; day titles move inside the day's card; menus keep "no tick,
+  no pill", although the drawing shows both.

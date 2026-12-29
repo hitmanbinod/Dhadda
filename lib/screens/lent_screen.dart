@@ -866,6 +866,9 @@ class _LentScreenState extends State<LentScreen> {
         : l.isBorrowed
         ? colors.expense
         : colors.income;
+    final panel = open
+        ? _loanPanel(context, store, l, colors)
+        : const SizedBox.shrink();
     return Column(
       key: ValueKey('loan-${l.id}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -896,14 +899,17 @@ class _LentScreenState extends State<LentScreen> {
             }
           }),
         ),
-        AnimatedSize(
-          duration: Motion.of(context, Motion.base),
-          curve: Motion.ease,
-          alignment: Alignment.topCenter,
-          child: open
-              ? _loanPanel(context, store, l, colors)
-              : const SizedBox.shrink(),
-        ),
+        // Nothing to animate under reduced motion: a zero-length size
+        // animation would end inside its own layout.
+        if (Motion.of(context) == Duration.zero)
+          panel
+        else
+          AnimatedSize(
+            duration: Motion.base,
+            curve: Motion.ease,
+            alignment: Alignment.topCenter,
+            child: panel,
+          ),
       ],
     );
   }

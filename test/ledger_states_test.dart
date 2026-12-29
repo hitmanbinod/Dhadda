@@ -171,6 +171,29 @@ void main() {
     expect(bin.height, greaterThanOrEqualTo(48));
   });
 
+  testWidgets('a loan opens and closes with animations turned off', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(
+      tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+    );
+    final store = await freshStore();
+    await store.addLoan(person: 'Ana', amount: 500, date: DateTime.now());
+    final header = find.byKey(Key('loan-header-${store.loans.single.id}'));
+    await pump(tester, store);
+
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(LoanLogRow), findsOneWidget);
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(LoanLogRow), findsNothing);
+  });
+
   testWidgets('a settled loan has no Repayment pill', (tester) async {
     final store = await freshStore();
     await store.addLoan(person: 'Ana', amount: 500, date: DateTime.now());
