@@ -24,7 +24,6 @@ import '../widgets/profile_avatar.dart';
 import '../widgets/settings_row.dart';
 import '../widgets/backup_import.dart';
 import '../widgets/backup_password.dart';
-import '../widgets/accent_sheet.dart';
 import '../widgets/pin_pad_sheet.dart';
 import '../widgets/sms_consent_sheet.dart';
 import '../widgets/sms_senders_sheet.dart';
@@ -38,6 +37,7 @@ import '../sync/reminders.dart';
 import '../sync/backup_crypto.dart';
 import '../sync/file_sync.dart';
 import 'accounts_screen.dart';
+import 'appearance_screen.dart';
 import 'category_rules_screen.dart';
 import 'edit_home_screen.dart';
 import 'edit_insights_screen.dart';
@@ -173,29 +173,8 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
     final smsNeedsAccess = store.smsMode == 'auto' && _smsBlocked;
     final vault = _vault;
     final colors = AppColors.of(context);
-    // With Match wallpaper on and a resolved seed, the app really uses the
-    // wallpaper colour; the row shows that, not the stored accent.
-    final wallpaperOn = store.materialYou && store.dynamicSeedArgb != null;
-    final shownAccent = wallpaperOn ? store.dynamicSeedArgb! : store.accent;
 
-    return SwitchTheme(
-      data: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith((states) {
-          return states.contains(WidgetState.selected)
-              ? colors.onAccent
-              : colors.textSecondary;
-        }),
-        trackColor: WidgetStateProperty.resolveWith((states) {
-          return states.contains(WidgetState.selected)
-              ? colors.accent
-              : colors.track;
-        }),
-        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
-          return states.contains(WidgetState.selected)
-              ? Colors.transparent
-              : colors.cardBorder;
-        }),
-      ),
+    return SettingsSwitchTheme(
       child: ListView(
         controller: widget.scrollController,
         padding: const EdgeInsets.fromLTRB(
@@ -267,6 +246,15 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                 onTap: () => _currencyDialog(context, store),
               ),
               SettingsRow(
+                key: const Key('settings-appearance'),
+                icon: AppIcons.palette,
+                title: 'Appearance',
+                trailing: _valueWithChevron(colors, store.look.label),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AppearanceScreen()),
+                ),
+              ),
+              SettingsRow(
                 icon: AppIcons.calendar,
                 title: 'Calendar',
                 note: store.calendarSystem == 'bs'
@@ -285,68 +273,6 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                       store.setCalendarSystem(i == 0 ? 'ad' : 'bs'),
                 ),
               ),
-            ],
-          ),
-
-          // ---------- appearance ----------
-          const SettingsSectionTitle('Appearance'),
-          SettingsCard(
-            children: [
-              SettingsRow(
-                icon: AppIcons.theme,
-                title: 'Theme',
-                content: PillSegments(
-                  fullWidth: true,
-                  labels: const ['Light', 'Auto', 'Dark'],
-                  selected: const ['light', 'system', 'dark']
-                      .indexOf(store.themeMode),
-                  onChanged: (i) =>
-                      store.setThemeMode(const ['light', 'system', 'dark'][i]),
-                ),
-              ),
-              SettingsRow(
-                key: const Key('settings-accent'),
-                icon: AppIcons.palette,
-                title: 'Accent colour',
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 14,
-                      height: 14,
-                      decoration: BoxDecoration(
-                        color: Color(shownAccent),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: colors.cardBorder),
-                      ),
-                    ),
-                    const SizedBox(width: Spacing.sm),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 104),
-                      child: Text(
-                        wallpaperOn
-                            ? 'Wallpaper'
-                            : ExpenseStore.accentName(store.accent),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.caption.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: Spacing.xs),
-                    const SettingsChevron(),
-                  ],
-                ),
-                onTap: () => showAccentSheet(context),
-              ),
-              if (_android)
-                SettingsSwitchRow(
-                  icon: AppIcons.wallpaper,
-                  title: 'Match wallpaper',
-                  value: store.materialYou,
-                  onChanged: (v) => store.setMaterialYou(v),
-                ),
             ],
           ),
 

@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../store.dart';
+import '../theme/app_icons.dart';
 import '../theme/palette.dart';
+import '../theme/tokens.dart';
+import 'form/choice_tile.dart';
 import 'form/form_sections.dart';
 import 'form/form_sheet.dart';
 import 'form/sheet_style.dart';
@@ -39,7 +42,9 @@ class _AccentSheetState extends State<AccentSheet> {
 
   void _openCustom(ExpenseStore store) {
     setState(() {
-      _picked = Color(store.accent);
+      _picked = store.accentFromTheme
+          ? AppColors.of(context).accent
+          : Color(store.accent);
       _custom = true;
     });
   }
@@ -85,7 +90,9 @@ class _AccentSheetState extends State<AccentSheet> {
       );
     }
     final choices = [
-      if (!ExpenseStore.accentChoices.contains(store.accent)) store.accent,
+      if (!store.accentFromTheme &&
+          !ExpenseStore.accentChoices.contains(store.accent))
+        store.accent,
       ...ExpenseStore.accentChoices,
     ];
     return FormSheetShell(
@@ -102,10 +109,18 @@ class _AccentSheetState extends State<AccentSheet> {
         ),
       ),
       children: [
+        ChoiceTile(
+          key: const Key('accent-from-theme'),
+          label: 'From theme',
+          icon: AppIcons.palette,
+          selected: store.accentFromTheme,
+          onTap: store.setAccentFromTheme,
+        ),
+        const SizedBox(height: Spacing.md),
         FormColourSwatches(
           keyPrefix: 'accent-swatch',
           choices: choices,
-          selected: store.accent,
+          selected: store.accentFromTheme ? 0 : store.accent,
           labelFor: (c) => ExpenseStore.accentChoices.contains(c)
               ? ExpenseStore.accentName(c)
               : 'Custom colour',

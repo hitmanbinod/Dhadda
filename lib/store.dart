@@ -28,6 +28,7 @@ import 'data/test_env.dart';
 import 'sync/capture_sort.dart' show CaptureRecord, mergeCaptures;
 import 'sync/sync_v2.dart';
 import 'theme/category_emoji.dart';
+import 'theme/looks.dart';
 import 'startup_timing.dart';
 import 'version.dart';
 import 'widget_bridge.dart';
@@ -207,6 +208,15 @@ class ExpenseStore extends ChangeNotifier {
   String currency = 'NPR';
   String themeMode = 'system'; // system | light | dark
   int accent = kDefaultAccent;
+
+  /// True until the user picks an accent: the one that comes with [look] is
+  /// used, and [accent] is only what older versions and the computer page read.
+  bool accentFromTheme = true;
+  AppLook look = AppLook.ledger;
+
+  /// Black page and near-black cards in dark mode.
+  bool pureBlack = false;
+  AppFont font = AppFont.google;
   bool materialYou = false; // wallpaper colours (Android 12+)
   String userName = '';
 
@@ -1200,6 +1210,17 @@ class ExpenseStore extends ChangeNotifier {
     themeMode = (tm == 'light' || tm == 'dark') ? tm : 'system';
     final ac = meta['accent'];
     accent = ac is int ? ac : kDefaultAccent;
+    // Older versions always saved an accent, picked or not. Any but their
+    // default was picked; the default itself cannot be told from untouched,
+    // so it follows the theme.
+    accentFromTheme = switch (meta['accentSource']) {
+      'theme' => true,
+      'own' => false,
+      _ => accent == kDefaultAccent,
+    };
+    look = AppLook.fromId(meta['look']);
+    pureBlack = meta['pureBlack'] == true;
+    font = AppFont.fromId(meta['font']);
     materialYou = meta['materialYou'] == true;
     userName = '${meta['userName'] ?? ''}';
     avatarStyle = normalizeAvatarStyle('${meta['avatar_style_v1'] ?? ''}');
@@ -1436,6 +1457,10 @@ class ExpenseStore extends ChangeNotifier {
         'currency': currency,
         'themeMode': themeMode,
         'accent': accent,
+        'accentSource': accentFromTheme ? 'theme' : 'own',
+        'look': look.id,
+        'pureBlack': pureBlack,
+        'font': font.id,
         'materialYou': materialYou,
         'userName': userName,
         'avatar_style_v1': avatarStyle,
@@ -1604,8 +1629,76 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The accent in use: the wallpaper's, the user's own, or null for the one
+  /// that comes with the theme.
+  int? get accentSeed => materialYou && dynamicSeedArgb != null
+      ? dynamicSeedArgb
+      : accentFromTheme
+      ? null
+      : accent;
+
   Future<void> setAccent(int v) async {
     accent = v;
+    accentFromTheme = false;
+    _saveAll();
+    notifyListeners();
+  }
+
+  Future<void> setAccentFromTheme() async {
+    accent = kDefaultAccent;
+    accentFromTheme = true;
+    _saveAll();
+    notifyListeners();
+  }
+
+  Future<void> setLook(AppLook v) async {
+    look = v;
+    _saveAll();
+    notifyListeners();
+  }
+
+  Future<void> setPureBlack(bool v) async {
+    pureBlack = v;
+    _saveAll();
+    notifyListeners();
+  }
+
+  Future<void> setFont(AppFont v) async {
+    font = v;
+    _saveAll();
+    notifyListeners();
+  }
+
+  /// How the app looks, as a backup carries it.
+  Map<String, dynamic> get _appearance => {
+    'themeMode': themeMode,
+    'look': look.id,
+    'pureBlack': pureBlack,
+    'font': font.id,
+    'accent': accent,
+    'accentSource': accentFromTheme ? 'theme' : 'own',
+    'materialYou': materialYou,
+  };
+
+  /// Takes the look of a backup the user chose to restore. Backups made
+  /// before it was carried have none and leave everything as it is; a value
+  /// this version does not know is skipped.
+  Future<void> _applyAppearance(Map<String, dynamic> from) async {
+    if (from.isEmpty) return;
+    final mode = from['themeMode'];
+    if (const ['system', 'light', 'dark'].contains(mode)) themeMode = '$mode';
+    if (from['look'] is String) look = AppLook.fromId(from['look']);
+    if (from['pureBlack'] is bool) pureBlack = from['pureBlack'] as bool;
+    if (from['font'] is String) font = AppFont.fromId(from['font']);
+    if (from['accent'] is int) accent = from['accent'] as int;
+    if (from['accentSource'] is String) {
+      accentFromTheme = from['accentSource'] == 'theme';
+    }
+    if (from['materialYou'] is bool) {
+      materialYou = from['materialYou'] as bool;
+      dynamicSeedArgb = null;
+      if (materialYou) await _refreshDynamicSeed();
+    }
     _saveAll();
     notifyListeners();
   }
@@ -2183,6 +2276,10 @@ class ExpenseStore extends ChangeNotifier {
     currency = 'NPR';
     themeMode = 'system';
     accent = kDefaultAccent;
+    accentFromTheme = true;
+    look = AppLook.ledger;
+    pureBlack = false;
+    font = AppFont.google;
     relayOrigin = '';
     setDisplaySymbol('रू');
     // Before load() reseeds: prefs.clear() already dropped the migration
@@ -5497,6 +5594,7 @@ class ExpenseStore extends ChangeNotifier {
     qrCards: List<QrCard>.from(qrCards),
     captures: List<CaptureRecord>.from(captures),
     currentLedgerId: currentLedgerId,
+    appearance: _appearance,
   );
 
   /// Applies per-record cloud rows additively (Prompt 2). Rows are already
@@ -5623,10 +5721,15 @@ class ExpenseStore extends ChangeNotifier {
     }
   }
 
-  /// [captures] is false for anything that leaves the phone by itself.
+  /// [captures] is false for anything that leaves the phone by itself; the
+  /// look of the app stays behind then too.
   String exportJson({bool captures = true}) {
     final json = toSnapshot().toJson();
-    if (!captures) json.remove('captures');
+    if (!captures) {
+      json
+        ..remove('captures')
+        ..remove('appearance');
+    }
     return jsonEncode(json);
   }
 
@@ -5881,6 +5984,8 @@ class ExpenseStore extends ChangeNotifier {
     // Old backups decode with Initial/coral defaults, so restoring one also
     // resets the avatar to the documented defaults.
     await applyAvatarSettings(remote.avatarSettings());
+    // Only a restore the user asked for; another device never changes it.
+    if (force) await _applyAppearance(remote.appearance);
     lastSynced = DateTime.now().toUtc().toIso8601String();
     _saveAll();
     notifyListeners();
@@ -5932,6 +6037,7 @@ class ExpenseStore extends ChangeNotifier {
     }
     if (adoptedProfile != null) {
       await applyAvatarSettings(adoptedProfile.avatarSettings());
+      await _applyAppearance(adoptedProfile.appearance);
     }
     if (adoptedLedgerId.isNotEmpty) {
       final wanted = adoptedLedgerId;

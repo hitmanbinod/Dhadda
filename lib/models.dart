@@ -1719,6 +1719,10 @@ class Snapshot {
   /// Empty means the default ledger (older backups).
   final String currentLedgerId;
 
+  /// How the app looks (theme, accent, font). Additive: empty in older
+  /// backups, which then change nothing. In backups only, never in sync.
+  final Map<String, dynamic> appearance;
+
   const Snapshot({
     required this.version,
     required this.updatedAt,
@@ -1752,6 +1756,7 @@ class Snapshot {
     this.qrCards = const [],
     this.captures = const [],
     this.currentLedgerId = '',
+    this.appearance = const {},
   });
 
   Map<String, dynamic> toJson() => {
@@ -1790,6 +1795,7 @@ class Snapshot {
         if (captures.isNotEmpty)
           'captures': captures.map((c) => c.toJson()).toList(),
         'currentLedgerId': currentLedgerId,
+        if (appearance.isNotEmpty) 'appearance': appearance,
       };
 
   /// Profile fields as a settings payload for import and Link-to-PC sync.
@@ -1859,6 +1865,9 @@ class Snapshot {
       qrCards: listOf(json['qrCards'], QrCard.fromJson),
       captures: decodeCaptures(json['captures']),
       currentLedgerId: '${json['currentLedgerId'] ?? ''}',
+      appearance: json['appearance'] is Map<String, dynamic>
+          ? json['appearance'] as Map<String, dynamic>
+          : const {},
     );
   }
 

@@ -20,6 +20,38 @@ import 'segmented_tabs.dart';
 const double kSettingsTextInset =
     Spacing.lg + AppIconTileSize.medium + Spacing.md;
 
+/// The switches of Settings and its pages: the accent when on.
+class SettingsSwitchTheme extends StatelessWidget {
+  const SettingsSwitchTheme({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return SwitchTheme(
+      data: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.selected)
+              ? colors.onAccent
+              : colors.textSecondary;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.selected)
+              ? colors.accent
+              : Colors.transparent;
+        }),
+        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.selected)
+              ? Colors.transparent
+              : colors.textSecondary;
+        }),
+      ),
+      child: child,
+    );
+  }
+}
+
 /// A [SectionHeader] (20/600) with the page rhythm: 24dp above, 12dp below.
 /// Kept as a spacing wrapper so every Settings-style page moves together.
 class SettingsSectionTitle extends StatelessWidget {
@@ -96,8 +128,12 @@ class SettingsRow extends StatelessWidget {
   final Widget? content;
   final VoidCallback? onTap;
 
+  /// Space on both sides: a card with its own 20dp padding passes that.
+  final double inset;
+
   const SettingsRow({
     super.key,
+    this.inset = Spacing.lg,
     required this.icon,
     this.title,
     this.titleMaxLines = 1,
@@ -129,8 +165,8 @@ class SettingsRow extends StatelessWidget {
     final body = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 56),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Spacing.lg,
+        padding: EdgeInsets.symmetric(
+          horizontal: inset,
           vertical: Spacing.sm,
         ),
         child: Row(
@@ -207,7 +243,10 @@ class SettingsSwitchRow extends StatelessWidget {
   final String? subtitle;
   final String? note;
   final bool value;
-  final ValueChanged<bool> onChanged;
+
+  /// Null dims the switch: it shows how things are and cannot be changed.
+  final ValueChanged<bool>? onChanged;
+  final double inset;
 
   const SettingsSwitchRow({
     super.key,
@@ -219,31 +258,44 @@ class SettingsSwitchRow extends StatelessWidget {
     this.iconColor,
     this.subtitle,
     this.note,
+    this.inset = Spacing.lg,
   });
 
   @override
   Widget build(BuildContext context) {
+    final onChanged = this.onChanged;
+    final toggle = onChanged == null ? null : () => onChanged(!value);
     // One node for TalkBack: "title, switch, on". The visual switch is
     // excluded, the row's own tap does the toggling.
     return Semantics(
       container: true,
       toggled: value,
-      label: title,
-      onTap: () => onChanged(!value),
+      enabled: toggle != null,
+      label: toggle == null && subtitle != null ? '$title, $subtitle' : title,
+      onTap: toggle,
       child: ExcludeSemantics(
         child: SettingsRow(
           key: switchKey,
           icon: icon,
           iconColor: iconColor,
+          inset: inset,
           title: title,
           subtitle: subtitle,
           note: note,
           // The Switch is visual here; the InkWell on the row owns the tap so
           // a hit anywhere on the row changes the value exactly once.
           trailing: IgnorePointer(
-            child: Switch(value: value, onChanged: (_) {}),
+            child: Opacity(
+              opacity: toggle == null ? 0.5 : 1,
+              child: Switch(
+                value: value,
+                onChanged: (_) {},
+                // The track itself ends on the row's edge.
+                padding: EdgeInsets.zero,
+              ),
+            ),
           ),
-          onTap: () => onChanged(!value),
+          onTap: toggle,
         ),
       ),
     );
