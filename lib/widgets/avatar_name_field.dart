@@ -2,6 +2,8 @@
 // The name sits on its own in a compact filled pill.
 import 'package:flutter/material.dart';
 
+import '../theme/shape.dart';
+
 class AvatarNameField extends StatelessWidget {
   const AvatarNameField({super.key, required this.controller, this.onChanged});
   final TextEditingController controller;
@@ -15,7 +17,7 @@ class AvatarNameField extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
         color: cs.onSurface.withOpacity(0.06),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppShape.of(context).cornerRadius(16),
       ),
       child: TextField(
         controller: controller,

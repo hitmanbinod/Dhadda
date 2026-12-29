@@ -276,7 +276,7 @@ class _MerchantFieldState extends State<MerchantField> {
     String query,
     VoidCallback onTap,
   ) {
-    final base = AppType.body.copyWith(
+    final base = AppType.body.inFont(context).copyWith(
       fontSize: DesignTokens.formDetailLabelSize,
       color: colors.textPrimary,
     );
@@ -322,7 +322,7 @@ class _MerchantFieldState extends State<MerchantField> {
               child: RichText(
                 text: TextSpan(
                   text: label,
-                  style: AppType.body.copyWith(
+                  style: AppType.body.inFont(context).copyWith(
                     fontSize: DesignTokens.formDetailLabelSize,
                     color: colors.accent,
                   ),

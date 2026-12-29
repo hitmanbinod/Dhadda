@@ -5,6 +5,7 @@ import '../../format.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/palette.dart';
+import '../../theme/shape.dart';
 import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
@@ -741,7 +742,7 @@ class _FormSheetState extends State<FormSheet> {
     padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(formFieldRadius),
+      borderRadius: AppShape.of(context).cornerRadius(formFieldRadius),
     ),
     child: Row(
       children: [

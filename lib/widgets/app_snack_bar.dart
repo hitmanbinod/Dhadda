@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
@@ -188,7 +189,7 @@ class _ActionCard extends StatelessWidget {
       padding: const EdgeInsets.only(left: Spacing.md, right: Spacing.xs),
       decoration: BoxDecoration(
         color: colors.surface2,
-        borderRadius: BorderRadius.circular(Radii.field),
+        borderRadius: AppShape.of(context).cornerRadius(Radii.field),
         border: Border.all(color: colors.cardBorder),
       ),
       child: Row(
@@ -216,7 +217,7 @@ class _ActionCard extends StatelessWidget {
             style: TextButton.styleFrom(
               foregroundColor: colors.accent,
               minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-              textStyle: AppType.body.copyWith(fontWeight: FontWeight.w600),
+              textStyle: AppType.body.inFont(context).copyWith(fontWeight: FontWeight.w600),
             ),
             child: Text(actionLabel),
           ),

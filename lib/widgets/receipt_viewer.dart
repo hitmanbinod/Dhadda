@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 
 import '../receipts.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 
@@ -81,7 +82,7 @@ class _ReceiptViewerDialogState extends State<_ReceiptViewerDialog> {
     final colors = AppColors.of(context);
     return Dialog(
       backgroundColor: colors.card,
-      shape: const RoundedRectangleBorder(borderRadius: Radii.sheetRadius),
+      shape: RoundedRectangleBorder(borderRadius: AppShape.of(context).panelRadius),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

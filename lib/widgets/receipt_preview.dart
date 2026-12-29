@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../receipts.dart';
 import '../theme/app_icons.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
@@ -42,7 +43,7 @@ class ReceiptHeading extends StatelessWidget {
                 children: [
                   TextSpan(
                     text: 'Receipt',
-                    style: AppType.title.copyWith(
+                    style: AppType.title.inFont(context).copyWith(
                       fontSize: DesignTokens.formTitleSize,
                       color: colors.textPrimary,
                     ),
@@ -51,6 +52,7 @@ class ReceiptHeading extends StatelessWidget {
                     TextSpan(
                       text: ' optional',
                       style: AppType.caption
+                          .inFont(context)
                           .copyWith(color: colors.textSecondary),
                     ),
                 ],
@@ -273,7 +275,7 @@ class _ReceiptStripState extends State<ReceiptStrip> {
   Widget _item(int index, double maxWidth) {
     final path = widget.paths[index];
     final colors = AppColors.of(context);
-    final radius = BorderRadius.circular(DesignTokens.formReceiptThumbRadius);
+    final radius = AppShape.of(context).cornerRadius(DesignTokens.formReceiptThumbRadius);
     return FutureBuilder<ReceiptPreview?>(
       key: ValueKey(path),
       future: _preview(path),

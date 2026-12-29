@@ -118,7 +118,7 @@ class PinnedSaveBar extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                         horizontal: Spacing.md,
                       ),
-                      textStyle: AppType.body.copyWith(
+                      textStyle: AppType.body.inFont(context).copyWith(
                         fontSize: DesignTokens.formSaveLabelSize,
                         fontWeight: FontWeight.w600,
                       ),

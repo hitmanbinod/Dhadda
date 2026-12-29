@@ -7,6 +7,7 @@ import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
@@ -500,9 +501,7 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
                     height: h,
                     decoration: BoxDecoration(
                       color: colors.card,
-                      borderRadius: BorderRadius.circular(
-                        DesignTokens.formPaymentTileRadius,
-                      ),
+                      borderRadius: AppShape.of(context).cornerRadius(DesignTokens.formPaymentTileRadius),
                       border: Border.all(
                         width: DesignTokens.formChoiceBorder,
                         color: colors.cardBorder,
@@ -696,7 +695,7 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                textStyle: AppType.body.copyWith(
+                textStyle: AppType.body.inFont(context).copyWith(
                   fontSize: DesignTokens.formNewButtonSize,
                   fontWeight: FontWeight.w500,
                 ),

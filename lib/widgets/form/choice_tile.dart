@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/haptics.dart';
 import '../../theme/palette.dart';
+import '../../theme/shape.dart';
 import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
@@ -38,7 +39,7 @@ class ChoiceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final corners = BorderRadius.circular(radius);
+    final corners = AppShape.of(context).cornerRadius(radius);
     final foreground = selected ? colors.accent : colors.textPrimary;
 
     return Semantics(

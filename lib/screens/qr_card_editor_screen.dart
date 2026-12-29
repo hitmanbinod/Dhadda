@@ -12,6 +12,7 @@ import 'package:image_picker/image_picker.dart';
 import '../qr_cards.dart';
 import '../store.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
@@ -124,7 +125,7 @@ class _QrCardEditorScreenState extends State<QrCardEditorScreen> {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: DesignTokens.lightSurface,
-                        borderRadius: Radii.cardRadius,
+                        borderRadius: AppShape.of(context).cornerRadius(Radii.card),
                       ),
                       child: _picked != null
                           ? Image.memory(

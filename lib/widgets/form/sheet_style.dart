@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/palette.dart';
+import '../../theme/shape.dart';
 import '../../theme/tokens.g.dart';
 
 /// Shared chrome for every add/customise bottom sheet: 28dp top corners, the
 /// same scrim and a 40x4dp handle. Presentation only — no data or storage.
 abstract final class SheetStyle {
   static ShapeBorder shape(BuildContext context) => RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(DesignTokens.accountSheetRadius),
-        ),
+        borderRadius: AppShape.of(context).sheetRadius,
         side: BorderSide(
           color: AppColors.of(context).cardBorder,
           width: DesignTokens.formDividerWidth,

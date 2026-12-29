@@ -20,6 +20,8 @@ class AppScreen extends StatelessWidget {
     required this.title,
     required this.trailing,
     this.header,
+    this.restEnd,
+    this.end,
     required this.slivers,
     this.onRefresh,
     this.bottomPadding = true,
@@ -34,6 +36,8 @@ class AppScreen extends StatelessWidget {
     required this.title,
     required this.trailing,
     this.header,
+    this.restEnd,
+    this.end,
     required this.body,
   }) : slivers = null,
        onRefresh = null,
@@ -45,6 +49,10 @@ class AppScreen extends StatelessWidget {
   final Widget title;
   final Widget trailing;
   final Widget? header;
+
+  /// Home's 3 dots at rest, and the avatar they turn into when scrolled.
+  final Widget? restEnd;
+  final Widget? end;
   final List<Widget>? slivers;
   final Widget? body;
   final Future<void> Function()? onRefresh;
@@ -77,6 +85,8 @@ class AppScreen extends StatelessWidget {
     title: title,
     trailing: trailing,
     header: header,
+    restEnd: restEnd,
+    end: end,
     controller: controller,
     selection: selection,
     titleScaleAtCollapsed:

@@ -8,6 +8,7 @@ import '../theme/app_icons.dart';
 import '../qr_cards.dart';
 import '../store.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
@@ -196,13 +197,13 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
                 child: InkWell(
                   key: Key('qr-pinned-${card.id}'),
                   onTap: () => _open(card),
-                  borderRadius: Radii.cardRadius,
+                  borderRadius: AppShape.of(context).cornerRadius(Radii.card),
                   child: Container(
                     height: 220,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: DesignTokens.lightSurface,
-                      borderRadius: Radii.cardRadius,
+                      borderRadius: AppShape.of(context).cornerRadius(Radii.card),
                     ),
                     child: QrImage(
                       path: card.imagePath,
@@ -275,7 +276,9 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
           color: colors.accent.withValues(
             alpha: DesignTokens.lentTileFillAlpha,
           ),
-          borderRadius: Radii.iconRadius,
+          borderRadius: BorderRadius.circular(
+            AppShape.of(context).tileAt(Radii.icon, DesignTokens.lentSummaryTile),
+          ),
         ),
         child: QrImage(
           path: card.imagePath,

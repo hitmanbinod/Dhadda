@@ -3,6 +3,7 @@ import '../theme/app_icons.dart';
 import 'package:intl/intl.dart';
 
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 
 /// An inclusive range of calendar days (both at 00:00) returned by
 /// [showRangePickerDialog]. A single day has [start] == [end].
@@ -34,7 +35,7 @@ Future<DateRangeSelection?> showRangePickerDialog({
       backgroundColor: colors.card,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: AppShape.of(context).cornerRadius(28),
         side: BorderSide(color: colors.cardBorder),
       ),
       child: SingleChildScrollView(

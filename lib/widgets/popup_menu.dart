@@ -8,6 +8,7 @@ import '../theme/app_spacing.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
@@ -108,7 +109,7 @@ class PopupMenuRow extends StatelessWidget {
       type: MaterialType.transparency,
       child: InkWell(
         key: itemKey,
-        borderRadius: BorderRadius.circular(DesignTokens.menuItemRadius),
+        borderRadius: AppShape.of(context).cornerRadius(DesignTokens.menuItemRadius),
         highlightColor: highlightColor,
         onTap: () {
           Haptics.selection();
@@ -212,7 +213,7 @@ class AppPopupPanel extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: colors.surface2,
-                  borderRadius: BorderRadius.circular(DesignTokens.menuRadius),
+                  borderRadius: AppShape.of(context).cornerRadius(DesignTokens.menuRadius),
                   border: Border.all(color: colors.cardBorder),
                   boxShadow: [
                     BoxShadow(

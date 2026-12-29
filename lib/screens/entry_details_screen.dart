@@ -10,6 +10,7 @@ import '../store.dart';
 import '../theme/app_icons.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
@@ -575,7 +576,10 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
           decoration: BoxDecoration(
             color: tint.withValues(alpha: DesignTokens.detailsHeroTintAlpha),
             borderRadius: BorderRadius.circular(
-              DesignTokens.detailsHeroTileRadius,
+              AppShape.of(context).tileAt(
+                DesignTokens.detailsHeroTileRadius,
+                DesignTokens.detailsHeroTile,
+              ),
             ),
           ),
           child: CategoryIcon(

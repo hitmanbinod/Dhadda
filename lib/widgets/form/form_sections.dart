@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../models.dart';
 import '../../theme/icon_tokens.dart';
 import '../../theme/palette.dart';
+import '../../theme/shape.dart';
 import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
@@ -93,7 +94,7 @@ class FormSheetField extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(formFieldRadius),
+        borderRadius: AppShape.of(context).cornerRadius(formFieldRadius),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

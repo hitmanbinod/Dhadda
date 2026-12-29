@@ -41,19 +41,21 @@ const double _amountMax = 160;
 Color calendarTint(AppColors colors, int step) =>
     colors.accent.withValues(alpha: kCalendarTints[step - 1]);
 
-/// Text on a day at [step] (1-4): the primary ink, and on the strongest step
-/// on-accent where it reads better (dark theme; in light it is too faint).
-/// Either is nudged only as far as it needs to reach 4.5:1.
+/// Text on a day at [step] (1-4): the primary ink, or on-accent where that is
+/// too faint and on-accent reads better. Either is nudged only as far as it
+/// needs to reach 4.5:1.
 Color calendarInk(AppColors colors, int step) {
   final fill = Color.alphaBlend(calendarTint(colors, step), colors.card);
-  final onAccent =
-      step == kCalendarTints.length &&
-      contrastRatio(colors.onAccent, fill) >
-          contrastRatio(colors.textPrimary, fill);
+  final onPrimary = contrastRatio(colors.textPrimary, fill);
+  final ink =
+      onPrimary < 4.5 && contrastRatio(colors.onAccent, fill) > onPrimary
+      ? colors.onAccent
+      : colors.textPrimary;
+  final lighter = ink.computeLuminance() > fill.computeLuminance();
   return SegmentedTabs.legibleOn(
-    onAccent ? colors.onAccent : colors.textPrimary,
+    ink,
     fill,
-    onAccent ? colors.background : colors.textPrimary,
+    HSLColor.fromColor(ink).withLightness(lighter ? 1 : 0).toColor(),
   );
 }
 

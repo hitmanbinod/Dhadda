@@ -9,6 +9,7 @@ import '../store.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
@@ -83,13 +84,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
   Future<void> _share(ExpenseStore store, ReviewData data) async {
     if (_sharing) return;
     _sharing = true;
-    final seed = Color(
-      store.materialYou && store.dynamicSeedArgb != null
-          ? store.dynamicSeedArgb!
-          : store.accent,
-    );
+    final seed = store.accentSeed;
     try {
-      final theme = AppTheme.build(seed, Brightness.light);
+      final theme = AppTheme.build(
+        seed == null ? null : Color(seed),
+        Brightness.light,
+        look: store.look,
+        font: store.font,
+      );
       final colors = theme.extension<AppColors>()!;
       final image = await InsightExporter.render(
         context,
@@ -227,7 +229,9 @@ class ReviewImage extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: colors.accent,
-                    borderRadius: Radii.iconRadius,
+                    borderRadius: BorderRadius.circular(
+            AppShape.of(context).tileAt(Radii.icon, 32),
+          ),
                   ),
                   child: Text(
                     'D',

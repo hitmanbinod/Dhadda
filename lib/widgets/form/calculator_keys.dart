@@ -4,6 +4,7 @@ import '../../calculator.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/haptics.dart';
 import '../../theme/palette.dart';
+import '../../theme/shape.dart';
 import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
 import '../keyboard_builder.dart';
@@ -227,7 +228,7 @@ class _Key extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: colors.card,
-              borderRadius: Radii.cardRadius,
+              borderRadius: AppShape.of(context).cornerRadius(Radii.card),
               border: Border.all(color: colors.hairline),
             ),
             child: Text(

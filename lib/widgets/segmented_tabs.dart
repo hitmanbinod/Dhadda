@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'pill_track.dart';
@@ -94,7 +95,7 @@ class SegmentedTabs extends StatelessWidget {
     final labelSize = dense || labels.length == 5
         ? DesignTokens.segmentedLabelSizeDense
         : DesignTokens.segmentedLabelSize;
-    final pillRadius = BorderRadius.circular(DesignTokens.segmentedPillRadius);
+    final pillRadius = AppShape.of(context).cornerRadius(DesignTokens.segmentedPillRadius);
     final tone = selectedColor ?? colors.accent;
     // The track already insets 3dp; 13dp here puts every label at 16dp.
     const labelInset = 13.0;
@@ -117,12 +118,12 @@ class SegmentedTabs extends StatelessWidget {
         height: height,
         decoration: BoxDecoration(
           color: colors.card,
-          borderRadius: BorderRadius.circular(DesignTokens.segmentedRadius),
+          borderRadius: AppShape.of(context).cornerRadius(DesignTokens.segmentedRadius),
         ),
         // Drawn over the segments so the border takes no room from them: each
         // segment keeps the full track height as its target.
         foregroundDecoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(DesignTokens.segmentedRadius),
+          borderRadius: AppShape.of(context).cornerRadius(DesignTokens.segmentedRadius),
           border: Border.all(color: colors.cardBorder),
         ),
         child: Stack(

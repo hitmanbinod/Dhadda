@@ -53,7 +53,7 @@ class TrendChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.6);
-    final label = AppType.caption.copyWith(
+    final label = AppType.caption.inFont(context).copyWith(
       fontSize: 11,
       fontWeight: FontWeight.w500,
       color: colors.textSecondary,
@@ -76,7 +76,7 @@ class TrendChart extends StatelessWidget {
             guide: colors.hairline,
             card: colors.card,
             pointLabel: pointLabel,
-            pointStyle: AppType.caption.copyWith(
+            pointStyle: AppType.caption.inFont(context).copyWith(
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: colors.textPrimary,

@@ -16,6 +16,7 @@ import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
@@ -868,7 +869,7 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
       child: InkWell(
         key: key,
         onTap: onToggle,
-        borderRadius: BorderRadius.circular(Radii.field),
+        borderRadius: AppShape.of(context).cornerRadius(Radii.field),
         child: SectionHeader(
           title,
           minHeight: Sizes.minTap,

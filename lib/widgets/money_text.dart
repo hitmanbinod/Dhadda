@@ -39,6 +39,7 @@ class MoneyText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final digitsStyle = this.digitsStyle.inFont(context);
     return Semantics(
       label: hidden
           ? 'Amount hidden'

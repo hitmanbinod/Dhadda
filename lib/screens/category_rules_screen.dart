@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../category_rules.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
+import '../theme/shape.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
@@ -95,6 +96,7 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                           itemCount: rules.length,
                           proxyDecorator: segmentProxyDecorator(
                             colors,
+                            AppShape.of(context),
                             rules.length,
                           ),
                           onReorderItem: (oldIndex, newIndex) =>

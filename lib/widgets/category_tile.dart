@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../theme/icon_tokens.dart';
+import '../theme/shape.dart';
 import '../theme/palette.dart';
 import 'app_icon.dart';
 import 'category_icon.dart';
@@ -55,7 +56,9 @@ class CategoryTile extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.of(context).card.withValues(alpha: backing),
-        borderRadius: BorderRadius.circular(style.radius),
+        borderRadius: BorderRadius.circular(
+          AppShape.of(context).tileAt(style.radius, style.size),
+        ),
       ),
       child: tile,
     );

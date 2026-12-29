@@ -79,7 +79,7 @@ class CashFlowChart extends StatelessWidget {
       ),
     );
     final spent = colors.accent.withValues(alpha: 0.5);
-    final labelStyle = AppType.caption.copyWith(
+    final labelStyle = AppType.caption.inFont(context).copyWith(
       fontSize: 11,
       fontWeight: FontWeight.w500,
       color: colors.textSecondary,

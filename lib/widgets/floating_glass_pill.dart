@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.g.dart';
 import 'glass_surface.dart';
 
 /// The frosted capsule of the floating bottom bar, shared so every floating
 /// bottom control (the tab bar, Link to PC's Stop) is the same material:
-/// nav radius and blur, the nav fill, and the card border (a faint hairline
-/// in dark mode). Sizing is the caller's: give [child] a height and padding.
+/// the theme's bar corners, the nav blur, the nav fill, and the control line. Sizing is the caller's: give [child] a height and padding.
 class FloatingGlassPill extends StatelessWidget {
   const FloatingGlassPill({super.key, required this.child});
 
@@ -41,25 +41,21 @@ class FloatingGlassPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final border = dark
-        ? colors.hairline.withValues(alpha: DesignTokens.navBorderAlpha)
-        : colors.cardBorder;
-    final radius = BorderRadius.circular(DesignTokens.navRadius);
+    final radius = BorderRadius.circular(AppShape.of(context).bar);
     // A translucent material: content scrolls under it and stays faintly
     // visible through the blur. Blurred at rest, flat while a list scrolls:
     // see GlassSurface.
     return GlassSurface(
       radius: radius,
       blur: DesignTokens.navBlur,
-      tint: colors.surface2,
+      tint: colors.card,
       glassAlpha: DesignTokens.navCapsuleFillAlpha,
       plainAlpha: DesignTokens.glassPlainAlpha,
       fill: (color) => DecoratedBox(
         decoration: BoxDecoration(
           color: color,
           borderRadius: radius,
-          border: Border.all(color: border),
+          border: Border.all(color: colors.cardBorder),
         ),
       ),
       child: child,

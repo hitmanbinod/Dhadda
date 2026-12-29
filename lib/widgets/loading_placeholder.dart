@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 
@@ -27,7 +28,7 @@ class LoadingBlock extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         color: AppColors.of(context).track,
-        borderRadius: BorderRadius.circular(radius),
+        borderRadius: AppShape.of(context).cornerRadius(radius),
       ),
     );
   }

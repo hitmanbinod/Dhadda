@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/icon_tokens.dart';
+import '../theme/shape.dart';
 import '../theme/palette.dart';
 
 /// One glyph renderer for the whole app. Material's variable-font weight is
@@ -111,7 +112,9 @@ class AppIconTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: fill,
         border: border,
-        borderRadius: BorderRadius.circular(style.radius),
+        borderRadius: BorderRadius.circular(
+          AppShape.of(context).tileAt(style.radius, style.size),
+        ),
       ),
       child: child,
     );

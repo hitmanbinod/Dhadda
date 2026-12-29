@@ -10,6 +10,7 @@ import '../store.dart';
 import '../sync/reminders.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
@@ -315,9 +316,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                             ),
                             decoration: BoxDecoration(
                               color: colors.surface2,
-                              borderRadius: BorderRadius.circular(
-                                DesignTokens.menuRadius,
-                              ),
+                              borderRadius: AppShape.of(context).cornerRadius(DesignTokens.menuRadius),
                               border: Border.all(color: colors.cardBorder),
                               boxShadow: [
                                 BoxShadow(

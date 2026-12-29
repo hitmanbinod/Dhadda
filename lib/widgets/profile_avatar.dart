@@ -4,6 +4,7 @@ import '../store.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
+import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import 'character_avatar.dart';
 import 'avatar_photo_stub.dart'
@@ -156,20 +157,23 @@ class AccountAvatarButton extends StatelessWidget {
     );
     final action = onTap;
     if (action == null) return avatar;
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        label: semanticLabel,
-        child: SizedBox(
-          width: tapSize,
-          height: tapSize,
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkResponse(
-              onTap: action,
-              radius: tapSize / 2,
-              child: Center(child: avatar),
+    return Padding(
+      padding: const EdgeInsets.only(left: TopBarTokens.avatarGap),
+      child: Tooltip(
+        message: tooltip,
+        child: Semantics(
+          button: true,
+          label: semanticLabel,
+          child: SizedBox(
+            width: tapSize,
+            height: tapSize,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkResponse(
+                onTap: action,
+                radius: tapSize / 2,
+                child: Center(child: avatar),
+              ),
             ),
           ),
         ),

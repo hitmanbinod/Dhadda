@@ -8,6 +8,7 @@ import '../sync/relay_client.dart';
 import '../sync/wifi_client.dart';
 import '../theme/app_icons.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
@@ -94,8 +95,8 @@ class _ScanScreenState extends State<ScanScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: colors.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet)),
+      shape: RoundedRectangleBorder(
+        borderRadius: AppShape.of(context).sheetRadius,
       ),
       builder: (sheet) => SafeArea(
         child: SingleChildScrollView(
@@ -252,8 +253,7 @@ class _ScanScreenState extends State<ScanScreen> {
       decoration: BoxDecoration(
         color: colors.card,
         border: Border(top: BorderSide(color: colors.cardBorder)),
-        borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(Radii.sheet)),
+        borderRadius: AppShape.of(context).sheetRadius,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

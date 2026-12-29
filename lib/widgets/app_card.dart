@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import 'press_scale.dart';
 
-/// Grouped surface used for every block of content: radius 20, a 1dp
-/// card-border and zero elevation. [AppCard.group] stacks rows and draws a
-/// hairline separator between them, never after the last one.
+/// Grouped surface used for every block of content. Its corners, outline, lit
+/// top line and shadow are the theme's ([AppShape], [AppColors.cardEdge]).
+/// [AppCard.group] stacks rows and draws a hairline separator between them,
+/// never after the last one.
 class AppCard extends StatelessWidget {
   final Widget? child;
 
@@ -85,23 +87,19 @@ class AppCard extends StatelessWidget {
               child: content,
             ),
     );
-    final cardRadius = radius ?? Radii.cardLargeRadius;
+    final cardRadius = (radius ?? AppShape.of(context).panelRadius).resolve(
+      Directionality.of(context),
+    );
     // Content is cut at the INNER edge of the border: the outline deflated by
     // the border width, corners included. Clipping with the outer outline would
     // let a swiped row or its action pane (which fill the area inside the
     // border) meet the corner arc at a kink and paint over the border.
     final card = Container(
-      decoration: BoxDecoration(
-        color: color ?? colors.card,
-        borderRadius: cardRadius,
-        border: Border.all(color: colors.cardBorder),
-      ),
+      decoration: CardDecoration.of(colors, cardRadius, color: color),
       child: clipBehavior == Clip.none
           ? body
           : ClipPath(
-              clipper: _InnerCardClipper(
-                cardRadius.resolve(Directionality.of(context)),
-              ),
+              clipper: _InnerCardClipper(cardRadius),
               clipBehavior: clipBehavior,
               child: body,
             ),
@@ -136,6 +134,7 @@ class AppCardSegment extends StatelessWidget {
       return AppCard.group(dividerIndent: dividerIndent, children: [child]);
     }
     final colors = AppColors.of(context);
+    final radius = AppShape.of(context).panelRadius;
     final inner = Padding(
       // The 1dp outline: sides always, top on the first row, bottom on the last.
       padding: EdgeInsets.fromLTRB(1, first ? 1 : 0, 1, last ? 1 : 0),
@@ -161,81 +160,182 @@ class AppCardSegment extends StatelessWidget {
       painter: _SegmentPainter(
         first: first,
         last: last,
-        fill: colors.card,
-        border: colors.cardBorder,
+        card: CardDecoration.of(colors, radius),
       ),
       child: ClipPath(
-        clipper: _SegmentClipper(first: first, last: last),
+        clipper: _SegmentClipper(first: first, last: last, radius: radius),
         child: inner,
       ),
     );
   }
 }
 
-/// Height below the corner arc that the virtual full card extends past the
-/// segment, so the clipped-off part never shows the opposite corner.
-const double _segmentReach = 48;
+/// How a card is painted: the theme's shadow under it, its fill, the lit line
+/// along its top edge and its outline. What a theme does not use is
+/// transparent and costs nothing.
+@immutable
+class CardDecoration extends Decoration {
+  const CardDecoration({
+    required this.fill,
+    required this.edge,
+    required this.gleam,
+    required this.shadow,
+    required this.radius,
+  });
 
-/// Paints this segment's slice of the full card with the card's own
-/// decoration code: the first and last segments draw a taller virtual card and
-/// keep only their part. Fills and side borders run 1dp past the bottom of
-/// every non-last segment (under the next one, same colour) so a fractional
-/// pixel boundary between two items can never show a seam.
+  factory CardDecoration.of(
+    AppColors colors,
+    BorderRadius radius, {
+    Color? color,
+  }) => CardDecoration(
+    fill: color ?? colors.card,
+    edge: colors.cardEdge,
+    gleam: colors.gleam,
+    shadow: colors.cardShadow,
+    radius: radius,
+  );
+
+  final Color fill;
+  final Color edge;
+  final Color gleam;
+  final Color shadow;
+  final BorderRadius radius;
+
+  static const double shadowBlur = 20;
+  static const double shadowY = 6;
+
+  /// The content sits inside the 1dp outline, whether it is seen or not.
+  @override
+  EdgeInsetsGeometry get padding => const EdgeInsets.all(_cardBorderWidth);
+
+  @override
+  Path getClipPath(Rect rect, TextDirection textDirection) =>
+      Path()..addRRect(radius.toRRect(rect));
+
+  @override
+  bool hitTest(Size size, Offset position, {TextDirection? textDirection}) =>
+      radius.toRRect(Offset.zero & size).contains(position);
+
+  void paintShadow(Canvas canvas, Rect rect) {
+    if (shadow.a == 0) return;
+    canvas.drawRRect(
+      radius.toRRect(rect).shift(const Offset(0, shadowY)),
+      Paint()
+        ..color = shadow
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, shadowBlur / 2),
+    );
+  }
+
+  void paintSurface(Canvas canvas, Rect rect) {
+    final shape = radius.toRRect(rect);
+    canvas.drawRRect(shape, Paint()..color = fill);
+    if (gleam.a > 0) {
+      canvas.drawDRRect(
+        shape,
+        radius.toRRect(
+          Rect.fromLTRB(rect.left, rect.top + 1, rect.right, rect.bottom),
+        ),
+        Paint()..color = gleam,
+      );
+    }
+    if (edge.a > 0) {
+      canvas.drawDRRect(
+        shape,
+        shape.deflate(_cardBorderWidth),
+        Paint()..color = edge,
+      );
+    }
+  }
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) =>
+      _CardBoxPainter(this);
+
+  @override
+  bool operator ==(Object other) =>
+      other is CardDecoration &&
+      other.fill == fill &&
+      other.edge == edge &&
+      other.gleam == gleam &&
+      other.shadow == shadow &&
+      other.radius == radius;
+
+  @override
+  int get hashCode => Object.hash(fill, edge, gleam, shadow, radius);
+}
+
+class _CardBoxPainter extends BoxPainter {
+  const _CardBoxPainter(this.card);
+
+  final CardDecoration card;
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) =>
+      card
+        ..paintShadow(canvas, offset & configuration.size!)
+        ..paintSurface(canvas, offset & configuration.size!);
+}
+
+/// How far the virtual full card extends past a segment, so the clipped-off
+/// part never shows the opposite corner or the shadow's far end.
+const double _segmentReach = 64;
+
+/// Paints this segment's slice of the full card with the card's own paint
+/// code: a taller virtual card, cut to this row. Fills and side borders run
+/// 1dp past the bottom of every non-last segment (under the next one, same
+/// colour) so a fractional pixel boundary between two items can never show a
+/// seam.
 class _SegmentPainter extends CustomPainter {
   final bool first;
   final bool last;
-  final Color fill;
-  final Color border;
+  final CardDecoration card;
 
   const _SegmentPainter({
     required this.first,
     required this.last,
-    required this.fill,
-    required this.border,
+    required this.card,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    final side = BorderSide(color: border);
-    final BoxDecoration decoration;
-    if (first || last) {
-      decoration = BoxDecoration(
-        color: fill,
-        borderRadius: Radii.cardLargeRadius,
-        border: Border.fromBorderSide(side),
-      );
-    } else {
-      decoration = BoxDecoration(
-        color: fill,
-        border: Border(left: side, right: side),
-      );
-    }
-    final reach = first || last ? _segmentReach : 0.0;
-    final top = last ? -reach : 0.0;
-    final virtual = Size(size.width, size.height + reach);
-    final bottom = last ? size.height : size.height + 1;
-    final painter = decoration.createBoxPainter();
+    final whole = Rect.fromLTRB(
+      0,
+      first ? 0 : -_segmentReach,
+      size.width,
+      last ? size.height : size.height + _segmentReach,
+    );
+    // The shadow is see-through, so it stops exactly at the next row: an
+    // overlap would draw a darker line there.
+    const out = CardDecoration.shadowBlur + CardDecoration.shadowY;
     canvas.save();
-    // The outer edges are left unclipped (2dp slack): an anti-aliased clip
-    // there would thin the outline the single card draws in full.
     canvas.clipRect(
-      Rect.fromLTRB(-2, first ? -2 : 0, size.width + 2, bottom + (last ? 2 : 0)),
+      Rect.fromLTRB(
+        -out,
+        first ? -out : 0,
+        size.width + out,
+        last ? size.height + out : size.height,
+      ),
+      doAntiAlias: false,
     );
-    painter.paint(
-      canvas,
-      Offset(0, top),
-      ImageConfiguration(size: first || last ? virtual : Size(size.width, size.height + 1)),
-    );
+    card.paintShadow(canvas, whole);
     canvas.restore();
-    painter.dispose();
+    // 2dp of room so that an anti-aliased clip does not thin the outline.
+    canvas.save();
+    canvas.clipRect(
+      Rect.fromLTRB(
+        -2,
+        first ? -2 : 0,
+        size.width + 2,
+        last ? size.height + 2 : size.height + 1,
+      ),
+    );
+    card.paintSurface(canvas, whole);
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(_SegmentPainter old) =>
-      old.first != first ||
-      old.last != last ||
-      old.fill != fill ||
-      old.border != border;
+      old.first != first || old.last != last || old.card != card;
 }
 
 /// Width of the card outline; content is clipped inside it.
@@ -274,13 +374,18 @@ class _InnerCardClipper extends CustomClipper<Path> {
 class _SegmentClipper extends CustomClipper<Path> {
   final bool first;
   final bool last;
-  const _SegmentClipper({required this.first, required this.last});
+  final BorderRadius radius;
+  const _SegmentClipper({
+    required this.first,
+    required this.last,
+    required this.radius,
+  });
 
   @override
   Path getClip(Size size) {
     final top = first ? 0.0 : -_segmentReach;
     final bottom = last ? size.height : size.height + _segmentReach;
-    final outer = Radii.cardLargeRadius.toRRect(
+    final outer = radius.toRRect(
       Rect.fromLTRB(0, top, size.width, bottom),
     );
     // The virtual card reaches past this segment, so only its own corners and
@@ -291,5 +396,5 @@ class _SegmentClipper extends CustomClipper<Path> {
 
   @override
   bool shouldReclip(_SegmentClipper old) =>
-      old.first != first || old.last != last;
+      old.first != first || old.last != last || old.radius != radius;
 }

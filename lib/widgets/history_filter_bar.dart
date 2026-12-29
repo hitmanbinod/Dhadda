@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
@@ -143,7 +144,7 @@ class HistoryMenuCard extends StatelessWidget {
           !item.isHeader && (item.icon != null || item.iconWidget != null),
     );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(DesignTokens.menuRadius),
+      borderRadius: AppShape.of(context).cornerRadius(DesignTokens.menuRadius),
       // Same bounds as AppPopupPanel: hug the widest row, clamped to screen.
       child: ConstrainedBox(
         constraints: BoxConstraints(minWidth: minWidth, maxWidth: maxWidth),
@@ -151,7 +152,7 @@ class HistoryMenuCard extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(
               color: colors.surface2,
-              borderRadius: BorderRadius.circular(DesignTokens.menuRadius),
+              borderRadius: AppShape.of(context).cornerRadius(DesignTokens.menuRadius),
               border: Border.all(
                 color: colors.textPrimary.withValues(alpha: 0.09),
               ),

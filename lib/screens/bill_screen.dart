@@ -249,7 +249,7 @@ class _BillScreenState extends State<BillScreen> {
               style: TextButton.styleFrom(
                 foregroundColor: colors.accent,
                 minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-                textStyle: AppType.body.copyWith(
+                textStyle: AppType.body.inFont(context).copyWith(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),

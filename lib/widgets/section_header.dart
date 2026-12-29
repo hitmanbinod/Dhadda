@@ -88,7 +88,7 @@ class SectionHeaderAction extends StatelessWidget {
         ),
         alignment: flushEnd ? Alignment.centerRight : null,
         minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-        textStyle: AppType.body.copyWith(
+        textStyle: AppType.body.inFont(context).copyWith(
           fontSize: DesignTokens.homeSectionsSeeAllSize,
           fontWeight: FontWeight.w500,
         ),

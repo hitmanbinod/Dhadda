@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../calculator.dart';
 import '../../format.dart';
 import '../../theme/palette.dart';
+import '../../theme/shape.dart';
 import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
@@ -235,7 +236,7 @@ class _AmountFieldState extends State<AmountField> {
     final digits =
         widget.valueColor ??
         (empty ? colors.textSecondary : colors.textPrimary);
-    final style = AppType.editorAmount.copyWith(
+    final style = AppType.editorAmount.inFont(context).copyWith(
       fontSize: DesignTokens.formAmountInputSize,
       fontWeight: FontWeight.w700,
       color: digits,
@@ -254,7 +255,7 @@ class _AmountFieldState extends State<AmountField> {
       ),
       decoration: BoxDecoration(
         color: colors.card,
-        borderRadius: Radii.cardLargeRadius,
+        borderRadius: AppShape.of(context).panelRadius,
         border: Border.all(color: focused ? colors.accent : colors.cardBorder),
       ),
       child: LayoutBuilder(

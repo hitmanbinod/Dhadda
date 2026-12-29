@@ -7,6 +7,7 @@ import '../store.dart';
 import '../theme/app_spacing.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
@@ -38,9 +39,7 @@ class AccountSwitcherSheet extends StatefulWidget {
   final ValueChanged<String>? onPick;
 
   static ShapeBorder _shape(BuildContext context) => RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(
-      top: Radius.circular(DesignTokens.accountSheetRadius),
-    ),
+    borderRadius: AppShape.of(context).sheetRadius,
     side: BorderSide(
       color: AppColors.of(context).cardBorder,
       width: DesignTokens.formDividerWidth,
@@ -332,6 +331,7 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
 /// Shared editor body: live preview, name field, Icons/Emoji toggle and the
 /// matching picker. Every spacing value comes from the 8dp scale.
 Widget _accountEditor({
+    required AppShape shape,
     required AppColors colors,
     required TextEditingController nameCtrl,
     required Key nameKey,
@@ -377,7 +377,7 @@ Widget _accountEditor({
                   filled: true,
                   fillColor: colors.field,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(Radii.input),
+                    borderRadius: shape.cornerRadius(Radii.input),
                     borderSide: BorderSide.none,
                   ),
                 ),
@@ -396,7 +396,7 @@ Widget _accountEditor({
         if (isEmoji)
         EmojiPicker(selected: emoji, onSelected: onEmoji, recent: recentEmoji)
         else
-          _iconPicker(colors, iconValue, onIcon, recentIcons),
+          _iconPicker(shape, colors, iconValue, onIcon, recentIcons),
       ],
     );
   }
@@ -417,6 +417,7 @@ Widget _accountEditor({
   /// Recents first, then the curated order, paged by ten. The selected tile
   /// is marked only by its accent border; the glyph stays neutral.
   Widget _iconPicker(
+    AppShape shape,
     AppColors colors,
     String selected,
     ValueChanged<String> onPick,
@@ -438,7 +439,7 @@ Widget _accountEditor({
                 border: key == selected
               ? Border.all(color: colors.accent, width: Sizes.accountIconStroke)
                     : null,
-                borderRadius: BorderRadius.circular(Radii.icon),
+                borderRadius: shape.cornerRadius(Radii.icon),
               ),
               child: key == kAccountIconAll
                   ? AccountAllGlyph(
@@ -562,6 +563,7 @@ Future<void> showAccountEditSheet(
                   ),
                   const SizedBox(height: Spacing.xs),
                   _accountEditor(
+                    shape: AppShape.of(context),
                     colors: colors,
                     nameCtrl: nameCtrl,
                     nameKey: const Key('account-edit-name'),

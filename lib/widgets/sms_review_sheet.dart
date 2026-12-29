@@ -16,6 +16,7 @@ import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
@@ -559,7 +560,7 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
                 ),
                 decoration: BoxDecoration(
                   color: colors.field,
-                  borderRadius: Radii.fieldRadius,
+                  borderRadius: AppShape.of(context).cornerRadius(Radii.field),
                 ),
                 child: Text(
                   '“$quote”',

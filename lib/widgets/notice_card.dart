@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart' show PaintingContextCallback;
 
 import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
@@ -214,9 +215,7 @@ class NoticeCard extends StatelessWidget {
                   color: colors.card,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(
-                      DesignTokens.noticeRadius,
-                    ),
+                    borderRadius: AppShape.of(context).cornerRadius(DesignTokens.noticeRadius),
                     side: BorderSide(
                       color: colors.cardBorder,
                       width: DesignTokens.formDividerWidth,
@@ -239,7 +238,7 @@ class NoticeCard extends StatelessWidget {
                         ),
                       ),
                       for (final (i, action) in actions.indexed)
-                        _button(colors, action, i == 0),
+                        _button(context, colors, action, i == 0),
                     ],
                   ),
                 ),
@@ -353,7 +352,12 @@ class NoticeCard extends StatelessWidget {
     );
   }
 
-  Widget _button(AppColors colors, NoticeAction action, bool first) {
+  Widget _button(
+    BuildContext context,
+    AppColors colors,
+    NoticeAction action,
+    bool first,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -369,7 +373,7 @@ class NoticeCard extends StatelessWidget {
             minimumSize: const Size.fromHeight(DesignTokens.noticeActionHeight),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             shape: const RoundedRectangleBorder(),
-            textStyle: AppType.body.copyWith(
+            textStyle: AppType.body.inFont(context).copyWith(
               fontSize: DesignTokens.noticeActionSize,
               fontWeight: first ? FontWeight.w700 : FontWeight.w500,
             ),

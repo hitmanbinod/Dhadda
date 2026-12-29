@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/palette.dart';
+import '../../theme/shape.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
 import 'form_sections.dart';
@@ -35,7 +36,7 @@ class SheetPickRow extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(formFieldRadius),
+        borderRadius: AppShape.of(context).cornerRadius(formFieldRadius),
         child: Container(
           constraints: const BoxConstraints(minHeight: formFieldHeight),
           padding: const EdgeInsets.symmetric(
@@ -44,7 +45,7 @@ class SheetPickRow extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(formFieldRadius),
+            borderRadius: AppShape.of(context).cornerRadius(formFieldRadius),
           ),
           child: Row(
             children: [

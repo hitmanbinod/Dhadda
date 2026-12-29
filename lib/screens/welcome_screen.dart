@@ -176,7 +176,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               style: TextButton.styleFrom(
                 foregroundColor: colors.accent,
                 minimumSize: const Size.fromHeight(Sizes.minTap),
-                textStyle: AppType.body.copyWith(fontWeight: FontWeight.w500),
+                textStyle: AppType.body.inFont(context).copyWith(fontWeight: FontWeight.w500),
               ),
               child: const Text('Restore a backup'),
             ),

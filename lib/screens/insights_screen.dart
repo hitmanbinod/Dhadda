@@ -18,6 +18,7 @@ import '../widgets/empty_state.dart';
 import '../theme/haptics.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/tokens.g.dart';
@@ -1762,7 +1763,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
       if (b.spend > highest.spend) highest = b;
     }
     final average = data.averageSavedPerMonth;
-    final numberStyle = AppType.statValue.copyWith(
+    final numberStyle = AppType.statValue.inFont(context).copyWith(
       fontSize: 24,
       fontWeight: FontWeight.w600,
       color: average < 0 ? colors.expense : colors.income,
@@ -1795,7 +1796,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                         ),
                   TextSpan(
                     text: ' / month',
-                    style: AppType.caption.copyWith(
+                    style: AppType.caption.inFont(context).copyWith(
                       fontSize: _Metrics.caption,
                       color: colors.textSecondary,
                     ),
@@ -2367,7 +2368,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               padding: const EdgeInsets.all(Spacing.sm),
               decoration: BoxDecoration(
                 color: AppColors.of(context).surface2,
-                borderRadius: Radii.cardRadius,
+                borderRadius: AppShape.of(context).cornerRadius(Radii.card),
               ),
               child: SizedBox(
                 width: 20,
@@ -2703,7 +2704,7 @@ class _CaptionIfItFits extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final painter = TextPainter(
-          text: TextSpan(text: text, style: style),
+          text: TextSpan(text: text, style: style.inFont(context)),
           maxLines: 1,
           textDirection: Directionality.of(context),
         )..layout(maxWidth: constraints.maxWidth);

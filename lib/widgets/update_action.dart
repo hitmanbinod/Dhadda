@@ -31,12 +31,16 @@ class UpdateAction extends StatelessWidget {
   /// not both fit beside a tab's title; the eye stays.
   static const double _roomForBoth = 380;
 
+  /// Whether [state] puts the ring in the header at all.
+  static bool shownFor(UpdateState state) =>
+      state is! UpdateNone && state is! UpdateAvailable;
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<UpdateState>(
       valueListenable: appUpdates.state,
       builder: (context, state, _) {
-        if (state is UpdateNone || state is UpdateAvailable) {
+        if (!shownFor(state)) {
           return const SizedBox.shrink();
         }
         if (besideTitle &&
@@ -57,7 +61,11 @@ class UpdateAction extends StatelessWidget {
           iconWidget: RepaintBoundary(
             child: CustomPaint(
               size: const Size.square(DesignTokens.noticeRing),
-              painter: _RingPainter(state, AppColors.of(context)),
+              painter: _RingPainter(
+                state,
+                AppColors.of(context),
+                DefaultTextStyle.of(context).style.fontFamily,
+              ),
             ),
           ),
         );
@@ -67,7 +75,9 @@ class UpdateAction extends StatelessWidget {
 }
 
 class _RingPainter extends CustomPainter {
-  _RingPainter(this.state, this.colors);
+  _RingPainter(this.state, this.colors, this.font);
+
+  final String? font;
 
   final UpdateState state;
   final AppColors colors;
@@ -123,6 +133,7 @@ class _RingPainter extends CustomPainter {
       text: TextSpan(
         text: text,
         style: AppType.caption.copyWith(
+          fontFamily: font,
           fontSize: DesignTokens.noticeRingText,
           height: 1,
           fontWeight: FontWeight.w600,
@@ -137,5 +148,5 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter old) =>
-      old.state != state || old.colors != colors;
+      old.state != state || old.colors != colors || old.font != font;
 }

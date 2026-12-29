@@ -17,6 +17,7 @@ import '../sync/file_sync.dart';
 import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
@@ -979,7 +980,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   static const double _searchGlyphInset = 10;
 
   Widget _searchField(AppColors colors) {
-    final fieldRadius = BorderRadius.circular(DesignTokens.searchRadius);
+    final fieldRadius = AppShape.of(context).cornerRadius(DesignTokens.searchRadius);
     // A 48dp row: the visible 44dp field is painted behind a transparent
     // 48dp text field, so the field, sort and clear buttons are all 48dp
     // targets while the field keeps its look.
@@ -2144,7 +2145,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       builder: (context, withReceipts, _) => withReceipts.contains(txn.id)
           // The row's IconTheme colours it, selected or not.
           ? const Padding(
-              padding: EdgeInsets.only(left: Spacing.xs),
+              padding: EdgeInsets.only(left: Spacing.sm),
               child: Icon(AppIcons.attachment, size: 14),
             )
           : const SizedBox.shrink(),
@@ -2163,6 +2164,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             '${moneyOrHidden(txn.amount, store.hideBalance)}',
         amountColor: txn.type == 'income' ? colors.income : colors.expense,
         trailing: receiptMark,
+        trailingGap: 0,
         selecting: selecting,
         selected: selected,
         onSelect: () => _toggle(txn),

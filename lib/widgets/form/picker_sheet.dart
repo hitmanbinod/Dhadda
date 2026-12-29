@@ -4,6 +4,7 @@ import '../../theme/icon_tokens.dart';
 
 import '../../theme/app_spacing.dart';
 import '../../theme/palette.dart';
+import '../../theme/shape.dart';
 import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
@@ -100,11 +101,11 @@ class PickerSheet<T> extends StatelessWidget {
             Container(
               decoration: BoxDecoration(
                 color: colors.card,
-                borderRadius: Radii.cardLargeRadius,
+                borderRadius: AppShape.of(context).panelRadius,
                 border: Border.all(color: colors.cardBorder),
               ),
               child: ClipRRect(
-                borderRadius: Radii.cardLargeRadius,
+                borderRadius: AppShape.of(context).panelRadius,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [

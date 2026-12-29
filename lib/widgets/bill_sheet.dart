@@ -13,6 +13,7 @@ import '../sync/reminders.dart';
 import '../theme/app_icons.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import 'app_snack_bar.dart';
@@ -780,7 +781,7 @@ class _MoreRow extends StatelessWidget {
       expanded: open,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(Radii.field),
+        borderRadius: AppShape.of(context).cornerRadius(Radii.field),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: Sizes.minTap),
           child: Padding(

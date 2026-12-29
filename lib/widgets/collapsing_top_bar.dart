@@ -42,7 +42,7 @@ class TopBarSelection {
 ///
 /// The bar has no state of its own: [t] is derived from the scroll offset on
 /// every frame (via the pinned header's [shrinkOffset]). Scrolling up the list
-/// spends the first 76dp on the bar; scrolling back down returns the list to
+/// spends the first 56dp on the bar; scrolling back down returns the list to
 /// its top before the bar grows again. [CollapsingTopBarHost] handles the snap
 /// once the native drag/fling has settled.
 class CollapsingTopBar extends StatelessWidget {
@@ -52,6 +52,8 @@ class CollapsingTopBar extends StatelessWidget {
     required this.trailing,
     required this.controller,
     this.header,
+    this.restEnd,
+    this.end,
     this.titleScaleAtCollapsed = TopBarTokens.titleScaleAtCollapsed,
     this.selection,
   });
@@ -69,9 +71,16 @@ class CollapsingTopBar extends StatelessWidget {
   /// The scroll source that drives this bar.
   final ScrollController controller;
 
-  /// Optional content in the space above the title. It fades out by 50%
-  /// collapse; when present, [trailing] fades in over the same second half.
+  /// Optional content in the space above the title, left of the actions. It
+  /// rises and fades out by 50% collapse.
   final Widget? header;
+
+  /// Home's 3 dots. At rest they take the place of [end], which fades in over
+  /// the second half of the collapse.
+  final Widget? restEnd;
+
+  /// What [restEnd] turns into: the avatar every other tab ends on.
+  final Widget? end;
 
   /// Per-tab override for the collapsed title scale. Defaults to the shared
   /// token, so other tabs are unchanged.
@@ -90,6 +99,8 @@ class CollapsingTopBar extends StatelessWidget {
         trailing: trailing,
         controller: controller,
         header: header,
+        restEnd: restEnd,
+        end: end,
         titleScaleAtCollapsed: titleScaleAtCollapsed,
         selection: selection,
       ),
@@ -103,6 +114,8 @@ class _CollapsingTopBarDelegate extends SliverPersistentHeaderDelegate {
     required this.trailing,
     required this.controller,
     required this.header,
+    required this.restEnd,
+    required this.end,
     required this.titleScaleAtCollapsed,
     required this.selection,
   });
@@ -111,6 +124,8 @@ class _CollapsingTopBarDelegate extends SliverPersistentHeaderDelegate {
   final Widget trailing;
   final ScrollController controller;
   final Widget? header;
+  final Widget? restEnd;
+  final Widget? end;
   final double titleScaleAtCollapsed;
   final TopBarSelection? selection;
 
@@ -141,6 +156,8 @@ class _CollapsingTopBarDelegate extends SliverPersistentHeaderDelegate {
       title: title,
       trailing: trailing,
       header: header,
+      restEnd: restEnd,
+      end: end,
       titleScaleAtCollapsed: titleScaleAtCollapsed,
       selection: selection,
     );
@@ -153,6 +170,8 @@ class _BarContent extends StatelessWidget {
     required this.title,
     required this.trailing,
     required this.header,
+    required this.restEnd,
+    required this.end,
     required this.titleScaleAtCollapsed,
     required this.selection,
   });
@@ -162,22 +181,61 @@ class _BarContent extends StatelessWidget {
   final Widget title;
   final Widget trailing;
   final Widget? header;
+  final Widget? restEnd;
+  final Widget? end;
   final double titleScaleAtCollapsed;
+
+  /// The actions: one row that never moves, so a button stays under the
+  /// finger while the title glides up beside it.
+  Widget _actions() {
+    const inset = TopBarTokens.horizontalPadding - TopBarTokens.actionInset;
+    const fadeEnd = DesignTokens.homeHeaderFadeEnd;
+    final actions = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [UpdateAction(besideTitle: header == null), trailing],
+    );
+    final rest = restEnd;
+    if (rest == null) {
+      return Padding(
+        padding: const EdgeInsets.only(right: inset),
+        child: actions,
+      );
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Transform.translate(
+          offset: Offset(TopBarTokens.restShift * (1 - t), 0),
+          child: actions,
+        ),
+        SizedBox(
+          width: TopBarTokens.avatarGap + TopBarTokens.actionTap + inset,
+          height: TopBarTokens.headerHeight,
+          child: Stack(
+            children: [
+              Positioned(
+                right: inset,
+                child: _Fade(
+                  opacity: (t - fadeEnd) / (1 - fadeEnd),
+                  child: end!,
+                ),
+              ),
+              Positioned(
+                right: 0,
+                child: _Fade(opacity: 1 - t / fadeEnd, child: rest),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final height = TopBarTokens.expandedHeight - TopBarTokens.collapseRange * t;
-    final bottomPadding =
-        TopBarTokens.titleBottomPaddingExpanded -
-        (TopBarTokens.titleBottomPaddingExpanded -
-                TopBarTokens.titleBottomPaddingCollapsed) *
-            t;
     final titleScale = 1 - (1 - titleScaleAtCollapsed) * t;
-    final actions = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [const UpdateAction(), trailing],
-    );
 
     // Cap the system font scale for the title only, so very large
     // accessibility fonts can never clip or overflow the bar.
@@ -195,36 +253,30 @@ class _BarContent extends StatelessWidget {
             if (header != null)
               Positioned(
                 left: TopBarTokens.horizontalPadding,
-                // The header's trailing actions end on the card edge too.
-                right:
-                    TopBarTokens.horizontalPadding - TopBarTokens.actionInset,
-                top: DesignTokens.homeHeaderTop,
+                right: 0,
+                top: TopBarTokens.actionsTop - TopBarTokens.headerRise * t,
                 height: TopBarTokens.headerHeight,
-                child: Opacity(
-                  opacity: (1 - t / DesignTokens.homeHeaderFadeEnd).clamp(
-                    0.0,
-                    1.0,
-                  ),
-                  child: IgnorePointer(
-                    ignoring: t >= DesignTokens.homeHeaderFadeEnd,
-                    child: header,
-                  ),
+                child: _Fade(
+                  opacity: 1 - t / DesignTokens.homeHeaderFadeEnd,
+                  child: header!,
                 ),
               ),
             Positioned(
               left: TopBarTokens.horizontalPadding,
               right: TopBarTokens.horizontalPadding,
-              bottom: bottomPadding,
+              bottom: TopBarTokens.titleBottomPadding,
               height: TopBarTokens.titleLineHeight,
               child: MediaQuery.withClampedTextScaling(
                 minScaleFactor: cappedScale,
                 maxScaleFactor: cappedScale,
                 child: DefaultTextStyle(
-                  style: AppType.largeTitle.copyWith(
+                  style: AppType.largeTitle.inFont(context).copyWith(
                     fontSize: TopBarTokens.titleFontSize,
                     fontWeight: TopBarTokens.titleWeight,
                     letterSpacing: TopBarTokens.titleLetterSpacing,
                     height: TopBarTokens.titleLineHeightFactor,
+                    // Letters sit on the row's centre line in every font.
+                    leadingDistribution: TextLeadingDistribution.even,
                     color: colors.textPrimary,
                   ),
                   maxLines: 1,
@@ -241,28 +293,11 @@ class _BarContent extends StatelessWidget {
                 ),
               ),
             ),
-            // The actions share the title's 48dp row and rise to its
-            // cap-height centre, which sits above the row's centre by an
-            // amount that shrinks with the title (2.4dp at rest, 1.3dp in
-            // the scrolled bar), so icons and letters share one centre line.
             Positioned(
-              right: TopBarTokens.horizontalPadding - TopBarTokens.actionInset,
-              bottom: bottomPadding + TopBarTokens.titleOpticalLift * titleScale,
-              height: TopBarTokens.titleLineHeight,
-              child: Center(
-                child: header == null
-                    ? actions
-                    : Opacity(
-                        opacity:
-                            ((t - DesignTokens.homeHeaderFadeEnd) /
-                                    (1 - DesignTokens.homeHeaderFadeEnd))
-                                .clamp(0.0, 1.0),
-                        child: IgnorePointer(
-                          ignoring: t < DesignTokens.homeHeaderFadeEnd,
-                          child: actions,
-                        ),
-                      ),
-              ),
+              right: 0,
+              top: TopBarTokens.actionsTop,
+              height: TopBarTokens.headerHeight,
+              child: _actions(),
             ),
           ],
         ),
@@ -288,7 +323,7 @@ class _BarContent extends StatelessWidget {
               listenable: selection!.changes,
               builder: (context, _) => selection!.count() == 0
                   ? content
-                  : _selecting(context, selection!, height, bottomPadding),
+                  : _selecting(context, selection!, height),
             ),
         ],
       ),
@@ -301,7 +336,6 @@ class _BarContent extends StatelessWidget {
     BuildContext context,
     TopBarSelection mode,
     double height,
-    double bottomPadding,
   ) {
     final colors = AppColors.of(context);
     final count = mode.count();
@@ -311,9 +345,7 @@ class _BarContent extends StatelessWidget {
         .clamp(0.0, TopBarTokens.maxTitleFontScale);
     // The close glyph ends on the 20dp edge, Select all mirrors it.
     const edge = TopBarTokens.horizontalPadding - TopBarTokens.actionInset;
-    final lift =
-        bottomPadding +
-        TopBarTokens.titleOpticalLift * titleScaleAtCollapsed;
+    const bottom = TopBarTokens.titleBottomPadding;
     return SizedBox(
       height: height,
       child: Stack(
@@ -322,7 +354,7 @@ class _BarContent extends StatelessWidget {
           Positioned(
             left: edge + TopBarTokens.actionTap,
             right: edge + TopBarTokens.actionTap,
-            bottom: bottomPadding,
+            bottom: bottom,
             height: TopBarTokens.titleLineHeight,
             child: MediaQuery.withClampedTextScaling(
               minScaleFactor: cappedScale,
@@ -342,6 +374,7 @@ class _BarContent extends StatelessWidget {
                         fontWeight: TopBarTokens.titleWeight,
                         letterSpacing: TopBarTokens.titleLetterSpacing,
                         height: TopBarTokens.titleLineHeightFactor,
+                        leadingDistribution: TextLeadingDistribution.even,
                         color: colors.textPrimary,
                       ),
                     ),
@@ -352,7 +385,7 @@ class _BarContent extends StatelessWidget {
           ),
           Positioned(
             left: edge,
-            bottom: lift,
+            bottom: bottom,
             height: TopBarTokens.titleLineHeight,
             child: Center(
               child: TopBarAction(
@@ -364,7 +397,7 @@ class _BarContent extends StatelessWidget {
           ),
           Positioned(
             right: edge,
-            bottom: lift,
+            bottom: bottom,
             height: TopBarTokens.titleLineHeight,
             child: Center(
               child: TopBarAction(
@@ -378,6 +411,20 @@ class _BarContent extends StatelessWidget {
       ),
     );
   }
+}
+
+/// [child] at [opacity], out of reach (but still laid out) once it is gone.
+class _Fade extends StatelessWidget {
+  const _Fade({required this.opacity, required this.child});
+
+  final double opacity;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Opacity(
+    opacity: opacity.clamp(0.0, 1.0),
+    child: IgnorePointer(ignoring: opacity <= 0, child: child),
+  );
 }
 
 /// Plain title text for tabs that do not need a custom label widget.

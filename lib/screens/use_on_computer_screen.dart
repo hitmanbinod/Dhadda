@@ -18,6 +18,7 @@ import '../sync/lan_host.dart';
 import '../sync/lan_server.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
@@ -413,7 +414,9 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
           child: PressScale(
             pressedScale: 0.94,
             child: InkWell(
-              borderRadius: BorderRadius.circular(DesignTokens.navRadius),
+              borderRadius: BorderRadius.circular(
+                AppShape.of(context).bar,
+              ),
               highlightColor: Colors.transparent,
               onTap: () {
                 Haptics.tap();
@@ -518,7 +521,7 @@ class _UseOnComputerScreenState extends State<UseOnComputerScreen> {
                   padding: const EdgeInsets.all(Spacing.md),
                   decoration: BoxDecoration(
                     color: DesignTokens.lightSurface,
-                    borderRadius: Radii.cardLargeRadius,
+                    borderRadius: AppShape.of(context).panelRadius,
                   ),
                   child: QrImageView(data: url, size: 108),
                 ),

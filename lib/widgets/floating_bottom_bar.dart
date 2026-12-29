@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../theme/haptics.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
@@ -59,7 +60,7 @@ class FloatingBottomBar extends StatelessWidget {
                   PillTrack(
                     index: selectedIndex,
                     count: _labels.length,
-                    pill: _pill(colors),
+                    pill: _pill(context, colors),
                   ),
                   Row(
                     children: [
@@ -73,17 +74,17 @@ class FloatingBottomBar extends StatelessWidget {
           ),
           if (showAdd) ...[
             const SizedBox(width: DesignTokens.navGap),
-            PressScale(pressedScale: 0.92, child: _addButton(colors)),
+            PressScale(pressedScale: 0.92, child: _addButton(context, colors)),
           ],
         ],
       ),
     );
   }
 
-  Widget _pill(AppColors colors) => DecoratedBox(
+  Widget _pill(BuildContext context, AppColors colors) => DecoratedBox(
     decoration: BoxDecoration(
-      color: colors.selectedFill,
-      borderRadius: BorderRadius.circular(DesignTokens.navItemRadius),
+      color: colors.accentTint,
+      borderRadius: BorderRadius.circular(AppShape.of(context).barItem),
     ),
   );
 
@@ -110,7 +111,8 @@ class FloatingBottomBar extends StatelessWidget {
     );
   }
 
-  Widget _addButton(AppColors colors) {
+  Widget _addButton(BuildContext context, AppColors colors) {
+    final corners = BorderRadius.circular(AppShape.of(context).bar);
     return Semantics(
       button: true,
       label: 'Add entry',
@@ -119,7 +121,7 @@ class FloatingBottomBar extends StatelessWidget {
         height: DesignTokens.addSize,
         decoration: BoxDecoration(
           color: colors.accent,
-          shape: BoxShape.circle,
+          borderRadius: corners,
           boxShadow: [
             BoxShadow(
               color: colors.shadow,
@@ -132,7 +134,7 @@ class FloatingBottomBar extends StatelessWidget {
           type: MaterialType.transparency,
           child: InkWell(
             key: const Key('home-add'),
-            customBorder: const CircleBorder(),
+            borderRadius: corners,
             onTap: () {
               Haptics.tap();
               onAdd();
@@ -232,7 +234,7 @@ class FloatingBarItem extends StatelessWidget {
         pressedScale: 0.94,
         child: InkWell(
           key: inkKey,
-          borderRadius: BorderRadius.circular(DesignTokens.navItemRadius),
+          borderRadius: BorderRadius.circular(AppShape.of(context).barItem),
           // The scale is the press feedback; a highlight would sit on top of
           // the sliding indicator.
           highlightColor: Colors.transparent,
@@ -251,7 +253,7 @@ class FloatingBarItem extends StatelessWidget {
                 AnimatedDefaultTextStyle(
                   duration: duration,
                   curve: Motion.ease,
-                  style: AppType.caption.copyWith(
+                  style: AppType.caption.inFont(context).copyWith(
                     fontSize: DesignTokens.navLabel,
                     fontWeight: FontWeight.w500,
                     color: color,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_icons.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import 'app_card.dart';
@@ -41,8 +42,12 @@ class ToggleListItem {
 
 /// Drag proxy that keeps the shape of a card segment, so a lifted middle row
 /// stays square and a lifted first or last row keeps its rounded corners.
-ReorderItemProxyDecorator segmentProxyDecorator(AppColors colors, int count) {
-  const radius = Radius.circular(Radii.cardLarge);
+ReorderItemProxyDecorator segmentProxyDecorator(
+  AppColors colors,
+  AppShape shape,
+  int count,
+) {
+  final radius = Radius.circular(shape.panel);
   return (child, index, animation) {
     final lift = Curves.easeOut.transform(animation.value);
     return Material(
@@ -95,7 +100,11 @@ class ReorderableToggleList extends StatelessWidget {
       ),
       buildDefaultDragHandles: false,
       itemCount: items.length,
-      proxyDecorator: segmentProxyDecorator(colors, items.length),
+      proxyDecorator: segmentProxyDecorator(
+        colors,
+        AppShape.of(context),
+        items.length,
+      ),
       onReorderItem: onReorder,
       footer: Padding(
         padding: const EdgeInsets.only(top: Spacing.sm),

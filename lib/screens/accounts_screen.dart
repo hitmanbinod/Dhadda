@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
+import '../theme/shape.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
@@ -97,6 +98,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                             itemCount: sorted.length,
                             proxyDecorator: segmentProxyDecorator(
                               colors,
+                              AppShape.of(context),
                               sorted.length,
                             ),
                             onReorderItem: (oldIndex, newIndex) =>

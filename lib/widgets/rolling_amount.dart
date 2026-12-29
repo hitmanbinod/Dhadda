@@ -114,7 +114,7 @@ class _RollingAmountState extends State<RollingAmount>
   }
 
   Widget _rolling(BuildContext context) {
-    final style = widget.digitsStyle;
+    final style = widget.digitsStyle.inFont(context);
     final numberStyle = style.copyWith(fontFeatures: AppType.tabular);
     return Row(
       mainAxisSize: MainAxisSize.min,
