@@ -845,6 +845,13 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
   which does not trust names or contents). Local snapshots, `exportJson()` and
   sync never carry photos. An encrypted backup may hold 256 MB; app versions up to
   1.16.0 read 64 MB.
+- Auto backup (`lib/sync/auto_backup.dart`, `BackupFolder.kt`): off by default,
+  this phone only (`auto_backup_v1`). Saves on `hidden` when the fingerprint of
+  the export (entries, receipt names) changed, as `dhadda-auto-<day>-<time>.json`,
+  not encrypted, in a folder picked with `ACTION_OPEN_DOCUMENT_TREE`. One file a
+  day, newest 7; a new file is written, checked and renamed before an older one
+  goes, and only files on the app's own list are deleted. Never saves while the
+  database could not be opened. Erase all data switches it off and leaves the files.
 
 ## 8. App ids, flavours, version
 

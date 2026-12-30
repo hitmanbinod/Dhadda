@@ -39,7 +39,9 @@ const kPrivacySections = <({String title, String body})>[
   (
     title: 'Backups',
     body:
-        'Files you export are yours to keep safe. Dhadda never uploads them.',
+        'Files you export are yours to keep safe. Dhadda never uploads them. '
+        'Auto backup, if you switch it on, saves to a folder you choose. Those '
+        'files have no password, and they stay when you erase all data.',
   ),
   (
     title: 'Statements',

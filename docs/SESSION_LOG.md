@@ -2776,3 +2776,6 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - 2026-12-30, Export backup saves to a folder: Android's Save screen through `BackupBridge.kt` (own code, as file_picker
   does not empty a file it overwrites). Also: the old Events migration no longer touches a new install's Home.
   Next: auto backup, picture first.
+- 2026-12-30, Auto backup, as in the approved picture: the switch and Backup folder row in Settings, `auto_backup.dart`,
+  `BackupFolder.kt`, `test/auto_backup_test.dart`. The Android side (folder screen, writing, removing older files) has
+  no emulator here and still needs a try on the phone.

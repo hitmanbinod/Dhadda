@@ -25,11 +25,40 @@ Future<String> addReceiptsToBackup(
 }
 
 String _addReceipts(({String json, List<ReceiptFile> files}) input) {
-  final end = input.json.lastIndexOf('}');
-  final out = StringBuffer(input.json.substring(0, end))..write(',"$_key":[');
-  for (final (i, file) in input.files.indexed) {
-    if (i > 0) out.write(',');
-    out.write(
+  final out = StringBuffer();
+  _writeParts(input.json, input.files, out.write);
+  return out.toString();
+}
+
+/// The same backup written straight to the file at [path], one photo at a
+/// time: auto backup runs as the app is left, when memory is short.
+Future<void> writeBackupFile(
+  String path,
+  String json,
+  List<ReceiptFile> files,
+) => compute(_writeFile, (path: path, json: json, files: files));
+
+void _writeFile(({String path, String json, List<ReceiptFile> files}) input) {
+  final out = File(input.path).openSync(mode: FileMode.write);
+  try {
+    _writeParts(input.json, input.files, out.writeStringSync);
+    out.flushSync();
+  } finally {
+    out.closeSync();
+  }
+}
+
+void _writeParts(
+  String json,
+  List<ReceiptFile> files,
+  void Function(String) write,
+) {
+  if (files.isEmpty) return write(json);
+  write(json.substring(0, json.lastIndexOf('}')));
+  write(',"$_key":[');
+  for (final (i, file) in files.indexed) {
+    if (i > 0) write(',');
+    write(
       jsonEncode({
         'entryId': file.entryId,
         'name': file.name,
@@ -37,8 +66,7 @@ String _addReceipts(({String json, List<ReceiptFile> files}) input) {
       }),
     );
   }
-  out.write(']}');
-  return out.toString();
+  write(']}');
 }
 
 /// A backup file taken apart: the entries as any version wrote them, and the

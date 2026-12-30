@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../app_dates.dart';
 import '../theme/app_icons.dart';
 import 'package:flutter/rendering.dart';
 import 'package:local_auth/local_auth.dart';
@@ -35,6 +36,7 @@ import '../sync/lan_host.dart';
 import '../sync/link_sync.dart';
 import '../sync/reminders.dart';
 import '../sync/backup_crypto.dart';
+import '../sync/auto_backup.dart';
 import '../sync/backup_receipts.dart';
 import '../sync/backup_save.dart';
 import '../sync/file_sync.dart';
@@ -94,20 +96,30 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    autoBackup.addListener(_onAutoBackup);
     _init();
     _checkSms();
+    if (_android) autoBackup.check();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    autoBackup.removeListener(_onAutoBackup);
     super.dispose();
+  }
+
+  void _onAutoBackup() {
+    if (mounted) setState(() {});
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // It can be given or taken away in the system settings.
-    if (state == AppLifecycleState.resumed) _checkSms();
+    if (state == AppLifecycleState.resumed) {
+      _checkSms();
+      if (_android) autoBackup.check();
+    }
   }
 
   Future<void> _checkSms() async {
@@ -169,6 +181,30 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
       json,
       FileSync.fileNameFor(DateTime.now()),
     );
+  }
+
+  /// The first time it goes on, and from the Backup folder row, the user picks
+  /// the folder on Android's own screen.
+  Future<void> _autoBackupFolder(ExpenseStore store) async {
+    try {
+      await autoBackup.chooseFolder(store);
+    } catch (_) {
+      _say('Could not use that folder. Choose another.');
+    }
+  }
+
+  String _autoBackupStatus(BuildContext context) {
+    if (!autoBackup.on) return 'To a folder you choose';
+    final at = autoBackup.last;
+    if (at == null) return autoBackup.saving ? 'Saving…' : 'No backup yet';
+    final day = appDayNear(at, DateTime.now());
+    final time = MaterialLocalizations.of(context).formatTimeOfDay(
+      TimeOfDay.fromDateTime(at),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    return 'Last backup '
+        '${day == 'Today' || day == 'Yesterday' ? day.toLowerCase() : day}, '
+        '$time';
   }
 
   /// Password-gated encrypted export (additive; plaintext Export untouched).
@@ -449,6 +485,31 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                 value: store.backupReceipts,
                 onChanged: store.setBackupReceipts,
               ),
+              if (_android)
+                SettingsSwitchRow(
+                  switchKey: const Key('settings-auto-backup'),
+                  icon: AppIcons.autoBackup,
+                  title: 'Auto backup',
+                  subtitle: _autoBackupStatus(context),
+                  value: autoBackup.on,
+                  onChanged: (v) => !v
+                      ? autoBackup.turnOff()
+                      : autoBackup.folder.isEmpty
+                      ? _autoBackupFolder(store)
+                      : autoBackup.turnOn(store),
+                ),
+              if (_android && autoBackup.on)
+                SettingsRow(
+                  key: const Key('settings-auto-backup-folder'),
+                  icon: AppIcons.folder,
+                  title: 'Backup folder',
+                  subtitle: autoBackup.problem?.text,
+                  subtitleColor: colors.expense,
+                  trailing: autoBackup.problem == null
+                      ? _valueWithChevron(colors, autoBackup.folder)
+                      : const SettingsChevron(),
+                  onTap: () => _autoBackupFolder(store),
+                ),
               SettingsRow(
                 key: const Key('settings-import'),
                 icon: AppIcons.download,

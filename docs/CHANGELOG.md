@@ -34,6 +34,8 @@ Releases + F-Droid only.
   own Home stays as it is.
 - Home: the eye is open while amounts show and crossed out while they are hidden, as in the other headers. The hidden
   comparison line keeps its place on the left.
+- Auto backup, a switch in Settings > Backup. You choose a folder once; when you leave the app after a change, a
+  backup is saved there. One file a day, the newest 7. Off until switched on. The files have no password.
 - Export backup and Export encrypted backup let you choose the folder to save in, instead of opening the share menu.
 - The Welcome page is redrawn to match Home.
 - Home, Today: the amounts in the list keep one readable size; very large ones are shortened together.

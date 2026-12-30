@@ -20,7 +20,7 @@ Used only when you scan a code or add a picture. Pictures stay on this phone, ex
 
 ## Backups
 
-Files you export are yours to keep safe. Dhadda never uploads them.
+Files you export are yours to keep safe. Dhadda never uploads them. Auto backup, if you switch it on, saves to a folder you choose. Those files have no password, and they stay when you erase all data.
 
 ## Statements
 

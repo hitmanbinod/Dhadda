@@ -42,6 +42,7 @@ import 'receipts.dart';
 import 'scroll_capture.dart';
 import 'security.dart';
 import 'store.dart';
+import 'sync/auto_backup.dart';
 import 'sync/lan_host.dart';
 import 'sync/link_sync.dart';
 import 'sync/reminders.dart';
@@ -516,6 +517,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       }
     } else if (state == AppLifecycleState.hidden ||
         state == AppLifecycleState.paused) {
+      if (state == AppLifecycleState.hidden) {
+        autoBackup.save(context.read<ExpenseStore>());
+      }
       // Re-lock when the app leaves the foreground. Without this, the
       // lock only guarded process death: background -> recents -> return
       // skipped the PIN/biometric entirely. Any lock screen showing a

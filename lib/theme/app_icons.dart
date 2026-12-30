@@ -136,6 +136,8 @@ class AppIcons {
   static const IconData widgetPeople = Icons.people_outline;
   static const IconData widgetWeek = Icons.show_chart;
   static const IconData backup = Icons.backup_outlined;
+  static const IconData autoBackup = Icons.update;
+  static const IconData folder = Icons.folder_outlined;
   static const IconData sms = Icons.sms_outlined;
   static const IconData statement = Icons.table_view_outlined;
   static const IconData question = Icons.help_outline;
