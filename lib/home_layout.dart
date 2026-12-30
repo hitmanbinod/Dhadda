@@ -74,6 +74,9 @@ extension HomeSectionInfo on HomeSection {
   };
 
   bool get defaultVisible => switch (this) {
+    HomeSection.safeToSpend ||
+    HomeSection.budgets ||
+    HomeSection.events ||
     HomeSection.todayRing ||
     HomeSection.rhythm ||
     HomeSection.forecast ||
@@ -156,11 +159,11 @@ class HomeSectionSetting {
 const _defaultOrder = [
   HomeSection.balance,
   HomeSection.stats,
-  HomeSection.safeToSpend,
+  HomeSection.recent,
   HomeSection.categories,
+  HomeSection.safeToSpend,
   HomeSection.budgets,
   HomeSection.events,
-  HomeSection.recent,
   HomeSection.todayRing,
   HomeSection.rhythm,
   HomeSection.forecast,
@@ -170,10 +173,9 @@ const _defaultOrder = [
   HomeSection.calendar,
 ];
 
-/// Clean first-run layout: header, balance, stats, categories, events, recent.
-/// Budgets and Events render only when they have content, so every event
-/// tagged this month gets its own group. This affects new installs and Reset
-/// to default only — a saved layout is decoded as stored, apart from
+/// A new user's Home: balance with its money bar, recent entries, spending by
+/// category. Everything else waits in Edit home. New installs and Reset to
+/// default only: a saved layout is decoded as stored, apart from
 /// [normalizeHomeLayout] adding "Safe to spend".
 List<HomeSectionSetting> defaultHomeLayout() => [
   for (final section in _defaultOrder)

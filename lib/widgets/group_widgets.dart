@@ -231,6 +231,7 @@ class GroupRow extends StatelessWidget {
     this.onTap,
     this.onLongPress,
     this.titleLines = 1,
+    this.subtitleLines = 1,
     this.mergeSemantics = true,
     this.titleColor,
   });
@@ -258,6 +259,7 @@ class GroupRow extends StatelessWidget {
 
   /// Payments read as a sentence, so a long name may need a second line.
   final int titleLines;
+  final int subtitleLines;
 
   /// Off when [trailing] holds its own button, so TalkBack can still reach it.
   final bool mergeSemantics;
@@ -293,7 +295,7 @@ class GroupRow extends StatelessWidget {
                     if (subtitle != null)
                       MoneyLabel(
                         subtitle!,
-                        maxLines: 1,
+                        maxLines: subtitleLines,
                         overflow: TextOverflow.ellipsis,
                         style: AppType.label.copyWith(
                           color: colors.textSecondary,

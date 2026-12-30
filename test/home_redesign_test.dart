@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'looks_support.dart';
+
 /// Step 2 Home: hero balance, one three-column stat card, interactive
 /// proportional category bar, over-budget state, recent swipe-delete with
 /// Undo, and the floating Add pill.
@@ -90,6 +92,7 @@ void main() {
     var openedQr = 0;
     // The segment bar is the choice beside the default ring.
     await store.setHomeRing(false);
+    await store.setHomeLayout(fullerHome());
 
     await tester.pumpWidget(
       shell(

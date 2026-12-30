@@ -9,11 +9,15 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/app_icon.dart';
+import '../widgets/app_card.dart';
 import '../widgets/backup_import.dart';
+import '../widgets/balance_card.dart';
 import '../widgets/currency_picker.dart';
 import '../widgets/form/pinned_save_bar.dart';
+import '../widgets/group_widgets.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/settings_row.dart';
+import '../widgets/titled_card.dart';
 
 /// First run only: one page, no carousel. Shown by the shell on a new install
 /// (nothing recorded, no entries), after the lock screen. Start, or a restore
@@ -26,11 +30,10 @@ class WelcomeScreen extends StatefulWidget {
 }
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
-
   static const _points = [
-    (AppIcons.offline, 'Works offline. No account.'),
-    (AppIcons.lock, 'Your data never leaves the phone.'),
-    (AppIcons.computer, 'Open it on your PC with Link to PC.'),
+    (AppIcons.offline, 'Works offline', 'No account, no internet needed'),
+    (AppIcons.lock, 'Private', 'Your data never leaves the phone'),
+    (AppIcons.computer, 'On your computer too', 'Open it there with Link to PC'),
   ];
 
   /// Opens the file picker and runs the same import as Settings. A restore
@@ -60,109 +63,37 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             child: SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
                 AppSpacing.page,
-                MediaQuery.paddingOf(context).top + Spacing.xl,
+                MediaQuery.paddingOf(context).top + Spacing.lg,
                 AppSpacing.page,
                 Spacing.block,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Center(
-                    child: ExcludeSemantics(
-                      child: SizedBox(
-                        width: AppIconTileSize.large,
-                        height: AppIconTileSize.large,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(
-                            AppIconTiles.large.radius,
-                          ),
-                          child: Image.asset(
-                            'assets/icon/app_icon.png',
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  _opening(colors),
                   const SizedBox(height: Spacing.block),
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      'Welcome to Dhadda',
-                      textAlign: TextAlign.center,
-                      style: AppType.sectionTitle.copyWith(
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: Spacing.xs),
-                  Text(
-                    'Your spending, kept on this phone.',
-                    textAlign: TextAlign.center,
-                    style: AppType.body.copyWith(color: colors.textSecondary),
-                  ),
-                  const SizedBox(height: Spacing.section),
-                  for (final (icon, text) in _points)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: Spacing.block),
-                      child: Row(
-                        children: [
-                          ExcludeSemantics(
+                  AppCard.rows(
+                    children: [
+                      for (final (icon, title, text) in _points)
+                        GroupRow(
+                          leading: AppIconTile(
+                            style: AppIconTiles.medium,
+                            tint: colors.accent,
+                            alwaysFilled: true,
                             child: AppIcon(
                               icon,
                               size: AppIconSize.row,
                               color: colors.accent,
                             ),
                           ),
-                          const SizedBox(width: Spacing.md),
-                          Expanded(
-                            child: Text(
-                              text,
-                              style: AppType.body.copyWith(
-                                color: colors.textPrimary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  const SizedBox(height: Spacing.xs),
-                  SettingsCard(
-                    children: [
-                      SettingsRow(
-                        key: const Key('welcome-currency'),
-                        icon: AppIcons.currency,
-                        title: 'Display currency',
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              store.currency,
-                              style: AppType.caption.copyWith(
-                                fontSize: 12,
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(width: Spacing.xs),
-                            const SettingsChevron(),
-                          ],
+                          title: title,
+                          subtitle: text,
+                          subtitleLines: 2,
                         ),
-                        onTap: () => _pickCurrency(store),
-                      ),
                     ],
                   ),
                   const SizedBox(height: Spacing.block),
-                  Semantics(
-                    container: true,
-                    label: 'Calendar',
-                    child: SegmentedTabs(
-                      key: const Key('welcome-calendar'),
-                      labels: const ['AD', 'BS'],
-                      selectedIndex: store.calendarSystem == 'bs' ? 1 : 0,
-                      onChanged: (i) =>
-                          store.setCalendarSystem(i == 0 ? 'ad' : 'bs'),
-                    ),
-                  ),
+                  _choices(store, colors),
                 ],
               ),
             ),
@@ -185,4 +116,96 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       ),
     );
   }
+
+  /// The app's one deep card, as Home's balance will be.
+  Widget _opening(AppColors colors) => HeroCard(
+    padding: const EdgeInsets.all(Spacing.cardInset),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ExcludeSemantics(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppIconTiles.medium.radius),
+            child: Image.asset(
+              'assets/icon/app_icon.png',
+              width: 48,
+              height: 48,
+              fit: BoxFit.cover,
+            ),
+          ),
+        ),
+        const SizedBox(height: Spacing.xxl),
+        Semantics(
+          header: true,
+          child: Text(
+            'Welcome to Dhadda',
+            style: AppType.figure.copyWith(color: colors.heroInk),
+          ),
+        ),
+        const SizedBox(height: Spacing.xs),
+        Text(
+          'Your spending, kept on this phone.',
+          style: AppType.label.copyWith(color: colors.heroMute),
+        ),
+      ],
+    ),
+  );
+
+  /// The two things worth asking before the first entry.
+  Widget _choices(ExpenseStore store, AppColors colors) => TitledCard(
+    title: 'Set up',
+    bottom: Spacing.cardInset,
+    children: [
+      GroupRow(
+        key: const Key('welcome-currency'),
+        title: 'Currency',
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              store.currency,
+              style: AppType.value.copyWith(color: colors.textSecondary),
+            ),
+            const SizedBox(width: Spacing.xs),
+            const SettingsChevron(),
+          ],
+        ),
+        onTap: () => _pickCurrency(store),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          Spacing.cardInset,
+          Spacing.xs,
+          Spacing.cardInset,
+          Spacing.md,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Calendar',
+              style: AppType.value.copyWith(color: colors.textPrimary),
+            ),
+            Text(
+              'AD, or Bikram Sambat (BS) as in Nepal',
+              style: AppType.label.copyWith(color: colors.textSecondary),
+            ),
+          ],
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.cardInset),
+        child: Semantics(
+          container: true,
+          label: 'Calendar',
+          child: SegmentedTabs(
+            key: const Key('welcome-calendar'),
+            labels: const ['AD', 'BS'],
+            selectedIndex: store.calendarSystem == 'bs' ? 1 : 0,
+            onChanged: (i) => store.setCalendarSystem(i == 0 ? 'ad' : 'bs'),
+          ),
+        ),
+      ),
+    ],
+  );
 }

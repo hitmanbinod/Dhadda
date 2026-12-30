@@ -15,6 +15,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'looks_support.dart';
+
 /// Step 4: Home sections render in the saved order, the hide-balance eye
 /// masks only the hero/stats/budget amounts, and optional sections stay off
 /// until the user enables them.
@@ -86,10 +88,8 @@ void main() {
       expect(layout.first.visible, isTrue);
       for (final section in [
         HomeSection.stats,
-        HomeSection.categories,
-        HomeSection.budgets,
-        HomeSection.events,
         HomeSection.recent,
+        HomeSection.categories,
       ]) {
         expect(
           layout.firstWhere((s) => s.section == section).visible,
@@ -98,6 +98,9 @@ void main() {
         );
       }
       for (final section in [
+        HomeSection.safeToSpend,
+        HomeSection.budgets,
+        HomeSection.events,
         HomeSection.todayRing,
         HomeSection.rhythm,
         HomeSection.forecast,
@@ -110,7 +113,7 @@ void main() {
       }
     });
 
-    test('saved layout decodes as stored; fresh layout shows Events', () {
+    test('saved layout decodes as stored; a fresh one starts clean', () {
       final savedOff = decodeHomeLayout(encodeHomeLayout([
         const HomeSectionSetting(section: HomeSection.balance, visible: true),
         const HomeSectionSetting(section: HomeSection.events, visible: false),
@@ -120,11 +123,25 @@ void main() {
         isFalse,
       );
       expect(
-        defaultHomeLayout()
-            .firstWhere((s) => s.section == HomeSection.events)
-            .visible,
-        isTrue,
+        defaultHomeLayout().where((s) => s.visible).map((s) => s.section),
+        [
+          HomeSection.balance,
+          HomeSection.stats,
+          HomeSection.recent,
+          HomeSection.categories,
+        ],
       );
+    });
+
+    test('a new install keeps the clean Home, also after a restart', () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = ExpenseStore();
+      await store.load();
+      expect(store.homeLayout, defaultHomeLayout());
+      await store.setHideBalance(true);
+      final again = ExpenseStore();
+      await again.load();
+      expect(again.homeLayout, defaultHomeLayout());
     });
 
     test('store migrates an old Events-off layout once', () async {
@@ -206,12 +223,12 @@ void main() {
       final moved = moveHomeSectionInLayout(layout, 1, 3);
       expect(moved.map((s) => s.section).toList(), [
         HomeSection.balance,
-        HomeSection.safeToSpend,
+        HomeSection.recent,
         HomeSection.categories,
         HomeSection.stats,
+        HomeSection.safeToSpend,
         HomeSection.budgets,
         HomeSection.events,
-        HomeSection.recent,
         HomeSection.todayRing,
         HomeSection.rhythm,
         HomeSection.forecast,
@@ -223,7 +240,7 @@ void main() {
       final above = moveHomeSectionInLayout(layout, 2, 0);
       expect(above.map((s) => s.section).take(3).toList(), [
         HomeSection.balance,
-        HomeSection.safeToSpend,
+        HomeSection.recent,
         HomeSection.stats,
       ]);
       expect(
@@ -273,6 +290,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       final store = await readyStore();
+      await store.setHomeLayout(fullerHome());
 
       await tester.pumpWidget(homeShell(store));
       await tester.pumpAndSettle();

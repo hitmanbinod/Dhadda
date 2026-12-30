@@ -93,6 +93,8 @@ void main() {
     final store = await loadStore(tester);
     await boot(tester, store);
 
+    await tester.ensureVisible(find.text('BS'));
+    await tester.pump();
     await tester.tap(find.text('BS'));
     await tester.pump();
     expect(store.calendarSystem, 'bs');

@@ -59,7 +59,9 @@ Future<void> shoot(WidgetTester tester, Key key, String name) async {
   if (kShots.isEmpty) return;
   final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(key));
   await tester.runAsync(() async {
-    final image = await boundary.toImage();
+    final image = await boundary.toImage(
+      pixelRatio: const int.fromEnvironment('SHOTS_SCALE', defaultValue: 1) * 1.0,
+    );
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     File('$kShots/$name.png')
       ..parent.createSync(recursive: true)
@@ -69,6 +71,21 @@ Future<void> shoot(WidgetTester tester, Key key, String name) async {
 }
 
 const kPage = Key('page');
+
+/// The default Home with Safe to spend, Budgets and Events switched on, as most
+/// layouts saved before those moved to Edit home.
+List<HomeSectionSetting> fullerHome() => [
+  for (final s in defaultHomeLayout())
+    s.copyWith(
+      visible:
+          s.visible ||
+          const {
+            HomeSection.safeToSpend,
+            HomeSection.budgets,
+            HomeSection.events,
+          }.contains(s.section),
+    ),
+];
 
 /// A month like the mock's: rent, food, shopping, an event and a refund. Days
 /// past today move to today, so it holds on any date.
@@ -165,6 +182,7 @@ Future<ExpenseStore> sampleStore(
           ? await store.addLoan(person: person, amount: amount, date: on(3))
           : await store.addBorrow(person: person, amount: amount, date: on(3));
     }
+    if (!everything) await store.setHomeLayout(fullerHome());
     if (everything) {
       await store.addGoal(
         name: 'New phone',

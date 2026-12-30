@@ -3,10 +3,12 @@
 import 'package:expense/screens/history_screen.dart';
 import 'package:expense/groups.dart';
 import 'package:expense/home_layout.dart';
+import 'package:expense/screens/welcome_screen.dart';
 import 'package:expense/models.dart';
 import 'package:expense/screens/insights_screen.dart';
 import 'package:expense/screens/lent_screen.dart';
 import 'package:expense/store.dart';
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/theme/looks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -284,5 +286,118 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await shoot(tester, kPage, 'home-shortfall');
+    // With billions the list's amounts turn short together, in one size.
+    store.transactions = [
+      add('x3', 'travel', 5698559884.96),
+      add('x4', 'health', 65886552.09),
+      add('x5', 'shopping', 50000.69),
+      ...store.transactions.skip(2),
+    ];
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(lookApp(store, AppLook.ledger, Brightness.dark));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('रू 5.7B'), findsOneWidget);
+    expect(find.text('रू 65.89M'), findsOneWidget);
+    expect(find.text('रू 50k'), findsOneWidget);
+    await shoot(tester, kPage, 'home-billions');
   });
+
+  for (final (mode, brightness) in [
+    ('dark', Brightness.dark),
+    ('light', Brightness.light),
+  ]) {
+    testWidgets('first run: Welcome and the clean Home, $mode', (tester) async {
+      setSize(tester, const Size(393, 852));
+      final store = await sampleStore(tester);
+      await tester.runAsync(store.resetHomeLayout);
+      await tester.pumpWidget(
+        lookApp(
+          store,
+          AppLook.ledger,
+          brightness,
+          screen: const WelcomeScreen(),
+        ),
+      );
+      await tester.runAsync(
+        () => precacheImage(
+          const AssetImage('assets/icon/app_icon.png'),
+          tester.element(find.byType(WelcomeScreen)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await shoot(tester, kPage, 'welcome-$mode');
+
+      setSize(tester, const Size(393, 1500));
+      await tester.pumpWidget(
+        lookApp(store, AppLook.ledger, brightness),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Recent'), findsOneWidget);
+      expect(find.text('By category'), findsOneWidget);
+      expect(find.text('Safe to spend'), findsNothing);
+      await shoot(tester, kPage, 'home-first-$mode');
+      // The eye says how it is now, and hidden dots start where the text did.
+      final eye = find.byKey(const Key('home-balance-eye'));
+      Finder glyph(IconData icon) =>
+          find.descendant(of: eye, matching: find.byIcon(icon));
+      expect(glyph(AppIcons.visible), findsOneWidget);
+      await tester.tap(eye);
+      await tester.pumpAndSettle();
+      expect(glyph(AppIcons.hidden), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byKey(const Key('spend-comparison-hidden'))).dx,
+        tester.getTopLeft(find.text('Balance')).dx,
+      );
+      await shoot(tester, kPage, 'home-hidden-$mode');
+    });
+  }
+
+  testWidgets('Welcome holds on a small phone with large text', (tester) async {
+    setSize(tester, const Size(360, 640));
+    final store = await sampleStore(tester, entries: false);
+    await tester.pumpWidget(
+      lookApp(
+        store,
+        AppLook.ledger,
+        Brightness.light,
+        textScale: 1.6,
+        screen: const WelcomeScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await shoot(tester, kPage, 'welcome-large');
+  });
+
+  // One red and one green, whatever the theme.
+  for (final look in AppLook.values) {
+    testWidgets('spent more, in ${look.label}', (tester) async {
+      setSize(tester, const Size(393, 640));
+      final store = await sampleStore(tester);
+      await tester.runAsync(store.resetHomeLayout);
+      store.transactions = [
+        Txn(
+          id: 'more',
+          type: 'expense',
+          amount: 5700,
+          categoryId: 'shopping',
+          date: DateTime.now().millisecondsSinceEpoch,
+          mode: 'card',
+        ),
+        ...store.transactions,
+      ];
+      for (final (mode, brightness) in [
+        ('dark', Brightness.dark),
+        ('light', Brightness.light),
+      ]) {
+        await tester.pumpWidget(lookApp(store, look, brightness));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await shoot(tester, kPage, 'more-${look.name}-$mode');
+      }
+    });
+  }
 }
