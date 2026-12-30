@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'looks_support.dart';
+
 /// Event-tagged entries collect under one collapsible branch per event:
 /// expanded in the History entries list (tap the event to collapse), and
 /// collapsed by default in a Home "Events" section.
@@ -78,7 +80,7 @@ void main() {
     expect(find.text('Momo'), findsOneWidget);
   });
 
-  testWidgets('Home shows every tagged event for the month by default', (
+  testWidgets('Home shows every tagged event for the month once switched on', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(400, 1200);
@@ -95,7 +97,7 @@ void main() {
       note: 'Cab',
       projectId: outingId,
     );
-    // No setHomeLayout: Events is visible by default now.
+    await store.setHomeLayout(fullerHome());
 
     await tester.pumpWidget(app(
         store,

@@ -1322,7 +1322,8 @@ class ExpenseStore extends ChangeNotifier {
     // Events used to default off. Existing installs get one migration to the
     // new default so tagged events (all of them, not just one) show on Home;
     // after that, any explicit Edit Home choice is kept as stored.
-    if (meta['home_events_v1'] != true) {
+    // An install with no saved Home has nothing to migrate.
+    if (meta['home_layout_v1'] is String && meta['home_events_v1'] != true) {
       homeLayout = [
         for (final s in homeLayout)
           s.section == HomeSection.events
