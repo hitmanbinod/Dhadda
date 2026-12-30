@@ -2751,3 +2751,11 @@ Branch `feat/motion-foundation`, one session, separate commits:
   - Tests: `test/tabs_looks_test.dart` (the three tabs in every theme, light, dark and black, and at 1.6x text). Older tests that
     held the old sizes were updated, 8 golden pictures redrawn after a look at each.
   - Not done: Plan has no drawing yet; the computer page keeps the old look (`design/PARITY.md`).
+- 2026-12-30, after the owner tried that build on the phone, and approved from pictures:
+  - Today skipped spending in a category without a budget (plan of category budgets) and bills. It now counts everything
+    spent today; the plan only sets the ring's words. Tests in `test/home_glance_test.dart`.
+  - Menus follow the drawing after all: one `MenuSurface`, chosen row tinted and ticked, 20dp from the edges.
+  - Income green, spending plain, red only for a warning (rule and reason in `docs/DESIGN_SYSTEM.md`). Loans follow it.
+    Add keeps its layout; only the red of its amount and switch went.
+  - Insights: summary card without the money bar, Income and Net under Cash flow, How you pay as one bar and rows.
+  - Not done: the computer page keeps its colours and menus (`design/PARITY.md`).

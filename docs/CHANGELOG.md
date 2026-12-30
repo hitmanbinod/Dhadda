@@ -24,6 +24,13 @@ Releases + F-Droid only.
 - Ledger: To receive and To pay back share one bar under the tabs. An event has a visible menu (three dots).
 - Selecting entries: "3 selected" stands on the left, next to the close button.
 - Add expense and Add income keep their layout.
+- Home, Today: counts everything you spent today. Before, spending in a category without a budget, and bills, were
+  left out when you had a plan.
+- Home: the balance is always in the normal text colour, with a minus below zero.
+- Spending is plain text and income one green, everywhere. Red now only means over budget, late or delete.
+- Menus: the choice in use is tinted and ticked, in every filter and three-dot menu.
+- Insights: a calmer first card with what you spent, how it compares and the amount per day. Income and Net moved
+  to Cash flow. How you pay is one bar with a row for each method. Very large amounts are shortened on charts.
 - The header is lower and calmer: it takes 44dp less, and its buttons no longer move while you scroll.
 
 ## 1.16.0 — 2026-12-28 (Spending calendar)

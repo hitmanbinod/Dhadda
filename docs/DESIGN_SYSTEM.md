@@ -40,9 +40,18 @@ screen and in every state. A screen never restyles its own copy.
 - **Money bars** (`StatStrip`): one coloured bar on every tab, `HeroCard.bar`: pale in light, deep
   in dark (`barTop`, `bar` and the `bar*` inks in `AppColors`, one `barTint` per theme). History
   has Spent, Income, Net on it (`StatStrip.onBar`), Ledger To receive and To pay back (`PairBar`),
-  Insights the whole summary card with its three figures in a near-white `HeroPanel(bar: true)`.
+  Insights only the summary card's own colours, no bar.
   Home's balance card is the exception, deep in both modes (`HeroCard`, `StatStrip.onHero`).
   14sp label, 16/w500 value in even-width figures. A negative value reads "−रू 100".
+- **A row's amount** is at most 160dp wide (`listAmountMax(context)`), 120 on a phone under 360dp or
+  with large text, then shrinks to fit. Up to billions it keeps its size, so a list reads evenly.
+- **Income and spending** (2026-12-30): income is green (`income`, `barIncome`, `heroIncome`),
+  spending is plain text, on every surface. `expense` (red) means something is wrong or gets
+  deleted: over budget, late, delete, an error. The same for a loan: To receive is green, To pay
+  back plain. Less spending than before is green, more is plain. A strong red cannot reach 4.5:1 on
+  the blue cards, which is why the old one was pale there. A total below zero carries a minus and
+  keeps the text colour (Home's balance too). In dark mode a theme has one green for all three.
+  Past three digits a change reads "999%+" (`percentText`).
   A cell with `StatItem.onTap` is a button over the whole cell (Home's three); a
   tap on it opens and does not replay the glide.
 - **Delete badge** (`RemoveBadge`): 24dp `expense` disc, 12dp `onAccent`
@@ -149,8 +158,8 @@ figures (`AppType.tabular`).
 
 - `lib/theme/app_spacing.dart` (`AppSpacing`): page 20, section 24, heading→card
   12, label→value 4, header top 4, header row 48, header→title 8, title row
-  48, title→first section 8, popup edge 16, popup row 48, popup inset 20,
-  icon gap 16, tap target 44.
+  48, title→first section 8, popup edge 20, popup row 48, popup inset 12,
+  icon gap 12, tap target 44.
 - `lib/theme/tokens.dart`: `Spacing` 4/8/12/16/24/40, `Radii` icon 10,
   chip 999, card 18, cardLarge/sheet 20/24, field 12, segmented 10,
   `Sizes` min tap 48, icon tile 36, nav icon 22, account icon 26 (pickers and
@@ -328,7 +337,7 @@ Emoji tab before a pick, the preview keeps the selected icon.
   anchor when the floating nav bar is in the way. A press-point menu
   (`AppPopupMenuController.open(globalPosition:)`, `PopupMenuPlacement
   .centerOnAnchor`) opens `menuGap` 8dp below the finger, or above it when
-  the room is short, centred on it and clamped to the 16dp edge margin. The
+  the room is short, centred on it and clamped to the 20dp edge margin. The
   panel's top limit is the real status bar inset (`View.viewPadding`), since
   screens consume `MediaQuery.padding.top`. History day totals are
   right-aligned on the entry amount edge (`listPaddingH`) and hidden on days
@@ -451,12 +460,14 @@ Emoji tab before a pick, the preview keeps the selected icon.
   padding), the pressed highlight is transparent, and the only fill is the
   full-width 7% accent tint of the icon hop. Hover and keyboard focus keep the
   theme tint, full width.
-- Popup cards (`popup_menu.dart`): content-hugging width, 20dp radius, 48dp
-  rows, 16dp horizontal padding, 20dp icon, 12dp gap. **No tick, pill or
-  pencil on the selected row** — accent label + flat accent tint marks it.
+- Popup cards (`popup_menu.dart`): every dropdown and three-dot menu is a `MenuSurface` of
+  `PopupMenuRow`s: the card's fill, a hairline ring, 20dp radius, a soft shadow, 8dp around the
+  rows. A row is 48dp with 12dp sides, a 22dp icon, 12dp gaps, a 16/22 label and a 12dp radius.
+  **In a menu of choices the chosen row is tinted (`accentTint`), its icon and label take the accent
+  and a 20dp tick ends it**; the other rows keep the tick's room. A menu of actions has neither.
   Filter menus (`showHistoryMenu`: History pills, sort, Insights) are placed
   with `PopupMenuPlacement` once their real size is known: the anchor's left
-  edge when the card fits, otherwise shifted left to stay 16dp inside the right
+  edge when the card fits, otherwise shifted left to stay 20dp inside the right
   edge (never past the left gutter); `alignRight` pins the right edge at that
   gutter. 8dp gap below the anchor, or above it when there is no room below.
 - Pill filters (`app_filter_chip.dart`): 36dp tall, radius 18, 14dp horizontal
@@ -467,7 +478,7 @@ Emoji tab before a pick, the preview keeps the selected icon.
   `textPrimary` fill, `background` close glyph and "Clear · N" label (N = pills off their default,
   search excluded). It grows from zero width and fades on `PillTrack.curve`, 300 ms, so the pills
   glide; reduced motion snaps. The Category menu lists only the Type's kind; at All types it groups
-  Expense and Income under small-caps `HistoryMenuItem.header` rows with a hairline between.
+  Expense and Income under quiet `HistoryMenuItem.header` rows with a hairline between.
 - **One selected state for every segmented control** (`SegmentedTabs`,
   `FormSegmented`, Settings' `PillSegments`): the track is a quiet, fully round `track` fill
   without an outline; the selected segment is a round pill filled with the tone at 14%
@@ -673,9 +684,12 @@ Emoji tab before a pick, the preview keeps the selected icon.
 - **Insights cards** are `TitledCard`s: the title, and at its end one quiet note ("December",
   "vs last month", "6 months") or one link ("See all", "Show all"). Numbers roll
   (`RollingAmount`). Lists are 44dp value rows, 52 with a second line.
-- **Summary card** (`HeroCard.bar`): caption, the 52sp amount, the change ("10% less" in its
-  meaning colour), the highlight, then the panel. Compare is a 32dp chip in the panel's fill
-  inside a 48dp target.
+- **Summary card** (`HeroCard.bar`): one figure and what puts it in proportion. Caption, the 52sp
+  amount, the comparison ("10% less than last month ⌄", a 48dp target that opens Compare), a
+  hairline and Per day. As high in every period. Income and Net are two rows under Cash flow's
+  chart, when there is income.
+- **How you pay** (`PartsBar`, `lib/widgets/parts_bar.dart`): one 12dp bar of all methods in steps
+  of the accent, then a `GroupRow` per method: icon tile, entries, amount over share.
 - **Where it went** (`lib/widgets/half_ring.dart`): a half ring, outer radius 154dp and inner
   104dp (both scale down with the card), 4dp parallel gaps, 6dp corners, no slice under 7 degrees.
   Centre: the largest category and its share. A slice tap shows that category with its amount and

@@ -319,7 +319,7 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   join saved layouts with their default visibility (at the end; `calendar` goes
   right after `cashFlow`).
 - **Where it went and How you pay** (2026-12-25 design): half ring with the largest
-  category inside (a slice tap shows that category; layout of 2026-12-30), `ShareRow`s, a change line against the
+  category inside (a slice tap shows that category; layout of 2026-12-30), `ShareRow`s (How you pay: one `PartsBar` and rows), a change line against the
   comparison period (none while Compare is off, for All time, or when that period had no
   spending), and past six categories five rows plus "N more categories". The picked
   slice, the open fold and "Show all" reset when the period, filters or calendar change.
@@ -490,8 +490,11 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   - without one: the plan is the sum of category budgets; spending, today's spending and
     reserved bills count only categories that have a budget.
   Under All accounts each account is worked out by its own rule and the results added;
-  accounts with no plan are left out. Today's allowance shows the same daily figure and
-  leaves bill payments out of today.
+  accounts with no plan are left out.
+- **Today** (Home's small card, `HomeGlance.today`): the figure, ring and list are everything spent
+  today, the same as History's day. The plan only decides what the ring says: "left" or "over" when
+  all of it counts to the plan, "left in plan" or "over plan" when some does not (a bill, or a
+  category without a budget).
 - **Bills** (`bills` table, synced; expenses carry `billId` / `billDue`): a "Left to pay"
   card, then "To pay" (unpaid and due by the end of the period, late ones up to 60 days
   first; each with a Pay pill), Upcoming (every other live bill's next due, no pill),
