@@ -16,7 +16,7 @@ If you link one, your entries go to it over your own network.
 
 ## Camera and photos
 
-Used only when you scan a code or add a picture. Pictures stay on this phone.
+Used only when you scan a code or add a picture. Pictures stay on this phone, except receipts in a backup you export.
 
 ## Backups
 

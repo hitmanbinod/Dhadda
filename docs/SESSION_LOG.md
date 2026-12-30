@@ -2766,3 +2766,10 @@ Branch `feat/motion-foundation`, one session, separate commits:
   - Same rule applied where the board showed nothing: groups, bills, goals, plan bar, scanned messages, the shared report.
   - Not done: Add keeps its green for Income (its redesign waits); category colours stay as the user chose them; the
     computer page keeps its colours.
+- 2026-12-30, receipts in backups (at the owner's word, from a picture of another app's "Include receipts" switch):
+  - Settings > Backup > Include receipts, on by default. Photos travel as a `receipts` list in the same JSON, so no new
+    dependency and older versions still read the file. Encrypting and reading run off the UI thread.
+  - A photo that cannot be read stops the export and says so, instead of leaving it out. Dhadda has no PDF receipts, so
+    the row speaks of photos only.
+  - Tests: `test/backup_receipts_test.dart`, one more in `test/settings_regroup_test.dart`; the backup, receipt, sync and
+    Settings tests were run. No build and not on the phone here: left to the session that builds the new look.

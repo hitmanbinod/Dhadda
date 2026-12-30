@@ -34,7 +34,7 @@ const kPrivacySections = <({String title, String body})>[
     title: 'Camera and photos',
     body:
         'Used only when you scan a code or add a picture. Pictures stay on '
-        'this phone.',
+        'this phone, except receipts in a backup you export.',
   ),
   (
     title: 'Backups',

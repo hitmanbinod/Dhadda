@@ -6,10 +6,14 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../money_math.dart';
+import '../widgets/app_snack_bar.dart';
 
 /// Option 1: manual backup file. Works on Android / Windows / Web,
 /// uses only in-memory bytes (no dart:io) so Web builds keep compiling.
 class FileSync {
+  /// Past this (receipt photos), text is no use to copy by hand.
+  static const _maxCopy = 2 << 20;
+
   static String fileNameFor(DateTime when) {
     final d =
         '${when.year.toString().padLeft(4, '0')}-${when.month.toString().padLeft(2, '0')}-${when.day.toString().padLeft(2, '0')}';
@@ -33,6 +37,10 @@ class FileSync {
       // Fall through to copy dialog.
     }
     if (!context.mounted) return;
+    if (json.length > _maxCopy) {
+      AppSnackBar.show(context, 'Could not share the file.');
+      return;
+    }
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(

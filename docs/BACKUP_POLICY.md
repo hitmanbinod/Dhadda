@@ -31,6 +31,10 @@ safe to upload implicitly.
   `dhadda-enc-backup` envelope, `.enc.json` files): same flows, readable only
   with the passphrase. Plaintext export remains available and unchanged.
 
+- Receipt photos go in both exports while **Include receipts** is on (Settings >
+  Backup, on by default). A plain export then holds readable photos: use the
+  encrypted one for anything shared. Sync and local snapshots carry none.
+
 ## Impact the maintainer accepts
 
 - New phones will NOT receive Dhadda data via Google device-migration restore;

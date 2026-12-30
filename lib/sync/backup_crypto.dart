@@ -37,6 +37,10 @@ class BackupCrypto {
   static const _maxIterations = 10;
   static const _maxParallelism = 4;
 
+  /// Receipt photos make a backup large. [encrypt] refuses what [decrypt]
+  /// would not read back.
+  static const _maxCipher = 256 << 20;
+
   /// True only for a well-marked envelope (never throws). Payload validity
   /// is checked separately by [decrypt].
   static bool isEncrypted(String raw) {
@@ -54,6 +58,12 @@ class BackupCrypto {
     if (password.isEmpty) {
       throw ArgumentError('Backup password required.');
     }
+    final clear = utf8.encode(plaintext);
+    if (clear.length > _maxCipher) {
+      throw const FormatException(
+        'Too large to encrypt. Switch off Include receipts.',
+      );
+    }
     final rand = Random.secure();
     final salt = List<int>.generate(16, (_) => rand.nextInt(256));
     final nonce = List<int>.generate(24, (_) => rand.nextInt(256));
@@ -65,7 +75,7 @@ class BackupCrypto {
       p: kdfParallelism,
     );
     final box = await Xchacha20.poly1305Aead().encrypt(
-      utf8.encode(plaintext),
+      clear,
       secretKey: key,
       nonce: nonce,
     );
@@ -90,7 +100,7 @@ class BackupCrypto {
     final m = _parseEnvelope(raw);
     final salt = _b64(m, 'salt', 16, 16);
     final nonce = _b64(m, 'nonce', 24, 24);
-    final cipher = _b64(m, 'cipher', 1, 64 << 20);
+    final cipher = _b64(m, 'cipher', 1, _maxCipher);
     final tag = _b64(m, 'tag', 16, 16);
     final kdf = _kdfParams(m);
     try {

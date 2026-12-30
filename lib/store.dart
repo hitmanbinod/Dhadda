@@ -323,6 +323,9 @@ class ExpenseStore extends ChangeNotifier {
 
   bool hideBalance = false;
 
+  /// Exported backup files carry the receipt photos. This phone only.
+  bool backupReceipts = true;
+
   /// First-run state. Per device: it never enters snapshots or sync. A device
   /// that already holds entries when 1.8.0 first loads is marked onboarded
   /// without seeing Welcome (see [_settleFirstRun]).
@@ -1247,6 +1250,7 @@ class ExpenseStore extends ChangeNotifier {
     recentAccountIcons = _decodeStringList(meta['account_recent_icons_v1']);
     recentAccountEmoji = _decodeStringList(meta['account_recent_emoji_v1']);
     hideBalance = meta['hideBalance'] == true;
+    backupReceipts = meta['backup_receipts_v1'] != false;
     onboarded = meta['onboarded'] == true;
     lastSeenVersion = '${meta['lastSeenVersion'] ?? ''}';
     insightLayout = decodeInsightLayout(meta['insight_layout_v1'] as String?);
@@ -1501,6 +1505,7 @@ class ExpenseStore extends ChangeNotifier {
         'notOwnAccounts': notOwnAccounts,
         'currentLedgerId': currentLedgerId,
         'all_accounts_v1': _allAccounts,
+        'backup_receipts_v1': backupReceipts,
         'linkId': linkId,
         'linkPin': linkPin,
         'linkPeer': linkPeer,
@@ -1997,6 +2002,12 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setBackupReceipts(bool v) async {
+    backupReceipts = v;
+    _saveAll();
+    notifyListeners();
+  }
+
   Future<void> setSmsMode(String v) async {
     final next = v == 'auto' ? 'auto' : 'manual';
     if (next == 'auto' && smsMode != 'auto') {
@@ -2243,7 +2254,7 @@ class ExpenseStore extends ChangeNotifier {
     final p = _prefs;
     if (p == null) return;
     await p.clear();
-    // Receipts are app-private files, not part of any database or backup.
+    // Receipts are app-private files, not part of any database.
     // Wiping all data must remove them too.
     try {
       await (await ReceiptStore.create()).clearAll();
@@ -2280,6 +2291,7 @@ class ExpenseStore extends ChangeNotifier {
     look = AppLook.ledger;
     pureBlack = false;
     font = AppFont.google;
+    backupReceipts = true;
     relayOrigin = '';
     setDisplaySymbol('रू');
     // Before load() reseeds: prefs.clear() already dropped the migration
@@ -6014,6 +6026,11 @@ class ExpenseStore extends ChangeNotifier {
     return 'Could not read that file.';
   }
 
+  /// What an import says when the file held nothing this phone lacks.
+  static const nothingNewToImport =
+      'Nothing new to import - this device already has '
+      'everything in the file.';
+
   /// Applies the merge result and, for v1 file imports, pulls the backup's
   /// display name (optional field; empty in older exports = no change).
   /// [preImportJson] (the explicit file-import path only) becomes a rolling
@@ -6047,8 +6064,7 @@ class ExpenseStore extends ChangeNotifier {
       _saveAll();
     }
     if (!r.changed) {
-      return 'Nothing new to import - this device already has '
-          'everything in the file.';
+      return nothingNewToImport;
     }
     final n = r.adopted + r.tombs;
     return 'Imported $n change${n == 1 ? '' : 's'} from the file.';

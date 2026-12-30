@@ -1,6 +1,9 @@
-// Receipt photos live ONLY in app-private files. Never in the database,
-// never in sync payloads or JSON/CSV backups. This service owns their layout
-// and lifecycle; the native side only writes shrunken JPEGs into `incoming`.
+// Receipt photos live ONLY in app-private files. Never in the database and
+// never in sync payloads; a backup the user exports carries copies while
+// "Include receipts" is on (`sync/backup_receipts.dart`). This service owns
+// their layout and lifecycle; the native side only writes shrunken JPEGs into
+// `incoming`.
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -11,6 +14,12 @@ import 'package:path/path.dart' as p;
 
 import 'app_paths.dart';
 import 'sync/permissions.dart';
+
+/// A stored receipt, for a backup being written.
+typedef ReceiptFile = ({String entryId, String name, String path});
+
+/// A receipt read from a backup file; [data] is base64.
+typedef BackupReceipt = ({String entryId, String name, String data});
 
 class ReceiptStore {
   ReceiptStore(this.root);
@@ -139,6 +148,67 @@ class ReceiptStore {
     ]..sort();
   }
 
+  /// Every stored receipt of [entryIds]. Photos waiting for Undo are left out.
+  Future<List<ReceiptFile>> filesFor(Set<String> entryIds) async {
+    if (kIsWeb || !await root.exists()) return const [];
+    final files = <ReceiptFile>[];
+    await for (final dir in root.list()) {
+      if (dir is! Directory || dir.path == incoming().path) continue;
+      final entryId = p.basename(dir.path);
+      if (!entryIds.contains(entryId)) continue;
+      await for (final file in dir.list()) {
+        if (file is! File) continue;
+        files.add((
+          entryId: entryId,
+          name: p.basename(file.path),
+          path: file.path,
+        ));
+      }
+    }
+    return files;
+  }
+
+  /// Puts photos from a backup back under their entries and returns how many
+  /// were added. A photo already here stays as it is. The file is not
+  /// trusted: only photos, only for [liveEntryIds], only inside [root].
+  Future<int> restore(
+    Iterable<BackupReceipt> receipts,
+    Set<String> liveEntryIds,
+  ) async {
+    if (kIsWeb) return 0;
+    await ensure();
+    var added = 0;
+    for (final r in receipts) {
+      if (!liveEntryIds.contains(r.entryId)) continue;
+      if (!_isPlainName(r.entryId) || !_isPlainName(r.name)) continue;
+      final dir = forEntry(r.entryId);
+      if (dir.path == incoming().path) continue;
+      final file = File(p.join(dir.path, r.name));
+      if (await file.exists()) continue;
+      final Uint8List bytes;
+      try {
+        bytes = base64Decode(r.data);
+      } on FormatException {
+        continue;
+      }
+      if (_photoDecoder(bytes) == null) continue;
+      // Written aside first, so a full disk never leaves half a photo.
+      final part = File(p.join(incoming().path, 'restore-${r.name}'));
+      await part.writeAsBytes(bytes);
+      await dir.create(recursive: true);
+      await part.rename(file.path);
+      _mark(r.entryId, true);
+      added++;
+    }
+    return added;
+  }
+
+  static bool _isPlainName(String name) =>
+      name.isNotEmpty &&
+      name != '.' &&
+      name != '..' &&
+      !name.contains(RegExp(r'[/\\\x00]'));
+
   Future<bool> hasFor(String entryId) async {
     if (kIsWeb) return false;
     final dir = forEntry(entryId);
@@ -256,10 +326,11 @@ class ReceiptStore {
   }
 }
 
-/// Decodes the formats a camera or gallery pick can deliver. Naming them
-/// (instead of `img.decodeImage`, which tries every format the package knows)
-/// keeps TIFF/PSD/EXR/PVR/TGA/ICO/PNM decoders out of the app binary.
-img.Image? _decodePhoto(Uint8List bytes) {
+/// The decoder for a format a camera or gallery pick can deliver, or null.
+/// Naming them (instead of `img.decodeImage`, which tries every format the
+/// package knows) keeps TIFF/PSD/EXR/PVR/TGA/ICO/PNM decoders out of the app
+/// binary.
+img.Decoder? _photoDecoder(Uint8List bytes) {
   for (final decoder in <img.Decoder>[
     img.JpegDecoder(),
     img.PngDecoder(),
@@ -267,10 +338,12 @@ img.Image? _decodePhoto(Uint8List bytes) {
     img.GifDecoder(),
     img.BmpDecoder(),
   ]) {
-    if (decoder.isValidFile(bytes)) return decoder.decode(bytes);
+    if (decoder.isValidFile(bytes)) return decoder;
   }
   return null;
 }
+
+img.Image? _decodePhoto(Uint8List bytes) => _photoDecoder(bytes)?.decode(bytes);
 
 /// Decode -> downscale -> re-encode as JPEG on a background isolate. Re-encoding
 /// drops EXIF/location metadata; the UI only ever handles the small result.

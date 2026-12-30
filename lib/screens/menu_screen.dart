@@ -35,6 +35,7 @@ import '../sync/lan_host.dart';
 import '../sync/link_sync.dart';
 import '../sync/reminders.dart';
 import '../sync/backup_crypto.dart';
+import '../sync/backup_receipts.dart';
 import '../sync/file_sync.dart';
 import 'accounts_screen.dart';
 import 'appearance_screen.dart';
@@ -47,6 +48,10 @@ import 'widget_picker_screen.dart';
 import '../widgets/payment_icon.dart';
 
 /// Menu tab: sync entry, appearance, security, currency, data, about.
+/// Off the UI thread: photos make this take seconds.
+Future<String> _encryptBackup((String, String) input) =>
+    BackupCrypto.encrypt(input.$1, input.$2);
+
 class MenuScreen extends StatefulWidget {
   final LinkEngine engine;
   final LanHostController? host;
@@ -138,11 +143,29 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
     AppSnackBar.show(context, msg);
   }
 
+  /// What an export holds: everything recorded and, while Include receipts is
+  /// on, the photos. Null when a photo could not be read (told).
+  Future<String?> _backupJson(ExpenseStore store) async {
+    final json = store.exportJson();
+    if (!store.backupReceipts) return json;
+    try {
+      return await addReceiptsToBackup(json, {
+        for (final t in store.transactions) t.id,
+      });
+    } catch (_) {
+      _say('Could not add the receipts. Switch off Include receipts to '
+          'export without them.');
+      return null;
+    }
+  }
+
   /// Top-level backup export (import is the shared `importBackupFile`).
   Future<void> _exportBackup(BuildContext context, ExpenseStore store) async {
+    final json = await _backupJson(store);
+    if (json == null || !context.mounted) return;
     await FileSync.exportJson(
       context,
-      store.exportJson(),
+      json,
       FileSync.fileNameFor(DateTime.now()),
     );
   }
@@ -154,16 +177,18 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
   ) async {
     final pw = await askBackupPassword(context, confirm: true);
     if (pw == null || !context.mounted) return;
+    final json = await _backupJson(store);
+    if (json == null || !context.mounted) return;
     try {
-      final enc = await BackupCrypto.encrypt(store.exportJson(), pw);
+      final enc = await compute(_encryptBackup, (json, pw));
       if (!context.mounted) return;
       await FileSync.exportJson(
         context,
         enc,
         FileSync.fileNameFor(DateTime.now()).replaceFirst('.json', '.enc.json'),
       );
-    } catch (_) {
-      _say('Could not encrypt the backup.');
+    } catch (e) {
+      _say(e is FormatException ? e.message : 'Could not encrypt the backup.');
     }
   }
 
@@ -415,11 +440,22 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                 subtitle: 'Needs a passphrase',
                 onTap: () => _exportEncrypted(context, store),
               ),
+              SettingsSwitchRow(
+                switchKey: const Key('settings-backup-receipts'),
+                icon: AppIcons.gallery,
+                title: 'Include receipts',
+                subtitle: 'Photos make the backup larger',
+                value: store.backupReceipts,
+                onChanged: store.setBackupReceipts,
+              ),
               SettingsRow(
                 key: const Key('settings-import'),
                 icon: AppIcons.download,
                 title: 'Import backup',
-                onTap: () => importBackupFile(context, store),
+                onTap: () async {
+                  await importBackupFile(context, store);
+                  _refreshReceiptUsage();
+                },
               ),
               SettingsRow(
                 key: const Key('settings-import-statement'),

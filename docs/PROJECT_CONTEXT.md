@@ -836,7 +836,15 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
 
 - Backups: five rolling local snapshots, JSON export/import (share sheet/file
   picker), optional encrypted envelope, CSV export. Old backups remain
-  readable. Photos stay in app-private files; only paths are saved.
+  readable. Profile photos stay in app-private files; only paths are saved.
+- Receipts in backups: Settings > Backup > Include receipts (`backup_receipts_v1`,
+  on by default, this phone only) adds the photos of existing entries to both
+  exports, as a `receipts` list of `{entryId, name, data}` (base64) in the same
+  JSON (`lib/sync/backup_receipts.dart`). Older app versions ignore the list. An
+  import adds photos an entry lacks and never replaces one (`ReceiptStore.restore`,
+  which does not trust names or contents). Local snapshots, `exportJson()` and
+  sync never carry photos. An encrypted backup may hold 256 MB; app versions up to
+  1.16.0 read 64 MB.
 
 ## 8. App ids, flavours, version
 

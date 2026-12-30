@@ -41,6 +41,8 @@ Releases + F-Droid only.
 - Insights: a calmer first card with what you spent, how it compares and the amount per day. Income and Net moved
   to Cash flow. How you pay is one bar with a row for each method. Very large amounts are shortened on charts.
 - The header is lower and calmer: it takes 44dp less, and its buttons no longer move while you scroll.
+- Backup: Include receipts, a switch in Settings. Receipt photos go in the backup file, encrypted or not, and come
+  back when you import it. On by default; the backup is larger with it.
 
 ## 1.16.0 — 2026-12-28 (Spending calendar)
 

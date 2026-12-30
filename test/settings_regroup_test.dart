@@ -57,6 +57,7 @@ void main() {
       'Export backup',
       'Export encrypted backup',
       'Needs a passphrase',
+      'Include receipts',
       'Import backup',
       'Import statement',
       'eSewa, or a CSV file from a bank or Dhadda',
@@ -88,6 +89,19 @@ void main() {
     await tester.tap(find.byKey(const Key('settings-hide-balance')));
     await tester.pumpAndSettle();
     expect(store.hideBalance, isTrue);
+  });
+
+  testWidgets('Include receipts is on, and stays off once switched off', (
+    tester,
+  ) async {
+    final store = await pump(tester);
+    expect(store.backupReceipts, isTrue);
+    await tester.tap(find.byKey(const Key('settings-backup-receipts')));
+    await tester.pumpAndSettle();
+    expect(store.backupReceipts, isFalse);
+    final again = ExpenseStore();
+    await again.load();
+    expect(again.backupReceipts, isFalse);
   });
 
   testWidgets('PIN lock switch sets a PIN through the keypad sheet', (
