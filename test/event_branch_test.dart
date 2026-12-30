@@ -83,7 +83,7 @@ void main() {
   testWidgets('Home shows every tagged event for the month once switched on', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(400, 1200);
+    tester.view.physicalSize = const Size(400, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     final store = await storeWithEvent();
