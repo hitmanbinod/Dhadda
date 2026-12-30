@@ -25,8 +25,7 @@ Future<String?> pickGroupToAddSheet(BuildContext context, ExpenseStore store) =>
           subtitle: 'You paid, split equally. You can change it in the group.',
           footer: null,
           children: [
-            AppCard.group(
-              dividerIndent: GroupRow.dividerIndent,
+            AppCard.rows(
               children: [
                 for (final group in store.groups)
                   GroupRow(

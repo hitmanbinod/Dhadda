@@ -15,7 +15,7 @@ abstract final class Spacing {
 
   /// The page rhythm, the same on every tab: [block] between controls, cards
   /// and day groups; [section] above a section that has its own title.
-  static const double block = lg;
+  static const double block = md;
   static const double section = xl;
 
   /// Horizontal page margin on phones.
@@ -23,6 +23,9 @@ abstract final class Spacing {
 
   /// Padding inside a card: with its 1dp outline, content starts 20dp in.
   static const double cardInset = screen - 1;
+
+  /// Above and under the rows of a card that has no title, outline included.
+  static const double cardRows = 10 - 1;
 
   /// Compact controls use a 44dp tap area; the general minimum stays 48dp.
   static const double tapCompact = AppSpacing.tapTarget;

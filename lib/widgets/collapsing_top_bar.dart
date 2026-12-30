@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.g.dart';
+import '../theme/tokens.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import 'scroll_activity.dart';
@@ -352,7 +353,8 @@ class _BarContent extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Positioned(
-            left: edge + TopBarTokens.actionTap,
+            // 16dp after the close glyph.
+            left: edge + TopBarTokens.actionTap + Spacing.xs,
             right: edge + TopBarTokens.actionTap,
             bottom: bottom,
             height: TopBarTokens.titleLineHeight,
@@ -364,7 +366,9 @@ class _BarContent extends StatelessWidget {
                 liveRegion: true,
                 child: Transform.scale(
                   scale: titleScaleAtCollapsed,
-                  child: Center(
+                  alignment: Alignment.centerLeft,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
                     child: Text(
                       '$count selected',
                       maxLines: 1,

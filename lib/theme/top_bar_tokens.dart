@@ -30,14 +30,14 @@ abstract final class TopBarTokens {
   /// Fixed gap between the header slot and the title block.
   static const double headerToTitle = AppSpacing.headerToTitle;
 
-  /// The gap a tab other than Home, or a pushed page, keeps under its bar.
-  /// Home's first card starts right under the open bar.
+  /// The gap a pushed page keeps under its bar. A tab's first control or card
+  /// starts right under the open bar.
   static const double titleToFirstSection = AppSpacing.titleToFirstSection;
 
   /// A pinned control strip (History's and Insights' filter pills) sits this
   /// far under the collapsed bar, and keeps the same clean band below it
-  /// before scrolling content: Home's bar-to-first-section rhythm.
-  static const double pinnedStripGap = AppSpacing.titleToFirstSection;
+  /// before scrolling content.
+  static const double pinnedStripGap = 8;
 
 
   // --- title --------------------------------------------------------------

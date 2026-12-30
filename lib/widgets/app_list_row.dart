@@ -54,12 +54,16 @@ class AppListRow extends StatefulWidget {
   /// A quiet line under the amount (a date). It moves with the amount.
   final String? amountCaption;
 
-  /// Left and right of the content: Home's cards keep [Spacing.cardInset].
+  /// Left and right of the content: the card's own edge.
   final double inset;
 
   /// Before [trailing]. 0 for one that may be nothing and brings its own gap,
   /// so that amounts still end on one line.
   final double trailingGap;
+
+  /// Room under the last row of a card, part of the row so that its fill and
+  /// its tap area reach the card's edge.
+  final double bottom;
 
   const AppListRow({
     super.key,
@@ -79,6 +83,7 @@ class AppListRow extends StatefulWidget {
     this.amountCaption,
     this.inset = DesignTokens.listPaddingH,
     this.trailingGap = Spacing.xs,
+    this.bottom = 0,
     this.onSelect,
     this.selecting = false,
     this.selected = false,
@@ -362,9 +367,11 @@ class _AppListRowState extends State<AppListRow>
     );
 
     final padded = Padding(
-      padding: EdgeInsets.symmetric(
-        vertical: DesignTokens.listPaddingV,
-        horizontal: widget.inset,
+      padding: EdgeInsets.fromLTRB(
+        widget.inset,
+        DesignTokens.listPaddingV,
+        widget.inset,
+        DesignTokens.listPaddingV + widget.bottom,
       ),
       child: content,
     );

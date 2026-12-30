@@ -452,8 +452,6 @@ class FormSegmented extends StatelessWidget {
     onChanged: onChanged,
     selectedColor: selectedColor,
     height: height,
-    selectedWeight: FontWeight.w600,
-    unselectedWeight: FontWeight.w400,
     centerLabels: true,
   );
 }

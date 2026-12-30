@@ -6,6 +6,7 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import 'app_icon.dart';
+import 'tonal_pill_button.dart';
 
 /// Centred empty state: one quiet icon, an optional title, one line, optional
 /// action. Three kinds share it:
@@ -21,14 +22,20 @@ class EmptyState extends StatelessWidget {
   /// Optional replacement glyph, e.g. an SVG brand icon.
   final Widget? iconWidget;
 
-  /// Body size at the row-title weight; omitted for the one-line form.
+  /// One step under a page title; omitted for the one-line form.
   final String? title;
 
   /// The caption line, in text-secondary.
   final String message;
   final String? actionLabel;
+
+  /// Before the label of an action that makes something ([AppIcons.add]).
+  final IconData? actionIcon;
   final VoidCallback? onAction;
   final EdgeInsetsGeometry padding;
+
+  /// The glyph in the tile; an [iconWidget] is drawn at this size too.
+  static const double glyphSize = 32;
 
   const EmptyState({
     super.key,
@@ -37,6 +44,7 @@ class EmptyState extends StatelessWidget {
     this.title,
     required this.message,
     this.actionLabel,
+    this.actionIcon,
     this.onAction,
     this.padding = const EdgeInsets.symmetric(vertical: Spacing.xl),
   });
@@ -50,6 +58,7 @@ class EmptyState extends StatelessWidget {
   }) : icon = AppIcons.check,
        iconWidget = null,
        actionLabel = null,
+       actionIcon = null,
        onAction = null;
 
   @override
@@ -67,20 +76,15 @@ class EmptyState extends StatelessWidget {
               alwaysFilled: true,
               child:
                   iconWidget ??
-                  AppIcon(
-                    icon,
-                    size: AppIconSize.row,
-                    color: colors.textSecondary,
-                  ),
+                  AppIcon(icon, size: glyphSize, color: colors.accent),
             ),
-            const SizedBox(height: Spacing.md),
+            const SizedBox(height: Spacing.lg),
             if (title != null) ...[
               Text(
                 title!,
                 textAlign: TextAlign.center,
-                style: AppType.body.copyWith(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
+                style: AppType.sectionTitle.copyWith(
+                  fontWeight: FontWeight.w700,
                   color: colors.textPrimary,
                 ),
               ),
@@ -89,11 +93,15 @@ class EmptyState extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: AppType.caption.copyWith(color: colors.textSecondary),
+              style: AppType.label.copyWith(color: colors.textSecondary),
             ),
             if (actionLabel != null) ...[
-              const SizedBox(height: Spacing.xs),
-              TextButton(onPressed: onAction, child: Text(actionLabel!)),
+              const SizedBox(height: Spacing.screen - 2),
+              TonalPillButton(
+                icon: actionIcon,
+                label: actionLabel!,
+                onPressed: onAction,
+              ),
             ],
           ],
         ),
@@ -116,6 +124,7 @@ class EmptyStateFill extends StatelessWidget {
     this.title,
     required this.message,
     this.actionLabel,
+    this.actionIcon,
     this.onAction,
     this.hPad = Spacing.screen,
     this.bottomInset = 0,
@@ -127,6 +136,7 @@ class EmptyStateFill extends StatelessWidget {
   final String? title;
   final String message;
   final String? actionLabel;
+  final IconData? actionIcon;
   final VoidCallback? onAction;
   final double hPad;
   final double bottomInset;
@@ -142,6 +152,7 @@ class EmptyStateFill extends StatelessWidget {
       title: title,
       message: message,
       actionLabel: actionLabel,
+      actionIcon: actionIcon,
       onAction: onAction,
       padding: EdgeInsets.zero,
     );
@@ -162,6 +173,7 @@ class SliverEmptyStateFill extends StatelessWidget {
     this.title,
     required this.message,
     this.actionLabel,
+    this.actionIcon,
     this.onAction,
     this.hPad = Spacing.screen,
     this.bottomInset = 0,
@@ -173,6 +185,7 @@ class SliverEmptyStateFill extends StatelessWidget {
   final String? title;
   final String message;
   final String? actionLabel;
+  final IconData? actionIcon;
   final VoidCallback? onAction;
   final double hPad;
   final double bottomInset;
@@ -188,6 +201,7 @@ class SliverEmptyStateFill extends StatelessWidget {
         title: title,
         message: message,
         actionLabel: actionLabel,
+        actionIcon: actionIcon,
         onAction: onAction,
         hPad: hPad,
         bottomInset: bottomInset,

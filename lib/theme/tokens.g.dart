@@ -88,10 +88,8 @@ abstract final class DesignTokens {
   static const double scrimStop = 0.95;
 
   static const double segmentedHeight = 48.0;
-  static const double segmentedRadius = 14.0;
-  static const double segmentedPillRadius = 11.0;
-  static const double segmentedPadding = 3.0;
-  static const double segmentedLabelSize = 13.5;
+  static const double segmentedPadding = 4.0;
+  static const double segmentedLabelSize = 14.0;
   static const double segmentedLabelSizeDense = 12.5;
 
   static const double chipHeight = 32.0;
@@ -108,10 +106,9 @@ abstract final class DesignTokens {
   static const double listSubtitleSize = 14.0;
   static const double listAmountMax = 120.0;
   static const double listPaddingV = 9.0;
-  static const double listPaddingH = 14.0;
+  static const double listPaddingH = 19.0;
 
-  static const double searchHeight = 44.0;
-  static const double searchRadius = 14.0;
+  static const double searchHeight = 48.0;
 
   static const double menuWidth = 232.0;
   static const double menuRadius = 20.0;
@@ -188,7 +185,7 @@ abstract final class DesignTokens {
   static const double cardStackCommit = 0.35;
   static const double cardStackFling = 350.0;
 
-  static const double homeSectionsStatsPadV = 14.0;
+  static const double homeSectionsStatsPadV = 15.0;
   static const double homeSectionsStatsLabelSize = 14.0;
   static const double homeSectionsStatsLabelGap = 0.0;
   static const double homeSectionsStatsDividerHeight = 36.0;
@@ -205,17 +202,17 @@ abstract final class DesignTokens {
   static const double homeSectionsSeeAllSize = 14.0;
 
   static const double historyTabsTop = 20.0;
-  static const double historySearchPadding = 14.0;
+  static const double historySearchPadding = 16.0;
   static const double historySearchLeadingIcon = 22.0;
   static const double historySearchLeadingTap = 44.0;
-  static const double historySearchHintSize = 15.0;
+  static const double historySearchHintSize = 16.0;
   static const double historySearchTrailingIcon = 22.0;
   static const double historySearchTap = 48.0;
   static const double historyDayHeaderTop = 16.0;
   static const double historyDayLabelSize = 12.0;
   static const double historyDayLabelSpacing = 0.6;
   static const double historyDayNetSize = 13.0;
-  static const double historySummaryTop = 16.0;
+  static const double historySummaryTop = 12.0;
 
   static const double eventGroupHeaderTile = 36.0;
   static const double eventGroupHeaderNameSize = 15.0;
@@ -242,7 +239,7 @@ abstract final class DesignTokens {
   static const double lentTabsTop = 16.0;
   static const double lentCardGap = 12.0;
   static const double lentAvatar = 40.0;
-  static const double lentProgressHeight = 4.0;
+  static const double lentProgressHeight = 6.0;
   static const double lentProgressRadius = 3.0;
   static const double lentEmptyMinHeight = 200.0;
 

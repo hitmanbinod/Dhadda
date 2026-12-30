@@ -104,6 +104,13 @@ abstract final class AppIconTiles {
     fillAlpha: 0.18,
   );
 
+  /// A line of a history or a figure inside a card: small and round.
+  static const AppIconTileStyle smallRound = AppIconTileStyle(
+    size: AppIconTileSize.small,
+    radius: AppIconTileSize.small / 2,
+    fillAlpha: 0.16,
+  );
+
   static const AppIconTileStyle large = AppIconTileStyle(
     size: AppIconTileSize.large,
     radius: 16,
@@ -111,11 +118,11 @@ abstract final class AppIconTiles {
     fill: AppIconTileFill.alphaBlend,
   );
 
-  /// Empty-state circle: canonical medium size, quiet 8% accent fill.
+  /// Empty-state tile, over a title or a line of its own.
   static const AppIconTileStyle emptyState = AppIconTileStyle(
-    size: AppIconTileSize.medium,
-    radius: AppIconTileSize.medium / 2,
-    fillAlpha: 0.08,
+    size: 72,
+    radius: 21,
+    fillAlpha: 0.12,
   );
 
 }

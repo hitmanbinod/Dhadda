@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
-import '../theme/shape.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'pill_track.dart';
 
-/// Segmented control: a full-width card track with one selected pill.
+/// Segmented control: a full-width quiet track with one selected pill.
 /// Labels stay equal-width; five segments use the smaller label size.
 ///
 /// Selection is always obvious, in light and dark: the selected segment gets
@@ -63,7 +62,13 @@ class SegmentedTabs extends StatelessWidget {
        assert(icons == null || icons.length == labels.length);
 
   /// Tint of the selected pill (and of other accent-tinted selections).
-  static const double selectedTintAlpha = 0.16;
+  static const double selectedTintAlpha = 0.14;
+
+  /// The same for a [selectedColor] of its own (spent, income).
+  static const double toneTintAlpha = 0.10;
+
+  /// The track, drawn on a page or on a card without an outline.
+  static const double trackAlpha = 0.60;
 
   /// Hairline around the selected pill so it holds its edge on white.
   static const double selectedBorderAlpha = 0.40;
@@ -95,16 +100,16 @@ class SegmentedTabs extends StatelessWidget {
     final labelSize = dense || labels.length == 5
         ? DesignTokens.segmentedLabelSizeDense
         : DesignTokens.segmentedLabelSize;
-    final pillRadius = AppShape.of(context).cornerRadius(DesignTokens.segmentedPillRadius);
+    final pillRadius = BorderRadius.circular(height / 2);
     final tone = selectedColor ?? colors.accent;
-    // The track already insets 3dp; 13dp here puts every label at 16dp.
-    const labelInset = 13.0;
+    // The track already insets 4dp; 12dp here puts every label at 16dp.
+    const labelInset = 12.0;
     // One pill travels between segments on the shared glide.
 
     Widget pill() => DecoratedBox(
       decoration: BoxDecoration(
         color: Color.alphaBlend(
-          tone.withValues(alpha: selectedTintAlpha),
+          tone.withValues(alpha: _tint),
           colors.card,
         ),
         borderRadius: pillRadius,
@@ -117,14 +122,8 @@ class SegmentedTabs extends StatelessWidget {
       child: Container(
         height: height,
         decoration: BoxDecoration(
-          color: colors.card,
-          borderRadius: AppShape.of(context).cornerRadius(DesignTokens.segmentedRadius),
-        ),
-        // Drawn over the segments so the border takes no room from them: each
-        // segment keeps the full track height as its target.
-        foregroundDecoration: BoxDecoration(
-          borderRadius: AppShape.of(context).cornerRadius(DesignTokens.segmentedRadius),
-          border: Border.all(color: colors.cardBorder),
+          color: colors.track.withValues(alpha: colors.track.a * trackAlpha),
+          borderRadius: BorderRadius.circular(height / 2),
         ),
         child: Stack(
           children: [
@@ -192,6 +191,8 @@ class SegmentedTabs extends StatelessWidget {
     );
   }
 
+  double get _tint => selectedColor == null ? selectedTintAlpha : toneTintAlpha;
+
   Widget _label(int i, double labelSize, AppColors colors) {
     final selected = i == selectedIndex;
     final tone = selectedColor ?? colors.accent;
@@ -199,7 +200,7 @@ class SegmentedTabs extends StatelessWidget {
         ? legibleOn(
             tone,
             Color.alphaBlend(
-              tone.withValues(alpha: selectedTintAlpha),
+              tone.withValues(alpha: _tint),
               colors.card,
             ),
             colors.textPrimary,

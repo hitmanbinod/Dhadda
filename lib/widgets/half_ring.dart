@@ -406,7 +406,11 @@ class HalfRingCentre extends StatelessWidget {
     required this.value,
     required this.caption,
     required this.hidden,
+    this.share,
   });
+
+  /// Stands in the amount's place: "42%".
+  final String? share;
 
   /// The id of the selected slice, or null; a change cross-fades the figures.
   final String? selected;
@@ -440,11 +444,14 @@ class HalfRingCentre extends StatelessWidget {
           ),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: hidden
+            child: share != null
+                ? Text(share!, style: figure)
+                : hidden
                 ? MoneyLabel(hiddenMoney(), style: figure)
                 : RollingAmount(value: value, digitsStyle: figure),
           ),
-          if (caption.isNotEmpty) Text(caption, maxLines: 1, style: quiet),
+          if (caption.isNotEmpty)
+            MoneyLabel(caption, maxLines: 1, style: quiet),
         ],
       ),
     );

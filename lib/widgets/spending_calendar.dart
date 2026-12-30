@@ -7,60 +7,38 @@ import '../format.dart';
 import '../plan_math.dart';
 import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
-import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'bill_labels.dart';
 import 'money_label.dart';
-import 'segmented_tabs.dart';
 import 'tab_carry.dart';
 
-/// Marks the day cells for accessibility tooling: a month grid's days are 44dp
-/// rows, not 48dp targets.
+/// Marks the day cells for accessibility tooling: a seventh of a narrow phone
+/// is less than 48dp wide.
 const String kCalendarDaySemantics = 'calendar-day';
 
-/// Accent alpha of the four spending steps.
-const List<double> kCalendarTints = [0.16, 0.30, 0.48, 0.72];
+/// A day: its bar, a gap, and the number in a circle.
+const double _cellHeight = 72;
+const double _barMax = 40;
+const double _barMin = 3;
+const double _barWidth = 12;
+const double _barGap = 2;
+const double _circle = 28;
 
-const double _rowHeight = 44;
-const double _rowGap = 2;
-const double _boxSize = 40;
-const double _boxRadius = 12;
-const double _outline = 2;
+/// BS days carry the AD day under the number.
+const double _bsLine = 12;
 
-/// The bill dot with its 1dp ring, and where it ends in the 44dp row. BS days
-/// carry a second line, so theirs is smaller.
-const double _dot = 8;
-const double _dotBs = 6;
-const double _dotBottom = 40;
-const double _lineHeight = 56;
+/// The bill dot, with 1dp of card around it where it meets a bar.
+const double _dot = 6;
+const double _lineHeight = 60;
 const double _amountMax = 160;
 
-/// The fill of a day at [step] (1-4).
-Color calendarTint(AppColors colors, int step) =>
-    colors.accent.withValues(alpha: kCalendarTints[step - 1]);
-
-/// Text on a day at [step] (1-4): the primary ink, or on-accent where that is
-/// too faint and on-accent reads better. Either is nudged only as far as it
-/// needs to reach 4.5:1.
-Color calendarInk(AppColors colors, int step) {
-  final fill = Color.alphaBlend(calendarTint(colors, step), colors.card);
-  final onPrimary = contrastRatio(colors.textPrimary, fill);
-  final ink =
-      onPrimary < 4.5 && contrastRatio(colors.onAccent, fill) > onPrimary
-      ? colors.onAccent
-      : colors.textPrimary;
-  final lighter = ink.computeLuminance() > fill.computeLuminance();
-  return SegmentedTabs.legibleOn(
-    ink,
-    fill,
-    HSLColor.fromColor(ink).withLightness(lighter ? 1 : 0).toColor(),
-  );
-}
-
-/// The Insights calendar: a month grid tinted by each day's spending, with a
-/// dot where a bill is due, and the lines of the selected day under it.
+/// The Insights calendar: a month grid with a bar over each day, as high as its
+/// share of the busiest day, a dot where a bill is due, and the lines of the
+/// selected day in a panel under it. It brings the card's inner padding.
 class SpendingCalendar extends StatefulWidget {
   const SpendingCalendar({
     super.key,
@@ -77,7 +55,7 @@ class SpendingCalendar extends StatefulWidget {
   final CalendarMonth month;
   final DateTime today;
 
-  /// The hide-amounts eye: figures are masked, tints stay.
+  /// The hide-amounts eye: figures are masked, bars stay.
   final bool hidden;
 
   /// Changes when the period, pills or calendar do: the selection starts over.
@@ -99,9 +77,6 @@ class SpendingCalendar extends StatefulWidget {
 
 class _SpendingCalendarState extends State<SpendingCalendar> {
   late DateTime? _picked = widget.picked;
-
-  /// Set by the first tap, so the outline does not fade in on arrival.
-  bool _tapped = false;
 
   @override
   void didUpdateWidget(SpendingCalendar old) {
@@ -127,10 +102,7 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
   void _select(CalendarDay day) {
     if (day.date == _selected.date) return;
     Haptics.selection();
-    setState(() {
-      _picked = day.date;
-      _tapped = true;
-    });
+    setState(() => _picked = day.date);
     widget.onPicked?.call(day.date);
   }
 
@@ -143,12 +115,42 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _weekdays(colors),
-        const SizedBox(height: _rowGap),
-        // Painted apart, so the lines below can move without redrawing it.
-        RepaintBoundary(child: _grid(context, colors, selected)),
+        Padding(
+          // The seven columns reach 8dp past the title on either side.
+          padding: const EdgeInsets.fromLTRB(
+            Spacing.cardInset - Spacing.sm,
+            Spacing.md,
+            Spacing.cardInset - Spacing.sm,
+            0,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _weekdays(colors),
+              // Painted apart, so the lines below can move without
+              // redrawing it.
+              RepaintBoundary(child: _grid(context, colors, selected)),
+            ],
+          ),
+        ),
         _legend(colors),
-        _dayLines(context, colors, selected),
+        Container(
+          margin: const EdgeInsets.fromLTRB(
+            Spacing.sm - 1,
+            Spacing.md,
+            Spacing.sm - 1,
+            Spacing.sm - 1,
+          ),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: colors.track.withValues(alpha: colors.track.a * 0.38),
+            borderRadius: AppShape.of(context).innerRadius,
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: _dayLines(context, colors, selected),
+          ),
+        ),
       ],
     );
   }
@@ -192,11 +194,7 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
               child: Center(
                 child: Text(
                   letter,
-                  style: AppType.caption.copyWith(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: colors.textSecondary,
-                  ),
+                  style: AppType.small.copyWith(color: colors.textSecondary),
                 ),
               ),
             ),
@@ -207,144 +205,157 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
 
   Widget _grid(BuildContext context, AppColors colors, CalendarDay selected) {
     final month = widget.month;
-    final dot = appIsBs ? _dotBs : _dot;
     final rows = (month.leading + month.days.length + 6) ~/ 7;
-    const pitch = _rowHeight + _rowGap;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final cell = constraints.maxWidth / 7;
-        final box = math.min(_boxSize, cell);
-        int column(CalendarDay d) => (month.leading + d.day - 1) % 7;
-        double top(CalendarDay d) => (month.leading + d.day - 1) ~/ 7 * pitch;
-        return SizedBox(
-          height: rows * pitch - _rowGap,
-          child: Stack(
-            children: [
-              for (final d in month.days)
-                Positioned(
-                  key: ValueKey(d.day),
-                  left: column(d) * cell,
-                  top: top(d),
-                  width: cell,
-                  height: _rowHeight,
-                  child: _cell(colors, d, box, d.date == selected.date),
-                ),
-              // The outline appears on the tapped day at once: a glide across
-              // the grid started slowly and crossed other days.
-              Positioned(
-                left: column(selected) * cell + (cell - box) / 2,
-                top: top(selected) + (_rowHeight - box) / 2,
-                width: box,
-                height: box,
-                child: IgnorePointer(
-                  child: TweenAnimationBuilder<double>(
-                    key: ValueKey('ring-${selected.date}'),
-                    tween: Tween(begin: _tapped ? 0 : 1, end: 1),
-                    duration: Motion.of(context, Motion.fast),
-                    curve: Curves.easeOut,
-                    builder: (context, opacity, child) =>
-                        Opacity(opacity: opacity, child: child),
-                    child: DecoratedBox(
-                      key: const Key('calendar-selection'),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(_boxRadius),
-                        border: Border.all(
-                          color: colors.textPrimary,
-                          width: _outline,
-                        ),
-                      ),
+    var busiest = 1;
+    for (final d in month.days) {
+      if (d.inRange) busiest = math.max(busiest, d.cents);
+    }
+    return Column(
+      children: [
+        for (var row = 0; row < rows; row++)
+          SizedBox(
+            height: _cellHeight + (appIsBs ? _bsLine : 0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var column = 0; column < 7; column++)
+                  Expanded(
+                    child: _slot(
+                      colors,
+                      row * 7 + column - month.leading,
+                      busiest,
+                      selected,
                     ),
                   ),
-                ),
-              ),
-              // Under the number, inside the day, clear of both outlines.
-              for (final d in month.days)
-                if (d.due.isNotEmpty)
-                  Positioned(
-                    left: column(d) * cell + (cell - dot) / 2,
-                    top: top(d) + _dotBottom - dot,
-                    width: dot,
-                    height: dot,
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        key: Key('calendar-due-${d.day}'),
-                        decoration: BoxDecoration(
-                          color: colors.warn,
-                          shape: BoxShape.circle,
-                          // Separates it from the darkest day tints.
-                          border: Border.all(color: colors.card),
-                        ),
-                      ),
-                    ),
-                  ),
-            ],
+              ],
+            ),
           ),
-        );
-      },
+      ],
     );
   }
 
-  Widget _cell(AppColors colors, CalendarDay d, double box, bool selected) {
-    final muted = Theme.of(context).brightness == Brightness.dark
-        ? DesignTokens.darkTextThree
-        : DesignTokens.lightTextThree;
-    final step = d.inRange ? d.step : 0;
+  Widget _slot(AppColors colors, int i, int busiest, CalendarDay selected) {
+    final days = widget.month.days;
+    if (i < 0 || i >= days.length) return const SizedBox.shrink();
+    final d = days[i];
+    return KeyedSubtree(
+      key: ValueKey(d.day),
+      child: _cell(colors, d, d.cents / busiest, d.date == selected.date),
+    );
+  }
+
+  Widget _cell(AppColors colors, CalendarDay d, double share, bool selected) {
     final future = d.date.isAfter(_today);
-    final off = !d.inRange || future;
-    final ink = step > 0
-        ? calendarInk(colors, step)
-        : off
-        ? muted
-        : colors.textPrimary;
-    final sub = step > 0
-        ? ink
-        : off
-        ? muted
+    // A day still to come has no bar, a day without spending a stub.
+    final spent = d.inRange && d.cents > 0;
+    final bar = !d.inRange || (future && !spent)
+        ? null
+        : spent
+        ? math.max(_barMin, share * _barMax)
+        : _barMin;
+    final ink = selected
+        ? colors.onAccent
+        : spent
+        ? colors.textPrimary
         : colors.textSecondary;
-    final face = Center(
-      child: Container(
-        key: Key('calendar-face-${d.day}'),
-        width: box,
-        height: box,
-        padding: const EdgeInsets.all(_outline),
-        decoration: BoxDecoration(
-          color: step > 0 ? calendarTint(colors, step) : null,
-          borderRadius: BorderRadius.circular(_boxRadius),
-        ),
-        // Over the padding, so today's outline takes no room from the text.
-        foregroundDecoration: d.date == _today
-            ? BoxDecoration(
-                borderRadius: BorderRadius.circular(_boxRadius),
-                border: Border.all(color: muted, width: _outline),
-              )
-            : null,
-        // Large text fills the box and no further.
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+    final duration = Motion.of(context, Motion.fast);
+    final face = Column(
+      key: Key('calendar-face-${d.day}'),
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        SizedBox(
+          height: _barMax,
+          width: _barWidth,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.bottomCenter,
             children: [
-              Text(
-                '${d.day}',
-                style: AppType.amount.copyWith(
-                  fontSize: 14,
-                  height: 16 / 14,
-                  color: ink,
+              if (bar != null)
+                AnimatedContainer(
+                  key: Key('calendar-bar-${d.day}'),
+                  duration: duration,
+                  width: _barWidth,
+                  height: bar,
+                  decoration: BoxDecoration(
+                    color: !spent
+                        ? colors.track
+                        : selected
+                        ? colors.accent
+                        : colors.held,
+                    borderRadius: BorderRadius.circular(
+                      spent ? math.min(4, bar / 2) : 1.5,
+                    ),
+                  ),
                 ),
-              ),
-              if (appIsBs)
-                Text(
-                  '${d.date.day}',
-                  style: AppType.caption.copyWith(
-                    fontSize: 9,
-                    height: 10 / 9,
-                    color: sub,
+              if (d.due.isNotEmpty)
+                Positioned(
+                  // Over the bar, or where a bar would begin.
+                  bottom: math.min(
+                    _barMax - _dot - 2,
+                    bar == null ? 1 : bar + 1,
+                  ),
+                  child: Container(
+                    key: Key('calendar-due-${d.day}'),
+                    width: _dot + 2,
+                    height: _dot + 2,
+                    decoration: BoxDecoration(
+                      color: colors.warn,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: colors.card),
+                    ),
                   ),
                 ),
             ],
           ),
         ),
-      ),
+        const SizedBox(height: _barGap),
+        AnimatedContainer(
+          key: selected ? const Key('calendar-selection') : null,
+          duration: duration,
+          width: _circle,
+          height: _circle,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: selected
+                ? colors.accent
+                : colors.accent.withValues(alpha: 0),
+            // Today keeps a ring while another day is picked.
+            border: d.date == _today && !selected
+                ? Border.all(color: colors.accent, width: 1.5)
+                : null,
+          ),
+          // Large text fills the circle and no further.
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${d.day}',
+                style: AppType.label.copyWith(
+                  fontWeight: spent || selected
+                      ? FontWeight.w500
+                      : FontWeight.w400,
+                  color: ink,
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (appIsBs)
+          SizedBox(
+            height: _bsLine,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${d.date.day}',
+                style: AppType.small.copyWith(
+                  fontSize: 10,
+                  height: 1.2,
+                  color: colors.textSecondary,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
     if (!d.inRange) return ExcludeSemantics(child: face);
     return Semantics(
@@ -361,65 +372,45 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
       onTap: () => _select(d),
       excludeSemantics: true,
       child: InkWell(
-        borderRadius: BorderRadius.circular(_boxRadius),
+        borderRadius: BorderRadius.circular(Spacing.md),
         onTap: () => _select(d),
         child: face,
       ),
     );
   }
 
+  /// What the dot means, and the day when there is one.
   Widget _legend(AppColors colors) {
-    final style = AppType.caption.copyWith(
-      fontSize: 12,
-      fontWeight: FontWeight.w500,
-      color: colors.textSecondary,
-    );
+    final due = [
+      for (final d in widget.month.days)
+        if (d.due.isNotEmpty) d.date,
+    ];
+    if (due.isEmpty) return const SizedBox.shrink();
     return ExcludeSemantics(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 12),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: Spacing.md,
-          runSpacing: Spacing.xs,
+        padding: const EdgeInsets.fromLTRB(
+          Spacing.cardInset,
+          Spacing.sm,
+          Spacing.cardInset,
+          0,
+        ),
+        child: Row(
           children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('Less', style: style),
-                  for (var step = 1; step <= kCalendarTints.length; step++)
-                    Container(
-                      width: 12,
-                      height: 12,
-                      margin: const EdgeInsets.only(left: Spacing.xs),
-                      decoration: BoxDecoration(
-                        color: calendarTint(colors, step),
-                        borderRadius: BorderRadius.circular(Spacing.xs),
-                      ),
-                    ),
-                  const SizedBox(width: Spacing.xs),
-                  Text('More', style: style),
-                ],
+            Container(
+              width: _dot,
+              height: _dot,
+              decoration: BoxDecoration(
+                color: colors.warn,
+                shape: BoxShape.circle,
               ),
             ),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                      color: colors.warn,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text('Bill due', style: style),
-                ],
+            const SizedBox(width: Spacing.sm),
+            Expanded(
+              child: Text(
+                due.length == 1
+                    ? 'Bill due ${appDayWithWeekday(due.single)}'
+                    : 'Bill due',
+                style: AppType.small.copyWith(color: colors.textSecondary),
               ),
             ),
           ],
@@ -472,12 +463,7 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
           caption: d.date.isAfter(_today) ? 'Nothing due' : 'No spending',
         ),
     ];
-    return [
-      for (final line in lines) ...[
-        Divider(height: 1, thickness: 1, color: colors.hairline),
-        line,
-      ],
-    ];
+    return lines;
   }
 
   Widget _line(
@@ -492,7 +478,12 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
     final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: _lineHeight),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
+        padding: EdgeInsets.fromLTRB(
+          Spacing.lg,
+          Spacing.sm,
+          onTap == null ? Spacing.lg : Spacing.sm,
+          Spacing.sm,
+        ),
         child: Row(
           children: [
             Expanded(
@@ -505,18 +496,14 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
                       title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: AppType.amount.copyWith(
-                        color: colors.textPrimary,
-                      ),
+                      style: AppType.value.copyWith(color: colors.textPrimary),
                     ),
                   ),
-                  const SizedBox(height: 2),
                   Text(
                     caption,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: AppType.caption.copyWith(
-                      fontWeight: FontWeight.w500,
+                    style: AppType.label.copyWith(
                       color: captionColor ?? colors.textSecondary,
                     ),
                   ),
@@ -531,7 +518,7 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
                   fit: BoxFit.scaleDown,
                   child: MoneyLabel(
                     amount,
-                    style: AppType.amount.copyWith(color: colors.textPrimary),
+                    style: AppType.value.copyWith(color: colors.textPrimary),
                   ),
                 ),
               ),
@@ -540,7 +527,7 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
               const SizedBox(width: Spacing.sm),
               Icon(
                 AppIcons.chevronRight,
-                size: 20,
+                size: AppIconSize.nav,
                 color: colors.textSecondary,
               ),
             ],

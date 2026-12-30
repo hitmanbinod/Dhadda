@@ -18,6 +18,8 @@ class TitledCard extends StatelessWidget {
     required this.children,
     this.note,
     this.onSeeAll,
+    this.link = 'See all',
+    this.onTap,
     this.bottom = 0,
   });
 
@@ -28,6 +30,12 @@ class TitledCard extends StatelessWidget {
   final List<Widget> children;
   final String? note;
   final VoidCallback? onSeeAll;
+
+  /// What the link says.
+  final String link;
+
+  /// The whole card is a button.
+  final VoidCallback? onTap;
 
   /// Space under the last child.
   final double bottom;
@@ -41,6 +49,7 @@ class TitledCard extends StatelessWidget {
       MediaQuery.textScalerOf(context).scale(CardHead.height),
     );
     return AppCard(
+      onTap: onTap,
       padding: EdgeInsets.only(bottom: bottom),
       child: Stack(
         children: [
@@ -68,7 +77,7 @@ class TitledCard extends StatelessWidget {
               // Its 48dp target is centred on the title line.
               top: Spacing.cardInset - (Sizes.minTap - head) / 2,
               right: Spacing.cardInset,
-              child: CardHeadLink('See all', onTap: seeAll),
+              child: CardHeadLink(link, onTap: seeAll),
             ),
         ],
       ),

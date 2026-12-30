@@ -15,6 +15,9 @@ class CardHead extends StatelessWidget {
 
   static const double height = 24;
 
+  /// Down to the first row under it.
+  static const double toRows = 6;
+
   @override
   Widget build(BuildContext context) {
     final trailing = this.trailing;

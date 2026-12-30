@@ -49,6 +49,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.heroEdge,
     required this.review,
     required this.reviewMute,
+    required this.barTint,
   });
 
   final Color background;
@@ -99,6 +100,22 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color review;
   final Color reviewMute;
 
+  /// The money bar and the Insights summary in light mode: a pale fill over
+  /// the balance card's colours. See-through where they are those colours (dark
+  /// mode, and Midnight).
+  final Color barTint;
+
+  Color get barTop => Color.alphaBlend(barTint, heroTop);
+  Color get bar => Color.alphaBlend(barTint, hero);
+  Color get barInk => _onBar(heroInk, textPrimary);
+  Color get barMute => _onBar(heroMute, reviewMute);
+  Color get barLine => _onBar(heroLine, hairline);
+  Color get barSpent => _onBar(heroSpent, expense);
+  Color get barIncome => _onBar(heroIncome, income);
+  Color get barPanel => _onBar(heroPanel, const Color(0xB3FFFFFF));
+
+  Color _onBar(Color deep, Color pale) => Color.lerp(deep, pale, barTint.a)!;
+
   /// Ledger, the default theme.
   static const AppColors dark = LookTokens.ledgerDark;
   static const AppColors light = LookTokens.ledgerLight;
@@ -148,7 +165,12 @@ class AppColors extends ThemeExtension<AppColors> {
       Color.alphaBlend(picked.withValues(alpha: accentTint.a), card),
     ], textPrimary);
     final tint = accent.withValues(alpha: accentTint.a);
+    // Its share of the accent, like the review card's.
+    final bar = barTint.a > 0
+        ? Color.alphaBlend(accent.withValues(alpha: 0.1), card)
+        : barTint;
     final themed = copyWith(
+      barTint: bar,
       accent: accent,
       onAccent: contrastRatio(onPicked, accent) >= 4.5 ? onPicked : onAccent,
       accentTint: tint,
@@ -275,6 +297,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? heroEdge,
     Color? review,
     Color? reviewMute,
+    Color? barTint,
   }) {
     return AppColors(
       background: background ?? this.background,
@@ -310,6 +333,7 @@ class AppColors extends ThemeExtension<AppColors> {
       heroEdge: heroEdge ?? this.heroEdge,
       review: review ?? this.review,
       reviewMute: reviewMute ?? this.reviewMute,
+      barTint: barTint ?? this.barTint,
     );
   }
 
@@ -350,6 +374,7 @@ class AppColors extends ThemeExtension<AppColors> {
       heroEdge: Color.lerp(heroEdge, other.heroEdge, t)!,
       review: Color.lerp(review, other.review, t)!,
       reviewMute: Color.lerp(reviewMute, other.reviewMute, t)!,
+      barTint: Color.lerp(barTint, other.barTint, t)!,
     );
   }
 }

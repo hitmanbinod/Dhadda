@@ -6,6 +6,8 @@ import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import 'app_card.dart';
+import 'segmented_tabs.dart';
 
 /// The one filter chip used by History, Insights and Lent.
 ///
@@ -25,6 +27,7 @@ class AppFilterChip extends StatelessWidget {
     this.closeTooltip,
     this.stretch = false,
     this.largeTarget = false,
+    this.onCard = false,
   });
 
   /// For a standalone chip (Ledger's filters, the person and suggestion
@@ -32,6 +35,10 @@ class AppFilterChip extends StatelessWidget {
   /// the control is 6dp taller above and below. Rows of chips that already
   /// sit in a 48dp bar leave it off.
   final bool largeTarget;
+
+  /// The chip sits on a card or a sheet, not on the page: its fill is the
+  /// field colour, or it would not show.
+  final bool onCard;
 
   /// Set when the chip is given a fixed share of a row (Ledger's filters):
   /// the label then shortens with an ellipsis instead of overflowing. Leave
@@ -46,17 +53,20 @@ class AppFilterChip extends StatelessWidget {
   static const double targetHeight = 48;
   static const double radius = 18;
   static const double paddingX = 14;
-  static const double labelSize = 13;
-  static const double iconSize = 14;
-  static const double leadingIconSize = 16;
+
+  /// At the end of a chip with a trailing glyph.
+  static const double paddingEnd = 10;
+  static const double labelSize = 14;
+  static const double iconSize = 18;
+  static const double leadingIconSize = 18;
   static const double iconGap = 6;
   static const double closeSlot = 24;
 
   /// The accent is blended onto the surface with a solid result; no
   /// [Opacity] widget or alpha-reduced label colour is involved.
-  static const double tintAlpha = 0.10;
-  static const FontWeight activeWeight = FontWeight.w600;
-  static const FontWeight inactiveWeight = FontWeight.w400;
+  static const double tintAlpha = 0.14;
+  static const FontWeight activeWeight = FontWeight.w500;
+  static const FontWeight inactiveWeight = FontWeight.w500;
 
   final String label;
   final bool active;
@@ -76,7 +86,7 @@ class AppFilterChip extends StatelessWidget {
   final VoidCallback? onClose;
   final String? closeTooltip;
 
-  /// A solid colour: a 10% accent tint alpha-blended onto the surface.
+  /// A solid colour: a 14% accent tint alpha-blended onto the surface.
   static Color solidAccentFill(Color accent, Color surface) {
     final tint = Color.fromARGB(
       (tintAlpha * 255).round(),
@@ -89,13 +99,14 @@ class AppFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final colors = AppColors.of(context);
-    final labelColor = active ? colors.accent : theme.colorScheme.onSurface;
-    final borderColor = active ? colors.accent : theme.colorScheme.outline;
-    final fill = active
-        ? solidAccentFill(colors.accent, theme.colorScheme.surface)
-        : Colors.transparent;
+    final base = onCard
+        ? Color.alphaBlend(colors.surface2, colors.card)
+        : colors.card;
+    final fill = active ? solidAccentFill(colors.accent, base) : base;
+    final labelColor = active
+        ? SegmentedTabs.legibleOn(colors.accent, fill, colors.textPrimary)
+        : colors.textPrimary;
     final shape = BorderRadius.circular(radius);
 
     final leading = leadingIcon ?? (leadingCalendar ? AppIcons.calendar : null);
@@ -137,7 +148,10 @@ class AppFilterChip extends StatelessWidget {
             borderRadius: shape,
             onTap: tapped,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: paddingX),
+              padding: EdgeInsets.only(
+                left: paddingX,
+                right: trailingIcon == null ? paddingX : paddingEnd,
+              ),
               // Centred: a chip stretched to an equal share of a row keeps its
               // label in the middle; content-sized chips are unaffected.
               child: Row(
@@ -164,7 +178,7 @@ class AppFilterChip extends StatelessWidget {
                   child: labelRow,
                 ),
               ),
-              const SizedBox(width: iconGap),
+              const SizedBox(width: iconGap - (closeSlot - iconSize) / 2),
               SizedBox(
                 width: closeSlot,
                 height: height,
@@ -181,17 +195,24 @@ class AppFilterChip extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: paddingX),
+              const SizedBox(width: paddingEnd - (closeSlot - iconSize) / 2),
             ],
           );
 
     final chip = SizedBox(
       height: height,
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: fill,
-          borderRadius: shape,
-          border: Border.all(color: borderColor),
+        // A small card: the theme's outline and lit top line, no shadow.
+        decoration: CardDecoration(
+          fill: fill,
+          edge: active
+              ? colors.accent.withValues(
+                  alpha: SegmentedTabs.selectedBorderAlpha,
+                )
+              : colors.cardEdge,
+          gleam: active ? colors.gleam.withValues(alpha: 0) : colors.gleam,
+          shadow: colors.cardShadow.withValues(alpha: 0),
+          radius: shape,
         ),
         child: Material(type: MaterialType.transparency, child: child),
       ),

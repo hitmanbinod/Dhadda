@@ -23,6 +23,10 @@ class AppCard extends StatelessWidget {
   /// Left inset for [AppCard.group] separators.
   final double dividerIndent;
 
+  /// Off for rows that carry an icon tile of their own: the tiles already
+  /// tell them apart.
+  final bool divided;
+
   /// Forms let suggestions and badges sit on the card edge without clipping.
   final Clip clipBehavior;
 
@@ -36,6 +40,7 @@ class AppCard extends StatelessWidget {
     this.dividerIndent = 0,
     this.clipBehavior = Clip.antiAlias,
   }) : children = null,
+       divided = false,
        assert(child != null);
 
   const AppCard.group({
@@ -46,9 +51,23 @@ class AppCard extends StatelessWidget {
     this.color,
     this.radius,
     this.dividerIndent = 0,
+    this.divided = true,
     this.clipBehavior = Clip.antiAlias,
   }) : child = null,
        assert(children != null);
+
+  /// Rows that each carry a tile or a face: no lines between them, and the
+  /// same room above the first as under the last.
+  const AppCard.rows({super.key, required this.children})
+    : child = null,
+      padding = const EdgeInsets.symmetric(vertical: Spacing.cardRows),
+      onTap = null,
+      color = null,
+      radius = null,
+      dividerIndent = 0,
+      divided = false,
+      clipBehavior = Clip.antiAlias,
+      assert(children != null);
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +83,7 @@ class AppCard extends StatelessWidget {
               children: [
                 for (var i = 0; i < rows.length; i++) ...[
                   rows[i],
-                  if (i != rows.length - 1)
+                  if (divided && i != rows.length - 1)
                     Divider(
                       height: 1,
                       thickness: 1,
@@ -111,14 +130,16 @@ class AppCard extends StatelessWidget {
 
 /// One row of an [AppCard.group] that is laid out as its own list item, so a
 /// long list builds one row per frame instead of one whole card. Stacked
-/// segments (first: true ... last: true) paint exactly what the single
-/// grouped card paints: the same rounded outline, border, fill, clip and
-/// hairline between rows. A lone segment (first and last) is the grouped card.
+/// segments (first: true ... last: true) paint exactly what the single card
+/// paints: the same rounded outline, border, fill and clip, and the hairline
+/// between rows when they are [divided]. A lone segment (first and last) is
+/// the card.
 class AppCardSegment extends StatelessWidget {
   final Widget child;
   final bool first;
   final bool last;
   final double dividerIndent;
+  final bool divided;
 
   const AppCardSegment({
     super.key,
@@ -126,12 +147,13 @@ class AppCardSegment extends StatelessWidget {
     required this.first,
     required this.last,
     this.dividerIndent = 0,
+    this.divided = true,
   });
 
   @override
   Widget build(BuildContext context) {
     if (first && last) {
-      return AppCard.group(dividerIndent: dividerIndent, children: [child]);
+      return AppCard(padding: EdgeInsets.zero, child: child);
     }
     final colors = AppColors.of(context);
     final radius = AppShape.of(context).panelRadius;
@@ -140,20 +162,21 @@ class AppCardSegment extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(1, first ? 1 : 0, 1, last ? 1 : 0),
       child: Material(
         type: MaterialType.transparency,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            child,
-            if (!last)
-              Divider(
-                height: 1,
-                thickness: 1,
-                indent: dividerIndent,
-                color: colors.hairline,
+        child: !divided || last
+            ? child
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  child,
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    indent: dividerIndent,
+                    color: colors.hairline,
+                  ),
+                ],
               ),
-          ],
-        ),
       ),
     );
     return CustomPaint(

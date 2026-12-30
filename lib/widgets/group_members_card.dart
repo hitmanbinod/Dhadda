@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_icons.dart';
 
 import '../models.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
@@ -54,14 +55,16 @@ class _GroupMembersCardState extends State<GroupMembersCard> {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return AppCard.group(
-      dividerIndent: GroupRow.dividerIndent,
+    return AppCard.rows(
       children: [
         for (final member in widget.members) _row(member, colors),
         Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Spacing.lg,
-            vertical: Spacing.xs,
+          padding: const EdgeInsets.fromLTRB(
+            Spacing.cardInset,
+            Spacing.xs,
+            // The glyph, not its wider target, ends on the card's edge.
+            Spacing.cardInset - (Sizes.minTap - AppIconSize.nav) / 2,
+            Spacing.xs,
           ),
           child: Row(
             children: [

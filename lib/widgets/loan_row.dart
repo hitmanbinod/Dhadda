@@ -21,6 +21,7 @@ class LoanRow extends StatelessWidget {
     required this.name,
     this.caption,
     this.progress,
+    this.progressColor,
     required this.amount,
     required this.amountColor,
     this.amountCaption,
@@ -38,6 +39,9 @@ class LoanRow extends StatelessWidget {
 
   /// 0..1 share already returned; null hides the bar.
   final double? progress;
+
+  /// The bar's colour; income when null.
+  final Color? progressColor;
 
   /// May be a masked amount; drawn by [MoneyLabel].
   final String amount;
@@ -62,90 +66,70 @@ class LoanRow extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: GroupRow.minHeight),
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Spacing.lg,
-                vertical: Spacing.md,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              padding: GroupRow.padding,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  avatar ??
-                      ProfileAvatar(
-                        name: name,
-                        size: DesignTokens.lentAvatar,
-                        style: 'initial',
-                        showRing: false,
+                  Row(
+                    children: [
+                      avatar ??
+                          ProfileAvatar(
+                            name: name,
+                            size: DesignTokens.lentAvatar,
+                            style: 'initial',
+                            showRing: false,
+                          ),
+                      const SizedBox(width: Spacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppType.value.copyWith(
+                                color: colors.textPrimary,
+                              ),
+                            ),
+                            if (caption != null)
+                              MoneyLabel(
+                                caption!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppType.label.copyWith(
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                  const SizedBox(width: Spacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppType.title.copyWith(
-                            color: colors.textPrimary,
-                          ),
-                        ),
-                        if (caption != null) ...[
-                          const SizedBox(height: 2),
-                          MoneyLabel(
-                            caption!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppType.caption.copyWith(
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                        ],
-                        if (bar != null) ...[
-                          const SizedBox(height: Spacing.sm),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(
-                              DesignTokens.lentProgressRadius,
-                            ),
-                            child: LinearProgressIndicator(
-                              value: bar.clamp(0.0, 1.0),
-                              minHeight: DesignTokens.lentProgressHeight,
-                              backgroundColor: colors.track,
-                              color: colors.income,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+                      const SizedBox(width: Spacing.md),
+                      GroupRowAmount(
+                        amount: amount,
+                        tone: amountColor,
+                        caption: amountCaption,
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: Spacing.md),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 104),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: MoneyLabel(
-                            amount,
-                            maxLines: 1,
-                            style: AppType.amount.copyWith(color: amountColor),
-                          ),
+                  if (bar != null)
+                    Padding(
+                      // Under the text, to the row's end.
+                      padding: const EdgeInsets.only(
+                        left: DesignTokens.lentAvatar + Spacing.md,
+                        top: Spacing.sm,
+                      ),
+                      child: ClipRRect(
+                        borderRadius: Radii.pillRadius,
+                        child: LinearProgressIndicator(
+                          value: bar.clamp(0.0, 1.0),
+                          minHeight: DesignTokens.lentProgressHeight,
+                          backgroundColor: colors.track,
+                          color: progressColor ?? colors.income,
                         ),
-                        if (amountCaption != null) ...[
-                          const SizedBox(height: 2),
-                          MoneyLabel(
-                            amountCaption!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppType.caption.copyWith(
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ],
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -166,8 +150,9 @@ class LoanLogRow extends StatelessWidget {
     required this.tone,
     required this.title,
     required this.detail,
-    required this.amount,
-    required this.amountColor,
+    this.amount,
+    this.amountColor,
+    this.trailing,
   });
 
   final IconData icon;
@@ -178,68 +163,57 @@ class LoanLogRow extends StatelessWidget {
   final String detail;
 
   /// May be a masked amount; drawn by [MoneyLabel].
-  final String amount;
-  final Color amountColor;
+  final String? amount;
+  final Color? amountColor;
+
+  /// Instead of an amount: the reminder's "Change".
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return MergeSemantics(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: Sizes.minTap),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Spacing.lg,
-            vertical: Spacing.sm,
-          ),
-          child: Row(
-            children: [
-              AppIconTile(
-                style: AppIconTiles.small,
-                tint: tone,
-                alwaysFilled: true,
-                child: AppIcon(icon, size: AppIconSize.chip, color: tone),
-              ),
-              const SizedBox(width: Spacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.body.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    Text(
-                      detail,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.caption.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: Spacing.md),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 104),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: MoneyLabel(
-                    amount,
+        constraints: const BoxConstraints(minHeight: 52),
+        child: Row(
+          children: [
+            AppIconTile(
+              style: AppIconTiles.smallRound,
+              tint: tone,
+              alwaysFilled: true,
+              child: AppIcon(icon, size: 18, color: tone),
+            ),
+            const SizedBox(width: Spacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
                     maxLines: 1,
-                    style: AppType.amount.copyWith(color: amountColor),
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.label.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: colors.textPrimary,
+                    ),
                   ),
-                ),
+                  Text(
+                    detail,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.label.copyWith(color: colors.textSecondary),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: Spacing.md),
+            trailing ??
+                GroupRowAmount(
+                  amount: amount ?? '',
+                  tone: amountColor ?? colors.textPrimary,
+                ),
+          ],
         ),
       ),
     );

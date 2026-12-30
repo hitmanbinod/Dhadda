@@ -4,7 +4,8 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 
-/// Quiet pill action: accent-tinted fill, accent label, 44dp high. Used for
+/// Quiet pill action: accent-tinted fill, accent label, 44dp high in a 48dp
+/// target. Used for
 /// the Copy / Share / QR row on Link to PC and the Light / Enter code row on
 /// the scanner, so the two screens share one control.
 class TonalPillButton extends StatelessWidget {
@@ -40,28 +41,25 @@ class TonalPillButton extends StatelessWidget {
     this.compact = false,
     this.neutral = false,
     this.maxLines = 1,
+    this.padX = Spacing.screen,
   });
+
+  /// Left and right of the label. Less in a pair that shares a narrow row.
+  final double padX;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    if (compact) return _build(context, colors);
-    return SizedBox(
-      height: Spacing.tapCompact,
-      child: _build(
-        context,
-        colors,
-      ),
-    );
-  }
-
-  Widget _build(BuildContext context, AppColors colors) {
-    final text = Text(
+    Widget text = Text(
       label,
       maxLines: maxLines,
       textAlign: TextAlign.center,
-      style: AppType.caption.copyWith(fontWeight: FontWeight.w600),
+      style: AppType.label.copyWith(fontWeight: FontWeight.w500),
     );
+    // One line in a fixed height: large text shrinks to fit, never cuts.
+    if (maxLines == 1) {
+      text = FittedBox(fit: BoxFit.scaleDown, child: text);
+    }
     final style = FilledButton.styleFrom(
           backgroundColor: selected
               ? colors.accent
@@ -78,9 +76,15 @@ class TonalPillButton extends StatelessWidget {
           minimumSize: compact
               ? const Size(Sizes.minTap, compactHeight)
               : Size.zero,
-          tapTargetSize: compact ? MaterialTapTargetSize.padded : null,
-          visualDensity: compact ? VisualDensity.standard : null,
-          padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
+          fixedSize: compact
+              ? null
+              : const Size.fromHeight(Spacing.tapCompact),
+          // The pill is lower than the 48dp target around it.
+          tapTargetSize: MaterialTapTargetSize.padded,
+          visualDensity: VisualDensity.standard,
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? Spacing.md : padX,
+          ),
           shape: const StadiumBorder(),
           elevation: 0,
     );
@@ -90,7 +94,7 @@ class TonalPillButton extends StatelessWidget {
         : FilledButton.icon(
             style: style,
             onPressed: onPressed,
-            icon: Icon(glyph, size: 18),
+            icon: Icon(glyph, size: 20),
             label: text,
           );
   }

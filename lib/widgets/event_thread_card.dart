@@ -11,7 +11,6 @@ import '../theme/haptics.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
-import '../theme/tokens.g.dart';
 
 import '../theme/typography.dart';
 import 'amount_text.dart';
@@ -37,12 +36,15 @@ abstract final class _ThreadGrid {
   static const double tileGap = 2;
 
   /// Above the event and under its last row, when the card is its own.
-  static const double pad = 2;
+  static const double pad = Spacing.cardRows;
 
-  /// Left and right of a row: the plain rows' edge in History, the cards' own
-  /// on Home.
-  static double inset(bool bare) =>
-      bare ? Spacing.cardInset : DesignTokens.listPaddingH;
+  /// Left and right of a row.
+  static const double inset = Spacing.cardInset;
+
+  /// Right of the header's text when the dots stand there, and of their 48dp
+  /// target.
+  static const double dotsRoom = 43;
+  static const double dotsInset = -1;
 }
 
 /// The colour default stored for an event that has never been given one.
@@ -133,6 +135,7 @@ class EventThreadCard extends StatefulWidget {
     required this.expanded,
     required this.onToggle,
     this.showMenu = false,
+    this.showDots = false,
     this.onEdit,
     this.onShare,
     this.onDelete,
@@ -151,6 +154,10 @@ class EventThreadCard extends StatefulWidget {
   final bool expanded;
   final VoidCallback onToggle;
   final bool showMenu;
+
+  /// A three-dot button at the end of the header opens the same menu
+  /// (Ledger, where managing events is the point). Off, a long press does.
+  final bool showDots;
   final VoidCallback? onEdit;
   final VoidCallback? onShare;
   final VoidCallback? onDelete;
@@ -179,7 +186,6 @@ class _EventThreadCardState extends State<EventThreadCard> {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final dark = Theme.of(context).colorScheme.brightness == Brightness.dark;
     final p = widget.project;
 
     final tint = p.color == 0 || p.color == kUnsetProjectColor
@@ -200,7 +206,7 @@ class _EventThreadCardState extends State<EventThreadCard> {
     );
     // Solid blends: the thread is a tinted surface, not a translucent layer.
     final lineColor = Color.alphaBlend(
-      tint.withValues(alpha: dark ? 0.45 : 0.40),
+      tint.withValues(alpha: 0.45),
       colors.card,
     );
 
@@ -221,12 +227,19 @@ class _EventThreadCardState extends State<EventThreadCard> {
               key: ValueKey('event-card-${p.id}'),
               padding: EdgeInsets.zero,
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: _ThreadGrid.pad),
+                padding: EdgeInsets.only(
+                  top: _ThreadGrid.pad,
+                  // Entries bring it, so that a selected one is filled to the
+                  // card's edge.
+                  bottom: _shown ? 0 : _ThreadGrid.pad,
+                ),
                 child: _thread(colors, p, tint, iconColor, lineColor),
               ),
             ),
     );
   }
+
+  bool get _shown => widget.expanded && widget.txns.isNotEmpty;
 
   Widget _thread(
     AppColors colors,
@@ -236,7 +249,7 @@ class _EventThreadCardState extends State<EventThreadCard> {
     Color lineColor,
   ) => Stack(
     children: [
-      if (widget.expanded && widget.txns.isNotEmpty)
+      if (_shown)
         Positioned.fill(
           child: IgnorePointer(
             child: CustomPaint(
@@ -246,7 +259,7 @@ class _EventThreadCardState extends State<EventThreadCard> {
                   row: _rowHeight,
                 ).segments,
                 color: lineColor,
-                x: _ThreadGrid.inset(widget.bare) + _ThreadGrid.tile / 2,
+                x: _ThreadGrid.inset + _ThreadGrid.tile / 2,
               ),
             ),
           ),
@@ -291,6 +304,7 @@ class _EventThreadCardState extends State<EventThreadCard> {
                 colors,
                 widget.txns[i],
                 i == 0 ? null : widget.txns[i - 1],
+                last: !widget.bare && i == widget.txns.length - 1,
               ),
           ],
         )
@@ -316,7 +330,34 @@ class _EventThreadCardState extends State<EventThreadCard> {
         controller: _menu,
         buttonKey: ValueKey('event-menu-${p.id}'),
         tooltip: 'Event options',
-        buttonBuilder: (context, open, toggle) => widget.selection == null
+        buttonBuilder: (context, open, toggle) => widget.showDots
+            ? Stack(
+                children: [
+                  header,
+                  Positioned(
+                    top: 0,
+                    bottom: 0,
+                    // The dots' centre is 24dp from the card's edge.
+                    right: _ThreadGrid.dotsInset,
+                    child: IconButton(
+                      key: ValueKey('event-dots-${p.id}'),
+                      tooltip: 'Event options',
+                      onPressed: toggle,
+                      constraints: const BoxConstraints.tightFor(
+                        width: Sizes.minTap,
+                        height: Sizes.minTap,
+                      ),
+                      padding: EdgeInsets.zero,
+                      icon: Icon(
+                        AppIcons.moreVertical,
+                        size: 24,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : widget.selection == null
             ? header
             : GestureDetector(onLongPressStart: _openMenu, child: header),
         items: [
@@ -372,8 +413,9 @@ class _EventThreadCardState extends State<EventThreadCard> {
       child: InkWell(
         onTap: widget.onToggle,
         child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: _ThreadGrid.inset(widget.bare),
+          padding: EdgeInsets.only(
+            left: _ThreadGrid.inset,
+            right: widget.showDots ? _ThreadGrid.dotsRoom : _ThreadGrid.inset,
           ),
           child: Row(
             children: [
@@ -416,14 +458,12 @@ class _EventThreadCardState extends State<EventThreadCard> {
                   type: showIncome ? 'income' : 'expense',
                   // A total under a name is not one entry: no minus on Home.
                   signed: !widget.bare || showIncome,
-                  colored: !widget.bare || showIncome,
+                  colored: showIncome,
                   textAlign: TextAlign.right,
                   hidden: widget.store.hideBalance,
                   style: AppType.value.copyWith(
                     fontFeatures: AppType.tabular,
-                    color: widget.bare && !showIncome
-                        ? colors.textPrimary
-                        : null,
+                    color: showIncome ? null : colors.textPrimary,
                   ),
                 ),
                 countLabel,
@@ -471,9 +511,14 @@ class _EventThreadCardState extends State<EventThreadCard> {
 
   /// An entry that rebuilds alone when its own selection changes. [above]
   /// is the entry over it: two selected rows get a thin line between them.
-  Widget _selectable(AppColors colors, Txn t, Txn? above) {
+  Widget _selectable(
+    AppColors colors,
+    Txn t,
+    Txn? above, {
+    required bool last,
+  }) {
     final selection = widget.selection;
-    if (selection == null) return _entry(colors, t, 0);
+    if (selection == null) return _entry(colors, t, 0, last);
     return SelectionBuilder<(bool, bool, bool)>(
       key: ValueKey('event-entry-${t.id}'),
       listenable: selection,
@@ -498,7 +543,7 @@ class _EventThreadCardState extends State<EventThreadCard> {
                 selected: selected,
                 builder: (context, fill) => Stack(
                   children: [
-                    _entry(colors, t, fill),
+                    _entry(colors, t, fill, last),
                     if (selected && joined)
                       Positioned(
                         left: 0,
@@ -520,7 +565,7 @@ class _EventThreadCardState extends State<EventThreadCard> {
   }
 
   /// [fill] is how far the selected fill is in; the ink follows it.
-  Widget _entry(AppColors colors, Txn t, double fill) {
+  Widget _entry(AppColors colors, Txn t, double fill, bool last) {
     Color ink(Color rest) => Color.lerp(rest, colors.onAccent, fill)!;
     final category = widget.store.categoryOf(t.categoryId);
     final title = t.note.isEmpty ? category.name : t.note;
@@ -540,10 +585,13 @@ class _EventThreadCardState extends State<EventThreadCard> {
       // No pressed box on an entry row.
       highlightColor: Colors.transparent,
       child: SizedBox(
-        height: _rowHeight,
+        height: _rowHeight + (last ? _ThreadGrid.pad : 0),
         child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: _ThreadGrid.inset(widget.bare),
+          padding: EdgeInsets.fromLTRB(
+            _ThreadGrid.inset,
+            0,
+            _ThreadGrid.inset,
+            last ? _ThreadGrid.pad : 0,
           ),
           child: Row(
             children: [
@@ -588,9 +636,7 @@ class _EventThreadCardState extends State<EventThreadCard> {
                     color: ink(
                       t.type == 'income'
                           ? colors.income
-                          : widget.bare
-                          ? colors.textPrimary
-                          : colors.expense,
+                          : colors.textPrimary,
                     ),
                   ),
                 ),

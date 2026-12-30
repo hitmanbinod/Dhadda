@@ -21,7 +21,6 @@ import 'app_icon.dart';
 import 'app_list_row.dart';
 import 'bill_tile.dart';
 import 'budget_row.dart';
-import 'category_icon.dart';
 import 'goal_card.dart';
 import 'money_label.dart';
 import 'safe_to_spend_card.dart' show PlanBarPainter, planPeriod;
@@ -256,12 +255,12 @@ class ReviewSections extends StatelessWidget {
         StatStrip(
           masked: hidden,
           items: [
-            StatItem('Spent', figures.spend, colors.expense),
-            StatItem('Income', figures.income, colors.income),
+            StatItem('Spent', figures.spend, colors.barSpent),
+            StatItem('Income', figures.income, colors.barIncome),
             StatItem(
               'Kept',
               data.kept.abs(),
-              data.kept < 0 ? colors.expense : colors.income,
+              colors.barInk,
               negative: data.kept < 0,
             ),
           ],
@@ -392,19 +391,13 @@ class ReviewSections extends StatelessWidget {
     final top = figures.byCategory.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     return AppCard(
-      // A share row pads itself 6dp, so the card gives that much less.
-      padding: const EdgeInsets.symmetric(vertical: kShareRowInset - 6),
+      padding: const EdgeInsets.symmetric(vertical: Spacing.cardRows),
       child: Column(
         children: [
           for (final e in top.take(3))
             ShareRow(
               key: Key('review-category-${e.key}'),
               tint: category(e.key).colorValue,
-              glyph: (ink) => CategoryIcon(
-                category: category(e.key),
-                size: 20,
-                color: ink,
-              ),
               title: category(e.key).name,
               subtitle: figures.previousSpend > 0
                   ? changeLine(

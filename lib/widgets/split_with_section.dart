@@ -62,8 +62,7 @@ class SplitWithSection extends StatelessWidget {
                   Spacing.md -
                   SectionHeader.extraEach(onEdit == null ? 0 : Sizes.minTap),
             ),
-            AppCard.group(
-              dividerIndent: LoanRow.dividerIndent,
+            AppCard.rows(
               children: [
                 for (final l in loans)
                   LoanRow(

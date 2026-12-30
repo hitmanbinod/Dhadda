@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../format.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
-import 'app_card.dart';
+import 'balance_card.dart';
 import 'rolling_amount.dart';
 import 'money_label.dart';
 import 'press_scale.dart';
@@ -56,9 +57,11 @@ class StatLeading {
   final int dir;
 }
 
-/// One card of equal money columns with hairline dividers. Home (Spent,
+/// One bar of equal money columns with hairline dividers. Home (Spent,
 /// Income, Lent out), History (Spent, Income, Net) and a group's page all use
-/// it, so the bars always share one size.
+/// it, so the bars always share one size. Its items take the `bar` colours
+/// ([AppColors.barInk], `barSpent`, `barIncome`); set into Home's balance card
+/// ([StatStrip.onHero]) the `hero` ones.
 ///
 /// The cells of one strip scale TOGETHER: the widest amount decides one shared
 /// font size, never below [DesignTokens.motionGlideMinScale] of the normal
@@ -73,8 +76,8 @@ class StatLeading {
 /// A cell with [StatItem.onTap] is a button, and a tap on it opens rather than
 /// replays its glide.
 ///
-/// Inside another card (the Insights summary) it is [bare]: the same cells and
-/// dividers without a card of its own.
+/// Set into another card (the Insights summary) it is [StatStrip.onBar]: the
+/// same cells and dividers on the panel it is given, without a bar of its own.
 ///
 /// A strip given a [leading] cell and a [morph] animation can slide that cell
 /// in from the left: at 0 the [items] fill the slots, at 1 every cell has
@@ -90,8 +93,7 @@ class StatStrip extends StatelessWidget {
     this.leading,
     this.morph,
     this.fitItems,
-    this.bare = false,
-  }) : onHero = false;
+  }) : _place = _Place.own;
 
   /// The money bar set into the balance card: on its dark panel, a little
   /// lower and with less room at the sides of a cell.
@@ -99,14 +101,18 @@ class StatStrip extends StatelessWidget {
     : leading = null,
       morph = null,
       fitItems = null,
-      bare = true,
-      onHero = true;
+      _place = _Place.hero;
+
+  /// The figures of a [HeroCard.bar], on its panel.
+  const StatStrip.onBar({super.key, required this.items, this.masked = false})
+    : leading = null,
+      morph = null,
+      fitItems = null,
+      _place = _Place.panel;
 
   final List<StatItem> items;
 
-  /// No card around the cells: the strip is part of the card it sits in.
-  final bool bare;
-  final bool onHero;
+  final _Place _place;
 
   /// The extra first cell (a date) that slides in as [morph] runs to 1.
   final StatLeading? leading;
@@ -123,13 +129,13 @@ class StatStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
+    final on = _On(AppColors.of(context), _place);
     final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final strip = LayoutBuilder(
         builder: (context, constraints) {
           final stripWidth = constraints.maxWidth;
           final cell = (stripWidth - (items.length - 1)) / items.length;
-          final avail = cell - 2 * (onHero ? _heroPadH : Spacing.lg);
+          final avail = cell - 2 * _padH;
           final value = _valueStyle.inFont(context);
           final fit = _fitScale(avail, fitItems ?? items, value);
           // The floor applies only where a glide can take over.
@@ -144,7 +150,7 @@ class StatStrip extends StatelessWidget {
           final morph = this.morph;
           if (lead != null && morph != null) {
             return _morphed(
-              colors,
+              on,
               cell,
               scale,
               avail > 0 ? avail : 0,
@@ -162,7 +168,7 @@ class StatStrip extends StatelessWidget {
                   Container(
                     width: 1,
                     height: DesignTokens.homeSectionsStatsDividerHeight,
-                    color: onHero ? colors.heroLine : colors.hairline,
+                    color: on.line,
                   ),
                 Expanded(
                   child: _StatCell(
@@ -175,7 +181,7 @@ class StatStrip extends StatelessWidget {
                     glide: glide,
                     masked: masked,
                     metrics: metrics,
-                    onHero: onHero,
+                    on: on,
                   ),
                 ),
               ],
@@ -183,13 +189,19 @@ class StatStrip extends StatelessWidget {
           );
         },
     );
-    return bare ? strip : AppCard(padding: EdgeInsets.zero, child: strip);
+    if (_place != _Place.own) return strip;
+    return HeroCard.bar(
+      child: ClipRRect(
+        borderRadius: AppShape.of(context).panelRadius,
+        child: strip,
+      ),
+    );
   }
 
   /// The morphing layout: one Stack so every cell is a translation of its own
   /// slot (no relayout per frame), dividers fixed between the slots.
   Widget _morphed(
-    AppColors colors,
+    _On on,
     double cell,
     double scale,
     double viewWidth,
@@ -238,7 +250,7 @@ class StatStrip extends StatelessWidget {
         child: Container(
           width: 1,
           height: DesignTokens.homeSectionsStatsDividerHeight,
-          color: colors.hairline,
+          color: on.line,
         ),
       ),
     );
@@ -251,6 +263,7 @@ class StatStrip extends StatelessWidget {
       glide: glide,
       masked: masked,
       metrics: metrics,
+      on: on,
       // Pinned, the figures change with every day scrolled past: a glide
       // replayed each time would keep the card moving for seconds.
       holdGlide: morph,
@@ -268,7 +281,7 @@ class StatStrip extends StatelessWidget {
                 leading: lead,
                 scale: scale,
                 metrics: metrics,
-                masked: false,
+                on: on,
               ),
               opacity: (p) => p,
               excluded: (p) => p < 0.5,
@@ -374,12 +387,11 @@ class _StatCell extends StatefulWidget {
     required this.glide,
     required this.masked,
     required this.metrics,
+    required this.on,
     this.holdGlide,
-    this.onHero = false,
   });
 
-  /// See [StatStrip.onHero].
-  final bool onHero;
+  final _On on;
 
   /// While this animation is above 0 (the pinned, morphed strip) a value
   /// change does not start a glide.
@@ -517,7 +529,7 @@ class _StatCellState extends State<_StatCell>
       return Text(
         '—',
         textScaler: TextScaler.noScaling,
-        style: style.copyWith(color: AppColors.of(context).textSecondary),
+        style: style.copyWith(color: widget.on.label),
       );
     }
     if (widget.masked) {
@@ -557,7 +569,7 @@ class _StatCellState extends State<_StatCell>
             progress: _c,
             position: _position,
             hidden: hidden,
-            color: colors.card,
+            color: widget.on.fade,
           ),
           child: ClipRect(
             child: AnimatedBuilder(
@@ -586,20 +598,17 @@ class _StatCellState extends State<_StatCell>
       );
     }
     final cell = _cellFrame(
-      colors,
+      widget.on,
       CarryLabel(
         child: Text(
           widget.item.label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: widget.onHero
-              ? _labelStyle(colors).copyWith(color: colors.heroMute)
-              : _labelStyle(colors),
+          style: _labelStyle(widget.on),
         ),
       ),
       widget.metrics,
       row,
-      onHero: widget.onHero,
     );
     final open = widget.item.onTap;
     if (open == null) return cell;
@@ -638,18 +647,9 @@ class _StatCellState extends State<_StatCell>
 
 /// The one cell frame: 14sp label over the value row, same padding and gap in
 /// every cell of every strip, so a date cell lines up with the money cells.
-Widget _cellFrame(
-  AppColors colors,
-  Widget label,
-  _Metrics metrics,
-  Widget value, {
-  bool onHero = false,
-}) {
+Widget _cellFrame(_On on, Widget label, _Metrics metrics, Widget value) {
   return Padding(
-    padding: EdgeInsets.symmetric(
-      horizontal: onHero ? _heroPadH : Spacing.lg,
-      vertical: onHero ? _heroPadV : DesignTokens.homeSectionsStatsPadV,
-    ),
+    padding: EdgeInsets.symmetric(horizontal: _padH, vertical: on.padV),
     child: Column(
       children: [
         label,
@@ -667,17 +667,41 @@ Widget _cellFrame(
   );
 }
 
-const double _heroPadH = 8;
-const double _heroPadV = 11;
+/// Where a strip stands, and so its colours and height.
+enum _Place { own, hero, panel }
+
+class _On {
+  _On(AppColors colors, _Place place)
+    : padV = place == _Place.own ? DesignTokens.homeSectionsStatsPadV : 11,
+      label = place == _Place.hero ? colors.heroMute : colors.barMute,
+      ink = place == _Place.hero ? colors.heroInk : colors.barInk,
+      line = place == _Place.hero ? colors.heroLine : colors.barLine,
+      fade = switch (place) {
+        // Near enough to the middle of the bar's gradient, where figures are.
+        _Place.own => Color.lerp(colors.barTop, colors.bar, 0.7)!,
+        _Place.panel => Color.alphaBlend(colors.barPanel, colors.bar),
+        _Place.hero => Color.alphaBlend(colors.heroPanel, colors.hero),
+      };
+
+  final double padV;
+  final Color label;
+  final Color ink;
+  final Color line;
+
+  /// What a figure too long for its cell fades into.
+  final Color fade;
+}
+
+const double _padH = 8;
 
 /// The amounts, in every strip.
 final TextStyle _valueStyle = AppType.value.copyWith(
   fontFeatures: AppType.tabular,
 );
 
-TextStyle _labelStyle(AppColors colors) => AppType.label.copyWith(
+TextStyle _labelStyle(_On on) => AppType.label.copyWith(
   fontSize: DesignTokens.homeSectionsStatsLabelSize,
-  color: colors.textSecondary,
+  color: on.label,
 );
 
 /// The date cell: short weekday over day and month, in the same label and
@@ -688,28 +712,27 @@ class _DateCell extends StatelessWidget {
     required this.leading,
     required this.scale,
     required this.metrics,
-    required this.masked,
+    required this.on,
   });
 
   final StatLeading leading;
   final double scale;
   final _Metrics metrics;
-  final bool masked;
+  final _On on;
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
     final base = _valueStyle.inFont(context);
     final style = base.copyWith(
-      color: colors.textPrimary,
+      color: on.ink,
       fontSize: (base.fontSize ?? 17) * scale,
     );
     return _cellFrame(
-      colors,
+      on,
       FlipText(
         leading.label,
         dir: leading.dir,
-        style: _labelStyle(colors),
+        style: _labelStyle(on),
         key: const Key('stat-date-label'),
       ),
       metrics,
@@ -906,7 +929,7 @@ class _MorphingStatStripState extends State<MorphingStatStrip>
   }
 }
 
-/// Soft edge fade over the text that is hidden: a gradient of the card colour
+/// Soft edge fade over the text that is hidden: a gradient of the bar's colour
 /// (no shader mask, no layer), only where text is cut off.
 class _FadePainter extends CustomPainter {
   _FadePainter({

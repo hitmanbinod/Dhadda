@@ -39,17 +39,18 @@ String shortAmount(double value) {
 }
 
 /// The Insights bar chart (Cash flow, Monthly rhythm, Weekday pattern): spent
-/// (and, when there is income, earned) per bucket over three hairline
-/// gridlines labelled at the right. The [current] bucket is drawn full, the
-/// others at half strength.
+/// (and, when there is income, earned) per bucket. Two dashed gridlines carry
+/// their amount at the right; without an [axis] the bars stand alone. Spent is
+/// half strength; the [current] bucket, if any, is drawn full.
 class CashFlowChart extends StatelessWidget {
   const CashFlowChart({
     super.key,
     required this.buckets,
     required this.labels,
-    required this.current,
+    this.current,
     required this.hidden,
     required this.shrinkLabels,
+    this.axis = true,
   });
 
   final List<InsightBucket> buckets;
@@ -57,7 +58,7 @@ class CashFlowChart extends StatelessWidget {
   /// One x label per bucket.
   final List<String> labels;
 
-  /// The bucket to draw full (today's, or the busiest), or null.
+  /// The bucket to draw full (the busiest weekday), or null.
   final int? current;
 
   final bool hidden;
@@ -65,7 +66,10 @@ class CashFlowChart extends StatelessWidget {
   /// Day ranges shrink to fit their slot; month names are cut off instead.
   final bool shrinkLabels;
 
-  static const double _plot = 116;
+  /// The gridlines and their amounts.
+  final bool axis;
+
+  static const double _plot = 110;
   static const Duration _data = Duration(milliseconds: 300);
 
   @override
@@ -78,67 +82,63 @@ class CashFlowChart extends StatelessWidget {
         (m, b) => math.max(m, math.max(b.spend, b.income)),
       ),
     );
-    final spent = colors.accent.withValues(alpha: 0.5);
-    final labelStyle = AppType.caption.inFont(context).copyWith(
-      fontSize: 11,
-      fontWeight: FontWeight.w500,
+    final style = AppType.small.inFont(context).copyWith(
       color: colors.textSecondary,
     );
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.6);
-    final axis = [
-      '${displaySymbol()} ${hidden ? '••••' : shortAmount(top)}',
-      hidden ? '••••' : shortAmount(top / 2),
-      '0',
-    ];
+    final marks = axis
+        ? [
+            hidden ? '••••' : shortAmount(top),
+            hidden ? '••••' : shortAmount(top / 2),
+          ]
+        : const <String>[];
     var axisWidth = 0.0;
-    var axisHeight = 0.0;
-    for (final text in axis) {
+    final lineHeight = scaler.scale(16);
+    for (final text in marks) {
       final painter = TextPainter(
-        text: TextSpan(text: text, style: labelStyle),
+        text: TextSpan(text: text, style: style),
         textDirection: TextDirection.ltr,
         textScaler: scaler,
         maxLines: 1,
       )..layout();
       axisWidth = math.max(axisWidth, painter.width);
-      axisHeight = math.max(axisHeight, painter.height);
       painter.dispose();
     }
-    axisWidth = axisWidth.ceilToDouble() + Spacing.sm;
-    final xLabelStyle = AppType.caption.copyWith(
-      fontSize: 12,
-      color: colors.textSecondary,
-    );
+    if (axis) axisWidth = math.max(32, axisWidth.ceilToDouble() + Spacing.sm);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          height: _plot + axisHeight,
+          // The top amount is centred on its line.
+          height: _plot + lineHeight / 2,
           child: Stack(
+            clipBehavior: Clip.none,
             children: [
-              Positioned(
-                left: 0,
-                right: axisWidth,
-                top: axisHeight / 2,
-                height: _plot,
-                child: CustomPaint(
-                  painter: _GridPainter(color: colors.hairline),
+              if (axis)
+                Positioned(
+                  left: 0,
+                  right: axisWidth,
+                  bottom: 0,
+                  height: _plot,
+                  child: CustomPaint(
+                    painter: _GridPainter(color: colors.hairline),
+                  ),
                 ),
-              ),
-              for (var i = 0; i < axis.length; i++)
+              for (var i = 0; i < marks.length; i++)
                 Positioned(
                   right: 0,
                   top: i * _plot / 2,
                   child: MoneyLabel(
-                    axis[i],
+                    marks[i],
                     maxLines: 1,
                     textScaler: scaler,
-                    style: labelStyle,
+                    style: style,
                   ),
                 ),
               Positioned(
                 left: 0,
                 right: axisWidth,
-                top: axisHeight / 2,
+                bottom: 0,
                 height: _plot,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -149,7 +149,7 @@ class CashFlowChart extends StatelessWidget {
                           context,
                           buckets[i],
                           top: top,
-                          spent: i == current ? colors.accent : spent,
+                          spent: i == current ? colors.accent : colors.held,
                           income: colors.income,
                           earned: earned,
                         ),
@@ -172,7 +172,7 @@ class CashFlowChart extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 1),
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
-                            child: Text(label, maxLines: 1, style: xLabelStyle),
+                            child: Text(label, maxLines: 1, style: style),
                           ),
                         )
                       : Text(
@@ -180,7 +180,7 @@ class CashFlowChart extends StatelessWidget {
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: xLabelStyle,
+                          style: style,
                         ),
                 ),
             ],
@@ -188,7 +188,12 @@ class CashFlowChart extends StatelessWidget {
         ),
         if (earned) ...[
           const SizedBox(height: Spacing.md),
-          ChartKey(series: [(spent, 'Spent'), (colors.income, 'Earned')]),
+          ChartKey(
+            series: [
+              (colors.held, 'Spent', ChartMark.bar),
+              (colors.income, 'Earned', ChartMark.bar),
+            ],
+          ),
         ],
       ],
     );
@@ -212,12 +217,15 @@ class CashFlowChart extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final slot = constraints.maxWidth;
+          // Two bars share a slot; one alone may be wider and rounder.
           final width = math.max(
             2.0,
             earned
-                ? math.min(14.0, (slot * 0.8 - 3) / 2)
+                ? math.min(16.0, (slot * 0.84 - _gap) / 2)
                 : math.min(28.0, slot * 0.64),
           );
+          final round = earned ? 5.0 : 8.0;
+          final foot = earned ? 2.0 : 3.0;
           Widget bar(double value, Color color) =>
               TweenAnimationBuilder<double>(
                 tween: Tween<double>(
@@ -231,8 +239,9 @@ class CashFlowChart extends StatelessWidget {
                   height: h,
                   decoration: BoxDecoration(
                     color: color,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(4),
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(math.min(round, width / 2)),
+                      bottom: Radius.circular(math.min(foot, width / 2)),
                     ),
                   ),
                 ),
@@ -243,7 +252,7 @@ class CashFlowChart extends StatelessWidget {
             children: [
               bar(bucket.spend, spent),
               if (earned) ...[
-                const SizedBox(width: 3),
+                const SizedBox(width: _gap),
                 bar(bucket.income, income),
               ],
             ],
@@ -252,9 +261,11 @@ class CashFlowChart extends StatelessWidget {
       ),
     );
   }
+
+  static const double _gap = 4;
 }
 
-/// Hairlines at 0, half and the top.
+/// Dashed lines at the top and halfway; the bars stand on nothing.
 class _GridPainter extends CustomPainter {
   const _GridPainter({required this.color});
 
@@ -265,9 +276,15 @@ class _GridPainter extends CustomPainter {
     final paint = Paint()
       ..color = color
       ..strokeWidth = 1;
-    for (var i = 0; i <= 2; i++) {
-      final y = i * size.height / 2;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    for (var i = 0; i < 2; i++) {
+      final y = i * size.height / 2 + 0.5;
+      for (var x = 0.0; x < size.width; x += 6) {
+        canvas.drawLine(
+          Offset(x, y),
+          Offset(math.min(x + 3, size.width), y),
+          paint,
+        );
+      }
     }
   }
 

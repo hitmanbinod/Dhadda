@@ -22,7 +22,7 @@ class ProfileAvatar extends StatelessWidget {
     this.characterId = '0',
     this.emoji = '',
     this.photoPath = '',
-    this.ringColor = 'coral',
+    this.ringColor,
     this.showRing = true,
   });
 
@@ -52,7 +52,10 @@ class ProfileAvatar extends StatelessWidget {
   final String characterId;
   final String emoji;
   final String photoPath;
-  final String ringColor;
+
+  /// Your own colour. Null for other people: they have none, so their initial
+  /// takes the theme's accent.
+  final String? ringColor;
 
   /// The sheet preview draws its own 2dp ring around the 80dp avatar, so the
   /// widget's ring is suppressed there to avoid a double border.
@@ -69,24 +72,27 @@ class ProfileAvatar extends StatelessWidget {
     style: AppType.title.copyWith(
       fontSize: size * 0.4,
       fontWeight: FontWeight.w700,
-      color: colors.textPrimary,
+      color: ringColor == null ? colors.accent : colors.textPrimary,
     ),
   );
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final ring = Color(
-      ExpenseStore.avatarRingColors[ringColor] ??
-          ExpenseStore.avatarRingColors['coral']!,
-    );
+    final own = ringColor;
+    final ring = own == null
+        ? colors.accent
+        : Color(
+            ExpenseStore.avatarRingColors[own] ??
+                ExpenseStore.avatarRingColors['coral']!,
+          );
     final resolved = ExpenseStore.normalizeAvatarStyle(style);
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: ring.withValues(alpha: 0.18),
+        color: ring.withValues(alpha: own == null ? 0.12 : 0.18),
         shape: BoxShape.circle,
         border: showRing ? Border.all(color: ring, width: 2) : null,
       ),

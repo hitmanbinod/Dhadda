@@ -241,6 +241,7 @@ class _SplitSheetState extends State<SplitSheet> {
                 key: Key('split-chip-$name'),
                 label: name,
                 active: _picked(name),
+                onCard: true,
                 onTap: () => _toggle(name),
               ),
             AppFilterChip(
@@ -248,6 +249,7 @@ class _SplitSheetState extends State<SplitSheet> {
               label: 'Person',
               leadingIcon: AppIcons.add,
               active: _adding,
+              onCard: true,
               onTap: () => setState(() => _adding = !_adding),
             ),
           ],

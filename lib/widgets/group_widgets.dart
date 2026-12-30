@@ -217,8 +217,8 @@ class GroupTextField extends StatelessWidget {
 }
 
 /// The one avatar/tile + title + caption + trailing row of the group
-/// screens, Ledger groups and the member lists. At least 56dp tall, 16dp
-/// sides, the subtitle drawn by [MoneyLabel] so a masked amount keeps the
+/// screens, Ledger groups and the member lists. At least 60dp tall, on the
+/// card's own edge, the subtitle drawn by [MoneyLabel] so a masked amount keeps the
 /// tight dots, and one merged semantics node (unless [mergeSemantics] is off
 /// because the trailing widget is a button of its own).
 class GroupRow extends StatelessWidget {
@@ -239,10 +239,15 @@ class GroupRow extends StatelessWidget {
   final Color? titleColor;
 
   /// Where a divider starts so it lines up with the titles.
-  static const double dividerIndent = Spacing.lg + 40 + Spacing.md;
+  static const double dividerIndent = Spacing.cardInset + 40 + Spacing.md;
 
   /// The row never gets shorter than this, whatever it holds.
-  static const double minHeight = 56;
+  static const double minHeight = 60;
+
+  static const EdgeInsets padding = EdgeInsets.symmetric(
+    horizontal: Spacing.cardInset,
+    vertical: 10,
+  );
 
   final Widget? leading;
   final String title;
@@ -266,10 +271,7 @@ class GroupRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: minHeight),
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Spacing.lg,
-            vertical: Spacing.md,
-          ),
+          padding: padding,
           child: Row(
             children: [
               if (leading != null) ...[
@@ -284,22 +286,19 @@ class GroupRow extends StatelessWidget {
                       title,
                       maxLines: titleLines,
                       overflow: TextOverflow.ellipsis,
-                      style: AppType.body.copyWith(
-                        fontWeight: FontWeight.w600,
+                      style: AppType.value.copyWith(
                         color: titleColor ?? colors.textPrimary,
                       ),
                     ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 2),
+                    if (subtitle != null)
                       MoneyLabel(
                         subtitle!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppType.caption.copyWith(
+                        style: AppType.label.copyWith(
                           color: colors.textSecondary,
                         ),
                       ),
-                    ],
                   ],
                 ),
               ),
@@ -331,7 +330,11 @@ class GroupRowAmount extends StatelessWidget {
     required this.tone,
     this.caption,
     this.captionFirst = false,
+    this.quiet = false,
   });
+
+  /// Words in the amount's place ("Settled"): the caption size.
+  final bool quiet;
 
   final String amount;
   final Color tone;
@@ -349,7 +352,12 @@ class GroupRowAmount extends StatelessWidget {
             child: MoneyLabel(
               amount,
               maxLines: 1,
-              style: AppType.amount.copyWith(color: tone),
+              style: quiet
+                  ? AppType.label.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: tone,
+                    )
+                  : AppType.value.copyWith(color: tone),
             ),
           );
     final captionText = caption == null
@@ -357,7 +365,7 @@ class GroupRowAmount extends StatelessWidget {
         : Text(
             caption!,
             maxLines: 1,
-            style: AppType.caption.copyWith(
+            style: AppType.label.copyWith(
               color: captionFirst ? tone : colors.textSecondary,
             ),
           );
@@ -369,12 +377,7 @@ class GroupRowAmount extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (var i = 0; i < parts.length; i++) ...[
-            if (i > 0) const SizedBox(height: 2),
-            parts[i],
-          ],
-        ],
+        children: parts,
       ),
     );
   }
