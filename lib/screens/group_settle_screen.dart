@@ -217,8 +217,7 @@ class _GroupSettleScreenState extends State<GroupSettleScreen> {
             if (suggested.isNotEmpty) ...[
               const SectionHeader('Suggested payments'),
               const SizedBox(height: Spacing.md),
-              AppCard.group(
-                dividerIndent: GroupRow.dividerIndent,
+              AppCard.rows(
                 children: [
                   for (var i = 0; i < suggested.length; i++)
                     _suggestion(i, suggested[i], colors),

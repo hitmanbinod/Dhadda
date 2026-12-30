@@ -205,8 +205,7 @@ class _GroupExpenseScreenState extends State<GroupExpenseScreen> {
                   const SizedBox(height: Spacing.section),
                   SectionHeader(_methodLabels[expense.splitMethod] ?? 'Split'),
                   const SizedBox(height: Spacing.md),
-                  AppCard.group(
-                    dividerIndent: GroupRow.dividerIndent,
+                  AppCard.rows(
                     children: [
                       for (final s in expense.shares)
                         _shareRow(group, s, store.showMoney(s.amount)),

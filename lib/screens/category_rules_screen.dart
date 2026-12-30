@@ -78,6 +78,7 @@ class _CategoryRulesScreenState extends State<CategoryRulesScreen> {
                       title: 'No rules yet',
                       message: 'A word in a note picks the category.',
                       actionLabel: 'Add rule',
+                      actionIcon: AppIcons.add,
                       onAction: () => _editRule(context, store, null),
                     )
                   : ListView(

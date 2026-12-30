@@ -391,6 +391,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
             title: 'No expenses yet',
             message: 'Add the first one.',
             actionLabel: 'Add expense',
+            actionIcon: AppIcons.add,
             onAction: () => _addExpense(group),
             padding: EdgeInsets.zero,
           ),
@@ -405,8 +406,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     return [
       for (final (i, month) in months.entries.indexed) ...[
         DayLabel(month.key, first: i == 0),
-        AppCard.group(
-          dividerIndent: GroupRow.dividerIndent,
+        AppCard.rows(
           children: [
             for (final item in month.value)
               if (item is GroupExpense)
@@ -488,22 +488,21 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
       StatStrip(
         masked: widget.store.hideBalance,
         items: [
-          StatItem('Spent', group.totalExpenses, colors.textPrimary),
+          StatItem('Spent', group.totalExpenses, colors.barInk),
           StatItem(
             'You paid',
             paidByMember(group, kYouMemberId),
-            colors.textPrimary,
+            colors.barInk,
           ),
           StatItem(
             'Your share',
             shareOfMember(group, kYouMemberId),
-            colors.textPrimary,
+            colors.barInk,
           ),
         ],
       ),
       const SizedBox(height: Spacing.block),
-      AppCard.group(
-        dividerIndent: GroupRow.dividerIndent,
+      AppCard.rows(
         children: [
           for (final m in group.members)
             _memberBalance(m, balances[m.id] ?? 0, colors),
@@ -513,8 +512,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
         const SizedBox(height: Spacing.section),
         const SectionHeader('Suggested payments'),
         const SizedBox(height: Spacing.md),
-        AppCard.group(
-          dividerIndent: GroupRow.dividerIndent,
+        AppCard.rows(
           children: [
             for (var i = 0; i < transfers.length; i++)
               _debtRow(group, transfers[i], i, colors),

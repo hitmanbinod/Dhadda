@@ -16,9 +16,8 @@ import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
+import '../theme/shape.dart';
 import '../theme/tokens.dart';
-import '../theme/top_bar_tokens.dart';
-import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_filter_chip.dart';
@@ -40,10 +39,10 @@ import '../widgets/group_widgets.dart';
 import '../widgets/hide_amounts_action.dart';
 import '../widgets/page.dart';
 import '../widgets/segmented_tabs.dart';
+import '../widgets/pair_bar.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/top_bar_action.dart';
 import '../widgets/delete.dart';
-import '../widgets/money_label.dart';
 
 /// One-shot request from the Lent launcher shortcut / shared Add button and
 /// the current Ledger segment (which decides what the + button does).
@@ -137,9 +136,8 @@ class LentScreen extends StatefulWidget {
 }
 
 class _LentScreenState extends State<LentScreen> {
-  /// Ledger rhythm: 12dp between related items (Spacing.md), 16dp between
-  /// blocks: totals, then tabs, then filters, then the list.
-  static const double _groupGap = DesignTokens.lentTabsTop;
+  /// One gap between the tabs, the totals, the filters and the list.
+  static const double _groupGap = Spacing.block;
 
   /// Event cards the user has opened on this tab.
   final Set<String> _openEvents = <String>{};
@@ -325,8 +323,9 @@ class _LentScreenState extends State<LentScreen> {
 
     final control = _sectionControl(colors, hPad);
     final chips = switch (_section) {
-      'loans' => _filterChips(hPad),
-      'groups' => _groupChips(hPad),
+      // Nothing to filter yet: the empty state stands alone.
+      'loans' when store.loans.isNotEmpty => _filterChips(hPad),
+      'groups' when groups.isNotEmpty => _groupChips(hPad),
       _ => null,
     };
 
@@ -342,18 +341,19 @@ class _LentScreenState extends State<LentScreen> {
         ],
       ),
       slivers: [
-        // The section's totals first, then the section tabs, then its filters.
+        // The section tabs, its totals, then its filters.
+        SliverToBoxAdapter(child: control),
         if (_section == 'loans')
           SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(hPad, Spacing.sm, hPad, 0),
+              padding: EdgeInsets.fromLTRB(hPad, Spacing.block, hPad, 0),
               child: _summaryCard(store, colors),
             ),
           ),
         if (_section == 'groups') ...[
           SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(hPad, Spacing.sm, hPad, 0),
+              padding: EdgeInsets.fromLTRB(hPad, Spacing.block, hPad, 0),
               child: _groupSummary(store, colors),
             ),
           ),
@@ -367,7 +367,6 @@ class _LentScreenState extends State<LentScreen> {
               ),
             ),
         ],
-        SliverToBoxAdapter(child: control),
         if (chips != null) SliverToBoxAdapter(child: chips),
         if (_section == 'loans')
           if (loans.isEmpty)
@@ -382,6 +381,7 @@ class _LentScreenState extends State<LentScreen> {
               title: 'No events yet',
               message: 'Events you create show here.',
               actionLabel: 'New event',
+              actionIcon: AppIcons.add,
               onAction: () => showNewEventSheet(context, store),
             )
           else
@@ -394,6 +394,7 @@ class _LentScreenState extends State<LentScreen> {
               title: 'No groups yet',
               message: 'Groups you split costs in show here.',
               actionLabel: 'Create group',
+              actionIcon: AppIcons.add,
               onAction: () => Navigator.of(context).push<void>(
                 MaterialPageRoute(builder: (_) => NewGroupScreen(store: store)),
               ),
@@ -431,15 +432,7 @@ class _LentScreenState extends State<LentScreen> {
       _ => 2,
     };
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        hPad,
-        // Events has no summary above, so the tabs are the first thing.
-        _section == 'events'
-            ? TopBarTokens.titleToFirstSection
-            : DesignTokens.lentTabsTop,
-        hPad,
-        0,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: hPad),
       // Same control as Insights' period tabs: centred labels, one neutral
       // selected pill, muted unselected labels.
       child: SegmentedTabs(
@@ -484,7 +477,7 @@ class _LentScreenState extends State<LentScreen> {
   }) {
     return Padding(
       // The chips carry 6dp of tap area above and below (48dp in all), so
-      // the gap above is 6dp shorter to keep the 16dp look.
+      // the gap above is 6dp shorter to keep the block gap's look.
       padding: EdgeInsets.fromLTRB(hPad, Spacing.block - 6, hPad, 0),
       child: Row(
         children: [
@@ -513,82 +506,18 @@ class _LentScreenState extends State<LentScreen> {
 
   Widget _groupSummary(ExpenseStore store, AppColors colors) {
     final hidden = store.hideBalance;
-    return Row(
-      children: [
-        Expanded(
-          child: _totalCard(
-            colors,
-            label: 'To receive',
-            text: moneyOrHidden(groupsOwedToYou(store.groups), hidden),
-            tone: colors.income,
-          ),
-        ),
-        const SizedBox(width: Spacing.md),
-        Expanded(
-          child: _totalCard(
-            colors,
-            label: 'To pay back',
-            text: moneyOrHidden(groupsYouOwe(store.groups), hidden),
-            tone: colors.expense,
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// One of the two side-by-side totals: a muted label over a large amount in
-  /// its meaning colour. With [onTap] it filters the list; [active] tints it.
-  Widget _totalCard(
-    AppColors colors, {
-    Key? key,
-    required String label,
-    required String text,
-    required Color tone,
-    bool active = false,
-    VoidCallback? onTap,
-  }) {
-    final card = AppCard(
-      key: key,
-      onTap: onTap,
-      color: active
-          ? Color.alphaBlend(
-              colors.accent.withValues(alpha: SegmentedTabs.selectedTintAlpha),
-              colors.card,
-            )
-          : null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppType.caption.copyWith(
-              fontSize: DesignTokens.lentSummaryCaptionSize,
-              color: colors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: Spacing.xs + 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: MoneyLabel(
-              text,
-              maxLines: 1,
-              style: AppType.statValue.copyWith(
-                fontSize: DesignTokens.lentSummaryAmountSize,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.4,
-                color: tone,
-              ),
-            ),
-          ),
-        ],
+    return PairBar(
+      PairItem(
+        label: 'To receive',
+        amount: moneyOrHidden(groupsOwedToYou(store.groups), hidden),
+        tone: colors.barIncome,
+      ),
+      PairItem(
+        label: 'To pay back',
+        amount: moneyOrHidden(groupsYouOwe(store.groups), hidden),
+        tone: colors.barSpent,
       ),
     );
-    if (onTap == null) return card;
-    // The loan pair filters the list: announce it as a selectable button.
-    return Semantics(button: true, selected: active, child: card);
   }
 
   Widget _splitBillCard(ExpenseStore store, AppColors colors) {
@@ -599,6 +528,10 @@ class _LentScreenState extends State<LentScreen> {
           MaterialPageRoute(builder: (_) => SplitBillScreen(store: store)),
         );
       },
+      padding: const EdgeInsets.symmetric(
+        horizontal: Spacing.cardInset,
+        vertical: 16,
+      ),
       child: Row(
         children: [
           AppIconTile(
@@ -606,8 +539,8 @@ class _LentScreenState extends State<LentScreen> {
             tint: colors.accent,
             alwaysFilled: true,
             child: AppIcon(
-              AppIcons.receipt,
-              size: DesignTokens.lentSummaryIcon,
+              AppIcons.split,
+              size: AppIconSize.nav,
               color: colors.accent,
             ),
           ),
@@ -618,19 +551,18 @@ class _LentScreenState extends State<LentScreen> {
               children: [
                 Text(
                   'Split a bill',
-                  style: AppType.title.copyWith(color: colors.textPrimary),
+                  style: AppType.value.copyWith(color: colors.textPrimary),
                 ),
-                const SizedBox(height: 2),
                 Text(
                   'Divide an expense among members',
-                  style: AppType.caption.copyWith(color: colors.textSecondary),
+                  style: AppType.label.copyWith(color: colors.textSecondary),
                 ),
               ],
             ),
           ),
           Icon(
             AppIcons.chevronRight,
-            size: DesignTokens.lentSummaryIcon,
+            size: AppIconSize.nav,
             color: colors.textSecondary,
           ),
         ],
@@ -649,8 +581,7 @@ class _LentScreenState extends State<LentScreen> {
         0,
       ),
       sliver: SliverToBoxAdapter(
-        child: AppCard.group(
-          dividerIndent: GroupRow.dividerIndent,
+        child: AppCard.rows(
           children: [for (final g in groups) _groupRow(store, g)],
         ),
       ),
@@ -687,6 +618,7 @@ class _LentScreenState extends State<LentScreen> {
       trailing: GroupRowAmount(
         amount: text,
         tone: tone,
+        quiet: settled,
         caption: settled ? null : (net > 0 ? 'To receive' : 'To pay back'),
       ),
     );
@@ -703,6 +635,7 @@ class _LentScreenState extends State<LentScreen> {
         title: 'No loans yet',
         message: 'Money you lend or borrow shows here.',
         actionLabel: 'Add loan',
+              actionIcon: AppIcons.add,
         onAction: () => _openLoanForm(context, store, borrowed: false),
       );
     }
@@ -735,6 +668,7 @@ class _LentScreenState extends State<LentScreen> {
     Widget? iconWidget,
     required String message,
     String? actionLabel,
+    IconData? actionIcon,
     VoidCallback? onAction,
     String? title,
   }) {
@@ -745,6 +679,7 @@ class _LentScreenState extends State<LentScreen> {
       title: title,
       message: message,
       actionLabel: actionLabel,
+      actionIcon: actionIcon,
       onAction: onAction,
       hPad: hPad,
       bottomInset: AppScreen.bottomInset(context),
@@ -755,8 +690,8 @@ class _LentScreenState extends State<LentScreen> {
   Widget _handshakeIcon(AppColors colors) {
     return SvgPicture.asset(
       'assets/icons/nav_lent.svg',
-      width: DesignTokens.lentSummaryIcon,
-      height: DesignTokens.lentSummaryIcon,
+      width: EmptyState.glyphSize,
+      height: EmptyState.glyphSize,
       colorFilter: ColorFilter.mode(colors.accent, BlendMode.srcIn),
     );
   }
@@ -765,13 +700,12 @@ class _LentScreenState extends State<LentScreen> {
     final hidden = store.hideBalance;
     // Tapping a total filters the list to that direction; tapping it again
     // clears the filter.
-    Widget total(String type, String label, double value, Color tone) {
+    PairItem total(String type, String label, double value, Color tone) {
       final active = _typeFilter == type;
-      return _totalCard(
-        colors,
+      return PairItem(
         key: Key('ledger-summary-$type'),
         label: label,
-        text: moneyOrHidden(value, hidden),
+        amount: moneyOrHidden(value, hidden),
         tone: tone,
         active: active,
         onTap: () {
@@ -781,27 +715,20 @@ class _LentScreenState extends State<LentScreen> {
       );
     }
 
-    return Row(
-      children: [
-        Expanded(
-          // Money coming in reads as income, money going out as expense.
-          child: total(
-            'lent',
-            'To receive',
-            store.pendingLoansTotal,
-            colors.income,
-          ),
-        ),
-        const SizedBox(width: Spacing.md),
-        Expanded(
-          child: total(
-            'borrowed',
-            'To pay back',
-            store.pendingBorrowedTotal,
-            colors.expense,
-          ),
-        ),
-      ],
+    return PairBar(
+      // Money coming in reads as income, money going out as expense.
+      total(
+        'lent',
+        'To receive',
+        store.pendingLoansTotal,
+        colors.barIncome,
+      ),
+      total(
+        'borrowed',
+        'To pay back',
+        store.pendingBorrowedTotal,
+        colors.barSpent,
+      ),
     );
   }
 
@@ -817,8 +744,7 @@ class _LentScreenState extends State<LentScreen> {
         0,
       ),
       sliver: SliverToBoxAdapter(
-        child: AppCard.group(
-          dividerIndent: LoanRow.dividerIndent,
+        child: AppCard.rows(
           children: [for (final l in loans) _loanTile(context, store, l)],
         ),
       ),
@@ -848,6 +774,7 @@ class _LentScreenState extends State<LentScreen> {
               if (!_openEvents.remove(p.id)) _openEvents.add(p.id);
             }),
             showMenu: true,
+            showDots: true,
             onEdit: () => showEditEventDialog(context, store, p),
             onShare: () => shareEventReport(context, store, p),
             onDelete: () => confirmDeleteEvent(context, store, p.id, p.name),
@@ -883,6 +810,7 @@ class _LentScreenState extends State<LentScreen> {
               : l.totalLent > 0
               ? (l.totalLent - l.pending) / l.totalLent
               : 0.0,
+          progressColor: l.isBorrowed ? colors.expense : null,
           amount: l.settled ? 'Settled' : moneyOrHidden(l.pending, hidden),
           amountColor: statusColor,
           amountCaption: l.settled
@@ -926,27 +854,17 @@ class _LentScreenState extends State<LentScreen> {
       dayStr(DateTime.fromMillisecondsSinceEpoch(ms)),
       if (note.isNotEmpty) note,
     ].join(' · ');
-    return Column(
+    final panel = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Divider(height: 1, color: colors.hairline),
         if (l.note.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Spacing.lg,
-              Spacing.md,
-              Spacing.lg,
-              0,
-            ),
+            padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
             child: Text(
               'Note: ${l.note}',
-              style: AppType.body.copyWith(
-                fontSize: 14,
-                color: colors.textSecondary,
-              ),
+              style: AppType.label.copyWith(color: colors.textSecondary),
             ),
           ),
-        const SizedBox(height: Spacing.xs),
         // Principal first: the trail reads top-down.
         LoanLogRow(
           icon: l.isBorrowed ? AppIcons.arrowDown : AppIcons.arrowUp,
@@ -974,52 +892,19 @@ class _LentScreenState extends State<LentScreen> {
             amount: moneyOrHidden(t.amount, hidden),
             amountColor: colors.textPrimary,
           ),
-        MergeSemantics(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Sizes.minTap),
-            child: Padding(
-              padding: const EdgeInsets.only(left: Spacing.lg),
-              child: Row(
-                children: [
-                  AppIconTile(
-                    style: AppIconTiles.small,
-                    tint: colors.textSecondary,
-                    alwaysFilled: true,
-                    child: AppIcon(
-                      AppIcons.reminder,
-                      size: AppIconSize.chip,
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(width: Spacing.md),
-                  Expanded(
-                    child: Text(
-                      l.remindAt <= 0
-                          ? 'No reminder'
-                          : 'Once · ${_remindLabel(l.remindAt)}',
-                      style: AppType.body.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ),
-                  SectionHeaderAction(
-                    'Change',
-                    onPressed: () => _remindDialog(context, store, l),
-                  ),
-                  const SizedBox(width: Spacing.sm),
-                ],
-              ),
-            ),
+        LoanLogRow(
+          icon: AppIcons.reminder,
+          tone: colors.textSecondary,
+          title: 'Reminder',
+          detail: l.remindAt <= 0 ? 'Off' : 'Once · ${_remindLabel(l.remindAt)}',
+          trailing: SectionHeaderAction(
+            'Change',
+            onPressed: () => _remindDialog(context, store, l),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Spacing.lg,
-            Spacing.sm,
-            // The trash circle, not its wider target, ends on the 16dp inset.
-            Spacing.lg - TonalRoundButton.overhang,
-            Spacing.md,
+          padding: const EdgeInsets.only(
+            top: Spacing.sm - TonalRoundButton.overhang,
           ),
           child: Row(
             children: [
@@ -1027,22 +912,24 @@ class _LentScreenState extends State<LentScreen> {
                 child: TonalPillButton(
                   key: Key('loan-topup-${l.id}'),
                   icon: AppIcons.add,
+                  padX: Spacing.sm,
                   label: l.isBorrowed ? 'Borrow more' : 'Lend more',
                   onPressed: () => _topupDialog(context, store, l),
                 ),
               ),
               if (!l.settled) ...[
-                const SizedBox(width: Spacing.md),
+                const SizedBox(width: Spacing.sm),
                 Expanded(
                   child: TonalPillButton(
                     key: Key('loan-repayment-${l.id}'),
                     icon: AppIcons.repayment,
+                    padX: Spacing.sm,
                     label: 'Repayment',
                     onPressed: () => _repaymentDialog(context, store, l),
                   ),
                 ),
               ],
-              const SizedBox(width: Spacing.md - TonalRoundButton.overhang),
+              const SizedBox(width: Spacing.sm - TonalRoundButton.overhang),
               TonalRoundButton(
                 key: Key('loan-delete-${l.id}'),
                 icon: AppIcons.delete,
@@ -1054,6 +941,26 @@ class _LentScreenState extends State<LentScreen> {
           ),
         ),
       ],
+    );
+    return Container(
+      margin: const EdgeInsets.fromLTRB(
+        Spacing.sm - 1,
+        Spacing.xs,
+        Spacing.sm - 1,
+        6,
+      ),
+      padding: const EdgeInsets.fromLTRB(
+        Spacing.md,
+        Spacing.sm,
+        // The trash circle, not its wider target, ends on the panel's inset.
+        Spacing.md - TonalRoundButton.overhang,
+        Spacing.md - TonalRoundButton.overhang,
+      ),
+      decoration: BoxDecoration(
+        color: colors.track.withValues(alpha: colors.track.a * 0.38),
+        borderRadius: AppShape.of(context).innerRadius,
+      ),
+      child: panel,
     );
   }
 
@@ -1202,15 +1109,9 @@ class _LedgerSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return const LoadingScreenFrame(
       children: [
-        Row(
-          children: [
-            Expanded(child: LoadingBlock(height: 82, radius: Radii.card)),
-            SizedBox(width: Spacing.md),
-            Expanded(child: LoadingBlock(height: 82, radius: Radii.card)),
-          ],
-        ),
-        SizedBox(height: Spacing.block),
         LoadingBlock(height: 48, radius: Radii.card),
+        SizedBox(height: Spacing.block),
+        LoadingBlock(height: PairBar.height, radius: Radii.card),
         SizedBox(height: Spacing.block),
         LoadingBlock(height: 200, radius: Radii.card),
       ],

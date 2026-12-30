@@ -79,6 +79,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                       title: 'No payment methods',
                       message: 'Add one to choose it on entries.',
                       actionLabel: 'Add payment method',
+                      actionIcon: AppIcons.add,
                       onAction: () => _edit(context, store, null),
                     )
                   : ListView(

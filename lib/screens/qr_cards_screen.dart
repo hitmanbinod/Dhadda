@@ -144,6 +144,7 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
                         title: 'No QR cards yet',
                         message: 'Cards you add for payments show here.',
                         actionLabel: 'Add QR card',
+                        actionIcon: AppIcons.add,
                         onAction: _add,
                         bottomInset: Spacing.xl,
                       )
@@ -256,8 +257,7 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
   }
 
   Widget _otherCards(List<QrCard> cards) {
-    return AppCard.group(
-      dividerIndent: GroupRow.dividerIndent,
+    return AppCard.rows(
       children: [for (final card in cards) _otherRow(card)],
     );
   }
