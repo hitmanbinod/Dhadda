@@ -15,7 +15,7 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 |---|---|---|
 | All Accounts icon (custom tray SVG) | done | `assets/icons/account_all.svg` shared; web `glyphs.ui.accountAll` URL, masked like nav icons (Home fallback, account picker) |
 | Home: month, balance, money bar, by category, recent, payment, lent out | done | Rows 2/3 + 1/3; lists fill their card; Lent out is one line until someone owes |
-| Home: balance colour and "N% less/more than this time last month" | done (comparison), web pending (colour) | Since 2026-12-30 the phone's balance is always in the text colour with a minus below zero, and spending is plain everywhere; the web keeps its red until its own redesign. Same rule and glyphs as `lib/widgets/spend_comparison.dart` (2026-12-15); months follow AD or BS on both (2026-12-25) |
+| Home: balance colour and "N% less/more than this time last month" | done (comparison), web pending (colour) | Since 2026-12-30 the phone's balance is always in the text colour with a minus below zero, and amounts and comparisons are plain ink (red and green only for a limit passed, Ledger's two totals and delete); the web keeps its colours until its own redesign. Same rule and glyphs as `lib/widgets/spend_comparison.dart` (2026-12-15); months follow AD or BS on both (2026-12-25) |
 | Currency symbol (रू, ₹, $ …) follows the phone | done | Phone sends `currencySymbol`; amount fields read "रू 0" like the phone |
 | Home: Edit Home (section order and visibility) | done | Follows the phone's layout; card widths now persist on the phone (`home_spans_v1`) |
 | Home small cards: Today, Daily rhythm (dates), Forecast, Coming up, Goals, To settle, Spending calendar (week figure, squares, two months side by side) | web pending | The web Home has its own cards; these come with its next Home round. The figures' rules are in `lib/home_glance.dart` and `lib/month_dots.dart` |
@@ -27,6 +27,7 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | Eight themes (Ledger, Midnight, Paper, Graphite, Tide, Indigo, Moss, Plum) | web pending | The computer page has not been designed yet; it keeps today's look. Colours are ready in `design/tokens.json` (`themes`) |
 | Ledger in Ocean blue, no green default | done | The page's dark and light greys are blue-grey too, and its browser bar colour is Ocean |
 | Redrawn History, Insights and Ledger (titles in cards, one coloured totals bar, round tabs and chips, calendar in bars) | web pending | Same reason: the computer page has not been designed yet and follows in one go with the themes and Home |
+| First Home of a new install: balance, money bar, Recent, By category | web pending | The web draws the phone's saved order; its own default order and Reset to default change with its redesign. Welcome is phone only |
 | Pure black | web pending | Same reason: comes with the themes |
 | Accent "From theme" | web pending | Same reason: the page gets the last picked accent, Ocean if none |
 | Font: Google Sans, phone, Nunito, Source Serif 4 | web pending | Same reason; the files would also have to be served by the phone |

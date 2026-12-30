@@ -162,7 +162,8 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   Events uses the same `EventThreadCard`
   as History, with no long-press menu; cards start
   collapsed and the screen owns their expansion state. Sections are
-  reordered/hidden in Edit Home (`lib/home_layout.dart`). Header avatar →
+  reordered/hidden in Edit Home (`lib/home_layout.dart`). A new install starts with
+  the balance, the money bar, Recent and By category only; a saved layout is kept. Header avatar →
   Settings; tray glyph → Account switcher (All Accounts is the custom
   `assets/icons/account_all.svg`); three dots → Home menu (Edit Home, Scan messages, Link to PC,
   Widgets).

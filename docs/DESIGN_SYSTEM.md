@@ -45,12 +45,19 @@ screen and in every state. A screen never restyles its own copy.
   14sp label, 16/w500 value in even-width figures. A negative value reads "−रू 100".
 - **A row's amount** is at most 160dp wide (`listAmountMax(context)`), 120 on a phone under 360dp or
   with large text, then shrinks to fit. Up to billions it keeps its size, so a list reads evenly.
-- **Income and spending** (2026-12-30): income is green (`income`, `barIncome`, `heroIncome`),
-  spending is plain text, on every surface. `expense` (red) means something is wrong or gets
-  deleted: over budget, late, delete, an error. The same for a loan: To receive is green, To pay
-  back plain. Less spending than before is green, more is plain. A strong red cannot reach 4.5:1 on
-  the blue cards, which is why the old one was pale there. A total below zero carries a minus and
-  keeps the text colour (Home's balance too). In dark mode a theme has one green for all three.
+- **Red and green** (2026-12-30, the owner's board "Less red and green"): the sign and the label already
+  say which way a number goes, so amounts are ink. Colour is kept for a limit passed (over budget, over
+  plan, late, an error), the two Ledger totals (To receive green, To pay back red, also where Insights and
+  To settle repeat them, and a group's own balance) and deleting. Not for money bars, comparisons, lists,
+  category lists, charts, calendars or loan rows. In a list an expense is `textPrimary` with a minus, money
+  in is `moneyIn` (quiet ink) with a plus. Charts use the theme's own colour: `held` for Spent, `earned` for
+  Earned, `accent` for progress. A loan row's caption says "to pay back" or "to receive".
+  Left as it was: Income is still green on Add, whose redesign waits.
+- **One red and one green in every theme** (2026-12-30): `#FF6666` and `#4CC97F` in dark mode and on the deep
+  cards, `#C62828` and `#1D7746` in light mode. A test holds all eight themes to it. The old red was pale
+  because a strong one cannot reach 4.5:1 on a lighter blue, so `heroTop` and `hero` are deeper now. Red never
+  stands at the card's lit top edge, so it is measured from halfway down (`AppColors.heroMiddle`).
+  A total below zero carries a minus and keeps the text colour (Home's balance too).
   Past three digits a change reads "999%+" (`percentText`).
   A cell with `StatItem.onTap` is a button over the whole cell (Home's three); a
   tap on it opens and does not replay the glide.
@@ -500,8 +507,8 @@ Emoji tab before a pick, the preview keeps the selected icon.
   Pending / Settled / All (and Active / Settled / All) chips share the row in
   equal widths, edge to edge (`AppFilterChip(stretch: true)`, labels
   centred, ellipsis on narrow screens).
-  Loan rows: avatar, name, "Lent Nov 20 · reminder Dec 28", repayment bar in
-  the text column, amount due over "of total" / "to pay back".
+  Loan rows: avatar, name, "Lent Nov 20 · to receive · reminder Dec 28" (a second line
+  when needed), repayment bar in the accent in the text column, amount due, over "of total" once part of it is back.
 - Group page (`group_detail_screen.dart`): balance card, Add expense / Settle
   up, then `SegmentedTabs` Expenses / Balances / Members. Rows are `GroupRow`
   (`widgets/group_widgets.dart`): a 40dp tile (category, receipt, payment or
@@ -619,13 +626,14 @@ Emoji tab before a pick, the preview keeps the selected icon.
 
 ### Welcome, What's new and the new-ledger Home (2026-12)
 
-- **Welcome:** 20dp edges, no carousel, no entrance motion. The red app mark in
-  a 64dp tile (radius 16), "Welcome to Dhadda" at the section-title size, one
-  `body` caption in text-secondary, three rows with a 20dp accent glyph and
-  body text (`Spacing.block` apart), the Settings currency row in a
-  `SettingsCard`, a full-width `SegmentedTabs` AD / BS, then the pinned filled
-  accent "Start" (`PinnedSaveBar`, which takes an optional `below` row for the
+- **Welcome** (redrawn 2026-12-30): 20dp edges, no carousel, no entrance motion. A `HeroCard` like Home's
+  balance with the red app mark, "Welcome to Dhadda" and one caption; an `AppCard.rows` of three
+  `GroupRow`s (Works offline, Private, On your computer too; captions may take two lines); a `TitledCard`
+  "Set up" with the Currency row and Calendar (AD / BS in a `SegmentedTabs`, with a caption that says what BS
+  is); then the pinned filled accent "Start" (`PinnedSaveBar`, which takes an optional `below` row for the
   48dp "Restore a backup" text button).
+- **First Home** (2026-12-30): balance with the money bar, Recent, By category. Every other card starts off and
+  is added in Edit home. A saved Home keeps its order; "Reset to default" gives the clean one.
 - **Notice card** (2026-12-27; `lib/widgets/notice_card.dart`, tokens `notice.*`): the one small centred
   card for What's new and Software update. 270dp wide (up to 1.4x with large text, never past the 20dp
   edges), 20dp radius, surface colour, over the sheets' scrim, no blur. Title 17/600, one 13sp line, an
@@ -668,7 +676,8 @@ Emoji tab before a pick, the preview keeps the selected icon.
 - **Hide amounts:** every money figure goes through `moneyOrHidden`; masked text keeps its
   colour and the symbol, with four dots drawn by `MoneyLabel` / `maskedSpan`
   (`lib/widgets/money_label.dart`) at `hiddenDotTracking` (-0.12em) so they sit closer.
-  Home's eye beside Balance is the switch. While amounts are hidden, History, Insights and
+  Home's eye beside Balance is the switch, and shows how it is now: open while amounts show, crossed
+  out while hidden (2026-12-30; the header eyes too). While amounts are hidden, History, Insights and
   Ledger show `HideAmountsAction` (a `TopBarAction`, tooltip "Show amounts") as the first
   header action, left of the tab's own action, 48dp column like it; a tap shows amounts and
   the eye goes. While amounts show, those headers carry no eye. Home's month comparison line
@@ -712,7 +721,7 @@ Emoji tab before a pick, the preview keeps the selected icon.
   otherwise, except the soft fill under the trend line.
 - **Cash flow** (`lib/widgets/cash_flow_chart.dart`): 110dp high, two dashed lines (top, half)
   with short amounts at the right (masked while hidden), none at 0; Spent bars in `held`, Earned
-  in `income`, 16dp each and 4 apart, or 28dp when only spent is drawn; weeks labelled by their
+  in `earned`, 16dp each and 4 apart, or 28dp when only spent is drawn; weeks labelled by their
   days ("1–6"), months by name; the `ChartKey` only when the period has income.
 - **Monthly rhythm** uses the same chart under its figure ("average net"). **Weekday pattern** too,
   without lines or amounts, the busiest day in the accent.

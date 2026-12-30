@@ -2759,3 +2759,10 @@ Branch `feat/motion-foundation`, one session, separate commits:
     Add keeps its layout; only the red of its amount and switch went.
   - Insights: summary card without the money bar, Income and Net under Cash flow, How you pay as one bar and rows.
   - Not done: the computer page keeps its colours and menus (`design/PARITY.md`).
+- 2026-12-30, colours, first Home, Welcome (approved by the owner on a Doop canvas, "Dhadda: colours, first Home, Welcome"):
+  - One red and one green for all eight themes; then, on the owner's board "Less red and green", most uses went: amounts,
+    money bars, comparisons, lists and charts are ink or the theme's own colour (rule in `docs/DESIGN_SYSTEM.md`).
+  - New installs start with a clean Home; Welcome redrawn; Today's list keeps one text size.
+  - Same rule applied where the board showed nothing: groups, bills, goals, plan bar, scanned messages, the shared report.
+  - Not done: Add keeps its green for Income (its redesign waits); category colours stay as the user chose them; the
+    computer page keeps its colours.

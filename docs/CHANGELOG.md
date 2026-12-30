@@ -8,7 +8,7 @@ Releases + F-Droid only.
 - Eight themes in Settings > Appearance: Ledger (the default), Midnight, Paper, Graphite, Tide, Indigo, Moss and
   Plum, each in light and dark. A theme changes colours, corners, outlines and shadows everywhere in the app.
 - Ledger is Ocean blue. Green is no longer a default colour anywhere in the app; it is still an accent you can pick,
-  and the Moss theme. Income stays green.
+  and the Moss theme.
 - Pure black, for any theme in dark mode. Off until switched on. Midnight is always black.
 - Accent colour has a new first choice, "From theme". An accent you picked, or Match wallpaper, stays.
 - Font: Google Sans (new default), your phone's font, Nunito or Source Serif. All are in the app.
@@ -18,7 +18,7 @@ Releases + F-Droid only.
 - Home, Recent: a day under each amount and how it was paid. The account is named when All accounts is shown.
 - History, Insights and Ledger, redrawn to match Home: titles inside the cards, one coloured bar for the totals
   (pale in light, deep in dark), rounder tabs and filters, fewer lines and calmer spacing.
-- History: a day is one card with its total beside the date. Expenses are no longer red; only income has a colour.
+- History: a day is one card with its total beside the date. Expenses are no longer red.
 - Insights: the Calendar shows each day's spending as a bar, and names the day a bill is due. Where it went
   opens on your largest category. Money on loan, No-spend days and the lists of parts are easier to compare.
 - Ledger: To receive and To pay back share one bar under the tabs. An event has a visible menu (three dots).
@@ -27,7 +27,16 @@ Releases + F-Droid only.
 - Home, Today: counts everything you spent today. Before, spending in a category without a budget, and bills, were
   left out when you had a plan.
 - Home: the balance is always in the normal text colour, with a minus below zero.
-- Spending is plain text and income one green, everywhere. Red now only means over budget, late or delete.
+- Less red and green: amounts are plain text, a plus or minus says which way they go. Colour is kept for going over a
+  limit, something late, Ledger's two totals and deleting.
+- One clear red and one green, the same in all eight themes. The balance card is a little deeper so they read well.
+- Home starts clean on a new install: balance, money bar, Recent and By category. Add the rest in Edit home. Your
+  own Home stays as it is.
+- Home: the eye is open while amounts show and crossed out while they are hidden, as in the other headers. The hidden
+  comparison line keeps its place on the left.
+- The Welcome page is redrawn to match Home.
+- Home, Today: the amounts in the list keep one readable size; very large ones are shortened together.
+- Ledger: each loan says "to receive" or "to pay back" next to its date.
 - Menus: the choice in use is tinted and ticked, in every filter and three-dot menu.
 - Insights: a calmer first card with what you spent, how it compares and the amount per day. Income and Net moved
   to Cash flow. How you pay is one bar with a row for each method. Very large amounts are shortened on charts.
