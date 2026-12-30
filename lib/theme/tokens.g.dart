@@ -104,7 +104,8 @@ abstract final class DesignTokens {
   static const double listGap = 12.0;
   static const double listTitleSize = 16.0;
   static const double listSubtitleSize = 14.0;
-  static const double listAmountMax = 120.0;
+  static const double listAmountMax = 160.0;
+  static const double listAmountMaxTight = 120.0;
   static const double listPaddingV = 9.0;
   static const double listPaddingH = 19.0;
 
@@ -115,18 +116,20 @@ abstract final class DesignTokens {
   static const double menuPadding = 8.0;
   static const double menuScrimAlpha = 0.35;
   static const double menuItemHeight = 48.0;
-  static const double menuItemRadius = 14.0;
+  static const double menuItemRadius = 12.0;
   static const double menuGap = 8.0;
-  static const double menuItemPaddingX = 20.0;
-  static const double menuIcon = 20.0;
-  static const double menuItemGap = 16.0;
-  static const double menuLabelSize = 15.0;
-  static const double menuTrailingGap = 6.0;
+  static const double menuItemPaddingX = 12.0;
+  static const double menuIcon = 22.0;
+  static const double menuItemGap = 12.0;
+  static const double menuLabelSize = 16.0;
+  static const double menuLabelLine = 22.0;
+  static const double menuTick = 20.0;
+  static const double menuTrailingGap = 12.0;
   static const double menuDots = 24.0;
   static const double menuDotsTap = 48.0;
-  static const double menuShadowBlur = 32.0;
+  static const double menuShadowBlur = 40.0;
   static const double menuShadowY = 16.0;
-  static const double menuShadowAlpha = 0.45;
+  static const double menuShadowAlpha = 0.28;
   static const double menuOpenDuration = 180.0;
   static const double menuScaleBegin = 0.92;
 

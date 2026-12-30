@@ -279,7 +279,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
         ? colors.textPrimary
         : net > 0
         ? colors.income
-        : colors.expense;
+        : colors.textPrimary;
     return AppCard(
       key: const Key('group-balance'),
       child: Column(
@@ -431,7 +431,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
           )
         : effect > 0
         ? ('To receive', widget.store.showMoney(effect), colors.income)
-        : ('To pay back', widget.store.showMoney(-effect), colors.expense);
+        : ('To pay back', widget.store.showMoney(-effect), colors.textPrimary);
     return GroupRow(
       key: Key('group-expense-${e.id}'),
       onTap: () => _push(
@@ -527,7 +527,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
         ? ('Settled', '', colors.textSecondary)
         : net > 0
         ? ('To receive', widget.store.showMoney(net), colors.income)
-        : ('To pay back', widget.store.showMoney(-net), colors.expense);
+        : ('To pay back', widget.store.showMoney(-net), colors.textPrimary);
     return GroupRow(
       key: Key('group-member-balance-${member.id}'),
       leading: ProfileAvatar(
@@ -570,11 +570,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
           GroupRowAmount(
             key: Key('settle-amount-$i'),
             amount: widget.store.showMoney(t.amount),
-            tone: youPay
-                ? colors.expense
-                : youGet
-                ? colors.income
-                : colors.textPrimary,
+            tone: youGet ? colors.income : colors.textPrimary,
           ),
           const SizedBox(width: Spacing.md),
           TonalPillButton(

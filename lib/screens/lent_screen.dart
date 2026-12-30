@@ -515,7 +515,7 @@ class _LentScreenState extends State<LentScreen> {
       PairItem(
         label: 'To pay back',
         amount: moneyOrHidden(groupsYouOwe(store.groups), hidden),
-        tone: colors.barSpent,
+        tone: colors.barInk,
       ),
     );
   }
@@ -602,7 +602,7 @@ class _LentScreenState extends State<LentScreen> {
         ? colors.textSecondary
         : net > 0
         ? colors.income
-        : colors.expense;
+        : colors.textPrimary;
     return GroupRow(
       key: Key('group-${group.id}'),
       onTap: () async {
@@ -727,7 +727,7 @@ class _LentScreenState extends State<LentScreen> {
         'borrowed',
         'To pay back',
         store.pendingBorrowedTotal,
-        colors.barSpent,
+        colors.barInk,
       ),
     );
   }
@@ -791,7 +791,7 @@ class _LentScreenState extends State<LentScreen> {
     final statusColor = l.settled
         ? colors.textSecondary
         : l.isBorrowed
-        ? colors.expense
+        ? colors.textPrimary
         : colors.income;
     final panel = open
         ? _loanPanel(context, store, l, colors)
@@ -810,7 +810,7 @@ class _LentScreenState extends State<LentScreen> {
               : l.totalLent > 0
               ? (l.totalLent - l.pending) / l.totalLent
               : 0.0,
-          progressColor: l.isBorrowed ? colors.expense : null,
+          progressColor: l.isBorrowed ? colors.accent : null,
           amount: l.settled ? 'Settled' : moneyOrHidden(l.pending, hidden),
           amountColor: statusColor,
           amountCaption: l.settled

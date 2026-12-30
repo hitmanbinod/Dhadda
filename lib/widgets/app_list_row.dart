@@ -341,9 +341,7 @@ class _AppListRowState extends State<AppListRow>
         if (!widget.amountBelow && widget.amount.isNotEmpty) ...[
           SizedBox(width: DesignTokens.listGap),
           ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: DesignTokens.listAmountMax,
-            ),
+            constraints: BoxConstraints(maxWidth: listAmountMax(context)),
             child: caption == null
                 ? fitted
                 : Column(

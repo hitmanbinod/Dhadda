@@ -235,15 +235,15 @@ class _AddScreenState extends State<AddScreen> {
                   _categoryChosen = false;
                 });
               },
-              // Expense / Income keep their meaning colours in both themes.
-              selectedColor: _isExpense ? colors.expense : colors.income,
+              // Income is green everywhere; spending is plain.
+              selectedColor: _isExpense ? null : colors.income,
               centerLabels: true,
             ),
             const SizedBox(height: Spacing.xl),
             AmountField(
               controller: _amount,
               symbol: store.currencySymbol,
-              valueColor: _isExpense ? colors.expense : colors.income,
+              valueColor: _isExpense ? colors.textPrimary : colors.income,
               autofocus:
                   defaultTargetPlatform != TargetPlatform.android &&
                   defaultTargetPlatform != TargetPlatform.iOS,

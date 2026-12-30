@@ -13,7 +13,6 @@ import '../theme/app_spacing.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
-import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
@@ -362,9 +361,7 @@ class _GoalScreenState extends State<GoalScreen> {
               const SizedBox(width: Spacing.md),
               // Capped as the list row's amount; large figures shrink.
               ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: DesignTokens.listAmountMax,
-                ),
+                constraints: BoxConstraints(maxWidth: listAmountMax(context)),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerRight,

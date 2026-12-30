@@ -95,11 +95,11 @@ class AccountPickerButton extends StatelessWidget {
   ) {
     bool selected(Ledger ledger) => !isAll && ledger.id == activeLedger?.id;
 
-    // Icons stay neutral even on the selected row; only its label is accented.
+    // The chosen row is one colour, icon and label.
     Widget iconFor(Ledger ledger) => AccountIcon.forLedger(
       ledger,
       size: DesignTokens.menuIcon,
-      color: colors.textSecondary,
+      color: selected(ledger) ? colors.accent : colors.textSecondary,
     );
 
     final onSelected = this.onSelected;
@@ -121,7 +121,7 @@ class AccountPickerButton extends StatelessWidget {
         itemKey: const Key('account-all'),
         iconWidget: AccountIcon.all(
           size: DesignTokens.menuIcon,
-          color: colors.textSecondary,
+          color: isAll ? colors.accent : colors.textSecondary,
         ),
         label: 'All Accounts',
         selected: isAll,

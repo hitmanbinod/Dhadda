@@ -21,7 +21,7 @@ String changeLine({
   if (was <= 0) return newLabel;
   final pct = ((now - was) / was * 100).round();
   if (pct == 0) return 'Same as $than';
-  return '${pct > 0 ? '↑' : '↓'} ${pct.abs()}% vs $than';
+  return '${pct > 0 ? '↑' : '↓'} ${percentText(pct.abs())} vs $than';
 }
 
 /// One part of a total: a name with a line under it, its share, the amount,

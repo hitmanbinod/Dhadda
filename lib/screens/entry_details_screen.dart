@@ -561,7 +561,7 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
       heroFill,
       Theme.of(context).brightness,
     );
-    final amountColor = _income ? colors.income : colors.expense;
+    final amountColor = _income ? colors.income : colors.textPrimary;
     final digits = AppType.editorAmount.copyWith(
       fontSize: DesignTokens.detailsHeroAmountSize,
       fontWeight: FontWeight.w700,

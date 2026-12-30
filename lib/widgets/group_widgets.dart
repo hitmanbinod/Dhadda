@@ -373,7 +373,7 @@ class GroupRowAmount extends StatelessWidget {
         ? [?captionText, ?amountText]
         : [?amountText, ?captionText];
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 120),
+      constraints: BoxConstraints(maxWidth: listAmountMax(context)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,

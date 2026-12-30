@@ -10,7 +10,6 @@ import '../store.dart';
 import '../sync/reminders.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
-import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
@@ -297,55 +296,23 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                     ),
                   );
                 },
-                optionsViewBuilder: (ctx, onSelected, options) {
-                  // Same card bounds and row anatomy as every other menu.
-                  final maxWidth = MediaQuery.sizeOf(ctx).width - 32;
-                  return Align(
-                    alignment: Alignment.topLeft,
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minWidth: AppPopupPanel.minWidth,
-                          maxWidth: maxWidth,
-                        ),
-                        child: IntrinsicWidth(
-                          child: Container(
-                            padding: const EdgeInsets.all(
-                              DesignTokens.menuPadding,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colors.surface2,
-                              borderRadius: AppShape.of(context).cornerRadius(DesignTokens.menuRadius),
-                              border: Border.all(color: colors.cardBorder),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: colors.shadow.withValues(
-                                    alpha: DesignTokens.menuShadowAlpha,
-                                  ),
-                                  blurRadius: DesignTokens.menuShadowBlur,
-                                  offset: Offset(0, DesignTokens.menuShadowY),
-                                ),
-                              ],
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                for (final option in options)
-                                  PopupMenuRow(
-                                    label: option,
-                                    reserveIconSlot: false,
-                                    onTap: () => onSelected(option),
-                                  ),
-                              ],
-                            ),
+                optionsViewBuilder: (ctx, onSelected, options) => Align(
+                  alignment: Alignment.topLeft,
+                  child: MenuSurface(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final option in options)
+                          PopupMenuRow(
+                            label: option,
+                            reserveIconSlot: false,
+                            onTap: () => onSelected(option),
                           ),
-                        ),
-                      ),
+                      ],
                     ),
-                  );
-                },
+                  ),
+                ),
               ),
             ),
           ],

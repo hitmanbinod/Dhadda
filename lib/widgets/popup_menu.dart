@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_icons.dart';
 
-import '../theme/app_spacing.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/haptics.dart';
 import '../theme/palette.dart';
@@ -53,18 +52,76 @@ class PopupItem {
   });
 }
 
-/// The single row widget shared by every popup/dropdown: 16dp side padding,
-/// a reserved 20dp icon slot, a 12dp gap and an [Expanded] label on a 48dp
-/// row. Selection is the accent label with a neutral icon, never a pill, a
-/// tick or a pencil. Every label uses weight 600 so a selection change never
-/// changes the text's width (and therefore never changes the card width).
+/// The surface of every popup and dropdown: the card's own fill, a hairline
+/// around it, a soft shadow and 8dp around the rows. It hugs its widest row,
+/// between [minWidth] and the screen less its two 20dp edges.
+class MenuSurface extends StatelessWidget {
+  const MenuSurface({super.key, required this.child, this.maxHeight});
+
+  final Widget child;
+
+  /// Above this the rows scroll.
+  final double? maxHeight;
+
+  static const double minWidth = 160;
+
+  static double maxWidthOf(BuildContext context) =>
+      MediaQuery.sizeOf(context).width - 2 * Spacing.screen;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final radius = AppShape.of(context).cornerRadius(DesignTokens.menuRadius);
+    final height = maxHeight;
+    const inset = EdgeInsets.all(DesignTokens.menuPadding);
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        minWidth: minWidth,
+        maxWidth: maxWidthOf(context),
+      ),
+      child: IntrinsicWidth(
+        child: Container(
+          decoration: BoxDecoration(
+            color: colors.card,
+            borderRadius: radius,
+            border: Border.all(color: colors.hairline),
+            boxShadow: [
+              BoxShadow(
+                color: colors.shadow.withValues(
+                  alpha: DesignTokens.menuShadowAlpha,
+                ),
+                blurRadius: DesignTokens.menuShadowBlur,
+                offset: const Offset(0, DesignTokens.menuShadowY),
+              ),
+            ],
+          ),
+          child: height == null
+              ? Padding(padding: inset, child: child)
+              : ClipRRect(
+                  borderRadius: radius,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: height),
+                    child: SingleChildScrollView(padding: inset, child: child),
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The single row widget shared by every popup/dropdown: a 48dp row with 12dp
+/// at its sides, a reserved 22dp icon slot, a 12dp gap and an [Expanded]
+/// label. In a menu of choices ([choice]) the chosen row is tinted, its icon
+/// and label take the accent and a tick ends it; the other rows keep the
+/// tick's room, so a menu is as wide whatever is chosen.
 /// [reserveIconSlot] keeps an empty icon slot when a sibling row has an
-/// icon; menus with no icons at all start their labels at the 16dp padding.
+/// icon; menus with no icons at all start their labels at the row's padding.
 class PopupMenuRow extends StatelessWidget {
-  static const double paddingX = 16;
-  static const double iconGap = 12;
-  static const double iconSize = 20;
-  static const double height = 48;
+  static const double paddingX = DesignTokens.menuItemPaddingX;
+  static const double iconGap = DesignTokens.menuItemGap;
+  static const double iconSize = DesignTokens.menuIcon;
+  static const double height = DesignTokens.menuItemHeight;
 
   const PopupMenuRow({
     super.key,
@@ -77,7 +134,7 @@ class PopupMenuRow extends StatelessWidget {
     this.onLongPress,
     this.color,
     this.selected = false,
-    this.baseWeight = FontWeight.w500,
+    this.choice = false,
     this.reserveIconSlot = true,
     this.highlightColor,
     this.trailing,
@@ -92,12 +149,13 @@ class PopupMenuRow extends StatelessWidget {
   final VoidCallback? onLongPress;
   final Color? color;
   final bool selected;
-  final FontWeight baseWeight;
+
+  /// The menu picks one of its rows, so one of them carries the tick.
+  final bool choice;
   final bool reserveIconSlot;
   final Color? highlightColor;
 
-  /// Optional control (e.g. a Switch) drawn after the label. It never draws
-  /// a selection background: selection stays an accent label only.
+  /// Optional text or control (e.g. a count) drawn after the label.
   final Widget? trailing;
 
   @override
@@ -105,11 +163,15 @@ class PopupMenuRow extends StatelessWidget {
     final colors = AppColors.of(context);
     final labelColor = color ?? (selected ? colors.accent : null);
     final showIconSlot = reserveIconSlot || iconWidget != null || icon != null;
+    final radius = AppShape.of(
+      context,
+    ).cornerRadius(DesignTokens.menuItemRadius);
     return Material(
-      type: MaterialType.transparency,
+      color: selected ? colors.accentTint : Colors.transparent,
+      borderRadius: radius,
       child: InkWell(
         key: itemKey,
-        borderRadius: AppShape.of(context).cornerRadius(DesignTokens.menuItemRadius),
+        borderRadius: radius,
         highlightColor: highlightColor,
         onTap: () {
           Haptics.selection();
@@ -140,7 +202,9 @@ class PopupMenuRow extends StatelessWidget {
                                 icon,
                                 size: iconSize,
                                 color:
-                                    color ?? iconColor ?? colors.textSecondary,
+                                    labelColor ??
+                                    iconColor ??
+                                    colors.textSecondary,
                               )),
                   ),
                   const SizedBox(width: iconGap),
@@ -152,11 +216,10 @@ class PopupMenuRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: AppType.body.copyWith(
                       fontSize: DesignTokens.menuLabelSize,
-                      // One weight for every row: selection changes colour
-                      // only, so the card cannot resize when it moves.
-                      // w400: the platform fakes w600 by stroking glyphs,
-                      // which halos menu labels on the light popup surface.
-                      fontWeight: FontWeight.w400,
+                      height:
+                          DesignTokens.menuLabelLine /
+                          DesignTokens.menuLabelSize,
+                      fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
                       color: labelColor ?? colors.textPrimary,
                     ),
                   ),
@@ -164,6 +227,19 @@ class PopupMenuRow extends StatelessWidget {
                 if (trailing != null) ...[
                   const SizedBox(width: DesignTokens.menuTrailingGap),
                   trailing!,
+                ],
+                if (choice) ...[
+                  const SizedBox(width: DesignTokens.menuTrailingGap),
+                  SizedBox.square(
+                    dimension: DesignTokens.menuTick,
+                    child: selected
+                        ? Icon(
+                            AppIcons.check,
+                            size: DesignTokens.menuTick,
+                            color: labelColor,
+                          )
+                        : null,
+                  ),
                 ],
               ],
             ),
@@ -174,12 +250,10 @@ class PopupMenuRow extends StatelessWidget {
   }
 }
 
-/// The popup surface itself: surface2 card, card-border, quiet shadow and the
-/// same fade entrance as the Home overflow menu, used by anchored menus.
+/// A [MenuSurface] of [PopupItem]s with the fade entrance, used by anchored
+/// menus.
 class AppPopupPanel extends StatelessWidget {
-  /// Card hugs its widest row, clamped to [minWidth, screen width - 32].
-  /// Row metrics live in [PopupMenuRow] so the shared tokens stay untouched.
-  static const double minWidth = 160;
+  static const double minWidth = MenuSurface.minWidth;
 
   final List<PopupItem> items;
 
@@ -188,8 +262,8 @@ class AppPopupPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final maxWidth =
-        MediaQuery.sizeOf(context).width - 2 * AppSpacing.popupEdge;
+    final hasIcons = items.any((i) => i.icon != null || i.iconWidget != null);
+    final choice = items.any((i) => i.selected);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: Motion.of(
@@ -197,84 +271,64 @@ class AppPopupPanel extends StatelessWidget {
         Duration(milliseconds: DesignTokens.menuOpenDuration.toInt()),
       ),
       curve: Motion.ease,
-      builder: (context, progress, _) {
-        // Fade only: scaling the card also scales its labels, which reads as
-        // a text glitch when the menu opens.
-        return Opacity(
-          opacity: progress,
-          // The card is exactly as wide as its widest row, clamped to the
-          // screen. Rows stay full width and left aligned via stretch.
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minWidth: minWidth, maxWidth: maxWidth),
-            child: IntrinsicWidth(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  vertical: DesignTokens.menuPadding,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.surface2,
-                  borderRadius: AppShape.of(context).cornerRadius(DesignTokens.menuRadius),
-                  border: Border.all(color: colors.cardBorder),
-                  boxShadow: [
-                    BoxShadow(
-                      color: colors.shadow.withValues(
-                        alpha: DesignTokens.menuShadowAlpha,
-                      ),
-                      blurRadius: DesignTokens.menuShadowBlur,
-                      offset: Offset(0, DesignTokens.menuShadowY),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final item in items) ...[
-                      if (item.dividerBefore)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: DesignTokens.menuGap,
-                          ),
-                          child: Divider(
-                            height: 1,
-                            thickness: 1,
-                            color: colors.hairline,
-                          ),
+      // Fade only: scaling the card also scales its labels, which reads as
+      // a text glitch when the menu opens.
+      builder: (context, progress, child) =>
+          Opacity(opacity: progress, child: child),
+      child: MenuSurface(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final item in items) ...[
+              if (item.dividerBefore) const MenuDivider(),
+              PopupMenuRow(
+                itemKey: item.itemKey,
+                icon: item.icon,
+                iconWidget: item.iconWidget,
+                color: item.color,
+                label: item.label,
+                selected: item.selected,
+                choice: choice,
+                reserveIconSlot: hasIcons,
+                highlightColor: colors.selectedFill,
+                onTap: item.onTap,
+                onLongPress: item.onLongPress,
+                trailing: item.value == null
+                    ? null
+                    : Text(
+                        item.value!,
+                        semanticsLabel: item.valueLabel,
+                        style: AppType.caption.copyWith(
+                          color: colors.accent,
+                          fontWeight: FontWeight.w600,
                         ),
-                      PopupMenuRow(
-                        itemKey: item.itemKey,
-                        icon: item.icon,
-                        iconWidget: item.iconWidget,
-                        color: item.color,
-                        label: item.label,
-                        selected: item.selected,
-                        reserveIconSlot: items.any(
-                          (i) => i.icon != null || i.iconWidget != null,
-                        ),
-                        highlightColor: colors.selectedFill,
-                        onTap: item.onTap,
-                        onLongPress: item.onLongPress,
-                        trailing: item.value == null
-                            ? null
-                            : Text(
-                                item.value!,
-                                semanticsLabel: item.valueLabel,
-                                style: AppType.caption.copyWith(
-                                  color: colors.accent,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
                       ),
-                    ],
-                  ],
-                ),
               ),
-            ),
-          ),
-        );
-      },
+            ],
+          ],
+        ),
+      ),
     );
   }
+}
+
+/// The line between two groups of a menu's rows.
+class MenuDivider extends StatelessWidget {
+  const MenuDivider({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(
+      horizontal: PopupMenuRow.paddingX,
+      vertical: Spacing.xs,
+    ),
+    child: Divider(
+      height: 1,
+      thickness: 1,
+      color: AppColors.of(context).hairline,
+    ),
+  );
 }
 
 /// Places an anchored popup panel once its real size is known: [gap] below
@@ -379,7 +433,7 @@ class AppPopupMenu extends StatefulWidget {
     this.iconSize = DesignTokens.menuDots,
     this.buttonBuilder,
     this.tapSize,
-    this.edgeMargin = AppSpacing.popupEdge,
+    this.edgeMargin = Spacing.screen,
     this.alignLeft = false,
     this.controller,
   });

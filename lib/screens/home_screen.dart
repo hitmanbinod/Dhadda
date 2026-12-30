@@ -1061,11 +1061,8 @@ class _HomeScreenState extends State<HomeScreen>
     Widget? panel,
   }) {
     final hidden = store.hideBalance;
-    final figure = AppType.balance.copyWith(
-      // A shortfall is a magnitude in the spent colour, with no minus sign
-      // and no hint while the amount is hidden.
-      color: balance < 0 && !hidden ? colors.heroSpent : colors.heroInk,
-    );
+    // Always in the card's own text colour; a shortfall carries a minus.
+    final figure = AppType.balance.copyWith(color: colors.heroInk);
     const top = Spacing.screen - 2;
     const inset = EdgeInsets.fromLTRB(
       Spacing.screen - Spacing.sm,
@@ -1123,9 +1120,8 @@ class _HomeScreenState extends State<HomeScreen>
                                 )
                               : RollingAmount(
                                   value: balance.abs(),
+                                  negative: balance < 0,
                                   digitsStyle: figure,
-                                  // Colour alone carries the sign on screen;
-                                  // say it.
                                   semanticsLabel:
                                       'Balance ${balance < 0 ? 'minus ' : ''}'
                                       '${money(balance.abs())}',
@@ -1216,7 +1212,7 @@ class _HomeScreenState extends State<HomeScreen>
         StatItem(
           'Spent',
           spend,
-          onHero ? colors.heroSpent : colors.barSpent,
+          onHero ? colors.heroInk : colors.barInk,
           onTap: open('expense'),
           hint: 'opens History',
         ),

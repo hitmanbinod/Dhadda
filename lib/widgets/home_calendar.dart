@@ -430,7 +430,7 @@ class _HomeCalendarState extends State<HomeCalendar>
     TextScaler scaler,
     TextStyle quiet,
   ) {
-    final change = RegExp(r'^(\d+% )(less|more)\b').firstMatch(note);
+    final change = RegExp(r'^(\d+%\+? )(less|more)\b').firstMatch(note);
     return Text.rich(
       TextSpan(
         children: [
@@ -439,7 +439,7 @@ class _HomeCalendarState extends State<HomeCalendar>
               text: change[0],
               style: TextStyle(
                 fontWeight: FontWeight.w500,
-                color: change[2] == 'less' ? colors.income : colors.expense,
+                color: change[2] == 'less' ? colors.income : colors.textPrimary,
               ),
             ),
           TextSpan(text: note.substring(change?.end ?? 0)),

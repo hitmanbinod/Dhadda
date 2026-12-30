@@ -1,5 +1,6 @@
 import 'app_dates.dart';
 import 'calendar/period.dart';
+import 'format.dart';
 import 'models.dart';
 import 'money_math.dart';
 
@@ -182,6 +183,6 @@ class MonthDots {
     final percent = ((now - then).abs() / then * 100).round();
     if (percent == 0) return 'Same as last week';
     if (percent > 999) return 'Far more than last week';
-    return '$percent% ${now > then ? 'more' : 'less'} than last week';
+    return '${percentText(percent)} ${now > then ? 'more' : 'less'} than last week';
   }
 }

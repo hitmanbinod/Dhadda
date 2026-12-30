@@ -33,6 +33,8 @@ String shortAmount(double value) {
     return s.endsWith('.') ? s.substring(0, s.length - 1) : s;
   }
 
+  if (value >= 1e12) return '${trim(value / 1e12)}T';
+  if (value >= 1e9) return '${trim(value / 1e9)}B';
   if (value >= 1000000) return '${trim(value / 1000000)}M';
   if (value >= 1000) return '${trim(value / 1000)}k';
   return trim(value);
@@ -250,11 +252,11 @@ class CashFlowChart extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              bar(bucket.spend, spent),
-              if (earned) ...[
+              // A bar without a partner stands over its label.
+              if (bucket.spend > 0 || !earned) bar(bucket.spend, spent),
+              if (bucket.spend > 0 && bucket.income > 0)
                 const SizedBox(width: _gap),
-                bar(bucket.income, income),
-              ],
+              if (earned && bucket.income > 0) bar(bucket.income, income),
             ],
           );
         },

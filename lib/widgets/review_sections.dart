@@ -14,7 +14,6 @@ import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/shape.dart';
 import '../theme/tokens.dart';
-import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'app_card.dart';
 import 'app_icon.dart';
@@ -255,7 +254,7 @@ class ReviewSections extends StatelessWidget {
         StatStrip(
           masked: hidden,
           items: [
-            StatItem('Spent', figures.spend, colors.barSpent),
+            StatItem('Spent', figures.spend, colors.barInk),
             StatItem('Income', figures.income, colors.barIncome),
             StatItem(
               'Kept',
@@ -559,9 +558,7 @@ class _ReviewRow extends StatelessWidget {
               const SizedBox(width: Spacing.md),
               // As a list row's amount: capped, and shrinks to fit.
               ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: DesignTokens.listAmountMax,
-                ),
+                constraints: BoxConstraints(maxWidth: listAmountMax(context)),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerRight,

@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models.dart';
-import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
-import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
@@ -12,8 +10,7 @@ import 'menu_icons.dart';
 import 'popup_menu.dart';
 
 /// One row of [HistoryMenuCard]. Icons are optional; when present they sit
-/// before the label (category, event, account and payment glyphs). Selection
-/// is shown by the accent label only; no tick glyph is drawn.
+/// before the label (category, event, account and payment glyphs).
 class HistoryMenuItem {
   final String value;
   final String label;
@@ -104,19 +101,15 @@ bool categoryMismatchesType(
   return false;
 }
 
-/// The one menu card reused by every pill and by the sort button. Popup
-/// surface, 9% hairline, hugging its widest row; at most six 48 dp rows are
-/// visible before the list scrolls. Rows use the shared [PopupMenuRow] so
-/// every menu has the same geometry and tick-free selection.
+/// The one menu card reused by every pill and by the sort button: a
+/// [MenuSurface] with at most six rows in view before the list scrolls. Rows
+/// use the shared [PopupMenuRow], so every menu has the same geometry and
+/// marks what is chosen the same way.
 class HistoryMenuCard extends StatelessWidget {
-  static const double minWidth = 160;
-  static const double itemHeight = 48;
+  static const double minWidth = MenuSurface.minWidth;
+  static const double itemHeight = PopupMenuRow.height;
   static const double maxVisibleItems = 6;
   static const double gap = 8;
-
-  /// Same clamp as AppPopupPanel, expressed with local constants only.
-  static double maxWidthOf(BuildContext context) =>
-      MediaQuery.sizeOf(context).width - 2 * AppSpacing.popupEdge;
 
   final List<HistoryMenuItem> items;
   final String selected;
@@ -129,85 +122,53 @@ class HistoryMenuCard extends StatelessWidget {
     required this.onSelected,
   });
 
-  double get _maxHeight =>
-      itemHeight * maxVisibleItems + DesignTokens.menuPadding * 2;
-
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final maxWidth = maxWidthOf(context);
-    // Icon-free menus (sort, compare, period) start labels at the 16dp
+    // Icon-free menus (sort, compare, period) start labels at the row's
     // padding. Menus with any icon keep the slot on every row so all labels
     // share one left edge.
     final hasIcons = items.any(
       (item) =>
           !item.isHeader && (item.icon != null || item.iconWidget != null),
     );
-    return ClipRRect(
-      borderRadius: AppShape.of(context).cornerRadius(DesignTokens.menuRadius),
-      // Same bounds as AppPopupPanel: hug the widest row, clamped to screen.
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minWidth: minWidth, maxWidth: maxWidth),
-        child: IntrinsicWidth(
-          child: Container(
-            decoration: BoxDecoration(
-              color: colors.surface2,
-              borderRadius: AppShape.of(context).cornerRadius(DesignTokens.menuRadius),
-              border: Border.all(
-                color: colors.textPrimary.withValues(alpha: 0.09),
-              ),
-            ),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: _maxHeight),
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.all(DesignTokens.menuPadding),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final item in items) ...[
-                        if (item.dividerBefore) ...[
-                          const SizedBox(height: Spacing.xs),
-                          Divider(
-                            height: 1,
-                            thickness: 1,
-                            color: colors.textPrimary.withValues(alpha: 0.07),
-                          ),
-                          const SizedBox(height: Spacing.xs),
-                        ],
-                        if (item.isHeader)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-                            child: Text(
-                              item.label.toUpperCase(),
-                              style: AppType.captionStrong.copyWith(
-                                fontSize: 11,
-                                letterSpacing: 0.6,
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                          )
-                        else
-                          // One shared row widget for every menu: no tick and
-                          // no selected-row pill, only the accent label.
-                          PopupMenuRow(
-                            icon: item.icon,
-                            iconWidget: item.iconWidget,
-                            iconColor: item.iconColor,
-                            label: item.label,
-                            selected: item.value == selected,
-                            reserveIconSlot: hasIcons,
-                            onTap: () => onSelected(item.value),
-                          ),
-                      ],
-                    ],
+    return MenuSurface(
+      maxHeight: itemHeight * maxVisibleItems + DesignTokens.menuPadding * 2,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final item in items) ...[
+            if (item.dividerBefore) const MenuDivider(),
+            if (item.isHeader)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  PopupMenuRow.paddingX,
+                  10,
+                  PopupMenuRow.paddingX,
+                  Spacing.xs,
+                ),
+                child: Text(
+                  item.label,
+                  style: AppType.label.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: colors.textSecondary,
                   ),
                 ),
+              )
+            else
+              PopupMenuRow(
+                icon: item.icon,
+                iconWidget: item.iconWidget,
+                iconColor: item.iconColor,
+                label: item.label,
+                selected: item.value == selected,
+                choice: true,
+                reserveIconSlot: hasIcons,
+                onTap: () => onSelected(item.value),
               ),
-            ),
-          ),
-        ),
+          ],
+        ],
       ),
     );
   }
@@ -225,9 +186,9 @@ Future<String?> showHistoryMenu({
   bool alignRight = false,
 }) {
   final screen = MediaQuery.sizeOf(context);
-  // The card hugs its widest row (160dp minimum, screen-32 maximum), so it is
+  // The card hugs its widest row (160dp minimum, screen-40 maximum), so it is
   // placed once its real size is known: the anchor's left edge when it fits,
-  // otherwise shifted left to stay popupEdge inside the right edge; with
+  // otherwise shifted left to stay 20dp inside the right edge; with
   // [alignRight] its right edge sits at that gutter. It opens 8dp below the
   // anchor, or above it when there is no room below.
   final placement = PopupMenuPlacement(
@@ -235,7 +196,7 @@ Future<String?> showHistoryMenu({
     gap: HistoryMenuCard.gap,
     topLimit: Spacing.xs.toDouble(),
     bottomLimit: screen.height - Spacing.xs,
-    edgeMargin: AppSpacing.popupEdge,
+    edgeMargin: Spacing.screen,
     alignLeft: !alignRight,
   );
 

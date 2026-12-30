@@ -6,6 +6,7 @@ import '../theme/app_icons.dart';
 
 import '../app_dates.dart';
 import '../calendar/period.dart';
+import '../format.dart';
 import '../models.dart';
 import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
@@ -160,7 +161,7 @@ class SpendComparisonLine extends StatelessWidget {
     }
     return TrendLine(
       direction: comparison.direction,
-      figure: '${comparison.percent}% ${lower ? 'less' : 'more'}',
+      figure: '${percentText(comparison.percent)} ${lower ? 'less' : 'more'}',
       tail: (lower ? kSpendComparisonLess : kSpendComparisonMore).substring(5),
       same: kSpendComparisonSame,
       onHero: onHero,
@@ -168,8 +169,9 @@ class SpendComparisonLine extends StatelessWidget {
   }
 }
 
-/// An arrow and one sentence with its figure in bold, green going down and red
-/// going up. Home's comparison and the period review both draw it.
+/// An arrow and one sentence with its figure in bold: green going down, plain
+/// text going up, which is no alarm. Home's comparison and the period review
+/// both draw it.
 class TrendLine extends StatelessWidget {
   const TrendLine({
     super.key,
@@ -196,7 +198,7 @@ class TrendLine extends StatelessWidget {
     final colors = AppColors.of(context);
     final tint = direction < 0
         ? (onHero ? colors.heroIncome : colors.income)
-        : (onHero ? colors.heroSpent : colors.expense);
+        : (onHero ? colors.heroInk : colors.textPrimary);
     final quiet = onHero ? colors.heroMute : colors.textSecondary;
     final muted = AppType.label.copyWith(color: quiet);
     return Semantics(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_spacing.dart';
 import 'icon_tokens.dart';
+import 'tokens.g.dart' show DesignTokens;
 
 /// Shared spacing scale. The numbers live in [AppSpacing]; this class keeps
 /// the established short names used across the rest of the app.
@@ -117,4 +118,13 @@ abstract final class Motion {
     final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return reduce ? Duration.zero : duration;
   }
+}
+
+/// The widest a row's amount gets before it shrinks to fit: enough for
+/// billions, and less on a narrow phone or with large text, where the name
+/// beside it needs the room.
+double listAmountMax(BuildContext context) {
+  final width = MediaQuery.sizeOf(context).width;
+  final roomy = width / MediaQuery.textScalerOf(context).scale(1) >= 360;
+  return roomy ? DesignTokens.listAmountMax : DesignTokens.listAmountMaxTight;
 }

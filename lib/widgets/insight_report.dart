@@ -112,7 +112,7 @@ class InsightReportInfo {
     final pct = (change * 100).round();
     return pct == 0
         ? 'No change vs ${data.compareLabel}'
-        : '${pct.abs()}% ${pct < 0 ? 'less' : 'more'} than ${data.compareLabel}';
+        : '${percentText(pct.abs())} ${pct < 0 ? 'less' : 'more'} than ${data.compareLabel}';
   }
 
   Color get compareColor {

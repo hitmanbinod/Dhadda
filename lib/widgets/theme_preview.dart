@@ -82,7 +82,7 @@ class ThemePreview extends StatelessWidget {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Flexible(child: line(colors.heroSpent, width: 12)),
+                    Flexible(child: line(colors.heroInk, width: 12)),
                     const SizedBox(width: 4),
                     Flexible(child: line(colors.heroIncome, width: 12)),
                   ],

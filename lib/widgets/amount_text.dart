@@ -5,7 +5,7 @@ import '../theme/palette.dart';
 import '../theme/typography.dart';
 import 'money_label.dart';
 
-/// A money amount with tabular figures and a muted expense/income colour.
+/// A money amount with tabular figures and income in green; spending is plain.
 /// Uses the app's currency helper, so the symbol always follows the
 /// user's selected currency.
 class AmountText extends StatelessWidget {
@@ -40,7 +40,7 @@ class AmountText extends StatelessWidget {
     final sign = signed ? (income ? '+' : '\u2212') : '';
     final base = style ?? AppType.amount;
     final color = colored
-        ? (income ? colors.income : colors.expense)
+        ? (income ? colors.income : colors.textPrimary)
         : (base.color ?? colors.textPrimary);
 
     return MoneyLabel(

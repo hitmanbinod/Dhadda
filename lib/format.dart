@@ -157,3 +157,6 @@ String paymentModeLabel(String mode) => switch (mode) {
   'ewallet' || 'wallet' => 'E-wallet',
   _ => 'Cash',
 };
+
+/// "8%". Past three digits the exact figure says nothing more: "999%+".
+String percentText(int percent) => percent > 999 ? '999%+' : '$percent%';

@@ -943,7 +943,7 @@ class SettleTiles extends StatelessWidget {
               Icons.north_east_rounded,
               'To pay back',
               owe,
-              colors.expense,
+              colors.textPrimary,
             ),
           ],
         ),
