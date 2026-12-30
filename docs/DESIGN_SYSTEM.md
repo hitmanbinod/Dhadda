@@ -48,7 +48,9 @@ screen and in every state. A screen never restyles its own copy.
 - **Red and green** (2026-12-30, the owner's board "Less red and green"): the sign and the label already
   say which way a number goes, so amounts are ink. Colour is kept for a limit passed (over budget, over
   plan, late, an error), the two Ledger totals (To receive green, To pay back red, also where Insights and
-  To settle repeat them, and a group's own balance) and deleting. Not for money bars, comparisons, lists,
+  To settle repeat them, and a group's own balance) and deleting. The money bars have it too, at the owner's
+  word after living with plain ones: Spent red (`barSpent`, `heroSpent`), Income green (`barIncome`,
+  `heroIncome`), the third figure ink. Not for comparisons, lists,
   category lists, charts, calendars or loan rows. In a list an expense is `textPrimary` with a minus, money
   in is `moneyIn` (quiet ink) with a plus. Charts use the theme's own colour: `held` for Spent, `earned` for
   Earned, `accent` for progress. A loan row's caption says "to pay back" or "to receive".

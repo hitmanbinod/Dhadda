@@ -1214,14 +1214,14 @@ class _HomeScreenState extends State<HomeScreen>
         StatItem(
           'Spent',
           spend,
-          onHero ? colors.heroInk : colors.barInk,
+          onHero ? colors.heroSpent : colors.barSpent,
           onTap: open('expense'),
           hint: 'opens History',
         ),
         StatItem(
           'Income',
           income,
-          onHero ? colors.heroInk : colors.barInk,
+          onHero ? colors.heroIncome : colors.barIncome,
           onTap: open('income'),
           hint: 'opens History',
         ),

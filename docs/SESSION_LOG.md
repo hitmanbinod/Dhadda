@@ -2781,3 +2781,4 @@ Branch `feat/motion-foundation`, one session, separate commits:
   at their request: folder screen, first save, nothing saved without a change, today's file replaced, newest 7 kept, a
   file not on the list left alone, missing folder told and recovered, Export backup on the Save screen. Not tried on a
   phone: receipts in the file, a full phone, importing an auto backup.
+- 2026-12-30, Money bars: Spent red and Income green again (Home, History, period review, groups), at the owner's word.

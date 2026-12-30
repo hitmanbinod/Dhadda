@@ -488,7 +488,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
       StatStrip(
         masked: widget.store.hideBalance,
         items: [
-          StatItem('Spent', group.totalExpenses, colors.barInk),
+          StatItem('Spent', group.totalExpenses, colors.barSpent),
           StatItem(
             'You paid',
             paidByMember(group, kYouMemberId),

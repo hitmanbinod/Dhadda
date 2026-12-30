@@ -27,8 +27,8 @@ Releases + F-Droid only.
 - Home, Today: counts everything you spent today. Before, spending in a category without a budget, and bills, were
   left out when you had a plan.
 - Home: the balance is always in the normal text colour, with a minus below zero.
-- Less red and green: amounts are plain text, a plus or minus says which way they go. Colour is kept for going over a
-  limit, something late, Ledger's two totals and deleting.
+- Less red and green: amounts are plain text, a plus or minus says which way they go. Colour is kept for the money
+  bars (Spent red, Income green), going over a limit, something late, Ledger's two totals and deleting.
 - One clear red and one green, the same in all eight themes. The balance card is a little deeper so they read well.
 - Home starts clean on a new install: balance, money bar, Recent and By category. Add the rest in Edit home. Your
   own Home stays as it is.

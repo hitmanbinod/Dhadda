@@ -1367,8 +1367,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
       final (spent, income) = sums;
       final net = income - spent;
       return [
-        StatItem('Spent', spent, colors.barInk),
-        StatItem('Income', income, colors.barInk),
+        StatItem('Spent', spent, colors.barSpent),
+        StatItem('Income', income, colors.barIncome),
         StatItem(
           'Net',
           net.abs(),
@@ -1409,8 +1409,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
               days[_focusDay.value.clamp(0, days.length - 1)],
             );
             items = [
-              StatItem('Spent', s, colors.barInk),
-              StatItem('Income', i, colors.barInk),
+              StatItem('Spent', s, colors.barSpent),
+              StatItem('Income', i, colors.barIncome),
               range[2],
             ];
             final date = appIsBs
