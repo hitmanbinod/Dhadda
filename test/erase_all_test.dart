@@ -37,6 +37,7 @@ void main() {
       'docs/dhadda.corrupt-20261226101010123456.sqlite',
       'docs/avatar_1766000000000000.png',
       'cache/share_plus/dhadda-2026-12-26.json',
+      'cache/backup/dhadda-2026-12-30.json',
       'cache/file_picker/1766000000000/backup.json',
       'cache/$_uuid/dhadda.csv',
       'cache/${_uuid}123456.jpg',

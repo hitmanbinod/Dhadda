@@ -34,6 +34,7 @@ Releases + F-Droid only.
   own Home stays as it is.
 - Home: the eye is open while amounts show and crossed out while they are hidden, as in the other headers. The hidden
   comparison line keeps its place on the left.
+- Export backup and Export encrypted backup let you choose the folder to save in, instead of opening the share menu.
 - The Welcome page is redrawn to match Home.
 - Home, Today: the amounts in the list keep one readable size; very large ones are shortened together.
 - Ledger: each loan says "to receive" or "to pay back" next to its date.

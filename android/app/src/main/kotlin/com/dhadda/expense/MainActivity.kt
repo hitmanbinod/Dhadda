@@ -19,6 +19,7 @@ class MainActivity : FlutterFragmentActivity() {
     private val mdns by lazy { MdnsHelper(this) }
     private val sms by lazy { SmsBridge(this) }
     private val media by lazy { MediaBridge(this) }
+    private val backup by lazy { BackupBridge(this) }
     private val widgetPicker by lazy { WidgetPickerBridge(this) }
     private var permResult: MethodChannel.Result? = null
     private var originalBrightness: Float? = null
@@ -117,6 +118,7 @@ class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         RendererPolicy.register(this, flutterEngine.dartExecutor.binaryMessenger)
         UpdateBridge(this).register(flutterEngine.dartExecutor.binaryMessenger)
+        backup.register(flutterEngine.dartExecutor.binaryMessenger)
         // Haptics vocabulary: CONFIRM / REJECT exist from API 30; Dart falls
         // back to impacts below that, so "unsupported" is a normal answer.
         MethodChannel(
@@ -328,6 +330,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (media.onResult(requestCode, resultCode, data)) return
+        if (backup.onResult(requestCode, resultCode, data)) return
         super.onActivityResult(requestCode, resultCode, data)
     }
 

@@ -834,8 +834,8 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
 - No new dependencies; no UI or data-model change. Overlays painted above a
   list (floating nav bar, snackbars) can still appear in every tile.
 
-- Backups: five rolling local snapshots, JSON export/import (share sheet/file
-  picker), optional encrypted envelope, CSV export. Old backups remain
+- Backups: five rolling local snapshots, JSON export (Android's Save screen, `lib/sync/backup_save.dart` and
+  `BackupBridge.kt`; History's CSV still opens the share sheet) and import (file picker), optional encrypted envelope, CSV export. Old backups remain
   readable. Profile photos stay in app-private files; only paths are saved.
 - Receipts in backups: Settings > Backup > Include receipts (`backup_receipts_v1`,
   on by default, this phone only) adds the photos of existing entries to both

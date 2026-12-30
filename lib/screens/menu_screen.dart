@@ -36,6 +36,7 @@ import '../sync/link_sync.dart';
 import '../sync/reminders.dart';
 import '../sync/backup_crypto.dart';
 import '../sync/backup_receipts.dart';
+import '../sync/backup_save.dart';
 import '../sync/file_sync.dart';
 import 'accounts_screen.dart';
 import 'appearance_screen.dart';
@@ -163,7 +164,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
   Future<void> _exportBackup(BuildContext context, ExpenseStore store) async {
     final json = await _backupJson(store);
     if (json == null || !context.mounted) return;
-    await FileSync.exportJson(
+    await saveBackup(
       context,
       json,
       FileSync.fileNameFor(DateTime.now()),
@@ -182,7 +183,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
     try {
       final enc = await compute(_encryptBackup, (json, pw));
       if (!context.mounted) return;
-      await FileSync.exportJson(
+      await saveBackup(
         context,
         enc,
         FileSync.fileNameFor(DateTime.now()).replaceFirst('.json', '.enc.json'),

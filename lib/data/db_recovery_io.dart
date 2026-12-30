@@ -117,6 +117,7 @@ Future<void> deleteOwnerFiles() async {
   if (cache == null) return;
   await _delete(cache, _pickedFile.hasMatch);
   await _delete(p.join(cache, 'share_plus'), (_) => true);
+  await _delete(p.join(cache, kBackupCacheFolder), (_) => true);
   await _delete(p.join(cache, 'file_picker'), (_) => true, deep: true);
   try {
     await for (final e in Directory(cache).list(followLinks: false)) {

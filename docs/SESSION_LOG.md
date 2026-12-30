@@ -2773,3 +2773,6 @@ Branch `feat/motion-foundation`, one session, separate commits:
     the row speaks of photos only.
   - Tests: `test/backup_receipts_test.dart`, one more in `test/settings_regroup_test.dart`; the backup, receipt, sync and
     Settings tests were run. No build and not on the phone here: left to the session that builds the new look.
+- 2026-12-30, Export backup saves to a folder: Android's Save screen through `BackupBridge.kt` (own code, as file_picker
+  does not empty a file it overwrites). Also: the old Events migration no longer touches a new install's Home.
+  Next: auto backup, picture first.

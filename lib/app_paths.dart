@@ -37,3 +37,7 @@ Future<Directory> appDocumentsDir() {
   });
   return lookup;
 }
+
+/// Where a backup waits, inside the app's own cache, until it is copied to the
+/// chosen place. "Erase all" empties it too.
+const kBackupCacheFolder = 'backup';
