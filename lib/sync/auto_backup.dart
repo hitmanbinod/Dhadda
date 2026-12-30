@@ -214,7 +214,7 @@ class AutoBackup extends ChangeNotifier {
         await _channel.invokeMethod<void>('autoSave', {
           'path': file.path,
           'name':
-              'dhadda-auto-$day-${now.substring(11, 16).replaceFirst(':', '')}'
+              'dhadda-auto-$day-${now.substring(11, 19).replaceAll(':', '')}'
               '.json',
           'day': day,
           'keep': keepDays,

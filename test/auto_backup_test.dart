@@ -108,7 +108,7 @@ void main() {
     expect(autoBackup.folder, 'Dhadda');
     expect(autoBackup.last, isNotNull);
     expect(saves, hasLength(1));
-    expect(saves.first['name'], matches(r'^dhadda-auto-\d{4}-\d\d-\d\d-\d{4}\.json$'));
+    expect(saves.first['name'], matches(r'^dhadda-auto-\d{4}-\d\d-\d\d-\d{6}\.json$'));
     expect(saves.first['day'], matches(r'^\d{4}-\d\d-\d\d$'));
     expect(saves.first['keep'], 7);
     expect(saves.first['text'], store.exportJson());
