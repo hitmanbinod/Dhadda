@@ -23,8 +23,8 @@ void main() {
     expect(dark.scaffoldBackgroundColor, const Color(0xFF070A0C));
     expect(darkColors.background, const Color(0xFF070A0C));
     expect(darkColors.card, const Color(0xFF1A2227));
-    expect(darkColors.expense, const Color(0xFFFF8E7C));
-    expect(darkColors.income, const Color(0xFF62D392));
+    expect(darkColors.expense, const Color(0xFFFF6666));
+    expect(darkColors.income, const Color(0xFF4CC97F));
     expect(light.scaffoldBackgroundColor, AppColors.light.background);
 
     for (final colors in [darkColors, lightColors]) {

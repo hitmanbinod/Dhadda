@@ -49,21 +49,22 @@ List<(String, Color, Color)> _pairs(AppColors c) {
         for (final (what, text) in [
           ('ink', c.barInk),
           ('label', c.barMute),
-          ('spent', c.barSpent),
           ('income', c.barIncome),
         ])
           ('$what on the money $where, $name', text, on),
+    // Red starts halfway down the card (see AppColors.heroMiddle).
+    ('spent on the money bar', c.barSpent, Color.lerp(c.barTop, c.bar, 0.5)!),
+    ('balance more', c.heroSpent, c.heroMiddle),
+    ('money bar spent', c.heroSpent, _on(c.heroPanel, c.heroMiddle)),
     ('review', c.textPrimary, c.review),
     ('review, quiet', c.reviewMute, c.review),
     for (final (name, base) in [('top', c.heroTop), ('foot', c.hero)]) ...[
       ('balance, $name', c.heroInk, base),
       ('balance label, $name', c.heroMute, base),
       ('balance less, $name', c.heroIncome, base),
-      ('balance more, $name', c.heroSpent, base),
       ('money bar, $name', c.heroInk, _on(c.heroPanel, base)),
       ('money bar label, $name', c.heroMute, _on(c.heroPanel, base)),
       ('money bar income, $name', c.heroIncome, _on(c.heroPanel, base)),
-      ('money bar spent, $name', c.heroSpent, _on(c.heroPanel, base)),
     ],
   ];
 }
@@ -102,6 +103,44 @@ void main() {
       });
     }
   }
+
+  test('red and green are the same in every theme', () {
+    for (final brightness in Brightness.values) {
+      Set<Color> all(Color Function(AppColors c) role) => {
+        for (final look in AppLook.values) role(look.colors(brightness)),
+      };
+      expect(all((c) => c.expense), hasLength(1));
+      expect(all((c) => c.income), hasLength(1));
+      // On the balance card, deep in both modes but for Midnight's white one,
+      // they are the same two pairs.
+      final pair = {
+        for (final b in Brightness.values)
+          for (final look in AppLook.values)
+            (look.colors(b).expense, look.colors(b).income),
+      };
+      expect(
+        pair,
+        containsAll({
+          for (final look in AppLook.values)
+            (look.colors(brightness).heroSpent, look.colors(brightness).heroIncome),
+        }),
+      );
+    }
+  });
+
+  // Bars, not text: 3:1 against the card they stand on.
+  test('the Earned bars stand off the card in every theme', () {
+    for (final look in AppLook.values) {
+      for (final brightness in Brightness.values) {
+        final c = look.colors(brightness);
+        expect(
+          contrastRatio(c.earned, c.card),
+          greaterThanOrEqualTo(3),
+          reason: '${look.label} ${brightness.name}',
+        );
+      }
+    }
+  });
 
   test('pure black: the page is black, the balance card keeps its colours', () {
     for (final look in AppLook.values) {

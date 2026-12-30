@@ -105,6 +105,18 @@ class AppColors extends ThemeExtension<AppColors> {
   /// mode, and Midnight).
   final Color barTint;
 
+  /// The balance card's colour halfway down.
+  Color get heroMiddle => Color.lerp(heroTop, hero, 0.5)!;
+
+  /// Money in, in a list: the plus says it, so it steps back in quiet ink.
+  /// Red and green are kept for a limit passed, the two Ledger totals and
+  /// deleting.
+  Color get moneyIn => textSecondary;
+
+  /// The "Earned" bars, beside "Spent" in [held]: the theme's own colour, taken
+  /// towards the ink.
+  Color get earned => Color.lerp(held, textPrimary, 0.6)!;
+
   Color get barTop => Color.alphaBlend(barTint, heroTop);
   Color get bar => Color.alphaBlend(barTint, hero);
   Color get barInk => _onBar(heroInk, textPrimary);
@@ -217,17 +229,20 @@ class AppColors extends ThemeExtension<AppColors> {
       for (final (text, on) in [
         (heroInk, base),
         (heroMute, base),
-        (heroSpent, base),
         (heroIncome, base),
         (heroInk, panel),
         (heroMute, panel),
-        (heroSpent, panel),
         (heroIncome, panel),
       ]) {
         if (contrastRatio(text, on) < 4.5) return false;
       }
     }
-    return true;
+    // Red never stands at the card's lit top edge: the sentence and the money
+    // bar start halfway down, where the colour is deeper. Asking more of it
+    // is what used to wash it out to pink.
+    return contrastRatio(heroSpent, heroMiddle) >= 4.5 &&
+        contrastRatio(heroSpent, Color.alphaBlend(heroPanel, heroMiddle)) >=
+            4.5;
   }
 
   /// The page black, the cards just off it with a faint outline. The balance
