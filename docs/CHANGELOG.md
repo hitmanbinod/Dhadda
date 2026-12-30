@@ -16,6 +16,14 @@ Releases + F-Droid only.
 - Home, redrawn: the balance and the money bar are one card, every card carries its own title, larger figures, a
   tick bar for Safe to spend, bigger pictures on the small cards, and the Spending calendar in squares.
 - Home, Recent: a day under each amount and how it was paid. The account is named when All accounts is shown.
+- History, Insights and Ledger, redrawn to match Home: titles inside the cards, one coloured bar for the totals
+  (pale in light, deep in dark), rounder tabs and filters, fewer lines and calmer spacing.
+- History: a day is one card with its total beside the date. Expenses are no longer red; only income has a colour.
+- Insights: the Calendar shows each day's spending as a bar, and names the day a bill is due. Where it went
+  opens on your largest category. Money on loan, No-spend days and the lists of parts are easier to compare.
+- Ledger: To receive and To pay back share one bar under the tabs. An event has a visible menu (three dots).
+- Selecting entries: "3 selected" stands on the left, next to the close button.
+- Add expense and Add income keep their layout.
 - The header is lower and calmer: it takes 44dp less, and its buttons no longer move while you scroll.
 
 ## 1.16.0 — 2026-12-28 (Spending calendar)

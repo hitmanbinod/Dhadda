@@ -2737,7 +2737,17 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - 2026-12-29, Ledger: opening a loan no longer runs a zero-length size animation when animations are turned off
   (`lent_screen.dart`, test in `test/ledger_states_test.dart`). Only that test file and the analyzer on both files were run;
   no build, not on the phone.
-- Next: build the "Other tabs" designs (History, Insights, Ledger, Add) from the canvas. Measured and read, no layout code
-  written. Decided so far: one new light-mode colour per theme for the money bar (dark mode reuses the balance card's
-  colours), 4.5:1 checked in `test/looks_contrast_test.dart`; day titles move inside the day's card; menus keep "no tick,
-  no pill", although the drawing shows both.
+- Other tabs mocked in Doop (History, Insights, Ledger, Add), default theme changed from green to Ocean blue, Bars calendar
+  chosen, Insights summary card pale in light. (From the session that drew them.)
+- 2026-12-30, History, Insights and Ledger built from that page. Looks only: no feature, setting or saved value changed.
+  - Shared: `HeroCard.bar` with one new colour per theme (`barTint`), `PairBar`, `AppCard.rows`, `TitledCard.link`,
+    `StatStrip.onBar`; segmented tabs, filter chips, empty states, tonal buttons, share rows and charts restyled in place, so
+    group pages, QR cards, Plan and the month in review follow.
+  - **Add expense and Add income keep their layout**, at the owner's word ("like current build for now. we need to tune and
+    refine it later on"). Measured against the last commit at 360 and 393dp and at 1.6x text: nothing moved but the inside of
+    the Expense/Income switch, by about 1dp. The mock's new Add layout waits.
+  - Differs from the drawing: menus keep "no tick, no pill"; lines the app already had stay (the change under a category,
+    "Highest spend", a loan's year); the selecting bar keeps its height; an event-only day has no title.
+  - Tests: `test/tabs_looks_test.dart` (the three tabs in every theme, light, dark and black, and at 1.6x text). Older tests that
+    held the old sizes were updated, 8 golden pictures redrawn after a look at each.
+  - Not done: Plan has no drawing yet; the computer page keeps the old look (`design/PARITY.md`).

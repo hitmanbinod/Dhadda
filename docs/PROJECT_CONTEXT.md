@@ -286,8 +286,8 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   line in the gaps only. The header subtitle is the date span and count
   ("Nov 14 – 16 · 4 entries", `appDayRange`) and its right edge carries the
   event's spent total (income total for an income-only event) on the entry
-  amount grid. A day holding only events shows no day total (no "+रू 0");
-  other day totals are right-aligned on the entry amount edge.
+  amount grid. A day is one card with its title and total as the first line; a day
+  holding only events has no title of its own.
   The Spent · Income · Net card pins under the pills and morphs to
   [date | Spent | Income] for the day whose header has passed its bottom
   edge (`MorphingStatStrip` in `lib/widgets/stat_strip.dart`; that day's
@@ -296,8 +296,8 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   Insights when filters are off their defaults; the Category menu follows
   Type (`categoryMenuItems`).
   Day groups start expanded, the Events tab collapsed; Ledger opens
-  Edit/Share/Delete by long-pressing the event card, History by long-pressing its
-  header (no visible button). Every
+  Edit/Share/Delete with the event card's three dots or a long press, History by
+  long-pressing its header (no visible button). Every
   anchored popup (`PopupMenuPlacement`) opens 8dp below its anchor, or above
   it when it would reach the floating nav bar, and is never clipped. Share renders
   the event's canvas report PNG through the platform share sheet, restored
@@ -318,8 +318,8 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   Customize screen, masked PNG/A4 PDF share report. Cards added in an update
   join saved layouts with their default visibility (at the end; `calendar` goes
   right after `cashFlow`).
-- **Where it went and How you pay** (2026-12-25 design): half ring with the total
-  inside (a slice tap shows that category), `ShareRow`s, a change line against the
+- **Where it went and How you pay** (2026-12-25 design): half ring with the largest
+  category inside (a slice tap shows that category; layout of 2026-12-30), `ShareRow`s, a change line against the
   comparison period (none while Compare is off, for All time, or when that period had no
   spending), and past six categories five rows plus "N more categories". The picked
   slice, the open fold and "Show all" reset when the period, filters or calendar change.
@@ -347,6 +347,7 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   - Tapping the day's total calls `HistoryDayRequest.openSpendingDay`: that day, the
     same pills, Type Expense, newest first. History then reads every book for a named
     account (or for Insights' "All accounts"), so its total matches the cell.
+  - Each day is a bar, as high as its share of the busiest day.
   - Not part of the shared report or "Choose sections".
 - **Split with** (Entry details, expenses only): menu Share, Split, Delete transaction.
   The Split sheet (`widgets/split_sheet.dart`, on `FormSheetShell`) picks people from

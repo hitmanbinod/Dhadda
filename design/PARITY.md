@@ -26,6 +26,7 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | Theme (Light/Dark/Auto) follows the phone | done | Live; tokens generated from `design/tokens.json` by `scripts/sync_tokens.py` |
 | Eight themes (Ledger, Midnight, Paper, Graphite, Tide, Indigo, Moss, Plum) | web pending | The computer page has not been designed yet; it keeps today's look. Colours are ready in `design/tokens.json` (`themes`) |
 | Ledger in Ocean blue, no green default | done | The page's dark and light greys are blue-grey too, and its browser bar colour is Ocean |
+| Redrawn History, Insights and Ledger (titles in cards, one coloured totals bar, round tabs and chips, calendar in bars) | web pending | Same reason: the computer page has not been designed yet and follows in one go with the themes and Home |
 | Pure black | web pending | Same reason: comes with the themes |
 | Accent "From theme" | web pending | Same reason: the page gets the last picked accent, Ocean if none |
 | Font: Google Sans, phone, Nunito, Source Serif 4 | web pending | Same reason; the files would also have to be served by the phone |

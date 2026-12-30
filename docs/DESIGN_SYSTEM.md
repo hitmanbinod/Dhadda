@@ -11,14 +11,12 @@ Everything is consistent and symmetrical, as in an Apple app. One kind of
 control means one shared widget with one size, spacing and position on every
 screen and in every state. A screen never restyles its own copy.
 
-- **Home's cards** (2026-12-29) carry their own title (`TitledCard`, `CardHead`),
-  stand 12dp apart and start 8dp under the bar. The rhythm below still holds on
-  the screens that have not been redrawn.
-- **Page rhythm**, every other screen: 8dp from the title to the first thing;
-  `Spacing.block` 16dp between controls, cards and day groups;
-  `Spacing.section` 24dp above a section that has its own title, 12dp under
-  it. Forms keep their own field rhythm. `test/spacing_rhythm_test.dart`
-  measures it on the four tabs.
+- **Page rhythm** on the tabs (redrawn 2026-12-30): the first control or card starts right
+  under the bar; `Spacing.block` 12dp between controls, cards and day cards. A card carries its
+  own title (`TitledCard`, `CardHead`), 19dp inside its edge (`Spacing.cardInset`, 20 with the
+  outline), and its rows start 6dp under it. Rows with a tile have no hairlines (`AppCard.rows`).
+  Pushed pages keep 8dp under the bar and `Spacing.section` 24dp above a title that stands on the
+  page; forms keep their own field rhythm. `test/spacing_rhythm_test.dart` measures it.
 - **Keyboard:** nothing above a screen may read `viewInsets` in `build`; use
   `KeyboardBuilder` / `KeyboardSpacer` (`widgets/keyboard_builder.dart`).
   `test/keyboard_rebuild_test.dart` enforces it.
@@ -39,11 +37,12 @@ screen and in every state. A screen never restyles its own copy.
   `TopBarAction`s, followed by a `Spacing.screen - TopBarTokens.actionInset`
   (16dp) gap so the last circle ends on the 20dp edge. `FormScaffold.actions`
   adds that gap itself. `test/entry_share_test.dart` measures it.
-- **Money bars** (`StatStrip`): History (Spent, Income, Net) is a card of its
-  own; Home's (Spent, Income, Lent out) is a panel in the balance card
-  (`StatStrip.onHero`) while Balance and Stats stand next to each other, and a
-  card when they do not. 14sp label, 16/w500 value in even-width figures. A
-  negative value reads "−रू 100".
+- **Money bars** (`StatStrip`): one coloured bar on every tab, `HeroCard.bar`: pale in light, deep
+  in dark (`barTop`, `bar` and the `bar*` inks in `AppColors`, one `barTint` per theme). History
+  has Spent, Income, Net on it (`StatStrip.onBar`), Ledger To receive and To pay back (`PairBar`),
+  Insights the whole summary card with its three figures in a near-white `HeroPanel(bar: true)`.
+  Home's balance card is the exception, deep in both modes (`HeroCard`, `StatStrip.onHero`).
+  14sp label, 16/w500 value in even-width figures. A negative value reads "−रू 100".
   A cell with `StatItem.onTap` is a button over the whole cell (Home's three); a
   tap on it opens and does not replay the glide.
 - **Delete badge** (`RemoveBadge`): 24dp `expense` disc, 12dp `onAccent`
@@ -255,15 +254,15 @@ figures (`AppType.tabular`).
   `PinnedGlassStrip`): the controls pinned under the collapsed bar (History
   pills, Insights period tabs + pills) are a solid background like the bar.
   From the pin offset (`collapseRange`; `collapseRange + search row` on
-  History; Insights' floating header pins at `collapseRange + 8 +
+  History; Insights' floating header pins at `collapseRange +
   collapsedHeight` and its first `collapsedHeight` dp sit behind the bar: `tuckedExtent` keeps
   the fill to the part below the bar, and `TuckFade` fades the tabs out as
   they tuck, like History's search row; a drag that ends half tucked settles
   to the nearer end through the shared `TuckSnap`). Pinned, the pills sit
   `TopBarTokens.pinnedStripGap` (8dp, Home's bar-to-first-section gap) under
   the bar on both screens, with the same 8dp page-colour band below them;
-  any extra gap above the pills at rest lives in the part that scrolls away
-  (History's search row, Insights' title gap).
+  any extra gap above the pills at rest scrolls away with History's search row.
+  Insights' tabs leave 4dp too little, so its pills drop by 4 as the tabs tuck.
 - **One scroll everywhere.** Every main tab scrolls in one `AppScreen`
   `CustomScrollView` under the shared collapsing bar, with the shared
   `TopBarTokens.titleScaleAtCollapsed` (no per-tab override). Controls a
@@ -470,19 +469,18 @@ Emoji tab before a pick, the preview keeps the selected icon.
   glide; reduced motion snaps. The Category menu lists only the Type's kind; at All types it groups
   Expense and Income under small-caps `HistoryMenuItem.header` rows with a hairline between.
 - **One selected state for every segmented control** (`SegmentedTabs`,
-  `FormSegmented`, Settings' `PillSegments`): the selected segment is a pill
-  filled with the tone at 16% over the track plus a 40% tone hairline, with a
-  w600 label in the tone; other labels are `textSecondary` at the same w600
-  (no width jump). Tone = accent, or `selectedColor` (Add's Expense/Income
-  use expense/income in both themes). Labels are centred by default. The old
-  opt-in `tintSelected`/`lightPill`/`darkPill` were removed: the white pill
+  `FormSegmented`, Settings' `PillSegments`): the track is a quiet, fully round `track` fill
+  without an outline; the selected segment is a round pill filled with the tone at 14%
+  (10% for expense and income) plus a 40% tone hairline, its label in the tone; other labels are
+  `textSecondary` at the same weight (no width jump). Tone = accent, or `selectedColor` (Add's
+  Expense/Income use expense/income in both themes). Labels are centred by default. A white pill
   vanished on the white light-mode track.
 - Insights period tabs and Ledger section tabs use it with no icons. Insights: Month / 3 months / Year / FY
   pinned above the pills; Last month, Last 6 months, All time and Custom range
   live in the Range pill (active only while one of those is chosen). Ledger:
-  two side-by-side total cards first, then the tabs, then the filter chips
-  (owner preference: tabs stay below the totals), then the list. Spacing
-  follows the page rhythm: 16dp between totals, tabs, filter chips, the list
+  the tabs, one bar with the two totals, the filter chips, then the list (since 2026-12-30,
+  from the owner's approved drawing; before, the totals stood above the tabs). Spacing
+  follows the page rhythm: 12dp between totals, tabs, filter chips, the list
   and event cards. Events use History's `EventThreadCard` with the long-press
   Edit / Share / Delete menu, collapsed by default. Total cards (muted label, 22/w700 amount in
   its meaning colour: `income` for money coming in (to receive, owed to you),
@@ -573,9 +571,9 @@ Emoji tab before a pick, the preview keeps the selected icon.
 
 ## Empty and loading states
 
-- **One `EmptyState`** (`lib/widgets/empty_state.dart`): the 40 dp icon tile,
-  an optional title (15 dp, semibold, text-primary), one caption line in
-  text-secondary and an optional `TextButton`. Without a title it is the old
+- **One `EmptyState`** (`lib/widgets/empty_state.dart`): a 72 dp radius-21 icon
+  tile, an optional title (`sectionTitle`), one 14sp line in text-secondary and an optional
+  `TonalPillButton` (with a plus, `actionIcon`, when it adds something). Without a title it is the old
   icon + one line. Three kinds:
   1. first use: title, a line saying what shows here, and the action that
      fills it ("Add expense", "Add loan", "Create group");
@@ -667,65 +665,75 @@ Emoji tab before a pick, the preview keeps the selected icon.
 - **Filters:** This month, Type, Category, Payment, Account, Event; Insights: Range, Type,
   Category, Payment, Account. Inactive labels "Type", "Category", "Payment", "Account"; menu
   rows "All types / categories / methods / accounts / events"; "Custom range".
-- **History search row:** a 48dp row around the 44dp field; sort and clear are 48dp, the sort
+- **History search row:** a 48dp round field; sort and clear are 48dp, the sort
   icon is `colors.accent` while the order is not newest first.
-- **Insights cards** are `AppCard` (1dp border, padding 20, press scale when tappable); text
-  of grouped row cards sits on the card's 20dp edge in 48dp rows; "See all" is
-  `SectionHeaderAction` with the extra 12dp taken from the gaps; numbers of the summary roll
-  (`RollingAmount`). Compare is a 36dp chip inside a 48dp target.
-- **Summary card:** under a hairline, Income | Net | Per day are three equal centred cells of
-  `StatStrip(bare: true)` (the shared money bar without its own card; an empty cell reads "—").
-- **Where it went** (2026-12-25, `lib/widgets/half_ring.dart`): a half ring, outer radius 154dp
-  and inner 104dp (both scale down with the card), 4dp parallel gaps, 6dp corners, no slice
-  under 7 degrees. Centre: "Spent" (13, secondary), the total (28 bold), the period's days
-  (13, secondary). A slice tap shows that category there (name, amount, "23% of spending") and
-  fades the others to 32% over 150 ms; a second tap, another period or filter puts the total
-  back. Reduced motion: instant. More than 6 categories: 5 rows, a dashed "N more categories"
-  row (up to three overlapping 32dp tiles) that opens the rest in place, and one grey slice.
+- **History days** (2026-12-30): a day is one card, its title and net total as the first line,
+  its entries under it without hairlines. Expenses are in ink with a minus, only income has a
+  colour. Built in segments (`AppCardSegment`, `divided: false`), so a long day still scrolls.
+- **Insights cards** are `TitledCard`s: the title, and at its end one quiet note ("December",
+  "vs last month", "6 months") or one link ("See all", "Show all"). Numbers roll
+  (`RollingAmount`). Lists are 44dp value rows, 52 with a second line.
+- **Summary card** (`HeroCard.bar`): caption, the 52sp amount, the change ("10% less" in its
+  meaning colour), the highlight, then the panel. Compare is a 32dp chip in the panel's fill
+  inside a 48dp target.
+- **Where it went** (`lib/widgets/half_ring.dart`): a half ring, outer radius 154dp and inner
+  104dp (both scale down with the card), 4dp parallel gaps, 6dp corners, no slice under 7 degrees.
+  Centre: the largest category and its share. A slice tap shows that category with its amount and
+  fades the others to 32% over 150 ms; a second tap, another period or filter goes back. Reduced
+  motion: instant. More than 6 categories: 5 rows, a centred "N more categories" that opens the
+  rest in place, and one grey slice.
 - **Home "By category"** can draw the same `HalfRing` and `HalfRingCentre` instead of its bar.
   Edit home has the choice under Categories (`SegmentedTabs`, "Bar" / "Half ring", shown while
   the section is on; the half ring is the default since 1.13.0 and Reset returns to it). Its slices are the card's
   rows (six categories and "Others"), and a row or a slice picks the other.
-- **Share rows** (`ShareRow`, `lib/widgets/share_row.dart`; Where it went and How you pay):
-  40dp radius-12 tile tinted 18% (`AppIconTiles.share`) with the glyph, name 15/w600 over a
-  13/w500 line (the change against the comparison period, none while Compare is off; or
-  "N entries"), amount 15/w600 over the share, and a 4dp share line under the row. No
-  hairlines. A tap opens History.
+- **Share rows** (`ShareRow`, `lib/widgets/share_row.dart`; Where it went, How you pay, Top
+  merchants, Income sources, Personal vs Business, the month in review): name 16/w500 over an
+  optional 14sp line (the change against the comparison period, none while Compare is off; or
+  "N entries"), share, amount, and a 6dp share line in the part's colour. No tile, no hairlines.
+  Payment methods and merchants use the accent, income sources the income colour; a merchant's
+  line is measured against the biggest one. A tap opens History.
 - **Slice shading:** the half ring's slices, and nothing else, run top to bottom from 90% of
   the category colour in white to 68% of it in the card, with a 1dp edge at 72% in white,
   45% alpha (`lib/theme/slice_shade.dart`). Stored colours are not changed. Charts stay flat
   otherwise, except the soft fill under the trend line.
-- **Cash flow** (`lib/widgets/cash_flow_chart.dart`): three hairlines (0, half, top) with short
-  labels at the right (masked while hidden); Spent bars in accent at 50% alpha, the current
-  one full; weeks labelled by their days ("1–6"), months by name; Earned bars and the
-  `ChartKey` only when the period has income.
-- **Monthly rhythm and Weekday pattern** use the same chart, so every bar chart on Insights
-  matches: months by name with today's month full; weekdays S to S with the busiest full.
-- **Spending trend** (`lib/widgets/trend_chart.dart`): "On pace for" and the month-end figure
-  (24 bold) when there is a projection, else "Spent" and the total; accent line over a fill
-  fading down, the comparison dashed in text-2, the projection dotted, a dot and value at
-  today; start, "Today" and end under the plot; a key naming both lines.
-- **Short lists:** Largest expenses, Top notes, Top merchants and Income sources show three
-  rows; the last three offer "Show all" / "Show less" as the section header action.
-- **Spending calendar** (`lib/widgets/spending_calendar.dart`): section "Calendar" with the
-  month name as the 12sp trailing caption; card padding 16 (4 at the foot). Weekdays S to S
-  (week starts Sunday), 44dp rows 2dp apart, a 40dp radius-12 face per day with the number
-  14/w600 (in BS the AD day 9sp under it). Spending tints the face with `accent` at
-  16/30/48/72% in four steps of the busiest day; `calendarInk` keeps the number at 4.5:1
-  (on-accent on the strongest step in dark, primary ink where it reads better, as in light).
-  A bill due is a `warn` dot centred under the number, inside the face (6dp with a 1dp card
-  ring; 4dp in BS). Today: 2dp text-3 outline. Selected: 2dp primary-ink outline that fades
-  in on the tapped day in 150 ms, with no travel, with the selection haptic; the new day's
-  lines fade in while the card eases to their height (250 ms ease-out; nothing moves under
-  reduced motion). Future and out-of-range days are text-3. Legend "Less ... More" and
-  "Bill due", a hairline, then 56dp lines with a chevron where they open something. The day
-  cells are the one Insights control under 48dp (seven columns); they are 44dp high.
-- **Payment colours** are `chart.payment1..5` tokens; How you pay uses them for its tiles and,
-  calmed toward the card, its share lines.
+- **Cash flow** (`lib/widgets/cash_flow_chart.dart`): 110dp high, two dashed lines (top, half)
+  with short amounts at the right (masked while hidden), none at 0; Spent bars in `held`, Earned
+  in `income`, 16dp each and 4 apart, or 28dp when only spent is drawn; weeks labelled by their
+  days ("1–6"), months by name; the `ChartKey` only when the period has income.
+- **Monthly rhythm** uses the same chart under its figure ("average net"). **Weekday pattern** too,
+  without lines or amounts, the busiest day in the accent.
+- **Spending trend** (`lib/widgets/trend_chart.dart`): the figure (28/w500) with "on pace for
+  Dec 31" when there is a projection, else "spent"; accent line over a fill fading down, the
+  comparison dashed in text-2, the projection dotted, a dot at today; the first and last date
+  under the plot; a key naming both lines.
+- **Two figures** (Money on loan, No-spend days): tiles 8dp apart, 72dp high, tinted 11%.
+- **Short lists:** Largest expenses shows five rows and "See all"; Top notes, Top merchants and
+  Income sources show three and offer "Show all" / "Show less" at the title's end.
+- **Spending calendar** (`lib/widgets/spending_calendar.dart`; the owner chose "Bars",
+  2026-12-30): weekdays S to S (week starts Sunday), 72dp cells (84 in BS, with the AD day under
+  the number). Over each number stands a 12dp bar in `held`, up to 40dp for the busiest day and
+  never under 3; a day without spending has a 3dp `track` stub, a day to come nothing. The picked
+  day's number stands in an accent circle and its bar turns accent; today keeps an accent ring
+  while another day is picked. A bill due is a 6dp `warn` dot above the bar; the legend names the
+  day when there is one, and is left out when nothing is due. The day's lines sit in a quiet panel
+  8dp from the card's edge, with a chevron where they open something; the panel eases to a new
+  height (250 ms, nothing moves under reduced motion).
+- **Payment colours** (`chart.payment1..5` tokens) are not drawn since 2026-12-30: How you pay uses the accent.
 - **Sheets without Cancel** (Choose sections) use `FormSheetFooter(showCancel: false)`.
 - **Loading:** History and Insights use `LoadingGate` with `LoadingScreenFrame`.
 - **Copy:** the loan card says "To receive" / "To pay back"; the done state "Nothing to
   receive or pay back." Insights "No matches" / "Clear filters" returns to the initial pills.
+
+### Ledger (redrawn 2026-12-30)
+
+- **Totals:** `PairBar` (`lib/widgets/pair_bar.dart`), To receive and To pay back on one bar.
+- **Loans, groups:** rows of one card without hairlines. The progress line starts under the name.
+  An open loan lists its history as `LoanLogRow`s, the reminder as the last one ("Off", or its
+  date, with Change).
+- **Events:** the card's three dots open Edit, Share and Delete; the long press still does too.
+- **Avatars:** the ring is the user's own colour; other people have an accent initial on 12%.
+- **Add expense and income** keep their layout for now, at the owner's word: it will be tuned
+  later. Only the shared Expense/Income switch follows.
 
 ### Ledger and Settings (2026-12, release 3)
 
@@ -838,8 +846,8 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
 - **Selected row** (`SelectionFill`): the whole row fills with `accent`, edge to edge and clipped to
   the card; title, subtitle, amount and marks turn `onAccent`; the category tile keeps its look on
   a `card` backing (`CategoryTile.backing`). `Motion.fast`. No tick circles: those are for sheets.
-- **Top bar** (`TopBarSelection` on `AppScreen`): close on the left, "3 selected" centred at the
-  collapsed title size, Select all on the right, both `TopBarAction`s on the 20dp edges. Nothing
+- **Top bar** (`TopBarSelection` on `AppScreen`): close on the left, "3 selected" right after it at
+  the collapsed title size, Select all on the right, both `TopBarAction`s on the 20dp edges. Nothing
   else; the bar keeps its height.
 - **Selecting bar** (`SelectionBar`): the tab bar's own capsule and items (`FloatingBarFrame`,
   `FloatingBarCapsule`, `FloatingBarItem`) in its place, without Add: up to five equal actions in
