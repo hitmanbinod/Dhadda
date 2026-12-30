@@ -131,8 +131,8 @@ void main() {
     expect(_card, findsOneWidget);
     expect(find.text('Calendar'), findsOneWidget);
     expect(find.text('December'), findsOneWidget);
-    expect(find.text('Less'), findsOneWidget);
-    expect(find.text('Bill due'), findsOneWidget);
+    // Nothing is due: no legend.
+    expect(find.textContaining('Bill due'), findsNothing);
 
     for (final long in ['3 months', '6 months', 'Year']) {
       await _period(tester, long);
@@ -163,12 +163,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(_card, findsOneWidget);
     expect(find.byKey(const Key('calendar-due-28')), findsOneWidget);
-    // Under the number, inside the day, not across its corner.
+    expect(find.text('Bill due Dec 28 · Mon'), findsOneWidget);
+    // Where a bar would begin, clear of the number.
     final face = tester.getRect(find.byKey(const Key('calendar-face-28')));
     final dot = tester.getRect(find.byKey(const Key('calendar-due-28')));
     expect(dot.center.dx, moreOrLessEquals(face.center.dx, epsilon: 0.01));
-    expect(dot.top, greaterThan(face.center.dy));
-    expect(dot.bottom, lessThanOrEqualTo(face.bottom));
+    expect(dot.top, greaterThan(face.top));
+    expect(
+      dot.bottom,
+      lessThan(tester.getRect(_in(_day(28), '28')).top),
+    );
     // Today, with nothing on it.
     expect(_in(_noneLine, 'Dec 15 · Tue'), findsOneWidget);
     expect(_in(_noneLine, 'No spending'), findsOneWidget);
@@ -373,11 +377,11 @@ void main() {
       findsNWidgets(2),
     );
     expect(tester.getSemantics(_day(15)).label, 'Dec 15 · Tue, bill due');
-    // The tint stays.
-    final face = tester.widget<Container>(
-      find.byKey(const Key('calendar-face-15')),
+    // The bar stays.
+    expect(
+      tester.getSize(find.byKey(const Key('calendar-bar-15'))).height,
+      40,
     );
-    expect((face.decoration! as BoxDecoration).color, isNotNull);
     handle.dispose();
   });
 
@@ -418,11 +422,11 @@ void main() {
       final r = tester.getRect(_day(d));
       expect(r.left, greaterThanOrEqualTo(card.left - 0.1));
       expect(r.right, lessThanOrEqualTo(card.right + 0.1));
-      expect(r.height, 44);
+      expect(r.height, 72);
     }
   });
 
-  testWidgets('day cells are labelled 44dp targets', (tester) async {
+  testWidgets('day cells are labelled targets of 44dp and more', (tester) async {
     final handle = tester.ensureSemantics();
     final store = await _store(tester);
     await _add(tester, store, DateTime(2026, 12, 4, 9), 300);
@@ -448,10 +452,8 @@ void main() {
     expect(_day(2), findsNothing);
     expect(_day(11), findsNothing);
     expect(find.byKey(const Key('calendar-face-2')), findsOneWidget);
-    final off = tester.widget<Container>(
-      find.byKey(const Key('calendar-face-2')),
-    );
-    expect((off.decoration! as BoxDecoration).color, isNull);
+    expect(find.byKey(const Key('calendar-bar-2')), findsNothing);
+    expect(find.byKey(const Key('calendar-bar-6')), findsOneWidget);
   });
 
   testWidgets('a saved layout without the card shows it after Cash flow', (

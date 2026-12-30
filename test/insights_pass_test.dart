@@ -4,7 +4,7 @@ import 'package:expense/insight_layout.dart';
 import 'package:expense/screens/insights_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
-import 'package:expense/widgets/app_card.dart';
+import 'package:expense/widgets/titled_card.dart';
 import 'package:expense/widgets/app_filter_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -107,13 +107,13 @@ void main() {
     await pump(tester, await seeded(), onOpenPayment: (m) => opened = m);
     final card = find.byKey(const Key('insights-how-you-pay'));
     expect(card, findsOneWidget);
-    expect(tester.widget(card), isA<AppCard>());
+    expect(tester.widget(card), isA<TitledCard>());
     final lines = find.descendant(
       of: card,
       matching: find.byKey(const Key('share-line')),
     );
     expect(lines, findsNWidgets(2));
-    expect(tester.getSize(lines.first).height, 4);
+    expect(tester.getSize(lines.first).height, 6);
     expect(
       find.descendant(of: card, matching: find.text('1 entry')),
       findsNWidgets(2),

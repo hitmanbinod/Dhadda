@@ -14,7 +14,6 @@ import 'package:expense/store.dart';
 import 'package:expense/theme/looks.dart';
 
 import 'package:expense/theme/palette.dart';
-import 'package:expense/widgets/spending_calendar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -312,7 +311,7 @@ void main() {
     });
   });
 
-  test('day numbers read at 4.5:1 on every tint, in every theme', () {
+  test('the picked day reads at 4.5:1 on its circle, in every theme', () {
     for (final look in AppLook.values) {
       for (final brightness in Brightness.values) {
         for (final seed in [null, ...ExpenseStore.accentChoices]) {
@@ -321,19 +320,12 @@ void main() {
             brightness: brightness,
             look: look,
           );
-          for (var step = 1; step <= kCalendarTints.length; step++) {
-            final fill = Color.alphaBlend(
-              calendarTint(colors, step),
-              colors.card,
-            );
-            expect(
-              contrastRatio(calendarInk(colors, step), fill),
-              greaterThanOrEqualTo(4.5),
-              reason:
-                  '${look.id} ${brightness.name} '
-                  '${seed?.toRadixString(16)} step $step',
-            );
-          }
+          expect(
+            contrastRatio(colors.onAccent, colors.accent),
+            greaterThanOrEqualTo(4.5),
+            reason:
+                '${look.id} ${brightness.name} ${seed?.toRadixString(16)}',
+          );
         }
       }
     }

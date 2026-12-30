@@ -117,12 +117,12 @@ void main() {
               if (glides.evaluate().isEmpty) {
                 expect(
                   cell,
-                  lessThanOrEqualTo((width - 40 - 2) / 3 - 32 + 0.5),
+                  lessThanOrEqualTo((width - 40 - 2) / 3 - 16 + 0.5),
                 );
               } else {
                 expect(
                   tester.getSize(glides).width,
-                  lessThanOrEqualTo((width - 40 - 2) / 3 - 32 + 0.5),
+                  lessThanOrEqualTo((width - 40 - 2) / 3 - 16 + 0.5),
                 );
               }
             }

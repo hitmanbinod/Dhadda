@@ -47,17 +47,15 @@ void main() {
         (w) => w is Icon && w.icon == Icons.swap_vert,
       )));
 
-      // The magnifier shares its centre with the calendar icon in the
-      // "This month" pill below, so the two rows read as one aligned column.
+      // The magnifier stands 16dp inside the round field, the pill's calendar
+      // 13dp inside its own edge.
       final magnifier = tester.getRect(find.byWidgetPredicate(
         (w) => w is Icon && w.icon == Icons.search,
       ));
       final calendar = tester.getRect(find.byWidgetPredicate(
         (w) => w is Icon && w.icon == Icons.calendar_month_outlined,
       ));
-      // The search leading glyph is now 16dp (was 18dp) and the shared chip
-      // uses 14dp horizontal padding, so its centre sits 2dp further left.
-      expect(magnifier.center.dx, closeTo(calendar.center.dx - 2, 1.5));
+      expect(magnifier.center.dx, closeTo(calendar.center.dx + 4, 1.5));
 
       await tester.enterText(
         find.byKey(const Key('history-search')),

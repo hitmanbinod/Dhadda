@@ -81,8 +81,8 @@ void main() {
     expect(find.text('Payment'), findsOneWidget);
 
     // Newest-first day groups: today, then yesterday, then the older day.
-    expect(find.text('TODAY'), findsOneWidget);
-    expect(find.text('YESTERDAY'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Yesterday'), findsOneWidget);
     expect(find.text('Momo'), findsOneWidget);
     expect(find.text('Bus'), findsOneWidget);
     expect(find.text('Salary'), findsOneWidget);
@@ -120,7 +120,7 @@ void main() {
     expect(find.text('Salary'), findsOneWidget);
     expect(find.text('Momo'), findsNothing);
     expect(find.text('Bus'), findsNothing);
-    expect(find.text('TODAY'), findsNothing);
+    expect(find.text('Today'), findsNothing);
 
     await pick('Income', 'All types');
     expect(find.text('Momo'), findsOneWidget);

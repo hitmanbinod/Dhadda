@@ -4,6 +4,7 @@
 import 'dart:math' as math;
 
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/widgets/app_card.dart';
 import 'package:expense/widgets/app_filter_chip.dart';
 import 'package:expense/widgets/history_filter_bar.dart';
 import 'package:expense/widgets/menu_icons.dart';
@@ -390,18 +391,16 @@ void main() {
             )
             .first,
       );
-      final chipDecoration = selectedChip.decoration as BoxDecoration;
-      expect(chipDecoration.color, isNotNull);
+      final chipDecoration = selectedChip.decoration as CardDecoration;
       // The active fill is a solid alpha-blend, not an alpha-reduced paint.
-      expect((chipDecoration.color!.a * 255).round(), 255);
-      expect(chipDecoration.boxShadow ?? const <BoxShadow>[], isEmpty);
+      expect((chipDecoration.fill.a * 255).round(), 255);
       expect(
         tester.widget<Text>(find.text('Pending')).style?.fontWeight,
-        FontWeight.w600,
+        FontWeight.w500,
       );
       expect(
         tester.widget<Text>(find.text('Settled')).style?.fontWeight,
-        FontWeight.w400,
+        FontWeight.w500,
       );
       expect(
         tester.widget<Text>(find.text('Settled')).style?.shadows ??

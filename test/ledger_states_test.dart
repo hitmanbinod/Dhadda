@@ -151,7 +151,9 @@ void main() {
     await tester.tap(find.byKey(Key('loan-header-$id')));
     await tester.pumpAndSettle();
 
-    expect(find.byType(LoanLogRow), findsNWidgets(3));
+    // Lent, the repayment, the top-up and the reminder.
+    expect(find.byType(LoanLogRow), findsNWidgets(4));
+    expect(find.text('Reminder'), findsOneWidget);
     expect(find.text('Lent'), findsOneWidget);
     expect(find.text('Repayment'), findsWidgets);
     expect(find.text('Top-up'), findsOneWidget);
@@ -187,7 +189,7 @@ void main() {
     await tester.tap(header);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.byType(LoanLogRow), findsOneWidget);
+    expect(find.byType(LoanLogRow), findsNWidgets(2));
     await tester.tap(header);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

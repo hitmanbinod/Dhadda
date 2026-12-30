@@ -141,9 +141,7 @@ void main() {
     await run(
       tester,
       const InsightsScreen(),
-      TopBarTokens.collapseRange +
-          TopBarTokens.titleToFirstSection +
-          TopBarTokens.collapsedHeight,
+      TopBarTokens.collapseRange + TopBarTokens.collapsedHeight,
     );
   });
 
@@ -157,11 +155,8 @@ void main() {
     const bar = TopBarTokens.collapsedHeight;
 
     // Measured: the strip slides until its top is at the viewport top, so
-    // its first collapsedHeight dp are behind the bar (the title gap above
-    // it has scrolled away first).
-    ctrl.jumpTo(
-      TopBarTokens.collapseRange + TopBarTokens.titleToFirstSection + bar,
-    );
+    // its first collapsedHeight dp are behind the bar.
+    ctrl.jumpTo(TopBarTokens.collapseRange + bar);
     await tester.pumpAndSettle();
     final top = tester.getRect(find.byType(PinnedStrip)).top;
     expect(top, closeTo(0, 0.01));
@@ -256,10 +251,7 @@ void main() {
       )
       .opacity;
 
-  const full =
-      TopBarTokens.collapseRange +
-      TopBarTokens.titleToFirstSection +
-      TopBarTokens.collapsedHeight;
+  const full = TopBarTokens.collapseRange + TopBarTokens.collapsedHeight;
 
   testWidgets('Insights: released 10 past the pin goes back, tabs shown', (
     tester,

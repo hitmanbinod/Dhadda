@@ -85,14 +85,14 @@ void main() {
       'Event',
     ]);
 
-    // One plain entry: no day total.
+    // Every day shows its total, one entry or more.
     expect(
       find.byKey(
         ValueKey(
           'history-day-total-${DateTime(today.year, today.month, today.day)}',
         ),
       ),
-      findsNothing,
+      findsOneWidget,
     );
 
     // Sort accent only while the order is not newest first.
@@ -117,7 +117,7 @@ void main() {
     expect(sortColor(), colors.accent);
     expect(find.byTooltip('Sort: Highest amount'), findsOneWidget);
 
-    // Day header is a header node with the day name.
-    expect(find.bySemanticsLabel('Today'), findsWidgets);
+    // The day's title is read with what the day adds up to.
+    expect(find.bySemanticsLabel(RegExp('^Today, ')), findsWidgets);
   });
 }

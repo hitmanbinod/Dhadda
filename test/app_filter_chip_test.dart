@@ -67,7 +67,7 @@ void main() {
       expect((color.a * 255).round(), 255,
           reason: 'label must be fully opaque');
       expect(text.style!.shadows ?? const <Shadow>[], isEmpty);
-      expect(text.style!.fontWeight, FontWeight.w600);
+      expect(text.style!.fontWeight, FontWeight.w500);
 
       expect(find.descendant(of: chip, matching: find.byType(Opacity)),
           findsNothing);
@@ -87,11 +87,11 @@ void main() {
       }
     });
 
-    testWidgets('inactive label is opaque w400, $brightness', (tester) async {
+    testWidgets('inactive label is opaque, the same weight, $brightness', (tester) async {
       await pumpChips(tester, brightness, active: false);
       final text = tester.widget<Text>(find.text('Expense'));
       expect((text.style!.color!.a * 255).round(), 255);
-      expect(text.style!.fontWeight, FontWeight.w400);
+      expect(text.style!.fontWeight, FontWeight.w500);
     });
   }
 
@@ -110,7 +110,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester.widget<Text>(find.text('Expense')).style!.fontWeight,
-      FontWeight.w400,
+      FontWeight.w500,
     );
 
     await tester.tap(find.byType(AppFilterChip));
@@ -118,7 +118,7 @@ void main() {
     await tester.pump();
     expect(
       tester.widget<Text>(find.text('Expense')).style!.fontWeight,
-      FontWeight.w600,
+      FontWeight.w500,
     );
     // No opacity or paint-effect widget of ours wraps the label. (Material's
     // own internal AnimatedDefaultTextStyle is not a label style animation.)

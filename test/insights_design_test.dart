@@ -10,6 +10,7 @@ import 'package:expense/theme/app_theme.dart';
 import 'package:expense/widgets/half_ring.dart';
 import 'package:expense/widgets/share_row.dart';
 import 'package:expense/widgets/stat_strip.dart';
+import 'package:expense/widgets/titled_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -157,25 +158,23 @@ void main() {
     expect(sweeps[0] / sweeps[3], closeTo(2, 1e-9));
   });
 
-  testWidgets('a slice tap shows that category; again, the total', (
+  testWidgets('a slice tap shows that category; again, the largest', (
     tester,
   ) async {
     await _show(tester, await _store(_three));
-    expect(_text('Spent'), findsOneWidget);
-    expect(_text(money(1000)), findsOneWidget);
-    expect(_text('Dec 1 – 25'), findsOneWidget);
-    expect(_inCard(find.textContaining('of spending')), findsNothing);
+    // The largest part, in the centre and in its row; its amount in the row.
+    expect(_text('60%'), findsNWidgets(2));
+    expect(_text(money(600)), findsOneWidget);
 
     await tester.tapAt(_onRing(tester, 0.3));
     await tester.pumpAndSettle();
-    expect(_text('Spent'), findsNothing);
-    expect(_text('60% of spending'), findsOneWidget);
+    expect(_text('60%'), findsNWidgets(2));
     expect(_text(money(600)), findsNWidgets(2), reason: 'centre and row');
     expect(_alphas(tester), [1.0, HalfRing.dimmed, HalfRing.dimmed]);
 
     await tester.tapAt(_onRing(tester, 0.3));
     await tester.pumpAndSettle();
-    expect(_text('Spent'), findsOneWidget);
+    expect(_text(money(600)), findsOneWidget);
     expect(_alphas(tester), [1.0, 1.0, 1.0]);
   });
 
@@ -185,13 +184,13 @@ void main() {
     await _show(tester, await _store(_three));
     await tester.tapAt(_onRing(tester, 0.3));
     await tester.pumpAndSettle();
-    expect(_text('60% of spending'), findsOneWidget);
+    expect(_text(money(600)), findsNWidgets(2));
 
     await _period(tester, '3 months');
-    expect(_text('Spent'), findsOneWidget);
+    expect(_text(money(600)), findsOneWidget);
     await _period(tester, 'Month');
-    expect(_text('Spent'), findsOneWidget);
-    expect(_inCard(find.textContaining('of spending')), findsNothing);
+    expect(_text(money(600)), findsOneWidget);
+    expect(_alphas(tester), [1.0, 1.0, 1.0]);
   });
 
   testWidgets('reduced motion dims at once', (tester) async {
@@ -208,7 +207,6 @@ void main() {
     await _show(tester, await _store(_eight));
     expect(_inCard(find.byType(ShareRow)), findsNWidgets(5));
     expect(_text('3 more categories'), findsOneWidget);
-    expect(_text(money(550)), findsOneWidget);
     expect(_alphas(tester), hasLength(6));
 
     // The grey slice is the last one, at the ring's right end.
@@ -272,7 +270,6 @@ void main() {
   testWidgets('summary, cash flow and trend read as designed', (tester) async {
     await _show(tester, await _store(_eight));
     final strip = tester.widget<StatStrip>(find.byType(StatStrip));
-    expect(strip.bare, isTrue);
     expect(strip.items.map((i) => i.label), ['Income', 'Net', 'Per day']);
     expect(find.text('—'), findsOneWidget);
 
@@ -281,14 +278,18 @@ void main() {
         find.descendant(of: flow, matching: find.text(t, findRichText: true));
     // December 2026 starts on a Tuesday; the running week ends today.
     expect(inFlow('1–6'), findsOneWidget);
-    expect(inFlow('0'), findsOneWidget);
+    // Two gridlines with an amount; the bottom has neither.
+    expect(inFlow('0'), findsNothing);
     // No income in the period: no key.
     expect(inFlow('Earned'), findsNothing);
     expect(inFlow('Spent'), findsNothing);
 
     final trend = find.byKey(const Key('insights-trend'));
     expect(
-      find.descendant(of: trend, matching: find.text('On pace for')),
+      find.descendant(
+        of: trend,
+        matching: find.textContaining('on pace for'),
+      ),
       findsOneWidget,
     );
     expect(find.textContaining('Cumulative spend'), findsNothing);
@@ -309,16 +310,22 @@ void main() {
 
   testWidgets('lists show three rows until Show all', (tester) async {
     await _show(tester, await _store(_eight));
-    expect(find.text('note food'), findsWidgets);
-    // Top notes: the fourth biggest is folded away.
-    expect(find.text('note travel'), findsNothing);
+    final notes = find.ancestor(
+      of: find.text('Top notes'),
+      matching: find.byType(TitledCard),
+    );
+    Finder note(String name) =>
+        find.descendant(of: notes, matching: find.text('note $name'));
+    expect(note('food'), findsOneWidget);
+    // The fourth biggest is folded away.
+    expect(note('travel'), findsNothing);
     await tester.ensureVisible(find.text('Show all'));
     await tester.tap(find.text('Show all'));
     await tester.pumpAndSettle();
-    expect(find.text('note travel'), findsOneWidget);
+    expect(note('travel'), findsOneWidget);
     await tester.tap(find.text('Show less'));
     await tester.pumpAndSettle();
-    expect(find.text('note travel'), findsNothing);
+    expect(note('travel'), findsNothing);
   });
 
   testWidgets('hidden amounts stay masked, also for a picked slice', (
@@ -345,7 +352,7 @@ void main() {
     );
     await tester.tapAt(_onRing(tester, 0.3));
     await tester.pumpAndSettle();
-    expect(_text('60% of spending'), findsOneWidget);
+    expect(_alphas(tester), [1.0, HalfRing.dimmed, HalfRing.dimmed]);
     expectNoFigures();
   });
 
@@ -381,7 +388,7 @@ void main() {
     );
   }
 
-  testWidgets('BS mode: ring dates and week labels in BS days', (tester) async {
+  testWidgets('BS mode: week labels in BS days', (tester) async {
     final store = await _store(const {});
     await store.setCalendarSystem('bs');
     // Poush 2083 starts on 16 December 2026.
@@ -396,7 +403,6 @@ void main() {
       );
     }
     await _show(tester, store);
-    expect(_text('1 – 10 Poush'), findsOneWidget);
     final flow = find.byKey(const Key('insights-cash-flow'));
     for (final label in ['1–5', '6–10']) {
       expect(

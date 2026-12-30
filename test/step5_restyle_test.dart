@@ -58,8 +58,8 @@ void main() {
 
     await tester.tap(header);
     await tester.pumpAndSettle();
-    // The principal and the repayment, each as one history row.
-    expect(find.byType(LoanLogRow), findsNWidgets(2));
+    // The principal, the repayment and the reminder, each as one row.
+    expect(find.byType(LoanLogRow), findsNWidgets(3));
     expect(find.text('Lent'), findsOneWidget);
     expect(find.text(money(5000)), findsWidgets);
     expect(find.text('Note: Rent share'), findsOneWidget);

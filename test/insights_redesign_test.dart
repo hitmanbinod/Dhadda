@@ -168,7 +168,7 @@ void main() {
     expect(find.text('Monthly rhythm'), findsOneWidget);
     // The period tab and the rhythm card's trailing caption.
     expect(find.text('6 months'), findsNWidgets(2));
-    expect(find.text('Average net'), findsOneWidget);
+    expect(find.text('average net'), findsOneWidget);
     expect(find.text('Money on loan'), findsOneWidget);
     // A created but unpaid loan shows both directions.
     expect(find.text('To receive'), findsOneWidget);
@@ -244,7 +244,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('hero sits 16dp below the pinned pill row', (tester) async {
+  testWidgets('hero sits 12dp below the pinned pill row', (tester) async {
     final store = await readyStore();
     await pumpApp(
       tester,
@@ -256,7 +256,7 @@ void main() {
     final heroTop =
         tester.getTopLeft(find.byKey(const Key('insights-summary-card'))).dy;
     // The page's block gap; the pinned row ends where the pills do.
-    expect(heroTop - pillsBottom, 16);
+    expect(heroTop - pillsBottom, 12);
   });
 
   testWidgets('reduce motion removes the number cross-fades', (tester) async {

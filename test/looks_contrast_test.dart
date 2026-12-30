@@ -44,6 +44,15 @@ List<(String, Color, Color)> _pairs(AppColors c) {
       c.textPrimary,
       _on(c.accent.withValues(alpha: calendarDepth(c)), c.card),
     ),
+    for (final (name, base) in [('top', c.barTop), ('foot', c.bar)])
+      for (final (where, on) in [('bar', base), ('panel', _on(c.barPanel, base))])
+        for (final (what, text) in [
+          ('ink', c.barInk),
+          ('label', c.barMute),
+          ('spent', c.barSpent),
+          ('income', c.barIncome),
+        ])
+          ('$what on the money $where, $name', text, on),
     ('review', c.textPrimary, c.review),
     ('review, quiet', c.reviewMute, c.review),
     for (final (name, base) in [('top', c.heroTop), ('foot', c.hero)]) ...[

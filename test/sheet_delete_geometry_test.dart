@@ -139,16 +139,20 @@ void main() {
     final card = tester.getRect(
       find.ancestor(of: bin, matching: find.byType(Material)).first,
     );
-    final pills = find.byType(TonalPillButton);
+    // The painted pill, also inside a 48dp target.
+    final pills = find.descendant(
+      of: find.byType(TonalPillButton),
+      matching: find.byType(Material),
+    );
     final first = tester.getRect(pills.at(0));
     final second = tester.getRect(pills.at(1));
 
     expect(circle.height, first.height);
     expect(circle.width, circle.height);
-    expect(card.right - circle.right, Spacing.lg);
-    expect(first.left - card.left, Spacing.lg);
-    expect(second.left - first.right, Spacing.md);
-    expect(circle.left - second.right, Spacing.md);
+    expect(card.right - circle.right, Spacing.cardInset);
+    expect(first.left - card.left, Spacing.cardInset);
+    expect(second.left - first.right, Spacing.sm);
+    expect(circle.left - second.right, Spacing.sm);
     expect(first.width, second.width);
     expect(tester.getSize(bin).width, greaterThanOrEqualTo(Sizes.minTap));
     expect(tester.getSize(bin).height, greaterThanOrEqualTo(Sizes.minTap));

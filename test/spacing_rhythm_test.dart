@@ -12,9 +12,9 @@ import 'package:expense/widgets/app_filter_chip.dart';
 import 'package:expense/widgets/collapsing_top_bar.dart';
 import 'package:expense/widgets/page_top_bar.dart';
 import 'package:expense/widgets/section_header.dart';
+import 'package:expense/widgets/pair_bar.dart';
 import 'package:expense/widgets/segmented_tabs.dart';
 import 'package:expense/widgets/stat_strip.dart';
-import 'package:expense/theme/tokens.g.dart';
 import 'package:expense/widgets/balance_card.dart';
 
 import 'package:expense/widgets/titled_card.dart';
@@ -24,8 +24,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The page rhythm, measured on screen: 16 under the title, 16 between
-/// controls, cards and day groups, 24 above a section with its own title.
+/// The page rhythm, measured on screen: a tab starts right under its title,
+/// 12 between controls, cards and day groups, 24 above a title of its own.
 void main() {
   Future<void> pumpShell(WidgetTester tester) async {
     tester.view.physicalSize = const Size(412, 2600);
@@ -123,35 +123,32 @@ void main() {
     final search = rect(tester, find.byKey(const Key('history-search-field')));
     final pill = rect(tester, visible(find.byType(AppFilterChip)));
     final summary = rect(tester, visible(find.byType(StatStrip)));
-    final cards = [
-      for (final e in visible(find.byType(AppCard)).evaluate())
-        tester.getRect(find.byWidget(e.widget)),
-    ]..sort((a, b) => a.top.compareTo(b.top));
-    final days = cards.where((c) => c.top >= summary.bottom).toList();
-    // Day labels (single-entry days have no total, so the label is the anchor).
-    final dayTotals = [
-      for (final e
-          in find
-              .byWidgetPredicate(
-                (w) =>
-                    w is Text &&
-                    w.style?.letterSpacing ==
-                        DesignTokens.historyDayLabelSpacing,
-              )
-              .evaluate())
-        tester.getRect(find.byWidget(e.widget)),
-    ]..sort((a, b) => a.top.compareTo(b.top));
-
-    expect(search.top - barBottom(tester), 8, reason: 'title to search');
+    // A day card is drawn in segments, a title and then its rows.
+    final segments = [
+      for (final e in visible(find.byType(AppCardSegment)).evaluate())
+        (
+          rect: tester.getRect(find.byWidget(e.widget)),
+          first: (e.widget as AppCardSegment).first,
+        ),
+    ]..sort((a, b) => a.rect.top.compareTo(b.rect.top));
+    final days = <Rect>[];
+    for (final (:rect, :first) in segments) {
+      if (first) {
+        days.add(rect);
+      } else {
+        days.last = days.last.expandToInclude(rect);
+      }
+    }
+    expect(search.top - barBottom(tester), 0, reason: 'title to search');
     expect(pill.top - search.bottom, Spacing.block, reason: 'search to pills');
     expect(summary.top - pill.bottom, Spacing.block, reason: 'pills to bar');
     expect(
-      dayTotals[0].top - summary.bottom,
+      days[0].top - summary.bottom,
       moreOrLessEquals(Spacing.block, epsilon: 1),
       reason: 'bar to first day',
     );
     expect(
-      dayTotals[1].top - days[0].bottom,
+      days[1].top - days[0].bottom,
       moreOrLessEquals(Spacing.block, epsilon: 1),
       reason: 'day to day',
     );
@@ -184,15 +181,23 @@ void main() {
       tester,
       find.byKey(const Key('insights-summary-card')),
     );
-    expect(tabs.top - barBottom(tester), 8, reason: 'title to tabs');
+    expect(tabs.top - barBottom(tester), 0, reason: 'title to tabs');
     expect(pill.top - tabs.bottom, Spacing.block, reason: 'tabs to pills');
     expect(first.top - pill.bottom, Spacing.block, reason: 'pills to content');
-    final gaps = aboveTitles(tester);
-    expect(gaps, isNotEmpty);
-    expect(gaps, everyElement(Spacing.section));
+    final cards = [
+      for (final e in visible(find.byType(TitledCard)).evaluate())
+        tester.getRect(find.byWidget(e.widget)),
+    ]..sort((a, b) => a.top.compareTo(b.top));
+    expect(cards.length, greaterThan(1));
+    var above = first;
+    for (final card in cards) {
+      expect(card.top - above.bottom, moreOrLessEquals(Spacing.block));
+      expect((card.left, card.right), (20.0, 392.0), reason: 'card edges');
+      above = card;
+    }
   });
 
-  testWidgets('Ledger: summary, tabs, filters and list', (tester) async {
+  testWidgets('Ledger: tabs, summary, filters and list', (tester) async {
     await pumpShell(tester);
     await open(tester, 'ledger');
     final tabs = rect(tester, visible(find.byType(SegmentedTabs)));
@@ -209,11 +214,11 @@ void main() {
       for (final e in visible(find.byType(AppCard)).evaluate())
         tester.getRect(find.byWidget(e.widget)),
     ]..sort((a, b) => a.top.compareTo(b.top));
-    final summary = cards.first;
+    final summary = rect(tester, visible(find.byType(PairBar)));
     final list = cards.firstWhere((c) => c.top > chip.bottom);
-    expect(summary.top - barBottom(tester), 8, reason: 'title to summary');
-    expect(tabs.top - summary.bottom, Spacing.block, reason: 'summary to tabs');
-    expect(chip.top - tabs.bottom, Spacing.block, reason: 'tabs to filters');
+    expect(tabs.top - barBottom(tester), 0, reason: 'title to tabs');
+    expect(summary.top - tabs.bottom, Spacing.block, reason: 'tabs to summary');
+    expect(chip.top - summary.bottom, Spacing.block, reason: 'summary to filters');
     expect(list.top - chip.bottom, Spacing.block, reason: 'filters to list');
   });
 

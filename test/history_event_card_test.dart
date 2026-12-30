@@ -222,7 +222,7 @@ void main() {
       find.byKey(ValueKey('event-entry-amount-${txns.first.id}')),
     );
     expect(amountRect.right, closeTo(totalRect.right, 1));
-    expect(cardRect.right - amountRect.right, closeTo(16, 1));
+    expect(cardRect.right - amountRect.right, closeTo(20, 1));
 
     final headerTitleLeft = tester
         .getTopLeft(find.byKey(ValueKey('event-title-${project.id}')))
@@ -231,7 +231,7 @@ void main() {
         .getTopLeft(find.byKey(ValueKey('event-entry-title-${txns.first.id}')))
         .dx;
     expect(entryTitleLeft, closeTo(headerTitleLeft, 1));
-    expect(headerTitleLeft - cardRect.left, closeTo(67, 1));
+    expect(headerTitleLeft - cardRect.left, closeTo(72, 1));
   });
 
   testWidgets('event card has no dividers or connector lines', (tester) async {
@@ -278,8 +278,8 @@ void main() {
         expect((text.style!.color!.a * 255).round(), 255);
         expect(text.style!.shadows ?? const <Shadow>[], isEmpty);
       }
-      expect(active.style?.fontWeight, FontWeight.w600);
-      expect(inactive.style?.fontWeight, FontWeight.w400);
+      expect(active.style?.fontWeight, FontWeight.w500);
+      expect(inactive.style?.fontWeight, FontWeight.w500);
       expect(find.text('Expense'), findsOneWidget);
       expect(find.text('Income'), findsOneWidget);
     });
@@ -503,7 +503,7 @@ void main() {
     );
     expect(
       threadPainter(tester, project.id).color,
-      Color.alphaBlend(colors.accent.withValues(alpha: 0.40), colors.card),
+      Color.alphaBlend(colors.accent.withValues(alpha: 0.45), colors.card),
     );
     expect(((tile.decoration as BoxDecoration).color!.a * 255).round(), 36);
   });
@@ -586,7 +586,7 @@ void main() {
     final amountRect = tester.getRect(
       find.byKey(ValueKey('event-entry-amount-${txns.first.id}')),
     );
-    expect(cardRect().right - tester.getRect(total).right, closeTo(16, 1));
+    expect(cardRect().right - tester.getRect(total).right, closeTo(20, 1));
     expect(tester.getRect(total).right, closeTo(amountRect.right, 1));
 
     // The total is what the entries spent, and the subtitle has the span.
@@ -606,6 +606,6 @@ void main() {
       find.byKey(ValueKey('event-entry-amount-${txns.first.id}')),
       findsNothing,
     );
-    expect(cardRect().right - tester.getRect(total).right, closeTo(16, 1));
+    expect(cardRect().right - tester.getRect(total).right, closeTo(20, 1));
   });
 }

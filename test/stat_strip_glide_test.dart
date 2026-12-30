@@ -175,7 +175,7 @@ void main() {
         .digitsStyle
         .fontSize!;
     expect(size, lessThan(17 * 0.82));
-    final cell = (360 - 40 - 2) / 3 - 32;
+    final cell = (360 - 40 - 2) / 3 - 16;
     for (var i = 0; i < 3; i++) {
       expect(
         tester.getSize(find.byType(RollingAmount).at(i)).width,

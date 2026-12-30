@@ -604,11 +604,11 @@ void main() {
       for (final b in buttons) {
         expect(b.height, greaterThanOrEqualTo(48));
       }
-      // Three equal parts of the card inside its 14dp padding, 8 apart.
+      // Three equal parts of the card inside its 19dp padding, 8 apart.
       expect(buttons[1].width, moreOrLessEquals(buttons[0].width));
       expect(buttons[2].width, moreOrLessEquals(buttons[0].width));
-      expect(buttons[0].left, 21 + 14);
-      expect(420 - buttons[2].right, moreOrLessEquals(21 + 14));
+      expect(buttons[0].left, 21 + 19);
+      expect(420 - buttons[2].right, moreOrLessEquals(21 + 19));
       expect(buttons[1].left - buttons[0].right, moreOrLessEquals(8));
       expect(buttons[2].left - buttons[1].right, moreOrLessEquals(8));
     });

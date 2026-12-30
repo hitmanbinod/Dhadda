@@ -4,7 +4,6 @@ import 'package:expense/theme/app_icons.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/icon_tokens.dart';
 import 'package:expense/theme/palette.dart';
-import 'package:expense/theme/tokens.dart';
 import 'package:expense/widgets/event_thread_card.dart';
 import 'package:expense/widgets/popup_menu.dart';
 import 'package:expense/theme/tokens.g.dart';
@@ -187,9 +186,9 @@ void main() {
       isEmpty,
     );
 
-    // AppCard's 1dp border and 2dp of space top and bottom, the event and
+    // AppCard's 1dp border and 9dp of space top and bottom, the event and
     // three entries, 60dp each.
-    expect(tester.getRect(card).height, closeTo(2 + 4 + 4 * 60, 1));
+    expect(tester.getRect(card).height, closeTo(2 + 18 + 4 * 60, 1));
   });
 
   testWidgets('thread strokes exist only in the gaps, never below a tile', (
@@ -230,7 +229,7 @@ void main() {
     );
 
     final card = find.byKey(ValueKey('event-card-${project.id}'));
-    expect(tester.getRect(card).height, closeTo(2 + 4 + 60, 1));
+    expect(tester.getRect(card).height, closeTo(2 + 18 + 60, 1));
     expect(
       tester
           .widgetList<CustomPaint>(
@@ -261,7 +260,6 @@ void main() {
     for (final brightness in [Brightness.light, Brightness.dark]) {
       await pumpCard(tester, store, project, txns, brightness: brightness);
       final colors = AppColors.resolve(seed: seed, brightness: brightness);
-      final dark = brightness == Brightness.dark;
       final tile = headerTile(tester, project.id);
       final decoration = tile.decoration as BoxDecoration;
       final glyph = tester.widget<Icon>(
@@ -284,7 +282,7 @@ void main() {
       expect(
         painter(tester, project.id).color,
         Color.alphaBlend(
-          const Color(0xFFE91E63).withValues(alpha: dark ? 0.45 : 0.40),
+          const Color(0xFFE91E63).withValues(alpha: 0.45),
           colors.card,
         ),
       );
@@ -459,17 +457,17 @@ void main() {
           )
           .dx;
       expect(entryLeft, closeTo(headerLeft, 1));
-      expect(headerLeft - cardRect.left, closeTo(67, 1));
+      expect(headerLeft - cardRect.left, closeTo(72, 1));
 
       final amount = tester.getRect(
         find.byKey(ValueKey('event-entry-amount-${txns.first.id}')),
       );
-      expect(cardRect.right - amount.right, closeTo(16, 1));
+      expect(cardRect.right - amount.right, closeTo(20, 1));
 
       final tile = tester.getRect(
         find.byWidget(headerTile(tester, project.id)),
       );
-      expect(tile.center.dx - cardRect.left, closeTo(36, 1));
+      expect(tile.center.dx - cardRect.left, closeTo(40, 1));
     });
   }
 }
