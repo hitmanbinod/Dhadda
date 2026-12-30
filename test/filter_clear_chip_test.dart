@@ -75,8 +75,9 @@ void main() {
       // All types: both kinds under two section headers.
       await t.tap(find.text('Category').first);
       await t.pumpAndSettle();
-      expect(find.text('EXPENSE'), findsOneWidget);
-      expect(find.text('INCOME'), findsOneWidget);
+      expect(find.text('Expense'), findsOneWidget);
+      // History's money bar has an Income of its own.
+      expect(find.text('Income'), findsWidgets);
       expect(find.text('All categories'), findsOneWidget);
       await t.tapAt(const Offset(5, 890));
       await t.pumpAndSettle();
@@ -84,7 +85,7 @@ void main() {
       await _choose(t, 'Type', 'Income');
       await t.tap(find.text('Category').first);
       await t.pumpAndSettle();
-      expect(find.text('EXPENSE'), findsNothing);
+      expect(find.text('Expense'), findsNothing);
       expect(find.text(income.first.name), findsWidgets);
       expect(find.text(expense.first.name), findsNothing);
       await t.tapAt(const Offset(5, 890));

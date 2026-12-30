@@ -65,7 +65,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('selection is colour-only: no check and no pencil', (
+  testWidgets('the chosen account is ticked; no pencil', (
     tester,
   ) async {
     final store = await _freshStore();
@@ -75,7 +75,7 @@ void main() {
     await _pumpHome(tester, store);
     await _openAccounts(tester);
 
-    expect(find.byIcon(Icons.check), findsNothing);
+    expect(find.byIcon(Icons.check), findsOneWidget);
     expect(find.byIcon(Icons.edit_outlined), findsNothing);
     expect(
       find.byKey(ValueKey('account-edit-$kPersonalLedgerId')),
@@ -94,10 +94,8 @@ void main() {
         matching: find.text('Personal'),
       ),
     );
-    expect(allLabel.style?.fontWeight, FontWeight.w400);
-    // Every row shares one weight so a selection change cannot resize the
-    // card; w400 avoids the fake-bold halo, and only the colour marks the
-    // selected account.
+    // The chosen row: heavier, in the accent, on its tint.
+    expect(allLabel.style?.fontWeight, FontWeight.w500);
     expect(personalLabel.style?.fontWeight, FontWeight.w400);
     expect(allLabel.style?.color, isNot(personalLabel.style?.color));
     expect(tester.takeException(), isNull);

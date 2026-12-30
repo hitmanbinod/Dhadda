@@ -4,7 +4,6 @@ import 'package:expense/screens/add_screen.dart';
 import 'package:expense/screens/entry_details_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
-import 'package:expense/theme/palette.dart';
 import 'package:expense/widgets/form/choice_tile.dart';
 import 'package:expense/widgets/segmented_tabs.dart';
 import 'package:flutter/material.dart';
@@ -119,11 +118,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Payment Method'), findsOneWidget);
-      // Expense is selected and tinted with the expense colour.
-      final colors = AppColors.of(tester.element(find.byType(SegmentedTabs)));
+      // Expense is selected and in the accent; only income has a colour.
       expect(
         tester.widget<SegmentedTabs>(find.byType(SegmentedTabs)).selectedColor,
-        colors.expense,
+        isNull,
       );
       expect(find.byKey(const Key('amount-value')), findsOneWidget);
       expect(richText('Receipt optional'), findsWidgets);

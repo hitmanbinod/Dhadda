@@ -4,6 +4,7 @@ import 'package:expense/insight_layout.dart';
 import 'package:expense/screens/insights_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/widgets/parts_bar.dart';
 import 'package:expense/widgets/titled_card.dart';
 import 'package:expense/widgets/app_filter_chip.dart';
 import 'package:flutter/material.dart';
@@ -100,7 +101,7 @@ void main() {
     ]);
   });
 
-  testWidgets('How you pay: rows with share lines, a row opens History', (
+  testWidgets('How you pay: one bar of parts, a row opens History', (
     tester,
   ) async {
     String? opened;
@@ -108,12 +109,9 @@ void main() {
     final card = find.byKey(const Key('insights-how-you-pay'));
     expect(card, findsOneWidget);
     expect(tester.widget(card), isA<TitledCard>());
-    final lines = find.descendant(
-      of: card,
-      matching: find.byKey(const Key('share-line')),
-    );
-    expect(lines, findsNWidgets(2));
-    expect(tester.getSize(lines.first).height, 6);
+    final bar = find.descendant(of: card, matching: find.byType(PartsBar));
+    expect(tester.widget<PartsBar>(bar).parts, hasLength(2));
+    expect(tester.getSize(bar).height, PartsBar.height);
     expect(
       find.descendant(of: card, matching: find.text('1 entry')),
       findsNWidgets(2),

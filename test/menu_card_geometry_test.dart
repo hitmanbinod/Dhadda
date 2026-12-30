@@ -3,6 +3,7 @@
 import 'dart:math' as math;
 
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/palette.dart';
 import 'package:expense/widgets/history_filter_bar.dart';
 import 'package:expense/widgets/popup_menu.dart';
 import 'package:flutter/material.dart';
@@ -10,10 +11,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _screen = Size(360, 740);
-const _edge = 16.0;
-const _icon = 20.0;
+const _edge = 20.0;
+const _icon = 22.0;
 const _gap = 12.0;
-const _rowPad = 16.0;
+const _tick = 20.0;
+const _rowPad = 12.0;
 
 /// Every row sits in an explicit 48dp Sized Box; check the widget and its
 /// rendered height so a taller row cannot pass by accident.
@@ -32,28 +34,34 @@ void _expectRowHeight(WidgetTester tester, Finder card) {
   }
 }
 
-/// A selected row is an accent label, never a filled pill. Inspect the
-/// wrapper chain between each row and the column, where a highlight would
-/// be drawn; badges inside a row (tags) are not selection backgrounds.
-void _expectNoSelectedBackground(WidgetTester tester, Finder card) {
-  final column = find
-      .descendant(of: card, matching: find.byType(Column))
-      .first
-      .evaluate()
-      .single;
-  for (final row in find.descendant(of: card, matching: find.byType(Row)).evaluate()) {
-    row.visitAncestorElements((ancestor) {
-      if (ancestor == column) return false;
-      final widget = ancestor.widget;
-      Color? color;
-      if (widget is DecoratedBox && widget.decoration is BoxDecoration) {
-        color = (widget.decoration as BoxDecoration).color;
-      } else if (widget is Container && widget.decoration is BoxDecoration) {
-        color = (widget.decoration! as BoxDecoration).color;
-      }
-      expect(color, isNull, reason: 'no selected-row pill/background');
-      return true;
-    });
+/// Exactly the chosen row is tinted and ticked; a menu of actions has neither.
+void _expectChosen(WidgetTester tester, Finder card, {required bool choice}) {
+  final rows = tester
+      .widgetList<PopupMenuRow>(
+        find.descendant(of: card, matching: find.byType(PopupMenuRow)),
+      )
+      .toList();
+  expect(rows.where((r) => r.selected).length, choice ? 1 : 0);
+  expect(
+    find.descendant(of: card, matching: find.byIcon(Icons.check)),
+    choice ? findsOneWidget : findsNothing,
+  );
+  for (final element in find
+      .descendant(of: card, matching: find.byType(PopupMenuRow))
+      .evaluate()) {
+    final row = element.widget as PopupMenuRow;
+    final fill = tester.widget<Material>(
+      find
+          .descendant(
+            of: find.byElementPredicate((e) => e == element),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    expect(
+      fill.color,
+      row.selected ? AppColors.of(element).accentTint : Colors.transparent,
+    );
   }
 }
 
@@ -84,6 +92,7 @@ void _expectContentSized(
   Finder card, {
   required double outerPad,
   required bool iconSlot,
+  bool choice = true,
 }) {
   final box = tester.renderObject<RenderBox>(card);
   final lefts = <double>[];
@@ -114,11 +123,13 @@ void _expectContentSized(
     });
     expect(children.length, greaterThanOrEqualTo(iconSlot ? 2 : 1));
     lefts.add(children.first.localToGlobal(Offset.zero).dx);
-    labelLefts.add(children.last.localToGlobal(Offset.zero).dx);
+    labelLefts.add(
+      children[iconSlot ? 2 : 0].localToGlobal(Offset.zero).dx,
+    );
   }
   expect(rowFinder, findsWidgets);
   _expectRowHeight(tester, card);
-  _expectNoSelectedBackground(tester, card);
+  _expectChosen(tester, card, choice: choice);
 
   // One common left edge for icons (or the label itself when there are no
   // icons) and one for labels.
@@ -140,6 +151,7 @@ void _expectContentSized(
       2 * _rowPad +
       (iconSlot ? _icon + _gap : 0) +
       widestText +
+      (choice ? _gap + _tick : 0) +
       2;
   final expected = math.min(math.max(natural, AppPopupPanel.minWidth),
       _screen.width - 2 * _edge);
@@ -190,9 +202,8 @@ void main() {
     testWidgets('AppPopupPanel - $name', (tester) async {
       _surface(tester);
       await _pump(tester, AppPopupPanel(items: items));
-      _expectContentSized(tester, find.byType(AppPopupPanel), outerPad: 0,
-          iconSlot: true);
-      expect(find.byIcon(Icons.check), findsNothing);
+      _expectContentSized(tester, find.byType(AppPopupPanel), outerPad: 8,
+          iconSlot: true, choice: items.any((i) => i.selected));
       expect(tester.takeException(), isNull);
     });
   }
@@ -302,12 +313,11 @@ void main() {
       ));
       _expectContentSized(tester, find.byType(HistoryMenuCard), outerPad: 8,
           iconSlot: iconSlot);
-      expect(find.byIcon(Icons.check), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
 
-  testWidgets('anchored menus sit 16dp from the right and 8dp below the button', (tester) async {
+  testWidgets('anchored menus sit 20dp from the right and 8dp below the button', (tester) async {
     _surface(tester);
     await _pump(tester, Column(
       children: [
@@ -329,8 +339,8 @@ void main() {
     expect(topLeft.dy, closeTo(100 + 48 + 8, 1.0));
     final right = panel.localToGlobal(Offset(panel.size.width, 0)).dx;
     expect(right, closeTo(_screen.width - _edge, 1.0));
-    _expectContentSized(tester, find.byType(AppPopupPanel), outerPad: 0,
-        iconSlot: true);
+    _expectContentSized(tester, find.byType(AppPopupPanel), outerPad: 8,
+        iconSlot: true, choice: false);
     expect(tester.takeException(), isNull);
   });
 }

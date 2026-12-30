@@ -250,7 +250,7 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.text('Compare'));
+    await tester.tap(find.byKey(const Key('insights-compare')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Off').last);
     await tester.pumpAndSettle();
@@ -269,9 +269,12 @@ void main() {
 
   testWidgets('summary, cash flow and trend read as designed', (tester) async {
     await _show(tester, await _store(_eight));
-    final strip = tester.widget<StatStrip>(find.byType(StatStrip));
-    expect(strip.items.map((i) => i.label), ['Income', 'Net', 'Per day']);
-    expect(find.text('—'), findsOneWidget);
+    final card = find.byKey(const Key('insights-summary-card'));
+    expect(find.byType(StatStrip), findsNothing);
+    expect(
+      find.descendant(of: card, matching: find.text('Per day')),
+      findsOneWidget,
+    );
 
     final flow = find.byKey(const Key('insights-cash-flow'));
     Finder inFlow(String t) =>
@@ -283,6 +286,7 @@ void main() {
     // No income in the period: no key.
     expect(inFlow('Earned'), findsNothing);
     expect(inFlow('Spent'), findsNothing);
+    expect(inFlow('Net'), findsNothing);
 
     final trend = find.byKey(const Key('insights-trend'));
     expect(

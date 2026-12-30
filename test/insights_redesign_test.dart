@@ -155,9 +155,9 @@ void main() {
     expect(find.text('Per day'), findsOneWidget);
     expect(find.text('Saved'), findsNothing);
     expect(find.text('20% less than last month'), findsOneWidget);
-    expect(find.text('Compare'), findsOneWidget);
+    expect(find.byKey(const Key('insights-compare')), findsOneWidget);
     expect(find.text('Highlights'), findsNothing);
-    expect(find.textContaining('made up'), findsOneWidget);
+    expect(find.textContaining('made up'), findsNothing);
 
     // Ring + six-month rhythm + current loan balance + largest expenses.
     expect(find.text('Where it went'), findsOneWidget);

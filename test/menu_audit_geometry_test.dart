@@ -1,9 +1,10 @@
 // Added for the menu audit: every fixed menu/chip/tab is checked for the
-// shared geometry, tick-free/accent-only selection and fully opaque labels in
+// shared geometry, one tinted, ticked choice and fully opaque labels in
 // BOTH light and dark themes. Existing tests are left in place.
 import 'dart:math' as math;
 
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/palette.dart';
 import 'package:expense/widgets/app_card.dart';
 import 'package:expense/widgets/app_filter_chip.dart';
 import 'package:expense/widgets/history_filter_bar.dart';
@@ -16,10 +17,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _screen = Size(360, 740);
-const _edge = 16.0;
-const _rowPad = 16.0;
-const _icon = 20.0;
+const _edge = 20.0;
+const _rowPad = 12.0;
+const _icon = 22.0;
 const _gap = 12.0;
+const _tick = 20.0;
 
 void _surface(WidgetTester tester) {
   tester.view.physicalSize = _screen;
@@ -56,11 +58,43 @@ void _expectOpaqueLabels(WidgetTester tester, Finder card) {
   }
 }
 
+/// Exactly the chosen row is tinted and ticked; a menu of actions has neither.
+void _expectChosen(WidgetTester tester, Finder card, {required bool choice}) {
+  final rows = tester
+      .widgetList<PopupMenuRow>(
+        find.descendant(of: card, matching: find.byType(PopupMenuRow)),
+      )
+      .toList();
+  expect(rows.where((r) => r.selected).length, choice ? 1 : 0);
+  expect(
+    find.descendant(of: card, matching: find.byIcon(Icons.check)),
+    choice ? findsOneWidget : findsNothing,
+  );
+  for (final element in find
+      .descendant(of: card, matching: find.byType(PopupMenuRow))
+      .evaluate()) {
+    final row = element.widget as PopupMenuRow;
+    final fill = tester.widget<Material>(
+      find
+          .descendant(
+            of: find.byElementPredicate((e) => e == element),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    expect(
+      fill.color,
+      row.selected ? AppColors.of(element).accentTint : Colors.transparent,
+    );
+  }
+}
+
 void _expectMenuCard(
   WidgetTester tester,
   Finder card, {
   required double outerPad,
   required bool iconSlot,
+  bool choice = true,
 }) {
   final box = tester.renderObject<RenderBox>(card);
   _expectOpaqueLabels(tester, card);
@@ -108,7 +142,9 @@ void _expectMenuCard(
     });
     expect(children.length, greaterThanOrEqualTo(iconSlot ? 2 : 1));
     lefts.add(children.first.localToGlobal(Offset.zero).dx);
-    labelLefts.add(children.last.localToGlobal(Offset.zero).dx);
+    labelLefts.add(
+      children[iconSlot ? 2 : 0].localToGlobal(Offset.zero).dx,
+    );
   }
   expect(lefts.every((x) => (x - lefts.first).abs() < 0.5), isTrue,
       reason: 'rows must share a left edge: $lefts');
@@ -121,6 +157,7 @@ void _expectMenuCard(
       2 * _rowPad +
       (iconSlot ? _icon + _gap : 0) +
       widestText +
+      (choice ? _gap + _tick : 0) +
       2;
   final expected = math.min(math.max(natural, 160.0), _screen.width - 2 * _edge);
   expect(box.size.width, closeTo(expected, 1.0),
@@ -128,27 +165,7 @@ void _expectMenuCard(
   expect(box.size.width, greaterThanOrEqualTo(160.0));
   expect(box.size.width, lessThanOrEqualTo(_screen.width - 2 * _edge));
 
-  // No selected-row pill/background between the row and the column.
-  final column = find
-      .descendant(of: card, matching: find.byType(Column))
-      .first
-      .evaluate()
-      .single;
-  for (final row in rows.evaluate()) {
-    row.visitAncestorElements((ancestor) {
-      if (ancestor == column) return false;
-      final widget = ancestor.widget;
-      Color? color;
-      if (widget is DecoratedBox && widget.decoration is BoxDecoration) {
-        color = (widget.decoration as BoxDecoration).color;
-      } else if (widget is Container && widget.decoration is BoxDecoration) {
-        color = (widget.decoration! as BoxDecoration).color;
-      }
-      expect(color, isNull, reason: 'no selected-row pill/background');
-      return true;
-    });
-  }
-  expect(find.byIcon(Icons.check), findsNothing, reason: 'no tick');
+  _expectChosen(tester, card, choice: choice);
   expect(tester.takeException(), isNull);
 }
 
@@ -323,7 +340,9 @@ void main() {
         _surface(tester);
         await _pump(tester, AppPopupPanel(items: items), brightness);
         _expectMenuCard(tester, find.byType(AppPopupPanel),
-            outerPad: 0, iconSlot: true);
+            outerPad: 8,
+            iconSlot: true,
+            choice: items.any((i) => i.selected));
         // The open animation is fade only: no text/card scaling transform.
         expect(
           find.descendant(

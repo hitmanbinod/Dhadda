@@ -156,7 +156,7 @@ void main() {
     expect(seeAll, 1);
   });
 
-  testWidgets('balance shows a magnitude tinted by direction, no minus sign', (
+  testWidgets('balance keeps the text colour, with a minus below zero', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(420, 1200);
@@ -178,7 +178,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final colors = AppColors.of(tester.element(find.byType(HomeScreen)));
-    // On screen the sign is colour only; screen readers hear "minus".
+    // Screen readers hear "minus".
     Color heroColor(double amount, {bool negative = false}) {
       final rich = tester.widget<RichText>(
         find.descendant(
@@ -191,11 +191,8 @@ void main() {
       return (rich.text as TextSpan).children!.last.style!.color!;
     }
 
-    // Shortfall: magnitude only, in the balance card's spent colour.
-    expect(heroColor(450, negative: true), colors.heroSpent);
-    expect(find.text(money(-450)), findsNothing);
+    expect(heroColor(450, negative: true), colors.heroInk);
 
-    // Surplus: the balance card's own text colour.
     await store.addTransaction(
       type: 'income',
       amount: 1000,

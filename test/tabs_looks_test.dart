@@ -2,6 +2,8 @@
 // at normal and large text, without an overflow or an error.
 import 'package:expense/screens/history_screen.dart';
 import 'package:expense/groups.dart';
+import 'package:expense/home_layout.dart';
+import 'package:expense/models.dart';
 import 'package:expense/screens/insights_screen.dart';
 import 'package:expense/screens/lent_screen.dart';
 import 'package:expense/store.dart';
@@ -190,5 +192,97 @@ void main() {
     await tester.pumpAndSettle();
     await shoot(tester, kPage, 'history-selecting');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a filter in use, its menu open', (tester) async {
+    setSize(tester, const Size(393, 852));
+    final store = await sampleStore(tester);
+    for (final brightness in Brightness.values) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        lookApp(
+          store,
+          AppLook.ledger,
+          brightness,
+          screen: HistoryScreen(onAdd: () {}),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Type'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Expense'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Expense'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await shoot(tester, kPage, 'menu-${brightness.name}');
+    }
+  });
+
+  testWidgets('insights: billions fit, a year of growth stays short', (
+    tester,
+  ) async {
+    setSize(tester, const Size(393, 3400));
+    final store = await sampleStore(tester);
+    final now = DateTime.now();
+    Txn add(String id, String category, double amount, String mode) => Txn(
+      id: id,
+      type: 'expense',
+      amount: amount,
+      categoryId: category,
+      date: now.millisecondsSinceEpoch,
+      mode: mode,
+    );
+    store.transactions = [
+      add('x1', 'transport', 5698559884.96, 'bank'),
+      add('x2', 'health', 65886552.09, 'cash'),
+      ...store.transactions,
+    ];
+    await tester.pumpWidget(
+      lookApp(store, AppLook.ledger, Brightness.dark, screen: insights()),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('999%+ more', findRichText: true), findsWidgets);
+    expect(find.text('6B'), findsWidgets);
+    await shoot(tester, kPage, 'insights-huge');
+  });
+
+  testWidgets('home: a shortfall is plain text, Today counts everything', (
+    tester,
+  ) async {
+    setSize(tester, const Size(393, 1100));
+    final store = await sampleStore(tester);
+    await tester.runAsync(
+      () => store.setHomeLayout([
+        for (final s in store.homeLayout)
+          s.copyWith(
+            visible: const {
+              HomeSection.balance,
+              HomeSection.stats,
+              HomeSection.safeToSpend,
+              HomeSection.todayRing,
+            }.contains(s.section),
+          ),
+      ]),
+    );
+    Txn add(String id, String category, double amount) => Txn(
+      id: id,
+      type: 'expense',
+      amount: amount,
+      categoryId: category,
+      date: DateTime.now().millisecondsSinceEpoch,
+      mode: 'cash',
+    );
+    store.transactions = [
+      add('x1', 'food', 640),
+      add('x2', 'transport', 36000),
+      ...store.transactions,
+    ];
+    await tester.pumpWidget(lookApp(store, AppLook.ledger, Brightness.dark));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await shoot(tester, kPage, 'home-shortfall');
   });
 }

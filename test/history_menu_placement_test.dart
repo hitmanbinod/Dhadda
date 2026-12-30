@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// The History filter menu hugs its widest row, so it is placed after its real
 /// size is known: it keeps the anchor's left edge when it fits, otherwise
 /// shifts left to stay 16dp inside the right edge. It is never cut off.
-const _edge = 16.0;
+const _edge = 20.0;
 
 const _longItems = [
   HistoryMenuItem(value: 'all', label: 'All events'),
@@ -89,7 +89,7 @@ void main() {
         expect(card.right, lessThanOrEqualTo(width - _edge + 0.01));
       });
 
-      testWidgets('long menu with alignRight ends 16dp from the right', (
+      testWidgets('long menu with alignRight ends 20dp from the right', (
         tester,
       ) async {
         final card = await _open(
@@ -126,7 +126,7 @@ void main() {
           items: _shortItems,
         );
         expect(card.right, closeTo(width - _edge, 0.01));
-        expect(card.width, 160);
+        expect(card.width, greaterThanOrEqualTo(160));
       });
     });
   }

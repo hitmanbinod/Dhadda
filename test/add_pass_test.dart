@@ -91,7 +91,7 @@ void main() {
     expect(menu, greaterThan(heading));
   });
 
-  testWidgets('amount is spent or income coloured before typing', (
+  testWidgets('amount is plain, or income coloured, before typing', (
     tester,
   ) async {
     final store = await freshStore();
@@ -107,7 +107,7 @@ void main() {
         .style
         ?.color;
 
-    expect(zero(), colors.expense);
+    expect(zero(), colors.textPrimary);
     await tester.tap(find.text('Income'));
     await tester.pumpAndSettle();
     expect(zero(), colors.income);

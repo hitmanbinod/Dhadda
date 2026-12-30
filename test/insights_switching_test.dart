@@ -56,34 +56,32 @@ void main() {
   double summaryHeight(WidgetTester tester) =>
       tester.getSize(find.byKey(const Key('insights-summary-card'))).height;
 
-  testWidgets('summary card glides to its new height', (tester) async {
-    final s = await store();
-    await pump(tester, s, false);
-    final month = summaryHeight(tester);
-    expect(find.textContaining('than last month'), findsOneWidget);
-    await tester.tap(find.text('Year'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    final mid = summaryHeight(tester);
-    await tester.pumpAndSettle();
-    final year = summaryHeight(tester);
-    expect(year, isNot(month), reason: 'the card changes height');
-    final lo = year < month ? year : month;
-    final hi = year < month ? month : year;
-    expect(mid, inExclusiveRange(lo, hi), reason: 'still gliding at 100 ms');
-    expect(find.textContaining('Spent '), findsOneWidget);
-  });
-
-  testWidgets('reduced motion jumps straight to the new height', (
+  testWidgets('summary card keeps its height from period to period', (
     tester,
   ) async {
     final s = await store();
-    await pump(tester, s, true);
+    await pump(tester, s, false);
     final month = summaryHeight(tester);
+    expect(
+      find.textContaining('than last month', findRichText: true),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Year'));
+    await tester.pump();
+    for (var ms = 0; ms < 400; ms += 50) {
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(summaryHeight(tester), month);
+    }
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Spent '), findsOneWidget);
+  });
+
+  testWidgets('reduced motion switches at once', (tester) async {
+    final s = await store();
+    await pump(tester, s, true);
     await tester.tap(find.text('Year'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 20));
-    expect(summaryHeight(tester), isNot(month));
     expect(tester.hasRunningAnimations, isFalse);
   });
 
