@@ -20,7 +20,7 @@ class HideAmountsAction extends StatelessWidget {
     if (!store.hideBalance) return const SizedBox.shrink();
     return TopBarAction(
       key: const Key('header-show-amounts'),
-      icon: AppIcons.visible,
+      icon: AppIcons.hidden,
       tooltip: 'Show amounts',
       onPressed: () {
         Haptics.selection();

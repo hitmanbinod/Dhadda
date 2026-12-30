@@ -279,7 +279,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
         ? colors.textPrimary
         : net > 0
         ? colors.income
-        : colors.textPrimary;
+        : colors.expense;
     return AppCard(
       key: const Key('group-balance'),
       child: Column(
@@ -430,7 +430,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
             colors.textSecondary,
           )
         : effect > 0
-        ? ('To receive', widget.store.showMoney(effect), colors.income)
+        ? ('To receive', widget.store.showMoney(effect), colors.textPrimary)
         : ('To pay back', widget.store.showMoney(-effect), colors.textPrimary);
     return GroupRow(
       key: Key('group-expense-${e.id}'),
@@ -464,7 +464,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
       key: Key('group-payment-${s.id}'),
       onTap: () => _paymentMenu(group, s),
       titleLines: 2,
-      leading: groupIconTile(AppIcons.loan, colors.income),
+      leading: groupIconTile(AppIcons.loan, colors.accent),
       title:
           '${groupMemberLabel(group, s.fromMemberId)} paid '
           '${groupMemberLabel(group, s.toMemberId)}',
@@ -526,7 +526,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     final (label, value, tone) = net.abs() <= kGroupEpsilon
         ? ('Settled', '', colors.textSecondary)
         : net > 0
-        ? ('To receive', widget.store.showMoney(net), colors.income)
+        ? ('To receive', widget.store.showMoney(net), colors.textPrimary)
         : ('To pay back', widget.store.showMoney(-net), colors.textPrimary);
     return GroupRow(
       key: Key('group-member-balance-${member.id}'),
@@ -562,15 +562,13 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
         showRing: false,
       ),
       title: sentence,
-      // The amount keeps its meaning colour: money you pay is an expense,
-      // money you get is income.
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           GroupRowAmount(
             key: Key('settle-amount-$i'),
             amount: widget.store.showMoney(t.amount),
-            tone: youGet ? colors.income : colors.textPrimary,
+            tone: colors.textPrimary,
           ),
           const SizedBox(width: Spacing.md),
           TonalPillButton(

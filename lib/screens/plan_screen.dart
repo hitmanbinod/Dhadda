@@ -631,7 +631,7 @@ class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
                   painter: PlanBarPainter(
                     spent: total == 0 ? 0 : paidCents / total * shown,
                     reserved: 0,
-                    spentColor: colors.income,
+                    spentColor: colors.accent,
                     reservedColor: colors.warn,
                     track: colors.track,
                   ),

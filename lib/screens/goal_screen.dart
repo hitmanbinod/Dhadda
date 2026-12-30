@@ -305,7 +305,7 @@ class _GoalScreenState extends State<GoalScreen> {
     DateTime today,
   ) {
     final out = move.amount < 0;
-    final tint = out ? colors.textSecondary : colors.income;
+    final tint = out ? colors.textSecondary : colors.accent;
     final amount = moneyOrHidden(move.amount.abs(), store.hideBalance);
     return SwipeToDelete(
       onDelete: () => deleteGoalMoveWithUndo(
@@ -369,7 +369,7 @@ class _GoalScreenState extends State<GoalScreen> {
                     '${out ? '\u2212' : '+'}$amount',
                     maxLines: 1,
                     style: AppType.amount.copyWith(
-                      color: out ? colors.textPrimary : colors.income,
+                      color: out ? colors.textPrimary : colors.moneyIn,
                     ),
                   ),
                 ),

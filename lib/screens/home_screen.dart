@@ -1132,7 +1132,8 @@ class _HomeScreenState extends State<HomeScreen>
                     if (comparison != null)
                       ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 24),
-                        child: Center(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
                           heightFactor: 1,
                           child: SpendComparisonLine(
                             key: const Key('home-spend-comparison'),
@@ -1183,7 +1184,8 @@ class _HomeScreenState extends State<HomeScreen>
             width: DesignTokens.homeSectionsEyeTap,
             height: DesignTokens.homeSectionsEyeTap,
             child: Icon(
-              hidden ? AppIcons.visible : AppIcons.hidden,
+              // The eye says how it is now: open while amounts show.
+              hidden ? AppIcons.hidden : AppIcons.visible,
               size: DesignTokens.homeSectionsEyeIcon,
               color: colors.heroMute,
             ),
@@ -1219,7 +1221,7 @@ class _HomeScreenState extends State<HomeScreen>
         StatItem(
           'Income',
           income,
-          onHero ? colors.heroIncome : colors.barIncome,
+          onHero ? colors.heroInk : colors.barInk,
           onTap: open('income'),
           hint: 'opens History',
         ),
@@ -1520,16 +1522,24 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
               ),
               const SizedBox(width: Spacing.md),
-              // The amount stops growing at 1.1x text; the name takes the
-              // rest and ellipsizes, so the row never overflows.
+              // The amount stops growing at 1.1x text and shrinks past the
+              // list rows' cap; the name takes the rest and ellipsizes, so
+              // the row never overflows.
               MediaQuery.withClampedTextScaling(
                 maxScaleFactor: 1.1,
-                child: MoneyLabel(
-                  moneyOrHidden(slice.value, _hideAmounts),
-                  maxLines: 1,
-                  style: AppType.value.copyWith(
-                    fontFeatures: AppType.tabular,
-                    color: colors.textPrimary,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: listAmountMax(context)),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: MoneyLabel(
+                      moneyOrHidden(slice.value, _hideAmounts),
+                      maxLines: 1,
+                      style: AppType.value.copyWith(
+                        fontFeatures: AppType.tabular,
+                        color: colors.textPrimary,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1572,7 +1582,7 @@ class _HomeScreenState extends State<HomeScreen>
         amount:
             '${income ? '+' : '\u2212'}'
             '${moneyOrHidden(txn.amount, store.hideBalance)}',
-        amountColor: income ? colors.income : colors.textPrimary,
+        amountColor: income ? colors.moneyIn : colors.textPrimary,
         amountCaption: appDayNear(txn.dateTime, DateTime.now()),
         inset: Spacing.cardInset,
         onTap: () => showEntryActions(context, store, txn),

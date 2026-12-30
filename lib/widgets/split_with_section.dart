@@ -72,7 +72,7 @@ class SplitWithSection extends StatelessWidget {
                     amount: show(l.lent),
                     amountColor: l.settled
                         ? colors.textSecondary
-                        : colors.income,
+                        : colors.textPrimary,
                     onTap: onOpenLoan == null ? null : () => onOpenLoan!(l),
                   ),
                 LoanRow(

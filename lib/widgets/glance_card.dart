@@ -285,7 +285,7 @@ class GlanceBody extends StatelessWidget {
     if (data.verdict.isNotEmpty) {
       return CardHeadPill(
         data.verdict,
-        color: data.figureAlert ? colors.expense : colors.income,
+        color: data.figureAlert ? colors.expense : colors.textSecondary,
       );
     }
     if (data.meta.isEmpty) return null;

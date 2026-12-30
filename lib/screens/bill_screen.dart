@@ -336,7 +336,7 @@ class _BillScreenState extends State<BillScreen> {
     BillHistoryEntry entry,
   ) {
     final paid = entry.payment;
-    final tint = paid == null ? colors.textSecondary : colors.income;
+    final tint = paid == null ? colors.textSecondary : colors.accent;
     return SwipeToDelete(
       key: ValueKey('history-${paid?.id ?? isoDay(entry.due)}'),
       onDelete: () => paid == null

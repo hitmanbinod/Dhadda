@@ -255,7 +255,7 @@ class ReviewSections extends StatelessWidget {
           masked: hidden,
           items: [
             StatItem('Spent', figures.spend, colors.barInk),
-            StatItem('Income', figures.income, colors.barIncome),
+            StatItem('Income', figures.income, colors.barInk),
             StatItem(
               'Kept',
               data.kept.abs(),

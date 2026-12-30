@@ -658,7 +658,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
         final sum = sumMoney(shares.values);
         final left = roundMoney(total - sum);
         final done = left.abs() <= kGroupEpsilon;
-        tone = done ? colors.income : colors.expense;
+        tone = done ? colors.textSecondary : colors.expense;
         text =
             '${widget.store.showMoney(sum)} of ${widget.store.showMoney(total)} · '
             '${done
@@ -670,7 +670,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
         final sum = _percentSum;
         final left = roundMoney(100 - sum);
         final done = left.abs() <= kGroupEpsilon;
-        tone = done ? colors.income : colors.expense;
+        tone = done ? colors.textSecondary : colors.expense;
         String pct(double v) => moneyNumber(v);
         text =
             '${pct(sum)}% of 100% · '

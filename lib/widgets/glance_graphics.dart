@@ -127,6 +127,10 @@ class TickGaugePainter extends CustomPainter {
 /// One entry of a legend: its colour, its name, its amount.
 typedef GlanceKey = ({Color color, String name, String amount});
 
+/// A line of [DayLegend]: [short] ("रू 5.7B") stands in for [amount] when the
+/// list has no room for the whole figures.
+typedef DayKey = ({Color color, String name, String amount, String short});
+
 /// The dot in front of a name. [hollow] is for what is not there yet: a ring.
 class GlanceDot extends StatelessWidget {
   const GlanceDot(this.color, {super.key, this.hollow = false});
@@ -361,7 +365,7 @@ class DayRingPainter extends CustomPainter {
 class DayLegend extends StatelessWidget {
   const DayLegend({super.key, required this.keys, this.empty = ''});
 
-  final List<GlanceKey> keys;
+  final List<DayKey> keys;
 
   /// Said instead when there is nothing.
   final String empty;
@@ -380,39 +384,62 @@ class DayLegend extends StatelessWidget {
         ),
       );
     }
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.end,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final key in keys)
-          Padding(
-            padding: const EdgeInsets.only(top: Spacing.sm),
-            child: Row(
-              children: [
-                GlanceDot(key.color),
-                const SizedBox(width: 6),
-                Expanded(flex: 5, child: _name(colors, key.name)),
-                const SizedBox(width: 6),
-                Expanded(
-                  flex: 6,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: MoneyLabel(
-                      key.amount,
-                      maxLines: 1,
-                      style: AppType.label.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: colors.textPrimary,
+    final style = AppType.label.copyWith(
+      fontWeight: FontWeight.w500,
+      color: colors.textPrimary,
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Every amount in the same size: whole while all of them fit, short
+        // when one does not.
+        final room = (box.maxWidth - _dot - 6 - 6) * 6 / 11;
+        final short = keys.any((k) => _width(context, k.amount, style) > room);
+        return Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final key in keys)
+              Padding(
+                padding: const EdgeInsets.only(top: Spacing.sm),
+                child: Row(
+                  children: [
+                    GlanceDot(key.color),
+                    const SizedBox(width: 6),
+                    Expanded(flex: 5, child: _name(colors, key.name)),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      flex: 6,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: MoneyLabel(
+                          short ? key.short : key.amount,
+                          maxLines: 1,
+                          style: style,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-      ],
+              ),
+          ],
+        );
+      },
     );
+  }
+
+  static const double _dot = 8;
+
+  static double _width(BuildContext context, String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style.inFont(context)),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
   }
 }
 
@@ -943,7 +970,7 @@ class SettleTiles extends StatelessWidget {
               Icons.north_east_rounded,
               'To pay back',
               owe,
-              colors.textPrimary,
+              colors.expense,
             ),
           ],
         ),

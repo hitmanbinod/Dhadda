@@ -9,6 +9,7 @@ import 'month_dots.dart';
 import 'plan_math.dart';
 import 'store.dart';
 import 'theme/palette.dart';
+import 'widgets/cash_flow_chart.dart' show shortAmount;
 import 'widgets/glance_card.dart';
 import 'widgets/glance_graphics.dart';
 import 'widgets/goal_card.dart' show goalTint;
@@ -113,6 +114,10 @@ class HomeGlance {
   DateTime get _today => DateTime(now.year, now.month, now.day);
   String _money(double v) => moneyOrHidden(v, _hidden);
 
+  /// "रू 5.7B", for where the whole figure has no room.
+  String _short(double v) =>
+      _hidden ? hiddenMoney() : '${displaySymbol()} ${shortAmount(v)}';
+
   /// An estimate, without paisa.
   String _about(double v) => _money(v.roundToDouble());
 
@@ -176,15 +181,21 @@ class HomeGlance {
       ..sort((a, b) => b.value.compareTo(a.value));
     final shown = ranked.take(ranked.length > 3 ? 2 : 3).toList();
     final rest = sumMoney(ranked.skip(shown.length).map((e) => e.value));
-    final parts = <GlanceKey>[
+    final parts = <DayKey>[
       for (final e in shown)
         (
           color: store.categoryOf(e.key).colorValue,
           name: store.categoryOf(e.key).name,
           amount: _money(roundMoney(e.value)),
+          short: _short(e.value),
         ),
       if (rest > 0)
-        (color: colors.textSecondary, name: 'Others', amount: _money(rest)),
+        (
+          color: colors.textSecondary,
+          name: 'Others',
+          amount: _money(rest),
+          short: _short(rest),
+        ),
     ];
     final shares = [
       for (final e in shown)

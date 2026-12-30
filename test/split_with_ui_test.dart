@@ -233,7 +233,7 @@ void main() {
         .style
         ?.color;
     final asha = store.splitsOf(id).first;
-    expect(amountColor('split-with-${asha.id}', '300'), colors.income);
+    expect(amountColor('split-with-${asha.id}', '300'), colors.textPrimary);
     expect(amountColor('split-with-${binod.id}', '300'), colors.textSecondary);
     expect(amountColor('split-with-you', '300'), colors.textPrimary);
 

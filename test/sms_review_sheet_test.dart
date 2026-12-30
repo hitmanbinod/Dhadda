@@ -277,8 +277,8 @@ void main() {
       Text amount(String text) => tester.widget<Text>(
         find.descendant(of: find.byType(ListView), matching: find.text(text)),
       );
-      expect(amount('+रू 2,000').style!.color, colors.income);
-      expect(amount('\u2212रू 1,200').style!.color, colors.expense);
+      expect(amount('+रू 2,000').style!.color, colors.moneyIn);
+      expect(amount('\u2212रू 1,200').style!.color, colors.textPrimary);
       expect(amount('रू 5,000').style!.color, colors.textPrimary);
       expect(circle('To 9800000002'), findsNothing);
       expect(find.text('One-time code'), findsOneWidget);

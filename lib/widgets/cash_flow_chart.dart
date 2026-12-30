@@ -152,7 +152,7 @@ class CashFlowChart extends StatelessWidget {
                           buckets[i],
                           top: top,
                           spent: i == current ? colors.accent : colors.held,
-                          income: colors.income,
+                          income: colors.earned,
                           earned: earned,
                         ),
                       ),
@@ -193,7 +193,7 @@ class CashFlowChart extends StatelessWidget {
           ChartKey(
             series: [
               (colors.held, 'Spent', ChartMark.bar),
-              (colors.income, 'Earned', ChartMark.bar),
+              (colors.earned, 'Earned', ChartMark.bar),
             ],
           ),
         ],

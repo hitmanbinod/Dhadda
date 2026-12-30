@@ -346,8 +346,8 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
   Color? _moneyColor(bool? income) => income == null
       ? null
       : income
-      ? AppColors.of(context).income
-      : AppColors.of(context).expense;
+      ? AppColors.of(context).moneyIn
+      : AppColors.of(context).textPrimary;
 
   static String _why(Doubt doubt) => switch (doubt) {
     Doubt.duplicate => 'Looks already added',

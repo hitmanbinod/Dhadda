@@ -515,7 +515,7 @@ class _LentScreenState extends State<LentScreen> {
       PairItem(
         label: 'To pay back',
         amount: moneyOrHidden(groupsYouOwe(store.groups), hidden),
-        tone: colors.barInk,
+        tone: colors.barSpent,
       ),
     );
   }
@@ -598,11 +598,8 @@ class _LentScreenState extends State<LentScreen> {
         ? 'Settled'
         : '${net > 0 ? '+' : '\u2212'}'
               '${moneyOrHidden(net.abs(), store.hideBalance)}';
-    final tone = settled
-        ? colors.textSecondary
-        : net > 0
-        ? colors.income
-        : colors.textPrimary;
+    // Only the two totals above carry red and green; a row's label says it.
+    final tone = settled ? colors.textSecondary : colors.textPrimary;
     return GroupRow(
       key: Key('group-${group.id}'),
       onTap: () async {
@@ -716,7 +713,7 @@ class _LentScreenState extends State<LentScreen> {
     }
 
     return PairBar(
-      // Money coming in reads as income, money going out as expense.
+      // The two totals carry the page's only green and red.
       total(
         'lent',
         'To receive',
@@ -727,7 +724,7 @@ class _LentScreenState extends State<LentScreen> {
         'borrowed',
         'To pay back',
         store.pendingBorrowedTotal,
-        colors.barInk,
+        colors.barSpent,
       ),
     );
   }
@@ -788,11 +785,8 @@ class _LentScreenState extends State<LentScreen> {
     final colors = AppColors.of(context);
     final open = _expanded.contains(l.id);
     final hidden = store.hideBalance;
-    final statusColor = l.settled
-        ? colors.textSecondary
-        : l.isBorrowed
-        ? colors.textPrimary
-        : colors.income;
+    // Only the two totals above carry red and green; a row's caption says it.
+    final statusColor = l.settled ? colors.textSecondary : colors.textPrimary;
     final panel = open
         ? _loanPanel(context, store, l, colors)
         : const SizedBox.shrink();
@@ -810,13 +804,11 @@ class _LentScreenState extends State<LentScreen> {
               : l.totalLent > 0
               ? (l.totalLent - l.pending) / l.totalLent
               : 0.0,
-          progressColor: l.isBorrowed ? colors.accent : null,
           amount: l.settled ? 'Settled' : moneyOrHidden(l.pending, hidden),
           amountColor: statusColor,
-          amountCaption: l.settled
+          // "of X" once part of it has come back.
+          amountCaption: l.settled || l.pending >= l.totalLent
               ? null
-              : l.isBorrowed
-              ? 'to pay back'
               : 'of ${moneyOrHidden(l.totalLent, hidden)}',
           expanded: open,
           onTap: () => setState(() {
@@ -877,11 +869,11 @@ class _LentScreenState extends State<LentScreen> {
         for (final r in l.repayments)
           LoanLogRow(
             icon: AppIcons.repayment,
-            tone: colors.income,
+            tone: colors.accent,
             title: 'Repayment',
             detail: detail(r.date, r.note),
             amount: moneyOrHidden(r.amount, hidden),
-            amountColor: colors.income,
+            amountColor: colors.textPrimary,
           ),
         for (final t in l.topups)
           LoanLogRow(
@@ -1062,9 +1054,13 @@ class _LentScreenState extends State<LentScreen> {
   String _loanSubtitle(Loan l) {
     final lent = appDayShort(DateTime.fromMillisecondsSinceEpoch(l.dateLent));
     final base = '${l.isBorrowed ? 'Borrowed' : 'Lent'} $lent';
-    if (l.settled || l.remindAt <= 0) return base;
+    if (l.settled) return base;
+    // Kept whole when the line wraps.
+    final open =
+        '$base · ${l.isBorrowed ? 'to\u00A0pay\u00A0back' : 'to\u00A0receive'}';
+    if (l.remindAt <= 0) return open;
     final remind = appDayShort(DateTime.fromMillisecondsSinceEpoch(l.remindAt));
-    return '$base · reminder $remind';
+    return '$open · reminder $remind';
   }
 
   String _remindLabel(int ms) {

@@ -115,11 +115,7 @@ class InsightReportInfo {
         : '${percentText(pct.abs())} ${pct < 0 ? 'less' : 'more'} than ${data.compareLabel}';
   }
 
-  Color get compareColor {
-    final change = data.spendChange;
-    if (change == null || change == 0) return DesignTokens.lightTextTwo;
-    return change < 0 ? DesignTokens.lightIncome : DesignTokens.lightExpense;
-  }
+  Color get compareColor => DesignTokens.lightTextTwo;
 }
 
 /// One tall report for image export.
@@ -394,14 +390,12 @@ class _ReportSummary extends StatelessWidget {
               _stat(
                 'Income',
                 d.income > 0 ? info.amount(d.income) : '—',
-                DesignTokens.lightIncome,
+                DesignTokens.lightText,
               ),
               _stat(
                 'Net',
                 info.amount(d.net),
-                d.net < 0
-                    ? DesignTokens.lightExpense
-                    : DesignTokens.lightIncome,
+                DesignTokens.lightText,
               ),
               _stat('Per day', info.amount(d.perDay), DesignTokens.lightText),
             ],
@@ -665,9 +659,7 @@ class _ReportCard extends StatelessWidget {
                         '${(m.change!.abs() * 100).round()}%',
                         style: AppType.amount.copyWith(
                           fontSize: 18,
-                          color: m.change! < 0
-                              ? DesignTokens.lightIncome
-                              : DesignTokens.lightExpense,
+                          color: DesignTokens.lightText,
                         ),
                       ),
                     ],
@@ -763,9 +755,7 @@ class _ReportCard extends StatelessWidget {
                       style: AppType.statValue.copyWith(
                         fontSize: 30,
                         fontWeight: FontWeight.w600,
-                        color: average < 0
-                            ? DesignTokens.lightExpense
-                            : DesignTokens.lightIncome,
+                        color: DesignTokens.lightText,
                       ),
                     ),
                     TextSpan(
@@ -1261,7 +1251,7 @@ class _ReportBars extends StatelessWidget {
                                     width: 24,
                                     height: b.income / max * 150,
                                     decoration: BoxDecoration(
-                                      color: DesignTokens.lightIncome,
+                                      color: DesignTokens.lightTextTwo,
                                       borderRadius: const BorderRadius.vertical(
                                         top: Radius.circular(12),
                                       ),

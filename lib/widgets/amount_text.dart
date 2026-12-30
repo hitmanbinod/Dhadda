@@ -40,7 +40,7 @@ class AmountText extends StatelessWidget {
     final sign = signed ? (income ? '+' : '\u2212') : '';
     final base = style ?? AppType.amount;
     final color = colored
-        ? (income ? colors.income : colors.textPrimary)
+        ? (income ? colors.moneyIn : colors.textPrimary)
         : (base.color ?? colors.textPrimary);
 
     return MoneyLabel(

@@ -1368,7 +1368,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       final net = income - spent;
       return [
         StatItem('Spent', spent, colors.barInk),
-        StatItem('Income', income, colors.barIncome),
+        StatItem('Income', income, colors.barInk),
         StatItem(
           'Net',
           net.abs(),
@@ -1410,7 +1410,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             );
             items = [
               StatItem('Spent', s, colors.barInk),
-              StatItem('Income', i, colors.barIncome),
+              StatItem('Income', i, colors.barInk),
               range[2],
             ];
             final date = appIsBs
@@ -2129,7 +2129,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         amount:
             '${txn.type == 'income' ? '+' : '\u2212'}'
             '${moneyOrHidden(txn.amount, store.hideBalance)}',
-        amountColor: txn.type == 'income' ? colors.income : null,
+        amountColor: txn.type == 'income' ? colors.moneyIn : null,
         bottom: last ? Spacing.cardRows : 0,
         trailing: receiptMark,
         trailingGap: 0,

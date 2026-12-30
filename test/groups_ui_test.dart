@@ -300,7 +300,7 @@ void main() {
     // You get back (the balance card says it too), Ana pays back.
     expect(find.text('To receive'), findsNWidgets(2));
     expect(find.text('To pay back'), findsOneWidget);
-    // The suggested payment keeps its meaning colour: money coming in.
+    // Rows are ink; only the totals carry green and red.
     final amount = find.descendant(
       of: find.byKey(const Key('settle-amount-0')),
       matching: find.byType(MoneyLabel),
@@ -308,7 +308,7 @@ void main() {
     final context = tester.element(amount);
     expect(
       tester.widget<MoneyLabel>(amount).style?.color,
-      AppColors.of(context).income,
+      AppColors.of(context).textPrimary,
     );
     expect(find.byKey(const Key('group-share')), findsNothing);
 

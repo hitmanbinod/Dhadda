@@ -103,7 +103,7 @@ SpendComparison? monthToDateComparison(Iterable<Txn> txns, DateTime now) {
 }
 
 /// Small muted insight under the Balance amount: an arrow and one sentence
-/// with the bold, colour-coded percentage. No filled pill.
+/// in quiet ink. No filled pill, no colour.
 class SpendComparisonLine extends StatelessWidget {
   const SpendComparisonLine({
     super.key,
@@ -169,9 +169,8 @@ class SpendComparisonLine extends StatelessWidget {
   }
 }
 
-/// An arrow and one sentence with its figure in bold: green going down, plain
-/// text going up, which is no alarm. Home's comparison and the period review
-/// both draw it.
+/// An arrow and one sentence, all in quiet ink: "less" and "more" already say
+/// which way it goes. Home's comparison and the period review both draw it.
 class TrendLine extends StatelessWidget {
   const TrendLine({
     super.key,
@@ -196,9 +195,6 @@ class TrendLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final tint = direction < 0
-        ? (onHero ? colors.heroIncome : colors.income)
-        : (onHero ? colors.heroInk : colors.textPrimary);
     final quiet = onHero ? colors.heroMute : colors.textSecondary;
     final muted = AppType.label.copyWith(color: quiet);
     return Semantics(
@@ -209,25 +205,13 @@ class TrendLine extends StatelessWidget {
             Icon(
               direction > 0 ? AppIcons.arrowUp : AppIcons.arrowDown,
               size: 16,
-              color: direction == 0 ? quiet : tint,
+              color: quiet,
             ),
             const SizedBox(width: AppSpacing.labelToValue),
             Expanded(
-              child: Text.rich(
-                TextSpan(
-                  children: direction == 0
-                      ? [TextSpan(text: same, style: muted)]
-                      : [
-                          TextSpan(
-                            text: figure,
-                            style: muted.copyWith(
-                              fontWeight: FontWeight.w500,
-                              color: tint,
-                            ),
-                          ),
-                          TextSpan(text: ' $tail', style: muted),
-                        ],
-                ),
+              child: Text(
+                direction == 0 ? same : '$figure $tail',
+                style: muted,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),

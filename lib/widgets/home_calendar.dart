@@ -423,28 +423,15 @@ class _HomeCalendarState extends State<HomeCalendar>
     );
   }
 
-  /// "9% less than last week": the change itself in its colour.
+  /// "9% less than last week", all in quiet ink.
   static Widget _note(
     String note,
     AppColors colors,
     TextScaler scaler,
     TextStyle quiet,
   ) {
-    final change = RegExp(r'^(\d+%\+? )(less|more)\b').firstMatch(note);
-    return Text.rich(
-      TextSpan(
-        children: [
-          if (change != null)
-            TextSpan(
-              text: change[0],
-              style: TextStyle(
-                fontWeight: FontWeight.w500,
-                color: change[2] == 'less' ? colors.income : colors.textPrimary,
-              ),
-            ),
-          TextSpan(text: note.substring(change?.end ?? 0)),
-        ],
-      ),
+    return Text(
+      note,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
       textScaler: scaler,

@@ -980,12 +980,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
               GroupRow(
                 leading: CategoryTile(category: store.categoryOf(m.id)),
                 title: m.name,
-                // More spending is no alarm here, less is good news.
                 trailing: GroupRowAmount(
                   amount:
                       '${m.change! < 0 ? '\u2212' : '+'}'
                       '${(m.change!.abs() * 100).round()}%',
-                  tone: m.change! < 0 ? colors.income : colors.textPrimary,
+                  tone: colors.textPrimary,
                 ),
               ),
           ],
@@ -1207,9 +1206,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final pct = change == null || data.previousSpend <= 0
         ? null
         : (change * 100).round();
-    // Less is good news; more is no alarm.
-    final tone = (pct ?? 0) < 0 ? colors.barIncome : colors.barInk;
-    final bold = TextStyle(fontWeight: FontWeight.w500, color: tone);
     final words = switch (pct) {
       _ when _filters.compare == InsightCompare.off => const TextSpan(
         text: 'Compare with another month',
@@ -1217,13 +1213,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
       null => const TextSpan(text: 'Nothing earlier to compare with'),
       0 => TextSpan(text: 'Same as ${data.compareLabel}'),
       _ => TextSpan(
-        children: [
-          TextSpan(
-            text: '${percentText(pct.abs())} ${pct < 0 ? 'less' : 'more'}',
-            style: bold,
-          ),
-          TextSpan(text: ' than ${data.compareLabel}'),
-        ],
+        text:
+            '${percentText(pct.abs())} ${pct < 0 ? 'less' : 'more'} '
+            'than ${data.compareLabel}',
       ),
     };
     return Semantics(
@@ -1248,7 +1240,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                       Icon(
                         pct < 0 ? AppIcons.arrowDown : AppIcons.arrowUp,
                         size: 16,
-                        color: tone,
+                        color: colors.barMute,
                       ),
                       const SizedBox(width: Spacing.xs),
                     ],
@@ -1510,7 +1502,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
             colors,
             'Income',
             _amount(data.income, hidden),
-            tone: colors.income,
           ),
           _valueRow(
             colors,
@@ -1796,9 +1787,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   ),
                   _FigureTile(
                     icon: AppIcons.arrowOut,
-                    tone: colors.textPrimary,
+                    tone: colors.expense,
                     label: 'To pay back',
-                    child: _loanFigure(return_, hidden, colors.textPrimary),
+                    child: _loanFigure(return_, hidden, colors.expense),
                   ),
                 ),
         ),
@@ -1879,7 +1870,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           colors,
           hidden,
           of: data.income,
-          tint: colors.income,
+          tint: colors.accent,
         );
       case InsightCard.personalBusiness:
         if (_filters.account != 'all' || data.byLedger.isEmpty) return null;

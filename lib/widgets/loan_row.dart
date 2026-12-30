@@ -21,7 +21,6 @@ class LoanRow extends StatelessWidget {
     required this.name,
     this.caption,
     this.progress,
-    this.progressColor,
     required this.amount,
     required this.amountColor,
     this.amountCaption,
@@ -39,9 +38,6 @@ class LoanRow extends StatelessWidget {
 
   /// 0..1 share already returned; null hides the bar.
   final double? progress;
-
-  /// The bar's colour; income when null.
-  final Color? progressColor;
 
   /// May be a masked amount; drawn by [MoneyLabel].
   final String amount;
@@ -96,7 +92,8 @@ class LoanRow extends StatelessWidget {
                             if (caption != null)
                               MoneyLabel(
                                 caption!,
-                                maxLines: 1,
+                                // A reminder takes a second line.
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppType.label.copyWith(
                                   color: colors.textSecondary,
@@ -126,7 +123,7 @@ class LoanRow extends StatelessWidget {
                           value: bar.clamp(0.0, 1.0),
                           minHeight: DesignTokens.lentProgressHeight,
                           backgroundColor: colors.track,
-                          color: progressColor ?? colors.income,
+                          color: colors.accent,
                         ),
                       ),
                     ),
@@ -142,7 +139,7 @@ class LoanRow extends StatelessWidget {
 
 /// One line of a loan's history inside its open panel: a 32dp tile, what
 /// happened ("Lent", "Repayment", "Top-up"), "Nov 20 · note" and the amount
-/// on the right. Repayments read as income.
+/// on the right.
 class LoanLogRow extends StatelessWidget {
   const LoanLogRow({
     super.key,
