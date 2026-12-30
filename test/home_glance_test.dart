@@ -188,10 +188,12 @@ void main() {
     ];
     final safe = safeToSpendFor(store, kToday);
     final today = _glance(store).today()!;
-    expect(_digits(today.figure), '450');
-    expect(_digits(today.unit), '${safe.perDay.round()}');
+    // Everything spent today, as in History; the bill is no part of the day's
+    // allowance.
+    expect(_digits(today.figure), '9450');
+    expect(today.unit, 'today');
     final ring = today.aside! as DayRing;
-    expect(ring.caption, 'left');
+    expect(ring.caption, 'left in plan');
     expect(_digits(ring.figure), _digits(money(safe.todayLeft)));
     expect(ring.alert, isFalse);
 
@@ -199,6 +201,30 @@ void main() {
     final over = _glance(store).today()!;
     expect(over.figureAlert, isTrue);
     expect((over.aside! as DayRing).caption, 'over');
+  });
+
+  testWidgets('Today counts a category that has no budget', (tester) async {
+    final store = await planStore(tester);
+    await tester.runAsync(() => store.setBudget('food', 31000));
+    store.transactions = [txn('a', kToday, amount: 300)];
+    var today = _glance(store).today()!;
+    var ring = today.aside! as DayRing;
+    expect(_digits(today.figure), '300');
+    expect(today.unit, startsWith('of '));
+    expect(ring.caption, 'left');
+    final left = ring.figure;
+
+    store.transactions = [
+      txn('a', kToday, amount: 300),
+      txn('b', kToday, amount: 5000000000, categoryId: 'transport'),
+    ];
+    today = _glance(store).today()!;
+    ring = today.aside! as DayRing;
+    expect(_digits(today.figure), '5000000300');
+    expect(today.unit, 'today');
+    expect(today.figureAlert, isFalse);
+    expect((today.graphic! as DayLegend).keys, hasLength(2));
+    expect((ring.figure, ring.caption), (left, 'left in plan'));
   });
 
   testWidgets('Today without a plan compares with the usual day', (

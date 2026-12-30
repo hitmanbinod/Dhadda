@@ -153,21 +153,24 @@ class HomeGlance {
     );
   }
 
-  /// Today against the day's allowance, by category. With a plan these are the
-  /// figures of Safe to spend, so bill payments are left out.
+  /// Everything spent today, by category. With a plan the ring says what is
+  /// left of the day's allowance, by the rule of Safe to spend: a bill, or a
+  /// category without a budget, is spending of today but not of the plan.
   GlanceData? today() {
     if (!_current) return null;
     final s = safe;
     final planned = s != null && s.hasPlan;
     final byCategory = <String, double>{};
     for (final t in days.today) {
-      if (planned && !_countsToPlan(t)) continue;
       byCategory[t.categoryId] = (byCategory[t.categoryId] ?? 0) + t.amount;
     }
-    final spent = planned ? s.everydayToday : sumMoney(byCategory.values);
+    final spent = sumMoney(byCategory.values);
+    final fromPlan = planned ? s.everydayToday : 0.0;
     final allowed = planned ? s.perDay : 0.0;
-    final over = planned && moneyCents(spent) > moneyCents(allowed);
-    final whole = !planned || spent > allowed ? spent : allowed;
+    final over = planned && moneyCents(fromPlan) > moneyCents(allowed);
+    // Only then does "of 500" describe the figure before it.
+    final allPlanned = planned && moneyCents(spent) == moneyCents(fromPlan);
+    final whole = !allPlanned || spent > allowed ? spent : allowed;
 
     final ranked = byCategory.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
@@ -193,8 +196,8 @@ class HomeGlance {
     // In the ring: what is left of the day, or without a plan a usual one.
     final (String figure, String caption) = planned
         ? over
-              ? (_money(roundMoney(spent - allowed)), 'over')
-              : (_money(s.todayLeft), 'left')
+              ? (_money(roundMoney(fromPlan - allowed)), allPlanned ? 'over' : 'over plan')
+              : (_money(s.todayLeft), allPlanned ? 'left' : 'left in plan')
         : before > 0
         ? (
             _about(sumMoney(days.everyday.take(before)) / before),
@@ -203,9 +206,9 @@ class HomeGlance {
         : ('', 'First day');
     return GlanceData(
       figure: _money(spent),
-      unit: planned ? 'of ${_money(allowed)}' : 'today',
+      unit: allPlanned ? 'of ${_money(allowed)}' : 'today',
       meta: appDayShort(now),
-      figureAlert: over,
+      figureAlert: over && allPlanned,
       graphic: DayLegend(keys: parts, empty: 'Nothing spent yet today'),
       aside: DayRing(
         parts: shares,
@@ -215,13 +218,6 @@ class HomeGlance {
       ),
     );
   }
-
-  /// The same rule as [computeSafeToSpend]: a monthly limit counts everything,
-  /// category budgets count only their categories.
-  bool _countsToPlan(Txn t) =>
-      t.billId == null &&
-      (store.monthlyLimitOf(t.ledgerId) > 0 ||
-          store.budgetsIn(t.ledgerId).containsKey(t.categoryId));
 
   GlanceData? rhythm({ValueChanged<DateTime>? onOpenDay}) {
     final start = period.start;
