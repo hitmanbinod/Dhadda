@@ -443,7 +443,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a recent merchant stands on the line, Add starts at the glyph', (
+  testWidgets('merchant rows below the line start at the glyph', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(420, 1400);
@@ -454,10 +454,11 @@ void main() {
     await pumpAdd(tester, store);
 
     final iconX = tester.getTopLeft(find.byIcon(Icons.storefront_outlined)).dx;
-    final row = tester.getRect(find.byKey(const Key('merchant-field')));
-    final pill = tester.getRect(find.text('Cof'));
-    expect(pill.center.dy, closeTo(row.center.dy, 1));
-    expect(pill.left, greaterThan(row.right));
+    final recent = find.text('Cof', findRichText: true);
+    expect(recent, findsNothing);
+    await tester.tap(find.byKey(const Key('merchant-field')));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(recent).dx, closeTo(iconX, 1));
 
     await tester.enterText(find.byKey(const Key('merchant-field')), 'co');
     await tester.pumpAndSettle();

@@ -47,6 +47,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  // Merchant rows are rich text: the typed part is bold.
+  Finder name(String n) => find.text(n, findRichText: true);
+
   String chosen(WidgetTester tester) =>
       tester.widget<PaymentBar>(find.byType(PaymentBar)).selectedId;
 
@@ -97,18 +100,27 @@ void main() {
       tester.getBottomLeft(find.byType(DetailGrid)).dy,
       lessThan(tester.getTopLeft(find.byType(PinnedSaveBar)).dy),
     );
-    // The recents stand on the merchant's own line.
-    expect(
-      tester.getCenter(find.text('City Mart')).dy,
-      moreOrLessEquals(
-        tester.getCenter(find.byKey(const Key('merchant-field'))).dy,
-        epsilon: 1,
-      ),
-    );
+    // The recents wait until Merchant is tapped, then list below it.
+    expect(name('City Mart'), findsNothing);
     await shoot(tester, kPage, 'add-dark');
-    await tester.tap(find.text('City Mart'));
+    final merchant = find.byKey(const Key('merchant-field'));
+    await tester.tap(merchant);
+    await tester.pump();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 290);
+    addTearDown(tester.view.resetViewInsets);
     await tester.pumpAndSettle();
-    expect(find.text('Green Cafe'), findsNothing);
+    final line = tester.getRect(merchant);
+    for (final n in ['City Mart', 'Green Cafe']) {
+      final row = tester.getRect(name(n));
+      expect(row.top, greaterThanOrEqualTo(line.bottom), reason: n);
+      expect(row.bottom, lessThan(873 - 290), reason: '$n above the keyboard');
+    }
+    await shoot(tester, kPage, 'add-recents');
+    await tester.tap(name('City Mart'));
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(name('Green Cafe'), findsNothing);
+    expect(tester.widget<TextField>(merchant).controller!.text, 'City Mart');
     expect(find.byKey(const Key('merchant-clear')), findsOneWidget);
     await open(tester, store, brightness: Brightness.light);
     await tester.drag(

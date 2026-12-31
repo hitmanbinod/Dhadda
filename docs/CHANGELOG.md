@@ -26,7 +26,7 @@ Releases + F-Droid only.
 - Add expense and Add income, rearranged: Note and Merchant come right after the category, payment is one slim line,
   and date, time, account and event share one small card. Ten categories fit on a page, in rows of five.
 - Add opens on the payment method you used last, separately for expenses and income.
-- Recent merchants are on the Merchant line itself, one tap away.
+- Tap Merchant to see the ones you used last, in a list under it.
 - Paying a bill uses the same slim payment line; new groups and group expenses use the same rows of five.
 - Home, Today: counts everything you spent today. Before, spending in a category without a budget, and bills, were
   left out when you had a plan.

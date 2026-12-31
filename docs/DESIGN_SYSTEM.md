@@ -354,9 +354,9 @@ Emoji tab before a pick, the preview keeps the selected icon.
 - Merchant field (`lib/widgets/form/merchant_field.dart`): the "Add …" row is
   label-only — no leading `+` icon or extra icon gap. It keeps the 44dp
   suggestion row height, 15sp accent label and the 16dp card content edge.
-  While the field is empty, as many recent merchants as fit wholly stand as
-  30dp pills at the end of its own 56dp line (tap area: the full line); they go
-  once there is text. Above 1.3x text they sit in a row below the field.
+  The line holds only the field. Tapping it while empty lists the last four
+  merchants below, in the same 44dp rows; the list closes with the keyboard, and
+  the page scrolls so the rows stand above it.
 - **Add / Edit order** (2026-12-31): type tabs, amount, Category, a card with
   Note then Merchant (income: Note only), `PaymentBar`, `DetailGrid`, Receipt.
   24dp after the tabs, the amount and before Receipt; 16dp between the rest.

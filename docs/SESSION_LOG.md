@@ -2784,5 +2784,5 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - 2026-12-30, Money bars: Spent red and Income green again (Home, History, period review, groups), at the owner's word.
 - 2026-12-31, Add page, version E of the owner's Doop board: order changed (Note and Merchant after Category, receipt last),
   `PaymentBar` replaces the payment tiles (Add and the bill sheet), `DetailGrid`, `ChoiceGrid` five by two at 64dp
-  (Add, group expense, New / Edit group, category picker), recent merchants on the field's line, last payment method
+  (Add, group expense, New / Edit group, category picker), recent merchants listed once Merchant is tapped (the owner's correction of the pills on its line), last payment method
   remembered per type on the phone. Tests: `test/add_page_test.dart`; the two History goldens follow the money bar colours of 30 Dec. Not done: the computer page.
