@@ -75,7 +75,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(AddScreen), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, '250');
-    await tester.tap(find.text('Food').first);
+    await tester.tap(find.text('Food & Drinks').first);
     await tester.pump(const Duration(milliseconds: 200));
     await tester.enterText(find.byKey(const Key('add-note')), 'JourneyTea');
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));

@@ -22,7 +22,8 @@ class MainActivity : FlutterFragmentActivity() {
     private val backup by lazy { BackupBridge(this) }
     private val widgetPicker by lazy { WidgetPickerBridge(this) }
     private var permResult: MethodChannel.Result? = null
-    private var originalBrightness: Float? = null
+    /** Android is bringing back an activity it had closed, old intent and all. */
+    private var restored = false
     private var scrollBridge: ScrollCaptureBridge? = null
     private var miuiLongScreenshot: MiuiLongScreenshotBridge? = null
 
@@ -42,6 +43,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         // Before super: the Flutter fragment reads its engine args from the intent.
         RendererPolicy.applyTo(this, intent)
+        restored = savedInstanceState != null
         super.onCreate(savedInstanceState)
     }
 
@@ -141,8 +143,14 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
         // Cold start: Flutter consumes this once via takeQuickAction.
-        quickActionFrom(intent)?.let {
-            pendingQuickAction = it
+        // Opening from Recents, or after Android closed the app, hands over the
+        // same intent again: that is not a new tap on a shortcut.
+        val fromRecents =
+            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (!restored && !fromRecents) {
+            quickActionFrom(intent)?.let {
+                pendingQuickAction = it
+            }
         }
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
@@ -269,33 +277,6 @@ class MainActivity : FlutterFragmentActivity() {
             when (call.method) {
                 "takePhoto" -> media.takePhoto(result)
                 "pickImages" -> media.pickImages(result)
-                else -> result.notImplemented()
-            }
-        }
-        MethodChannel(
-            flutterEngine.dartExecutor.binaryMessenger,
-            "expense/brightness",
-        ).setMethodCallHandler { call, result ->
-            when (call.method) {
-                "raise" -> {
-                    val attrs = window.attributes
-                    if (originalBrightness == null) {
-                        originalBrightness = attrs.screenBrightness
-                    }
-                    attrs.screenBrightness = 1.0f
-                    window.attributes = attrs
-                    result.success(true)
-                }
-                "restore" -> {
-                    val saved = originalBrightness
-                    if (saved != null) {
-                        val attrs = window.attributes
-                        attrs.screenBrightness = saved
-                        window.attributes = attrs
-                        originalBrightness = null
-                    }
-                    result.success(true)
-                }
                 else -> result.notImplemented()
             }
         }

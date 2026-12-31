@@ -1,5 +1,4 @@
-// Every main tab must scroll the same way: same physics, same top-bar
-// collapse curve, same snap, same fling, same overscroll, same collapsed
+// Every main tab must scroll the same way: same physics, same snap, same fling, same overscroll, same collapsed
 // title. Each tab is driven with identical gestures and the results must
 // match. Run with `--dart-define=SCROLL_PROBE=true` to print the numbers.
 // ignore_for_file: avoid_print, invalid_use_of_visible_for_testing_member
@@ -94,11 +93,14 @@ void main() {
       }
     }
 
-    Offset centre() => const Offset(206, 600);
+    // The same row on every tab: Home's bar is one row taller.
+    var y = 600.0;
+    Offset centre() => Offset(206, y);
 
     final results = <String, Map<String, Object>>{};
     for (final tab in const ['home', 'history', 'insights', 'ledger']) {
       final r = results[tab] = <String, Object>{};
+      y = tab == 'home' ? 600 : 544;
       await tester.tap(find.byKey(Key('nav-$tab')));
       await tester.pumpAndSettle();
       await toTop();
@@ -207,6 +209,26 @@ void main() {
     final reference = results['ledger']!;
     for (final MapEntry(key: tab, value: r) in results.entries) {
       for (final MapEntry(:key, :value) in r.entries) {
+        // Home's bar has a second row that scrolls away; the others stay 56dp
+        // tall and settle over the control under them.
+        if (const {'curve', 'pull', 'release20.0', 'release45.0'}
+                .contains(key)) {
+          final heights = RegExp(r'[:/](\d+)').allMatches('$value').map(
+            (m) => m[1],
+          );
+          if (tab != 'home') {
+            expect(heights.toSet(), {'56'}, reason: '$tab $key bar height');
+          }
+          final offsets = RegExp(r'(\d+)[:/]').allMatches('$value').map(
+            (m) => int.parse(m[1]!),
+          );
+          if (key == 'release20.0') expect(offsets.single, 0, reason: tab);
+          if (key == 'release45.0') {
+            expect(offsets.single, inInclusiveRange(48, 56), reason: tab);
+          }
+          if (key == 'pull') expect(offsets.single, 0, reason: tab);
+          continue;
+        }
         if (key == 'fling' && !reference.containsKey('fling')) continue;
         expect(value, reference[key], reason: '$tab $key differs from ledger');
       }

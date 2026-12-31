@@ -132,11 +132,11 @@ void main() {
       const Offset(-160, 0),
     );
     await tester.pumpAndSettle();
-    await pick('Category', 'Food');
+    await pick('Category', 'Food & Drinks');
     expect(find.text('Momo'), findsOneWidget);
     expect(find.text('Bus'), findsNothing);
 
-    await pick('Food', 'All categories');
+    await pick('Food & Drinks', 'All categories');
     expect(find.text('Momo'), findsOneWidget);
     expect(find.text('Bus'), findsOneWidget);
   });

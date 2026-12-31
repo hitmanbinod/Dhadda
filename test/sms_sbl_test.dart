@@ -47,7 +47,7 @@ final _given = <(String, bool, _Want)>[
     _out,
     _ready('Concession', 'popcorn', 'food'),
   ),
-  ('Fund Trf to HARI THAPA-movie', _out, _ready('Hari Thapa', 'movie', 'other')),
+  ('Fund Trf to HARI THAPA-movie', _out, _ready('Hari Thapa', 'movie', 'fun')),
   (
     'Fund Trf frm HARI THAPA-masu anda chiya',
     _in,

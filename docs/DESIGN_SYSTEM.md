@@ -21,22 +21,29 @@ screen and in every state. A screen never restyles its own copy.
   `KeyboardBuilder` / `KeyboardSpacer` (`widgets/keyboard_builder.dart`).
   `test/keyboard_rebuild_test.dart` enforces it.
 - **Header actions** (`TopBarAction`): bare 24dp glyph in `textPrimary`, 48dp
-  target, 40dp circle (the avatar's size) only while pressed or open. Actions
-  sit edge to edge, so centres are 48dp apart; the last one, or the avatar,
+  target, 40dp circle only while pressed or open. Actions sit edge to edge, so
+  centres are 48dp apart; the last circle, or the 36dp avatar (`home.avatar`),
   ends on the 20dp card edge. Nothing in the header scales on collapse.
   The actions stay in one row, centred 28dp under the status bar, at rest and
-  scrolled; only the title glides, 28sp at rest to 20sp. Every tab's scrolled
-  bar ends on the avatar. Home has its greeting (14sp) over the name (16sp) in
-  that row at rest, and its three dots end the row until the avatar takes their
-  place and opens the same menu (`AppScreen.restEnd` / `end`). The avatar is
+  scrolled; only the title moves, 28sp at rest to 20sp. History, Insights and
+  Ledger keep the title on that row at rest too, so their bar is one 56dp row
+  and the page starts right under it. Home has two rows at rest: the avatar with
+  its greeting (14sp) over the name (16sp), then the month. Home ends on its
+  three dots, scrolled or not; the other tabs end on the avatar. The avatar is
   never blank: a photo that can't load shows the initial. History's search
   field: search, sort and clear glyphs are one 22dp size; in the scrolled bar
   the search is a 24dp `TopBarAction` in the export button's slot.
-  `test/header_consistency_test.dart` enforces this on all four tabs. Pushed
+  `test/header_consistency_test.dart` enforces this on all four tabs.
+  A page with its own large title (QR cards, an open QR card) uses
+  `PageTopBar.round`: back and its one action as 40dp circles on `card` with a
+  hairline (`TopBarAction.raised`), one on each 20dp edge. Pushed
   pages use the same widget: Entry details' pencil and three-dots are
   `TopBarAction`s, followed by a `Spacing.screen - TopBarTokens.actionInset`
   (16dp) gap so the last circle ends on the 20dp edge. `FormScaffold.actions`
   adds that gap itself. `test/entry_share_test.dart` measures it.
+- **QR cards** (`QrCardFace`): `HeroCard`'s gradient and inks in every theme, 196dp high, 12dp apart, the next one
+  showing 48dp. Bank name 20/w500, number masked to its last four digits, QR on a white plate. Under them the front
+  card's details (52dp rows, tap to copy) and actions (64dp rows), hairlines running to the screen's right edge.
 - **Money bars** (`StatStrip`): one coloured bar on every tab, `HeroCard.bar`: pale in light, deep
   in dark (`barTop`, `bar` and the `bar*` inks in `AppColors`, one `barTint` per theme). History
   has Spent, Income, Net on it (`StatStrip.onBar`), Ledger To receive and To pay back (`PairBar`),
@@ -190,7 +197,7 @@ figures (`AppType.tabular`).
   sheets; the header account glyph is `TopBarTokens.actionIcon` 24).
   Spacing is deliberately symmetrical; prefer 4dp increments.
 - `lib/theme/top_bar_tokens.dart`: collapsing bar expanded
-  4+48+8+48+4 = **112dp**, collapsed 56dp, snap at 45% over 200ms.
+  4+48+8+48+4 = **112dp** on Home, 56dp on the other tabs, collapsed 56dp, snap at 45% over 200ms.
   `lib/widgets/collapsing_top_bar.dart` + `lib/widgets/app_screen.dart` are the
   one shared implementation used by all four tabs.
 - `Motion`: 150/250/350ms, `easeOutCubic`/`easeOutBack`; zero when reduced
@@ -562,7 +569,7 @@ Emoji tab before a pick, the preview keeps the selected icon.
   `expense`. Totals use `StatStrip`; form rows use `GroupField` /
   `GroupTextField`. Deletes confirm, then offer Undo.
 - `ChoiceGrid` (`widgets/choice_grid.dart`) is the one picker for things the
-  owner can add to: a section title with "New", tiles five across by two rows per page (64dp high,
+  owner can add to: a section title with "New", tiles five across by two rows per page (72dp high, a name of two words may take two lines,
   12sp name that shrinks to fit; four across below 56dp per tile or above 1.3x
   text, `ChoiceGrid.columnsFor`), long press
   to edit and reorder. `CategoryGrid` (Add expense/income, group expense) and
@@ -616,7 +623,7 @@ Emoji tab before a pick, the preview keeps the selected icon.
   caption, amount in `income` while pending and `textSecondary` once paid; "Your part" in
   `textPrimary`.
 - Category edit drag: one long-press-then-drag layer above the pager, so plain
-  swipes still page. The dragged copy is a normal 64dp tile in a root overlay
+  swipes still page. The dragged copy is a normal 72dp tile in a root overlay
   at 1.06 scale with a constant 8dp shadow, clamped to the screen; tile labels
   are non-selectable and use an explicit `TextDecoration.none`, so no double
   underline appears. No edge glow, gradient or chevron: the target page dot

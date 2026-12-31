@@ -31,6 +31,12 @@
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: var(--tile-label); font-weight: 600; line-height: 1.25; color: var(--text);
 }
+/* A category's name has two lines of room ("Food & Drinks"), so the icons of
+   a row stand level whether it needs one or two. */
+.ct:not(.has-sub):not(.ct-pay) .ct-label {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  min-height: 2.5em; white-space: normal; text-align: center;
+}
 .ct.on .ct-label { color: var(--accent-fg); }
 .ct-sub { max-width: 100%; font-size: 12px; line-height: 1.3; text-align: center; white-space: nowrap; color: var(--text-3); }
 .ct-sub.wrap { display: flex; flex-direction: column; align-items: center; }

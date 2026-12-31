@@ -1,7 +1,8 @@
 // Part 3 — QR cards are phone-local images with a few labels. The picked image
 // is copied into app-private storage; only its path travels in a backup, like
-// the avatar photo. No QR is generated or decoded, and no account number is
-// stored — the reference text is whatever short masked string the user typed.
+// the avatar photo. No QR is generated or decoded. The account number is what
+// the user typed: it stays on the phone (and in a backup), is never sent to
+// the computer page, and a card shows only its last four digits.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -15,6 +16,9 @@ class QrCard {
   final String id;
   final String label;
   final String holder;
+
+  /// The account number as typed. Named for its older use, a short masked
+  /// reference; the name is a database column and a backup key.
   final String maskedRef;
   final String imagePath;
   final bool isPinned;
@@ -47,10 +51,21 @@ class QrCard {
         createdAt: createdAt,
       );
 
-  /// `holder · masked ref`, omitting empty parts.
+  String get accountNumber => maskedRef;
+
+  /// "•••• 4821": the last four digits. Text with fewer digits (a wallet ID,
+  /// an old reference) shows as typed.
+  String get maskedNumber {
+    final digits = maskedRef.replaceAll(RegExp(r'\D'), '');
+    return digits.length < 4
+        ? maskedRef.trim()
+        : '•••• ${digits.substring(digits.length - 4)}';
+  }
+
+  /// `account name · •••• 4821`, omitting empty parts.
   String get subtitle => [
         holder,
-        maskedRef,
+        maskedNumber,
       ].where((v) => v.trim().isNotEmpty).join(' · ');
 
   Map<String, dynamic> toJson() => {

@@ -292,7 +292,7 @@ void main() {
       addTearDown(request.dispose);
       await _show(tester, store, onOpenDay: request.openSpendingDay);
       await _pick(tester, 'Personal', account);
-      await _pick(tester, 'Category', 'Food');
+      await _pick(tester, 'Category', 'Food & Drinks');
       await _pick(tester, 'Payment', 'Cash');
       await _tapDay(tester, 12);
 

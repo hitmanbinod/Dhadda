@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#F5F3EE</color>
+    <!-- Ocean: the disc behind each launcher shortcut. -->
+    <color name="shortcut_disc">#29638A</color>
 </resources>

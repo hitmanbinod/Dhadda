@@ -477,9 +477,9 @@ void main() {
         final r = tester.getRect(f.first);
         if (r.top >= box.bottom && r.bottom <= keys.top) visible++;
       }
-      // Seven of the first eight names are drawn as text; both rows are above
+      // All of the first eight names are drawn as text; both rows are above
       // the keys.
-      expect(visible, 7, reason: 'two category rows');
+      expect(visible, 8, reason: 'two category rows');
     });
   }
 

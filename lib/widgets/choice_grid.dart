@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -176,15 +177,15 @@ class ChoiceFace extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
+          // The name's own room, always two lines high, so the glyphs of a row
+          // stand level whether a name takes one line or two.
+          Expanded(
+            child: Center(
+              child: _ChoiceName(
                 item.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: AppType.caption.copyWith(
                   fontSize: DesignTokens.formChoiceLabelSize,
+                  height: _ChoiceName.lineHeight,
                   fontWeight: FontWeight.w600,
                   color: selected ? colors.accent : colors.textPrimary,
                   decoration: TextDecoration.none,
@@ -196,6 +197,62 @@ class ChoiceFace extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A tile's name: one line, or two broken between words ("Food &" / "Drinks").
+/// A long single word shrinks to fit instead of breaking.
+class _ChoiceName extends StatelessWidget {
+  const _ChoiceName(this.text, {required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  static const double lineHeight = 1.1;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      double widthOf(String s) {
+        final painter = TextPainter(
+          text: TextSpan(
+            text: s,
+            style: DefaultTextStyle.of(context).style.merge(style),
+          ),
+          textDirection: TextDirection.ltr,
+          textScaler: MediaQuery.textScalerOf(context),
+          maxLines: 1,
+        )..layout();
+        final width = painter.width;
+        painter.dispose();
+        return width;
+      }
+
+      final words = text.trim().split(RegExp(r'\s+'));
+      double? width;
+      if (words.length > 1 && widthOf(text) > box.maxWidth) {
+        // The break that makes the two lines most alike: a box this wide
+        // wraps the name there.
+        for (var i = 1; i < words.length; i++) {
+          final top = words.take(i).join(' ');
+          final bottom = words.skip(i).join(' ');
+          final wide = math.max(widthOf(top), widthOf(bottom));
+          if (width == null || wide < width) width = wide;
+        }
+      }
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        child: SizedBox(
+          width: width?.ceilToDouble(),
+          child: Text(
+            text,
+            maxLines: width == null ? 1 : 2,
+            textAlign: TextAlign.center,
+            style: style,
+          ),
+        ),
+      );
+    },
+  );
 }
 
 /// The one picker for things the owner can add to: a "New" button, five
@@ -377,7 +434,7 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
     return null;
   }
 
-  /// One 64dp / 16dp-radius tile, identical in normal and edit mode. Edit
+  /// One 72dp / 16dp-radius tile, identical in normal and edit mode. Edit
   /// mode only adds the red remove badge; a long press starts the drag in the
   /// same gesture (see [_startDrag]).
   Widget _tile(ChoiceGridItem item) {

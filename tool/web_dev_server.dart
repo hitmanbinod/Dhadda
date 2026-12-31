@@ -61,7 +61,7 @@ class _Cat {
 }
 
 const _cats = <_Cat>[
-  _Cat('food', 'Food', 'expense', _cFood, 0xe532), // restaurant
+  _Cat('food', 'Food & Drinks', 'expense', _cFood, 0xe532), // restaurant
   _Cat('travel', 'Travel', 'expense', _cTravel, 0xe1d5), // directions_bus
   _Cat('fuel', 'Fuel', 'expense', _cFuel, 0xe394), // local_gas_station
   _Cat('rent', 'Rent', 'expense', _cRent, 0xe318), // home

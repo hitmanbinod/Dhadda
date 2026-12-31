@@ -116,13 +116,25 @@ void main() {
     expectOneHeader(tester, actions: 2);
   });
 
-  testWidgets('QR cards and the QR viewer', (tester) async {
+  testWidgets('QR cards and the QR viewer: round buttons on both edges', (
+    tester,
+  ) async {
     const card = QrCard(id: 'q1', label: 'eSewa', holder: 'Ana');
     store.qrCards = [card];
-    await pump(tester, QrCardsScreen(store: store));
-    expectOneHeader(tester, actions: 0);
-    await pump(tester, QrCardViewerScreen(card: card));
-    expectOneHeader(tester, actions: 0);
+    for (final (page, buttons) in [
+      (QrCardsScreen(store: store) as Widget, 2),
+      (const QrCardViewerScreen(card: card), 1),
+    ]) {
+      await pump(tester, page);
+      final circles = find.descendant(
+        of: find.byType(PageTopBar),
+        matching: find.byType(TopBarAction),
+      );
+      expect(circles, findsNWidgets(buttons));
+      const edge = TopBarTokens.horizontalPadding + TopBarTokens.actionVisual / 2;
+      expect(tester.getCenter(circles.first).dx, edge);
+      if (buttons > 1) expect(tester.getCenter(circles.last).dx, width - edge);
+    }
   });
 
   testWidgets('Settings pages share the header', (tester) async {

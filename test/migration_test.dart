@@ -45,7 +45,8 @@ DomainData _expectedFrom(Snapshot snap) {
   );
 }
 
-/// Mirrors the store's fuel upgrade (legacy loads insert Fuel before Other),
+/// Mirrors the store's upgrades: Fuel, then Food's new name, Education and Fun
+/// (each inserted before Other),
 /// so expectations match migrated state for pre-fuel fixtures.
 Snapshot _withFuelUpgrade(Snapshot snap) {
   final cats = List.of(snap.categories);
@@ -57,6 +58,23 @@ Snapshot _withFuelUpgrade(Snapshot snap) {
     } else {
       cats.insert(at, fuel);
     }
+  }
+  final food = cats.indexWhere((c) => c.id == 'food' && c.name == 'Food');
+  if (food >= 0) {
+    final c = cats[food];
+    cats[food] = Category(
+      id: c.id,
+      name: 'Food & Drinks',
+      icon: c.icon,
+      color: c.color,
+      budget: c.budget,
+      type: c.type,
+    );
+  }
+  for (final seed in [educationDefault(), funDefault()]) {
+    if (cats.isEmpty || cats.any((c) => c.name == seed.name)) continue;
+    final at = cats.indexWhere((c) => c.id == 'other');
+    cats.insert(at < 0 ? cats.length : at, seed);
   }
   return Snapshot(
     version: snap.version,
@@ -577,7 +595,7 @@ void main() {
       final a = ExpenseStore(domainOverride: tempDb.backend);
       await a.load();
       final snap = Snapshot.decode(_fixture('snapshot_populated.json'));
-      final expected = _expectedFrom(snap);
+      final expected = _expectedFrom(_withFuelUpgrade(snap));
       expect(_domainOf(a).summarize().matches(expected.summarize()), isTrue);
       expect(a.pendingLoansTotal, 4000);
       expect(a.pendingBorrowedTotal, 6000);

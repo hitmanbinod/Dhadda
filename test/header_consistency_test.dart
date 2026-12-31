@@ -1,11 +1,13 @@
 // The header is one system: on every main tab the actions are the same size,
 // sit on the same two columns, end on the card edge, and do not move or
-// shrink when the bar collapses.
+// shrink when the page scrolls.
 import 'package:expense/main.dart';
 import 'package:expense/models.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/tokens.g.dart';
 import 'package:expense/theme/top_bar_tokens.dart';
+import 'package:expense/widgets/collapsing_top_bar.dart';
 import 'package:expense/widgets/profile_avatar.dart';
 import 'package:expense/widgets/top_bar_action.dart';
 import 'package:flutter/material.dart';
@@ -49,13 +51,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // The last column is the one that ends on the 20dp card edge: the avatar.
-    const lastColumn =
-        width - TopBarTokens.horizontalPadding - TopBarTokens.actionVisual / 2;
+    // The last circle of a bar, and the avatar, end on the 20dp card edge.
+    const edge = width - TopBarTokens.horizontalPadding;
+    const lastColumn = edge - TopBarTokens.actionVisual / 2;
     const firstColumn =
         lastColumn - TopBarTokens.actionTap - TopBarTokens.avatarGap;
-    // Home's 3 dots at rest: the glyph, not its target, is near the edge.
-    const homeDots = width - TopBarTokens.actionTap / 2;
 
     List<double> actionColumns() {
       final actions = find.byType(TopBarAction).hitTestable();
@@ -105,10 +105,7 @@ void main() {
           expect(
             actionColumns(),
             tab == 'home'
-                // Scrolled, Home's 3 dots give way to the avatar (below).
-                ? (collapsed
-                      ? [firstColumn]
-                      : [homeDots - TopBarTokens.actionTap, homeDots])
+                ? [lastColumn - TopBarTokens.actionTap, lastColumn]
                 : hidden
                 ? [firstColumn - TopBarTokens.actionTap, firstColumn]
                 : [firstColumn],
@@ -116,14 +113,41 @@ void main() {
           );
           expectGlyphSizes();
           if (tab == 'home') {
-            if (collapsed) {
-              // The avatar opens Home's menu from the 3 dots' slot.
-              final avatar = find.byTooltip('More').hitTestable();
-              expect(avatar, findsOneWidget, reason: where);
-              expect(tester.getCenter(avatar).dx, lastColumn, reason: where);
+            if (!collapsed) {
+              // Both sides end on the 20dp edges.
+              final own = tester.getRect(
+                find
+                    .descendant(
+                      of: find.byKey(const Key('home-profile')),
+                      matching: find.byType(ProfileAvatar),
+                    )
+                    .hitTestable(),
+              );
+              expect(own.left, TopBarTokens.horizontalPadding);
+              expect(own.width, DesignTokens.homeAvatar);
             }
             continue;
           }
+          // The title stands on the buttons' line, at rest too.
+          final title = find.descendant(
+            of: find.byType(CollapsingTopBar),
+            matching: find.text(
+              const {
+                'history': 'History',
+                'insights': 'Insights',
+                'ledger': 'Ledger',
+              }[tab]!,
+            ),
+          );
+          expect(tester.getRect(title.hitTestable()).left, 20, reason: where);
+          expect(
+            tester.getCenter(title.hitTestable()).dy,
+            closeTo(
+              tester.getCenter(find.byType(TopBarAction).hitTestable().last).dy,
+              1,
+            ),
+            reason: where,
+          );
           if (hidden) {
             expect(
               tester.getCenter(find.byTooltip('Show amounts')).dx,
@@ -139,8 +163,8 @@ void main() {
                 )
                 .hitTestable(),
           );
-          expect(avatar.width, TopBarTokens.actionVisual, reason: where);
-          expect(avatar.center.dx, lastColumn, reason: where);
+          expect(avatar.width, DesignTokens.homeAvatar, reason: where);
+          expect(avatar.right, edge, reason: where);
         }
       }
     }

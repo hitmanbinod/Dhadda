@@ -67,7 +67,7 @@ void main() {
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: AppTheme.build(const Color(0xFF009688), brightness),
-            home: const Scaffold(body: HistoryScreen()),
+            home: Scaffold(body: HistoryScreen(onOpenSettings: () {})),
           ),
         ),
       );

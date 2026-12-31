@@ -79,7 +79,10 @@ void main() {
   Rect rect(WidgetTester tester, Finder finder) => tester.getRect(finder.first);
   double barBottom(WidgetTester tester) => rect(
     tester,
-    visible(find.byKey(CollapsingTopBar.surfaceKey)),
+    // Its top edge: a wide title may cover the middle.
+    find
+        .byKey(CollapsingTopBar.surfaceKey)
+        .hitTestable(at: const Alignment(0, -0.95)),
   ).bottom;
 
   /// Every card on screen: the shared one, and Insights' own.

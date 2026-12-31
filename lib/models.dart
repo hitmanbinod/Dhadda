@@ -193,7 +193,7 @@ List<Category> defaultIncomeCategories() {
 List<Category> defaultCategories() => [
       Category(
           id: 'food',
-          name: 'Food',
+          name: 'Food & Drinks',
           icon: Icons.restaurant.codePoint,
     color: 0xFFEF6C00,
   ),
@@ -228,6 +228,8 @@ List<Category> defaultCategories() => [
           icon: Icons.favorite.codePoint,
     color: 0xFF2E7D32,
   ),
+      educationDefault(),
+      funDefault(),
       // Other stays last globally as the sync merge expects; the income set
       // sits immediately before it.
       ...defaultIncomeCategories(),
@@ -237,6 +239,21 @@ List<Category> defaultCategories() => [
           icon: Icons.category.codePoint,
           color: 0xFF607D8B),
     ];
+
+/// Added in 1.17.0; older installs receive them once, in `ExpenseStore.load`.
+Category educationDefault() => Category(
+      id: 'education',
+      name: 'Education',
+      icon: Icons.school.codePoint,
+      color: 0xFF3949AB,
+    );
+
+Category funDefault() => Category(
+      id: 'fun',
+      name: 'Fun',
+      icon: Icons.movie.codePoint,
+      color: 0xFFFFA000,
+    );
 
 /// A user-made account. No balance lives here — it is a display/grouping
 /// label for entries. Stable ids let two devices converge on the same set.

@@ -161,7 +161,7 @@ void main() {
 
     // Ring + six-month rhythm + current loan balance + largest expenses.
     expect(find.text('Where it went'), findsOneWidget);
-    expect(find.text('Food'), findsWidgets);
+    expect(find.text('Food & Drinks'), findsWidgets);
     expect(find.text('Travel'), findsWidgets);
     expect(find.text('63%'), findsWidgets);
     expect(find.text('38%'), findsWidgets);

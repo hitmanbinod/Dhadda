@@ -58,8 +58,9 @@ class LoadingScreenFrame extends StatelessWidget {
           const SizedBox(
             height: AppSpacing.header,
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
               children: [
+                LoadingBlock(width: 128, height: 32, radius: Radii.icon),
+                Spacer(),
                 LoadingBlock(
                   width: DesignTokens.homeAvatar,
                   height: DesignTokens.homeAvatar,
@@ -68,12 +69,7 @@ class LoadingScreenFrame extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.headerToTitle),
-          const Align(
-            alignment: Alignment.centerLeft,
-            child: LoadingBlock(width: 160, height: 32, radius: Radii.icon),
-          ),
-          const SizedBox(height: AppSpacing.titleToFirstSection + 16),
+          const SizedBox(height: AppSpacing.headerTop),
           ...children,
         ],
       ),

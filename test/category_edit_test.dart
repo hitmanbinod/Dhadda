@@ -72,7 +72,7 @@ void main() {
 
     // Tile sizes never change in edit mode.
     final tile = tester.getRect(find.byKey(const ValueKey('category-food')));
-    expect(tile.height, 64);
+    expect(tile.height, 72);
 
     await tester.tap(find.byKey(const ValueKey('category-food')));
     await tester.pumpAndSettle();
@@ -84,7 +84,7 @@ void main() {
           .widget<TextField>(find.byKey(const Key('form-sheet-name')))
           .controller!
           .text,
-      'Food',
+      'Food & Drinks',
     );
       for (final value in kColorChoices) {
         expect(find.byKey(Key('category-color-$value')), findsOneWidget);
@@ -306,7 +306,7 @@ void main() {
     final store = await freshStore();
     await pumpAdd(tester, store);
     await enterEdit(tester);
-    final label = find.text('Food');
+    final label = find.text('Food & Drinks');
     expect(label, findsOneWidget);
     expect(
       tester.widget<Text>(label).style?.decoration,

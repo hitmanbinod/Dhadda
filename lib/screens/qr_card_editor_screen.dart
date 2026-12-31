@@ -1,6 +1,6 @@
 // Part 3: add / edit one QR card. The image is picked from the gallery and
-// copied into app-private storage on Save; only a short masked reference is
-// stored, never a full account number.
+// copied into app-private storage on Save. The account name and number are
+// optional and stay as typed, so the QR cards page can copy them.
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -57,10 +57,7 @@ class _QrCardEditorScreenState extends State<QrCardEditorScreen> {
   bool get _hasImage =>
       _picked != null || (widget.card?.imagePath.isNotEmpty ?? false);
 
-  bool get _canSave =>
-      _label.text.trim().isNotEmpty &&
-      _holder.text.trim().isNotEmpty &&
-      _hasImage;
+  bool get _canSave => _label.text.trim().isNotEmpty && _hasImage;
 
   Future<void> _pickImage() async {
     try {
@@ -175,9 +172,8 @@ class _QrCardEditorScreenState extends State<QrCardEditorScreen> {
                   child: GroupTextField(
                     key: const Key('qr-card-holder'),
                     controller: _holder,
-                    hint: 'Holder name',
+                    hint: 'Account name',
                     textCapitalization: TextCapitalization.words,
-                    onChanged: (_) => setState(() {}),
                   ),
                 ),
                 FormRow(
@@ -185,8 +181,7 @@ class _QrCardEditorScreenState extends State<QrCardEditorScreen> {
                   child: GroupTextField(
                     key: const Key('qr-card-ref'),
                     controller: _ref,
-                    hint: 'Reference',
-                    textCapitalization: TextCapitalization.words,
+                    hint: 'Account number',
                   ),
                 ),
               ],

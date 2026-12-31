@@ -12,6 +12,7 @@ import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/widgets/check_circle.dart';
 import 'package:expense/widgets/share_fallback.dart';
+import 'package:expense/widgets/qr_card_face.dart';
 import 'package:expense/widgets/top_bar_action.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -55,26 +56,92 @@ void main() {
       );
 
   group('QR cards', () {
-    testWidgets('Add is a header action; pinned card says Holder · Pinned', (
+    testWidgets('back and add match; the pinned card stands in front', (
       tester,
     ) async {
       final store = await freshStore();
-      store.qrCards = [card('a', 'eSewa', pinned: true), card('b', 'Bank')];
+      store.qrCards = [
+        card('b', 'Bank', at: 3),
+        card('a', 'eSewa', pinned: true, at: 2),
+      ];
       await pump(tester, store, QrCardsScreen(store: store));
 
-      expect(tester.widget(find.byKey(const Key('qr-add-card'))),
-          isA<TopBarAction>());
-      expect(find.text('Binod · Pinned'), findsOneWidget);
-      expect(find.text('Other cards'), findsOneWidget);
-      // One three-dots per card, 48dp.
-      for (final id in ['a', 'b']) {
-        final size = tester.getSize(find.byKey(Key('qr-menu-$id')));
-        expect(size.width, greaterThanOrEqualTo(48));
-        expect(size.height, greaterThanOrEqualTo(48));
-      }
+      final width = tester.getSize(find.byType(QrCardsScreen)).width;
+      final add = tester.widget<TopBarAction>(
+        find.byKey(const Key('qr-add-card')),
+      );
+      expect(add.raised, isTrue);
+      expect(tester.getCenter(find.byTooltip('Back')).dx, 40);
+      expect(
+        tester.getCenter(find.byKey(const Key('qr-add-card'))).dx,
+        width - 40,
+      );
+      final front = tester.getRect(find.byKey(const Key('qr-card-a')));
+      final next = tester.getRect(find.byKey(const Key('qr-card-b')));
+      expect(front.left, 20);
+      expect(front.height, 196);
+      expect(next.left, front.right + 12);
+      expect(next.left, lessThan(width), reason: 'the next card peeks');
     });
 
-    testWidgets('menu pins another card and unpins the pinned one', (
+    testWidgets('details follow the card in front; a tap copies as typed', (
+      tester,
+    ) async {
+      final copied = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied.add((call.arguments as Map)['text'] as String);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      final store = await freshStore();
+      store.qrCards = [
+        const QrCard(
+          id: 'a',
+          label: 'Bank',
+          holder: 'Asha Shrestha',
+          maskedRef: '0110 0175 4821',
+          isPinned: true,
+          createdAt: 3,
+        ),
+        const QrCard(id: 'b', label: 'eSewa', holder: 'Asha', createdAt: 2),
+        const QrCard(id: 'c', label: 'Khalti', holder: '', createdAt: 1),
+      ];
+      await pump(tester, store, QrCardsScreen(store: store));
+      expect(find.text('•••• 4821'), findsOneWidget);
+
+      await tester.tap(find.text('Account number'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(copied, ['0110 0175 4821']);
+      expect(find.text('Account number copied'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('qr-account-name')));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(copied.last, 'Asha Shrestha');
+      expect(find.text('Account name copied'), findsOneWidget);
+
+      Future<void> swipe() async {
+        await tester.drag(find.byType(ListView), const Offset(-250, 0));
+        await tester.pumpAndSettle();
+      }
+
+      await swipe();
+      expect(find.text('Asha'), findsOneWidget);
+      expect(find.text('Account number'), findsNothing);
+      await swipe();
+      expect(find.text('Account name'), findsNothing);
+      expect(find.text('Account number'), findsNothing);
+    });
+
+    testWidgets('the switch pins the card in front and leaves it there', (
       tester,
     ) async {
       final store = await freshStore();
@@ -83,21 +150,43 @@ void main() {
         card('b', 'Bank', at: 1),
       ];
       await pump(tester, store, QrCardsScreen(store: store));
-
-      await tester.tap(find.byKey(const Key('qr-menu-b')));
+      await tester.drag(find.byType(QrCardFace).first, const Offset(-250, 0));
       await tester.pumpAndSettle();
-      expect(find.text('Edit'), findsOneWidget);
-      expect(find.text('Delete'), findsOneWidget);
+      final at = tester.getRect(find.byKey(const Key('qr-card-b')));
+
+      await tester.ensureVisible(find.byKey(const Key('qr-card-pin')));
       await tester.tap(find.byKey(const Key('qr-card-pin')));
       await tester.pumpAndSettle();
       expect(store.qrCards.where((c) => c.isPinned).map((c) => c.id), ['b']);
-
-      await tester.tap(find.byKey(const Key('qr-menu-b')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('qr-card-unpin')));
+      expect(tester.getRect(find.byKey(const Key('qr-card-b'))).left, at.left);
+      await tester.tap(find.byKey(const Key('qr-card-pin')));
       await tester.pumpAndSettle();
       expect(store.qrCards.where((c) => c.isPinned), isEmpty);
-      expect(find.text('Cards'), findsOneWidget);
+    });
+
+    testWidgets('leaving the app closes the open card', (tester) async {
+      final store = await freshStore();
+      store.qrCards = [card('a', 'eSewa', pinned: true)];
+      await pump(tester, store, QrCardsScreen(store: store));
+      await tester.tap(find.byKey(const Key('qr-card-a')));
+      await tester.pumpAndSettle();
+      expect(find.byType(QrCardViewerScreen), findsOneWidget);
+      // The notification shade keeps it.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      expect(find.byType(QrCardViewerScreen), findsOneWidget);
+      for (final state in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(QrCardViewerScreen), findsNothing);
+      expect(find.byType(QrCardsScreen), findsOneWidget);
     });
 
     testWidgets('empty list offers Add QR card', (tester) async {

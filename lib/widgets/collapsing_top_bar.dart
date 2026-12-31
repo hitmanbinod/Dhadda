@@ -36,15 +36,16 @@ class TopBarSelection {
 /// ```dart
 /// CollapsingTopBar(
 ///   title: const TopBarTitle('History'),
-///   trailing: SettingsAvatarButton(...),
+///   trailing: AccountAvatarButton(...),
 ///   controller: scrollController,
 /// )
 /// ```
 ///
 /// The bar has no state of its own: [t] is derived from the scroll offset on
-/// every frame (via the pinned header's [shrinkOffset]). Scrolling up the list
-/// spends the first 56dp on the bar; scrolling back down returns the list to
-/// its top before the bar grows again. [CollapsingTopBarHost] handles the snap
+/// every frame (via the pinned header's [shrinkOffset]). With a [header]
+/// (Home) the title has a row of its own and the first 56dp of scrolling go to
+/// the bar. Without one the title shares the actions' row: the bar is one
+/// height, and only the title gets smaller. [CollapsingTopBarHost] handles the snap
 /// once the native drag/fling has settled.
 class CollapsingTopBar extends StatelessWidget {
   const CollapsingTopBar({
@@ -53,8 +54,6 @@ class CollapsingTopBar extends StatelessWidget {
     required this.trailing,
     required this.controller,
     this.header,
-    this.restEnd,
-    this.end,
     this.titleScaleAtCollapsed = TopBarTokens.titleScaleAtCollapsed,
     this.selection,
   });
@@ -76,13 +75,6 @@ class CollapsingTopBar extends StatelessWidget {
   /// rises and fades out by 50% collapse.
   final Widget? header;
 
-  /// Home's 3 dots. At rest they take the place of [end], which fades in over
-  /// the second half of the collapse.
-  final Widget? restEnd;
-
-  /// What [restEnd] turns into: the avatar every other tab ends on.
-  final Widget? end;
-
   /// Per-tab override for the collapsed title scale. Defaults to the shared
   /// token, so other tabs are unchanged.
   final double titleScaleAtCollapsed;
@@ -100,8 +92,6 @@ class CollapsingTopBar extends StatelessWidget {
         trailing: trailing,
         controller: controller,
         header: header,
-        restEnd: restEnd,
-        end: end,
         titleScaleAtCollapsed: titleScaleAtCollapsed,
         selection: selection,
       ),
@@ -115,8 +105,6 @@ class _CollapsingTopBarDelegate extends SliverPersistentHeaderDelegate {
     required this.trailing,
     required this.controller,
     required this.header,
-    required this.restEnd,
-    required this.end,
     required this.titleScaleAtCollapsed,
     required this.selection,
   });
@@ -125,8 +113,6 @@ class _CollapsingTopBarDelegate extends SliverPersistentHeaderDelegate {
   final Widget trailing;
   final ScrollController controller;
   final Widget? header;
-  final Widget? restEnd;
-  final Widget? end;
   final double titleScaleAtCollapsed;
   final TopBarSelection? selection;
 
@@ -134,7 +120,9 @@ class _CollapsingTopBarDelegate extends SliverPersistentHeaderDelegate {
   double get minExtent => TopBarTokens.collapsedHeight;
 
   @override
-  double get maxExtent => TopBarTokens.expandedHeight;
+  double get maxExtent => header == null
+      ? TopBarTokens.collapsedHeight
+      : TopBarTokens.expandedHeight;
 
   @override
   bool shouldRebuild(covariant _CollapsingTopBarDelegate oldDelegate) => true;
@@ -151,14 +139,13 @@ class _CollapsingTopBarDelegate extends SliverPersistentHeaderDelegate {
     final scrollOffset = controller.hasClients
         ? controller.offset
         : shrinkOffset;
-    final t = (scrollOffset / TopBarTokens.collapseRange).clamp(0.0, 1.0);
+    final range = CollapsingTopBarHost.rangeOf(hasHeader: header != null);
+    final t = (scrollOffset / range).clamp(0.0, 1.0);
     return _BarContent(
       t: t,
       title: title,
       trailing: trailing,
       header: header,
-      restEnd: restEnd,
-      end: end,
       titleScaleAtCollapsed: titleScaleAtCollapsed,
       selection: selection,
     );
@@ -171,8 +158,6 @@ class _BarContent extends StatelessWidget {
     required this.title,
     required this.trailing,
     required this.header,
-    required this.restEnd,
-    required this.end,
     required this.titleScaleAtCollapsed,
     required this.selection,
   });
@@ -182,60 +167,27 @@ class _BarContent extends StatelessWidget {
   final Widget title;
   final Widget trailing;
   final Widget? header;
-  final Widget? restEnd;
-  final Widget? end;
   final double titleScaleAtCollapsed;
 
   /// The actions: one row that never moves, so a button stays under the
-  /// finger while the title glides up beside it.
-  Widget _actions() {
-    const inset = TopBarTokens.horizontalPadding - TopBarTokens.actionInset;
-    const fadeEnd = DesignTokens.homeHeaderFadeEnd;
-    final actions = Row(
+  /// finger while the title glides or shrinks beside it. The last one ends on
+  /// the 20dp card edge.
+  Widget _actions() => Padding(
+    padding: const EdgeInsets.only(
+      right: TopBarTokens.horizontalPadding - TopBarTokens.actionInset,
+    ),
+    child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [UpdateAction(besideTitle: header == null), trailing],
-    );
-    final rest = restEnd;
-    if (rest == null) {
-      return Padding(
-        padding: const EdgeInsets.only(right: inset),
-        child: actions,
-      );
-    }
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Transform.translate(
-          offset: Offset(TopBarTokens.restShift * (1 - t), 0),
-          child: actions,
-        ),
-        SizedBox(
-          width: TopBarTokens.avatarGap + TopBarTokens.actionTap + inset,
-          height: TopBarTokens.headerHeight,
-          child: Stack(
-            children: [
-              Positioned(
-                right: inset,
-                child: _Fade(
-                  opacity: (t - fadeEnd) / (1 - fadeEnd),
-                  child: end!,
-                ),
-              ),
-              Positioned(
-                right: 0,
-                child: _Fade(opacity: 1 - t / fadeEnd, child: rest),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final height = TopBarTokens.expandedHeight - TopBarTokens.collapseRange * t;
+    final height = header == null
+        ? TopBarTokens.collapsedHeight
+        : TopBarTokens.expandedHeight - TopBarTokens.collapseRange * t;
     final titleScale = 1 - (1 - titleScaleAtCollapsed) * t;
 
     // Cap the system font scale for the title only, so very large
@@ -244,8 +196,34 @@ class _BarContent extends StatelessWidget {
         .scale(1)
         .clamp(0.0, TopBarTokens.maxTitleFontScale);
 
-    // As the bar collapses it turns into a translucent material over the
-    // content scrolling beneath it, instead of drawing a hard divider.
+    final titleLine = MediaQuery.withClampedTextScaling(
+      minScaleFactor: cappedScale,
+      maxScaleFactor: cappedScale,
+      child: DefaultTextStyle(
+        style: AppType.largeTitle.inFont(context).copyWith(
+          fontSize: TopBarTokens.titleFontSize,
+          fontWeight: TopBarTokens.titleWeight,
+          letterSpacing: TopBarTokens.titleLetterSpacing,
+          height: TopBarTokens.titleLineHeightFactor,
+          // Letters sit on the row's centre line in every font.
+          leadingDistribution: TextLeadingDistribution.even,
+          color: colors.textPrimary,
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        child: Transform.scale(
+          scale: titleScale,
+          alignment: Alignment.centerLeft,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            widthFactor: 1,
+            heightFactor: header == null ? 1 : null,
+            child: title,
+          ),
+        ),
+      ),
+    );
+
     final content = SizedBox(
         height: height,
         child: Stack(
@@ -262,44 +240,41 @@ class _BarContent extends StatelessWidget {
                   child: header!,
                 ),
               ),
-            Positioned(
-              left: TopBarTokens.horizontalPadding,
-              right: TopBarTokens.horizontalPadding,
-              bottom: TopBarTokens.titleBottomPadding,
-              height: TopBarTokens.titleLineHeight,
-              child: MediaQuery.withClampedTextScaling(
-                minScaleFactor: cappedScale,
-                maxScaleFactor: cappedScale,
-                child: DefaultTextStyle(
-                  style: AppType.largeTitle.inFont(context).copyWith(
-                    fontSize: TopBarTokens.titleFontSize,
-                    fontWeight: TopBarTokens.titleWeight,
-                    letterSpacing: TopBarTokens.titleLetterSpacing,
-                    height: TopBarTokens.titleLineHeightFactor,
-                    // Letters sit on the row's centre line in every font.
-                    leadingDistribution: TextLeadingDistribution.even,
-                    color: colors.textPrimary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  child: Transform.scale(
-                    scale: titleScale,
-                    alignment: Alignment.centerLeft,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: 1,
-                      child: title,
+            if (header == null)
+              Positioned(
+                left: TopBarTokens.horizontalPadding,
+                right: 0,
+                top: TopBarTokens.actionsTop,
+                height: TopBarTokens.headerHeight,
+                child: Row(
+                  children: [
+                    // Beside the buttons a very large font shrinks to fit.
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: titleLine,
+                      ),
                     ),
-                  ),
+                    _actions(),
+                  ],
                 ),
+              )
+            else ...[
+              Positioned(
+                left: TopBarTokens.horizontalPadding,
+                right: TopBarTokens.horizontalPadding,
+                bottom: TopBarTokens.titleBottomPadding,
+                height: TopBarTokens.titleLineHeight,
+                child: titleLine,
               ),
-            ),
-            Positioned(
-              right: 0,
-              top: TopBarTokens.actionsTop,
-              height: TopBarTokens.headerHeight,
-              child: _actions(),
-            ),
+              Positioned(
+                right: 0,
+                top: TopBarTokens.actionsTop,
+                height: TopBarTokens.headerHeight,
+                child: _actions(),
+              ),
+            ],
           ],
         ),
     );
@@ -457,10 +432,19 @@ class CollapsingTopBarHost extends StatefulWidget {
     super.key,
     required this.controller,
     required this.child,
+    this.range = TopBarTokens.collapseRange,
   });
 
   final ScrollController controller;
   final Widget child;
+
+  /// The scroll the bar settles over; zero for a tab whose own control settles
+  /// over that scroll (see `TuckSnap`).
+  final double range;
+
+  /// The scroll over which the title of a bar with or without a header changes.
+  static double rangeOf({required bool hasHeader}) =>
+      hasHeader ? TopBarTokens.collapseRange : TopBarTokens.inlineTitleRange;
 
   @override
   State<CollapsingTopBarHost> createState() => _CollapsingTopBarHostState();
@@ -475,7 +459,7 @@ class _CollapsingTopBarHostState extends State<CollapsingTopBarHost> {
   /// snap again every frame; the list then counts as scrolling forever and
   /// swallows every tap (seen on Ledger with one loan expanded).
   double get _collapsedOffset => widget.controller.position.maxScrollExtent
-      .clamp(0.0, TopBarTokens.collapseRange);
+      .clamp(0.0, widget.range);
 
   /// True when [offset] sits strictly inside the snap range.
   bool _between(double offset) =>

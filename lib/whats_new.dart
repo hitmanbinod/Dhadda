@@ -88,8 +88,8 @@ const Map<String, List<WhatsNewItem>> kWhatsNew = {
       caption: 'Opens sooner, and Home scrolls better.',
     ),
     WhatsNewItem(
-      title: 'Auto backup',
-      caption: 'Pick a folder in Settings and it saves daily.',
+      title: 'New QR cards',
+      caption: 'Swipe through them. Tap a number to copy it.',
     ),
   ],
   '1.16.0': [
@@ -251,11 +251,11 @@ const Map<String, List<WhatsNewItem>> kWhatsNew = {
 /// Each release's picture: three mini phones, left, centre, right. A version
 /// with no entry shows no picture.
 const Map<String, List<WhatsNewPhone>> kWhatsNewHeroes = {
-  // Themes, the new Home, Backup's own page.
+  // Themes, the new Home, QR cards.
   '1.17.0': [
     WhatsNewPhone(title: 'Appearance', rows: 5),
     WhatsNewPhone(title: 'Poush 2083', safe: true, rows: 4),
-    WhatsNewPhone(title: 'Backup', rows: 5),
+    WhatsNewPhone(title: 'QR cards', rows: 5),
   ],
   '1.16.0': _hero115,
   '1.15.1': _hero115,

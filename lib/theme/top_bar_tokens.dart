@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_spacing.dart';
 import 'tokens.dart';
+import 'tokens.g.dart';
 
 /// Single source of truth for the shared collapsing top bar.
 ///
@@ -9,8 +10,9 @@ import 'tokens.dart';
 /// scale, padding or timing. Units are dp/sp; the design preview's px equal dp.
 abstract final class TopBarTokens {
   // --- geometry -----------------------------------------------------------
-  /// 4 top + 48 header + 8 gap + 48 title + 4 bottom = 112. The 40dp avatar
-  /// is drawn at 8..48 and the title's 40dp line at 64..104.
+  /// Home only: 4 top + 48 header + 8 gap + 48 title + 4 bottom = 112. A tab
+  /// without a greeting keeps its title on the actions' line, so its bar is
+  /// [collapsedHeight] tall at rest too.
   static const double expandedHeight =
       AppSpacing.headerTop +
       AppSpacing.header +
@@ -19,6 +21,9 @@ abstract final class TopBarTokens {
       titleBottomPadding;
   static const double collapsedHeight = 56;
   static const double collapseRange = expandedHeight - collapsedHeight; // 56
+
+  /// The scroll over which a title on the actions' line goes from 28 to 20sp.
+  static const double inlineTitleRange = 48;
 
   /// Symmetrical gutter: title on the left, trailing widgets on the right.
   /// Matches the page's 20dp margin so every tab shares one left edge.
@@ -73,27 +78,29 @@ abstract final class TopBarTokens {
   // --- trailing widgets ---------------------------------------------------
 
   // --- snap ----------------------------------------------------------------
-  /// 45% of the 56dp collapse range.
+  /// About half of the range.
   static const double snapThreshold = 25;
   static const Duration snapDuration = Duration(milliseconds: 200);
   static const Curve snapCurve = Curves.easeOutCubic;
 
   /// Header actions (see `TopBarAction`): a 48dp target around a 40dp visual
-  /// circle with a 24dp glyph. 40dp is also the header avatar's diameter.
+  /// circle with a 24dp glyph.
   static const double actionTap = 48;
   static const double actionVisual = 40;
   static const double actionIcon = 24;
 
-  /// Target minus visual, per side. The bar pulls its trailing slot out by
-  /// this much so the avatar ends on the same edge as the cards.
+  /// Target minus visual, per side: a page's last action is pulled out by
+  /// this much, so its circle ends on the same edge as the cards. Home's 3 dots, the
+  /// avatar of the other tabs and a pushed page's menu all end there.
   static const double actionInset = (actionTap - actionVisual) / 2;
+
+  /// The avatar ([DesignTokens.homeAvatar]) is smaller than an action's
+  /// circle. Its button sits this much further right, so the avatar itself
+  /// ends on the card edge.
+  static const double avatarShift =
+      (actionVisual - DesignTokens.homeAvatar) / 2;
 
   /// Extra room between an action and the avatar: 24dp from the glyph to the
   /// ring, the same 24dp that separates two glyphs.
-  static const double avatarGap = 8;
-
-  /// At rest Home ends on its 3 dots, whose glyph lines up with the card
-  /// edge: the actions before them sit this much further right than beside
-  /// the avatar, and glide left as it arrives.
-  static const double restShift = 24;
+  static const double avatarGap = 4;
 }

@@ -133,7 +133,7 @@ abstract final class DesignTokens {
   static const double menuOpenDuration = 180.0;
   static const double menuScaleBegin = 0.92;
 
-  static const double homeAvatar = 40.0;
+  static const double homeAvatar = 36.0;
   static const double homeGap = 12.0;
   static const double homeNameSize = 16.0;
   static const double homeGreetingSize = 14.0;
@@ -280,7 +280,7 @@ abstract final class DesignTokens {
   static const double formCategoryTileHeight = 48.0;
   static const double formCategoryTileRadius = 24.0;
   static const double formPaymentTileHeight = 72.0;
-  static const double formChoiceTileHeight = 64.0;
+  static const double formChoiceTileHeight = 72.0;
   static const double formChoiceLabelSize = 12.0;
   static const double formDetailRowHeight = 48.0;
   static const double formPaymentTileRadius = 16.0;

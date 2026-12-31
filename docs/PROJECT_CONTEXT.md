@@ -828,7 +828,16 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
   and the SQLite file read-only. PIN or hide-balance masks all numbers.
   Actions route through `AppShortcuts.kt` → `app_shortcuts.dart` → `RootShell`.
   Details: `docs/WIDGETS_CATALOG.md`, `docs/WIDGET_RULES.md`.
-- Four static launcher shortcuts: Add expense, Link to PC, Widgets, Show QR.
+- Four static launcher shortcuts: Add expense, Link to PC, Widgets, Show QR. White glyphs on an Ocean disc
+  (`@color/shortcut_disc`). A shortcut runs once: opening from Recents, or after Android closed the app, hands over the
+  old intent and `MainActivity` ignores it.
+- **QR cards** (`qr_cards_screen.dart`): swiped side by side, pinned first; under them the front card's account name and
+  number (tap copies as typed; an empty one is hidden), Show full screen, Edit, Pinned, Delete. The number is
+  `QrCard.maskedRef`, kept on the phone and in backups, never sent to the computer page. An open card leaves the
+  phone's brightness alone and closes when the app is left.
+- **Default categories:** Food & Drinks, Travel, Fuel, Rent, Shopping, Bills, Health, Education, Fun, Other. An older
+  install gets the new name (only if still "Food") and the two new ones once (`expense_default_categories_v2`).
+  Restoring an older backup keeps that backup's own list.
 
 ### Android scrolling screenshots
 

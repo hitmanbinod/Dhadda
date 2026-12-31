@@ -115,7 +115,7 @@
   --menu-shadow-alpha:0.28px;
   --menu-open-duration:180px;
   --menu-scale-begin:0.92px;
-  --home-avatar:40px;
+  --home-avatar:36px;
   --home-gap:12px;
   --home-name-size:16px;
   --home-greeting-size:14px;
@@ -252,7 +252,7 @@
   --form-category-tile-height:48px;
   --form-category-tile-radius:24px;
   --form-payment-tile-height:72px;
-  --form-choice-tile-height:64px;
+  --form-choice-tile-height:72px;
   --form-choice-label-size:12px;
   --form-detail-row-height:48px;
   --form-payment-tile-radius:16px;

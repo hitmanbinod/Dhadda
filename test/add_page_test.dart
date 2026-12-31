@@ -238,7 +238,7 @@ void main() {
     ]) {
       await open(tester, store, size: size, scale: scale);
       expect(across(tester), columns, reason: '$size x$scale');
-      expect(tester.getSize(tile(0)).height, 64);
+      expect(tester.getSize(tile(0)).height, 72);
       expect(tester.takeException(), isNull);
     }
     await open(tester, store);
@@ -370,7 +370,7 @@ void main() {
     await sheet((c) => showCategoryPicker(c, store, type: 'expense'));
     expect(find.text('Choose category'), findsOneWidget);
     final tile = find.byKey(const ValueKey('category-food'));
-    expect(tester.getSize(tile).height, 64);
+    expect(tester.getSize(tile).height, 72);
     await shoot(tester, kPage, 'picker');
     await tester.pumpWidget(const SizedBox());
     await open(tester, store, screen: NewGroupScreen(store: store));

@@ -57,7 +57,16 @@ Releases + F-Droid only.
 - Menus: the choice in use is tinted and ticked, in every filter and three-dot menu.
 - Insights: a calmer first card with what you spent, how it compares and the amount per day. Income and Net moved
   to Cash flow. How you pay is one bar with a row for each method. Very large amounts are shortened on charts.
-- The header is lower and calmer: it takes 44dp less, and its buttons no longer move while you scroll.
+- The header is lower and calmer: its buttons no longer move while you scroll, and both sides end in line with the
+  cards. History, Insights and Ledger have the title beside the buttons, which leaves more room for the list. Home
+  keeps its three dots when scrolled. The avatar is a little smaller.
+- QR cards, redrawn: swipe through your cards, with the account name and number of the one in front under them. Tap
+  either to copy it. Both are optional; a card shows only the last four digits.
+- Opening a QR card no longer turns the screen to full brightness, and Dhadda no longer reopens on a card you showed
+  earlier.
+- The shortcuts on Dhadda's launcher icon have new icons that are clear on a light and a dark menu.
+- Food is now Food & Drinks, and Education and Fun join the first categories, ten in all. Your entries, icons and
+  colours stay; a category you renamed keeps its name.
 - Backup: Include receipts, a switch in Settings. Receipt photos go in the backup file, encrypted or not, and come
   back when you import it. On by default; the backup is larger with it.
 

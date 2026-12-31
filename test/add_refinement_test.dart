@@ -172,7 +172,7 @@ void main() {
       expect(whitePill, findsNothing);
     });
 
-    testWidgets('category tiles are 64dp and long press edits', (tester) async {
+    testWidgets('category tiles are 72dp and long press edits', (tester) async {
       tester.view.physicalSize = const Size(420, 1200);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -189,7 +189,7 @@ void main() {
       expect(tiles, findsWidgets);
       final first = tester.widget<ChoiceTile>(tiles.first);
       expect(first.radius, 16);
-      expect(tester.getSize(tiles.first).height, 64);
+      expect(tester.getSize(tiles.first).height, 72);
       expect(find.byKey(const Key('add-new-category')), findsOneWidget);
 
       // Long press enters edit mode: Done replaces New and the hint appears.

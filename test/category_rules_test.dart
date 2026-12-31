@@ -153,7 +153,7 @@ void main() {
       await tester.pumpAndSettle();
       final chip = find.byKey(const Key('add-category-suggestion'));
       expect(chip, findsOneWidget);
-      expect(find.text('Food?'), findsOneWidget);
+      expect(find.text('Food & Drinks?'), findsOneWidget);
       expect(store.transactions.single.categoryId, 'travel');
 
       await tester.tap(chip);
@@ -176,7 +176,7 @@ void main() {
       expect(find.byKey(const Key('rules-test')), findsOneWidget);
       await tester.enterText(find.byKey(const Key('rules-test')), 'momo');
       await tester.pumpAndSettle();
-      expect(find.text('Matches: Food'), findsOneWidget);
+      expect(find.text('Matches: Food & Drinks'), findsOneWidget);
     });
 
     Widget rulesApp(ExpenseStore store) =>
@@ -201,7 +201,7 @@ void main() {
       await store.addCategoryRule(text: 'momo', categoryId: 'food');
       await tester.pumpAndSettle();
       expect(find.text('No rules yet'), findsNothing);
-      expect(find.text('Food · Any type'), findsOneWidget);
+      expect(find.text('Food & Drinks · Any type'), findsOneWidget);
     });
 
     testWidgets('Delete in the edit sheet removes the rule and offers Undo', (

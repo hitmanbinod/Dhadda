@@ -1,16 +1,13 @@
-// Part 3: full-screen pinned QR. The white plate keeps a saved screenshot
-// scannable in dark mode; brightness is raised only while this route is open.
+// One QR card held up to be scanned. It never touches the phone's brightness,
+// and it closes when the app is left, so the next opening starts on the page
+// the card was opened from.
 import 'package:flutter/material.dart';
 
-import '../qr_brightness.dart';
 import '../qr_cards.dart';
 import '../theme/palette.dart';
-import '../theme/shape.dart';
 import '../theme/tokens.dart';
-import '../theme/tokens.g.dart';
-import '../theme/typography.dart';
 import '../widgets/page_top_bar.dart';
-import '../widgets/qr_image.dart';
+import '../widgets/qr_card_face.dart';
 
 class QrCardViewerScreen extends StatefulWidget {
   final QrCard card;
@@ -21,78 +18,57 @@ class QrCardViewerScreen extends StatefulWidget {
   State<QrCardViewerScreen> createState() => _QrCardViewerScreenState();
 }
 
-class _QrCardViewerScreenState extends State<QrCardViewerScreen> {
+class _QrCardViewerScreenState extends State<QrCardViewerScreen>
+    with WidgetsBindingObserver {
+  /// As wide as the card grows on a tablet.
+  static const double _maxWidth = 400;
+
   @override
   void initState() {
     super.initState();
-    QrBrightness.raise();
+    WidgetsBinding.instance.addObserver(this);
   }
 
   @override
   void dispose() {
-    QrBrightness.restore();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Not `inactive`: pulling down the notification shade keeps the card.
+    if (state != AppLifecycleState.paused || !mounted) return;
+    final route = ModalRoute.of(context);
+    // No animation: nobody is looking.
+    if (route != null && route.isActive && !route.isFirst) {
+      Navigator.of(context).removeRoute(route);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
     return Scaffold(
-      backgroundColor: colors.background,
+      backgroundColor: AppColors.of(context).background,
       body: SafeArea(
         top: false,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            PageTopBar(title: widget.card.label),
+            const PageTopBar.round(),
             Expanded(
               child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Spacing.screen,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(
+                    Spacing.screen,
+                    Spacing.sm,
+                    Spacing.screen,
+                    Spacing.xl,
                   ),
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    child: Container(
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: DesignTokens.lightSurface,
-                        borderRadius: AppShape.of(context).panelRadius,
-                      ),
-                      child: Semantics(
-                        image: true,
-                        label: 'QR code for ${widget.card.label}',
-                        child: QrImage(path: widget.card.imagePath),
-                      ),
-                    ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: _maxWidth),
+                    child: QrCardFace.open(card: widget.card),
                   ),
                 ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Spacing.screen,
-                Spacing.md,
-                Spacing.screen,
-                Spacing.xl,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text(
-                    widget.card.label,
-                    textAlign: TextAlign.center,
-                    style: AppType.title.copyWith(color: colors.textPrimary),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    widget.card.subtitle,
-                    textAlign: TextAlign.center,
-                    style: AppType.caption.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
               ),
             ),
           ],

@@ -1,5 +1,6 @@
 import 'package:expense/screens/history_screen.dart';
 import 'package:expense/store.dart';
+import 'package:expense/theme/tokens.g.dart';
 import 'package:expense/widgets/collapsing_top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,9 +51,9 @@ void main() {
     final searchIcon = find.byKey(const Key('history-search-icon'));
     final bar = find.byKey(CollapsingTopBar.surfaceKey);
     final restFilters = tester.getRect(filters);
-    // At rest the search row sits right under the expanded 112dp bar, the
+    // At rest the search row sits right under the one-row 56dp bar, the
     // pills under it, and the bar shows Export instead of search.
-    expect(tester.getRect(bar).height, 112);
+    expect(tester.getRect(bar).height, 56);
     expect(
       tester.getRect(field).top - tester.getRect(bar).bottom,
       closeTo(0, 0.5),
@@ -66,7 +67,7 @@ void main() {
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
     await tester.pumpAndSettle();
 
-    // Scrolled: the bar has collapsed to 56dp, the search row has slid under
+    // Scrolled: the bar is as tall as before, the search row has slid under
     // it and handed over to the bar's search icon, and the pills are pinned
     // right under the bar at full height.
     expect(tester.getRect(bar).height, 56);
@@ -82,11 +83,11 @@ void main() {
     final ctrl = tester
         .widget<CustomScrollView>(find.byType(CustomScrollView))
         .controller!;
-    ctrl.jumpTo(56);
+    ctrl.jumpTo(0);
     await tester.pump();
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -20));
     await tester.pumpAndSettle();
-    expect(ctrl.offset, anyOf(56, 112));
+    expect(ctrl.offset, anyOf(0, DesignTokens.searchHeight + 4));
 
     // The search icon brings the full search row back, focused.
     ctrl.jumpTo(400);

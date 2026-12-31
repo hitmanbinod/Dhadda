@@ -6,6 +6,7 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
+import 'top_bar_action.dart';
 
 /// The one header of every pushed page: status-bar padding, a 56dp bar, a
 /// 48dp back button at the screen edge, a 20dp title (one line, optional 13dp
@@ -16,6 +17,8 @@ import '../theme/typography.dart';
 class PageTopBar extends StatefulWidget {
   final String title;
   final String? subtitle;
+  final bool round;
+  final Widget? _action;
   final List<Widget>? actions;
   final VoidCallback? onBack;
   final Key? backKey;
@@ -31,7 +34,22 @@ class PageTopBar extends StatefulWidget {
     this.onBack,
     this.backKey,
     this.scrollController,
-  });
+  }) : round = false,
+       _action = null;
+
+  /// For a page that carries its own large title: back and the one [action]
+  /// as matching 40dp circles, each ending on the 20dp page edge.
+  const PageTopBar.round({
+    super.key,
+    Widget? action,
+    this.onBack,
+    this.backKey,
+    this.scrollController,
+  }) : title = '',
+       subtitle = null,
+       actions = null,
+       _action = action,
+       round = true;
 
   @override
   State<PageTopBar> createState() => _PageTopBarState();
@@ -81,6 +99,24 @@ class _PageTopBarState extends State<PageTopBar> {
             height: DesignTokens.formAppBarHeight,
             child: Row(
               children: [
+                if (widget.round) ...[
+                  const SizedBox(
+                    width: Spacing.screen - TopBarTokens.actionInset,
+                  ),
+                  TopBarAction(
+                    key: widget.backKey,
+                    icon: AppIcons.back,
+                    tooltip: 'Back',
+                    raised: true,
+                    onPressed:
+                        widget.onBack ?? () => Navigator.of(context).maybePop(),
+                  ),
+                  const Spacer(),
+                  ?widget._action,
+                  const SizedBox(
+                    width: Spacing.screen - TopBarTokens.actionInset,
+                  ),
+                ] else ...[
                 IconButton(
                   key: widget.backKey,
                   tooltip: 'Back',
@@ -140,6 +176,7 @@ class _PageTopBarState extends State<PageTopBar> {
                   ),
                 ] else
                   const SizedBox(width: Spacing.screen),
+                ],
               ],
             ),
           ),

@@ -25,6 +25,7 @@ void main() {
             controller: controller,
             slivers: [
               CollapsingTopBar(
+                header: const SizedBox(),
                 title: const TopBarTitle('History'),
                 trailing: const SizedBox(width: 48, height: 48),
                 controller: controller,

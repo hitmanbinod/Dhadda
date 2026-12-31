@@ -86,6 +86,7 @@ class ExpenseStore extends ChangeNotifier {
   /// id. Together with AppDb.dbSchemaVersion 4 this makes the split a
   /// one-time, resumable migration on both SQLite and prefs/web backends.
   static const _kLedgerMigrated = 'expense_ledgers_migrated_v1';
+  static const _kDefaultCats = 'expense_default_categories_v2';
 
   /// Set to 1 once ledger icons exist and legacy category budgets have been
   /// copied into the Personal book. Also one-time and resumable.
@@ -574,6 +575,7 @@ class ExpenseStore extends ChangeNotifier {
     await _ensureAccountFields(p);
     await _ensureAccountIconFields(p);
     await _ensureV2Init(p);
+    await _ensureDefaultCategories(p);
     startupMark('ensure');
     _sortTxns();
     _reconcileMerchants();
@@ -702,6 +704,60 @@ class ExpenseStore extends ChangeNotifier {
       debugPrint('Dhadda: v2 marker unwritable (${e.runtimeType}).');
       _v2ready = false;
     }
+  }
+
+  /// Once per install, for data from before 1.17.0: Food becomes Food & Drinks
+  /// if it still has its first name, and Education and Fun join the list
+  /// unless one of that name is there. Icons, colours, budgets and entries stay
+  /// as they are, and a category deleted later does not come back.
+  Future<void> _ensureDefaultCategories(SharedPreferences p) async {
+    if (p.getInt(_kDefaultCats) == 1) return;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    final next = [...categories];
+    final changed = <String>[];
+    final food = next.indexWhere(
+      (c) => c.id == 'food' && c.name.trim() == 'Food',
+    );
+    if (food >= 0) {
+      final c = next[food];
+      next[food] = Category(
+        id: c.id,
+        name: 'Food & Drinks',
+        icon: c.icon,
+        color: c.color,
+        budget: c.budget,
+        type: c.type,
+      );
+      changed.add(c.id);
+    }
+    if (next.isNotEmpty) {
+      for (final seed in [educationDefault(), funDefault()]) {
+        final name = seed.name.toLowerCase();
+        if (_tombs.containsKey(_mkey(SyncType.cat, seed.id)) ||
+            next.any(
+              (c) => c.id == seed.id || c.name.trim().toLowerCase() == name,
+            )) {
+          continue;
+        }
+        final other = next.indexWhere((c) => c.id == 'other');
+        next.insert(other < 0 ? next.length : other, seed);
+        changed.add(seed.id);
+      }
+    }
+    if (changed.isNotEmpty) {
+      categories = next;
+      _touch();
+      final saved = await _persistDomain(before, prevUpdated, (d) async {
+        await d.saveCategories(categories);
+        for (final id in changed) {
+          final rm = _bumpRev(SyncType.cat, id);
+          await d.saveRecordMeta(SyncType.cat, id, rm.rev, rm.by);
+        }
+      });
+      if (!saved) return;
+    }
+    await p.setInt(_kDefaultCats, 1);
   }
 
   static String _mkey(String type, String id) => '$type/$id';

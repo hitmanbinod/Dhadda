@@ -159,19 +159,35 @@ class CategoryGuesser {
     String? next = idea;
     while (next != null) {
       final known = _ideas[next]!;
+      String? named() {
+        for (final name in known.names) {
+          for (final c in usable) {
+            if (c.id != known.id && c.name.trim().toLowerCase() == name) {
+              return c.id;
+            }
+          }
+        }
+        return null;
+      }
+
+      // Education and Fun came in 1.17.0: whoever had already made one of
+      // their own ("Entertainment") keeps getting theirs.
+      if (_later.contains(next)) {
+        final own = named();
+        if (own != null) return own;
+      }
       for (final c in usable) {
         if (c.id == known.id) return c.id;
       }
-      for (final name in known.names) {
-        for (final c in usable) {
-          if (c.name.trim().toLowerCase() == name) return c.id;
-        }
-      }
+      final own = named();
+      if (own != null) return own;
       next = known.parent;
     }
     return null;
   }
 }
+
+const _later = {'education', 'fun'};
 
 class _Uses {
   int count = 0;
@@ -220,7 +236,7 @@ const _ideas = <String, _Idea>{
   'fuel': (id: 'fuel', names: ['fuel', 'petrol'], parent: 'travel'),
   'bills': (id: 'bills', names: ['bills', 'utilities'], parent: null),
   'education': (
-    id: '',
+    id: 'education',
     names: ['education', 'school', 'study', 'studies', 'fees'],
     parent: 'bills',
   ),
@@ -232,7 +248,7 @@ const _ideas = <String, _Idea>{
   'shopping': (id: 'shopping', names: ['shopping'], parent: null),
   'rent': (id: 'rent', names: ['rent'], parent: null),
   'fun': (
-    id: '',
+    id: 'fun',
     names: ['fun', 'entertainment', 'leisure', 'movies'],
     parent: null,
   ),

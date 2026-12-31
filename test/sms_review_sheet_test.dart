@@ -206,12 +206,12 @@ void main() {
         ),
       );
       await tapText(tester, 'go');
-      await tapText(tester, 'Food');
+      await tapText(tester, 'Food & Drinks');
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       // Saving touches the receipt folder (real IO), holds the saved check,
       // then the prompt waits for "Saved" to leave.
-      final prompt = find.text('Always put "Bhatbhateni" in Food?');
+      final prompt = find.text('Always put "Bhatbhateni" in Food & Drinks?');
       for (var i = 0; i < 20 && prompt.evaluate().isEmpty; i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)),
@@ -229,7 +229,7 @@ void main() {
         'Bhatbhateni',
       );
       await tester.pumpAndSettle();
-      expect(find.text('Food?'), findsOneWidget);
+      expect(find.text('Food & Drinks?'), findsOneWidget);
     });
   });
 

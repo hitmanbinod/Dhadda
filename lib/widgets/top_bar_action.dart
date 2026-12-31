@@ -4,7 +4,7 @@ import '../theme/palette.dart';
 import '../theme/top_bar_tokens.dart';
 
 /// The one header action used by every tab: a bare 24dp glyph centred in a
-/// 48dp target. A 40dp circle (the avatar's diameter) appears only while it
+/// 48dp target. A 40dp circle appears only while it
 /// is pressed or its menu is open. Actions sit edge to edge, so their centres
 /// are always 48dp apart, and they never scale with the collapsing bar.
 class TopBarAction extends StatelessWidget {
@@ -16,6 +16,7 @@ class TopBarAction extends StatelessWidget {
     required this.onPressed,
     this.color,
     this.open = false,
+    this.raised = false,
     this.height = TopBarTokens.actionTap,
   }) : assert(icon != null || iconWidget != null);
 
@@ -33,6 +34,10 @@ class TopBarAction extends StatelessWidget {
 
   /// Keeps the circle painted while this action's popup is showing.
   final bool open;
+
+  /// The circle always shows, as a small card: the buttons of a page whose
+  /// title stands under its bar (`PageTopBar.round`).
+  final bool raised;
 
   /// Home's 44dp header row is shorter than the standard target.
   final double height;
@@ -54,7 +59,12 @@ class TopBarAction extends StatelessWidget {
         style: IconButton.styleFrom(
           minimumSize: const Size.square(TopBarTokens.actionVisual),
           fixedSize: const Size.square(TopBarTokens.actionVisual),
-          backgroundColor: open ? colors.selectedFill : null,
+          backgroundColor: open
+              ? colors.selectedFill
+              : raised
+              ? colors.card
+              : null,
+          side: raised ? BorderSide(color: colors.hairline) : null,
         ),
         icon:
             iconWidget ??

@@ -132,7 +132,7 @@ class ProfileAvatar extends StatelessWidget {
   }
 }
 
-/// The one account avatar used in every tab header: Home's 40dp ringed
+/// The one account avatar used in every tab header: Home's ringed
 /// [ProfileAvatar] built straight from the store, so photo, initial and ring
 /// match Home exactly on History, Insights and Ledger too. Home passes no
 /// [onTap] because its greeting row already owns the tap; the other tabs pass
@@ -142,18 +142,10 @@ class AccountAvatarButton extends StatelessWidget {
     super.key,
     required this.store,
     this.onTap,
-    this.tapSize = Sizes.minTap,
-    this.tooltip = 'Settings',
-    this.semanticLabel = 'Open settings',
   });
 
   final ExpenseStore store;
   final VoidCallback? onTap;
-  final double tapSize;
-
-  /// Home's scrolled bar uses the avatar as its menu button.
-  final String tooltip;
-  final String semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -165,20 +157,22 @@ class AccountAvatarButton extends StatelessWidget {
     if (action == null) return avatar;
     return Padding(
       padding: const EdgeInsets.only(left: TopBarTokens.avatarGap),
-      child: Tooltip(
-        message: tooltip,
-        child: Semantics(
-          button: true,
-          label: semanticLabel,
-          child: SizedBox(
-            width: tapSize,
-            height: tapSize,
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkResponse(
-                onTap: action,
-                radius: tapSize / 2,
-                child: Center(child: avatar),
+      child: Transform.translate(
+        offset: const Offset(TopBarTokens.avatarShift, 0),
+        child: Tooltip(
+          message: 'Settings',
+          child: Semantics(
+            button: true,
+            label: 'Open settings',
+            child: SizedBox.square(
+              dimension: Sizes.minTap,
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkResponse(
+                  onTap: action,
+                  radius: Sizes.minTap / 2,
+                  child: Center(child: avatar),
+                ),
               ),
             ),
           ),
@@ -188,8 +182,7 @@ class AccountAvatarButton extends StatelessWidget {
   }
 }
 
-/// 40 dp avatar with a 48 dp tap target (56 dp unscaled in the collapsing
-/// top bar, so it still clears 48 dp after the bar's 0.88 trailing scale).
+/// The avatar of the wide layout's bar, with a 48 dp tap target.
 class SettingsAvatarButton extends StatelessWidget {
   const SettingsAvatarButton({
     super.key,
@@ -248,7 +241,7 @@ class SettingsAvatarButton extends StatelessWidget {
               child: Center(
                 child: ProfileAvatar(
                   name: name,
-                  size: 40,
+                  size: DesignTokens.homeAvatar,
                   style: style,
                   characterId: characterId,
                   emoji: emoji,

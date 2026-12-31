@@ -704,16 +704,19 @@ class _HomeScreenState extends State<HomeScreen>
             ),
           ),
           header: _accountRow(store, colors),
-          // One account switch in one place, scrolled or not. Only the last
-          // slot changes: the 3 dots give way to the avatar, which opens the
-          // same menu, so every tab's scrolled bar ends on the avatar.
-          trailing: AccountPickerButton(
-            store: store,
-            semanticKey: const Key('home-account-switch'),
-            keyed: true,
+          // The account switch and the 3 dots stay where they are, scrolled
+          // or not.
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AccountPickerButton(
+                store: store,
+                semanticKey: const Key('home-account-switch'),
+                keyed: true,
+              ),
+              _moreMenu(buttonKey: const Key('home-more')),
+            ],
           ),
-          restEnd: _moreMenu(buttonKey: const Key('home-more')),
-          end: _moreMenu(avatarStore: store),
           slivers: slivers,
           onRefresh: _doSync,
         );
@@ -863,6 +866,8 @@ class _HomeScreenState extends State<HomeScreen>
         // Room for the actions of the bar.
         padding: EdgeInsets.only(
           right:
+              TopBarTokens.horizontalPadding -
+              TopBarTokens.actionInset +
               (UpdateAction.shownFor(update) ? 3 : 2) * TopBarTokens.actionTap,
         ),
         child: child,
@@ -944,11 +949,9 @@ class _HomeScreenState extends State<HomeScreen>
   Widget _moreMenu({
     Key? buttonKey,
     double height = TopBarTokens.actionTap,
-    ExpenseStore? avatarStore,
   }) {
     return HomeMoreMenu(
       buttonKey: buttonKey,
-      avatarStore: avatarStore,
       height: height,
       toCheck: context.read<ExpenseStore>().smsToCheck,
       onEditHome: _openEditHome,

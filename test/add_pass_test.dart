@@ -370,7 +370,7 @@ void main() {
     tester,
   ) async {
     final store = await freshStore();
-    expect(store.categoriesOf('expense').map((c) => c.name), contains('Food'));
+    expect(store.categoriesOf('expense').map((c) => c.name), contains('Food & Drinks'));
     expect(store.categoriesOf('income').map((c) => c.name), [
         'Salary',
         'Business',
@@ -391,7 +391,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Salary'), findsOneWidget);
-    expect(find.text('Food'), findsNothing);
+    expect(find.text('Food & Drinks'), findsNothing);
     expect(
       find.byWidgetPredicate(
         (w) => w is ChoiceTile && w.label == 'Salary' && w.selected,

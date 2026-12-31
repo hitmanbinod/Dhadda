@@ -2830,3 +2830,16 @@ Branch `feat/motion-foundation`, one session, separate commits:
     above the page's Scaffold, where Flutter's fallback style is. `inFont` now takes the theme's font there.
   - Found, not changed: Tide's own light accent on a tonal button reads 4.20 on the page (4.5 wanted). The runbook's
     `build_embedded_web.dart --check` fails since that bundle was archived (39d8ca9); no release needs it.
+- 2026-12-31, the owner's UI notes before 1.17.0 goes out (mock on Doop, approved with "no capsule, slightly smaller avatar"):
+  - Header: `CollapsingTopBar` lost `restEnd`/`end` (Home's dots hung 8dp past the edge and turned into the avatar). Without a
+    `header` it is one 56dp row. History's search row and Insights' tabs now tuck from offset 0, and they alone settle
+    there (`AppScreen.settles: false`), so two snaps never pull at once.
+  - QR: `qr_brightness.dart` and its channel are gone. Reopening had two causes: the viewer stayed on the stack, and a
+    relaunch from Recents replayed the SHOW_QR intent.
+  - `ChoiceFace` gives the name two lines of room, so the glyphs in a row stay level.
+  - Categories migrate in `_ensureDefaultCategories`, once, with a rev bump so linked devices follow.
+  - Someone who had made their own "Entertainment" or "Education" category keeps getting it from the guesser, ahead of the new
+    default (`_later` in `category_guess.dart`).
+  - Computer page: a category name takes two lines (`tiles.css`), seen in the dev server with "Food & Drinks".
+  - Checks: analyze no errors or warnings, 2262 tests pass, tokens in sync, debug arm64 build passes. Not yet on a phone:
+    none was connected (header, QR cards, brightness, reopening and the shortcut icons still need a look there).
