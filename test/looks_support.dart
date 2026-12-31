@@ -45,13 +45,14 @@ Future<void> loadAppFonts() async {
   if (root == null) return;
   final dir = Directory('$root/bin/cache/artifacts/material_fonts');
   if (!dir.existsSync()) return;
-  await _load('Roboto', [
-    for (final file in dir.listSync().whereType<File>())
-      if (file.path.toLowerCase().contains('roboto-')) file,
-  ]);
-  await _load('MaterialIcons', [
-    File('${dir.path}/materialicons-regular.otf'),
-  ]);
+  // Looked up by listing: the names have capitals on Linux (CI), not here.
+  final files = dir.listSync().whereType<File>().toList();
+  List<File> named(String part) => [
+    for (final file in files)
+      if (file.path.toLowerCase().contains(part)) file,
+  ];
+  await _load('Roboto', named('roboto-'));
+  await _load('MaterialIcons', named('materialicons-regular.otf'));
 }
 
 /// Writes what the [RepaintBoundary] with [key] shows.
