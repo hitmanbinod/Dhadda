@@ -1,5 +1,6 @@
 export 'amount_field.dart';
 export 'choice_tile.dart';
+export 'detail_grid.dart';
 export 'form_group_card.dart';
 export 'form_scaffold.dart';
 export 'form_sections.dart';

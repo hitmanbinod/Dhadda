@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../theme/app_icons.dart';
 
 import '../../merchants.dart';
@@ -9,8 +10,9 @@ import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
 
 /// Optional merchant section for expenses. The 56dp input row uses the same
-/// 16dp padding, 20dp glyph and 12dp gap as the Account/Event rows; recents
-/// and suggestions sit below at that same 16dp content edge. All data is
+/// 16dp padding, 20dp glyph and 12dp gap as the Note row. While it is empty,
+/// as many recent merchants as fit wait at the end of the line, so the card
+/// keeps its height; suggestions sit below. All data is
 /// local and offline; nothing here touches sync or storage keys.
 class MerchantField extends StatefulWidget {
   final ExpenseStore store;
@@ -77,8 +79,7 @@ class _MerchantFieldState extends State<MerchantField> {
       return;
     }
     final resolved = await widget.onConfirm?.call(trimmed);
-    final canonical =
-        resolved == null || resolved.isEmpty ? trimmed : resolved;
+    final canonical = resolved == null || resolved.isEmpty ? trimmed : resolved;
     if (!mounted) return;
     _focus.unfocus();
     _controller
@@ -93,9 +94,11 @@ class _MerchantFieldState extends State<MerchantField> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final query = _controller.text.trim();
-    final recents = query.isEmpty || _confirmed
+    final recents = query.isEmpty
         ? widget.store.recentMerchants
         : const <Merchant>[];
+    // Large text leaves no room beside the field: the recents go below it.
+    final inline = MediaQuery.textScalerOf(context).scale(1) <= 1.3;
     final matches = !_confirmed && query.isNotEmpty
         ? widget.store.merchantSuggestions(query)
         : const <Merchant>[];
@@ -126,70 +129,82 @@ class _MerchantFieldState extends State<MerchantField> {
                 Expanded(
                   child: SizedBox(
                     height: DesignTokens.formRowHeight,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            key: const Key('merchant-field'),
-                            controller: _controller,
-                            focusNode: _focus,
-                            onChanged: (value) {
-                              setState(() => _confirmed = false);
-                              widget.onSelectedChanged?.call(false);
-                              widget.onChanged(value.trim());
-                            },
-                            onSubmitted: _commit,
-                            // Fills the 56dp row so the whole row is the target.
-                            expands: true,
-                            maxLines: null,
-                            textAlignVertical: TextAlignVertical.center,
-                            textInputAction: TextInputAction.done,
-                            textCapitalization: TextCapitalization.words,
-                            cursorColor: colors.accent,
-                            style: AppType.body.copyWith(
-                              fontSize: DesignTokens.formDetailLabelSize,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: 'Merchant',
-                              hintStyle: AppType.body.copyWith(
+                    child: LayoutBuilder(
+                      builder: (context, box) => Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              key: const Key('merchant-field'),
+                              controller: _controller,
+                              focusNode: _focus,
+                              onChanged: (value) {
+                                setState(() => _confirmed = false);
+                                widget.onSelectedChanged?.call(false);
+                                widget.onChanged(value.trim());
+                              },
+                              onSubmitted: _commit,
+                              // Fills the 56dp row so the whole row is the target.
+                              expands: true,
+                              maxLines: null,
+                              textAlignVertical: TextAlignVertical.center,
+                              textInputAction: TextInputAction.done,
+                              textCapitalization: TextCapitalization.words,
+                              cursorColor: colors.accent,
+                              style: AppType.body.copyWith(
                                 fontSize: DesignTokens.formDetailLabelSize,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'Merchant',
+                                hintStyle: AppType.body.copyWith(
+                                  fontSize: DesignTokens.formDetailLabelSize,
+                                  color: colors.textSecondary,
+                                ),
+                                filled: false,
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                isDense: true,
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                            ),
+                          ),
+                          if (_controller.text.isNotEmpty)
+                            IconButton(
+                              key: const Key('merchant-clear'),
+                              tooltip: 'Clear',
+                              onPressed: () => _set(''),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: DesignTokens.formReceiptTap,
+                                minHeight: DesignTokens.formReceiptTap,
+                              ),
+                              icon: Icon(
+                                AppIcons.close,
+                                size: DesignTokens.formRowIcon - 2,
                                 color: colors.textSecondary,
                               ),
-                              filled: false,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              isDense: true,
-                              contentPadding: EdgeInsets.zero,
                             ),
-                          ),
-                        ),
-                        if (_controller.text.isNotEmpty)
-                          IconButton(
-                            key: const Key('merchant-clear'),
-                            tooltip: 'Clear',
-                            onPressed: () => _set(''),
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(
-                              minWidth: DesignTokens.formReceiptTap,
-                              minHeight: DesignTokens.formReceiptTap,
-                            ),
-                            icon: Icon(
-                              AppIcons.close,
-                              size: DesignTokens.formRowIcon - 2,
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                      ],
+                          if (inline)
+                            for (final m in _fitting(
+                              context,
+                              recents,
+                              box.maxWidth,
+                            ))
+                              _inlineRecent(colors, m),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          if (recents.isNotEmpty)
+          if (!inline && recents.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: Spacing.xs, bottom: Spacing.xs),
+              padding: const EdgeInsets.only(
+                top: Spacing.xs,
+                bottom: Spacing.xs,
+              ),
               child: SizedBox(
                 height: DesignTokens.formMerchantPillHeight,
                 child: ListView.separated(
@@ -198,12 +213,7 @@ class _MerchantFieldState extends State<MerchantField> {
                   separatorBuilder: (_, _) => const SizedBox(width: Spacing.sm),
                   itemBuilder: (context, i) {
                     final m = recents[i];
-                    return _pill(
-                      colors,
-                      m.name,
-                      merchantKey(m.name) == merchantKey(query) && _confirmed,
-                      () => _commit(m.name),
-                    );
+                    return _pill(colors, m.name, () => _commit(m.name));
                   },
                 ),
               ),
@@ -231,21 +241,87 @@ class _MerchantFieldState extends State<MerchantField> {
     );
   }
 
-  Widget _pill(
-    AppColors colors,
-    String label,
-    bool selected,
-    VoidCallback onTap,
+  static double _textWidth(
+    BuildContext context,
+    String text,
+    TextStyle style,
+    double size,
   ) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: style.inFont(context).copyWith(fontSize: size),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width.ceilToDouble();
+  }
+
+  /// The most recent merchants whose whole names fit beside "Merchant".
+  List<Merchant> _fitting(
+    BuildContext context,
+    List<Merchant> recents,
+    double width,
+  ) {
+    if (recents.isEmpty) return const [];
+    var left =
+        width -
+        _textWidth(
+          context,
+          'Merchant',
+          AppType.body,
+          DesignTokens.formDetailLabelSize,
+        ) -
+        Spacing.md;
+    final out = <Merchant>[];
+    for (final m in recents) {
+      left -=
+          Spacing.sm +
+          Spacing.md * 2 +
+          _textWidth(
+            context,
+            m.name,
+            AppType.caption,
+            DesignTokens.formAmountCaptionSize,
+          );
+      if (left < 0) break;
+      out.add(m);
+    }
+    return out;
+  }
+
+  /// A recent merchant on the field's own line: a pill whose tap area is as
+  /// tall as the row.
+  Widget _inlineRecent(AppColors colors, Merchant m) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    excludeFromSemantics: true,
+    onTap: () => _commit(m.name),
+    child: SizedBox(
+      height: DesignTokens.formRowHeight,
+      child: Padding(
+        padding: const EdgeInsets.only(left: Spacing.sm),
+        child: Center(
+          child: SizedBox(
+            height: DesignTokens.formMerchantPillHeight,
+            child: _pill(colors, m.name, () => _commit(m.name)),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _pill(AppColors colors, String label, VoidCallback onTap) {
     return Material(
-      color: selected ? colors.accent : colors.card,
+      color: colors.card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(
           DesignTokens.formMerchantPillHeight / 2,
         ),
-        side: selected
-            ? BorderSide.none
-            : BorderSide(width: 1, color: colors.cardBorder),
+        side: BorderSide(width: 1, color: colors.cardBorder),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(
@@ -261,7 +337,7 @@ class _MerchantFieldState extends State<MerchantField> {
               overflow: TextOverflow.ellipsis,
               style: AppType.caption.copyWith(
                 fontSize: DesignTokens.formAmountCaptionSize,
-                color: selected ? colors.onAccent : colors.textPrimary,
+                color: colors.textPrimary,
               ),
             ),
           ),
@@ -276,17 +352,20 @@ class _MerchantFieldState extends State<MerchantField> {
     String query,
     VoidCallback onTap,
   ) {
-    final base = AppType.body.inFont(context).copyWith(
-      fontSize: DesignTokens.formDetailLabelSize,
-      color: colors.textPrimary,
-    );
+    final base = AppType.body
+        .inFont(context)
+        .copyWith(
+          fontSize: DesignTokens.formDetailLabelSize,
+          color: colors.textPrimary,
+        );
     final lower = label.toLowerCase();
     final at = lower.indexOf(query.toLowerCase());
     final spans = <TextSpan>[];
     if (at < 0) {
       spans.add(TextSpan(text: label, style: base));
     } else {
-      if (at > 0) spans.add(TextSpan(text: label.substring(0, at), style: base));
+      if (at > 0)
+        spans.add(TextSpan(text: label.substring(0, at), style: base));
       spans.add(
         TextSpan(
           text: label.substring(at, at + query.length),
@@ -294,7 +373,9 @@ class _MerchantFieldState extends State<MerchantField> {
         ),
       );
       if (at + query.length < label.length) {
-        spans.add(TextSpan(text: label.substring(at + query.length), style: base));
+        spans.add(
+          TextSpan(text: label.substring(at + query.length), style: base),
+        );
       }
     }
     return SizedBox(
@@ -322,10 +403,12 @@ class _MerchantFieldState extends State<MerchantField> {
               child: RichText(
                 text: TextSpan(
                   text: label,
-                  style: AppType.body.inFont(context).copyWith(
-                    fontSize: DesignTokens.formDetailLabelSize,
-                    color: colors.accent,
-                  ),
+                  style: AppType.body
+                      .inFont(context)
+                      .copyWith(
+                        fontSize: DesignTokens.formDetailLabelSize,
+                        color: colors.accent,
+                      ),
                 ),
               ),
             ),

@@ -79,7 +79,10 @@ void main() {
     await s.load();
     final gone = owned();
     final kept = make('docs/notes.txt');
+    await s.rememberPayment('expense', 'acct_card');
+    expect(s.startingPayment('expense').id, 'acct_card');
     await s.eraseAll();
+    expect(s.startingPayment('expense').id, 'acct_cash');
     expect([for (final f in gone) if (f.existsSync()) f.path], isEmpty);
     expect(kept.existsSync(), isTrue);
   });

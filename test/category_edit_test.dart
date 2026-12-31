@@ -11,6 +11,13 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Edit-category sheet and cross-page drag acceptance gates.
+/// Adds categories until there are [count]; a page holds ten.
+Future<void> fill(ExpenseStore store, int count) async {
+  for (var i = store.categoriesOf('expense').length; i < count; i++) {
+    await store.addCategory('Extra $i', type: 'expense');
+  }
+}
+
 void main() {
   Future<ExpenseStore> freshStore() async {
     SharedPreferences.setMockInitialValues({});
@@ -65,7 +72,7 @@ void main() {
 
     // Tile sizes never change in edit mode.
     final tile = tester.getRect(find.byKey(const ValueKey('category-food')));
-    expect(tile.height, 72);
+    expect(tile.height, 64);
 
     await tester.tap(find.byKey(const ValueKey('category-food')));
     await tester.pumpAndSettle();
@@ -244,6 +251,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     final store = await freshStore();
+    await fill(store, 10);
     final extra = await store.addCategory('Extra', type: 'expense');
     await pumpAdd(tester, store);
     await enterEdit(tester);
@@ -267,7 +275,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final order = store.categoriesOf('expense').map((c) => c.id).toList();
-    expect(order.indexOf('food'), greaterThanOrEqualTo(8));
+    expect(order.indexOf('food'), greaterThanOrEqualTo(10));
     expect(order, contains(extra));
     expect(tester.takeException(), isNull);
   });
@@ -277,7 +285,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     final store = await freshStore();
-    await store.addCategory('Extra', type: 'expense');
+    await fill(store, 11);
     await pumpAdd(tester, store);
     await enterEdit(tester);
 
@@ -346,7 +354,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     final store = await freshStore();
-    await store.addCategory('Extra', type: 'expense');
+    await fill(store, 11);
     await pumpAdd(tester, store);
     await enterEdit(tester);
 
@@ -372,7 +380,7 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
 
-    expect(store.categoriesOf('expense').length, 9);
+    expect(store.categoriesOf('expense').length, 11);
     expect(tester.takeException(), isNull);
   });
 
@@ -407,7 +415,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     final store = await freshStore();
-    expect(store.categoriesOf('expense').length, 8);
+    await fill(store, 10);
     await pumpAdd(tester, store);
     await enterEdit(tester);
 

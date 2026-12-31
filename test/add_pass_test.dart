@@ -443,36 +443,29 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('merchant extras align with the storefront glyph', (
+  testWidgets('a recent merchant stands on the line, Add starts at the glyph', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(420, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     final store = await freshStore();
-    await store.ensureMerchant('Coffee House');
+    await store.ensureMerchant('Cof');
     await pumpAdd(tester, store);
 
     final iconX = tester.getTopLeft(find.byIcon(Icons.storefront_outlined)).dx;
-    final pillX = tester
-        .getTopLeft(
-          find
-              .ancestor(
-            of: find.text('Coffee House'),
-            matching: find.byType(Material),
-              )
-              .first,
-        )
-        .dx;
-    expect(pillX, closeTo(iconX, 1));
+    final row = tester.getRect(find.byKey(const Key('merchant-field')));
+    final pill = tester.getRect(find.text('Cof'));
+    expect(pill.center.dy, closeTo(row.center.dy, 1));
+    expect(pill.left, greaterThan(row.right));
 
-    await tester.enterText(find.byKey(const Key('merchant-field')), 'cof');
+    await tester.enterText(find.byKey(const Key('merchant-field')), 'co');
     await tester.pumpAndSettle();
     expect(
       tester.getTopLeft(find.byKey(const Key('merchant-add'))).dx,
       closeTo(iconX, 1),
     );
-    expect(richText('Add “cof”'), findsOneWidget);
+    expect(richText('Add “co”'), findsOneWidget);
     expect(richContaining('+ Add'), findsNothing);
   });
 
@@ -535,13 +528,21 @@ void main() {
     );
   });
 
-  testWidgets('Account and Event values start at the same x', (tester) async {
+  testWidgets('the four details stand two by two', (tester) async {
     final store = await freshStore();
     await pumpAdd(tester, store);
 
-    final accountX = tester.getTopLeft(find.text('Personal')).dx;
-    final eventX = tester.getTopLeft(find.text('No event')).dx;
-    expect(eventX, closeTo(accountX, 1));
+    Rect cell(String key) => tester.getRect(find.byKey(Key(key)));
+    final date = cell('add-date'), time = cell('add-time');
+    final account = cell('add-account-row'), event = cell('add-event-row');
+    expect(date.left, account.left);
+    expect(time.left, event.left);
+    expect(date.top, time.top);
+    expect(account.top, event.top);
+    for (final c in [time, account, event]) {
+      expect(c.size, date.size);
+    }
+    expect(date.height, 48);
   });
 
   testWidgets('edit tiles keep their size and the badge sits inside', (

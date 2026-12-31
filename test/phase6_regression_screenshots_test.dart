@@ -165,9 +165,9 @@ void main() {
         final evtKey = GlobalKey(debugLabel: 'evt');
         await capture(tester, 'event_picker', brightness, scale, store,
             AddScreen(onSaved: () {}), key: evtKey);
-        await tester.ensureVisible(find.text('Event').first);
+        await tester.ensureVisible(find.byKey(const Key('add-event-row')));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Event').first);
+        await tester.tap(find.byKey(const Key('add-event-row')));
         await tester.pumpAndSettle();
         expect(find.text('Weekend trip'), findsOneWidget,
             reason: 'the event picker sheet must be open');

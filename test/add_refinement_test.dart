@@ -12,7 +12,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Refinement gates: safe areas, the light selected pill, centred amount,
-/// 4x2 category pages, merchant suggestions and the new receipt empty state.
+/// 5x2 category pages, merchant suggestions and the new receipt empty state.
 void main() {
   Finder richText(String plain) => find.byWidgetPredicate(
         (w) => w is RichText && w.text.toPlainText() == plain,
@@ -117,10 +117,12 @@ void main() {
       await tester.pumpWidget(shell(s, AddScreen(onSaved: () {})));
       await tester.pumpAndSettle();
 
-      expect(find.text('Payment Method'), findsOneWidget);
+      expect(find.bySemanticsLabel('Payment method'), findsOneWidget);
       // Expense is selected and in the accent; only income has a colour.
       expect(
-        tester.widget<SegmentedTabs>(find.byType(SegmentedTabs)).selectedColor,
+        tester
+            .widget<SegmentedTabs>(find.byType(SegmentedTabs).first)
+            .selectedColor,
         isNull,
       );
       expect(find.byKey(const Key('amount-value')), findsOneWidget);
@@ -138,7 +140,7 @@ void main() {
 
       await tester.tap(find.text('Income'));
       await tester.pumpAndSettle();
-      expect(find.text('Received In'), findsOneWidget);
+      expect(find.bySemanticsLabel('Received in'), findsOneWidget);
       expect(find.byKey(const Key('merchant-field')), findsNothing);
     });
 
@@ -169,7 +171,7 @@ void main() {
       expect(whitePill, findsNothing);
     });
 
-    testWidgets('category tiles are 72dp and page in eights', (tester) async {
+    testWidgets('category tiles are 64dp and long press edits', (tester) async {
       tester.view.physicalSize = const Size(420, 1200);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -186,6 +188,7 @@ void main() {
       expect(tiles, findsWidgets);
       final first = tester.widget<ChoiceTile>(tiles.first);
       expect(first.radius, 16);
+      expect(tester.getSize(tiles.first).height, 64);
       expect(find.byKey(const Key('add-new-category')), findsOneWidget);
 
       // Long press enters edit mode: Done replaces New and the hint appears.

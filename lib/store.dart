@@ -70,6 +70,10 @@ class ExpenseStore extends ChangeNotifier {
   /// Merchant spellings themselves live on each expense in [transactions].
   static const _kMerchants = 'expense_merchants_v1';
 
+  /// The payment method last used for each type on this phone: a new entry
+  /// opens on it. Never in a backup or on the computer.
+  static const _kLastPayment = 'expense_last_payment_v1';
+
   /// Set to 1 once the legacy prefs domain data has been verified inside
   /// SQLite. Absent/0 keeps the legacy keys authoritative. Never deleted.
   static const _kDbMigrated = 'expense_db_migrated_v1';
@@ -521,6 +525,10 @@ class ExpenseStore extends ChangeNotifier {
     final p = _prefs!;
     _readMeta(p);
     merchants = MerchantStore.decode(p.getString(_kMerchants));
+    _lastPayment = {
+      for (final e in _decodeMap(p.getString(_kLastPayment)).entries)
+        if (e.value is String) e.key: e.value as String,
+    };
     dynamicSeedArgb = null;
     if (materialYou) {
       await _refreshDynamicSeed();
@@ -2258,6 +2266,7 @@ class ExpenseStore extends ChangeNotifier {
     // First, so nothing is saved while the data goes. Its files stay.
     await autoBackup.forget();
     await p.clear();
+    _lastPayment = {};
     // Receipts are app-private files, not part of any database.
     // Wiping all data must remove them too.
     try {
@@ -3133,6 +3142,30 @@ class ExpenseStore extends ChangeNotifier {
     final list = accounts.where((a) => !a.archived).toList()
       ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
     return list;
+  }
+
+  Map<String, String> _lastPayment = {};
+
+  /// The payment method a new entry of [type] ('expense' or 'income') opens
+  /// on: the last one used for that type, or the first in the list if there is
+  /// none yet or it is gone.
+  Account startingPayment(String type) {
+    final active = activeAccounts;
+    for (final a in active) {
+      if (a.id == _lastPayment[type]) return a;
+    }
+    return active.isEmpty ? defaultAccounts().first : active.first;
+  }
+
+  /// Called when a new entry of [type] was saved by hand.
+  Future<void> rememberPayment(String type, String accountId) async {
+    if (_lastPayment[type] == accountId) return;
+    _lastPayment = {..._lastPayment, type: accountId};
+    try {
+      await _prefs?.setString(_kLastPayment, jsonEncode(_lastPayment));
+    } catch (_) {
+      // Only a convenience: the entry itself is saved.
+    }
   }
 
   Account accountOf(String idOrMode) {

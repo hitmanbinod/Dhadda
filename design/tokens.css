@@ -252,6 +252,9 @@
   --form-category-tile-height:48px;
   --form-category-tile-radius:24px;
   --form-payment-tile-height:72px;
+  --form-choice-tile-height:64px;
+  --form-choice-label-size:12px;
+  --form-detail-row-height:48px;
   --form-payment-tile-radius:16px;
   --form-payment-icon-size:24px;
   --form-new-button-size:15px;

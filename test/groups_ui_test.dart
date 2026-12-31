@@ -501,8 +501,9 @@ void main() {
     final hiking = store.groupKinds[store.groupKinds.length - 2];
     expect(hiking.name, 'Hiking');
     expect(store.groupKinds.length, kDefaultGroupKinds.length + 1);
-    // Nine tiles: a second page appears.
-    expect(find.byKey(const Key('group-kind-dot-1')), findsOneWidget);
+    // Nine tiles still fit on one page of ten.
+    expect(find.byKey(const ValueKey('group-kind-other')), findsOneWidget);
+    expect(find.byKey(const Key('group-kind-dot-1')), findsNothing);
 
     // Hold a tile for edit mode, then tap it to edit.
     await tester.longPress(find.byKey(const ValueKey('group-kind-trip')));

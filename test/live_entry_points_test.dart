@@ -88,9 +88,9 @@ void main() {
     await tester.pumpWidget(host(store, AddScreen(onSaved: () {})));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Event').first);
+    await tester.ensureVisible(find.byKey(const Key('add-event-row')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Event').first);
+    await tester.tap(find.byKey(const Key('add-event-row')));
     await tester.pumpAndSettle();
     expect(find.text('Weekend trip'), findsOneWidget);
     expect(find.text('New event'), findsOneWidget);

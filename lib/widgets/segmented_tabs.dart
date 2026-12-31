@@ -32,6 +32,9 @@ class SegmentedTabs extends StatelessWidget {
   /// be exactly one per label; controls without icons look exactly as before.
   final List<IconData>? icons;
 
+  /// Optional key for each segment's tap area.
+  final List<Key>? segmentKeys;
+
   /// Label weights. Defaults keep the shared one-weight control unchanged.
   final FontWeight selectedWeight;
   final FontWeight unselectedWeight;
@@ -54,12 +57,14 @@ class SegmentedTabs extends StatelessWidget {
     this.selectedColor,
     this.unselectedColor,
     this.icons,
+    this.segmentKeys,
     this.selectedWeight = FontWeight.w600,
     this.unselectedWeight = FontWeight.w600,
     this.centerLabels = true,
     this.height = DesignTokens.segmentedHeight,
   }) : assert(labels.length > 1),
-       assert(icons == null || icons.length == labels.length);
+       assert(icons == null || icons.length == labels.length),
+       assert(segmentKeys == null || segmentKeys.length == labels.length);
 
   /// Tint of the selected pill (and of other accent-tinted selections).
   static const double selectedTintAlpha = 0.14;
@@ -154,6 +159,7 @@ class SegmentedTabs extends StatelessWidget {
                         child: Stack(
                           children: [
                             InkWell(
+                              key: segmentKeys?[i],
                               borderRadius: pillRadius,
                               onTap: () {
                                 if (i == selectedIndex) return;

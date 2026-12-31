@@ -61,9 +61,8 @@ class FormSectionTitle extends StatelessWidget {
     );
     painter.dispose();
     final row = line > rowHeight ? line : rowHeight;
-    final cap = MediaQuery.textScalerOf(context).scale(
-      DesignTokens.formTitleSize * capHeightRatio,
-    );
+    final cap = MediaQuery.textScalerOf(context)
+        .scale(DesignTokens.formTitleSize * capHeightRatio);
     return (row - line) / 2 + baseline - cap;
   }
 
@@ -124,7 +123,7 @@ class ChoiceGridItem {
   final bool removable;
 }
 
-/// Icon above label: the same tile component as Payment Method. The icon and
+/// Icon above label, in a [ChoiceTile]. The icon and
 /// its tint always keep the item's own colour, selected or not, since that
 /// colour is how items are told apart. Selection shows only in the label and
 /// the tile border.
@@ -185,7 +184,7 @@ class ChoiceFace extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppType.caption.copyWith(
-                  fontSize: DesignTokens.formAmountCaptionSize,
+                  fontSize: DesignTokens.formChoiceLabelSize,
                   fontWeight: FontWeight.w600,
                   color: selected ? colors.accent : colors.textPrimary,
                   decoration: TextDecoration.none,
@@ -199,7 +198,7 @@ class ChoiceFace extends StatelessWidget {
   }
 }
 
-/// The one picker for things the owner can add to: a "New" button, four
+/// The one picker for things the owner can add to: a "New" button, five
 /// columns by two rows per page, and a long press to edit and reorder. Used
 /// for categories and for group types. Tile keys are `<keyPrefix>-<id>`.
 class ChoiceGrid extends StatefulWidget {
@@ -234,6 +233,24 @@ class ChoiceGrid extends StatefulWidget {
   /// The tile whose glyph shows a check mark (the saved moment), if any.
   final String? checkedId;
 
+  static const int rows = 2;
+
+  /// Below this a five-across tile has no room left for its name.
+  static const double _minTileWidth = 56;
+
+  /// Five across, or four on a very narrow screen and with large text, where
+  /// the names would shrink too far. [width] is the grid's own width.
+  static int columnsFor(BuildContext context, double width) {
+    final fits = (width - Spacing.sm * 4) / 5 >= _minTileWidth;
+    return fits && MediaQuery.textScalerOf(context).scale(1) <= 1.3 ? 5 : 4;
+  }
+
+  /// Around the glyph and the name, inside the tile's border.
+  static const EdgeInsets tilePadding = EdgeInsets.symmetric(
+    horizontal: 2,
+    vertical: Spacing.xs,
+  );
+
   @override
   State<ChoiceGrid> createState() => ChoiceGridState();
 }
@@ -241,7 +258,10 @@ class ChoiceGrid extends StatefulWidget {
 class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
   bool _reordering = false;
   int _page = 0;
-  late final PageController _pager;
+  int _columns = 5;
+  int get _perPage => _columns * ChoiceGrid.rows;
+  PageController? _pagerOrNull;
+  PageController get _pager => _pagerOrNull!;
 
   // One drag layer above the pager. The flat order and the finger position in
   // root coordinates are the only drag state; per-frame position lives in the
@@ -256,7 +276,7 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
   AnimationController? _dropController;
   bool _dropping = false;
 
-  // Edge paging: 56dp zone, 400ms hold, one page per hold, 600ms re-arm.
+  // Edge paging: the outer two thirds of the side columns, 400ms hold, one page per hold, 600ms re-arm.
   int _dragEdge = 0; // -1 left, 1 right, 0 none
   Timer? _edgeTimer;
   Timer? _edgeRearmTimer;
@@ -265,13 +285,30 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
   PointerRoute? _dragUpRoute;
 
   @override
-  void initState() {
-    super.initState();
-    if (widget.openOnSelected) {
-      final i = widget.items.indexWhere((e) => e.id == widget.selectedId);
-      if (i > 0) _page = i ~/ 8;
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Every form gives the grid the screen less its two edges.
+    final columns = ChoiceGrid.columnsFor(
+      context,
+      MediaQuery.sizeOf(context).width - Spacing.screen * 2,
+    );
+    if (_pagerOrNull == null) {
+      _columns = columns;
+      if (widget.openOnSelected) {
+        final i = widget.items.indexWhere((e) => e.id == widget.selectedId);
+        if (i > 0) _page = i ~/ _perPage;
+      }
+      _pagerOrNull = PageController(initialPage: _page);
+    } else if (columns != _columns && _dragId == null) {
+      // The phone was turned, or its text size changed: keep the first tile
+      // of the page in view.
+      final first = _page * _perPage;
+      _columns = columns;
+      _page = first ~/ _perPage;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncPager();
+      });
     }
-    _pager = PageController(initialPage: _page);
   }
 
   @override
@@ -284,7 +321,7 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
 
   @override
   void dispose() {
-    _pager.dispose();
+    _pagerOrNull?.dispose();
     _edgeTimer?.cancel();
     _edgeRearmTimer?.cancel();
     _dropController?.dispose();
@@ -297,7 +334,7 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  int _pagesFor(int total) => (total / 8).ceil().clamp(1, 9999);
+  int _pagesFor(int total) => (total / _perPage).ceil().clamp(1, 9999);
 
   /// Ends edit mode and discards any temporary trailing page. Returns whether
   /// there was anything to end, so a back button can stop there.
@@ -340,7 +377,7 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
     return null;
   }
 
-  /// One 72dp / 16dp-radius tile, identical in normal and edit mode. Edit
+  /// One 64dp / 16dp-radius tile, identical in normal and edit mode. Edit
   /// mode only adds the red remove badge; a long press starts the drag in the
   /// same gesture (see [_startDrag]).
   Widget _tile(ChoiceGridItem item) {
@@ -352,7 +389,7 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
       icon: item.icon,
       selected: selected,
       radius: DesignTokens.formPaymentTileRadius,
-      padding: const EdgeInsets.all(Spacing.sm),
+      padding: ChoiceGrid.tilePadding,
       onTap: _reordering
           ? () => widget.onEdit(item.id)
           : () => widget.onSelect(item.id),
@@ -363,7 +400,7 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
       ),
     );
     final body = SizedBox(
-      height: DesignTokens.formPaymentTileHeight,
+      height: DesignTokens.formChoiceTileHeight,
       child: Opacity(opacity: dragging ? 0.35 : 1, child: tile),
     );
     if (!_reordering || !item.removable) return body;
@@ -386,7 +423,7 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
   Offset _clampToScreen(Offset p) {
     final size = MediaQuery.sizeOf(context);
     final halfW = _tileWidth * 0.53;
-    final halfH = DesignTokens.formPaymentTileHeight * 0.53;
+    final halfH = DesignTokens.formChoiceTileHeight * 0.53;
     return Offset(
       p.dx.clamp(halfW, size.width - halfW),
       p.dy.clamp(halfH, size.height - halfH),
@@ -401,13 +438,13 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
     return box != null && box.hasSize ? box : null;
   }
 
-  /// Centre of cell [j] (0..7) of the shown page, in grid coordinates.
+  /// Centre of cell [j] of the shown page, in grid coordinates.
   Offset _cellCenter(int j) {
     const gap = Spacing.sm;
-    const h = DesignTokens.formPaymentTileHeight;
+    const h = DesignTokens.formChoiceTileHeight;
     return Offset(
-      (j % 4) * (_tileWidth + gap) + _tileWidth / 2,
-      (j ~/ 4) * (h + gap) + h / 2,
+      (j % _columns) * (_tileWidth + gap) + _tileWidth / 2,
+      (j ~/ _columns) * (h + gap) + h / 2,
     );
   }
 
@@ -416,7 +453,7 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
     final box = _gridBox;
     if (box == null || _tileWidth <= 0) return -1;
     final total = _dragOrder?.length ?? widget.items.length;
-    final count = (total - _page * 8).clamp(0, 8);
+    final count = (total - _page * _perPage).clamp(0, _perPage);
     if (count <= 0) return -1;
     final local = box.globalToLocal(global);
     var best = 0;
@@ -428,14 +465,14 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
         best = j;
       }
     }
-    return (_page * 8 + best).clamp(0, total - 1);
+    return (_page * _perPage + best).clamp(0, total - 1);
   }
 
   Offset? _slotCenter(int slot) {
     final box = _gridBox;
     if (box == null) return null;
-    final j = slot - _page * 8;
-    if (j < 0 || j >= 8) return null;
+    final j = slot - _page * _perPage;
+    if (j < 0 || j >= _perPage) return null;
     return box.localToGlobal(_cellCenter(j));
   }
 
@@ -487,7 +524,7 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
           builder: (context, at, _) {
             final screen = MediaQuery.sizeOf(context);
             final w = _tileWidth;
-            const h = DesignTokens.formPaymentTileHeight;
+            const h = DesignTokens.formChoiceTileHeight;
             final left = at.dx.clamp(w * 0.53, screen.width - w * 0.53);
             final top = at.dy.clamp(h * 0.53, screen.height - h * 0.53);
             return Positioned(
@@ -501,7 +538,8 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
                     height: h,
                     decoration: BoxDecoration(
                       color: colors.card,
-                      borderRadius: AppShape.of(context).cornerRadius(DesignTokens.formPaymentTileRadius),
+                      borderRadius: AppShape.of(context)
+                          .cornerRadius(DesignTokens.formPaymentTileRadius),
                       border: Border.all(
                         width: DesignTokens.formChoiceBorder,
                         color: colors.cardBorder,
@@ -533,7 +571,7 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
     final box = _gridKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return;
     final local = box.globalToLocal(global);
-    const zone = 56.0;
+    final zone = _tileWidth * 2 / 3;
     var edge = 0;
     if (local.dx <= zone) edge = -1;
     if (local.dx >= box.size.width - zone) edge = 1;
@@ -573,7 +611,7 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
     final duration = Motion.of(context, Motion.base);
     var target = 0;
     if (edge > 0 && next >= pages) {
-      if (total - _page * 8 != 8) return;
+      if (total - _page * _perPage != _perPage) return;
       setState(() => _extraPages = 1);
       target = total - 1;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -583,7 +621,10 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
       });
     } else {
       if (next >= pages) return;
-      target = (edge > 0 ? next * 8 : next * 8 + 7).clamp(0, total - 1);
+      target = (edge > 0 ? next * _perPage : (next + 1) * _perPage - 1).clamp(
+        0,
+        total - 1,
+      );
       _pager.animateToPage(next, duration: duration, curve: Motion.ease);
     }
     setState(() {
@@ -695,10 +736,12 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                textStyle: AppType.body.inFont(context).copyWith(
-                  fontSize: DesignTokens.formNewButtonSize,
-                  fontWeight: FontWeight.w500,
-                ),
+                textStyle: AppType.body
+                    .inFont(context)
+                    .copyWith(
+                      fontSize: DesignTokens.formNewButtonSize,
+                      fontWeight: FontWeight.w500,
+                    ),
               ),
               icon: Icon(
                 _reordering ? AppIcons.check : AppIcons.add,
@@ -730,7 +773,9 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
           onLongPressEnd: (_) => _endDrag(),
           child: SizedBox(
             key: _gridKey,
-            height: DesignTokens.formPaymentTileHeight * 2 + Spacing.sm,
+            height:
+                DesignTokens.formChoiceTileHeight * ChoiceGrid.rows +
+                Spacing.sm,
             child: PageView.builder(
               controller: _pager,
               physics: _dragId != null
@@ -772,25 +817,25 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
   }
 
   Widget _gridPage(List<ChoiceGridItem> items, int page, AppColors colors) {
-    final count = (items.length - page * 8).clamp(0, 8);
+    final count = (items.length - page * _perPage).clamp(0, _perPage);
     return LayoutBuilder(
       builder: (context, box) {
         const gap = Spacing.sm;
-        const height = DesignTokens.formPaymentTileHeight;
-        final width = (box.maxWidth - gap * 3) / 4;
+        const height = DesignTokens.formChoiceTileHeight;
+        final width = (box.maxWidth - gap * (_columns - 1)) / _columns;
         _tileWidth = width;
         return Stack(
           children: [
             for (var j = 0; j < count; j++)
               AnimatedPositioned(
-                key: ValueKey('slot-${items[page * 8 + j].id}'),
+                key: ValueKey('slot-${items[page * _perPage + j].id}'),
                 duration: const Duration(milliseconds: 200),
                 curve: Curves.easeOutBack,
-                left: (j % 4) * (width + gap),
-                top: (j ~/ 4) * (height + gap),
+                left: (j % _columns) * (width + gap),
+                top: (j ~/ _columns) * (height + gap),
                 width: width,
                 height: height,
-                child: _tile(items[page * 8 + j]),
+                child: _tile(items[page * _perPage + j]),
               ),
           ],
         );

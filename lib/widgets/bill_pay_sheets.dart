@@ -16,7 +16,7 @@ import 'bill_labels.dart';
 import 'form/calculator_keys.dart';
 import 'form/form.dart';
 import 'form/sheet_pick_row.dart';
-import 'payment_tiles.dart';
+import 'payment_bar.dart';
 
 /// What the Pay sheet asks to be recorded.
 typedef _Payment = ({double amount, DateTime date, String accountId});
@@ -235,10 +235,11 @@ class _PaySheetState extends State<_PaySheet> {
             onTap: _pickDate,
           ),
           const SizedBox(height: Spacing.md),
-          PaymentTiles(
+          PaymentBar(
             accounts: widget.store.activeAccounts,
             selectedId: _accountId,
             keyPrefix: 'pay-account-',
+            onSheet: true,
             onSelected: (a) => setState(() => _accountId = a.id),
           ),
           if (widget.due.isAfter(today)) ...[

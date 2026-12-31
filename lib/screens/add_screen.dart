@@ -17,6 +17,7 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import '../widgets/account_icon.dart';
 import '../widgets/category_grid.dart';
 import '../widgets/choice_grid.dart';
 import '../widgets/entry_pickers.dart';
@@ -24,7 +25,7 @@ import '../widgets/app_filter_chip.dart';
 import '../widgets/app_snack_bar.dart';
 import '../widgets/form/form.dart';
 import '../widgets/form/merchant_field.dart';
-import '../widgets/payment_tiles.dart';
+import '../widgets/payment_bar.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/receipt_field.dart';
 
@@ -74,6 +75,10 @@ class _AddScreenState extends State<AddScreen> {
   TimeOfDay _time = TimeOfDay.now();
   String _mode = 'cash';
   String _accountId = 'acct_cash';
+
+  /// The payment method was set by hand, by the entry being edited or by the
+  /// bill being paid: switching Expense/Income leaves it alone.
+  bool _paymentChosen = false;
   String _ledgerId = kPersonalLedgerId;
   // One grid per type, so switching Expense/Income starts on a fresh one.
   final _gridKeys = {
@@ -110,7 +115,11 @@ class _AddScreenState extends State<AddScreen> {
     if (t == null) {
       _isExpense = widget.initialIsExpense;
       final paying = widget.billPayment;
-      if (paying == null) return;
+      if (paying == null) {
+        _openOnLastPayment(store);
+        return;
+      }
+      _paymentChosen = true;
       final bill = paying.bill;
       _isExpense = true;
       _amount.text = amountInputText(bill.amount);
@@ -124,6 +133,7 @@ class _AddScreenState extends State<AddScreen> {
       _ledgerId = bill.ledgerId;
       return;
     }
+    _paymentChosen = true;
     _isExpense = t.isExpense;
     _initialAmountText = amountInputText(t.amount);
     _amount.text = _initialAmountText!;
@@ -150,6 +160,13 @@ class _AddScreenState extends State<AddScreen> {
     _note.dispose();
     _merchant.dispose();
     super.dispose();
+  }
+
+  /// A new entry opens on the payment method last used for its type.
+  void _openOnLastPayment(ExpenseStore store) {
+    final account = store.startingPayment(_categoryType);
+    _accountId = account.id;
+    _mode = modeForAccountType(account.type);
   }
 
   /// Opens a modal sheet and keeps the pinned Save bar hidden for its whole
@@ -196,99 +213,103 @@ class _AddScreenState extends State<AddScreen> {
     return SnackBarInset(
       bottom: PinnedSaveBar.snackInset(context),
       child: Scaffold(
-      backgroundColor: colors.background,
-      body: FormScaffold(
-        title: editing
-            ? (_isExpense ? 'Edit expense' : 'Edit income')
-            : (_isExpense ? 'Add expense' : 'Add income'),
-        saveLabel: 'Save',
-        onSave: _save,
-        saveBarKey: const Key('add-save'),
-        saveBarVisible: _sheetDepth == 0,
-        onBack: () {
-          if (_gridKeys[_categoryType]!.currentState?.exitEditing() ?? false) {
-            return;
-          }
-          if (editing && _incomingReceipts.isNotEmpty) {
-            unawaited(cleanupCapturedPaths(_incomingReceipts));
-          }
-          Navigator.of(context).pop();
-        },
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: Spacing.md),
-            SegmentedTabs(
-              labels: const ['Expense', 'Income'],
-              selectedIndex: _isExpense ? 0 : 1,
-              onChanged: (i) async {
-                if ((i == 0) == _isExpense) return;
-                final s = context.read<ExpenseStore>();
-                if (i == 1 && s.categoriesOf('income').isEmpty) {
-                  await s.ensureIncomeCategories();
-                }
-                if (!mounted) return;
-                setState(() {
-                  _isExpense = i == 0;
-                  _categoryId = null;
-                  _suggestedCategoryId = null;
-                  _categoryChosen = false;
-                });
-              },
-              // Income is green everywhere; spending is plain.
-              selectedColor: _isExpense ? null : colors.income,
-              centerLabels: true,
-            ),
-            const SizedBox(height: Spacing.xl),
-            AmountField(
-              controller: _amount,
-              symbol: store.currencySymbol,
-              valueColor: _isExpense ? colors.textPrimary : colors.income,
-              autofocus:
-                  defaultTargetPlatform != TargetPlatform.android &&
-                  defaultTargetPlatform != TargetPlatform.iOS,
-              textInputAction: TextInputAction.next,
-              onSubmitted: (_) => FocusScope.of(context).nextFocus(),
-            ),
-            // The visible gap under the box equals the one above it (24dp):
-            // the Category header row is 48dp, so its title starts lower than
-            // its line box. That inset is taken off the spacer.
-            Builder(
-              builder: (context) => SizedBox(
-                height: math.max(
-                  0.0,
-                  Spacing.xl -
-                      FormSectionTitle.inkInset(
-                        context,
-                        rowHeight: DesignTokens.formBackTap,
-                      ),
+        backgroundColor: colors.background,
+        body: FormScaffold(
+          title: editing
+              ? (_isExpense ? 'Edit expense' : 'Edit income')
+              : (_isExpense ? 'Add expense' : 'Add income'),
+          saveLabel: 'Save',
+          onSave: _save,
+          saveBarKey: const Key('add-save'),
+          saveBarVisible: _sheetDepth == 0,
+          onBack: () {
+            if (_gridKeys[_categoryType]!.currentState?.exitEditing() ??
+                false) {
+              return;
+            }
+            if (editing && _incomingReceipts.isNotEmpty) {
+              unawaited(cleanupCapturedPaths(_incomingReceipts));
+            }
+            Navigator.of(context).pop();
+          },
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: Spacing.md),
+              SegmentedTabs(
+                labels: const ['Expense', 'Income'],
+                selectedIndex: _isExpense ? 0 : 1,
+                onChanged: (i) async {
+                  if ((i == 0) == _isExpense) return;
+                  final s = context.read<ExpenseStore>();
+                  if (i == 1 && s.categoriesOf('income').isEmpty) {
+                    await s.ensureIncomeCategories();
+                  }
+                  if (!mounted) return;
+                  setState(() {
+                    _isExpense = i == 0;
+                    _categoryId = null;
+                    _suggestedCategoryId = null;
+                    _categoryChosen = false;
+                    if (!_paymentChosen) _openOnLastPayment(s);
+                  });
+                },
+                // Income is green everywhere; spending is plain.
+                selectedColor: _isExpense ? null : colors.income,
+                centerLabels: true,
+              ),
+              const SizedBox(height: Spacing.xl),
+              AmountField(
+                controller: _amount,
+                symbol: store.currencySymbol,
+                valueColor: _isExpense ? colors.textPrimary : colors.income,
+                autofocus:
+                    defaultTargetPlatform != TargetPlatform.android &&
+                    defaultTargetPlatform != TargetPlatform.iOS,
+                textInputAction: TextInputAction.next,
+                onSubmitted: (_) => FocusScope.of(context).nextFocus(),
+              ),
+              // The visible gap under the box equals the one above it (24dp):
+              // the Category header row is 48dp, so its title starts lower than
+              // its line box. That inset is taken off the spacer.
+              Builder(
+                builder: (context) => SizedBox(
+                  height: math.max(
+                    0.0,
+                    Spacing.xl -
+                        FormSectionTitle.inkInset(
+                          context,
+                          rowHeight: DesignTokens.formBackTap,
+                        ),
+                  ),
                 ),
               ),
-            ),
-            _categorySection(store),
-            const SizedBox(height: Spacing.xl),
-            FormSectionTitle(_isExpense ? 'Payment Method' : 'Received In'),
-            const SizedBox(height: Spacing.md),
-            PaymentTiles(
-              accounts: store.activeAccounts,
-              selectedId: _accountId,
-              onSelected: (a) => setState(() {
-                _accountId = a.id;
-                _mode = modeForAccountType(a.type);
-              }),
-            ),
-            const SizedBox(height: Spacing.xl),
-            _detailsCard(context, colors, store),
-            const SizedBox(height: Spacing.xl),
-            ReceiptField(
-              initial: _originalReceipts,
-              onChanged: (paths) => _storedReceipts = paths,
-              onCapturedChanged: (paths) => _incomingReceipts = paths,
-            ),
-            const SizedBox(height: Spacing.md),
-          ],
+              _categorySection(store),
+              const SizedBox(height: Spacing.lg),
+              _noteCard(colors, store),
+              const SizedBox(height: Spacing.lg),
+              PaymentBar(
+                label: _isExpense ? 'Payment method' : 'Received in',
+                accounts: store.activeAccounts,
+                selectedId: _accountId,
+                onSelected: (a) => setState(() {
+                  _accountId = a.id;
+                  _mode = modeForAccountType(a.type);
+                  _paymentChosen = true;
+                }),
+              ),
+              const SizedBox(height: Spacing.lg),
+              _details(colors, store),
+              const SizedBox(height: Spacing.xl),
+              ReceiptField(
+                initial: _originalReceipts,
+                onChanged: (paths) => _storedReceipts = paths,
+                onCapturedChanged: (paths) => _incomingReceipts = paths,
+              ),
+              const SizedBox(height: Spacing.md),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -347,52 +368,37 @@ class _AddScreenState extends State<AddScreen> {
     );
   }
 
-  Widget _detailHalf(
-    AppColors colors, {
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Spacing.lg,
-          vertical: Spacing.xs,
-        ),
-        child: Center(
-          child: Row(
-            children: [
-              Icon(
-                icon,
-                size: DesignTokens.formRowIcon,
-                color: colors.textSecondary,
-              ),
-              const SizedBox(width: DesignTokens.formRowGap),
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.body.copyWith(
-                    fontSize: DesignTokens.formDetailLabelSize,
-                    color: colors.textPrimary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  /// Ledger chosen for this entry, with a safe fallback if the id is unknown.
+  Ledger _ledger(ExpenseStore store) {
+    for (final ledger in store.ledgers()) {
+      if (ledger.id == _ledgerId) return ledger;
+    }
+    return store.currentLedger;
   }
 
-  /// Ledger chosen for this entry, with a safe fallback if the id is unknown.
-  String _ledgerName(ExpenseStore store) {
-    for (final ledger in store.ledgers()) {
-      if (ledger.id == _ledgerId) return ledger.name;
+  /// "Today", "Yesterday", or the full date.
+  String get _dateLabel {
+    final now = DateTime.now();
+    if (DateUtils.isSameDay(_date, now)) return 'Today';
+    if (DateUtils.isSameDay(_date, DateUtils.addDaysToDate(now, -1))) {
+      return 'Yesterday';
     }
-    return store.currentLedger.name;
+    return dayStr(_date);
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showAppDatePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+      initialDate: _date,
+    );
+    if (picked != null && mounted) setState(() => _date = picked);
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(context: context, initialTime: _time);
+    if (picked != null && mounted) setState(() => _time = picked);
   }
 
   Future<void> _pickAccount(ExpenseStore store) async {
@@ -405,168 +411,23 @@ class _AddScreenState extends State<AddScreen> {
     if (picked != null && mounted) setState(() => _ledgerId = picked);
   }
 
-  /// Date + Time + Account + Event + Note share one card with inset hairlines.
-  Widget _detailsCard(
-    BuildContext context,
-    AppColors colors,
-    ExpenseStore store,
-  ) {
+  /// What the entry was for: Note, then Merchant (expenses only).
+  Widget _noteCard(AppColors colors, ExpenseStore store) {
     return FormGroupCard(
       children: [
-        SizedBox(
-          height: DesignTokens.formRowHeight,
-          child: Row(
-            // Each half fills the row, so its whole 56dp height is the target.
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _detailHalf(
-                  colors,
-                  icon: AppIcons.calendar,
-                  label: dayStr(_date),
-                  onTap: () async {
-                    final picked = await showAppDatePicker(
-                      context: context,
-                      firstDate: DateTime(2020),
-                      lastDate: DateTime.now().add(const Duration(days: 365)),
-                      initialDate: _date,
-                    );
-                    if (picked != null && mounted) {
-                      setState(() => _date = picked);
-                    }
-                  },
-                ),
-              ),
-              Container(
-                width: 1,
-                height: DesignTokens.formDetailDividerHeight,
-                color: colors.hairline,
-              ),
-              Expanded(
-                child: _detailHalf(
-                  colors,
-                  icon: Icons.schedule,
-                  label: _time.format(context),
-                  onTap: () async {
-                    final picked = await showTimePicker(
-                      context: context,
-                      initialTime: _time,
-                    );
-                    if (picked != null && mounted) {
-                      setState(() => _time = picked);
-                    }
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (_isExpense)
-          MerchantField(
-            store: store,
-            icon: AppIcons.merchant,
-            iconColor: _merchantSelected ? colors.accent : null,
-            initial: _merchant.text.isEmpty ? null : _merchant.text,
-            onChanged: (value) {
-              _merchant.text = value;
-              _suggestCategory();
-            },
-            onConfirm: _confirmMerchant,
-            onSelectedChanged: (selected) =>
-                setState(() => _merchantSelected = selected),
-          ),
-        FormRow(
-          icon: Icons.account_balance_outlined,
-          child: InkWell(
-            key: const Key('add-account-row'),
-            onTap: () => _pickAccount(store),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: DesignTokens.formDetailLabelWidth,
-                  child: Text(
-                    'Account',
-                    style: AppType.body.copyWith(
-                      fontSize: DesignTokens.formDetailLabelSize,
-                      fontWeight: FontWeight.w500,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ),
-                const Spacer(),
-                Flexible(
-                  child: Text(
-                    _ledgerName(store),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.body.copyWith(
-                      fontSize: DesignTokens.formDetailLabelSize,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: Spacing.xs),
-                Icon(
-                  AppIcons.chevronDown,
-                  size: DesignTokens.formRowIcon,
-                  color: colors.textSecondary,
-                ),
-              ],
-            ),
-          ),
-        ),
-        FormRow(
-          icon: AppIcons.event,
-          child: InkWell(
-            onTap: () => _pickEvent(context, store),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: DesignTokens.formDetailLabelWidth,
-                  child: Text(
-                    'Event',
-                    style: AppType.body.copyWith(
-                      fontSize: DesignTokens.formDetailLabelSize,
-                      fontWeight: FontWeight.w500,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ),
-                const Spacer(),
-                Flexible(
-                  child: Text(
-                    _projectId.isEmpty
-                        ? 'No event'
-                        : store.projectOf(_projectId).name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.body.copyWith(
-                      fontSize: DesignTokens.formDetailLabelSize,
-                      color: _projectId.isEmpty
-                          ? colors.textSecondary
-                          : colors.textPrimary,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: Spacing.xs),
-                Icon(
-                  AppIcons.chevronDown,
-                  size: DesignTokens.formRowIcon,
-                  color: colors.textSecondary,
-                ),
-              ],
-            ),
-          ),
-        ),
         FormRow(
           icon: AppIcons.note,
           child: TextField(
+            key: const Key('add-note'),
             controller: _note,
             minLines: 1,
             maxLines: 4,
-            textInputAction: TextInputAction.done,
+            // More follows the note, so the keyboard never saves from here:
+            // it goes on to Merchant, or closes.
+            textInputAction: _isExpense
+                ? TextInputAction.next
+                : TextInputAction.done,
             onChanged: (_) => _suggestCategory(),
-            onSubmitted: (_) => _save(),
             cursorColor: colors.accent,
             style: AppType.body.copyWith(fontSize: DesignTokens.formNoteSize),
             decoration: InputDecoration(
@@ -585,6 +446,64 @@ class _AddScreenState extends State<AddScreen> {
               ),
             ),
           ),
+        ),
+        if (_isExpense)
+          MerchantField(
+            store: store,
+            icon: AppIcons.merchant,
+            iconColor: _merchantSelected ? colors.accent : null,
+            initial: _merchant.text.isEmpty ? null : _merchant.text,
+            onChanged: (value) {
+              _merchant.text = value;
+              _suggestCategory();
+            },
+            onConfirm: _confirmMerchant,
+            onSelectedChanged: (selected) =>
+                setState(() => _merchantSelected = selected),
+          ),
+      ],
+    );
+  }
+
+  /// Date and time over account and event, all seldom changed.
+  Widget _details(AppColors colors, ExpenseStore store) {
+    final ledger = _ledger(store);
+    return DetailGrid(
+      cells: [
+        DetailCell(
+          key: const Key('add-date'),
+          icon: AppIcons.calendar,
+          label: 'Date',
+          value: _dateLabel,
+          onTap: _pickDate,
+        ),
+        DetailCell(
+          key: const Key('add-time'),
+          icon: Icons.schedule,
+          label: 'Time',
+          value: _time.format(context),
+          onTap: _pickTime,
+        ),
+        DetailCell(
+          key: const Key('add-account-row'),
+          iconWidget: AccountIcon.forLedger(
+            ledger,
+            size: DesignTokens.formRowIcon,
+          ),
+          label: 'Account',
+          value: ledger.name,
+          onTap: () => _pickAccount(store),
+        ),
+        DetailCell(
+          key: const Key('add-event-row'),
+          icon: AppIcons.event,
+          iconColor: _projectId.isEmpty ? null : colors.accent,
+          label: 'Event',
+          value: _projectId.isEmpty
+              ? 'No event'
+              : store.projectOf(_projectId).name,
+          muted: _projectId.isEmpty,
+          onTap: () => _pickEvent(context, store),
         ),
       ],
     );
@@ -639,8 +558,7 @@ class _AddScreenState extends State<AddScreen> {
   Future<void> _save() async {
     // The check is on screen: this save already happened.
     if (_checkedId != null) return;
-    final unchanged =
-        widget.txn != null && _amount.text == _initialAmountText;
+    final unchanged = widget.txn != null && _amount.text == _initialAmountText;
     final amount = unchanged ? widget.txn!.amount : readAmount(_amount.text);
     if (amount == null) {
       if (!mounted) return;
@@ -659,9 +577,9 @@ class _AddScreenState extends State<AddScreen> {
     final store = context.read<ExpenseStore>();
     await _commitMerchantBeforeSave();
     final ok = await store.addTransaction(
-          type: _isExpense ? 'expense' : 'income',
-          amount: amount,
-          categoryId: _categoryId!,
+      type: _isExpense ? 'expense' : 'income',
+      amount: amount,
+      categoryId: _categoryId!,
       date: DateTime(
         _date.year,
         _date.month,
@@ -669,19 +587,19 @@ class _AddScreenState extends State<AddScreen> {
         _time.hour,
         _time.minute,
       ),
-          note: _note.text.trim(),
-          mode: _mode,
-          accountId: _accountId,
-          ledgerId: _ledgerId,
-          projectId: _projectId,
-          id: _txnId,
-          merchant: _isExpense ? _merchant.text.trim() : null,
-          // Income never pays a bill.
-          billId: _isExpense ? widget.billPayment?.bill.id : null,
-          billDue: _isExpense && widget.billPayment != null
-              ? isoDay(widget.billPayment!.due)
-              : null,
-        );
+      note: _note.text.trim(),
+      mode: _mode,
+      accountId: _accountId,
+      ledgerId: _ledgerId,
+      projectId: _projectId,
+      id: _txnId,
+      merchant: _isExpense ? _merchant.text.trim() : null,
+      // Income never pays a bill.
+      billId: _isExpense ? widget.billPayment?.bill.id : null,
+      billDue: _isExpense && widget.billPayment != null
+          ? isoDay(widget.billPayment!.due)
+          : null,
+    );
     if (!ok) {
       if (!mounted) return;
       AppSnackBar.show(
@@ -690,6 +608,10 @@ class _AddScreenState extends State<AddScreen> {
         'Please try again.',
       );
       return;
+    }
+    // Paying a bill uses the bill's own method, so it is not remembered.
+    if (widget.billPayment == null) {
+      unawaited(store.rememberPayment(_categoryType, _accountId));
     }
     if (_incomingReceipts.isNotEmpty) {
       final receipts = await ReceiptStore.create();
@@ -718,7 +640,13 @@ class _AddScreenState extends State<AddScreen> {
       mode: _mode,
       accountId: _accountId,
       ledgerId: _ledgerId,
-      date: DateTime(_date.year, _date.month, _date.day, _time.hour, _time.minute),
+      date: DateTime(
+        _date.year,
+        _date.month,
+        _date.day,
+        _time.hour,
+        _time.minute,
+      ),
       projectId: _projectId,
       merchant: _isExpense ? _merchant.text.trim() : null,
     );

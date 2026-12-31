@@ -12,8 +12,8 @@ import 'category_grid.dart';
 import 'choice_grid.dart';
 import 'form/form.dart';
 
-/// The one "Choose category" sheet: every category in four scrolling columns,
-/// then "New". Returns the picked or newly made id, or null when dismissed.
+/// The one "Choose category" sheet: every category, in the columns of
+/// [ChoiceGrid], then "New". Returns the picked or newly made id, or null when dismissed.
 /// [disabled] ids are faded and cannot be tapped; [caption] says why.
 Future<String?> showCategoryPicker(
   BuildContext context,
@@ -73,7 +73,7 @@ class _CategoryPicker extends StatelessWidget {
       icon: icon,
       selected: selected,
       radius: DesignTokens.formPaymentTileRadius,
-      padding: const EdgeInsets.all(Spacing.sm),
+      padding: ChoiceGrid.tilePadding,
       onTap: onTap,
       content: face,
     );
@@ -84,10 +84,11 @@ class _CategoryPicker extends StatelessWidget {
       children: [
         LayoutBuilder(
           builder: (context, box) {
-            final width = (box.maxWidth - Spacing.sm * 3) / 4;
+            final columns = ChoiceGrid.columnsFor(context, box.maxWidth);
+            final width = (box.maxWidth - Spacing.sm * (columns - 1)) / columns;
             Widget slot(Widget child) => SizedBox(
               width: width,
-              height: DesignTokens.formPaymentTileHeight,
+              height: DesignTokens.formChoiceTileHeight,
               child: child,
             );
             return Wrap(
@@ -104,9 +105,7 @@ class _CategoryPicker extends StatelessWidget {
                       label: c.name,
                       icon: item.icon,
                       selected: selected,
-                      onTap: off
-                          ? null
-                          : () => Navigator.of(context).pop(c.id),
+                      onTap: off ? null : () => Navigator.of(context).pop(c.id),
                       face: ChoiceFace(item: item, selected: selected),
                     );
                     return off
@@ -135,7 +134,7 @@ class _CategoryPicker extends StatelessWidget {
                         Text(
                           'New',
                           style: AppType.caption.copyWith(
-                            fontSize: DesignTokens.formAmountCaptionSize,
+                            fontSize: DesignTokens.formChoiceLabelSize,
                             fontWeight: FontWeight.w600,
                             color: colors.accent,
                           ),
