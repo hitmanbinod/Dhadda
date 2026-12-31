@@ -23,7 +23,11 @@ Releases + F-Droid only.
   opens on your largest category. Money on loan, No-spend days and the lists of parts are easier to compare.
 - Ledger: To receive and To pay back share one bar under the tabs. An event has a visible menu (three dots).
 - Selecting entries: "3 selected" stands on the left, next to the close button.
-- Add expense and Add income keep their layout.
+- Add expense and Add income, rearranged: Note and Merchant come right after the category, payment is one slim line,
+  and date, time, account and event share one small card. Ten categories fit on a page, in rows of five.
+- Add opens on the payment method you used last, separately for expenses and income.
+- Recent merchants are on the Merchant line itself, one tap away.
+- Paying a bill uses the same slim payment line; new groups and group expenses use the same rows of five.
 - Home, Today: counts everything you spent today. Before, spending in a category without a budget, and bills, were
   left out when you had a plan.
 - Home: the balance is always in the normal text colour, with a minus below zero.

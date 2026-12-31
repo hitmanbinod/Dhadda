@@ -354,6 +354,21 @@ Emoji tab before a pick, the preview keeps the selected icon.
 - Merchant field (`lib/widgets/form/merchant_field.dart`): the "Add …" row is
   label-only — no leading `+` icon or extra icon gap. It keeps the 44dp
   suggestion row height, 15sp accent label and the 16dp card content edge.
+  While the field is empty, as many recent merchants as fit wholly stand as
+  30dp pills at the end of its own 56dp line (tap area: the full line); they go
+  once there is text. Above 1.3x text they sit in a row below the field.
+- **Add / Edit order** (2026-12-31): type tabs, amount, Category, a card with
+  Note then Merchant (income: Note only), `PaymentBar`, `DetailGrid`, Receipt.
+  24dp after the tabs, the amount and before Receipt; 16dp between the rest.
+- `PaymentBar` (`widgets/payment_bar.dart`; Add and the bill payment sheet):
+  the active payment methods as one dense 48dp `SegmentedTabs` with glyphs and
+  no heading ("Payment method" / "Received in" for screen readers). A name is
+  never cut: the glyphs go first, then the methods become a sideways row of
+  `AppFilterChip` with the chosen one scrolled into view.
+- `DetailGrid` (`widgets/form/detail_grid.dart`): choices that seldom change,
+  two by two in one card, 48dp rows, hairline cross, glyph and value only (the
+  name is spoken). An empty value is `textSecondary`. One per line above 1.3x
+  text. Date reads Today, Yesterday or the date.
 - Swipe to delete (`lib/widgets/swipe_to_delete.dart`, History rows and Home's
   Recent list; the one widget, screens style nothing): a fixed 56dp Delete panel
   (trash icon only, `expense` / `onAccent`, full row height) revealed as the
@@ -518,7 +533,9 @@ Emoji tab before a pick, the preview keeps the selected icon.
   `expense`. Totals use `StatStrip`; form rows use `GroupField` /
   `GroupTextField`. Deletes confirm, then offer Undo.
 - `ChoiceGrid` (`widgets/choice_grid.dart`) is the one picker for things the
-  owner can add to: a section title with "New", 4x2 tiles per page, long press
+  owner can add to: a section title with "New", tiles five across by two rows per page (64dp high,
+  12sp name that shrinks to fit; four across below 56dp per tile or above 1.3x
+  text, `ChoiceGrid.columnsFor`), long press
   to edit and reorder. `CategoryGrid` (Add expense/income, group expense) and
   `GroupKindGrid` (New / Edit group) wrap it with their sheets. Never copy it
   into a screen. Form section headings use `FormSectionTitle`.
@@ -570,7 +587,7 @@ Emoji tab before a pick, the preview keeps the selected icon.
   caption, amount in `income` while pending and `textSecondary` once paid; "Your part" in
   `textPrimary`.
 - Category edit drag: one long-press-then-drag layer above the pager, so plain
-  swipes still page. The dragged copy is a normal 72dp tile in a root overlay
+  swipes still page. The dragged copy is a normal 64dp tile in a root overlay
   at 1.06 scale with a constant 8dp shadow, clamped to the screen; tile labels
   are non-selectable and use an explicit `TextDecoration.none`, so no double
   underline appears. No edge glow, gradient or chevron: the target page dot
@@ -665,8 +682,8 @@ Emoji tab before a pick, the preview keeps the selected icon.
   section title still sits 24dp under the previous card
   (`spacing_rhythm_test.dart` measures the title text). Category rows are
   48dp; the category bar is decorative to screen readers (the rows carry the
-  choice). Add's Date | Time halves and the Merchant field fill their 56dp
-  row. Fixed-height rows stop growing text early
+  choice). Add's detail cells fill their 48dp row and the Merchant field its
+  56dp row. Fixed-height rows stop growing text early
   (`MediaQuery.withClampedTextScaling`): Home category percentage and amount
   at 1.1x, Add receipt tiles at 1.3x. Open: the 44dp Home header controls
   (`Spacing.tapCompact`) are below 48dp and move only as one shared header
@@ -917,7 +934,8 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
 ## Copy
 
 User-facing text is minimal and never carries icons, colours or spacing of its
-own. Labels stay one or two words (Payment Method, Received In, Receipt, Note);
+own. Labels stay one or two words (Payment Method and Received In on Entry
+details, Receipt, Note);
 buttons are single verbs (Create, Done, Cancel, Save, Delete). Input fields
 use plain nouns as placeholders — "Category name", "Event name", "Account
 name", "Merchant", "Note" — with no examples, parenthetical hints or

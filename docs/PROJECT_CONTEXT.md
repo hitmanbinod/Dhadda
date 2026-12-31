@@ -118,7 +118,8 @@ user name/avatar fields, hide balance, calendar system,
 category rules, Home/Insights layout, payment/ledger selection, SMS mode and
 senders, `smsAutoSince`, `ownAccounts`, `notOwnAccounts`, and LAN link fields. Other keys include `expense_pin_hash_v1`,
 `expense_biometric_v1`, `expense_pin_fails_v1`, `expense_sms_ids_v1`,
-`expense_lan_trusted_v1`, `expense_merchants_v1`, `expense_backups_v1` (max 5),
+`expense_lan_trusted_v1`, `expense_merchants_v1`, `expense_last_payment_v1` (last payment method per type, this
+phone only, never in a backup or sync), `expense_backups_v1` (max 5),
 and cloud-prefix keys from the shelved feature. First-run state lives in the same
 blob, per device and never in snapshots: `onboarded` (bool) and
 `lastSeenVersion` (the app version whose "What's new" was last shown). On load an
@@ -397,11 +398,16 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   stored. Event sheets hide the Icons|Emoji switch entirely (events have no
   emoji storage); category and account sheets keep both, and the Emoji tab
   keeps the current icon in the preview until an emoji is picked.
-- **Add / edit** (`add_screen.dart`): expense/income, amount, category grid
-  (drag reorder), merchant suggestions (the "Add …" row is label-only, with no
-  leading `+` icon), note, date/time, receipt photo, Account picker, Payment
-  tiles, event picker, auto-category suggestion. Categories are one flat
-  ordered list per type, paged in eights. One long-press-then-drag gesture layer
+- **Add / edit** (`add_screen.dart`), in this order: expense/income, amount,
+  category grid (drag reorder), note, merchant with recents and suggestions (the
+  "Add …" row is label-only, with no leading `+` icon), payment bar, date, time,
+  account and event in one card, receipt photo; plus an auto-category suggestion.
+  A new entry opens on the payment method last used for its type
+  (`startingPayment` / `rememberPayment`, written after a new entry is saved by
+  hand; edits, bill payments and captured messages never change it; a method that
+  is gone falls back to the first). A method chosen by hand stays when the type
+  is switched. Categories are one flat
+  ordered list per type, paged in tens (two rows of five). One long-press-then-drag gesture layer
   sits above the pager, so a plain swipe still pages the grid; in edit mode the
   ✕ badge deletes and a tile tap opens the "Edit category" `FormSheet` (name,
   centred Icons|Emoji tabs, icon/emoji grid, colour swatches, Delete on the left
@@ -410,7 +416,7 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   fallback. During a drag user scrolling is disabled, the dragged copy lives in
   a root overlay at 1.06 scale with an 8dp shadow and stays inside the screen,
   and cells are hit tested by nearest centre on the page currently shown. A
-  56dp edge hold for 400ms pages once and re-arms after 600ms; the growing page
+  hold on the outer two thirds of a side column for 400ms pages once and re-arms after 600ms; the growing page
   dot and a light haptic are the only cues — there is no edge glow. A hold at
   the end of a full last page opens one temporary page; empty pages go on exit.
   Drop animates the copy into its slot, then writes the order once.
@@ -428,8 +434,7 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   the display currency, without rewriting the stored code point. The receipt
   viewer, gallery and camera drop text focus so the keyboard stays down.
   Copy is minimal: plain name
-  placeholders, one/two-word labels (Payment Method, Received In, Receipt,
-  Note) and single-verb buttons (Create, Save, Done, Cancel); no examples,
+  placeholders, one/two-word labels (Receipt, Note) and single-verb buttons (Create, Save, Done, Cancel); no examples,
   parenthetical hints or explanatory sentences. The shared creation sheet uses
   "Category name", "Event name" or "Account name"; the merchant field uses
   "Merchant" and an "Add “text”" row. The whole amount box (one 60dp line)
@@ -799,7 +804,7 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
 - **Web edits keep the whole record:** the PWA drawer (`webapp/js/drawer.js`)
   copies the stored entry and replaces only the fields it shows (type, amount,
   category, date, time, merchant, account (ledger), event, note, Payment). The
-  Details card follows `add_screen.dart`; the date is the day plus the picked
+  Details card follows the phone's Add page as it was before 2026-12-31; the date is the day plus the picked
   hour and minute (seconds zero; an unchanged edit keeps its stored time).
   Merchant is expense only, trimmed, reusing an existing spelling. `accountId`
   and unknown fields survive. A changed Payment clears `accountId` so the phone derives it
