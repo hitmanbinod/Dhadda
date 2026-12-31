@@ -114,8 +114,8 @@ void main() {
             reason: where,
           );
           expectGlyphSizes();
-          // At rest the title has a row of its own under the buttons;
-          // scrolled it stands on their line.
+          // The title stands on the buttons' line, but for Home's month at
+          // rest: that is under the greeting's row.
           final title = tab == 'home'
               ? find.byKey(const Key('home-month-title'))
               : find.descendant(
@@ -134,7 +134,7 @@ void main() {
                 tester
                     .getCenter(find.byType(TopBarAction).hitTestable().last)
                     .dy,
-            closeTo(collapsed ? 0 : TopBarTokens.collapseRange, 1),
+            closeTo(tab == 'home' && !collapsed ? 70 : 0, 1),
             reason: where,
           );
           if (tab == 'home' && !collapsed) {

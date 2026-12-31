@@ -311,14 +311,14 @@ void main() {
     testWidgets('a short list settles at its reachable end and stops', (
       tester,
     ) async {
-      // Scroll extent 86: the full tuck (112) cannot be reached.
-      final ctrl = await harness(tester, content: 600 + 86);
+      // Scroll extent 130: the full tuck (164) cannot be reached.
+      final ctrl = await harness(tester, content: 600 + 130);
       ctrl.jumpTo(TopBarTokens.collapseRange);
       await tester.pump();
       await release(tester, ctrl, 0);
       await tester.pumpAndSettle();
-      expect(ctrl.position.maxScrollExtent, 86);
-      expect(ctrl.offset, 86);
+      expect(ctrl.position.maxScrollExtent, 130);
+      expect(ctrl.offset, 130);
       // Nothing is left to do: no frames are scheduled.
       expect(tester.binding.hasScheduledFrame, isFalse);
     });

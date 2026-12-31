@@ -1,6 +1,6 @@
-// The header moves the same way on all four tabs: the large title glides up
-// into the bar and gets smaller with the scroll, without a jump, and Home's
-// 3 dots turn into the avatar. Every step is driven by a held finger, so what
+// The header moves the same way on all four tabs: the large title and the
+// buttons beside it glide up into the bar with the scroll, without a jump, and
+// Home's 3 dots turn into the avatar. Every step is driven by a held finger, so what
 // is measured is what the scroll does, not a snap.
 import 'package:expense/main.dart';
 import 'package:expense/models.dart';
@@ -116,7 +116,13 @@ void main() {
       await _open(tester, tab);
       final title = _title(tab);
       final rest = tester.getRect(title);
-      expect(rest.center.dy, closeTo(84, 1), reason: tab);
+      expect(rest.center.dy, closeTo(124, 1), reason: tab);
+      // Home's month keeps its 28sp; the other three are 38sp.
+      final size = tab == 'home' ? 28 : 38;
+      final buttons = find.descendant(
+        of: find.byType(CollapsingTopBar),
+        matching: find.byType(ProfileAvatar),
+      );
       final g = await _hold(tester);
       expect(_position(tester).pixels, 0, reason: tab);
 
@@ -128,11 +134,23 @@ void main() {
         expect(at, closeTo(i * step, 0.01), reason: '$tab step $i');
         final now = tester.getRect(title);
         final where = '$tab at $at';
-        // 1dp up for 1dp of scroll, and the same share of the shrink.
-        expect(now.center.dy, closeTo(rest.center.dy - at, 0.5), reason: where);
+        // The same share of the way up and of the shrink.
+        expect(
+          now.center.dy,
+          closeTo(rest.center.dy - 96 * at / _range, 0.5),
+          reason: where,
+        );
+        // On the three tabs the avatar stays on the title's line.
+        if (tab != 'home') {
+          expect(
+            tester.getCenter(buttons).dy,
+            closeTo(now.center.dy, 0.5),
+            reason: where,
+          );
+        }
         expect(
           now.height / rest.height,
-          closeTo(1 - (8 / 28) * at / _range, 0.001),
+          closeTo(1 - (1 - 20 / size) * at / _range, 0.001),
           reason: where,
         );
         expect(now.left, closeTo(TopBarTokens.horizontalPadding, 0.01));
@@ -192,7 +210,7 @@ void main() {
     await _pumpShell(tester);
     for (final tab in _tabs) {
       await _open(tester, tab);
-      for (final (by, end) in const [(15.0, 0.0), (40.0, _range)]) {
+      for (final (by, end) in const [(30.0, 0.0), (70.0, _range)]) {
         _position(tester).jumpTo(0);
         await tester.pumpAndSettle();
         final g = await _hold(tester);
@@ -268,7 +286,13 @@ void main() {
       expect(opacity(greeting), closeTo((1 - 2 * t).clamp(0, 1), 0.001));
       expect(opacity(dots), closeTo((1 - 2 * t).clamp(0, 1), 0.001));
       expect(opacity(avatar), closeTo((2 * t - 1).clamp(0, 1), 0.001));
-      expect(tester.getRect(account), accountRect, reason: where);
+      // It only rises, with the row it stands in.
+      expect(
+        tester.getRect(account).top,
+        closeTo(accountRect.top - 26 * t, 0.01),
+        reason: where,
+      );
+      expect(tester.getRect(account).left, accountRect.left, reason: where);
     }
     await g.up();
     await tester.pumpAndSettle();
@@ -313,10 +337,12 @@ void main() {
       expect(
         tester
             .getCenter(
-              find.descendant(of: title, matching: find.byType(LoadingBlock)),
+              find
+                  .descendant(of: title, matching: find.byType(LoadingBlock))
+                  .first,
             )
             .dy,
-        84,
+        124,
         reason: where,
       );
     }

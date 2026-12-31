@@ -49,28 +49,16 @@ class LoadingScreenFrame extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(
         Spacing.screen,
-        top + AppSpacing.headerTop,
+        top +
+            AppSpacing.headerTop +
+            AppSpacing.header +
+            AppSpacing.headerToTitle,
         Spacing.screen,
         0,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(
-            height: AppSpacing.header,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: LoadingBlock(
-                width: DesignTokens.homeAvatar,
-                height: DesignTokens.homeAvatar,
-                radius: Radii.chip,
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.headerToTitle),
-          const LoadingTitle(width: 128),
-          ...children,
-        ],
+        children: [const LoadingTitle(width: 128, avatar: true), ...children],
       ),
     );
   }
@@ -79,18 +67,29 @@ class LoadingScreenFrame extends StatelessWidget {
 /// The large title's row as a block, as tall as in the open bar, so what
 /// follows it does not move when the page arrives.
 class LoadingTitle extends StatelessWidget {
-  const LoadingTitle({super.key, required this.width});
+  const LoadingTitle({super.key, required this.width, this.avatar = false});
 
   final double width;
+
+  /// The avatar at the row's end, where every tab but Home has it.
+  final bool avatar;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: TopBarTokens.titleBottomPadding),
     child: SizedBox(
       height: TopBarTokens.titleLineHeight,
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: LoadingBlock(width: width, height: 32, radius: Radii.icon),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          LoadingBlock(width: width, height: 32, radius: Radii.icon),
+          if (avatar)
+            const LoadingBlock(
+              width: DesignTokens.homeAvatar,
+              height: DesignTokens.homeAvatar,
+              radius: Radii.chip,
+            ),
+        ],
       ),
     ),
   );

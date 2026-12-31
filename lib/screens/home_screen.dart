@@ -704,6 +704,7 @@ class _HomeScreenState extends State<HomeScreen>
             ),
           ),
           header: _accountRow(store, colors),
+          smallTitle: true,
           // The account switch stays where it is, scrolled or not. Only the
           // last place changes: the 3 dots give way to the avatar, which
           // opens the same menu, so every tab's scrolled bar ends on it.
@@ -866,10 +867,10 @@ class _HomeScreenState extends State<HomeScreen>
         // Room for the actions of the bar.
         padding: EdgeInsets.only(
           right:
-              TopBarTokens.horizontalPadding -
-              TopBarTokens.actionInset +
-              TopBarTokens.avatarGap +
-              (UpdateAction.shownFor(update) ? 3 : 2) * TopBarTokens.actionTap,
+              TopBarTokens.horizontalPadding +
+              TopBarTokens.homeActionsWidth(
+                withUpdate: UpdateAction.shownFor(update),
+              ),
         ),
         child: child,
       ),

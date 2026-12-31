@@ -97,7 +97,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 20));
   }
 
-  testWidgets('rest: 112dp bar, 28sp bold title, opaque, no blur', (
+  testWidgets('rest: 164dp bar, 38sp bold title, opaque, no blur', (
     tester,
   ) async {
     await tester.pumpWidget(harness(width: 360));
@@ -109,7 +109,7 @@ void main() {
         .style;
     expect(style.fontSize, TopBarTokens.titleFontSize);
     expect(style.fontWeight, FontWeight.w700);
-    expect(style.letterSpacing, -0.4);
+    expect(style.letterSpacing, -0.8);
     expect(title.maxLines, 1);
     expect(title.overflow, TextOverflow.ellipsis);
     expect(barAlpha(tester), 1);
@@ -134,7 +134,7 @@ void main() {
       closeTo((TopBarTokens.expandedHeight + TopBarTokens.collapsedHeight) / 2,
           0.01),
     );
-    expect(titleScale(tester), closeTo((1 + 20 / 28) / 2, 0.01));
+    expect(titleScale(tester), closeTo((1 + 20 / 38) / 2, 0.01));
     expect(barAlpha(tester), 1);
   });
 
@@ -169,11 +169,11 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await slowDragBy(-22); // ~39%: expanded
+    await slowDragBy(-42); // ~39%: expanded
     expect(controller.offset, 0);
     expect(barHeight(tester), TopBarTokens.expandedHeight);
 
-    await slowDragBy(-53); // ~70%: collapsed
+    await slowDragBy(-90); // past half: collapsed
     expect(controller.offset, TopBarTokens.collapseRange);
     expect(barHeight(tester), TopBarTokens.collapsedHeight);
   });
@@ -243,7 +243,7 @@ void main() {
       );
       await scrollTo(tester, TopBarTokens.collapseRange);
       expect(barHeight(tester), TopBarTokens.collapsedHeight);
-      expect(titleScale(tester), closeTo(20 / 28, 0.01));
+      expect(titleScale(tester), closeTo(20 / 38, 0.01));
     }
   });
 }

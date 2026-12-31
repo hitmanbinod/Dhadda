@@ -23,17 +23,22 @@ import '../widgets/popup_menu.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/segmented_tabs.dart';
 
-/// Full-screen replacement for the old new-loan dialog. Uses the existing
-/// loan store methods and validation only; all other loan dialogs are intact.
+/// The form for money lent or borrowed: a new loan, or with [AddLoanScreen.loan]
+/// a correction of one.
 class AddLoanScreen extends StatefulWidget {
   const AddLoanScreen({
     super.key,
     required this.store,
     this.initialBorrowed = false,
+    this.loan,
   });
 
   final ExpenseStore store;
   final bool initialBorrowed;
+
+  /// The loan to edit. Its repayments, top-ups and reminder are not part of
+  /// this form; the Ledger changes them.
+  final Loan? loan;
 
   @override
   State<AddLoanScreen> createState() => _AddLoanScreenState();
@@ -49,6 +54,9 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
   final TextEditingController _remindTimeCtrl = TextEditingController();
   TextEditingController? _personField;
 
+  /// The amount as first filled in: left alone, the loan keeps it exactly.
+  String? _initialAmountText;
+
   late bool _borrowed;
   late String _ledgerId;
   DateTime _date = DateTime.now();
@@ -60,8 +68,15 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
   @override
   void initState() {
     super.initState();
-    _borrowed = widget.initialBorrowed;
-    _ledgerId = widget.store.currentLedgerId;
+    final loan = widget.loan;
+    _borrowed = loan?.isBorrowed ?? widget.initialBorrowed;
+    _ledgerId = loan?.ledgerId ?? widget.store.currentLedgerId;
+    if (loan != null) {
+      _person.text = loan.person;
+      _amount.text = _initialAmountText = amountInputText(loan.lent);
+      _note.text = loan.note;
+      _date = DateTime.fromMillisecondsSinceEpoch(loan.dateLent);
+    }
     _checkAlarms();
   }
 
@@ -99,15 +114,63 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
   /// Why Save is off, with a full stop; null when the form can be saved.
   String? get _problem {
     if (_name.isEmpty) return 'Add the person\'s name.';
-    if (readAmount(_amount.text) == null) return 'Enter an amount above 0.';
-    return null;
+    final value = _value;
+    if (value == null) return 'Enter an amount above 0.';
+    return widget.loan == null ? null : _editProblem(widget.loan!, value);
+  }
+
+  double? get _value =>
+      widget.loan != null && _amount.text == _initialAmountText
+      ? widget.loan!.lent
+      : readAmount(_amount.text);
+
+  /// What a correction may not do: go below what has come back already, or
+  /// break the split of an expense the loan belongs to.
+  String? _editProblem(Loan loan, double value) {
+    final store = widget.store;
+    String shown(num cents) => money(cents / 100);
+    final least = moneyCents(loan.returned) - moneyCents(loan.extraLent);
+    if (moneyCents(value) < least) {
+      return '${shown(least)} is already repaid. Enter at least that.';
+    }
+    final of = loan.splitOf;
+    if (of == null) return null;
+    final others = store.splitsOf(of).where((l) => l.id != loan.id);
+    if (others.any(
+      (l) => l.person.trim().toLowerCase() == _name.toLowerCase(),
+    )) {
+      return '$_name is already in this split.';
+    }
+    final expense = store.transactions.where((t) => t.id == of).firstOrNull;
+    if (expense == null) return null;
+    final most = others.fold(
+      moneyCents(expense.amount),
+      (left, l) => left - moneyCents(l.lent),
+    );
+    return moneyCents(value) > most
+        ? 'This split has ${shown(most)} left. Enter at most that.'
+        : null;
   }
 
   Future<void> _save() async {
-    final value = readAmount(_amount.text);
-    if (_name.isEmpty || value == null) return;
+    final value = _value;
+    if (_problem != null || value == null) return;
 
     final store = widget.store;
+    final loan = widget.loan;
+    if (loan != null) {
+      await store.updateLoan(
+        loan.id,
+        person: _name,
+        amount: value,
+        date: _date,
+        note: _note.text.trim(),
+        borrowed: _borrowed,
+        ledgerId: _ledgerId,
+      );
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
     final before = store.loans.map((l) => l.id).toSet();
     if (_borrowed) {
       await store.addBorrow(
@@ -158,7 +221,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
   Future<void> _pickDate() async {
     final picked = await showAppDatePicker(
       context: context,
-      firstDate: DateTime(2020),
+      firstDate: _date.isBefore(DateTime(2020)) ? _date : DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 365)),
       initialDate: _date,
     );
@@ -190,7 +253,11 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
     return Scaffold(
       backgroundColor: colors.background,
       body: FormScaffold(
-        title: _borrowed ? 'Borrow money' : 'Lend money',
+        title: widget.loan != null
+            ? 'Edit loan'
+            : _borrowed
+            ? 'Borrow money'
+            : 'Lend money',
         saveLabel: 'Save',
         onSave: _problem == null ? _save : null,
         saveCaption: _problem == null
@@ -206,12 +273,15 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: Spacing.md),
-            SegmentedTabs(
-              labels: const ['Lend', 'Borrow'],
-              selectedIndex: _borrowed ? 1 : 0,
-              onChanged: (index) => setState(() => _borrowed = index == 1),
-            ),
-            const SizedBox(height: Spacing.lg),
+            // A share of an expense is always money lent.
+            if (widget.loan?.splitOf == null) ...[
+              SegmentedTabs(
+                labels: const ['Lend', 'Borrow'],
+                selectedIndex: _borrowed ? 1 : 0,
+                onChanged: (index) => setState(() => _borrowed = index == 1),
+              ),
+              const SizedBox(height: Spacing.lg),
+            ],
             AmountField(
               controller: _amount,
               symbol: store.currencySymbol,
@@ -252,6 +322,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
             const SizedBox(width: DesignTokens.formRowGap),
             Expanded(
               child: Autocomplete<String>(
+                initialValue: TextEditingValue(text: _person.text),
                 optionsBuilder: (value) {
                   final names = _people;
                   final query = value.text.trim().toLowerCase();
@@ -363,40 +434,44 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
             value: widget.store.ledgerOf(_ledgerId).name,
           ),
         ),
-        FormRow(
-          icon: AppIcons.reminder,
-          // One node: "Remind me, switch, off" with its caption.
-          child: MergeSemantics(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Remind me',
-                        style: AppType.body.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: colors.textPrimary,
+        if (widget.loan == null)
+          FormRow(
+            icon: AppIcons.reminder,
+            // One node: "Remind me, switch, off" with its caption.
+            child: MergeSemantics(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Remind me',
+                          style: AppType.body.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: colors.textPrimary,
+                          ),
                         ),
                       ),
+                      Switch(
+                        key: const Key('add-loan-remind'),
+                        value: _remind,
+                        onChanged: (value) => setState(() => _remind = value),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    (_borrowed ? 'To return to $_name' : 'To ask $_name')
+                        .trim(),
+                    style: AppType.caption.copyWith(
+                      color: colors.textSecondary,
                     ),
-                    Switch(
-                      key: const Key('add-loan-remind'),
-                      value: _remind,
-                      onChanged: (value) => setState(() => _remind = value),
-                    ),
-                  ],
-                ),
-                Text(
-                  (_borrowed ? 'To return to $_name' : 'To ask $_name').trim(),
-                  style: AppType.caption.copyWith(color: colors.textSecondary),
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
         if (_remind) _remindDateTimeRow(colors),
         if (_remind && !_exactAlarmsOk) _alarmGuidance(colors),
         FormRow(

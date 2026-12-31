@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../theme/palette.dart';
-import '../theme/top_bar_tokens.dart';
 import 'collapsing_top_bar.dart';
 import 'keyboard_builder.dart';
 import 'page.dart' show tabScrollBottomPadding;
@@ -25,7 +24,7 @@ class AppScreen extends StatelessWidget {
     required this.slivers,
     this.onRefresh,
     this.bottomPadding = true,
-    this.titleScaleAtCollapsed,
+    this.smallTitle = false,
     this.selection,
   }) : body = null;
 
@@ -40,7 +39,7 @@ class AppScreen extends StatelessWidget {
   }) : slivers = null,
        onRefresh = null,
        bottomPadding = false,
-       titleScaleAtCollapsed = null,
+       smallTitle = false,
        selection = null,
        restEnd = null,
        scrolledEnd = null;
@@ -62,8 +61,8 @@ class AppScreen extends StatelessWidget {
   /// viewport bottom, so adding clearance would create scroll space.
   final bool bottomPadding;
 
-  /// Optional per-tab collapsed title scale (null keeps the shared token).
-  final double? titleScaleAtCollapsed;
+  /// Home's month: 28sp at rest instead of 38sp.
+  final bool smallTitle;
 
   /// The bar's selecting mode, for a tab whose list can be selected from.
   final TopBarSelection? selection;
@@ -89,8 +88,7 @@ class AppScreen extends StatelessWidget {
     scrolledEnd: scrolledEnd,
     controller: controller,
     selection: selection,
-    titleScaleAtCollapsed:
-        titleScaleAtCollapsed ?? TopBarTokens.titleScaleAtCollapsed,
+    smallTitle: smallTitle,
   );
 
   @override

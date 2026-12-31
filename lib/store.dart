@@ -4117,6 +4117,39 @@ class ExpenseStore extends ChangeNotifier {
     _loansChanged();
   }
 
+  /// Corrects what was entered for a loan. Its repayments, top-ups, reminder
+  /// and split link stay.
+  Future<void> updateLoan(
+    String loanId, {
+    required String person,
+    required double amount,
+    required DateTime date,
+    required String note,
+    required bool borrowed,
+    required String ledgerId,
+  }) async {
+    final i = loans.indexWhere((l) => l.id == loanId);
+    if (i < 0) return;
+    final before = _snapshotDomain();
+    final prevUpdated = updatedAt;
+    final next = loans[i].copyWith(
+      person: person,
+      lent: amount,
+      dateLent: date.millisecondsSinceEpoch,
+      note: note,
+      kind: borrowed ? 'borrowed' : 'lent',
+      ledgerId: ledgerId,
+    );
+    loans[i] = next;
+    _touch();
+    await _persistDomain(before, prevUpdated, (d) {
+      final rm = _bumpRev(SyncType.loan, loanId);
+      return d.upsertLoan(next, rev: rm.rev, by: rm.by);
+    });
+    notifyListeners();
+    _loansChanged();
+  }
+
   /// One-time reminder moment (null = off). Past moments fire nothing.
   Future<void> setReminderAt(String loanId, DateTime? when) async {
     final i = loans.indexWhere((l) => l.id == loanId);
@@ -5604,11 +5637,14 @@ class ExpenseStore extends ChangeNotifier {
     return id;
   }
 
+  /// A new picture gets a new file name: pictures are cached by path, so the
+  /// card would go on showing the old one.
   Future<void> updateQrCard(QrCard card, {Uint8List? imageBytes}) async {
+    final files = await QrCardStore.create();
     var imagePath = card.imagePath;
     if (imageBytes != null) {
-      imagePath = await (await QrCardStore.create()).savePicked(
-        card.id,
+      imagePath = await files.savePicked(
+        '${card.id}_${DateTime.now().microsecondsSinceEpoch}',
         imageBytes,
       );
     }
@@ -5616,6 +5652,7 @@ class ExpenseStore extends ChangeNotifier {
       for (final c in qrCards)
         if (c.id == card.id) card.copyWith(imagePath: imagePath) else c,
     ]);
+    if (imagePath != card.imagePath) await purgeQrImage(card.imagePath);
   }
 
   /// Deleting the pinned card pins the next one, so a non-empty list always

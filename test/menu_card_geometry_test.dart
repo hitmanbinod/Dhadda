@@ -344,4 +344,45 @@ void main() {
         iconSlot: true, choice: false);
     expect(tester.takeException(), isNull);
   });
+
+  // Menus open in an overlay above the page, where plain text used to get
+  // Flutter's yellow double underline ("Expense" in the Category menu).
+  testWidgets('a section header in an open menu is plain text', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(const Color(0xFF009688), Brightness.dark),
+        home: const Scaffold(body: SizedBox.expand()),
+      ),
+    );
+    final entry = OverlayEntry(
+      builder: (_) => Align(
+        child: HistoryMenuCard(
+          items: const [
+            HistoryMenuItem(value: 'all', label: 'All categories'),
+            HistoryMenuItem.header('Expense'),
+            HistoryMenuItem(value: 'food', label: 'Food'),
+          ],
+          selected: 'all',
+          onSelected: (_) {},
+        ),
+      ),
+    );
+    addTearDown(entry.dispose);
+    tester.state<NavigatorState>(find.byType(Navigator)).overlay!.insert(entry);
+    await tester.pumpAndSettle();
+    for (final label in const ['Expense', 'All categories', 'Food']) {
+      final line = tester.widget<RichText>(
+        find.descendant(
+          of: find.text(label),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(
+        line.text.style!.decoration ?? TextDecoration.none,
+        TextDecoration.none,
+        reason: label,
+      );
+    }
+    entry.remove();
+  });
 }

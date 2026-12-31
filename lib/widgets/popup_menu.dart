@@ -95,15 +95,23 @@ class MenuSurface extends StatelessWidget {
               ),
             ],
           ),
-          child: height == null
-              ? Padding(padding: inset, child: child)
-              : ClipRRect(
-                  borderRadius: radius,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxHeight: height),
-                    child: SingleChildScrollView(padding: inset, child: child),
+          // Menus open above the page, outside its Material: without one here
+          // plain text falls back to Flutter's yellow-underlined style.
+          child: Material(
+            type: MaterialType.transparency,
+            child: height == null
+                ? Padding(padding: inset, child: child)
+                : ClipRRect(
+                    borderRadius: radius,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: height),
+                      child: SingleChildScrollView(
+                        padding: inset,
+                        child: child,
+                      ),
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
     );
@@ -163,9 +171,8 @@ class PopupMenuRow extends StatelessWidget {
     final colors = AppColors.of(context);
     final labelColor = color ?? (selected ? colors.accent : null);
     final showIconSlot = reserveIconSlot || iconWidget != null || icon != null;
-    final radius = AppShape.of(
-      context,
-    ).cornerRadius(DesignTokens.menuItemRadius);
+    final radius = AppShape.of(context)
+        .cornerRadius(DesignTokens.menuItemRadius);
     return Material(
       color: selected ? colors.accentTint : Colors.transparent,
       borderRadius: radius,
@@ -652,11 +659,7 @@ Future<void> showPopupChooser(
   BuildContext context, {
   required String title,
   required List<PopupItem> items,
-}) => showPopupChoice<void>(
-  context: context,
-  title: title,
-  items: items,
-);
+}) => showPopupChoice<void>(context: context, title: title, items: items);
 
 /// [showPopupChooser] returning the value a row popped with.
 Future<T?> showPopupChoice<T>({

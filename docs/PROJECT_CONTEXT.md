@@ -223,7 +223,7 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   `AppScreen` `CustomScrollView` (same physics, collapse curve, snap, fling,
   overscroll and collapsed title); `test/scroll_consistency_test.dart`
   enforces it. History's search row scrolls up under the bar once the title
-  has collapsed (right after the title's 56dp) and hands its slot to a search
+  has collapsed (right after the title's 108dp) and hands its slot to a search
   icon that replaces Export CSV in the bar, frame by frame with the finger,
   snapping to either end; tapping the icon scrolls to the top and focuses
   search (accent icon while a query is active). The pills pin in a
@@ -381,7 +381,10 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   when you are being paid; one payer per expense),
   Events (project pots, shown with History's
   `EventThreadCard`: tap to expand, three dots for Edit/Share/Delete). Three dots → QR cards.
-  The + button follows the selected segment.
+  The + button follows the selected segment. An open loan's Edit opens `AddLoanScreen(loan:)`: lent or borrowed,
+  person, amount, date, account, note (`ExpenseStore.updateLoan`, synced like any loan change). Repayments, top-ups
+  and the reminder stay. The amount can't go below what is already repaid; a split's loan stays lent, keeps one
+  loan per person and can't exceed what the expense has left.
 - **Shared form sheet** (`lib/widgets/form/form_sheet.dart` +
   `form_sections.dart`): the single bottom sheet used by New/Edit category,
   New/Edit event, Add account and payment methods, plus the Account & avatar
@@ -858,7 +861,10 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
 - **QR cards** (`qr_cards_screen.dart`): swiped side by side, pinned first; under them the front card's account name and
   number (tap copies as typed; an empty one is hidden), Show full screen, Edit, Pinned, Delete. The number is
   `QrCard.maskedRef`, kept on the phone and in backups, never sent to the computer page. An open card leaves the
-  phone's brightness alone and closes when the app is left.
+  phone's brightness alone and closes when the app is left. The editor crops a new or saved picture (`PhotoCrop`,
+  `cropContained`): cut from the picture's own pixels, never resized, so it still scans. Not zoomed in, the file is
+  stored as it is. A changed picture gets a new file name and the old file is deleted, so a crop can't be widened
+  again: pick the picture again.
 - **Default categories:** Food & Drinks, Travel, Fuel, Rent, Shopping, Bills, Health, Education, Fun, Other. An older
   install gets the new name (only if still "Food") and the two new ones once (`expense_default_categories_v2`).
   Restoring an older backup keeps that backup's own list.

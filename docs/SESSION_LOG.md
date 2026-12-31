@@ -2889,3 +2889,21 @@ Branch `feat/motion-foundation`, one session, separate commits:
     place of "Allow restricted settings" on HyperOS is not confirmed.
   - Checks: full suite 2337 passed, 1 skipped; analyze no errors or warnings; arm64 debug build passes; tokens in sync.
     Not installed: Dhadda Dev is running the trial. At 22:10 its listener was running, restarted by Android at about 22:05.
+- 2026-12-31, the header of `427da19` tried on the Redmi in Dhadda Bench (profile build, its own sample data):
+  - All four tabs, dark and light, slow and fast, both ways: a half scroll always settles to one end, a held finger is
+    followed evenly, the avatar opens the same menu as the dots.
+  - Smoothness: 115.8 to 118.8 of 120 frames a second on Skia, few slow frames. A new install starts on Impeller,
+    about 50 to 68 there, so measure Skia.
+  - The owner wanted 1.16.0's layout too, not only its movement: see the next entry.
+- 2026-12-31, header laid out as in 1.16.0, cropping a QR card, editing a loan, menu text. Not pushed, version still 1.17.0:
+  - Header: 164dp at rest over a 108dp range. Titles are 38sp with the actions on their line; Home's month stays 28sp, at
+    the owner's word, under the greeting's row. Approved from a mock drawn with the real app.
+  - Home's month ran under the buttons on narrow phones or with large text; it now shrinks to the room there is.
+  - Yellow underline ("Expense" in the Category menu): menus open outside any `Material`. `MenuSurface` has its own now.
+  - `PhotoCrop` is taken out of the profile photo's editor and shared with the QR card editor. QR crops are cut from the
+    original pixels. A changed picture gets a new file name, because pictures are cached by path.
+  - `ExpenseStore.updateLoan` and `AddLoanScreen(loan:)`, opened from an open loan. Web: pending, see PARITY.
+  - Found, not fixed: Android's Back leaves the app while Home's menu is open (`AppPopupMenu` has no Back handling).
+  - Checks: full suite run once, half by half; every failure was the old layout or row count in a test, updated and rerun,
+    and `auto_backup_test` "Settings: the switch, the folder and a problem", which passes alone (timing under load).
+    Analyze no errors or warnings, tokens in sync. All screens looked at in light and dark, drawn by a test.

@@ -5,8 +5,14 @@ Releases + F-Droid only.
 
 ## Unreleased
 
-- The top of Home, History, Insights and Ledger moves as it did in 1.16.0 again: the large heading has a line of
-  its own, and as you scroll it glides up into the bar and gets smaller, following your finger, the same on all four.
+- The top of Home, History, Insights and Ledger is laid out as in 1.16.0 again: large headings with room above, and
+  the buttons and your profile picture on the heading's line. As you scroll they glide up into the bar and the heading
+  gets smaller, following your finger.
+- Ledger: edit money you lent or borrowed. Open it and tap Edit to change the person, amount, date, account or note;
+  repayments and the reminder stay.
+- QR cards: crop the picture. Zoom in and drag so that only the code shows, on a new card or one you already have.
+- Fixed: "Expense" and "Income" in the Category menu had a yellow underline.
+- Fixed: on narrow phones or with large text, Home's month could run under the buttons once scrolled.
 - Home: scrolling up swaps the three dots for your profile picture, which opens the same menu.
 - Settings: "Automatic tracking" is one page for everything that finds payments by itself. SMS import, Allowed
   senders and My accounts moved there; "Scan messages" is now "Check payments", also in Home's menu.

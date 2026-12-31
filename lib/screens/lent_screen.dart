@@ -871,12 +871,29 @@ class _LentScreenState extends State<LentScreen> {
             amountColor: colors.textPrimary,
           ),
         LoanLogRow(
+          icon: AppIcons.edit,
+          tone: colors.textSecondary,
+          title: 'Details',
+          detail: 'Person, amount, date, note',
+          trailing: SectionHeaderAction(
+            'Edit',
+            key: Key('loan-edit-${l.id}'),
+            flushEnd: true,
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) => AddLoanScreen(store: store, loan: l),
+              ),
+            ),
+          ),
+        ),
+        LoanLogRow(
           icon: AppIcons.reminder,
           tone: colors.textSecondary,
           title: 'Reminder',
           detail: l.remindAt <= 0 ? 'Off' : 'Once · ${_remindLabel(l.remindAt)}',
           trailing: SectionHeaderAction(
             'Change',
+            flushEnd: true,
             onPressed: () => _remindDialog(context, store, l),
           ),
         ),

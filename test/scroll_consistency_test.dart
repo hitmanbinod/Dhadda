@@ -9,7 +9,6 @@ import 'package:expense/models.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/tokens.g.dart';
-import 'package:expense/widgets/app_screen.dart';
 import 'package:expense/widgets/collapsing_top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -103,11 +102,6 @@ void main() {
       await tester.pumpAndSettle();
       await toTop();
       final out = StringBuffer('PROBE $tab\n');
-      r['titleScale'] =
-          tester
-              .widget<AppScreen>(find.byType(AppScreen))
-              .titleScaleAtCollapsed ??
-          'shared';
       r['physics'] = [
         for (final s in vertical()) '${s.position.physics.runtimeType}',
       ].join(',');

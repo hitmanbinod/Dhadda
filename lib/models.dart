@@ -1529,6 +1529,7 @@ class Loan {
     List<Repayment>? repayments,
     List<Topup>? topups,
     int? remindAt,
+    String? kind,
     String? splitOf,
     bool clearSplitOf = false,
   }) =>
@@ -1541,7 +1542,7 @@ class Loan {
         note: note ?? this.note,
         repayments: repayments ?? this.repayments,
         topups: topups ?? this.topups,
-        kind: kind,
+        kind: kind ?? this.kind,
         remindAt: remindAt ?? this.remindAt,
         ledgerId: ledgerId ?? this.ledgerId,
         splitOf: clearSplitOf ? null : (splitOf ?? this.splitOf),

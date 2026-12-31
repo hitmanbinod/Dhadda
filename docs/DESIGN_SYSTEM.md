@@ -24,16 +24,19 @@ screen and in every state. A screen never restyles its own copy.
   target, 40dp circle only while pressed or open. Actions sit edge to edge, so
   centres are 48dp apart; the last circle, or the 36dp avatar (`home.avatar`),
   ends on the 20dp card edge. Nothing in the header scales on collapse.
-  The actions stay in one row, centred 28dp under the status bar, at rest and
-  scrolled; only the title moves. At rest it has a row of its own under them
-  (28sp, centred at 84dp) on all four tabs; over the first 56dp of scrolling it
-  glides up 1dp per dp into their row and shrinks to 20sp. Home's upper row
-  also carries the avatar with its greeting (14sp) over the name (16sp); they
-  rise and are gone by half the collapse.
+  At rest the large title stands low in the bar, centred at 124dp, with open
+  space above it. On History, Insights and Ledger it is 38sp and the actions
+  and avatar stand on its line. Home's month is 28sp (`smallTitle`), under a
+  row, centred at 54dp, of the avatar, the greeting (14sp) over the name
+  (16sp), the account switch and the dots. Over the first 108dp of scrolling
+  everything glides to the scrolled bar's centre, 28dp, and each title shrinks
+  to 20sp; the greeting is gone by half of it. Beside the buttons Home's month
+  shrinks further when it must (narrow phone, large text, update ring).
   **Home's last place** swaps with the scroll: the three dots are gone by half
   the collapse, the avatar fades in over the second half and opens the same
   menu. Both end on the 20dp edge and the place keeps the avatar's width, so
-  the account switch never moves and stands in the other tabs' first column.
+  the account switch never moves sideways and stands in the other tabs' first
+  column.
   So every tab's scrolled bar ends on the avatar. The avatar is
   never blank: a photo that can't load shows the initial. History's search
   field: search, sort and clear glyphs are one 22dp size; in the scrolled bar
@@ -50,6 +53,9 @@ screen and in every state. A screen never restyles its own copy.
 - **QR cards** (`QrCardFace`): `HeroCard`'s gradient and inks in every theme, 196dp high, 12dp apart, the next one
   showing 48dp. Bank name 20/w500, number masked to its last four digits, QR on a white plate. Under them the front
   card's details (52dp rows, tap to copy) and actions (64dp rows), hairlines running to the screen's right edge.
+- **Cropping** (`PhotoCrop`): one control for the profile photo and a QR card's picture: drag, pinch, or the slider
+  between the two zoom buttons, inside a 2dp accent outline. The photo is a 180dp circle it always fills, 1x to 4x.
+  A QR is a 240dp square on white that shows the whole picture first, 1x to 8x.
 - **Money bars** (`StatStrip`): one coloured bar on every tab, `HeroCard.bar`: pale in light, deep
   in dark (`barTop`, `bar` and the `bar*` inks in `AppColors`, one `barTint` per theme). History
   has Spent, Income, Net on it (`StatStrip.onBar`), Ledger To receive and To pay back (`PairBar`),
@@ -203,7 +209,7 @@ figures (`AppType.tabular`).
   sheets; the header account glyph is `TopBarTokens.actionIcon` 24).
   Spacing is deliberately symmetrical; prefer 4dp increments.
 - `lib/theme/top_bar_tokens.dart`: collapsing bar expanded
-  4+48+8+48+4 = **112dp** on every tab, collapsed 56dp, snap at 45% over 200ms.
+  30+48+22+48+16 = **164dp** on every tab, collapsed 56dp, snap at 46% over 200ms.
   Controls that tuck (`TuckSnap`, `TuckFade`) start at `collapseRange`, where the bar's own snap
   ends, so only one of them pulls. `LoadingTitle` gives the placeholders the same title row.
   `lib/widgets/collapsing_top_bar.dart` + `lib/widgets/app_screen.dart` are the
@@ -531,6 +537,8 @@ Emoji tab before a pick, the preview keeps the selected icon.
 - Popup cards (`popup_menu.dart`): every dropdown and three-dot menu is a `MenuSurface` of
   `PopupMenuRow`s: the card's fill, a hairline ring, 20dp radius, a soft shadow, 8dp around the
   rows. A row is 48dp with 12dp sides, a 22dp icon, 12dp gaps, a 16/22 label and a 12dp radius.
+  `MenuSurface` brings its own `Material`: menus open above the page, where plain text (a section
+  name such as "Expense") would otherwise get Flutter's yellow underline.
   **In a menu of choices the chosen row is tinted (`accentTint`), its icon and label take the accent
   and a 20dp tick ends it**; the other rows keep the tick's room. A menu of actions has neither.
   Filter menus (`showHistoryMenu`: History pills, sort, Insights) are placed
@@ -819,8 +827,8 @@ Emoji tab before a pick, the preview keeps the selected icon.
 
 - **Totals:** `PairBar` (`lib/widgets/pair_bar.dart`), To receive and To pay back on one bar.
 - **Loans, groups:** rows of one card without hairlines. The progress line starts under the name.
-  An open loan lists its history as `LoanLogRow`s, the reminder as the last one ("Off", or its
-  date, with Change).
+  An open loan lists its history as `LoanLogRow`s, then Details with Edit, then the reminder ("Off", or
+  its date) with Change. Both words end on the amounts' edge.
 - **Events:** the card's three dots open Edit, Share and Delete; the long press still does too.
 - **Avatars:** the ring is the user's own colour; other people have an accent initial on 12%.
 - **Add expense and income** keep their layout for now, at the owner's word: it will be tuned

@@ -10,7 +10,7 @@ import 'tokens.g.dart';
 /// scale, padding or timing. Units are dp/sp; the design preview's px equal dp.
 abstract final class TopBarTokens {
   // --- geometry -----------------------------------------------------------
-  /// 4 top + 48 header + 8 gap + 48 title + 4 bottom = 112, on every tab.
+  /// 30 top + 48 header + 22 gap + 48 title + 16 bottom = 164, on every tab.
   static const double expandedHeight =
       AppSpacing.headerTop +
       AppSpacing.header +
@@ -18,7 +18,7 @@ abstract final class TopBarTokens {
       AppSpacing.titleRow +
       titleBottomPadding;
   static const double collapsedHeight = 56;
-  static const double collapseRange = expandedHeight - collapsedHeight; // 56
+  static const double collapseRange = expandedHeight - collapsedHeight; // 108
 
   /// Symmetrical gutter: title on the left, trailing widgets on the right.
   /// Matches the page's 20dp margin so every tab shares one left edge.
@@ -41,9 +41,13 @@ abstract final class TopBarTokens {
 
 
   // --- title --------------------------------------------------------------
-  static const double titleFontSize = 28;
+  static const double titleFontSize = 38;
   static const FontWeight titleWeight = FontWeight.w700;
-  static const double titleLetterSpacing = -0.4;
+  static const double titleLetterSpacing = -0.8;
+
+  /// Home's month, and the large title of a page opened from a tab.
+  static const double smallTitleFontSize = 28;
+  static const double smallTitleLetterSpacing = -0.4;
 
   /// Rendered line box; the scale transform shrinks the visual text while the
   /// box keeps its layout height (that is what centres it at t = 1).
@@ -53,19 +57,20 @@ abstract final class TopBarTokens {
   /// make the 48dp row overflow; the row, not the glyph box, owns the height.
   static const double titleLineHeightFactor = 1.0;
 
-  /// 28sp -> 20sp, never by animating the font size.
-  static const double titleScaleAtCollapsed = 20 / 28;
+  /// Every title is 20sp in the scrolled bar: it is scaled down to that,
+  /// never by animating the font size.
+  static const double titleFontSizeCollapsed = 20;
 
-  /// The 48dp title row ends 4dp above the bar's edge, open or scrolled, so
-  /// the title only travels up; the scrolled bar centres it (4 + 48 + 4).
-  static const double titleBottomPadding = 4;
+  /// The 48dp title row ends 16dp above the open bar's edge. The scrolled bar
+  /// centres it (4 + 48 + 4).
+  static const double titleBottomPadding = 16;
+  static const double titleBottomPaddingCollapsed = 4;
 
-  /// The actions' row never moves: 4dp from the top, centred in the
-  /// scrolled bar, and the same row as Home's avatar and greeting.
-  static const double actionsTop = AppSpacing.headerTop;
-
-  /// Home's avatar and greeting rise this far while they fade out.
-  static const double headerRise = 16;
+  /// Where Home's row of avatar, greeting and actions starts. It rises to the
+  /// scrolled bar's centre while the title follows. On the other tabs the
+  /// actions stand on the title's own row instead.
+  static const double headerTop = AppSpacing.headerTop;
+  static const double headerTopCollapsed = 4;
 
   /// Large accessibility fonts must never clip or overflow the bar.
   static const double maxTitleFontScale = 1.15;
@@ -74,7 +79,7 @@ abstract final class TopBarTokens {
 
   // --- snap ----------------------------------------------------------------
   /// About half of the range.
-  static const double snapThreshold = 25;
+  static const double snapThreshold = 50;
   static const Duration snapDuration = Duration(milliseconds: 200);
   static const Curve snapCurve = Curves.easeOutCubic;
 
@@ -98,4 +103,9 @@ abstract final class TopBarTokens {
   /// Extra room between an action and the avatar: 24dp from the glyph to the
   /// ring, the same 24dp that separates two glyphs.
   static const double avatarGap = 4;
+
+  /// Home's actions, measured from the 20dp edge: the account switch, the
+  /// 3 dots or avatar, and the update ring while there is one.
+  static double homeActionsWidth({required bool withUpdate}) =>
+      avatarGap + (withUpdate ? 3 : 2) * actionTap - actionInset;
 }

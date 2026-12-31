@@ -138,8 +138,8 @@ void main() {
     expect(find.textContaining('Overspent'), findsNothing);
     expect(find.textContaining(' · '), findsNothing);
 
-    // Top 32 + header 56 + 24 to the first section = 112, one row.
-    expect(TopBarTokens.expandedHeight, 112);
+    // 30 top + 48 row + 22 + 48 title + 16 below.
+    expect(TopBarTokens.expandedHeight, 164);
     expect(
       TopBarTokens.expandedHeight - TopBarTokens.collapsedHeight,
       TopBarTokens.collapseRange,

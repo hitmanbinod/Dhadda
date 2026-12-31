@@ -213,9 +213,9 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
       child: Text(
         'QR cards',
         style: AppType.largeTitle.copyWith(
-          fontSize: TopBarTokens.titleFontSize,
+          fontSize: TopBarTokens.smallTitleFontSize,
           fontWeight: TopBarTokens.titleWeight,
-          letterSpacing: TopBarTokens.titleLetterSpacing,
+          letterSpacing: TopBarTokens.smallTitleLetterSpacing,
           color: colors.textPrimary,
         ),
       ),
