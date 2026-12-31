@@ -51,6 +51,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Every word in the app's font, not Flutter's fallback for text whose
+  /// style was made above the page's Scaffold.
+  void expectAppFont(WidgetTester tester) {
+    for (final text in tester.widgetList<RichText>(find.byType(RichText))) {
+      expect(
+        text.text.style?.fontFamily,
+        isNot('monospace'),
+        reason: text.text.toPlainText(),
+      );
+    }
+  }
+
   test('versionIsBefore compares numbers, not text', () {
     expect(versionIsBefore('', '1.8.0'), isTrue);
     expect(versionIsBefore('1.7.0', '1.8.0'), isTrue);
@@ -71,6 +83,7 @@ void main() {
     expect(find.text('Your spending, kept on this phone.'), findsOneWidget);
     expect(find.text('Restore a backup'), findsOneWidget);
     expect(find.byType(HomeScreen), findsNothing);
+    expectAppFont(tester);
 
     await tester.tap(find.text('Start'));
     await tester.pump();
@@ -128,6 +141,7 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text("What's new in 1.8"), findsOneWidget);
     expect(find.text('Share an entry'), findsOneWidget);
+    expectAppFont(tester);
 
     await tester.tap(find.byKey(const Key('whats-new-done')));
     await tester.pumpAndSettle();

@@ -170,7 +170,11 @@ abstract final class AppType {
 extension AppFontStyle on TextStyle {
   TextStyle inFont(BuildContext context) {
     if (fontFamily != null) return this;
-    final chosen = DefaultTextStyle.of(context).style;
+    var chosen = DefaultTextStyle.of(context).style;
+    // Above a page's own Scaffold there is only Flutter's fallback style.
+    if (chosen.fontFamily == 'monospace') {
+      chosen = Theme.of(context).textTheme.bodyMedium ?? chosen;
+    }
     return copyWith(
       fontFamily: chosen.fontFamily,
       fontFamilyFallback: chosen.fontFamilyFallback,

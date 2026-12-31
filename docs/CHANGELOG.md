@@ -5,7 +5,7 @@ Releases + F-Droid only.
 
 ## 1.17.0 — 2026-12-31 (New look)
 
-- Opens faster: about 0.15 s sooner in our tests, with the first picture drawn in less than half the time.
+- Opens faster: about 0.15 s sooner than 1.16.0 in our tests (typically 0.54 s against 0.69 s).
 - Smoother: Home scrolls with a third of the slow frames it had in 1.16.0, and changing tabs and opening Add or
   Settings are quicker too. Cards in Insights no longer fade in again while you scroll.
 - New icons everywhere, picked one by one: solid, even in size, and from one family. Buttons use thin lines, and the

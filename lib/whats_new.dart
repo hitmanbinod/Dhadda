@@ -84,8 +84,8 @@ const Map<String, List<WhatsNewItem>> kWhatsNew = {
       caption: 'Every page redrawn. Eight themes in Appearance.',
     ),
     WhatsNewItem(
-      title: 'Smoother and simpler',
-      caption: 'Home scrolls better, and Add is tidier.',
+      title: 'Faster and smoother',
+      caption: 'Opens sooner, and Home scrolls better.',
     ),
     WhatsNewItem(
       title: 'Auto backup',

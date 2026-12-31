@@ -2823,7 +2823,10 @@ Branch `feat/motion-foundation`, one session, separate commits:
   - Opening: about 690 ms before (release build, process dropped by Android). In the .dev build 1,042 to about 880 ms, first
     raster 110 to 40 ms. Home was laid out once before Android had made the window, on the thread that makes it; the
     bar's blur was in the first picture; the hidden tabs and the widgets' repaint ran during Home's entrance. Also
-    `baseline-prof.txt` for our own startup code. Measure with `am kill`, not `am force-stop`: that makes
+    `baseline-prof.txt` for our own startup code. Release builds side by side, empty Home, 9 starts each, median: 1.16.0
+    685 ms, 1.17.0 540 ms. Measure with `am kill`, not `am force-stop`: that makes
     Android repaint every home-screen widget during the start.
+  - "Restore a backup" on Welcome and "Got it" on What's new were in monospace since the new look: `inFont` was called
+    above the page's Scaffold, where Flutter's fallback style is. `inFont` now takes the theme's font there.
   - Found, not changed: Tide's own light accent on a tonal button reads 4.20 on the page (4.5 wanted). The runbook's
     `build_embedded_web.dart --check` fails since that bundle was archived (39d8ca9); no release needs it.

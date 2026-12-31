@@ -5,4 +5,4 @@ A new look: every page redrawn, eight themes, new icons and a choice of fonts.
 - Backup has its own page in Settings.
 - Custom accent colours work again, with a new picker.
 - Red for spent and green for income on Home and in History.
-- Smoother scrolling on Home.
+- Opens faster, and Home scrolls smoother.
