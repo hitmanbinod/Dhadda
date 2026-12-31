@@ -1,6 +1,8 @@
 // Inbox -> sorted rows -> entries, and the Auto path. The channel is mocked and
 // every message is made up.
 import 'package:expense/store.dart';
+import 'package:expense/sync/app_notice.dart';
+import 'package:expense/sync/capture_sort.dart';
 import 'package:expense/sync/sms.dart';
 import 'package:expense/sync/sms_scan.dart';
 import 'package:flutter/services.dart';
@@ -121,6 +123,68 @@ void main() {
       expect(got.note, 'From Sita · lunch share');
       expect(built.records.map((r) => r.status), everyElement('added'));
       expect(built.records.map((r) => r.txnId), built.entries.map((t) => t.id));
+    });
+  });
+
+  group('app payments', () {
+    AppNotice notice(int hours, String text) => AppNotice(
+      id: 'n$hours',
+      package: 'com.f1soft.esewa',
+      label: 'eSewa',
+      title: 'Send Money',
+      text: text,
+      dateMs: _at(hours),
+    );
+    final sent = notice(
+      30,
+      'You have successfully transferred Rs. 320.0 to Sita.',
+    );
+
+    test('read beside the SMS, or alone without the inbox', () async {
+      final s = await store();
+      await s.setCurrency('NPR');
+      inbox = [_sms(0, _spent(100))];
+      final both = await readCaptures(s, notices: [sent]);
+      expect(both.ready.map((r) => r.candidate.amount), [100, 320]);
+      calls.clear();
+      final alone = await readCaptures(s, sms: false, notices: [sent]);
+      expect(alone.ready.single.candidate.merchant, 'Sita');
+      expect(calls, isEmpty);
+    });
+
+    test('a category picked in the sheet wins', () async {
+      final s = await store();
+      await s.setCurrency('NPR');
+      final row =
+          (await readCaptures(s, sms: false, notices: [sent])).ready.single;
+      final built = buildCaptured(
+        s,
+        [row],
+        categories: {row.record.id: 'bills'},
+      );
+      expect(built.entries.single.categoryId, 'bills');
+      expect(built.entries.single.mode, 'ewallet');
+    });
+
+    test('an unknown direction makes no entry', () async {
+      final s = await store();
+      await s.setCurrency('NPR');
+      final sorted = await readCaptures(
+        s,
+        sms: false,
+        notices: [
+          const AppNotice(
+            id: 'u',
+            package: 'x.pay',
+            label: 'Pay',
+            title: 'Info',
+            text: 'NPR 40',
+            dateMs: 1,
+          ),
+        ],
+      );
+      final CaptureRow row = sorted.check.single;
+      expect(buildCaptured(s, [row]).entries, isEmpty);
     });
   });
 

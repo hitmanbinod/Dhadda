@@ -1,4 +1,5 @@
 import 'package:expense/models.dart';
+import 'package:expense/sync/app_notice.dart';
 import 'package:expense/sync/capture_sort.dart';
 import 'package:expense/sync/sms_parse.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -48,7 +49,188 @@ String pay(int amount, [String ref = '']) =>
 CaptureRecord added(CaptureRow r, [String txnId = 't1']) =>
     r.record.copyWith(status: 'added', txnId: txnId);
 
+Msg app(
+  String text, {
+  String package = 'com.f1soft.esewa',
+  String label = 'eSewa',
+  String title = 'Payment',
+  int at = 0,
+}) {
+  final reading = readNotice(
+    id: 'n$at',
+    package: package,
+    label: label,
+    title: title,
+    text: text,
+    dateMs: _t0 + at,
+    currency: 'NPR',
+  );
+  return (
+    reading: reading,
+    sender: package,
+    body: reading.candidate?.body ?? '$title\n$text',
+    dateMs: _t0 + at,
+  );
+}
+
+String qr(int amount) =>
+    'Your transaction of Rs. $amount.0 for Fonepay Payment has been '
+    'successfully completed.';
+
+const withdraw =
+    'Your transaction of Rs. 100.0 for Bank Withdraw has been successfully '
+    'completed.';
+
+/// A sum with no sign of which way it went.
+Msg unsure({int at = 0, int amount = 50}) =>
+    app('NPR $amount', package: 'x.pay', label: 'Pay', title: 'Info', at: at);
+
+CaptureSorted answered(
+  List<Msg> messages,
+  Map<String, bool?> ways, {
+  Iterable<CaptureRecord> known = const [],
+}) =>
+    sortCaptures(
+      messages: messages,
+      known: known,
+      entries: const [],
+      mine: const [],
+      notMine: const [],
+      ways: ways,
+    );
+
+void appTests() {
+  test('an app payment is never trusted', () {
+    final s = sort([app(qr(90))], trusted: (_) => true);
+    expect(s.ready.single.trusted, isFalse);
+    expect(s.waiting(true), 1);
+    expect(s.ready.single.candidate.source, 'eSewa');
+  });
+
+  test('the same words an hour apart are two payments', () {
+    final s = sort([app(qr(90)), app(qr(90), at: _hour)]);
+    expect(s.ready, hasLength(2));
+    expect(s.ready.first.record.textKey, isNot(s.ready.last.record.textKey));
+  });
+
+  test('the same words minutes apart are asked', () {
+    final s = sort([app(qr(90)), app(qr(90), at: 5 * _min)]);
+    expect(s.ready, hasLength(1));
+    expect(s.check.single.doubt, Doubt.duplicate);
+  });
+
+  test('a record whose notification is gone still has the next one asked', () {
+    final record = added(sort([app(qr(90))]).ready.single);
+    final s = sort([app(qr(90), at: 3 * _hour)], known: [record]);
+    expect(s.check.single.doubt, Doubt.duplicate);
+    expect(s.ready, isEmpty);
+  });
+
+  test('the SMS wins over the app payment, whatever their times', () {
+    final s = sort([
+      app(qr(50), at: 0),
+      msg(pay(50), at: 3 * _min),
+    ], trusted: (_) => true);
+    expect(s.ready.single.candidate.source, '');
+    expect(s.ready.single.trusted, isTrue);
+    expect(s.check.single.candidate.source, 'eSewa');
+    expect(s.check.single.doubt, Doubt.duplicate);
+  });
+
+  test('a payment naming nobody is not paired with a bank credit', () {
+    final s = sort([
+      msg('NPR 90 credited to your A/C ##1234'),
+      app(qr(90), at: _min),
+    ]);
+    expect(s.moved, isEmpty);
+  });
+
+  test('wallet and bank SMS of one withdrawal make one move', () {
+    final s = sort([
+      app(withdraw, title: 'Bank Withdraw'),
+      msg('NPR 100 credited to your A/C ##1234', at: _min),
+    ]);
+    expect(s.moved.single.moneyOut!.source, 'eSewa');
+    expect(s.moved.single.moneyIn!.source, '');
+    expect(moveTitle(s.moved.single), 'eSewa to Bank');
+    expect([...s.ready, ...s.check], isEmpty);
+  });
+
+  test('a bank app beside the SMS does not stop the pairing', () {
+    final s = sort([
+      app(withdraw, title: 'Bank Withdraw'),
+      msg('NPR 100 credited to your A/C ##1234', at: _min),
+      app(
+        'NPR 100 credited to your A/C ##1234',
+        package: 'np.bank',
+        label: 'Test Bank',
+        at: 2 * _min,
+      ),
+    ]);
+    expect(s.moved.single.moneyIn!.source, '');
+    expect(s.ready, isEmpty);
+  });
+
+  test('a withdrawal alone is moved money', () {
+    final s = sort([app(withdraw, title: 'Bank Withdraw')]);
+    expect(moveTitle(s.moved.single), 'eSewa to Bank');
+  });
+
+  test('a payment naming nobody is called after the app', () {
+    expect(captureTitle(sort([app(qr(90))]).ready.single), 'eSewa payment');
+  });
+
+  test('a left-out notification keeps the app name', () {
+    final s = sort([app('Get NPR 100 cashback up to NPR 500')]);
+    expect(s.leftOut.single.source, 'eSewa');
+  });
+
+  group('spent or received', () {
+    test('asked first, with no duplicate test yet', () {
+      final s = sort([msg(pay(50)), unsure(at: _min)]);
+      final row = s.check.single;
+      expect(row.askWay, isTrue);
+      expect(row.doubt, isNull);
+      expect(row.trusted, isFalse);
+    });
+
+    test('the answer sets the direction and the record follows', () {
+      final id = sort([unsure()]).check.single.record.id;
+      final got = answered([unsure()], {id: true}).ready.single;
+      expect(got.askWay, isFalse);
+      expect(got.candidate.isIncome, isTrue);
+      expect(got.record.isIncome, isTrue);
+      expect(got.record.id, id);
+      final spent = answered([unsure()], {id: false}).ready.single;
+      expect(spent.record.isIncome, isFalse);
+    });
+
+    test('Not sure is left out', () {
+      final id = sort([unsure()]).check.single.record.id;
+      final s = answered([unsure()], {id: null});
+      expect([...s.ready, ...s.check], isEmpty);
+      expect(s.skipped.single.record.id, id);
+    });
+
+    test('an answered one goes through the usual checks', () {
+      final m = unsure(at: _min);
+      final id = sort([m]).check.single.record.id;
+      final s = answered([msg(pay(50)), m], {id: false});
+      expect(s.ready, hasLength(1));
+      expect(s.check.single.doubt, Doubt.duplicate);
+    });
+
+    test('handled ones do not return', () {
+      final row = sort([unsure()]).check.single;
+      final s = sort([unsure()], known: [added(row)]);
+      expect([...s.ready, ...s.check, ...s.skipped], isEmpty);
+    });
+  });
+}
+
 void main() {
+  group('app payments', appTests);
+
   test('record codes and json', () {
     final r = sort([msg(pay(50, 'AB1234'))]).ready.single.record;
     expect(r.id, hasLength(32));

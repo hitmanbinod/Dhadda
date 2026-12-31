@@ -146,6 +146,9 @@ class CaptureRow {
   });
 
   bool get isCharge => candidate.id.endsWith(':fee');
+
+  /// Spent or received still has to be asked.
+  bool get askWay => candidate.askWay;
 }
 
 /// Own money: one row for both sides when both were seen.
@@ -163,11 +166,15 @@ class LeftOutRow {
   final String body;
   final DateTime date;
 
+  /// The payment app's name; empty for an SMS.
+  final String source;
+
   const LeftOutRow({
     required this.reason,
     required this.sender,
     required this.body,
     required this.date,
+    this.source = '',
   });
 }
 
@@ -249,7 +256,15 @@ class _Message {
 
   _Message(this.candidate, this.date, this.record,
       {this.held = false, this.dropped = false});
+
+  /// A payment app's notification.
+  bool get app => candidate.source.isNotEmpty;
 }
+
+/// SMS come before app payments whatever their times, so of one payment told
+/// twice the app's is the one asked about.
+int _smsFirst(bool appA, int a, bool appB, int b) =>
+    appA == appB ? a.compareTo(b) : (appA ? 1 : -1);
 
 CaptureSorted sortCaptures({
   required List<({SmsReading reading, String sender, String body, int dateMs})>
@@ -264,12 +279,19 @@ CaptureSorted sortCaptures({
   /// record id; null is "Not sure", which leaves it out.
   Map<String, bool?> answers = const {},
 
+  /// "Spent or received?" by record id: true is received, false spent, null
+  /// "Not sure", which leaves it out.
+  Map<String, bool?> ways = const {},
+
   /// The messages are the rows of one statement: each is its own payment, so
   /// they are never taken for one another.
   bool file = false,
 }) {
   final records = {for (final r in known) r.id: r};
-  final ordered = [...messages]..sort((a, b) => a.dateMs.compareTo(b.dateMs));
+  bool fromApp(SmsReading r) =>
+      (r.candidate?.source ?? r.source).isNotEmpty;
+  final ordered = [...messages]..sort((a, b) =>
+      _smsFirst(fromApp(a.reading), a.dateMs, fromApp(b.reading), b.dateMs));
 
   final leftOut = <LeftOutRow>[];
   final live = <_Message>[];
@@ -293,18 +315,26 @@ CaptureSorted sortCaptures({
         sender: m.sender,
         body: m.body,
         date: DateTime.fromMillisecondsSinceEpoch(m.dateMs),
+        source: m.reading.source,
       ));
     }
-    final c = m.reading.candidate;
+    var c = m.reading.candidate;
     // A message not read again still says who sent its record.
     if (c == null && records.isEmpty) continue;
     final id = captureId(m.sender, m.body, m.dateMs);
     senders[id] = m.sender.toLowerCase();
     if (c == null) continue;
     if (!batchIds.add(id)) continue;
+    // An answer comes first, so everything below goes by the direction.
+    final way = ways[id];
+    if (c.askWay && way != null) c = c.answered(way);
     final record = CaptureRecord(
       id: id,
-      textKey: _code('${m.sender}|${m.body}'),
+      // An app says the same words for every payment of a sum, so its time
+      // is part of them.
+      textKey: c.source.isEmpty
+          ? _code('${m.sender}|${m.body}')
+          : _code('${m.sender}|${m.body}|${m.dateMs ~/ 1000}'),
       refKey: c.reference.isEmpty
           ? ''
           : _code('${c.reference.toUpperCase()}|${_paisa(c.amount)}|'
@@ -329,6 +359,9 @@ CaptureSorted sortCaptures({
     }
     live.add(_Message(c, m.dateMs, record, held: saved != null));
   }
+  // Pairing searches them by time.
+  live.sort((a, b) => a.date.compareTo(b.date));
+  leftOut.sort((a, b) => a.date.compareTo(b.date));
 
   // Banks known by name are kept in the same lists as numbers; a name is
   // never compared with a number.
@@ -364,7 +397,9 @@ CaptureSorted sortCaptures({
   bool canPair(SmsCandidate c) {
     if (!c.clear || isNotMine(c.other) || otherBank(c)) return false;
     if (movable(c)) return true;
-    return c.kind == MoneyKind.payment &&
+    // An app's payment often names nobody and is still a payment.
+    return c.source.isEmpty &&
+        c.kind == MoneyKind.payment &&
         c.merchant.isEmpty &&
         !RegExp(r'\b(?:salary|interest|dividend|qr)\b', caseSensitive: false)
             .hasMatch(c.body);
@@ -441,9 +476,21 @@ CaptureSorted sortCaptures({
     }
     for (var i = low; i < sorted.length; i++) {
       // Two are enough to know there is no single partner.
-      if (sorted[i].date > date + window || into.length > 1) break;
+      if (sorted[i].date > date + window ||
+          into.where((m) => !m.app).length > 1) {
+        break;
+      }
       if (matches(sorted[i])) into.add(sorted[i]);
     }
+  }
+
+  /// A bank's SMS and its app may both tell one side: the SMS is the side.
+  Set<_Message> preferSms(Set<_Message> found) {
+    final sms = {
+      for (final m in found)
+        if (!m.app) m
+    };
+    return sms.isEmpty ? found : sms;
   }
 
   Set<_Message> insFor(_Message out) {
@@ -455,7 +502,7 @@ CaptureSorted sortCaptures({
     if (c.charge > 0) {
       collect(inAt[_paisa(c.amount) - _paisa(c.charge)], out.date, found, ok);
     }
-    return found;
+    return preferSms(found);
   }
 
   Set<_Message> outsFor(_Message into) {
@@ -467,7 +514,7 @@ CaptureSorted sortCaptures({
     if (c.charge > 0) {
       collect(outAt[_paisa(c.amount) + _paisa(c.charge)], into.date, found, ok);
     }
-    return found;
+    return preferSms(found);
   }
 
   final partner = <_Message, _Message>{};
@@ -587,6 +634,9 @@ CaptureSorted sortCaptures({
   final moved = <MovedRow>[];
   final skipped = <CaptureRow>[];
 
+  // An app's payment is never added by itself.
+  bool mayAuto(SmsCandidate c) => c.source.isEmpty && trusted(c);
+
   // Unless the same payment made an entry under another message meanwhile.
   void offerAgain(CaptureRow row) {
     if (entered.contains(row.record.refKey)) return;
@@ -612,6 +662,7 @@ CaptureSorted sortCaptures({
         merchant: '',
         mode: c.mode,
         note: kBankCharge,
+        source: c.source,
       ),
       record: CaptureRecord(
         id: id,
@@ -622,7 +673,7 @@ CaptureSorted sortCaptures({
         date: m.date,
       ),
       doubt: doubt,
-      trusted: doubt == null && saved == null && !m.held && trusted(c),
+      trusted: doubt == null && saved == null && !m.held && mayAuto(c),
     );
     if (left) {
       offerAgain(CaptureRow(candidate: row.candidate, record: row.record));
@@ -631,7 +682,8 @@ CaptureSorted sortCaptures({
     }
   }
 
-  final all = [...live, ...feeOnly]..sort((a, b) => a.date.compareTo(b.date));
+  final all = [...live, ...feeOnly]
+    ..sort((a, b) => _smsFirst(a.app, a.date, b.app, b.date));
   for (final m in all) {
     if (m.dropped) {
       if (records[m.record.id]?.status == 'skipped') {
@@ -645,6 +697,12 @@ CaptureSorted sortCaptures({
       continue;
     }
     final c = m.candidate;
+    if (c.askWay) {
+      final row = CaptureRow(candidate: c, record: m.record);
+      // Still here with an answer means "Not sure".
+      ways.containsKey(m.record.id) ? offerAgain(row) : check.add(row);
+      continue;
+    }
     final other = partner[m];
     final answer = answers[m.record.id];
     if (other == null && answer == null && answers.containsKey(m.record.id)) {
@@ -700,7 +758,7 @@ CaptureSorted sortCaptures({
       record: m.record,
       doubt: doubt,
       askOwner: ask,
-      trusted: !held && !m.held && trusted(c),
+      trusted: !held && !m.held && mayAuto(c),
     ));
     // A charge is only as sure as the amount it came with.
     addCharge(
@@ -737,7 +795,8 @@ String _title(SmsCandidate c) {
     return c.isIncome ? 'From ${c.merchant}' : c.merchant;
   }
   if (c.note.isNotEmpty) return c.note;
-  return c.kind == MoneyKind.transfer ? kBankTransfer : senderTitle(c.sender);
+  if (c.kind == MoneyKind.transfer) return kBankTransfer;
+  return c.source.isEmpty ? senderTitle(c.sender) : '${c.source} payment';
 }
 
 final _alertEnd = RegExp(r'[\s_\-]*alerts?$', caseSensitive: false);
@@ -764,6 +823,7 @@ String askTitle(SmsCandidate c) {
 }
 
 String _place(SmsCandidate c) {
+  if (c.source.isNotEmpty) return c.source;
   if (c.mode != 'ewallet') return 'Bank';
   final sender = c.sender.toLowerCase();
   if (sender.contains('esewa')) return 'eSewa';

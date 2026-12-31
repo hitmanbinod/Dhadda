@@ -53,6 +53,15 @@ class SmsCandidate {
   /// A transfer naming nobody: whose the other account is has to be asked.
   final bool ask;
 
+  /// The payment app's name; empty for an SMS.
+  final String source;
+
+  /// Spent or received is not known and has to be asked.
+  final bool askWay;
+
+  /// Also two different sums, so an answer to [askWay] leaves it unclear.
+  final bool twoSums;
+
   const SmsCandidate({
     required this.id,
     required this.sender,
@@ -74,7 +83,35 @@ class SmsCandidate {
     this.otherBank = '',
     this.category = '',
     this.account = '',
+    this.source = '',
+    this.askWay = false,
+    this.twoSums = false,
   });
+
+  /// With the direction the owner gave.
+  SmsCandidate answered(bool income) => SmsCandidate(
+    id: id,
+    sender: sender,
+    body: body,
+    date: date,
+    amount: amount,
+    isIncome: income,
+    merchant: merchant,
+    mode: mode,
+    note: note,
+    reference: reference,
+    charge: charge,
+    kind: kind,
+    other: other,
+    otherName: otherName,
+    otherBank: otherBank,
+    category: category,
+    account: account,
+    clear: !twoSums,
+    own: own,
+    ask: ask,
+    source: source,
+  );
 }
 
 /// Both null means the message is not about money.
@@ -82,7 +119,10 @@ class SmsReading {
   final SmsCandidate? candidate;
   final LeftOut? leftOut;
 
-  const SmsReading({this.candidate, this.leftOut});
+  /// The payment app's name; empty for an SMS.
+  final String source;
+
+  const SmsReading({this.candidate, this.leftOut, this.source = ''});
 }
 
 // Patterns are built once. Those without caseSensitive: false run on a

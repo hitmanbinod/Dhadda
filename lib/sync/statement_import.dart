@@ -68,6 +68,8 @@ String statementRefusal(StatementRefused refused, String currency) =>
 /// Sorts a statement's rows against what the store holds at the time.
 CaptureSorter statementSorter(ExpenseStore store, StatementRows file) => ([
   Map<String, bool?> answers = const {},
+  // A file always says which way the money went.
+  Map<String, bool?> ways = const {},
 ]) {
   var messages = file.messages;
   var there = 0;

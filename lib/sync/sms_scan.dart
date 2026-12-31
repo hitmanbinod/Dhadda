@@ -10,6 +10,7 @@ import '../theme/app_icons.dart';
 import '../widgets/app_snack_bar.dart';
 import '../widgets/sms_consent_sheet.dart';
 import '../widgets/sms_review_sheet.dart';
+import 'app_notice.dart';
 import 'capture_sort.dart';
 import 'category_guess.dart';
 import 'sms.dart';
@@ -73,7 +74,11 @@ Future<List<SmsReading>> _readAll(ExpenseStore store, List<_Raw> raw) async {
 }
 
 /// Sorts messages already read, against what the store holds at the time.
-typedef CaptureSorter = CaptureSorted Function([Map<String, bool?> answers]);
+typedef CaptureSorter =
+    CaptureSorted Function([
+      Map<String, bool?> answers,
+      Map<String, bool?> ways,
+    ]);
 
 /// Reads the inbox from [sinceMs] and sorts what it finds. Messages in the
 /// old imported list stay skipped.
@@ -81,21 +86,34 @@ Future<CaptureSorted> readCaptures(
   ExpenseStore store, {
   int? sinceMs,
   bool Function(SmsCandidate) trusted = isTrustedSms,
-}) async => (await openCaptures(store, sinceMs: sinceMs, trusted: trusted))();
+  bool sms = true,
+  List<AppNotice> notices = const [],
+}) async => (await openCaptures(
+  store,
+  sinceMs: sinceMs,
+  trusted: trusted,
+  sms: sms,
+  notices: notices,
+))();
 
 /// [readCaptures] that can sort again, after an answer, without reading the
-/// inbox a second time.
+/// inbox a second time. [sms] false leaves the inbox alone; [notices] are the
+/// payment apps' notifications kept by the phone.
 Future<CaptureSorter> openCaptures(
   ExpenseStore store, {
   int? sinceMs,
   bool Function(SmsCandidate) trusted = isTrustedSms,
+  bool sms = true,
+  List<AppNotice> notices = const [],
 }) async {
   // Entries and rules may have changed since the last scan.
   resetCategoryGuesses(store);
   final watch = Stopwatch()..start();
-  final rows = await SmsReader.readInbox(limit: _inboxLimit, since: sinceMs);
+  final rows = sms
+      ? await SmsReader.readInbox(limit: _inboxLimit, since: sinceMs)
+      : const <Map<String, dynamic>>[];
   final nativeMs = watch.elapsedMilliseconds;
-  final seen = await SmsReader.importedIds();
+  final seen = sms ? await SmsReader.importedIds() : const <String>{};
   final raw = <_Raw>[];
   for (final r in rows) {
     final id = '${r['id'] ?? ''}';
@@ -121,9 +139,14 @@ Future<CaptureSorter> openCaptures(
         body: raw[i].body,
         dateMs: raw[i].dateMs,
       ),
+    for (final n in notices)
+      if (sinceMs == null || n.dateMs >= sinceMs) _noticeMessage(store, n),
   ];
   var timed = !kDebugMode;
-  return ([Map<String, bool?> answers = const {}]) {
+  return ([
+    Map<String, bool?> answers = const {},
+    Map<String, bool?> ways = const {},
+  ]) {
     final sorting = Stopwatch()..start();
     final sorted = sortCaptures(
       messages: messages,
@@ -133,17 +156,40 @@ Future<CaptureSorter> openCaptures(
       notMine: store.notOwnAccounts,
       trusted: trusted,
       answers: answers,
+      ways: ways,
     );
     if (!timed) {
       timed = true;
       // Times and a count only, never content.
       debugPrint(
         'SMS scan: native $nativeMs ms, reading $readingMs ms, '
-        'sorting ${sorting.elapsedMilliseconds} ms, ${raw.length} messages',
+        'sorting ${sorting.elapsedMilliseconds} ms, ${messages.length} messages',
       );
     }
     return sorted;
   };
+}
+
+({SmsReading reading, String sender, String body, int dateMs}) _noticeMessage(
+  ExpenseStore store,
+  AppNotice n,
+) {
+  final reading = readNotice(
+    id: n.id,
+    package: n.package,
+    label: n.label,
+    title: n.title,
+    text: n.text,
+    dateMs: n.dateMs,
+    currency: store.currency,
+  );
+  return (
+    reading: reading,
+    sender: n.package,
+    // A left-out one has no candidate to carry the text.
+    body: reading.candidate?.body ?? '${n.title}\n${n.text}'.trim(),
+    dateMs: n.dateMs,
+  );
 }
 
 /// One index of past entries per store and scan.
@@ -193,14 +239,17 @@ String _accountId(ExpenseStore store, SmsCandidate c) {
 /// Forgets what was learned from entries before a new scan or import.
 void resetCategoryGuesses(ExpenseStore store) => _guessers[store] = null;
 
-/// The entries and records for the rows picked.
+/// The entries and records for the rows picked. A category in [categories],
+/// by record id, wins. A row whose direction is unknown makes nothing.
 ({List<Txn> entries, List<CaptureRecord> records}) buildCaptured(
   ExpenseStore store,
-  List<CaptureRow> picks,
-) {
+  List<CaptureRow> picks, {
+  Map<String, String> categories = const {},
+}) {
   final entries = <Txn>[];
   final records = <CaptureRecord>[];
   for (final row in picks) {
+    if (row.askWay) continue;
     final c = row.candidate;
     // Only an expense has a merchant; who sent money goes into the note.
     final note = c.isIncome && c.merchant.isNotEmpty
@@ -210,7 +259,7 @@ void resetCategoryGuesses(ExpenseStore store) => _guessers[store] = null;
       id: const Uuid().v4(),
       type: c.isIncome ? 'income' : 'expense',
       amount: c.amount,
-      categoryId: captureCategory(store, row),
+      categoryId: categories[row.record.id] ?? captureCategory(store, row),
       date: c.date.millisecondsSinceEpoch,
       note: note,
       mode: c.mode,
