@@ -7,5 +7,7 @@ import 'package:flutter/material.dart';
 ImageProvider avatarPhotoProvider(String path) =>
     const AssetImage('assets/icon/app_icon.png');
 
+bool avatarPhotoExists(String path) => path.isNotEmpty;
+
 /// Web has no app-private file storage; photo editing is phone-only.
 Future<String> saveAvatarPng(Uint8List bytes) async => '';

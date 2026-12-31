@@ -51,24 +51,27 @@ class TopBarAction extends StatelessWidget {
     return SizedBox(
       width: TopBarTokens.actionTap,
       height: height,
-      child: IconButton(
-        tooltip: tooltip,
-        onPressed: onPressed,
-        padding: EdgeInsets.zero,
-        iconSize: TopBarTokens.actionIcon,
-        style: IconButton.styleFrom(
-          minimumSize: const Size.square(TopBarTokens.actionVisual),
-          fixedSize: const Size.square(TopBarTokens.actionVisual),
-          backgroundColor: open
-              ? colors.selectedFill
-              : raised
-              ? colors.card
-              : null,
-          side: raised ? BorderSide(color: colors.hairline) : null,
+      // Centred, or the target's own size would stretch the circle to 48dp.
+      child: Center(
+        child: IconButton(
+          tooltip: tooltip,
+          onPressed: onPressed,
+          padding: EdgeInsets.zero,
+          iconSize: TopBarTokens.actionIcon,
+          style: IconButton.styleFrom(
+            minimumSize: const Size.square(TopBarTokens.actionVisual),
+            fixedSize: const Size.square(TopBarTokens.actionVisual),
+            backgroundColor: open
+                ? colors.selectedFill
+                : raised
+                ? colors.card
+                : null,
+            side: raised ? BorderSide(color: colors.hairline) : null,
+          ),
+          icon:
+              iconWidget ??
+              Icon(icon, size: TopBarTokens.actionIcon, color: glyphColor),
         ),
-        icon:
-            iconWidget ??
-            Icon(icon, size: TopBarTokens.actionIcon, color: glyphColor),
       ),
     );
   }

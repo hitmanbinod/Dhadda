@@ -15,6 +15,7 @@ import '../theme/typography.dart';
 import 'app_snack_bar.dart';
 import 'avatar_name_field.dart';
 import 'avatar_photo_editor.dart';
+import 'avatar_photo_stub.dart' if (dart.library.io) 'avatar_photo_io.dart';
 import 'character_avatar.dart';
 import 'form/form_sheet.dart';
 import 'form/sheet_style.dart';
@@ -38,9 +39,16 @@ Future<void> showAccountAvatarSheet(
   var emoji = store.avatarEmoji;
   var photoPath = store.avatarPhotoPath;
   var photoOriginal = store.avatarPhotoOriginalPath;
-  var photoScale = store.avatarPhotoScale;
-  var photoDx = store.avatarPhotoOffsetX;
-  var photoDy = store.avatarPhotoOffsetY;
+  final framing = ValueNotifier<AvatarFraming>((
+    scale: store.avatarPhotoScale,
+    dx: store.avatarPhotoOffsetX,
+    dy: store.avatarPhotoOffsetY,
+  ));
+  // The original is gone: go on from the saved circle.
+  if (photoOriginal.isNotEmpty && !avatarPhotoExists(photoOriginal)) {
+    photoOriginal = avatarPhotoExists(photoPath) ? photoPath : '';
+    framing.value = kAvatarUnframed;
+  }
   final photoEditor = GlobalKey<AvatarPhotoEditorState>();
   var ring = store.ringColor;
   final colors = AppColors.of(context);
@@ -64,9 +72,7 @@ Future<void> showAccountAvatarSheet(
             setD(() {
               photoPath = '';
               photoOriginal = '';
-              photoScale = 1;
-              photoDx = 0;
-              photoDy = 0;
+              framing.value = kAvatarUnframed;
               style = previousStyle;
             });
             AppSnackBar.show(ctx, 'Photo removed');
@@ -93,9 +99,7 @@ Future<void> showAccountAvatarSheet(
             style = 'photo';
             photoPath = image.path;
             photoOriginal = image.path;
-            photoScale = 1;
-            photoDx = 0;
-            photoDy = 0;
+            framing.value = kAvatarUnframed;
           });
         }
 
@@ -161,16 +165,32 @@ Future<void> showAccountAvatarSheet(
                                   ),
                                 ),
                                 child: Center(
-                                  child: ProfileAvatar(
-                                    name: nameCtrl.text,
-                                    size: AppIconLiterals.avatarPreviewSize,
-                                    style: style,
-                                    characterId: '$characterIndex',
-                                    emoji: emoji,
-                                    photoPath: photoPath,
-                                    ringColor: ring,
-                                    showRing: false,
-                                  ),
+                                  child: style == 'photo' &&
+                                          photoOriginal.isNotEmpty
+                                      // Follows the crop as it is adjusted.
+                                      ? ClipOval(
+                                          child: SizedBox.square(
+                                            dimension: AppIconLiterals
+                                                .avatarPreviewSize,
+                                            child: FittedBox(
+                                              child: AvatarPhotoFrame(
+                                                path: photoOriginal,
+                                                framing: framing,
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                      : ProfileAvatar(
+                                          name: nameCtrl.text,
+                                          size:
+                                              AppIconLiterals.avatarPreviewSize,
+                                          style: style,
+                                          characterId: '$characterIndex',
+                                          emoji: emoji,
+                                          photoPath: photoPath,
+                                          ringColor: ring,
+                                          showRing: false,
+                                        ),
                                 ),
                               ),
                               SizedBox(height: AppSpacing.labelToValue),
@@ -227,46 +247,15 @@ Future<void> showAccountAvatarSheet(
                           )
                         else if (style == 'photo')
                           photoOriginal.isEmpty
-                              ? SizedBox(
-                                  width: double.infinity,
-                                  height: AppIconLiterals.avatarPhotoFrame,
-                                  child: Stack(
-                                    alignment: Alignment.center,
-                                    children: [
-                                      Container(
-                                        width: AppIconLiterals.avatarPhotoFrame,
-                                        height: AppIconLiterals.avatarPhotoFrame,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            color: colors.cardBorder,
-                                            width: 2,
-                                          ),
-                                        ),
-                                        child: Icon(
-                                          AppIcons.image,
-                                          size: 40,
-                                          color: colors.textSecondary,
-                                        ),
-                                      ),
-                                      Align(
-                                        alignment: Alignment.topRight,
-                                        child: photoMenu(hasPhoto: false),
-                                      ),
-                                    ],
-                                  ),
+                              ? _EmptyPhoto(
+                                  onTap: () =>
+                                      handlePhotoAction(PhotoAction.gallery),
+                                  menuButton: photoMenu(hasPhoto: false),
                                 )
                               : AvatarPhotoEditor(
                                   key: photoEditor,
                                   path: photoOriginal,
-                                  scale: photoScale,
-                                  offsetX: photoDx,
-                                  offsetY: photoDy,
-                                  onFramingChanged: (s, dx, dy) {
-                                    photoScale = s;
-                                    photoDx = dx;
-                                    photoDy = dy;
-                                  },
+                                  framing: framing,
                                   menuButton: photoMenu(hasPhoto: true),
                                 ),
                         SizedBox(height: AppSpacing.headingToCard),
@@ -326,11 +315,68 @@ Future<void> showAccountAvatarSheet(
     photoPath: renderedPhoto,
     ring: ring,
     originalPath: photoOriginal,
-    photoScale: photoScale,
-    photoOffsetX: photoDx,
-    photoOffsetY: photoDy,
+    photoScale: framing.value.scale,
+    photoOffsetX: framing.value.dx,
+    photoOffsetY: framing.value.dy,
     previousStyle: previousStyle,
   );
+}
+
+/// The Photo tab before there is a photo: tap the circle to pick one. The menu
+/// beside it can also take one.
+class _EmptyPhoto extends StatelessWidget {
+  const _EmptyPhoto({required this.onTap, required this.menuButton});
+
+  final VoidCallback onTap;
+  final Widget menuButton;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: double.infinity,
+          height: AppIconLiterals.avatarPhotoFrame,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Semantics(
+                button: true,
+                label: 'Add a photo',
+                child: SizedBox.square(
+                  dimension: AppIconLiterals.avatarPhotoFrame,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    shape: CircleBorder(
+                      side: BorderSide(color: colors.cardBorder, width: 2),
+                    ),
+                    child: InkWell(
+                      key: const Key('avatar-photo-add'),
+                      customBorder: const CircleBorder(),
+                      onTap: onTap,
+                      child: Icon(
+                        AppIcons.image,
+                        size: 40,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Align(alignment: Alignment.topRight, child: menuButton),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.labelToValue),
+        Text(
+          'Tap to add a photo',
+          style: AppType.caption.copyWith(color: colors.textSecondary),
+        ),
+      ],
+    );
+  }
 }
 
 /// The 16 approved characters, eight per page. The grid keeps a fixed height

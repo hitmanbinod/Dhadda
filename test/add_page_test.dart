@@ -244,7 +244,21 @@ void main() {
     await open(tester, store);
     expect(tile(9), findsOneWidget);
     expect(tile(10), findsNothing);
-    await tester.drag(tile(4), const Offset(-300, 0));
+    // Mid swipe the next page keeps its distance, and the page that leaves
+    // stays until it is off the screen.
+    final swipe = await tester.startGesture(tester.getCenter(tile(4)));
+    await swipe.moveBy(const Offset(-20, 0));
+    await swipe.moveBy(const Offset(-100, 0));
+    await tester.pump();
+    expect(
+      tester.getRect(tile(10)).left - tester.getRect(tile(4)).right,
+      40,
+    );
+    await swipe.moveBy(const Offset(-255, 0));
+    await tester.pump();
+    expect(tile(4), findsOneWidget);
+    expect(tester.getRect(tile(4)).right, inInclusiveRange(0, 20));
+    await swipe.up();
     await tester.pumpAndSettle();
     expect(tile(10), findsOneWidget);
   });

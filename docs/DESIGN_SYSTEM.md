@@ -574,7 +574,12 @@ Emoji tab before a pick, the preview keeps the selected icon.
   text, `ChoiceGrid.columnsFor`), long press
   to edit and reorder. `CategoryGrid` (Add expense/income, group expense) and
   `GroupKindGrid` (New / Edit group) wrap it with their sheets. Never copy it
-  into a screen. Form section headings use `FormSectionTitle`.
+  into a screen. Form section headings use `FormSectionTitle`. Its pager is as
+  wide as the screen, with the 20dp margins inside each page, so two pages are
+  40dp apart mid swipe.
+- Profile photo (`avatar_photo_editor.dart`): a 180dp circle the photo always
+  fills. It takes the touch at once, so the sheet never scrolls instead. Empty,
+  the circle itself opens the gallery.
 - New / Edit group (`new_group_screen.dart`): name card with the type's 40dp
   tile, `GroupKindGrid`, then Members and "Added before" `AppFilterChip`s.
   Group list rows show the type's `GroupKindTile` and member names.

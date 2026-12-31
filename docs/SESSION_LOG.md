@@ -2841,5 +2841,13 @@ Branch `feat/motion-foundation`, one session, separate commits:
   - Someone who had made their own "Entertainment" or "Education" category keeps getting it from the guesser, ahead of the new
     default (`_later` in `category_guess.dart`).
   - Computer page: a category name takes two lines (`tiles.css`), seen in the dev server with "Food & Drinks".
-  - Checks: analyze no errors or warnings, 2262 tests pass, tokens in sync, debug arm64 build passes. Not yet on a phone:
-    none was connected (header, QR cards, brightness, reopening and the shortcut icons still need a look there).
+  - Profile photo: the sheet's scroll and drag-to-close beat `InteractiveViewer` for the touch, the image was cropped
+    before it could be moved, and the slider zoomed around the corner. `AvatarPhotoFrame` + `_PhotoGesture` replace it;
+    a saved framing from an older version still opens as it was. A photo whose original Android has cleared from the
+    picker's cache goes on from the saved circle.
+  - Category pager: pages touched mid swipe and left 20dp early. The pager is now screen wide.
+  - `TopBarAction`'s circle was drawn at 48dp, not 40dp (tight constraints); seen on the QR page's round buttons.
+  - Checked on the Redmi (profile build, dark and light): the four headers at rest and scrolled, QR cards, copy, no
+    brightness change, reopening from the icon and from Recents after the process was killed, shortcut icons, photo
+    editor, category swipe. Test cards and pictures removed again.
+  - Checks: analyze no errors or warnings, full suite and debug arm64 build pass, tokens in sync.

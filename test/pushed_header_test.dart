@@ -133,6 +133,14 @@ void main() {
       expect(circles, findsNWidgets(buttons));
       const edge = TopBarTokens.horizontalPadding + TopBarTokens.actionVisual / 2;
       expect(tester.getCenter(circles.first).dx, edge);
+      // The drawn circle, not its 48dp target.
+      final drawn = tester.getRect(
+        find
+            .descendant(of: circles.first, matching: find.byType(Material))
+            .first,
+      );
+      expect(drawn.left, TopBarTokens.horizontalPadding);
+      expect(drawn.size, const Size.square(TopBarTokens.actionVisual));
       if (buttons > 1) expect(tester.getCenter(circles.last).dx, width - edge);
     }
   });

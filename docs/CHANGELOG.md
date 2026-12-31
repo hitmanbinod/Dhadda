@@ -67,6 +67,9 @@ Releases + F-Droid only.
 - The shortcuts on Dhadda's launcher icon have new icons that are clear on a light and a dark menu.
 - Food is now Food & Drinks, and Education and Fun join the first categories, ten in all. Your entries, icons and
   colours stay; a category you renamed keeps its name.
+- Profile photo: drag it any way you like, also a tall or wide photo that isn't zoomed in. Zooming keeps the middle in
+  place, the photo always fills the circle, and the small picture on top follows. Tap the empty circle to add one.
+- Add expense: swiping between pages of categories keeps a gap between them, and no tile pops in or out at the edge.
 - Backup: Include receipts, a switch in Settings. Receipt photos go in the backup file, encrypted or not, and come
   back when you import it. On by default; the backup is larger with it.
 

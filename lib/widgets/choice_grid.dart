@@ -833,15 +833,28 @@ class ChoiceGridState extends State<ChoiceGrid> with TickerProviderStateMixin {
             height:
                 DesignTokens.formChoiceTileHeight * ChoiceGrid.rows +
                 Spacing.sm,
-            child: PageView.builder(
-              controller: _pager,
-              physics: _dragId != null
-                  ? const NeverScrollableScrollPhysics()
-                  : const AlwaysScrollableScrollPhysics(),
-              clipBehavior: Clip.none,
-              onPageChanged: (i) => setState(() => _page = i),
-              itemCount: pages,
-              itemBuilder: (context, page) => _gridPage(items, page, colors),
+            // The pager reaches past the page's 20dp margins, to the screen's
+            // edges: two pages keep both margins between them, and a page is
+            // only dropped once it is off the screen.
+            child: LayoutBuilder(
+              builder: (context, box) => OverflowBox(
+                maxWidth: box.maxWidth + Spacing.screen * 2,
+                child: PageView.builder(
+                  controller: _pager,
+                  physics: _dragId != null
+                      ? const NeverScrollableScrollPhysics()
+                      : const AlwaysScrollableScrollPhysics(),
+                  clipBehavior: Clip.none,
+                  onPageChanged: (i) => setState(() => _page = i),
+                  itemCount: pages,
+                  itemBuilder: (context, page) => Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Spacing.screen,
+                    ),
+                    child: _gridPage(items, page, colors),
+                  ),
+                ),
+              ),
             ),
           ),
         ),

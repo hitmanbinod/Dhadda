@@ -1,6 +1,8 @@
-import 'dart:typed_data';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -11,25 +13,62 @@ import '../theme/typography.dart';
 import 'avatar_photo_stub.dart'
     if (dart.library.io) 'avatar_photo_io.dart';
 
-/// Photo tab editor. A 180dp circular crop with the accent ring, an
-/// InteractiveViewer underneath (pan + pinch, 1x-4x) and a zoom slider.
-/// The visible circle is rendered to a 512x512 PNG by [exportPng].
+/// How the photo sits in the circle: its zoom, and where the zoomed 180dp
+/// square starts.
+typedef AvatarFraming = ({double scale, double dx, double dy});
+
+const AvatarFraming kAvatarUnframed = (scale: 1, dx: 0, dy: 0);
+
+/// The photo as [framing] places it, in a square of [size]. The rest of the
+/// photo stays outside the square, for the circle around it to clip.
+class AvatarPhotoFrame extends StatelessWidget {
+  const AvatarPhotoFrame({
+    super.key,
+    required this.path,
+    required this.framing,
+  });
+
+  static const double size = 180;
+
+  final String path;
+  final ValueListenable<AvatarFraming> framing;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: framing,
+    builder: (context, f, photo) => Transform(
+      transform: Matrix4.diagonal3Values(f.scale, f.scale, 1)
+        ..setTranslationRaw(f.dx, f.dy, 0),
+      child: photo,
+    ),
+    child: SizedBox.square(
+      dimension: size,
+      child: FittedBox(
+        fit: BoxFit.cover,
+        child: Image(
+          image: avatarPhotoProvider(path),
+          errorBuilder: (_, _, _) => const SizedBox.square(dimension: size),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Photo tab editor. A 180dp circular crop with the accent ring: drag to move
+/// the photo, pinch or use the slider to zoom (1x-4x). The photo always fills
+/// the circle. The visible circle is rendered to a 512x512 PNG by [exportPng].
 class AvatarPhotoEditor extends StatefulWidget {
   const AvatarPhotoEditor({
     super.key,
     required this.path,
-    required this.scale,
-    required this.offsetX,
-    required this.offsetY,
-    required this.onFramingChanged,
+    required this.framing,
     this.menuButton,
   });
 
   final String path;
-  final double scale;
-  final double offsetX;
-  final double offsetY;
-  final void Function(double scale, double dx, double dy) onFramingChanged;
+
+  /// Read and changed here; the sheet's own preview follows it.
+  final ValueNotifier<AvatarFraming> framing;
 
   /// Overlaid at the right edge of the preview row, aligned with the top of
   /// the preview circle. It cannot widen the sheet because the row is a
@@ -41,55 +80,86 @@ class AvatarPhotoEditor extends StatefulWidget {
 }
 
 class AvatarPhotoEditorState extends State<AvatarPhotoEditor> {
-  static const double _size = 180;
+  static const double _size = AvatarPhotoFrame.size;
   static const double _maxScale = 4;
 
   final _boundary = GlobalKey();
-  late final TransformationController _controller;
-  late double _zoom;
+
+  /// How far the photo reaches past the square on each side, before zoom.
+  Offset _spare = Offset.zero;
+  double _startScale = 1;
+
+  ImageStream? _stream;
+  late final _listener = ImageStreamListener(_onImage, onError: (_, _) {});
+
+  AvatarFraming get _framing => widget.framing.value;
 
   @override
-  void initState() {
-    super.initState();
-    _zoom = widget.scale.clamp(1.0, _maxScale);
-    _controller = TransformationController(
-      Matrix4.diagonal3Values(_zoom, _zoom, 1)
-        ..setTranslationRaw(widget.offsetX, widget.offsetY, 0),
-    );
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _measure();
   }
 
   @override
   void didUpdateWidget(covariant AvatarPhotoEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.path != widget.path) {
-      _zoom = 1;
-      _controller.value = Matrix4.identity();
-      widget.onFramingChanged(1, 0, 0);
+      _spare = Offset.zero;
+      _measure();
     }
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _stream?.removeListener(_listener);
     super.dispose();
   }
 
-  void _setZoom(double value) {
-    final next = value.clamp(1.0, _maxScale);
-    final matrix = _controller.value;
-    final dx = matrix[12];
-    final dy = matrix[13];
-    setState(() => _zoom = next);
-    _controller.value = Matrix4.diagonal3Values(next, next, 1)
-      ..setTranslationRaw(dx, dy, 0);
-    widget.onFramingChanged(next, dx, dy);
+  void _measure() {
+    final next = avatarPhotoProvider(
+      widget.path,
+    ).resolve(createLocalImageConfiguration(context));
+    if (next.key == _stream?.key) return;
+    _stream?.removeListener(_listener);
+    _stream = next..addListener(_listener);
   }
 
-  void _readInteraction() {
-    final matrix = _controller.value;
-    final scale = matrix.getMaxScaleOnAxis().clamp(1.0, _maxScale);
-    setState(() => _zoom = scale);
-    widget.onFramingChanged(scale, matrix[12], matrix[13]);
+  void _onImage(ImageInfo info, bool _) {
+    final w = info.image.width.toDouble();
+    final h = info.image.height.toDouble();
+    info.dispose();
+    final short = math.min(w, h);
+    _spare = Offset(w / short - 1, h / short - 1) * (_size / 2);
+    // A framing saved by an older version may leave a gap.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _place(_framing.scale, Offset(_framing.dx, _framing.dy));
+    });
+  }
+
+  /// Moves the photo there, or as near as it still fills the circle.
+  void _place(double scale, Offset at) {
+    double within(double value, double spare) => value.clamp(
+      _size - scale * (_size + spare),
+      scale * spare,
+    );
+    widget.framing.value = (
+      scale: scale,
+      dx: within(at.dx, _spare.dx),
+      dy: within(at.dy, _spare.dy),
+    );
+  }
+
+  /// Zooms around [focus], the point that stays where it is, and then moves
+  /// the photo by [move].
+  void _zoomTo(
+    double value, {
+    Offset focus = const Offset(_size / 2, _size / 2),
+    Offset move = Offset.zero,
+  }) {
+    final next = value.clamp(1.0, _maxScale);
+    final from = Offset(_framing.dx, _framing.dy);
+    final still = focus - (focus - from) * (next / _framing.scale);
+    _place(next, still + move);
   }
 
   /// Renders exactly what is visible in the circle to a 512x512 PNG and
@@ -107,6 +177,29 @@ class AvatarPhotoEditorState extends State<AvatarPhotoEditor> {
     return saveAvatarPng(png);
   }
 
+  Widget _photo() => RawGestureDetector(
+    key: const Key('avatar-photo-crop'),
+    behavior: HitTestBehavior.opaque,
+    gestures: {
+      _PhotoGesture: GestureRecognizerFactoryWithHandlers<_PhotoGesture>(
+        _PhotoGesture.new,
+        (gesture) => gesture
+          ..onStart = ((_) => _startScale = _framing.scale)
+          ..onUpdate = ((d) => _zoomTo(
+            _startScale * d.scale,
+            focus: d.localFocalPoint - d.focalPointDelta,
+            move: d.focalPointDelta,
+          )),
+      ),
+    },
+    child: RepaintBoundary(
+      key: _boundary,
+      child: ClipOval(
+        child: AvatarPhotoFrame(path: widget.path, framing: widget.framing),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
@@ -120,37 +213,17 @@ class AvatarPhotoEditorState extends State<AvatarPhotoEditor> {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              Center(
-                child: Container(
-                  width: _size + 8,
-                  height: _size + 8,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: colors.accent, width: 2),
-                  ),
-                  child: Center(
-                    child: RepaintBoundary(
-                      key: _boundary,
-                      child: ClipOval(
-                        child: SizedBox(
-                          width: _size,
-                          height: _size,
-                          child: InteractiveViewer(
-                            transformationController: _controller,
-                            minScale: 1,
-                            maxScale: _maxScale,
-                            onInteractionEnd: (_) => _readInteraction(),
-                            child: Image(
-                              image: avatarPhotoProvider(widget.path),
-                              width: _size,
-                              height: _size,
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+              Container(
+                width: _size + 8,
+                height: _size + 8,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: colors.accent, width: 2),
+                ),
+                child: SizedBox.square(
+                  dimension: _size,
+                  child: _photo(),
                 ),
               ),
               if (widget.menuButton != null)
@@ -167,23 +240,26 @@ class AvatarPhotoEditorState extends State<AvatarPhotoEditor> {
             IconButton(
               key: const Key('avatar-zoom-out'),
               tooltip: 'Zoom out',
-              onPressed: () => _setZoom(_zoom - 0.25),
+              onPressed: () => _zoomTo(_framing.scale - 0.25),
               icon: Icon(AppIcons.zoomOut, color: colors.textSecondary),
             ),
             Expanded(
-              child: Slider(
-                key: const Key('avatar-zoom-slider'),
-                value: _zoom,
-                min: 1,
-                max: _maxScale,
-                onChanged: _setZoom,
-                activeColor: colors.accent,
+              child: ValueListenableBuilder(
+                valueListenable: widget.framing,
+                builder: (context, f, _) => Slider(
+                  key: const Key('avatar-zoom-slider'),
+                  value: f.scale.clamp(1.0, _maxScale),
+                  min: 1,
+                  max: _maxScale,
+                  onChanged: _zoomTo,
+                  activeColor: colors.accent,
+                ),
               ),
             ),
             IconButton(
               key: const Key('avatar-zoom-in'),
               tooltip: 'Zoom in',
-              onPressed: () => _setZoom(_zoom + 0.25),
+              onPressed: () => _zoomTo(_framing.scale + 0.25),
               icon: Icon(AppIcons.zoomIn, color: colors.textSecondary),
             ),
           ],
@@ -195,5 +271,15 @@ class AvatarPhotoEditorState extends State<AvatarPhotoEditor> {
         ),
       ],
     );
+  }
+}
+
+/// Takes the touch at once. Otherwise the sheet, which also listens for a drag
+/// up or down, would scroll or close instead of the photo moving.
+class _PhotoGesture extends ScaleGestureRecognizer {
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    resolve(GestureDisposition.accepted);
   }
 }
