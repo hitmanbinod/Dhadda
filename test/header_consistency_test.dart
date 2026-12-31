@@ -100,55 +100,58 @@ void main() {
             await tester.pumpAndSettle();
           }
           final where = '$tab collapsed=$collapsed hidden=$hidden';
-          // Home has two actions. The other tabs have their own action beside
-          // the avatar, and while amounts are hidden the eye 48dp left of it.
+          // Home's account switch stands still in the other tabs' column.
+          // Its 3 dots give way to the avatar (below). The other tabs have
+          // their own action beside the avatar, and while amounts are hidden
+          // the eye 48dp left of it.
           expect(
             actionColumns(),
             tab == 'home'
-                ? [lastColumn - TopBarTokens.actionTap, lastColumn]
+                ? [firstColumn, if (!collapsed) lastColumn]
                 : hidden
                 ? [firstColumn - TopBarTokens.actionTap, firstColumn]
                 : [firstColumn],
             reason: where,
           );
           expectGlyphSizes();
-          if (tab == 'home') {
-            if (!collapsed) {
-              // Both sides end on the 20dp edges.
-              final own = tester.getRect(
-                find
-                    .descendant(
-                      of: find.byKey(const Key('home-profile')),
-                      matching: find.byType(ProfileAvatar),
-                    )
-                    .hitTestable(),
-              );
-              expect(own.left, TopBarTokens.horizontalPadding);
-              expect(own.width, DesignTokens.homeAvatar);
-            }
-            continue;
-          }
-          // The title stands on the buttons' line, at rest too.
-          final title = find.descendant(
-            of: find.byType(CollapsingTopBar),
-            matching: find.text(
-              const {
-                'history': 'History',
-                'insights': 'Insights',
-                'ledger': 'Ledger',
-              }[tab]!,
-            ),
-          );
-          expect(tester.getRect(title.hitTestable()).left, 20, reason: where);
+          // At rest the title has a row of its own under the buttons;
+          // scrolled it stands on their line.
+          final title = tab == 'home'
+              ? find.byKey(const Key('home-month-title'))
+              : find.descendant(
+                  of: find.byType(CollapsingTopBar),
+                  matching: find.text(
+                    const {
+                      'history': 'History',
+                      'insights': 'Insights',
+                      'ledger': 'Ledger',
+                    }[tab]!,
+                  ),
+                );
+          expect(tester.getRect(title).left, closeTo(20, 0.01), reason: where);
           expect(
-            tester.getCenter(title.hitTestable()).dy,
-            closeTo(
-              tester.getCenter(find.byType(TopBarAction).hitTestable().last).dy,
-              1,
-            ),
+            tester.getCenter(title).dy -
+                tester
+                    .getCenter(find.byType(TopBarAction).hitTestable().last)
+                    .dy,
+            closeTo(collapsed ? 0 : TopBarTokens.collapseRange, 1),
             reason: where,
           );
-          if (hidden) {
+          if (tab == 'home' && !collapsed) {
+            // Both sides end on the 20dp edges.
+            final own = tester.getRect(
+              find
+                  .descendant(
+                    of: find.byKey(const Key('home-profile')),
+                    matching: find.byType(ProfileAvatar),
+                  )
+                  .hitTestable(),
+            );
+            expect(own.left, TopBarTokens.horizontalPadding);
+            expect(own.width, DesignTokens.homeAvatar);
+            continue;
+          }
+          if (hidden && tab != 'home') {
             expect(
               tester.getCenter(find.byTooltip('Show amounts')).dx,
               firstColumn - TopBarTokens.actionTap,

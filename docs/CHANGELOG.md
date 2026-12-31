@@ -5,6 +5,9 @@ Releases + F-Droid only.
 
 ## Unreleased
 
+- The top of Home, History, Insights and Ledger moves as it did in 1.16.0 again: the large heading has a line of
+  its own, and as you scroll it glides up into the bar and gets smaller, following your finger, the same on all four.
+- Home: scrolling up swaps the three dots for your profile picture, which opens the same menu.
 - Settings: "Automatic tracking" is one page for everything that finds payments by itself. SMS import, Allowed
   senders and My accounts moved there; "Scan messages" is now "Check payments", also in Home's menu.
 - Checking payments: tap a row's icon to choose its category before adding it.

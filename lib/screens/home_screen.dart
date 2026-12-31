@@ -704,18 +704,18 @@ class _HomeScreenState extends State<HomeScreen>
             ),
           ),
           header: _accountRow(store, colors),
-          // The account switch and the 3 dots stay where they are, scrolled
-          // or not.
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AccountPickerButton(
-                store: store,
-                semanticKey: const Key('home-account-switch'),
-                keyed: true,
-              ),
-              _moreMenu(buttonKey: const Key('home-more')),
-            ],
+          // The account switch stays where it is, scrolled or not. Only the
+          // last place changes: the 3 dots give way to the avatar, which
+          // opens the same menu, so every tab's scrolled bar ends on it.
+          trailing: AccountPickerButton(
+            store: store,
+            semanticKey: const Key('home-account-switch'),
+            keyed: true,
+          ),
+          restEnd: _moreMenu(buttonKey: const Key('home-more')),
+          scrolledEnd: _moreMenu(
+            buttonKey: const Key('home-more-avatar'),
+            avatarStore: store,
           ),
           slivers: slivers,
           onRefresh: _doSync,
@@ -856,7 +856,7 @@ class _HomeScreenState extends State<HomeScreen>
   bool get _hideAmounts => context.read<ExpenseStore>().hideBalance;
 
   /// The header at rest: [avatar] [greeting over the name]. The bar keeps the
-  /// account switch and the 3 dots in one place beside it. The greeting never
+  /// account switch and the 3 dots beside it. The greeting never
   /// carries an account suffix: the glyph is the account indicator.
   Widget _accountRow(ExpenseStore store, AppColors colors) {
     final name = store.userName.trim();
@@ -868,6 +868,7 @@ class _HomeScreenState extends State<HomeScreen>
           right:
               TopBarTokens.horizontalPadding -
               TopBarTokens.actionInset +
+              TopBarTokens.avatarGap +
               (UpdateAction.shownFor(update) ? 3 : 2) * TopBarTokens.actionTap,
         ),
         child: child,
@@ -949,9 +950,11 @@ class _HomeScreenState extends State<HomeScreen>
   Widget _moreMenu({
     Key? buttonKey,
     double height = TopBarTokens.actionTap,
+    ExpenseStore? avatarStore,
   }) {
     return HomeMoreMenu(
       buttonKey: buttonKey,
+      avatarStore: avatarStore,
       height: height,
       toCheck: context.read<ExpenseStore>().smsToCheck,
       onEditHome: _openEditHome,
@@ -1706,8 +1709,7 @@ class _HomeSkeleton extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.headerToTitle),
-          const LoadingBlock(width: 220, height: 32, radius: Radii.icon),
-          const SizedBox(height: AppSpacing.titleToFirstSection + 8),
+          const LoadingTitle(width: 220),
           const LoadingBlock(height: 212, radius: Radii.cardLarge),
           const SizedBox(height: Spacing.md),
           const LoadingBlock(height: 320, radius: Radii.cardLarge),

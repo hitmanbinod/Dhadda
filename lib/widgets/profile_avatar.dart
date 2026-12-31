@@ -134,18 +134,24 @@ class ProfileAvatar extends StatelessWidget {
 
 /// The one account avatar used in every tab header: Home's ringed
 /// [ProfileAvatar] built straight from the store, so photo, initial and ring
-/// match Home exactly on History, Insights and Ledger too. Home passes no
-/// [onTap] because its greeting row already owns the tap; the other tabs pass
+/// match Home exactly on History, Insights and Ledger too. Home's greeting row
+/// passes no [onTap] because it already owns the tap; the other tabs pass
 /// their settings action and get this app's standard button semantics.
 class AccountAvatarButton extends StatelessWidget {
   const AccountAvatarButton({
     super.key,
     required this.store,
     this.onTap,
+    this.tooltip = 'Settings',
+    this.semanticLabel = 'Open settings',
   });
 
   final ExpenseStore store;
   final VoidCallback? onTap;
+
+  /// Home's scrolled bar uses the avatar as its menu button.
+  final String tooltip;
+  final String semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -160,10 +166,10 @@ class AccountAvatarButton extends StatelessWidget {
       child: Transform.translate(
         offset: const Offset(TopBarTokens.avatarShift, 0),
         child: Tooltip(
-          message: 'Settings',
+          message: tooltip,
           child: Semantics(
             button: true,
-            label: 'Open settings',
+            label: semanticLabel,
             child: SizedBox.square(
               dimension: Sizes.minTap,
               child: Material(

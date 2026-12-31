@@ -25,15 +25,21 @@ screen and in every state. A screen never restyles its own copy.
   centres are 48dp apart; the last circle, or the 36dp avatar (`home.avatar`),
   ends on the 20dp card edge. Nothing in the header scales on collapse.
   The actions stay in one row, centred 28dp under the status bar, at rest and
-  scrolled; only the title moves, 28sp at rest to 20sp. History, Insights and
-  Ledger keep the title on that row at rest too, so their bar is one 56dp row
-  and the page starts right under it. Home has two rows at rest: the avatar with
-  its greeting (14sp) over the name (16sp), then the month. Home ends on its
-  three dots, scrolled or not; the other tabs end on the avatar. The avatar is
+  scrolled; only the title moves. At rest it has a row of its own under them
+  (28sp, centred at 84dp) on all four tabs; over the first 56dp of scrolling it
+  glides up 1dp per dp into their row and shrinks to 20sp. Home's upper row
+  also carries the avatar with its greeting (14sp) over the name (16sp); they
+  rise and are gone by half the collapse.
+  **Home's last place** swaps with the scroll: the three dots are gone by half
+  the collapse, the avatar fades in over the second half and opens the same
+  menu. Both end on the 20dp edge and the place keeps the avatar's width, so
+  the account switch never moves and stands in the other tabs' first column.
+  So every tab's scrolled bar ends on the avatar. The avatar is
   never blank: a photo that can't load shows the initial. History's search
   field: search, sort and clear glyphs are one 22dp size; in the scrolled bar
   the search is a 24dp `TopBarAction` in the export button's slot.
-  `test/header_consistency_test.dart` enforces this on all four tabs.
+  `test/header_consistency_test.dart` and `test/header_collapse_test.dart`
+  enforce this on all four tabs.
   A page with its own large title (QR cards, an open QR card) uses
   `PageTopBar.round`: back and its one action as 40dp circles on `card` with a
   hairline (`TopBarAction.raised`), one on each 20dp edge. Pushed
@@ -197,7 +203,9 @@ figures (`AppType.tabular`).
   sheets; the header account glyph is `TopBarTokens.actionIcon` 24).
   Spacing is deliberately symmetrical; prefer 4dp increments.
 - `lib/theme/top_bar_tokens.dart`: collapsing bar expanded
-  4+48+8+48+4 = **112dp** on Home, 56dp on the other tabs, collapsed 56dp, snap at 45% over 200ms.
+  4+48+8+48+4 = **112dp** on every tab, collapsed 56dp, snap at 45% over 200ms.
+  Controls that tuck (`TuckSnap`, `TuckFade`) start at `collapseRange`, where the bar's own snap
+  ends, so only one of them pulls. `LoadingTitle` gives the placeholders the same title row.
   `lib/widgets/collapsing_top_bar.dart` + `lib/widgets/app_screen.dart` are the
   one shared implementation used by all four tabs.
 - `Motion`: 150/250/350ms, `easeOutCubic`/`easeOutBack`; zero when reduced

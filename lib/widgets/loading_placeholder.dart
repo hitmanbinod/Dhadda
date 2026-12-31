@@ -7,6 +7,7 @@ import '../theme/palette.dart';
 import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
+import '../theme/top_bar_tokens.dart';
 
 /// One quiet block of a loading placeholder, in the palette's track role.
 class LoadingBlock extends StatelessWidget {
@@ -57,24 +58,42 @@ class LoadingScreenFrame extends StatelessWidget {
         children: [
           const SizedBox(
             height: AppSpacing.header,
-            child: Row(
-              children: [
-                LoadingBlock(width: 128, height: 32, radius: Radii.icon),
-                Spacer(),
-                LoadingBlock(
-                  width: DesignTokens.homeAvatar,
-                  height: DesignTokens.homeAvatar,
-                  radius: Radii.chip,
-                ),
-              ],
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: LoadingBlock(
+                width: DesignTokens.homeAvatar,
+                height: DesignTokens.homeAvatar,
+                radius: Radii.chip,
+              ),
             ),
           ),
-          const SizedBox(height: AppSpacing.headerTop),
+          const SizedBox(height: AppSpacing.headerToTitle),
+          const LoadingTitle(width: 128),
           ...children,
         ],
       ),
     );
   }
+}
+
+/// The large title's row as a block, as tall as in the open bar, so what
+/// follows it does not move when the page arrives.
+class LoadingTitle extends StatelessWidget {
+  const LoadingTitle({super.key, required this.width});
+
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: TopBarTokens.titleBottomPadding),
+    child: SizedBox(
+      height: TopBarTokens.titleLineHeight,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: LoadingBlock(width: width, height: 32, radius: Radii.icon),
+      ),
+    ),
+  );
 }
 
 /// Pulses [child]'s opacity 1 to the low value and back (ease-in-out, one

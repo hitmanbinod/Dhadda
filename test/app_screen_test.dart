@@ -78,7 +78,7 @@ void main() {
     expect(
       controller.position.maxScrollExtent,
       closeTo(
-        TopBarTokens.collapsedHeight + content + clearance - viewport,
+        TopBarTokens.expandedHeight + content + clearance - viewport,
         1,
       ),
     );
@@ -90,7 +90,7 @@ void main() {
   });
 
   // Phone bug (Ledger with one loan expanded): the list could scroll only
-  // ~40dp, less than the collapse. The collapse snap aimed past the end,
+  // ~40dp, less than the 56dp collapse. The collapse snap aimed at 56,
   // stopped at the end, saw a new scroll end mid-range and snapped again,
   // forever; the list never went idle and every tap became a scroll.
   testWidgets('a list shorter than the collapse settles and takes taps', (
@@ -115,7 +115,7 @@ void main() {
                   child: SizedBox(
                     height: content,
                     child: Align(
-                      alignment: Alignment.center,
+                      alignment: Alignment.topCenter,
                       child: TextButton(
                         onPressed: () => taps++,
                         child: const Text('Tap me'),
@@ -131,7 +131,7 @@ void main() {
     );
 
     // Size the content so the list can scroll exactly 40dp: past the 25dp
-    // snap point, short of the full 48dp collapse.
+    // snap point, short of the full 56dp collapse.
     await tester.pumpWidget(build(600));
     await tester.pumpAndSettle();
     final content = 600 + 40 - controller.position.maxScrollExtent;

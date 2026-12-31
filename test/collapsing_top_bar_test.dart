@@ -17,7 +17,6 @@ void main() {
     required double width,
     bool reduceMotion = false,
     bool withContent = true,
-    bool withHeader = true,
   }) {
     return MaterialApp(
       theme: AppTheme.build(const Color(0xFF009688), Brightness.dark),
@@ -35,7 +34,6 @@ void main() {
                 controller: controller,
                 slivers: [
                   CollapsingTopBar(
-                    header: withHeader ? const SizedBox() : null,
                     title: const TopBarTitle('Insights'),
                     trailing: const SizedBox(width: 48, height: 48),
                     controller: controller,
@@ -154,23 +152,6 @@ void main() {
     expect(barBlur(), findsNothing);
   });
 
-  testWidgets('without a header: one row, only the title gets smaller', (
-    tester,
-  ) async {
-    await tester.pumpWidget(harness(width: 360, withHeader: false));
-    await tester.pumpAndSettle();
-    for (final (offset, scale) in [
-      (0.0, 1.0),
-      (TopBarTokens.inlineTitleRange / 2, (1 + 20 / 28) / 2),
-      (TopBarTokens.inlineTitleRange, 20 / 28),
-    ]) {
-      await scrollTo(tester, offset);
-      expect(barHeight(tester), TopBarTokens.collapsedHeight);
-      expect(titleScale(tester), closeTo(scale, 0.01));
-      expect(tester.getRect(find.text('Insights')).left, closeTo(20, 0.01));
-    }
-  });
-
   testWidgets('snaps to expanded below 45% and collapsed at/above it', (
     tester,
   ) async {
@@ -210,7 +191,6 @@ void main() {
                 controller: controller,
                 headerSliverBuilder: (context, _) => [
                   CollapsingTopBar(
-                    header: const SizedBox(),
                     title: const TopBarTitle('Lent'),
                     trailing: const SizedBox(width: 48, height: 48),
                     controller: controller,

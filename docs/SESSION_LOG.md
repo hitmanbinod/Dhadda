@@ -2865,3 +2865,18 @@ Branch `feat/motion-foundation`, one session, separate commits:
   - The trial code in `android/app/src/debug` stays until the real listener replaces it.
   - Still to do: listener and storage, the step for Android's restricted settings, privacy text, What's new, version.
   - Checks: full suite 2328 passed, analyze no errors or warnings, arm64 debug build passes, tokens in sync. Not tried on a phone.
+- 2026-12-31, main tab headers move as in 1.16.0 again (owner's request). Not pushed, version still 1.17.0:
+  - `CollapsingTopBar`: every tab is 112dp at rest and 56dp scrolled, title 28 to 20sp over 56dp. `inlineTitleRange`,
+    `AppScreen.settles` and `rangeOf` from `bccbe0d` are gone. History's search row and Insights' tabs tuck from
+    `collapseRange`, where the bar's own snap ends.
+  - Home's dots and avatar (`restEnd`, `scrolledEnd`) share one place 52dp wide, so the account switch stands still,
+    in the other tabs' column. It is 4dp further from the dots than in 1.17.0.
+  - The bar's height is now the sliver's own sum. Worked out from the progress it could be a rounding error short, and
+    Flutter's layout check failed in debug at some offsets (found by the half-scroll test on a snap frame).
+  - Loading placeholders use `LoadingTitle`; Home's cards sat 4dp too high in its placeholder.
+  - New `test/header_collapse_test.dart`; five tests got their header parts from before `bccbe0d` back; the History
+    goldens are redrawn (page 56dp lower).
+  - Checks: full suite run once in two halves, three failures: the two goldens above, and `auto_backup_test` "Settings: the
+    switch, the folder and a problem", which passed three times on its own right after (timing under load). Analyze no errors or
+    warnings, arm64 debug build passes, tokens in sync. All four headers looked at in pictures drawn by a test.
+  - Still to do: not tried on a phone. Feel (56dp against 1.16.0's 100dp) and smoothness need a profile build.

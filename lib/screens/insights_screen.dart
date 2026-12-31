@@ -87,7 +87,7 @@ abstract final class _Metrics {
   /// The rest of the block gap to the first card.
   static const double pillToContent = Spacing.block - pillsBottom;
 
-  /// How far the list scrolls before the pills
+  /// How far the list scrolls, once the bar has collapsed, before the pills
   /// pin: the period tabs' slot under the bar.
   static const double tuck = TopBarTokens.collapsedHeight;
   static const double bottomExtra = 24;
@@ -494,7 +494,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 AccountAvatarButton(store: store, onTap: widget.onOpenSettings),
               ],
             ),
-            settles: false,
             slivers: [
               SliverPersistentHeader(
                 pinned: true,
@@ -512,14 +511,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     // viewport top: its first collapsedHeight dp (the period
                     // tabs) end up behind the bar. Measured in
                     // pinned_glass_strip_test.
-                    pinnedOffset: _Metrics.tuck,
+                    pinnedOffset: TopBarTokens.collapseRange + _Metrics.tuck,
                     tuckedExtent: TopBarTokens.collapsedHeight,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         TuckFade(
                           controller: _scrollCtrl,
-                          start: 0,
+                          start: TopBarTokens.collapseRange,
                           extent: _Metrics.tuck,
                           child: _periodTabs(colors),
                         ),
@@ -568,7 +567,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   double get _pillsDropped {
     if (!_scrollCtrl.hasClients) return 0;
-    return (_scrollCtrl.offset / _Metrics.tuck).clamp(0.0, 1.0) * _Metrics.pillDrop;
+    final past = _scrollCtrl.offset - TopBarTokens.collapseRange;
+    return (past / _Metrics.tuck).clamp(0.0, 1.0) * _Metrics.pillDrop;
   }
 
   /// The period tabs tuck under the bar over `collapsedHeight`; a drag that
@@ -576,7 +576,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
   late final TuckSnap _tabsSnap = TuckSnap(
     state: this,
     controller: _scrollCtrl,
-    start: 0,
+    start: TopBarTokens.collapseRange,
     extent: _Metrics.tuck,
   );
 

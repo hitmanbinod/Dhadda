@@ -20,12 +20,13 @@ class AppScreen extends StatelessWidget {
     required this.title,
     required this.trailing,
     this.header,
+    this.restEnd,
+    this.scrolledEnd,
     required this.slivers,
     this.onRefresh,
     this.bottomPadding = true,
     this.titleScaleAtCollapsed,
     this.selection,
-    this.settles = true,
   }) : body = null;
 
   /// Variant for tabs whose inner lists need [NestedScrollView] (History).
@@ -41,12 +42,17 @@ class AppScreen extends StatelessWidget {
        bottomPadding = false,
        titleScaleAtCollapsed = null,
        selection = null,
-       settles = true;
+       restEnd = null,
+       scrolledEnd = null;
 
   final ScrollController controller;
   final Widget title;
   final Widget trailing;
   final Widget? header;
+
+  /// Home's 3 dots at rest, and the avatar they turn into when scrolled.
+  final Widget? restEnd;
+  final Widget? scrolledEnd;
   final List<Widget>? slivers;
   final Widget? body;
   final Future<void> Function()? onRefresh;
@@ -61,10 +67,6 @@ class AppScreen extends StatelessWidget {
 
   /// The bar's selecting mode, for a tab whose list can be selected from.
   final TopBarSelection? selection;
-
-  /// False for a tab whose first control settles by itself over the scroll
-  /// that shrinks the title (`TuckSnap`), so the two never pull at once.
-  final bool settles;
 
   /// Content can never be dragged out of view. Short tabs get no scroll
   /// extent at all; long tabs stop at their last item.
@@ -83,6 +85,8 @@ class AppScreen extends StatelessWidget {
     title: title,
     trailing: trailing,
     header: header,
+    restEnd: restEnd,
+    scrolledEnd: scrolledEnd,
     controller: controller,
     selection: selection,
     titleScaleAtCollapsed:
@@ -126,9 +130,6 @@ class AppScreen extends StatelessWidget {
       color: AppColors.of(context).background,
       child: CollapsingTopBarHost(
         controller: controller,
-        range: settles
-            ? CollapsingTopBarHost.rangeOf(hasHeader: header != null)
-            : 0,
         child: view,
       ),
     );

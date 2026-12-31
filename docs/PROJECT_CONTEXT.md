@@ -168,8 +168,8 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   reordered/hidden in Edit Home (`lib/home_layout.dart`). A new install starts with
   the balance, the money bar, Recent and By category only; a saved layout is kept. Header avatar →
   Settings; tray glyph → Account switcher (All Accounts is the custom
-  `assets/icons/account_all.svg`); three dots → Home menu (Edit Home, Check payments, Link to PC,
-  Widgets).
+  `assets/icons/account_all.svg`); three dots, or the avatar they turn into when scrolled → Home menu (Edit Home,
+  Plan, QR cards, Check payments, Link to PC, Settings).
 - **Taps that lead to another tab** go through `_lead` in `lib/main.dart`: it
   announces the carry to `TabCarry` (`lib/widgets/tab_carry.dart`), sets the
   filter and remembers the tab it came from, so Android Back returns there.

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../store.dart';
 import '../theme/app_icons.dart';
 
 import '../theme/top_bar_tokens.dart';
 import 'popup_menu.dart';
+import 'profile_avatar.dart';
 import 'top_bar_action.dart';
 
 /// Home's overflow menu. It is a thin adapter over [AppPopupMenu] so the
@@ -21,7 +23,12 @@ class HomeMoreMenu extends StatefulWidget {
     this.buttonKey,
     this.height = TopBarTokens.actionTap,
     this.toCheck = 0,
+    this.avatarStore,
   });
+
+  /// When set, the button is the account avatar instead of the 3 dots: Home's
+  /// scrolled bar ends on the avatar like every other tab.
+  final ExpenseStore? avatarStore;
 
   /// Messages waiting for review, shown on "Check payments" when above 0.
   final int toCheck;
@@ -48,15 +55,24 @@ class HomeMoreMenu extends StatefulWidget {
 class _HomeMoreMenuState extends State<HomeMoreMenu> {
   @override
   Widget build(BuildContext context) {
+    final avatarStore = widget.avatarStore;
     return AppPopupMenu(
-      buttonBuilder: (context, open, toggle) => TopBarAction(
-        key: widget.buttonKey,
-        tooltip: 'More',
-        icon: AppIcons.moreVertical,
-        onPressed: toggle,
-        open: open,
-        height: widget.height,
-      ),
+      buttonBuilder: (context, open, toggle) => avatarStore != null
+          ? AccountAvatarButton(
+              key: widget.buttonKey,
+              store: avatarStore,
+              onTap: toggle,
+              tooltip: 'More',
+              semanticLabel: 'More',
+            )
+          : TopBarAction(
+              key: widget.buttonKey,
+              tooltip: 'More',
+              icon: AppIcons.moreVertical,
+              onPressed: toggle,
+              open: open,
+              height: widget.height,
+            ),
       items: [
         PopupItem(
           icon: AppIcons.customize,

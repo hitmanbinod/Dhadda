@@ -2,7 +2,6 @@ import 'package:expense/screens/history_screen.dart';
 import 'package:expense/screens/insights_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
-import 'package:expense/theme/tokens.dart';
 import 'package:expense/theme/top_bar_tokens.dart';
 import 'package:expense/theme/tokens.g.dart';
 import 'package:expense/widgets/pinned_strip.dart';
@@ -130,10 +129,9 @@ void main() {
     await run(
       tester,
       const HistoryScreen(),
-      // The search row's slot: its height and the gap that scrolls away.
-      DesignTokens.searchHeight +
-          Spacing.block -
-          TopBarTokens.pinnedStripGap,
+      TopBarTokens.collapseRange +
+          TopBarTokens.titleToFirstSection +
+          DesignTokens.searchHeight,
     );
   });
 
@@ -143,7 +141,7 @@ void main() {
     await run(
       tester,
       const InsightsScreen(),
-      TopBarTokens.collapsedHeight,
+      TopBarTokens.collapseRange + TopBarTokens.collapsedHeight,
     );
   });
 
@@ -158,7 +156,7 @@ void main() {
 
     // Measured: the strip slides until its top is at the viewport top, so
     // its first collapsedHeight dp are behind the bar.
-    ctrl.jumpTo(bar);
+    ctrl.jumpTo(TopBarTokens.collapseRange + bar);
     await tester.pumpAndSettle();
     final top = tester.getRect(find.byType(PinnedStrip)).top;
     expect(top, closeTo(0, 0.01));
@@ -202,7 +200,7 @@ void main() {
     expect(tabs.hitTestable(), findsNothing);
 
     // One step short of pinned: still opaque over the whole strip.
-    ctrl.jumpTo(bar - 4);
+    ctrl.jumpTo(TopBarTokens.collapseRange + bar - 4);
     await tester.pump();
     expect(blurs, findsNothing);
     expect(
@@ -224,20 +222,20 @@ void main() {
     expect(tabs.hitTestable(), findsOneWidget);
   });
 
-  /// Presses at the top, drags [by] up, holds still, and lets go.
+  /// Presses at the pin point, drags [by] up, holds still, and lets go.
   Future<void> dragAndRelease(
     WidgetTester tester,
     ScrollController ctrl,
     double by,
   ) async {
-    ctrl.jumpTo(0);
+    ctrl.jumpTo(TopBarTokens.collapseRange);
     await tester.pumpAndSettle();
     final g = await tester.startGesture(const Offset(160, 500));
     // The first move gets past the touch slop.
     await g.moveBy(const Offset(0, -20));
     await g.moveBy(Offset(0, -by));
     await tester.pump(const Duration(milliseconds: 200));
-    expect(ctrl.offset, closeTo(by, 1));
+    expect(ctrl.offset, closeTo(TopBarTokens.collapseRange + by, 1));
     await g.up();
     await tester.pumpAndSettle();
   }
@@ -253,14 +251,14 @@ void main() {
       )
       .opacity;
 
-  const full = TopBarTokens.collapsedHeight;
+  const full = TopBarTokens.collapseRange + TopBarTokens.collapsedHeight;
 
   testWidgets('Insights: released 10 past the pin goes back, tabs shown', (
     tester,
   ) async {
     final ctrl = await pump(tester, const InsightsScreen(), await readyStore());
     await dragAndRelease(tester, ctrl, 10);
-    expect(ctrl.offset, 0);
+    expect(ctrl.offset, TopBarTokens.collapseRange);
     expect(tabsOpacity(tester), 1);
   });
 

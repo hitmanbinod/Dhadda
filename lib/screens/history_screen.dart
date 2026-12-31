@@ -706,12 +706,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
               onClose: selection.clear,
               onSelectAll: _selectAll,
             ),
-            settles: false,
             // The empty state fills the rest of the viewport itself.
             bottomPadding: days != null,
             slivers: [
-              // The search row scrolls up under the bar while the title gets
-              // smaller, then hands over to the bar's search icon. The
+              // The search row scrolls up under the bar once the large title
+              // has collapsed, then hands over to the bar's search icon. The
               // pills pin under the bar like Insights pins its pills.
               SliverToBoxAdapter(
                 child: Padding(
@@ -745,7 +744,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 child: PinnedStrip(
                   fillKey: const Key('history-filter-bar'),
                   controller: _listCtrl,
-                  pinnedOffset: _searchExtent,
+                  pinnedOffset: TopBarTokens.collapseRange + _searchExtent,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -856,9 +855,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
       Spacing.block - TopBarTokens.pinnedStripGap;
 
   /// 0 while the search row is fully visible, 1 once it is under the bar.
+  /// It starts only after the shared bar has finished collapsing.
   double get _searchCollapse {
     if (!_listCtrl.hasClients) return 0;
-    return (_listCtrl.offset / _searchExtent).clamp(0.0, 1.0);
+    final past = _listCtrl.offset - TopBarTokens.collapseRange;
+    return (past / _searchExtent).clamp(0.0, 1.0);
   }
 
   /// Like the shared bar's snap: a half-hidden search row settles fully
@@ -866,7 +867,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   late final TuckSnap _searchSnap = TuckSnap(
     state: this,
     controller: _listCtrl,
-    start: 0,
+    start: TopBarTokens.collapseRange,
     extent: _searchExtent,
   );
 
