@@ -2796,3 +2796,14 @@ Branch `feat/motion-foundation`, one session, separate commits:
   - Dark themes lift a deep icon colour to 4.5:1 (was 3:1). A 40dp tile holds a 22dp icon, a 32dp tile 20dp.
   - The computer page draws from the same font. The five `nav_*.svg` files are gone. 14 test pictures redrawn after a look.
   - Not changed: the launcher icon, the home-screen widgets (letters and charts), the long-press shortcuts.
+- 2026-12-31, the owner's own release app updated to the new design (asked by the owner; their phone only, nothing pushed,
+  tagged or published):
+  - Checkpoint first: the installed APK, byte for byte the published v1.16.0 arm64 file (9ecae05), is in
+    `Desktop\Dhadda-checkpoints\1.16.0-2026-12-31` with its hash and restore command. The owner confirmed a data export.
+  - Built from 3eff8b7, version left at 1.16.0 (21) so the checkpoint installs back over it. Database version is 17 in both;
+    new settings are additions the old build ignores. Same certificate and permissions, red icon.
+  - Icon trimming in the release build checked: all 319 Dhadda drawings kept, and every `Icons.*` that `lib` names.
+  - Installed with `adb install -r`: first install date unchanged. Not yet opened by the owner when this was written.
+  - Two different builds now carry 1.16.0 (21). The updater offers only a higher version, and What's new stays quiet, so
+    the next published version needs a new number and new notes. Analyzer: one warning, an unused import in
+    `test/theme_shared_test.dart`, from before this session.
