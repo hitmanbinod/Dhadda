@@ -11,6 +11,8 @@ Releases + F-Droid only.
 - Settings: "Automatic tracking" is one page for everything that finds payments by itself. SMS import, Allowed
   senders and My accounts moved there; "Scan messages" is now "Check payments", also in Home's menu.
 - Checking payments: tap a row's icon to choose its category before adding it.
+- Notification access: if Android keeps the switch locked, Dhadda shows the two steps that unlock it (part of the same
+  switched-off feature).
 - Payment app notifications: reading, sorting and the screens are in the code but switched off, because the part
   that listens for notifications is not built yet.
 

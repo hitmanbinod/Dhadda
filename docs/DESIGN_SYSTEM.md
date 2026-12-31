@@ -986,6 +986,7 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
   the phone stopped is said in the expense colour on the row and in Settings, value "Fix".
 - **App rows:** `SettingsSwitchRow` with `leading` (also on `SettingsRow`): the app's own icon at 28 in the 40dp tile, or
   its first letter. `titleMaxLines` 2.
+- **"Access is still off":** the "Keep it working" sheet's look, with two numbered rows, a `note` each and "Open".
 - **"Spent or received?"** has the look of the own-accounts question card: "Spent" tinted, "Received" and "Not sure" neutral.
 - **Row icon as a button** (`AppListRow.onIconTap`): a 48dp target around the tile, nothing moves; TalkBack gets the
   action "Choose category".

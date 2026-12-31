@@ -51,9 +51,26 @@ class _TrackingScreenState extends State<TrackingScreen>
   }
 
   Future<void> _check() async {
-    payApps.refresh();
+    _checkAccess();
     final allowed = await SmsReader.hasPermission();
     if (mounted) setState(() => _smsAllowed = allowed);
+  }
+
+  /// Back from giving access, and it is still off: how to unlock it. With the
+  /// app lock on, that is when this page is next opened.
+  Future<void> _checkAccess() async {
+    await payApps.refresh();
+    if (!mounted || !payApps.givingAccess) return;
+    final route = ModalRoute.of(context);
+    // Being closed by the app lock.
+    if (route == null || !route.isActive) return;
+    payApps.givingAccess = false;
+    if (payApps.available &&
+        !payApps.allowed &&
+        payApps.lockable &&
+        route.isCurrent) {
+      await showAccessBlockedSheet(context);
+    }
   }
 
   /// Auto only goes on, and stays usable, with access to the messages.

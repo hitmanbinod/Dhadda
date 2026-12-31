@@ -616,6 +616,10 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   runs on open and resume; Manual never reads the inbox. One-time codes, notices that are no payment and decided
   ones are dropped there; the rest after a review is finished, and once Undo is off offer (`payApps.held`).
 - **Page** (`lib/screens/tracking_screen.dart`, sheets in `lib/widgets/pay_app_sheets.dart`).
+- **Access still off** after Android's page: `showAccessBlockedSheet` explains "Allow restricted settings" (App info,
+  then access) and goes on to Payment apps once access is given. `payApps.givingAccess` remembers that access was being
+  given, because the app lock closes the page on the way out; then the sheet comes when the page is next opened. Not
+  shown when access was taken away, or when the phone says `lockable: false`.
 - **Tests:** a widget test that scans or erases must mock the channel (`noPayApps()` in
   `test/pay_apps_support.dart`), or it waits for an answer that never comes.
 

@@ -23,13 +23,14 @@ class FakePhone {
     this.allowed = true,
     this.connected = true,
     this.reconnects = true,
+    this.lockable = true,
     this.autostart = 'off',
   }) {
     payApps.reset();
     _messenger.setMockMethodCallHandler(payChannel, _handle);
   }
 
-  bool agreed, allowed, connected, reconnects;
+  bool agreed, allowed, connected, reconnects, lockable;
   String autostart;
   final calls = <String>[];
   final dropped = <String>[];
@@ -79,6 +80,7 @@ class FakePhone {
           'agreed': agreed,
           'allowed': allowed,
           'connected': connected,
+          'lockable': lockable,
           'autostart': autostart,
           'chosen': apps.where((a) => a['chosen'] == true).length,
         };

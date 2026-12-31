@@ -197,8 +197,14 @@ survive.** Read from the system log; the captured notifications were not read.
 - **Android's restricted settings lock** refused the access switch, because the app was installed from a
   file. It was lifted over adb with the owner's yes, for Dhadda Dev only. Everyone who installs
   the APK from GitHub on a recent Android can meet it. So 4.2 also needs a step that notices access is
-  still off after Android's page and explains "Allow restricted settings". To be drawn and shown first.
-- Listening since about 19:25, with Autostart off when it was checked. Nothing is known yet about a night or a real payment.
+  still off after Android's page and explains "Allow restricted settings". Approved from a picture and
+  built on the Dart side the same day (`build/mocks/notify/tracking_5.png`). The listener's channel must add
+  `openAppInfo` and `lockable` in `status` (false below Android 13 and for a copy a store installed).
+  **To check on a phone before it ships:** that App info really has "Allow restricted settings" under the three
+  dots on HyperOS. It was never seen there, because the lock was lifted over adb.
+- Listening since about 19:25 with Autostart off. Autostart was turned on over adb with the owner's yes, and the trial's
+  own explanation and four app switches were only on from 20:00:45, so the night counts from there. Nothing is known yet
+  about a night or a real payment.
 
 **Google Play:** no rule or form for notification access was found on the policy pages (read
 2026-12-26); the general rules on explanation and consent apply. See `docs/PLAY_STORE.md`.

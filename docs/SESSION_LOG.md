@@ -2880,3 +2880,12 @@ Branch `feat/motion-foundation`, one session, separate commits:
     switch, the folder and a problem", which passed three times on its own right after (timing under load). Analyze no errors or
     warnings, arm64 debug build passes, tokens in sync. All four headers looked at in pictures drawn by a test.
   - Still to do: not tried on a phone. Feel (56dp against 1.16.0's 100dp) and smoothness need a profile build.
+- 2026-12-31, the step for Android's locked notification access (4.2), Dart side. Not pushed, version still 1.17.0:
+  - `showAccessBlockedSheet`, shown only when access is still off after Android's page. The built sheet is the same as the
+    approved picture, pixel for pixel, drawn in a test.
+  - Found while checking: with a PIN the lock closes the page on the way out, so the step would never have shown. It now
+    comes when the page is next opened (`payApps.givingAccess`).
+  - Still to do: listener and storage with `openAppInfo` and `lockable`, privacy text, What's new, version. The
+    place of "Allow restricted settings" on HyperOS is not confirmed.
+  - Checks: full suite 2337 passed, 1 skipped; analyze no errors or warnings; arm64 debug build passes; tokens in sync.
+    Not installed: Dhadda Dev is running the trial. At 22:10 its listener was running, restarted by Android at about 22:05.

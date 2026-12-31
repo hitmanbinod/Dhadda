@@ -60,8 +60,16 @@ class PayApps extends ChangeNotifier {
   bool allowed = false;
   bool connected = false;
 
+  /// Android may keep the access switch locked, as it does for an app that was
+  /// installed from a file. False only where the phone says it does not.
+  bool lockable = true;
+
   /// 'on' | 'off' | 'unknown' | 'none' (the phone has no such setting).
   String autostart = 'none';
+
+  /// The phone's settings were opened to give access. Kept here and not on the
+  /// page, because the app lock closes every page on the way out.
+  bool givingAccess = false;
 
   /// How many apps are switched on.
   int chosen = 0;
@@ -119,6 +127,7 @@ class PayApps extends ChangeNotifier {
     agreed = map['agreed'] == true;
     allowed = map['allowed'] == true;
     connected = map['connected'] == true;
+    lockable = map['lockable'] != false;
     autostart = '${map['autostart'] ?? 'none'}';
     chosen = map['chosen'] is int ? map['chosen'] as int : 0;
     return true;
@@ -151,7 +160,16 @@ class PayApps extends ChangeNotifier {
   }
 
   /// Android's notification access page.
-  Future<void> openAccess() => _call<void>('openAccess');
+  Future<void> openAccess() {
+    givingAccess = !allowed;
+    return _call<void>('openAccess');
+  }
+
+  /// Dhadda's own page in the phone's settings, where the switch is unlocked.
+  Future<void> openAppInfo() {
+    givingAccess = true;
+    return _call<void>('openAppInfo');
+  }
 
   Future<bool> openAutostart() async =>
       await _call<bool>('openAutostart') ?? false;
@@ -183,6 +201,7 @@ class PayApps extends ChangeNotifier {
   Future<void> clear() async {
     await _call<void>('clear');
     agreed = false;
+    givingAccess = false;
     chosen = 0;
     stopped = false;
     apps = const [];
@@ -193,6 +212,8 @@ class PayApps extends ChangeNotifier {
   @visibleForTesting
   void reset() {
     available = agreed = allowed = connected = stopped = false;
+    lockable = true;
+    givingAccess = false;
     autostart = 'none';
     chosen = 0;
     apps = const [];

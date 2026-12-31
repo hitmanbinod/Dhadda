@@ -20,8 +20,15 @@ Future<void> showPaymentAppsSheet(BuildContext context) =>
 Future<void> showKeepWorkingSheet(BuildContext context) =>
     _show(context, const _KeepSheet());
 
-Future<void> _show(BuildContext context, Widget sheet) =>
-    showModalBottomSheet<void>(
+/// How to unlock an access switch that Android holds locked. Goes on to the
+/// payment apps as soon as access is given.
+Future<void> showAccessBlockedSheet(BuildContext context) async {
+  final allowed = await _show<bool>(context, const _BlockedSheet());
+  if (allowed == true && context.mounted) await showPaymentAppsSheet(context);
+}
+
+Future<T?> _show<T>(BuildContext context, Widget sheet) =>
+    showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.of(context).surface2,
@@ -141,14 +148,10 @@ class _AppsSheet extends StatelessWidget {
   );
 }
 
-class _KeepSheet extends StatefulWidget {
-  const _KeepSheet();
-
-  @override
-  State<_KeepSheet> createState() => _KeepSheetState();
-}
-
-class _KeepSheetState extends State<_KeepSheet> with WidgetsBindingObserver {
+/// Reads how things stand on opening, and again on the way back from the
+/// phone's own settings.
+mixin _ReadsOnReturn<T extends StatefulWidget>
+    on State<T>, WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
@@ -164,10 +167,80 @@ class _KeepSheetState extends State<_KeepSheet> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Back from the phone's own settings.
     if (state == AppLifecycleState.resumed) payApps.refresh();
   }
+}
 
+class _BlockedSheet extends StatefulWidget {
+  const _BlockedSheet();
+
+  @override
+  State<_BlockedSheet> createState() => _BlockedSheetState();
+}
+
+class _BlockedSheetState extends State<_BlockedSheet>
+    with WidgetsBindingObserver, _ReadsOnReturn {
+  @override
+  void initState() {
+    super.initState();
+    payApps.addListener(_closeWhenAllowed);
+  }
+
+  @override
+  void dispose() {
+    payApps.removeListener(_closeWhenAllowed);
+    super.dispose();
+  }
+
+  void _closeWhenAllowed() {
+    if (!payApps.on || ModalRoute.of(context)?.isCurrent != true) return;
+    payApps.removeListener(_closeWhenAllowed);
+    Navigator.of(context).pop(true);
+  }
+
+  @override
+  Widget build(BuildContext context) => FormSheetShell(
+    title: 'Access is still off',
+    subtitle:
+        'Android locks this for apps installed from a file, to protect you. '
+        'If you trust Dhadda, unlock it once.',
+    footer: _done(context, 'blocked-done'),
+    children: [
+      SettingsCard(
+        children: [
+          SettingsRow(
+            key: const Key('blocked-app-info'),
+            icon: AppIcons.lock,
+            title: '1. Unlock it in App info',
+            titleMaxLines: 2,
+            note: 'Tap the three dots, then Allow restricted settings',
+            trailing: const SettingsValue('Open'),
+            onTap: payApps.openAppInfo,
+          ),
+          SettingsRow(
+            key: const Key('blocked-access'),
+            icon: AppIcons.reminder,
+            title: '2. Turn on access',
+            titleMaxLines: 2,
+            note: 'Find Dhadda and switch it on',
+            trailing: const SettingsValue('Open'),
+            onTap: payApps.openAccess,
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+class _KeepSheet extends StatefulWidget {
+  const _KeepSheet();
+
+  @override
+  State<_KeepSheet> createState() => _KeepSheetState();
+}
+
+class _KeepSheetState extends State<_KeepSheet>
+    with WidgetsBindingObserver, _ReadsOnReturn {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: payApps,

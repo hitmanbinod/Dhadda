@@ -62,9 +62,8 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.build(const Color(0xFF009688), Brightness.dark),
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.linear(scale)),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(scale)),
             child: child!,
           ),
           home: settings
@@ -155,15 +154,109 @@ void main() {
     expect(phone.calls, contains('openAccess'));
   });
 
+  testWidgets('access still off afterwards: how to unlock it', (tester) async {
+    final phone = FakePhone(agreed: false, allowed: false)
+      ..app('com.f1soft.esewa', 'eSewa');
+    await pump(tester);
+    await tap(tester, 'tracking-access');
+    await tap(tester, 'notice-consent-continue');
+    expect(find.text('Access is still off'), findsNothing);
+    await resume(tester);
+    expect(find.text('Access is still off'), findsOneWidget);
+
+    await tap(tester, 'blocked-app-info');
+    expect(phone.calls, contains('openAppInfo'));
+    await resume(tester);
+    phone.calls.clear();
+    await tap(tester, 'blocked-access');
+    expect(phone.calls, contains('openAccess'));
+    // Locked again: the steps stay, once.
+    await resume(tester);
+    expect(find.text('Access is still off'), findsOneWidget);
+
+    phone.allowed = true;
+    await resume(tester);
+    expect(find.text('Access is still off'), findsNothing);
+    expect(find.byKey(const Key('pay-app-com.f1soft.esewa')), findsOneWidget);
+    await tap(tester, 'pay-apps-done');
+    expect(inRow('tracking-access', 'On'), findsOneWidget);
+  });
+
+  testWidgets('Done leaves access off, and it is offered again', (
+    tester,
+  ) async {
+    FakePhone(allowed: false);
+    await pump(tester);
+    await tap(tester, 'tracking-access');
+    await resume(tester);
+    await tap(tester, 'blocked-done');
+    expect(inRow('tracking-access', 'Off'), findsOneWidget);
+    await resume(tester);
+    expect(find.text('Access is still off'), findsNothing);
+    await tap(tester, 'tracking-apps');
+    await resume(tester);
+    expect(find.text('Access is still off'), findsOneWidget);
+  });
+
+  testWidgets('no steps when access was taken away, or cannot be locked', (
+    tester,
+  ) async {
+    final phone = twoApps();
+    await pump(tester);
+    await tap(tester, 'tracking-access');
+    phone.allowed = false;
+    await resume(tester);
+    expect(inRow('tracking-access', 'Off'), findsOneWidget);
+    expect(find.text('Access is still off'), findsNothing);
+
+    phone.lockable = false;
+    await tap(tester, 'tracking-access');
+    await resume(tester);
+    expect(find.text('Access is still off'), findsNothing);
+  });
+
+  testWidgets('the app lock closed the page: the steps come when it is next '
+      'opened', (tester) async {
+    FakePhone(allowed: false);
+    await pump(tester, settings: true);
+    await tap(tester, 'settings-tracking');
+    await tap(tester, 'tracking-access');
+    // What the lock does on the way out; the page is still closing on return.
+    Navigator.of(tester.element(find.byType(TrackingScreen)))
+        .popUntil((route) => route.isFirst);
+    await resume(tester);
+    expect(find.byType(TrackingScreen), findsNothing);
+    expect(find.text('Access is still off'), findsNothing);
+
+    await tap(tester, 'settings-tracking');
+    expect(find.text('Access is still off'), findsOneWidget);
+    await tap(tester, 'blocked-done');
+    await tap(tester, 'tracking-back');
+    await tap(tester, 'settings-tracking');
+    expect(find.text('Access is still off'), findsNothing);
+  });
+
+  testWidgets('360dp at 2x text: the steps to unlock access', (tester) async {
+    FakePhone(allowed: false);
+    await pump(tester, size: const Size(360, 700), scale: 2);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('tracking-access')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tap(tester, 'tracking-access');
+    await resume(tester);
+    expect(find.text('Access is still off'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('blocked-access')));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('on: what is scanned, what is left and which apps', (
     tester,
   ) async {
     twoApps();
     final store = await pump(tester);
-    expect(
-      inRow('settings-sms-scan', 'SMS and notifications'),
-      findsOneWidget,
-    );
+    expect(inRow('settings-sms-scan', 'SMS and notifications'), findsOneWidget);
     expect(inRow('tracking-keep', '1 left'), findsOneWidget);
     expect(inRow('tracking-apps', 'eSewa, Khalti'), findsOneWidget);
     expect(inRow('tracking-apps', '2 on'), findsOneWidget);
@@ -200,18 +293,12 @@ void main() {
   testWidgets('the Settings row with payment apps, stopped', (tester) async {
     final phone = twoApps();
     await pump(tester, settings: true);
-    expect(
-      inRow('settings-tracking', 'SMS and payment apps'),
-      findsOneWidget,
-    );
+    expect(inRow('settings-tracking', 'SMS and payment apps'), findsOneWidget);
     phone
       ..connected = false
       ..reconnects = false;
     await resume(tester);
-    expect(
-      inRow('settings-tracking', 'Stopped by your phone'),
-      findsOneWidget,
-    );
+    expect(inRow('settings-tracking', 'Stopped by your phone'), findsOneWidget);
   });
 
   testWidgets('no SMS access: apps are scanned, SMS is not asked for', (
