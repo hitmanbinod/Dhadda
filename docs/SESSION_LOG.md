@@ -2851,3 +2851,7 @@ Branch `feat/motion-foundation`, one session, separate commits:
     brightness change, reopening from the icon and from Recents after the process was killed, shortcut icons, photo
     editor, category swipe. Test cards and pictures removed again.
   - Checks: analyze no errors or warnings, full suite and debug arm64 build pass, tokens in sync.
+- 2026-12-31, 1.17.0 released from `91e3460` (tag `v1.17.0`), after the owner's phone test:
+  - GitHub's checks passed on master and on the tag, 2267 tests on Linux included, so the icon font fix in `3ed6d9d` holds there.
+  - Checked on the published files: checksums, release certificate and version code 22 on all four APKs; `v1.17.0` is latest.
+  - The owner's red app was updated in place over USB from 1.16.0 (21) with the published arm64 APK and opens without errors.
