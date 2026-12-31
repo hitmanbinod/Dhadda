@@ -1,5 +1,6 @@
 // "All accounts" is a genuine selection mode: one persisted flag beside
 // currentLedgerId, no synthetic ledger and no duplicated records.
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/analytics.dart';
 import 'package:expense/data/prefs_domain_store.dart';
 import 'package:expense/models.dart';
@@ -287,8 +288,8 @@ void main() {
 
     await store.setCurrentLedger(customId);
     await tester.pump();
-    expect(find.byIcon(Icons.flight), findsOneWidget);
-    expect(find.byIcon(Icons.switch_account_outlined), findsNothing);
+    expect(find.byIcon(renderIcon(Icons.flight)), findsOneWidget);
+    expect(find.byIcon(drawnIcon(Icons.switch_account_outlined)), findsNothing);
 
     await store.selectAllAccounts();
     await tester.pump();
@@ -316,10 +317,10 @@ void main() {
     expect(find.byKey(const Key('account-all')), findsOneWidget);
     expect(find.text('All Accounts'), findsOneWidget);
     expect(find.byKey(ValueKey('account-$customId')), findsOneWidget);
-    expect(find.byIcon(Icons.flight), findsOneWidget);
+    expect(find.byIcon(renderIcon(Icons.flight)), findsOneWidget);
     expect(find.byKey(const Key('account-add')), findsOneWidget);
 
-    expect(find.byIcon(Icons.check), findsNothing);
+    expect(find.byIcon(drawnIcon(Icons.check)), findsNothing);
     await tester.tap(find.byKey(const Key('account-all')));
     await tester.pumpAndSettle();
     expect(store.allAccounts, isTrue);
@@ -343,7 +344,7 @@ void main() {
     expect(allLabel.style?.fontWeight, FontWeight.w600);
     expect(personalLabel.style?.fontWeight, FontWeight.w400);
     expect(allLabel.style?.color, isNot(personalLabel.style?.color));
-    expect(find.byIcon(Icons.check), findsNothing);
+    expect(find.byIcon(drawnIcon(Icons.check)), findsNothing);
 
     // Form pick mode still offers real ledger ids only. Tear down the old
     // navigator first so the pushed sheet route cannot survive the swap.

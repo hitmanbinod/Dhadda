@@ -28,7 +28,7 @@ class CategoryTile extends StatelessWidget {
     super.key,
     required this.category,
     this.size = AppIconTileSize.medium,
-    this.iconSize = AppIconSize.row,
+    this.iconSize = AppIconSize.tile,
     this.glyph,
     this.backing = 0,
   });

@@ -356,7 +356,7 @@ class _BillScreenState extends State<BillScreen> {
                 alwaysFilled: true,
                 child: AppIcon(
                   paid == null ? AppIcons.skip : AppIcons.check,
-                  size: AppIconSize.row,
+                  size: AppIconSize.tile,
                   color: tint,
                 ),
               ),

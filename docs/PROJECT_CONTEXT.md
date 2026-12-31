@@ -265,8 +265,9 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   `lib/models.dart` covers `kIconChoices`, `kAccountIconChoices`,
   `kCategoryIconPages` and legacy upgrade targets; `Category.iconData`,
   `Project.iconData`, `Ledger.iconData`, the sheet preview and the event card
-  all use it before `renderIcon`. Fallbacks are `category_outlined` and
-  `AppIcons.calendar`. Category glyphs go through `CategoryIcon` (emoji-aware)
+  all use it before `renderIcon`, which draws it from Dhadda's own icon font
+  (`DhaddaIcons`, made by `scripts/build_icon_font.py` from `design/icons`).
+  Fallbacks are `category_outlined` and `calendar_month_outlined`. Category glyphs go through `CategoryIcon` (emoji-aware)
   on Home slices, filter menus, details, rules and the report; account filter
   rows use `AccountIcon`. Stored code points, emoji strings and colours are
   never rewritten. The event sheet hides Icons|Emoji (events have no emoji
@@ -794,7 +795,8 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
   and sealed on a background isolate (`lan_seal.dart`). One adapter per server
   keeps settings-row revisions stable.
 - **The web follows the phone:** the adapter sends `glyphs` (resolved icon code
-  points, emoji, colours, picker lists, chrome glyphs; the font is served at
+  points, emoji, colours, picker lists, chrome glyphs, the tabs at rest and open; the
+  fonts are served at `/fonts/DhaddaIcons.ttf` and, as a fallback,
   `/fonts/MaterialIcons-Regular.otf`), `themeMode`, per-theme accent roles,
   `calendarSystem` and `currencySymbol`. The web never re-implements these.
   Dev harness without a phone: `dart run tool/web_dev_server.dart`.
@@ -926,7 +928,8 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
   commit implements a glyph contrast floor (`glyphColorOnTile`): the saved
   colour stays the tile tint and is returned untouched when it reaches 3:1;
   otherwise the glyph lerps toward `textPrimary` by the smallest amount that
-  clears 3.1. Stored values are never rewritten.
+  clears 3.1. Stored values are never rewritten. (Since 2026-12-31: 4.5:1 and
+  4.6 in dark themes.)
 
 ## 10. Short changelog
 

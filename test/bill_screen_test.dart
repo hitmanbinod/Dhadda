@@ -1,4 +1,5 @@
 // The bill page: what it shows, paying early, skipping and its history.
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/models.dart';
 import 'package:expense/screens/bill_screen.dart';
 import 'package:expense/screens/plan_screen.dart';
@@ -94,7 +95,7 @@ void main() {
     expect(find.text('Skipped'), findsOneWidget);
     await tester.drag(find.text('Skipped'), const Offset(-200, 0));
     await tester.pumpAndSettle();
-    await _tap(tester, find.byIcon(Icons.delete_outline).last);
+    await _tap(tester, find.byIcon(drawnIcon(Icons.delete_outline)).last);
     expect(store.bills.single.skips, isEmpty);
 
     await tester.runAsync(() => store.deleteBill(id));

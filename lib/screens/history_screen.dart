@@ -921,7 +921,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       child: IgnorePointer(
                         ignoring: out > 0.5,
                         child: TopBarAction(
-                          icon: Icons.file_download_outlined,
+                          icon: AppIcons.download,
                           tooltip: 'Export CSV',
                           onPressed: onExport,
                         ),
@@ -1884,7 +1884,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         _dateKey != 'month';
     if (store.ledgerTransactions.isEmpty && !filtering) {
       return SliverEmptyStateFill(
-        icon: Icons.receipt_long_outlined,
+        icon: AppIcons.receipt,
         title: 'No entries yet',
         message: 'Every entry you add is listed here.',
         actionLabel: widget.onAdd == null ? null : 'Add transaction',

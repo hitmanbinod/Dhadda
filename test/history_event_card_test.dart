@@ -133,13 +133,13 @@ void main() {
     expect(card, findsOneWidget);
     final chevrons = find.descendant(
       of: card,
-      matching: find.byIcon(Icons.keyboard_arrow_up),
+      matching: find.byIcon(drawnIcon(Icons.keyboard_arrow_up)),
     );
     expect(chevrons, findsNothing);
     expect(
       find.descendant(
         of: card,
-        matching: find.byIcon(Icons.keyboard_arrow_down),
+        matching: find.byIcon(drawnIcon(Icons.keyboard_arrow_down)),
       ),
       findsNothing,
     );
@@ -383,7 +383,7 @@ void main() {
     expect(hinted, findsOneWidget);
     handle.dispose();
     expect(
-      find.descendant(of: card, matching: find.byIcon(Icons.edit_outlined)),
+      find.descendant(of: card, matching: find.byIcon(drawnIcon(Icons.edit_outlined))),
       findsNothing,
     );
   });
@@ -424,7 +424,7 @@ void main() {
           .widget<Icon>(
             find.descendant(
               of: find.byType(AppPopupPanel),
-              matching: find.byIcon(Icons.delete_outline),
+              matching: find.byIcon(drawnIcon(Icons.delete_outline)),
             ),
           )
           .color,

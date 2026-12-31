@@ -257,3 +257,8 @@ Insights, plus `swatch_strip` (all 20 colours, saved glyph beside the adjusted
 glyph on the same 14% tile). Reproduce with
 `flutter test test/glyph_floor_screenshots_test.dart --dart-define=SHOT_TAG=before`
 (and `=after`).
+
+### 2026-12-31: a higher floor in dark themes
+
+With solid drawings the dark floor is 4.5:1, and a lifted colour lands at 4.6:1. The dark
+table above shows the older 3:1 numbers. Light themes are unchanged.

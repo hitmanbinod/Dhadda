@@ -16,8 +16,8 @@
 //   WEB_DEV_FLIP_MS  when set, cycle themeMode (dark, light, system) and flip
 //                    calendarSystem every tick, to test live settings
 //
-// Serves webapp/ straight from disk (edits show on reload), the Material icon
-// font from the Flutter SDK cache, and assets/icons/nav_*.svg, through the
+// Serves webapp/ straight from disk (edits show on reload), the app's icon font,
+// the Material one from the Flutter SDK cache and account_all.svg, through the
 // same LanServer code paths the phone uses. It approves a pairing request as
 // soon as the typed code proof is valid (the "Allow" tap on the phone).
 import 'dart:async';
@@ -352,67 +352,26 @@ List<Map<String, dynamic>> _seed(
     'events': {
       for (final e in _events) e[0] as String: {'cp': e[3], 'color': e[2]},
     },
-    // renderPaymentIcon per method type (test/lan_adapter_web_settings_test.dart).
-    'payment': {
-      'cash': 62054,
-      'bank': 60978,
-      'card': 61327,
-      'wallet': 60979,
-      'other': 60981,
-    },
-    'ui': {
-      'add': 0xe047,
-      'search': 0xe567,
-      'close': 0xe16a,
-      'delete': 0xe1bb,
-      'archive': 61058,
-      'merge': 58335,
-      'dragHandle': 57862,
-      'edit': 0xf00d,
-      'back': 0xe092,
-      'chevronLeft': 0xe15e,
-      'chevronRight': 0xe15f,
-      'chevronDown': 0xe353,
-      'chevronUp': 0xe356,
-      'check': 0xe156,
-      'sync': 0xe62f,
-      'refresh': 0xe514,
-      'visible': 0xf4a1,
-      'hidden': 0xf4a0,
-      'calendar': 0xf051f,
-      'filter': 0xe683,
-      'moreVertical': 0xe404,
-      'moreHorizontal': 0xe402,
-      'income': 0xe67f,
-      'expense': 0xe67d,
-      'theme': 0xeef9,
-      'computer': 0xf151,
-      'lock': 0xe3b1,
-      'accountAll': '/icons/account_all.svg',
-      'sparkle': 0xeea9,
-      'restart': 0xe531,
-      // The Add drawer's Details rows (lan_store_adapter.dart).
-      'time': 0xe556, // schedule
-      'merchant': 0xf3ef, // storefront_outlined
-      'ledger': 0xee32, // account_balance_outlined
-      'event': 0xf02f, // event_outlined
-      'note': 0xf231, // notes_outlined
-      'nav': {
-        'home': '/icons/nav_home.svg',
-        'history': '/icons/nav_history.svg',
-        'insights': '/icons/nav_insights.svg',
-        'ledger': '/icons/nav_ledger.svg',
-        'lent': '/icons/nav_lent.svg',
-      },
-    },
   };
-  // The phone's picker lists, written by test/lan_adapter_web_settings_test.dart
-  // from the same Dart consts the app uses (run `flutter test` on it once).
-  final pickFile = File('.dart_tool/web_dev_pick.json');
-  if (pickFile.existsSync()) {
-    glyphs['pick'] = jsonDecode(pickFile.readAsStringSync());
+  // What the phone draws and offers, written by
+  // test/lan_adapter_web_settings_test.dart from the same Dart consts the app
+  // uses (run `flutter test` on it once).
+  final glyphFile = File('.dart_tool/web_dev_glyphs.json');
+  if (glyphFile.existsSync()) {
+    final phone = jsonDecode(glyphFile.readAsStringSync()) as Map;
+    for (final key in const ['ui', 'payment', 'pick']) {
+      glyphs[key] = phone[key];
+    }
+    // The seeds above name Material icons; the phone draws its own.
+    final art = phone['art'] as Map;
+    for (final kind in const ['categories', 'accounts', 'events']) {
+      for (final g in (glyphs[kind] as Map).values) {
+        final cp = (g as Map)['cp'];
+        if (cp != null) g['cp'] = art['$cp'] ?? cp;
+      }
+    }
   } else {
-    stderr.writeln('warning: no .dart_tool/web_dev_pick.json; pickers are empty');
+    stderr.writeln('warning: no .dart_tool/web_dev_glyphs.json; icons are missing');
   }
   final settings = <String, dynamic>{
     'userName': 'Binod',
@@ -555,7 +514,10 @@ Future<void> main() async {
         if (name == 'fonts/MaterialIcons-Regular.otf') {
           return font == null ? null : _read(font);
         }
-        if (name.startsWith('assets/icons/')) return _read('$repo/$name');
+        if (name.startsWith('assets/icons/') ||
+            name == 'assets/fonts/DhaddaIcons.ttf') {
+          return _read('$repo/$name');
+        }
         if (name.startsWith('webapp/')) {
           final rel = name.substring(7);
           if (rel.contains('..')) return null;

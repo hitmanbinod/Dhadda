@@ -195,26 +195,32 @@ class ExpenseLanDataStore implements LanDataStore {
     // The Add drawer's Details card rows (the phone's add_screen.dart).
     'time': AppIcons.time.codePoint,
     'merchant': AppIcons.merchant.codePoint,
-    'ledger': Icons.account_balance_outlined.codePoint,
+    'ledger': AppIcons.account.codePoint,
     'event': AppIcons.event.codePoint,
     'note': AppIcons.note.codePoint,
   };
 
-  /// The phone bar's nav icons are its own SVG assets, not font glyphs; the
-  /// server serves them at these paths.
+  /// The one glyph that is an SVG asset and not in a font.
   static const _accountAllSvg = '/icons/account_all.svg';
 
-  static const _navSvgs = {
-    'home': '/icons/nav_home.svg',
-    'history': '/icons/nav_history.svg',
-    'insights': '/icons/nav_insights.svg',
-    'ledger': '/icons/nav_ledger.svg',
-    'lent': '/icons/nav_lent.svg',
+  /// The tabs' glyphs, at rest and open, as the phone's bar draws them.
+  static final Map<String, Object> _navGlyphs = {
+    for (final (i, name) in const [
+      'home',
+      'history',
+      'insights',
+      'ledger',
+    ].indexed)
+      name: {
+        'rest': AppIcons.tabs[i].rest.codePoint,
+        'open': AppIcons.tabs[i].open.codePoint,
+      },
   };
 
   /// What the phone draws for each category, account and event, resolved by
   /// the app's own resolvers so the web never re-implements them. `cp` is a
-  /// MaterialIcons code point, `emoji` replaces it when the phone shows an
+  /// code point of the phone's own icon font (or of MaterialIcons, for a glyph
+  /// that font does not have), `emoji` replaces it when the phone shows an
   /// emoji, `symbol` is a currency text glyph (Salary), `color` is ARGB.
   String get _glyphs {
     final categories = <String, dynamic>{};
@@ -244,9 +250,10 @@ class ExpenseLanDataStore implements LanDataStore {
           : value == kAccountIconAll
           ? {'svg': _accountAllSvg}
           : {
-              'cp': (accountIconDataForKey(value) ??
-                      Icons.account_balance_wallet_outlined)
-                  .codePoint,
+              'cp': renderIcon(
+                accountIconDataForKey(value) ??
+                    Icons.account_balance_wallet_outlined,
+              ).codePoint,
             };
     }
     final events = <String, dynamic>{};
@@ -265,9 +272,8 @@ class ExpenseLanDataStore implements LanDataStore {
       },
       'ui': {
         ..._uiGlyphs,
-        // An SVG like the nav icons, not a font code point.
         'accountAll': _accountAllSvg,
-        'nav': _navSvgs,
+        'nav': _navGlyphs,
       },
       'pick': pickerChoices,
     });
@@ -291,7 +297,7 @@ class ExpenseLanDataStore implements LanDataStore {
           for (final page in kAccountIconPages)
             [
               for (final e in page)
-                {'key': e.key, 'cp': e.value.codePoint},
+                {'key': e.key, 'cp': renderIcon(e.value).codePoint},
             ],
         ],
       };

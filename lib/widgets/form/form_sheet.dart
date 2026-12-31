@@ -873,14 +873,17 @@ class _FormSheetState extends State<FormSheet> {
   );
 }
 
-/// The glyph a picker value draws: `code:<codePoint>` or a named account key.
-IconData formIconFor(String value) {
+/// The Material icon a picker value stands for: `code:<codePoint>` or a named
+/// account key.
+IconData storedIconFor(String value) {
   final code = int.tryParse(value.replaceFirst('code:', ''));
-  if (code != null) {
-    return renderIcon(resolveStoredIcon(code, fallback: AppIcons.category));
-  }
-  return renderIcon(accountIconDataForKey(value) ?? AppIcons.category);
+  return code != null
+      ? resolveStoredIcon(code, fallback: Icons.category_outlined)
+      : accountIconDataForKey(value) ?? Icons.category_outlined;
 }
+
+/// The glyph a picker value draws.
+IconData formIconFor(String value) => renderIcon(storedIconFor(value));
 
 /// The paged icon grid of a sheet: the named account set, else the category and
 /// event set as `code:<codePoint>` values.
@@ -923,7 +926,8 @@ class SheetIconGrid extends StatelessWidget {
               .toList();
     final current = initialValue;
     if (!account && current != null && current.startsWith('code:')) {
-      final upgraded = renderIcon(formIconFor(current));
+      // The key is what gets stored, so it is the Material code point.
+      final upgraded = upgradeLegacyIcon(storedIconFor(current));
       final upgradedKey = 'code:${upgraded.codePoint}';
       if (!values.contains(upgradedKey)) values.insert(0, upgradedKey);
     }
@@ -944,7 +948,7 @@ class SheetIconGrid extends StatelessWidget {
       // Old filled code points must still highlight their new outlined tile.
       selectedIcon: account || isEmoji
           ? null
-          : renderIcon(formIconFor(selected)),
+          : formIconFor(selected),
       tint: tint,
       onSelected: onSelected,
       semanticLabel: 'Icon',

@@ -110,7 +110,7 @@ class Category {
     if (id == 'income_bonus' && icon == Icons.star.codePoint) {
       return Icons.emoji_events_outlined;
     }
-    return resolveStoredIcon(icon, fallback: AppIcons.category);
+    return resolveStoredIcon(icon, fallback: Icons.category_outlined);
   }
 
   Color get colorValue => Color(color);
@@ -1625,7 +1625,7 @@ class Project {
   int get createdAt => created;
 
   IconData get iconData =>
-      resolveStoredIcon(icon, fallback: AppIcons.calendar);
+      resolveStoredIcon(icon, fallback: Icons.calendar_month_outlined);
 
   Color get colorValue => Color(color);
 

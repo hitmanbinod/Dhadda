@@ -295,7 +295,9 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
       for (final g in widget.store.groups)
         PopupItem(
           itemKey: Key('split-group-${g.id}'),
-          icon: groupKindIcon(widget.store.groupKindOf(g.kind)),
+          icon: renderIcon(
+            groupKindIcon(widget.store.groupKindOf(g.kind)),
+          ),
           label: g.name,
           selected: g.id == _groupId,
           onTap: () => Navigator.of(context).pop(g.id),

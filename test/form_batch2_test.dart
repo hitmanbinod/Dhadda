@@ -1,3 +1,4 @@
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/screens/accounts_screen.dart';
 import 'package:expense/screens/category_rules_screen.dart';
 import 'package:expense/screens/lent_screen.dart';
@@ -132,7 +133,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(TimePickerDialog),
-        matching: find.byIcon(Icons.keyboard_outlined),
+        matching: find.byIcon(drawnIcon(Icons.keyboard_outlined)),
       ),
     );
     await tester.pumpAndSettle();

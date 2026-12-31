@@ -946,7 +946,7 @@ void main() {
       expect(inRow(scanRow, '2 to check'), findsOneWidget);
       expect(inRow(scanRow, 'Scan messages'), findsOneWidget);
       expect(
-        find.descendant(of: scanRow, matching: find.byIcon(AppIcons.sms)),
+        find.descendant(of: scanRow, matching: find.byIcon(renderIcon(AppIcons.sms))),
         findsOneWidget,
       );
     });

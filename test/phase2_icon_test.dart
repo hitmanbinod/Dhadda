@@ -27,7 +27,7 @@ void main() {
         expect(icons, isNotEmpty);
         expect(
           icons.first.icon,
-          upgradeLegacyIcon(legacy),
+          renderIcon(legacy),
           reason: 'stored code point must render upgraded',
         );
         expect(c.icon, legacy.codePoint, reason: 'stored value was rewritten');
@@ -45,7 +45,7 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       final icons = tester.widgetList<Icon>(find.byType(Icon)).toList();
-      expect(icons.first.icon, upgradeLegacyIcon(Icons.category));
+      expect(icons.first.icon, renderIcon(Icons.category));
     });
 
     testWidgets('null-equivalent (zero) icon renders without error', (
@@ -57,7 +57,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(
         tester.widget<Icon>(find.byType(Icon)).icon,
-        upgradeLegacyIcon(Icons.category),
+        renderIcon(Icons.category),
       );
     });
 

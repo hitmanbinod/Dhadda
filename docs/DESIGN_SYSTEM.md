@@ -141,9 +141,11 @@ account colours are untouched. `design/tokens.json` remains the source of truth
 still paint their tile tint unchanged, but a glyph on its own tint is now
 `glyphColorOnTile(saved, actualTileFill, brightness)`: the saved colour when it
 reaches 3:1, otherwise the smallest lerp toward `textPrimary` that reaches 3.1.
+Since 2026-12-31 the floor in dark themes is 4.5:1 (4.6 when lifted), because a
+solid drawing in a deep colour sinks into a dark tile; light themes keep 3:1.
 It is never applied to fills, bars, charts, dots, swatches, avatars, borders,
 emoji or stored values. Measured effect on the 20 saved colours: 10/20 change
-in dark, 13/20 in light; every adjusted pair sits at 3.10–3.13:1. Text pairs
+in dark, 13/20 in light; every adjusted pair sat at 3.10–3.13:1 then. Text pairs
 all pass 4.5:1. Details and the per-colour table are in
 `docs/colour-contrast-audit.md` §7 and `docs/icon-design-spec.md` §13.7.
 
@@ -293,11 +295,24 @@ figures (`AppType.tabular`).
 
 ## Icons
 
-`kIconChoices` and 50 named account glyph keys (5 pages of 10) live in `lib/models.dart`;
-outlined strokes are 1.75dp (the "All Accounts" bank glyph is 2.5dp). Payment
-glyphs come from `lib/widgets/payment_icon.dart` (money/bank/card/wallet),
-menu glyphs from `lib/widgets/menu_icons.dart`, nav icons from
-`assets/icons/nav_*.svg`. **Account icons must not use the accent colour** —
+**One hand-picked set (2026-12-31, chosen by the owner).** Every icon comes from
+MingCute (Apache 2.0), plus a phone, a calculator, a drag handle and the "All
+Accounts" tray drawn for Dhadda, in our own small font `DhaddaIcons`.
+- **Things are solid:** categories, events, accounts, payments, and whatever sits
+  on a tinted tile. **Actions are thin lines:** search, filter, back, add, edit,
+  menu rows. A tab is a line at rest and solid when open.
+- **Every solid drawing is evened out** (size and centre) so a row of them looks the
+  same size. In a 40dp tile the glyph is 22dp (`AppIconSize.tile`), in a 32dp tile 20dp.
+- **Use:** `AppIcons.x` in screens, never `Icons.x` (a test checks). `AppIcon` inside an
+  `AppIconTile` turns a line solid by itself. Stored things go through `renderIcon`.
+- **What is stored stays a Material code point.** The font's own code points start at
+  0x100000 and are never saved: `drawnIcon` / `renderIcon` swap the drawing at the last moment.
+- **To change or add one:** put its 24-grid SVG in `design/icons/svg`, name it in
+  `design/icons/icons.json`, run `python scripts/build_icon_font.py` (needs `fonttools`
+  and `skia-pathops`; building the app does not).
+
+`kIconChoices` and 50 named account glyph keys (5 pages of 10) live in `lib/models.dart`.
+Menu glyphs come from `lib/widgets/menu_icons.dart`, tabs from `AppIcons.tabs`. **Account icons must not use the accent colour** —
 keep them neutral and mark selection with accent tint/label only. The emoji
 picker has 8 pages of 10 (80 emoji); its page dots follow the page count.
 
@@ -305,7 +320,7 @@ Stored category/event/account code points resolve through
 `resolveStoredIcon` (`lib/models.dart`): the original category/event set, the
 named account set, the eight-page category picker (88 glyphs), then legacy upgrade targets, followed
 by `renderIcon`. Fallbacks are `category_outlined` for categories and
-`AppIcons.calendar` for events. `CategoryIcon` is the single category glyph path
+`calendar_month_outlined` for events. `CategoryIcon` is the single category glyph path
 and is emoji-aware; event headers use `Project.iconData`, account rows use
 `AccountIcon`. Stored values are never rewritten. `glyphColorOnTile` memoises
 per (saved colour, painted tile, brightness) in a bounded map and computes the
@@ -324,7 +339,7 @@ Emoji tab before a pick, the preview keeps the selected icon.
   32/r10/14% direct, medium 40/r12/14% direct, large 64/r16/16% `alphaBlend`
   over `surfaceContainerHighest`. Named exceptions stay: 48/r14 form grid,
   56/r10 picker cells, 72/r16 payment selector, the 64dp circle FAB and the
-  40dp empty-state circle. All glyphs are weight 400; All Accounts is
+  40dp empty-state circle. All Accounts is
   the custom `assets/icons/account_all.svg` (`AccountAllGlyph`). Full mapping in `docs/icon-design-spec.md` §13.
 - Event thread card (`lib/widgets/event_thread_card.dart`): one shared card for
   History and Home Events. The container is a plain `AppCard` (20dp radius,

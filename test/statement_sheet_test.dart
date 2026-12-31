@@ -287,7 +287,7 @@ void main() {
     await tester.pumpAndSettle();
     final row = find.byKey(const Key('settings-import-statement'));
     expect(
-      find.descendant(of: row, matching: find.byIcon(AppIcons.statement)),
+      find.descendant(of: row, matching: find.byIcon(renderIcon(AppIcons.statement))),
       findsOneWidget,
     );
     expect(

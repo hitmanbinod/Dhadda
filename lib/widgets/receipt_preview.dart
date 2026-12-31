@@ -92,7 +92,7 @@ List<PopupItem> receiptMenu(
         onTap: () => onAdd(true),
       ),
       PopupItem(
-        icon: Icons.swap_horiz,
+        icon: AppIcons.movedMoney,
         label: 'Replace receipt',
         dividerBefore: true,
         onTap: onReplace,

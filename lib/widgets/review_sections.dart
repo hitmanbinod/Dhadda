@@ -176,8 +176,8 @@ class ReviewCard extends StatelessWidget {
               ),
             ),
             child: AppIcon(
-              AppIcons.review,
-              size: AppIconSize.nav,
+              renderIcon(AppIcons.review),
+              size: AppIconSize.tile,
               color: colors.onAccent,
             ),
           ),

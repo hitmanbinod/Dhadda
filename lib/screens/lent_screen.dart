@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
 import '../app_dates.dart';
@@ -628,7 +627,6 @@ class _LentScreenState extends State<LentScreen> {
       return _emptySliver(
         hPad,
         icon: AppIcons.loan,
-        iconWidget: _handshakeIcon(colors),
         title: 'No loans yet',
         message: 'Money you lend or borrow shows here.',
         actionLabel: 'Add loan',
@@ -662,7 +660,6 @@ class _LentScreenState extends State<LentScreen> {
   Widget _emptySliver(
     double hPad, {
     required IconData icon,
-    Widget? iconWidget,
     required String message,
     String? actionLabel,
     IconData? actionIcon,
@@ -672,7 +669,6 @@ class _LentScreenState extends State<LentScreen> {
     // Whole-list empty: no card, centred in the rest of the viewport.
     return SliverEmptyStateFill(
       icon: icon,
-      iconWidget: iconWidget,
       title: title,
       message: message,
       actionLabel: actionLabel,
@@ -680,16 +676,6 @@ class _LentScreenState extends State<LentScreen> {
       onAction: onAction,
       hPad: hPad,
       bottomInset: AppScreen.bottomInset(context),
-    );
-  }
-
-  /// The nav bar's lent glyph, tinted with the accent role.
-  Widget _handshakeIcon(AppColors colors) {
-    return SvgPicture.asset(
-      'assets/icons/nav_lent.svg',
-      width: EmptyState.glyphSize,
-      height: EmptyState.glyphSize,
-      colorFilter: ColorFilter.mode(colors.accent, BlendMode.srcIn),
     );
   }
 

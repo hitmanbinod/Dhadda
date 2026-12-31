@@ -1,5 +1,13 @@
 /* The phone's own icon font, served by the phone at /fonts/ and drawn from
-   code points it sends in the 'glyphs' setting (js/icons.js). */
+   code points it sends in the 'glyphs' setting (js/icons.js). Material icons
+   are only the fallback for a glyph the phone's font does not have. */
+@font-face {
+  font-family: "DhaddaIcons";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("/fonts/DhaddaIcons.ttf") format("truetype");
+}
 @font-face {
   font-family: "MaterialIcons";
   font-style: normal;
@@ -9,7 +17,7 @@
 }
 .mi {
   display: inline-block;
-  font-family: "MaterialIcons";
+  font-family: "DhaddaIcons", "MaterialIcons";
   font-style: normal;
   font-weight: 400;
   line-height: 1;
@@ -21,7 +29,12 @@
 }
 .emo, .sym { line-height: 1; font-style: normal; }
 .sym { font-weight: 600; }
-/* Nav icons are the phone's stroke SVGs, tinted by the surrounding text colour. */
+/* A tab's icon is a line, and solid while its page is open. */
+.tab-ico { display: block; line-height: 1; }
+.tab-ico .mi { display: block; }
+.tab-ico .mi:last-child, [aria-current="page"] .tab-ico .mi:first-child { display: none; }
+[aria-current="page"] .tab-ico .mi:last-child { display: block; }
+/* All Accounts is the phone's own SVG, tinted by the surrounding text colour. */
 .nav-ico {
   display: block;
   background: currentColor;

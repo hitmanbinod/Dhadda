@@ -21,7 +21,7 @@ import 'meter_fill.dart';
 import 'money_label.dart';
 
 /// The icon value a new goal starts with.
-final String kGoalDefaultIcon = 'code:${AppIcons.goal.codePoint}';
+final String kGoalDefaultIcon = 'code:${Icons.savings_outlined.codePoint}';
 
 /// The goal's stored colour, or the accent when it has none.
 Color goalTint(int color, AppColors colors) =>

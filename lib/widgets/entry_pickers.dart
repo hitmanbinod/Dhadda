@@ -30,7 +30,7 @@ Future<String?> pickAccountSheet(
         PickerItem<String>(
           value: ledger.id,
           label: ledger.name,
-          icon: ledger.iconData,
+          icon: renderIcon(ledger.iconData),
         ),
     ],
     onCreateNew: () async {

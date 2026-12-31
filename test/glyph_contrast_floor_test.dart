@@ -5,6 +5,10 @@ import 'package:expense/theme/tokens.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// Solid drawings need more light on a dark tile than on a light one.
+double floorOf(Brightness brightness) =>
+    brightness == Brightness.dark ? 4.5 : 3.0;
+
 void main() {
   const seed = Color(0xFF009688);
 
@@ -46,12 +50,12 @@ void main() {
 
           expect(
             after,
-            greaterThanOrEqualTo(3.0),
+            greaterThanOrEqualTo(floorOf(brightness)),
             reason:
                 '${saved.toARGB32().toRadixString(16)} on '
                 '${tile.toARGB32().toRadixString(16)}',
           );
-          if (before >= 3.0) {
+          if (before >= floorOf(brightness)) {
             expect(
               result,
               equals(saved),
@@ -83,10 +87,10 @@ void main() {
     Color reference(
       Color saved,
       Color tile,
-      Brightness brightness, {
-      double targetContrast = 3.1,
-    }) {
-      const floor = 3.0;
+      Brightness brightness,
+    ) {
+      final floor = floorOf(brightness);
+      final targetContrast = floor + 0.1;
       if (contrastRatio(saved, tile) >= floor) return saved;
       final target = brightness == Brightness.dark
           ? AppColors.dark.textPrimary

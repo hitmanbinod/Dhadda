@@ -1,5 +1,6 @@
 // Every pushed page uses the one PageTopBar: back button at x=0, a 20sp
 // title, and (when it has actions) the last action's circle on the 20dp edge.
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/qr_cards.dart';
 import 'package:expense/screens/accounts_screen.dart';
 import 'package:expense/screens/category_rules_screen.dart';
@@ -69,7 +70,7 @@ void main() {
     // Back sits on the screen edge, 48dp square.
     final back = find.descendant(
       of: bar,
-      matching: find.widgetWithIcon(IconButton, Icons.arrow_back),
+      matching: find.widgetWithIcon(IconButton, drawnIcon(Icons.arrow_back)),
     );
     expect(tester.getTopLeft(back).dx, 0);
     expect(tester.getSize(back), const Size(48, 48));

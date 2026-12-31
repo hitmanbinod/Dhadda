@@ -1,79 +1,81 @@
 import 'package:flutter/material.dart';
 
-/// Dhadda icon language: Material glyphs already used by the app, 24dp grid,
-/// weight 400 everywhere, including "All Accounts". Plain shapes with no
-/// outlined form (chevrons, arrows, close, add) keep their existing glyph;
-/// no new `_rounded` variants are introduced.
+import 'dhadda_icons.g.dart';
+
+/// Dhadda icon language: one hand-picked set (MingCute, plus a few drawn for
+/// Dhadda) in our own small font. Things are solid: categories, accounts,
+/// payments, events. Actions are thin lines, and turn solid on a tinted tile
+/// ([AppIcon] inside an `AppIconTile`). Drawings live in design/icons.
 /// Sizes: micro 14, chip 16, row 20, nav 22, account/hero 26.
 class AppIcons {
   AppIcons._();
 
   // Navigation and chrome
-  static const IconData back = Icons.arrow_back;
-  static const IconData chevronRight = Icons.chevron_right;
-  static const IconData chevronLeft = Icons.chevron_left;
-  static const IconData chevronDown = Icons.keyboard_arrow_down;
-  static const IconData chevronUp = Icons.keyboard_arrow_up;
-  static const IconData moreVertical = Icons.more_vert;
-  static const IconData moreHorizontal = Icons.more_horiz;
-  static const IconData close = Icons.close;
-  static const IconData selectAll = Icons.select_all;
-  static const IconData add = Icons.add;
-  static const IconData check = Icons.check;
-  static const IconData search = Icons.search;
-  static const IconData searchOff = Icons.search_off;
-  static const IconData filter = Icons.tune;
-  static const IconData tune = Icons.tune;
-  static const IconData checklist = Icons.checklist;
-  static const IconData filterOff = Icons.filter_alt_off_outlined;
-  static const IconData sort = Icons.swap_vert;
-  static const IconData dragHandle = Icons.drag_handle;
-  static const IconData restart = Icons.restart_alt;
+  static const IconData back = DhaddaIcons.arrowBack;
+  static const IconData chevronRight = DhaddaIcons.chevronRight;
+  static const IconData chevronLeft = DhaddaIcons.chevronLeft;
+  static const IconData chevronDown = DhaddaIcons.keyboardArrowDown;
+  static const IconData chevronUp = DhaddaIcons.keyboardArrowUp;
+  static const IconData moreVertical = DhaddaIcons.moreVert;
+  static const IconData moreHorizontal = DhaddaIcons.moreHoriz;
+  static const IconData close = DhaddaIcons.close;
+  static const IconData selectAll = DhaddaIcons.selectAll;
+  static const IconData add = DhaddaIcons.add;
+  static const IconData check = DhaddaIcons.check;
+  static const IconData search = DhaddaIcons.search;
+  static const IconData searchOff = DhaddaIcons.searchOff;
+  static const IconData filter = DhaddaIcons.tune;
+  static const IconData tune = DhaddaIcons.tune;
+  static const IconData checklist = DhaddaIcons.checklist;
+  static const IconData sort = DhaddaIcons.swapVert;
+  static const IconData dragHandle = DhaddaIcons.dragHandle;
+  static const IconData restart = DhaddaIcons.restartAlt;
 
   // Actions
-  static const IconData edit = Icons.edit_outlined;
-  static const IconData delete = Icons.delete_outline;
-  static const IconData deleteForever = Icons.delete_forever_outlined;
-  static const IconData share = Icons.ios_share;
-  static const IconData copy = Icons.copy_all_outlined;
-  static const IconData upload = Icons.upload_outlined;
-  static const IconData download = Icons.download_outlined;
-  static const IconData archive = Icons.archive_outlined;
-  static const IconData merge = Icons.merge_type;
-  static const IconData split = Icons.call_split;
-  static const IconData refresh = Icons.refresh;
-  static const IconData repayment = Icons.replay;
-  static const IconData topUp = Icons.add_circle_outline;
-  static const IconData minus = Icons.remove;
-  static const IconData pin = Icons.push_pin_outlined;
-  static const IconData stop = Icons.stop_circle_outlined;
-  static const IconData backspace = Icons.backspace_outlined;
+  static const IconData edit = DhaddaIcons.edit;
+  static const IconData delete = DhaddaIcons.deleteOutline;
+  static const IconData deleteForever = DhaddaIcons.deleteForever;
+  static const IconData share = DhaddaIcons.iosShare;
+  static const IconData copy = DhaddaIcons.copyAll;
+  static const IconData upload = DhaddaIcons.upload;
+  static const IconData download = DhaddaIcons.download;
+  static const IconData archive = DhaddaIcons.archive;
+  static const IconData merge = DhaddaIcons.mergeType;
+  static const IconData split = DhaddaIcons.callSplit;
+  static const IconData refresh = DhaddaIcons.refresh;
+  static const IconData repayment = DhaddaIcons.replay;
+  static const IconData topUp = DhaddaIcons.addCircleOutline;
+  static const IconData minus = DhaddaIcons.remove;
+  static const IconData pin = DhaddaIcons.pushPin;
+  static const IconData stop = DhaddaIcons.stopCircle;
+  static const IconData backspace = DhaddaIcons.backspace;
 
   // Money and meaning
-  static const IconData arrowOut = Icons.north_east;
-  static const IconData arrowIn = Icons.south_west;
-  static const IconData radioOn = Icons.check_circle;
-  static const IconData radioOff = Icons.radio_button_unchecked;
-  static const IconData income = Icons.trending_up;
-  static const IconData expense = Icons.trending_down;
-  static const IconData arrowUp = Icons.arrow_upward;
-  static const IconData arrowDown = Icons.arrow_downward;
-  static const IconData compare = Icons.compare_arrows;
-  static const IconData receipt = Icons.receipt_long_outlined;
-  static const IconData pieChart = Icons.pie_chart_outline;
-  static const IconData insightChart = Icons.insert_chart_outlined;
-  static const IconData sparkle = Icons.auto_awesome_outlined;
-  static const IconData loan = Icons.handshake_outlined;
-  static const IconData currency = Icons.currency_exchange_outlined;
+  static const IconData arrowOut = DhaddaIcons.northEast;
+  static const IconData arrowIn = DhaddaIcons.southWest;
+  static const IconData radioOn = DhaddaIcons.checkCircle;
+  static const IconData radioOff = DhaddaIcons.radioButtonUnchecked;
+  static const IconData income = DhaddaIcons.trendingUp;
+  static const IconData expense = DhaddaIcons.trendingDown;
+  static const IconData arrowUp = DhaddaIcons.arrowUpward;
+  static const IconData arrowDown = DhaddaIcons.arrowDownward;
+  static const IconData receipt = DhaddaIcons.receiptLong;
+  static const IconData pieChart = DhaddaIcons.pieChartOutline;
+  static const IconData insightChart = DhaddaIcons.insertChart;
+  static const IconData sparkle = DhaddaIcons.autoAwesome;
+  static const IconData loan = DhaddaIcons.handshake;
+  static const IconData currency = DhaddaIcons.currencyExchange;
 
   // Fields and forms
-  static const IconData calendar = Icons.calendar_month_outlined;
-  static const IconData time = Icons.schedule;
-  static const IconData note = Icons.notes_outlined;
-  static const IconData merchant = Icons.storefront_outlined;
-  static const IconData event = Icons.event_outlined;
-  static const IconData person = Icons.person_outline_rounded;
-  static const IconData group = Icons.groups_outlined;
+  static const IconData calendar = DhaddaIcons.calendarMonth;
+  static const IconData time = DhaddaIcons.schedule;
+  static const IconData note = DhaddaIcons.notes;
+  static const IconData merchant = DhaddaIcons.storefront;
+  static const IconData event = DhaddaIcons.event;
+  static const IconData person = DhaddaIcons.personOutline;
+  static const IconData group = DhaddaIcons.groups;
+  // A group type opens its editor on these, so they are Material icons like
+  // every other code point the app can store.
   static const IconData groupTrip = Icons.flight_outlined;
   static const IconData groupHome = Icons.home_outlined;
   static const IconData groupCouple = Icons.favorite_border;
@@ -81,79 +83,84 @@ class AppIcons {
   static const IconData groupOffice = Icons.work_outline_rounded;
   static const IconData groupParty = Icons.celebration_outlined;
   static const IconData groupOther = Icons.more_horiz;
-  static const IconData category = Icons.category_outlined;
-  static const IconData reminder = Icons.notifications_none_outlined;
+  static const IconData account = DhaddaIcons.accountBalanceLine;
+  static const IconData category = DhaddaIcons.categoryLine;
+  static const IconData reminder = DhaddaIcons.notificationsNone;
 
   // Plan and bills
-  static const IconData plan = Icons.event_note_outlined;
-  static const IconData bill = Icons.event_repeat_outlined;
-  static const IconData monthlyPlan = Icons.savings_outlined;
-  static const IconData review = Icons.event_available_outlined;
-  static const IconData goal = Icons.savings_outlined;
-  static const IconData allPaid = Icons.done_all;
-  static const IconData skip = Icons.event_busy_outlined;
-  static const IconData pay = Icons.payments_outlined;
-  static const IconData lateReminder = Icons.notifications_active_outlined;
+  static const IconData plan = DhaddaIcons.eventNote;
+  static const IconData bill = DhaddaIcons.eventRepeat;
+  static const IconData monthlyPlan = DhaddaIcons.savings;
+  static const IconData review = DhaddaIcons.eventAvailable;
+  static const IconData goal = DhaddaIcons.savings;
+  static const IconData allPaid = DhaddaIcons.doneAll;
+  static const IconData skip = DhaddaIcons.eventBusy;
+  static const IconData pay = DhaddaIcons.paymentsLine;
+  static const IconData lateReminder = DhaddaIcons.notificationsActive;
 
   // Media
-  static const IconData camera = Icons.photo_camera_outlined;
-  static const IconData gallery = Icons.photo_library_outlined;
-  static const IconData image = Icons.image_outlined;
-  static const IconData attachment = Icons.attach_file;
-  static const IconData addPhoto = Icons.add_a_photo_outlined;
+  static const IconData camera = DhaddaIcons.photoCamera;
+  static const IconData gallery = DhaddaIcons.photoLibrary;
+  static const IconData image = DhaddaIcons.image;
+  static const IconData attachment = DhaddaIcons.attachFile;
+  static const IconData addPhoto = DhaddaIcons.addAPhoto;
+  static const IconData pdf = DhaddaIcons.pictureAsPdf;
+  static const IconData zoomIn = DhaddaIcons.zoomIn;
+  static const IconData zoomOut = DhaddaIcons.zoomOut;
 
   // Security, sync, settings
-  static const IconData lock = Icons.lock_outline;
-  static const IconData fingerprint = Icons.fingerprint;
-  static const IconData lockOpen = Icons.lock_open_outlined;
-  static const IconData password = Icons.password;
-  static const IconData shield = Icons.shield_outlined;
-  static const IconData newReleases = Icons.new_releases_outlined;
-  static const IconData licences = Icons.description_outlined;
-  static const IconData visible = Icons.visibility_outlined;
-  static const IconData hidden = Icons.visibility_off_outlined;
-  static const IconData sync = Icons.sync;
-  static const IconData link = Icons.link;
-  static const IconData linkOff = Icons.link_off;
-  static const IconData qr = Icons.qr_code_2_outlined;
-  static const IconData qrScan = Icons.qr_code_scanner;
-  static const IconData wifi = Icons.wifi;
-  static const IconData offline = Icons.wifi_off_outlined;
-  static const IconData computer = Icons.laptop_mac_outlined;
-  static const IconData theme = Icons.brightness_6_outlined;
-  static const IconData palette = Icons.palette_outlined;
-  static const IconData pureBlack = Icons.dark_mode_outlined;
-  static const IconData wallpaper = Icons.wallpaper_outlined;
-  static const IconData widgets = Icons.widgets_outlined;
-  static const IconData customize = Icons.dashboard_customize_outlined;
-  static const IconData stacked = Icons.layers_outlined;
-  static const IconData putIn = Icons.add_circle_outline;
-  static const IconData takeOut = Icons.remove_circle_outline;
-  static const IconData widgetToday = Icons.today_outlined;
-  static const IconData widgetQuickAdd = Icons.add_circle_outline;
-  static const IconData widgetStrip = Icons.view_week_outlined;
-  static const IconData widgetRecent = Icons.history;
-  static const IconData widgetPeople = Icons.people_outline;
-  static const IconData widgetWeek = Icons.show_chart;
-  static const IconData backup = Icons.backup_outlined;
-  static const IconData autoBackup = Icons.update;
-  static const IconData folder = Icons.folder_outlined;
-  static const IconData sms = Icons.sms_outlined;
-  static const IconData statement = Icons.table_view_outlined;
-  static const IconData question = Icons.help_outline;
-  static const IconData block = Icons.block_outlined;
-  static const IconData wallet = Icons.account_balance_wallet_outlined;
-  static const IconData movedMoney = Icons.swap_horiz;
-  static const IconData cashMachine = Icons.local_atm_outlined;
-  static const IconData info = Icons.info_outlined;
-  static const IconData warning = Icons.warning_amber_rounded;
+  static const IconData lock = DhaddaIcons.lockOutline;
+  static const IconData fingerprint = DhaddaIcons.fingerprint;
+  static const IconData lockOpen = DhaddaIcons.lockOpen;
+  static const IconData password = DhaddaIcons.password;
+  static const IconData shield = DhaddaIcons.shield;
+  static const IconData newReleases = DhaddaIcons.newReleases;
+  static const IconData licences = DhaddaIcons.description;
+  static const IconData visible = DhaddaIcons.visibility;
+  static const IconData hidden = DhaddaIcons.visibilityOff;
+  static const IconData sync = DhaddaIcons.sync;
+  static const IconData link = DhaddaIcons.link;
+  static const IconData linkOff = DhaddaIcons.linkOff;
+  static const IconData qr = DhaddaIcons.qrCode2;
+  static const IconData qrScan = DhaddaIcons.qrCodeScanner;
+  static const IconData wifi = DhaddaIcons.wifi;
+  static const IconData offline = DhaddaIcons.wifiOff;
+  static const IconData computer = DhaddaIcons.laptopMac;
+  static const IconData theme = DhaddaIcons.brightness6;
+  static const IconData palette = DhaddaIcons.palette;
+  static const IconData pureBlack = DhaddaIcons.darkMode;
+  static const IconData wallpaper = DhaddaIcons.wallpaper;
+  static const IconData widgets = DhaddaIcons.widgets;
+  static const IconData customize = DhaddaIcons.dashboardCustomize;
+  static const IconData stacked = DhaddaIcons.layers;
+  static const IconData putIn = DhaddaIcons.addCircleOutline;
+  static const IconData takeOut = DhaddaIcons.removeCircleOutline;
+  static const IconData widgetToday = DhaddaIcons.today;
+  static const IconData widgetQuickAdd = DhaddaIcons.addCircleOutline;
+  static const IconData widgetStrip = DhaddaIcons.viewWeek;
+  static const IconData widgetRecent = DhaddaIcons.history;
+  static const IconData widgetPeople = DhaddaIcons.peopleOutline;
+  static const IconData widgetWeek = DhaddaIcons.showChart;
+  static const IconData backup = DhaddaIcons.backup;
+  static const IconData autoBackup = DhaddaIcons.update;
+  static const IconData folder = DhaddaIcons.folder;
+  static const IconData sms = DhaddaIcons.sms;
+  static const IconData statement = DhaddaIcons.tableView;
+  static const IconData question = DhaddaIcons.helpOutline;
+  static const IconData block = DhaddaIcons.block;
+  static const IconData wallet = DhaddaIcons.accountBalanceWallet;
+  static const IconData movedMoney = DhaddaIcons.swapHoriz;
+  static const IconData cashMachine = DhaddaIcons.localAtm;
+  static const IconData info = DhaddaIcons.info;
+  static const IconData warning = DhaddaIcons.warningAmber;
 
-  // Custom SVG nav assets (use on phone AND wide layout)
-  static const String navHome = 'assets/icons/nav_home.svg';
-  static const String navHistory = 'assets/icons/nav_history.svg';
-  static const String navInsights = 'assets/icons/nav_insights.svg';
-  static const String navLedger = 'assets/icons/nav_ledger.svg';
-  static const String navLent = 'assets/icons/nav_lent.svg';
+  /// The tabs, in bar order: a line at rest, solid when open.
+  static const List<({IconData rest, IconData open})> tabs = [
+    (rest: DhaddaIcons.navHome, open: DhaddaIcons.navHomeSolid),
+    (rest: DhaddaIcons.navHistory, open: DhaddaIcons.navHistorySolid),
+    (rest: DhaddaIcons.navInsights, open: DhaddaIcons.navInsightsSolid),
+    (rest: DhaddaIcons.navLedger, open: DhaddaIcons.navLedgerSolid),
+  ];
 
   /// The custom "All Accounts" glyph (open tray under two stacked lines).
   static const String accountAll = 'assets/icons/account_all.svg';
@@ -335,11 +342,22 @@ IconData upgradeLegacyIcon(IconData icon) {
   return _legacyUpgrade[icon.codePoint] ?? icon;
 }
 
-/// Render-time helper for every category / event / payment glyph. The stored
-/// code point, key or emoji string is never rewritten; only the IconData that
-/// reaches the canvas is upgraded. Unknown glyphs come back unchanged.
-IconData renderIcon(IconData glyph) => upgradeLegacyIcon(glyph);
+/// The drawing for [glyph] in Dhadda's own icon font. Anything the font does
+/// not have, and an icon that is already one of its drawings, comes back as it
+/// is. [solid] turns a line drawing into its solid twin.
+IconData drawnIcon(IconData glyph, {bool solid = false}) {
+  final art = glyph.fontFamily == 'MaterialIcons'
+      ? kDhaddaArt[glyph.codePoint] ?? glyph
+      : glyph;
+  if (!solid || art.fontFamily != DhaddaIcons.family) return art;
+  return kDhaddaSolid[art.codePoint] ?? art;
+}
+
+/// Render-time helper for every category / event / account / payment glyph:
+/// always the solid drawing. The stored code point, key or emoji string is
+/// never rewritten; only what reaches the canvas changes, so never store or
+/// compare the result. Use [upgradeLegacyIcon] for that.
+IconData renderIcon(IconData glyph) => drawnIcon(glyph, solid: true);
 
 /// Same render-time rule for payment methods.
-IconData renderPaymentIcon(String? type) =>
-    upgradeLegacyIcon(paymentIcon(type));
+IconData renderPaymentIcon(String? type) => renderIcon(paymentIcon(type));

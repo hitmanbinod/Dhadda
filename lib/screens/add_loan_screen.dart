@@ -356,7 +356,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
         ),
         FormRow(
           key: const Key('add-loan-account-row'),
-          icon: paymentIcon('bank'),
+          icon: renderPaymentIcon('bank'),
           onTap: _pickAccount,
           child: GroupField(
             label: 'Account',

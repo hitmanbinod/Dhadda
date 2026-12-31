@@ -1,3 +1,4 @@
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/models.dart';
 import 'package:expense/screens/add_screen.dart';
 import 'package:expense/screens/entry_details_screen.dart';
@@ -453,7 +454,7 @@ void main() {
     await store.ensureMerchant('Cof');
     await pumpAdd(tester, store);
 
-    final iconX = tester.getTopLeft(find.byIcon(Icons.storefront_outlined)).dx;
+    final iconX = tester.getTopLeft(find.byIcon(drawnIcon(Icons.storefront_outlined))).dx;
     final recent = find.text('Cof', findRichText: true);
     expect(recent, findsNothing);
     await tester.tap(find.byKey(const Key('merchant-field')));
@@ -576,7 +577,7 @@ void main() {
     );
     final close = find.descendant(
       of: badges.first,
-      matching: find.byIcon(Icons.close),
+      matching: find.byIcon(drawnIcon(Icons.close)),
     );
     expect(tester.widget<Icon>(close).size, 12);
   });

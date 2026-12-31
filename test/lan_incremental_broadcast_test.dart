@@ -232,7 +232,8 @@ void main() {
     final ui = glyphs['ui'] as Map<String, dynamic>;
     expect(ui['add'], AppIcons.add.codePoint);
     expect(ui['chevronDown'], AppIcons.chevronDown.codePoint);
-    expect((ui['nav'] as Map)['home'], '/icons/nav_home.svg');
+    expect(((ui['nav'] as Map)['home'] as Map)['open'],
+        AppIcons.tabs.first.open.codePoint);
   });
 
   test('emoji categories ship the emoji, not a code point', () async {
@@ -339,9 +340,10 @@ void main() {
           port: 0,
           allowLoopback: true,
           assetLoader: (name) async => switch (name) {
-            'fonts/MaterialIcons-Regular.otf' =>
+            'fonts/MaterialIcons-Regular.otf' ||
+            'assets/fonts/DhaddaIcons.ttf' =>
               Uint8List.fromList([0x4F, 0x54, 0x54, 0x4F, 1, 2, 3]),
-            'assets/icons/nav_home.svg' =>
+            'assets/icons/account_all.svg' =>
               Uint8List.fromList(utf8.encode('<svg/>')),
             _ => null,
           },
@@ -361,6 +363,13 @@ void main() {
       return req.close();
     }
 
+    test('the app\'s own icon font is served', () async {
+      final res = await get('/fonts/DhaddaIcons.ttf');
+      expect(res.statusCode, 200);
+      expect(res.headers.contentType?.mimeType, 'font/ttf');
+      await res.drain<void>();
+    });
+
     test('the icon font is public, revalidated, with a font CSP', () async {
       final res = await get('/fonts/MaterialIcons-Regular.otf');
       expect(res.statusCode, 200);
@@ -374,8 +383,8 @@ void main() {
       expect(bytes.take(4), [0x4F, 0x54, 0x54, 0x4F]);
     });
 
-    test('nav svgs are served; other asset paths are not', () async {
-      final ok = await get('/icons/nav_home.svg');
+    test('the All Accounts svg is served; other asset paths are not', () async {
+      final ok = await get('/icons/account_all.svg');
       expect(ok.statusCode, 200);
       expect(ok.headers.contentType?.mimeType, 'image/svg+xml');
       await ok.drain<void>();

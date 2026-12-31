@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_icons.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/shape.dart';
 import '../theme/palette.dart';
 
-/// One glyph renderer for the whole app. Material's variable-font weight is
-/// 400 for every glyph, including "All Accounts"; no `_rounded` variants and
-/// no heavy exceptions.
+/// Marks what is drawn on a tinted tile: an [AppIcon] below it is solid.
+class _OnTile extends InheritedWidget {
+  const _OnTile({required super.child});
+
+  @override
+  bool updateShouldNotify(_OnTile oldWidget) => false;
+}
+
+/// One glyph renderer for the whole app, in Dhadda's own icon drawings
+/// ([drawnIcon]). An action is a thin line, and solid on an [AppIconTile].
 class AppIcon extends StatelessWidget {
   const AppIcon(
     this.icon, {
@@ -28,9 +36,13 @@ class AppIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final glyph = IconTheme(
-      data: const IconThemeData(weight: 400),
-      child: Icon(icon, key: iconKey, size: size, color: color),
+    final onTile =
+        context.dependOnInheritedWidgetOfExactType<_OnTile>() != null;
+    final glyph = Icon(
+      drawnIcon(icon, solid: onTile),
+      key: iconKey,
+      size: size,
+      color: color,
     );
     if (semanticLabel == null) return glyph;
     return Semantics(label: semanticLabel, child: glyph);
@@ -116,7 +128,7 @@ class AppIconTile extends StatelessWidget {
           AppShape.of(context).tileAt(style.radius, style.size),
         ),
       ),
-      child: child,
+      child: _OnTile(child: child),
     );
   }
 }

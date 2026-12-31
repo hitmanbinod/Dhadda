@@ -1,5 +1,6 @@
 // The Home account picker is the same anchored popup card as the 3-dots
 // overflow menu, with selection shown only by colour and long-press editing.
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/data/prefs_domain_store.dart';
 import 'package:expense/models.dart';
 import 'package:expense/screens/home_screen.dart';
@@ -75,8 +76,8 @@ void main() {
     await _pumpHome(tester, store);
     await _openAccounts(tester);
 
-    expect(find.byIcon(Icons.check), findsOneWidget);
-    expect(find.byIcon(Icons.edit_outlined), findsNothing);
+    expect(find.byIcon(drawnIcon(Icons.check)), findsOneWidget);
+    expect(find.byIcon(drawnIcon(Icons.edit_outlined)), findsNothing);
     expect(
       find.byKey(ValueKey('account-edit-$kPersonalLedgerId')),
       findsNothing,
@@ -167,7 +168,7 @@ void main() {
 
     expect(store.ledgerOf(id).iconValue, 'card');
     expect(find.text('🌱'), findsNothing);
-    expect(find.byIcon(Icons.credit_card), findsOneWidget);
+    expect(find.byIcon(drawnIcon(Icons.credit_card)), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

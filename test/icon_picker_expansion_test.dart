@@ -27,7 +27,7 @@ void main() {
       for (final icon in page) {
         final code = icon.codePoint;
         expect(resolveStoredIcon(code, fallback: marker).codePoint, code);
-        expect(renderIcon(icon).codePoint, code);
+        expect(upgradeLegacyIcon(icon).codePoint, code);
         final category = Category(
           id: 'p',
           name: 'P',

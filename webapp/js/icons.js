@@ -1,6 +1,5 @@
 /* Glyphs come from the phone. It sends the code points it draws (in its own
-   Material icon font, served at /fonts/MaterialIcons-Regular.otf) and the
-   emoji it shows, in the 'glyphs' settings row; nothing is guessed here.
+   icon font, served at /fonts/DhaddaIcons.ttf) and the emoji it shows, in the 'glyphs' settings row; nothing is guessed here.
    Only the drag grip and remove dash, which the phone has no glyph for, are
    inline. */
 (function () {
@@ -40,19 +39,19 @@
         'aria-hidden="true">' + INLINE[name] + '</svg>';
     }
     var code = glyphs().ui[UI[name] || name];
-    /* An SVG path (All Accounts) is masked like the nav icons. */
+    /* All Accounts is an SVG path, not a code point. */
     if (typeof code === 'string') {
       return svgMask(code, size);
     }
     return typeof code === 'number' ? cp(code, size) : '<span style="width:' + size + 'px;height:' + size + 'px;display:inline-block"></span>';
   }
 
-  /* The phone's own nav SVG (stroke-only), tinted with the text colour. */
+  /* A tab's glyph: a line at rest, solid when its page is open (glyphs.css). */
   function navIcon(name, size) {
-    var path = glyphs().nav[name];
-    if (!path) return '';
+    var tab = glyphs().nav[name];
+    if (!tab || !tab.rest) return '';
     size = size || 22;
-    return '<i class="nav-ico" style="width:' + size + 'px;height:' + size + 'px;--m:url(\'' + path + '\')" aria-hidden="true"></i>';
+    return '<i class="tab-ico">' + cp(tab.rest, size) + cp(tab.open, size) + '</i>';
   }
 
   /* Inside of a tile: emoji, currency symbol or font glyph, as on the phone. */

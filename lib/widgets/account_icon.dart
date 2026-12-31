@@ -114,8 +114,10 @@ class AccountIcon extends StatelessWidget {
   Widget _glyph(Color tint) => iconValue == kAccountIconAll
       ? AccountAllGlyph(size: size, color: tint)
       : AppIcon(
-        accountIconDataForKey(iconValue) ??
-            Icons.account_balance_wallet_outlined,
+        renderIcon(
+          accountIconDataForKey(iconValue) ??
+              Icons.account_balance_wallet_outlined,
+        ),
         size: size,
         color: tint,
       );

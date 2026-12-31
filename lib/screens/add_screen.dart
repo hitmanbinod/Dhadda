@@ -479,7 +479,7 @@ class _AddScreenState extends State<AddScreen> {
         ),
         DetailCell(
           key: const Key('add-time'),
-          icon: Icons.schedule,
+          icon: AppIcons.time,
           label: 'Time',
           value: _time.format(context),
           onTap: _pickTime,

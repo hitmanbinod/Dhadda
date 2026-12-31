@@ -676,7 +676,7 @@ class _BillSheetState extends State<BillSheet> {
             leading: CategoryTile(
               category: category,
               size: AppIconTileSize.small,
-              iconSize: AppIconSize.chip,
+              iconSize: AppIconSize.row,
             ),
             onTap: _pickCategory,
           ),

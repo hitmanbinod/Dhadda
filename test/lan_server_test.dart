@@ -313,7 +313,7 @@ void main() {
             return Uint8List.fromList(utf8.encode('console.log(1);'));
           }
           if (name == 'fonts/MaterialIcons-Regular.otf' ||
-              name == 'assets/icons/nav_home.svg') {
+              name == 'assets/icons/account_all.svg') {
             return Uint8List.fromList([1, 2, 3, 4]);
           }
           return null;
@@ -335,7 +335,7 @@ void main() {
       '/',
       '/js/app.js',
       '/fonts/MaterialIcons-Regular.otf',
-      '/icons/nav_home.svg',
+      '/icons/account_all.svg',
     ]) {
       final res = await get(path);
       expect(res.statusCode, 200, reason: path);

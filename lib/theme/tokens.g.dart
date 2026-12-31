@@ -284,7 +284,7 @@ abstract final class DesignTokens {
   static const double formChoiceLabelSize = 12.0;
   static const double formDetailRowHeight = 48.0;
   static const double formPaymentTileRadius = 16.0;
-  static const double formPaymentIconSize = 24.0;
+  static const double formPaymentIconSize = 20.0;
   static const double formNewButtonSize = 15.0;
   static const double formNewIconSize = 18.0;
   static const double formDetailLabelSize = 15.0;

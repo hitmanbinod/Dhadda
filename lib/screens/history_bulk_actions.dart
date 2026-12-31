@@ -164,7 +164,7 @@ class _HistorySelectionBarState extends State<HistorySelectionBar> {
       messenger: messenger,
       selection: selection,
       message: (n) => '${_entries(n)} moved to ${store.ledgerOf(picked).name}',
-      icon: Icons.account_balance_outlined,
+      icon: AppIcons.account,
     );
   });
 

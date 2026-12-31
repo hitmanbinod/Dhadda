@@ -1,3 +1,4 @@
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/screens/history_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
@@ -63,7 +64,7 @@ void main() {
         ),
       );
       expect(find.text('All settled'), findsOneWidget);
-      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(find.byIcon(renderIcon(Icons.check)), findsOneWidget);
       expect(find.byType(TextButton), findsNothing);
     });
   });

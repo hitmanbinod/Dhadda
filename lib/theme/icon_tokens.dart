@@ -16,6 +16,9 @@ abstract final class AppIconSize {
   /// Navigation and app-bar glyphs.
   static const double nav = 22;
 
+  /// The glyph of a 40dp tile. In a 32dp tile it is [row].
+  static const double tile = nav;
+
   /// Account header / hero glyphs.
   static const double hero = 26;
 

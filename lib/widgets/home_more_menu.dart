@@ -94,7 +94,7 @@ class _HomeMoreMenuState extends State<HomeMoreMenu> {
           onTap: widget.onScanMessages,
         ),
         PopupItem(
-          icon: Icons.computer_outlined,
+          icon: AppIcons.computer,
           label: 'Link to PC',
           onTap: widget.onLinkToPc,
         ),

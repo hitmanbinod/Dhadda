@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Golden images are recorded on Windows (the maintainer's machine). Linux
@@ -10,6 +11,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// skipped (and says so once); CI checks the goldens in its Windows job.
 /// Set `DHADDA_STRICT_GOLDENS=1` to compare anyway.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
+  // The app's own icons, so pictures show them and not empty boxes.
+  final icons = File('assets/fonts/DhaddaIcons.ttf').readAsBytesSync();
+  await (FontLoader('DhaddaIcons')
+        ..addFont(Future.value(ByteData.sublistView(icons))))
+      .load();
   final strict =
       Platform.isWindows ||
       Platform.environment['DHADDA_STRICT_GOLDENS'] == '1';

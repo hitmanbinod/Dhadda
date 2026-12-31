@@ -1,3 +1,4 @@
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/models.dart';
 import 'package:expense/repeat_suggestions.dart';
 import 'package:expense/screens/add_screen.dart';
@@ -151,7 +152,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('add-keypad-toggle')), findsNothing);
-      expect(find.byIcon(Icons.dialpad), findsNothing);
+      expect(find.byIcon(drawnIcon(Icons.dialpad)), findsNothing);
       expect(find.byKey(const Key('add-save')), findsOneWidget);
     });
   });

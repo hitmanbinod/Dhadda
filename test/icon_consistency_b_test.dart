@@ -63,14 +63,14 @@ void main() {
     );
     expect(
       tester.widget<Icon>(find.byKey(const Key('form-preview-icon'))).icon,
-      icon,
+      renderIcon(icon),
     );
 
     await tester.tap(find.text('Emoji'));
     await tester.pumpAndSettle();
     expect(
       tester.widget<Icon>(find.byKey(const Key('form-preview-icon'))).icon,
-      icon,
+      renderIcon(icon),
     );
   });
 
@@ -138,7 +138,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(AccountIcon), findsWidgets);
-    expect(find.byIcon(eventIcon), findsOneWidget);
+    expect(find.byIcon(renderIcon(eventIcon)), findsOneWidget);
     expect(store.projectOf(projectId).icon, eventIcon.codePoint);
   });
 }

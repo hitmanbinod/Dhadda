@@ -82,7 +82,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             alwaysFilled: true,
                             child: AppIcon(
                               icon,
-                              size: AppIconSize.row,
+                              size: AppIconSize.tile,
                               color: colors.accent,
                             ),
                           ),

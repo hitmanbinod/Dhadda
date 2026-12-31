@@ -1,3 +1,4 @@
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/format.dart';
 import 'package:expense/screens/home_screen.dart';
 import 'package:expense/store.dart';
@@ -358,7 +359,7 @@ void main() {
     // No chevrons / dropdown arrow: one clean, tappable date.
     expect(find.byTooltip('Previous month'), findsNothing);
     expect(find.byTooltip('Next month'), findsNothing);
-    expect(find.byIcon(Icons.expand_more), findsNothing);
+    expect(find.byIcon(drawnIcon(Icons.expand_more)), findsNothing);
     expect(find.byKey(const Key('home-month-title')), findsOneWidget);
 
     final title = find.byKey(const Key('home-month-title'));

@@ -48,7 +48,6 @@ import 'edit_insights_screen.dart';
 import 'privacy_screen.dart';
 import 'use_on_computer_screen.dart';
 import 'widget_picker_screen.dart';
-import '../widgets/payment_icon.dart';
 
 /// Menu tab: sync entry, appearance, security, currency, data, about.
 /// Off the UI thread: photos make this take seconds.
@@ -396,7 +395,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
             children: [
               SettingsRow(
                 key: const Key('settings-accounts'),
-                icon: paymentIconForType('wallet'),
+                icon: renderPaymentIcon('wallet'),
                 title: 'Payment methods',
                 trailing: const SettingsChevron(),
                 onTap: () => Navigator.of(context).push(

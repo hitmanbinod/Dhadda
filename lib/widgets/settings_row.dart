@@ -102,7 +102,7 @@ class SettingsIconBadge extends StatelessWidget {
       style: AppIconTiles.medium,
       tint: tint,
       alwaysFilled: true,
-      child: AppIcon(icon, size: AppIconSize.row, color: tint),
+      child: AppIcon(icon, size: AppIconSize.tile, color: tint),
     );
   }
 }

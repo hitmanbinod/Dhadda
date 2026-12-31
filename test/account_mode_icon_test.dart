@@ -1,3 +1,4 @@
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/models.dart';
 import 'package:expense/screens/home_screen.dart';
 import 'package:expense/store.dart';
@@ -104,7 +105,7 @@ void main() {
           final icon = tester.widget<Icon>(
             find.descendant(
               of: finder,
-              matching: find.byIcon(expectedIcons[mode]!),
+              matching: find.byIcon(renderIcon(expectedIcons[mode]!)),
             ),
           );
           expect(icon.size, Sizes.accountIcon);
@@ -113,7 +114,6 @@ void main() {
         final glyph = tester.widget<AccountIcon>(finder);
         expect(glyph.size, Sizes.accountIcon);
       }
-      // Only All Accounts is filled; every other glyph is outlined or thin.
       expect(tester.takeException(), isNull);
     });
   }
@@ -158,13 +158,13 @@ void main() {
       expect(find.byKey(const Key('account-mode-business')), findsNothing);
       expect(find.byKey(const Key('account-mode-all')), findsNothing);
       // One account switch, at rest and scrolled.
-      expect(find.byIcon(Icons.flight), findsOneWidget);
-      expect(find.byIcon(Icons.switch_account_outlined), findsNothing);
+      expect(find.byIcon(renderIcon(Icons.flight)), findsOneWidget);
+      expect(find.byIcon(drawnIcon(Icons.switch_account_outlined)), findsNothing);
 
       await store.selectAllAccounts();
       await tester.pump();
       expect(find.byKey(const Key('account-mode-all')), findsOneWidget);
-      expect(find.byIcon(Icons.flight), findsNothing);
+      expect(find.byIcon(renderIcon(Icons.flight)), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

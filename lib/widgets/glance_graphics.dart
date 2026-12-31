@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/shape.dart';
 import '../theme/tokens.dart';
@@ -937,7 +938,7 @@ class SettleTiles extends StatelessWidget {
                     color: color.withValues(alpha: 0.20),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, size: 18, color: color),
+                  child: Icon(renderIcon(icon), size: 18, color: color),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -960,14 +961,14 @@ class SettleTiles extends StatelessWidget {
         Row(
           children: [
             tile(
-              Icons.south_west_rounded,
+              AppIcons.arrowIn,
               'To receive',
               receive,
               colors.income,
             ),
             const SizedBox(width: Spacing.sm),
             tile(
-              Icons.north_east_rounded,
+              AppIcons.arrowOut,
               'To pay back',
               owe,
               colors.expense,

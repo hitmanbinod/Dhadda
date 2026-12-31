@@ -9,6 +9,7 @@ import 'package:expense/insight_layout.dart';
 import 'package:expense/store.dart';
 import 'package:expense/sync/lan_store_adapter.dart';
 import 'package:expense/theme/app_icons.dart';
+import 'package:expense/theme/dhadda_icons.g.dart';
 import 'package:expense/theme/category_emoji.dart';
 import 'package:expense/theme/palette.dart';
 import 'package:expense/widgets/emoji_picker.dart' show kEmojiPages;
@@ -203,10 +204,6 @@ void main() {
       ],
       [for (final e in kAccountIconChoices) e.key],
     );
-    // Lets tool/web_dev_server.dart serve the same lists without copying them.
-    final out = File('.dart_tool/web_dev_pick.json');
-    out.parent.createSync(recursive: true);
-    out.writeAsStringSync(jsonEncode(pick));
     // Payment tiles draw the phone's renderPaymentIcon per method type.
     final payment = jsonDecode(_value(data.rows(), 'glyphs') as String)['payment']
         as Map<String, dynamic>;
@@ -215,7 +212,7 @@ void main() {
     }
     final ui = jsonDecode(_value(data.rows(), 'glyphs') as String)['ui']
         as Map<String, dynamic>;
-    // All Accounts is the custom SVG (served like the nav icons), not a code point.
+    // All Accounts is the custom SVG the server serves, not a code point.
     expect(ui['accountAll'], '/icons/account_all.svg');
     expect(ui['archive'], AppIcons.archive.codePoint);
     expect(ui['merge'], AppIcons.merge.codePoint);
@@ -225,11 +222,23 @@ void main() {
     expect(ui['merchant'], AppIcons.merchant.codePoint);
     expect(ui['event'], AppIcons.event.codePoint);
     expect(ui['note'], AppIcons.note.codePoint);
-    expect(ui['ledger'], Icons.account_balance_outlined.codePoint);
-    File('.dart_tool/web_dev_payment.json').writeAsStringSync(jsonEncode({
-      'payment': payment,
-      'ui': {for (final k in ['archive', 'merge', 'dragHandle']) k: ui[k]},
-    }));
+    expect(ui['ledger'], AppIcons.account.codePoint);
+    final tabs = ui['nav'] as Map<String, dynamic>;
+    expect(tabs.keys, ['home', 'history', 'insights', 'ledger']);
+    expect((tabs['ledger'] as Map)['rest'], AppIcons.tabs[3].rest.codePoint);
+    expect((tabs['ledger'] as Map)['open'], AppIcons.tabs[3].open.codePoint);
+    // Lets tool/web_dev_server.dart show the same icons without copying them.
+    File('.dart_tool/web_dev_glyphs.json')
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync(jsonEncode({
+        'ui': ui,
+        'payment': payment,
+        'pick': pick,
+        'art': {
+          for (final code in kDhaddaArt.keys)
+            '$code': renderIcon(kDhaddaArt[code]!).codePoint,
+        },
+      }));
   });
 
   test('a category emoji sent by the computer is stored like the phone does',

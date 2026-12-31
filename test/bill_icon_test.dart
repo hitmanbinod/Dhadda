@@ -1,5 +1,6 @@
 // A bill's own icon or emoji: choosing it in the sheet, where it shows, and
 // going back to the category's icon.
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/models.dart';
 import 'package:expense/screens/bill_screen.dart';
 import 'package:expense/store.dart';
@@ -83,12 +84,12 @@ void main() {
     expect(_key('bill-icon-category'), findsOneWidget);
     await _tap(tester, _key('bill-icon-wifi'));
     await _tap(tester, _key('bill-icon-done'));
-    expect(_onPreview(find.byIcon(Icons.wifi)), findsOneWidget);
+    expect(_onPreview(find.byIcon(renderIcon(Icons.wifi))), findsOneWidget);
     await _save(tester);
 
     final bill = store.bills.single;
     expect((bill.iconType, bill.iconValue), ('icon', 'wifi'));
-    expect(_onTile(find.byIcon(Icons.wifi)), findsOneWidget);
+    expect(_onTile(find.byIcon(renderIcon(Icons.wifi))), findsOneWidget);
     handle.dispose();
   });
 
@@ -211,8 +212,8 @@ void main() {
     await _tap(tester, _key('plan-paid'));
     await _tap(tester, _key('plan-finished'));
     // Rent: Upcoming and Paid in December. Repair: Finished.
-    expect(_onTile(find.byIcon(Icons.home_outlined)), findsNWidgets(2));
-    expect(_onTile(find.byIcon(Icons.build_outlined)), findsOneWidget);
+    expect(_onTile(find.byIcon(renderIcon(Icons.home_outlined))), findsNWidgets(2));
+    expect(_onTile(find.byIcon(renderIcon(Icons.build_outlined))), findsOneWidget);
 
     await tester.pumpWidget(
       planApp(
@@ -222,7 +223,7 @@ void main() {
     );
     await settle(tester);
     expect(find.byType(BillTile), findsOneWidget);
-    expect(find.byIcon(Icons.check), findsOneWidget);
+    expect(find.byIcon(renderIcon(Icons.check)), findsOneWidget);
   });
 
   testWidgets('a key this version does not know draws the category icon', (

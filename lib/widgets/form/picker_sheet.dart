@@ -144,9 +144,9 @@ class PickerSheet<T> extends StatelessWidget {
                 style: AppIconTiles.medium,
                 tint: colors.accent,
                 alwaysFilled: true,
-                child: Icon(
+                child: AppIcon(
                   item.icon,
-                  size: DesignTokens.accountSheetIcon,
+                  size: AppIconSize.tile,
                   color: colors.textSecondary,
                 ),
               ),
@@ -194,9 +194,9 @@ class PickerSheet<T> extends StatelessWidget {
                   style: AppIconTiles.medium,
                   tint: colors.accent,
                   alwaysFilled: true,
-                  child: Icon(
+                  child: AppIcon(
                     AppIcons.add,
-                    size: DesignTokens.accountSheetIcon,
+                    size: AppIconSize.tile,
                     color: colors.accent,
                   ),
                 ),

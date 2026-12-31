@@ -284,12 +284,12 @@ void main() {
           tester.widget<Icon>(find.byKey(const Key('form-preview-icon'))).icon!;
       final before = previewIcon();
       final other = kIconChoices.firstWhere(
-        (i) => i.codePoint != before.codePoint,
+        (i) => renderIcon(i) != before,
       );
       final upgraded = upgradeLegacyIcon(other);
       await tester.tap(find.byKey(Key('form-icon-${upgraded.codePoint}')));
       await tester.pumpAndSettle();
-      expect(previewIcon(), upgraded);
+      expect(previewIcon(), renderIcon(other));
     });
 
     testWidgets('shared sections use the Batch 1 geometry', (tester) async {
@@ -434,13 +434,13 @@ void main() {
           tester.widget<Icon>(find.byKey(const Key('form-preview-icon'))).icon!;
       final glyph = previewIcon();
       final other = kIconChoices.firstWhere(
-        (i) => upgradeLegacyIcon(i).codePoint != glyph.codePoint,
+        (i) => renderIcon(i) != glyph,
       );
       await tester.tap(
         find.byKey(Key('form-icon-${upgradeLegacyIcon(other).codePoint}')),
       );
       await tester.pumpAndSettle();
-      expect(previewIcon(), upgradeLegacyIcon(other));
+      expect(previewIcon(), renderIcon(other));
     });
 
     testWidgets('unchanged Add account sheet uses the same footer', (

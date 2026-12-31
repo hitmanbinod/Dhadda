@@ -1082,18 +1082,21 @@ class LanServer {
   };
 
   /// The phone's own glyph assets, so the computer draws exactly the icons
-  /// the phone does. Public like the static bundle: font and nav SVGs only,
+  /// the phone does. Public like the static bundle: fonts and one SVG only,
   /// never user data. Returns true when the request was answered.
-  static final RegExp _navSvg =
-      RegExp(r'^/icons/(?:nav_(?:home|history|insights|ledger|lent)|account_all)\.svg$');
+  static final RegExp _iconSvg =
+      RegExp(r'^/icons/account_all\.svg$');
 
   Future<bool> _phoneAsset(HttpRequest req, String path) async {
     final String key;
     final String type;
-    if (path == '/fonts/MaterialIcons-Regular.otf') {
+    if (path == '/fonts/DhaddaIcons.ttf') {
+      key = 'assets/fonts/DhaddaIcons.ttf';
+      type = 'font/ttf';
+    } else if (path == '/fonts/MaterialIcons-Regular.otf') {
       key = 'fonts/MaterialIcons-Regular.otf';
       type = 'font/otf';
-    } else if (_navSvg.hasMatch(path)) {
+    } else if (_iconSvg.hasMatch(path)) {
       key = 'assets$path';
       type = 'image/svg+xml';
     } else {

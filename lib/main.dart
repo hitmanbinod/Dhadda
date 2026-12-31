@@ -8,7 +8,6 @@ import 'theme/app_icons.dart';
 import 'package:flutter/services.dart'
     show LogicalKeyboardKey, SystemUiOverlayStyle;
 import 'package:local_auth/local_auth.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
 import 'app_paths.dart';
@@ -268,14 +267,6 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   bool _locked = false;
   PinVault? _vault;
 
-  /// The wide rail uses the same custom SVG glyphs as the phone bar. There are
-  /// four tabs; navLent is the Ledger tab's empty-state asset, not a tab.
-  static const _railAssets = [
-    AppIcons.navHome,
-    AppIcons.navHistory,
-    AppIcons.navInsights,
-    AppIcons.navLedger,
-  ];
   static const _railLabels = ['Home', 'History', 'Insights', 'Ledger'];
 
   @override
@@ -1215,27 +1206,19 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
                                         destinations: [
                                           for (
                                             var i = 0;
-                                            i < _railAssets.length;
+                                            i < AppIcons.tabs.length;
                                             i++
                                           )
                                             NavigationRailDestination(
-                                              icon: SvgPicture.asset(
-                                                _railAssets[i],
-                                                width: Sizes.navIcon,
-                                                height: Sizes.navIcon,
-                                                colorFilter: ColorFilter.mode(
-                                                  colors.textSecondary,
-                                                  BlendMode.srcIn,
-                                                ),
+                                              icon: Icon(
+                                                AppIcons.tabs[i].rest,
+                                                size: Sizes.navIcon,
+                                                color: colors.textSecondary,
                                               ),
-                                              selectedIcon: SvgPicture.asset(
-                                                _railAssets[i],
-                                                width: Sizes.navIcon,
-                                                height: Sizes.navIcon,
-                                                colorFilter: ColorFilter.mode(
-                                                  colors.accent,
-                                                  BlendMode.srcIn,
-                                                ),
+                                              selectedIcon: Icon(
+                                                AppIcons.tabs[i].open,
+                                                size: Sizes.navIcon,
+                                                color: colors.accent,
                                               ),
                                               label: Text(_railLabels[i]),
                                             ),

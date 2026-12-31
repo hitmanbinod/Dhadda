@@ -2,6 +2,7 @@
 // common left edge for its icon and its label. No row is horizontally centred.
 import 'dart:math' as math;
 
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/palette.dart';
 import 'package:expense/widgets/history_filter_bar.dart';
@@ -43,7 +44,7 @@ void _expectChosen(WidgetTester tester, Finder card, {required bool choice}) {
       .toList();
   expect(rows.where((r) => r.selected).length, choice ? 1 : 0);
   expect(
-    find.descendant(of: card, matching: find.byIcon(Icons.check)),
+    find.descendant(of: card, matching: find.byIcon(drawnIcon(Icons.check))),
     choice ? findsOneWidget : findsNothing,
   );
   for (final element in find

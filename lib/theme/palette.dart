@@ -415,10 +415,11 @@ Color inkOn(Color fill) {
 /// Smallest legible adjustment to a saved glyph colour on its own tinted tile.
 ///
 /// [saved] is a stored category / event / account colour and is returned
-/// byte-for-byte when it already reaches 3:1 against the *actual painted*
+/// byte-for-byte when it already reaches the floor against the *actual painted*
 /// [tileBackground] (e.g. `Color.alphaBlend(tint @ 14%, card)`). Only failing
 /// colours are nudged toward the theme's `textPrimary` by the minimum amount
-/// that clears a 3.1:1 target, found by binary search. Nothing is written
+/// that clears the target, found by binary search. The floor is 3:1 in light
+/// themes and 4.5:1 in dark ones, where solid drawings need more light. Nothing is written
 /// back: the stored value stays the source for tile fills, charts, swatches
 /// and every other use. Emoji never go through this helper.
 ///
@@ -429,13 +430,16 @@ Color glyphColorOnTile(
   Color saved,
   Color tileBackground,
   Brightness brightness, {
-  double targetContrast = 3.1,
+  double? targetContrast,
 }) {
+  final dark = brightness == Brightness.dark;
+  final floor = dark ? 4.5 : 3.0;
+  final target = targetContrast ?? floor + 0.1;
   final key = (
     saved.toARGB32(),
     tileBackground.toARGB32(),
     brightness.index,
-    (targetContrast * 1000).round(),
+    (target * 1000).round(),
   );
   final cached = _glyphCache[key];
   if (cached != null) return cached;
@@ -443,7 +447,8 @@ Color glyphColorOnTile(
     saved,
     tileBackground,
     brightness,
-    targetContrast,
+    target,
+    floor,
   );
   if (_glyphCache.length >= _glyphCacheLimit) {
     _glyphCache.remove(_glyphCache.keys.first);
@@ -460,8 +465,8 @@ Color _computeGlyphColorOnTile(
   Color tileBackground,
   Brightness brightness,
   double targetContrast,
+  double floor,
 ) {
-  const floor = 3.0;
   // The tile luminance is fixed for the whole search: compute it once instead
   // of once per binary-search step.
   final tileLuminance = tileBackground.computeLuminance();

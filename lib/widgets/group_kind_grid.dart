@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../store.dart';
+import '../theme/app_icons.dart';
 import 'category_grid.dart';
 import 'choice_grid.dart';
 import 'delete.dart';
@@ -46,7 +47,7 @@ class GroupKindGrid extends StatelessWidget {
             ChoiceGridItem(
               id: k.id,
               label: k.name,
-              icon: groupKindIcon(k),
+              icon: renderIcon(groupKindIcon(k)),
               color: k.id == kGroupOther ? null : Color(k.color),
               removable: k.id != kGroupOther,
               glyph: (size, ink) => groupKindGlyph(k, size, ink),

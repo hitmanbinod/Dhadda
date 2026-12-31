@@ -216,7 +216,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Expense'));
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(find.byIcon(drawnIcon(Icons.check)), findsOneWidget);
       expect(tester.takeException(), isNull);
       await shoot(tester, kPage, 'menu-${brightness.name}');
     }

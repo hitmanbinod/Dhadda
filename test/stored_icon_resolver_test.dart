@@ -49,7 +49,7 @@ void main() {
     }
   });
 
-  group('legacy stored glyphs still resolve and render outlined', () {
+  group('legacy stored glyphs still resolve and render', () {
     for (final legacy in kIconChoices) {
       test('code point ${legacy.codePoint}', () {
         final category = Category(
@@ -64,8 +64,9 @@ void main() {
           created: 0,
           icon: legacy.codePoint,
         );
-        expect(renderIcon(category.iconData), upgradeLegacyIcon(legacy));
-        expect(renderIcon(project.iconData), upgradeLegacyIcon(legacy));
+        expect(upgradeLegacyIcon(category.iconData), upgradeLegacyIcon(legacy));
+        expect(renderIcon(category.iconData), renderIcon(legacy));
+        expect(renderIcon(project.iconData), renderIcon(legacy));
         expect(category.icon, legacy.codePoint);
         expect(project.icon, legacy.codePoint);
       });
@@ -78,15 +79,15 @@ void main() {
 
     expect(
       Category(id: 'probe', name: 'Probe', icon: 0, color: 0).iconData,
-      AppIcons.category,
+      Icons.category_outlined,
     );
     expect(
       Project(id: 'p', name: 'P', created: 0, icon: 0).iconData,
-      AppIcons.calendar,
+      Icons.calendar_month_outlined,
     );
     expect(
       Project(id: 'p', name: 'P', created: 0, icon: 0x123456).iconData,
-      AppIcons.calendar,
+      Icons.calendar_month_outlined,
     );
     expect(
       Ledger(

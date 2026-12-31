@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
 import '../theme/typography.dart';
@@ -167,7 +168,7 @@ class AvatarPhotoEditorState extends State<AvatarPhotoEditor> {
               key: const Key('avatar-zoom-out'),
               tooltip: 'Zoom out',
               onPressed: () => _setZoom(_zoom - 0.25),
-              icon: Icon(Icons.zoom_out, color: colors.textSecondary),
+              icon: Icon(AppIcons.zoomOut, color: colors.textSecondary),
             ),
             Expanded(
               child: Slider(
@@ -183,7 +184,7 @@ class AvatarPhotoEditorState extends State<AvatarPhotoEditor> {
               key: const Key('avatar-zoom-in'),
               tooltip: 'Zoom in',
               onPressed: () => _setZoom(_zoom + 0.25),
-              icon: Icon(Icons.zoom_in, color: colors.textSecondary),
+              icon: Icon(AppIcons.zoomIn, color: colors.textSecondary),
             ),
           ],
         ),

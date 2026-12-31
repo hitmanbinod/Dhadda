@@ -158,13 +158,13 @@ void main() {
       findsNothing,
     );
     expect(
-      find.descendant(of: card, matching: find.byIcon(Icons.keyboard_arrow_up)),
+      find.descendant(of: card, matching: find.byIcon(drawnIcon(Icons.keyboard_arrow_up))),
       findsNothing,
     );
     expect(
       find.descendant(
         of: card,
-        matching: find.byIcon(Icons.keyboard_arrow_down),
+        matching: find.byIcon(drawnIcon(Icons.keyboard_arrow_down)),
       ),
       findsNothing,
     );
@@ -266,7 +266,7 @@ void main() {
         find.descendant(of: find.byWidget(tile), matching: find.byType(Icon)),
       );
 
-      expect(glyph.icon, upgradeLegacyIcon(icon));
+      expect(glyph.icon, renderIcon(icon));
       expect(decoration.color, const Color(0xFFE91E63).withValues(alpha: 0.14));
       expect(
         glyph.color,
@@ -311,7 +311,7 @@ void main() {
     final icon = tester.widget<Icon>(
       find.descendant(of: find.byWidget(tile), matching: find.byType(Icon)),
     );
-    expect(icon.icon, Icons.calendar_month_outlined);
+    expect(icon.icon, renderIcon(Icons.calendar_month_outlined));
     final light = AppColors.resolve(seed: seed, brightness: Brightness.light);
     expect(
       icon.color,
@@ -379,7 +379,7 @@ void main() {
     final card = find.byKey(ValueKey('event-card-${project.id}'));
     expect(find.byTooltip('Event options'), findsNothing);
     expect(
-      find.descendant(of: card, matching: find.byIcon(Icons.more_vert)),
+      find.descendant(of: card, matching: find.byIcon(drawnIcon(Icons.more_vert))),
       findsNothing,
     );
     await tester.longPress(card);

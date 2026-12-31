@@ -327,7 +327,7 @@ class _GoalScreenState extends State<GoalScreen> {
                 alwaysFilled: true,
                 child: AppIcon(
                   out ? AppIcons.minus : AppIcons.add,
-                  size: AppIconSize.row,
+                  size: AppIconSize.tile,
                   color: tint,
                 ),
               ),

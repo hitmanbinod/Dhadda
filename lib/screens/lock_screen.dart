@@ -89,7 +89,7 @@ class _LockScreenState extends State<LockScreen> {
               radius: 34,
               backgroundColor: colors.accent.withValues(alpha: 0.14),
               child: Icon(
-                AppIcons.lock,
+                renderIcon(AppIcons.lock),
                 size: AppIconLiterals.lockHeroIcon,
                 color: colors.accent,
               ),

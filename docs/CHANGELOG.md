@@ -5,6 +5,8 @@ Releases + F-Droid only.
 
 ## Unreleased (New look)
 
+- New icons everywhere, picked one by one: solid, even in size, and from one family. Buttons use thin lines, and the
+  open tab is filled in. On the phone and on the computer page. Your categories, colours and emoji stay as they are.
 - Eight themes in Settings > Appearance: Ledger (the default), Midnight, Paper, Graphite, Tide, Indigo, Moss and
   Plum, each in light and dark. A theme changes colours, corners, outlines and shadows everywhere in the app.
 - Ledger is Ocean blue. Green is no longer a default colour anywhere in the app; it is still an accent you can pick,

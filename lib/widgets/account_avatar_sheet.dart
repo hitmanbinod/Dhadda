@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../sync/permissions.dart';
 import '../store.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
@@ -243,7 +244,7 @@ Future<void> showAccountAvatarSheet(
                                           ),
                                         ),
                                         child: Icon(
-                                          Icons.photo_outlined,
+                                          AppIcons.image,
                                           size: 40,
                                           color: colors.textSecondary,
                                         ),

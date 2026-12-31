@@ -1,3 +1,4 @@
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/merchants.dart';
 import 'package:expense/models.dart';
 import 'package:expense/screens/add_screen.dart';
@@ -128,7 +129,7 @@ void main() {
       expect(find.byKey(const Key('amount-value')), findsOneWidget);
       expect(richText('Receipt optional'), findsWidgets);
 
-      final back = tester.getTopLeft(find.byIcon(Icons.arrow_back)).dy;
+      final back = tester.getTopLeft(find.byIcon(drawnIcon(Icons.arrow_back))).dy;
       expect(back, greaterThanOrEqualTo(24));
       final save = tester.getBottomRight(
         find.descendant(
@@ -261,7 +262,7 @@ void main() {
       expect(find.byKey(const Key('details-amount')), findsOneWidget);
       expect(find.textContaining('−'), findsNothing);
       expect(find.textContaining('+'), findsNothing);
-      expect(tester.getTopLeft(find.byIcon(Icons.arrow_back)).dy, greaterThanOrEqualTo(24));
+      expect(tester.getTopLeft(find.byIcon(drawnIcon(Icons.arrow_back))).dy, greaterThanOrEqualTo(24));
       expect(richText('Receipt optional'), findsWidgets);
       expect(find.byKey(const Key('details-receipt-gallery')), findsOneWidget);
       expect(find.byKey(const Key('details-receipt-camera')), findsOneWidget);

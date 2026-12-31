@@ -2786,3 +2786,13 @@ Branch `feat/motion-foundation`, one session, separate commits:
   `PaymentBar` replaces the payment tiles (Add and the bill sheet), `DetailGrid`, `ChoiceGrid` five by two at 64dp
   (Add, group expense, New / Edit group, category picker), recent merchants listed once Merchant is tapped (the owner's correction of the pills on its line), last payment method
   remembered per type on the phone. Tests: `test/add_page_test.dart`; the two History goldens follow the money bar colours of 30 Dec. Not done: the computer page.
+- 2026-12-31, new icon set, chosen by the owner from mocks and a pick-your-own page (their swaps: droplets, e-bike, film slate,
+  basketball, and a modern phone drawn for Dhadda; "tiles keep each theme's own corners"):
+  - MingCute drawings (Apache 2.0, in Settings > Licences) in our own 80 KB font, `scripts/build_icon_font.py` from `design/icons`.
+    No new package. Things solid, actions thin lines, the open tab solid. Rules in `docs/DESIGN_SYSTEM.md` under "Icons".
+  - Saved icons, emoji and colours are untouched: only the drawing changes, at the last moment. Guards in `test/app_icons_test.dart`.
+  - Icons that show another picture than before: farming (leaf), plumbing (shower), cooking gas (flame), elderly care (heart in
+    hand), property (building), pharmacy (prescription). "All Accounts" is the same tray, now solid.
+  - Dark themes lift a deep icon colour to 4.5:1 (was 3:1). A 40dp tile holds a 22dp icon, a 32dp tile 20dp.
+  - The computer page draws from the same font. The five `nav_*.svg` files are gone. 14 test pictures redrawn after a look.
+  - Not changed: the launcher icon, the home-screen widgets (letters and charts), the long-press shortcuts.

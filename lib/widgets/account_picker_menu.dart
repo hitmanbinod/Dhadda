@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../store.dart';
+import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/tokens.g.dart' show DesignTokens;
@@ -139,7 +140,7 @@ class AccountPickerButton extends StatelessWidget {
         ),
       PopupItem(
         itemKey: const Key('account-add'),
-        icon: Icons.add,
+        icon: AppIcons.add,
         label: 'Add account',
         dividerBefore: true,
         onTap: () => unawaited(showAccountAddSheet(context, store)),

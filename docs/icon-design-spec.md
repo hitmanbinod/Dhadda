@@ -6,6 +6,12 @@ the task brief disagreed with the code, the disagreement was recorded in §11
 instead of being silently resolved. **§13 is the final Phase 4b status** — it
 supersedes the baseline where they differ; the baseline is kept for audit.
 
+## Replaced drawings (2026-12-31)
+
+The drawings and weights below are history: every icon now comes from Dhadda's own
+set. The rules are in `docs/DESIGN_SYSTEM.md` under "Icons". Tile sizes, corners and
+tints below still hold.
+
 ## Final status (2026-12-03)
 
 Phases 1–4b are applied on `feat/icon-consistency`. The two Phase 4b commits

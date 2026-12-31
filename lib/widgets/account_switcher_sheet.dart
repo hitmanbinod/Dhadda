@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../store.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
@@ -300,7 +301,7 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                 height: Sizes.accountTile,
                 child: Center(
                   child: Icon(
-                    Icons.add,
+                    AppIcons.add,
                     size: Sizes.accountIcon,
                     color: colors.accent,
                   ),
@@ -447,8 +448,10 @@ Widget _accountEditor({
                       color: colors.textSecondary,
                     )
                   : Icon(
-                      accountIconDataForKey(key) ??
-                          Icons.account_balance_wallet_outlined,
+                      renderIcon(
+                        accountIconDataForKey(key) ??
+                            Icons.account_balance_wallet_outlined,
+                      ),
                       size: Sizes.accountIcon,
                       color: colors.textSecondary,
                     ),

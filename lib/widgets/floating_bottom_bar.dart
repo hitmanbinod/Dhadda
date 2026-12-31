@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../theme/app_icons.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../theme/haptics.dart';
 import '../theme/icon_tokens.dart';
@@ -16,12 +15,6 @@ import 'pill_track.dart';
 /// Phone-only floating bar: four tab items in a capsule plus a round Add
 /// button. Sizes, radii and colours come from tokens and theme roles.
 class FloatingBottomBar extends StatelessWidget {
-  static const _assets = [
-    'assets/icons/nav_home.svg',
-    'assets/icons/nav_history.svg',
-    'assets/icons/nav_insights.svg',
-    'assets/icons/nav_ledger.svg',
-  ];
   static const _labels = ['Home', 'History', 'Insights', 'Ledger'];
 
   final int selectedIndex;
@@ -90,6 +83,7 @@ class FloatingBottomBar extends StatelessWidget {
 
   Widget _item(int index, AppColors colors, Duration duration) {
     final selected = index == selectedIndex;
+    final tab = AppIcons.tabs[index];
     return FloatingBarItem(
       inkKey: Key('nav-${_labels[index].toLowerCase()}'),
       label: _labels[index],
@@ -97,11 +91,10 @@ class FloatingBottomBar extends StatelessWidget {
       color: selected ? colors.accent : colors.textSecondary,
       restColor: colors.textSecondary,
       duration: duration,
-      icon: (color) => SvgPicture.asset(
-        _assets[index],
-        width: DesignTokens.navIcon,
-        height: DesignTokens.navIcon,
-        colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+      icon: (color) => Icon(
+        selected ? tab.open : tab.rest,
+        size: DesignTokens.navIcon,
+        color: color,
       ),
       onTap: () {
         if (index == selectedIndex) return;

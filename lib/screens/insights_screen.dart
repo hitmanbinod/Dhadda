@@ -2180,24 +2180,24 @@ class _InsightsScreenState extends State<InsightsScreen> {
       icon: AppIcons.share,
       buttonBuilder: (context, open, toggle) => TopBarAction(
         key: const Key('insights-share-button'),
-        icon: Icons.ios_share,
+        icon: AppIcons.share,
         tooltip: 'Share report',
         onPressed: toggle,
         open: open,
       ),
       items: [
         PopupItem(
-          icon: Icons.image_outlined,
+          icon: AppIcons.image,
           label: 'Share as image',
           onTap: () => _export(context, store, data, pdf: false),
         ),
         PopupItem(
-          icon: Icons.picture_as_pdf_outlined,
+          icon: AppIcons.pdf,
           label: 'Save as PDF',
           onTap: () => _export(context, store, data, pdf: true),
         ),
         PopupItem(
-          icon: Icons.checklist_outlined,
+          icon: AppIcons.checklist,
           label: 'Choose sections',
           dividerBefore: true,
           onTap: () => _chooseSections(context, store),

@@ -114,10 +114,15 @@ flutter:
     - assets/fonts/OFL-GoogleSans.txt
     - assets/fonts/OFL-Nunito.txt
     - assets/fonts/OFL-SourceSerif4.txt
+    - assets/fonts/APACHE-MingCute.txt
 
   # Settings > Appearance > Font. Official Google Fonts files, cut down to the
   # scripts the app needs; the phone's own fonts draw any other sign.
   fonts:
+    # The app's icons: scripts/build_icon_font.py makes it from design/icons.
+    - family: DhaddaIcons
+      fonts:
+        - asset: assets/fonts/DhaddaIcons.ttf
     - family: Google Sans
       fonts:
         - asset: assets/fonts/GoogleSans-Regular.ttf

@@ -1,5 +1,6 @@
 // Regression: the History search field's trailing sort/clear icons must keep
 // a full tap target and stay inside the field at narrow widths.
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/data/prefs_domain_store.dart';
 import 'package:expense/screens/history_screen.dart';
 import 'package:expense/store.dart';
@@ -44,16 +45,16 @@ void main() {
       }
 
       expectInside(tester.getRect(find.byWidgetPredicate(
-        (w) => w is Icon && w.icon == Icons.swap_vert,
+        (w) => w is Icon && w.icon == drawnIcon(Icons.swap_vert),
       )));
 
       // The magnifier stands 16dp inside the round field, the pill's calendar
       // 13dp inside its own edge.
       final magnifier = tester.getRect(find.byWidgetPredicate(
-        (w) => w is Icon && w.icon == Icons.search,
+        (w) => w is Icon && w.icon == drawnIcon(Icons.search),
       ));
       final calendar = tester.getRect(find.byWidgetPredicate(
-        (w) => w is Icon && w.icon == Icons.calendar_month_outlined,
+        (w) => w is Icon && w.icon == drawnIcon(Icons.calendar_month_outlined),
       ));
       expect(magnifier.center.dx, closeTo(calendar.center.dx + 4, 1.5));
 
@@ -63,10 +64,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expectInside(tester.getRect(find.byWidgetPredicate(
-        (w) => w is Icon && w.icon == Icons.swap_vert,
+        (w) => w is Icon && w.icon == drawnIcon(Icons.swap_vert),
       )));
       expectInside(tester.getRect(find.byWidgetPredicate(
-        (w) => w is Icon && w.icon == Icons.close,
+        (w) => w is Icon && w.icon == drawnIcon(Icons.close),
       )));
 
       for (final button in find.byType(IconButton).evaluate()) {
