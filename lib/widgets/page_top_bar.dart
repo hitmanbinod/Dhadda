@@ -9,9 +9,9 @@ import '../theme/typography.dart';
 import 'top_bar_action.dart';
 
 /// The one header of every pushed page: status-bar padding, a 56dp bar, a
-/// 48dp back button at the screen edge, a 20dp title (one line, optional 13dp
-/// subtitle), then [actions] (`TopBarAction`s) and a tail that puts the last
-/// action's circle on the 20dp page edge. A hairline fades in under the bar
+/// back button, a 20dp title (one line, optional 13dp subtitle), then
+/// [actions]. Back and the last action are the same `TopBarAction`, and each
+/// icon ends on the 20dp page edge, so the two sides mirror. A hairline fades in under the bar
 /// once [scrollController] leaves 0. [FormScaffold] and every pushed page
 /// (Settings, Group detail, QR cards, ...) use this widget, never a copy.
 class PageTopBar extends StatefulWidget {
@@ -117,21 +117,13 @@ class _PageTopBarState extends State<PageTopBar> {
                     width: Spacing.screen - TopBarTokens.actionInset,
                   ),
                 ] else ...[
-                IconButton(
+                const SizedBox(width: TopBarTokens.iconEdge),
+                TopBarAction(
                   key: widget.backKey,
+                  icon: AppIcons.back,
                   tooltip: 'Back',
                   onPressed:
                       widget.onBack ?? () => Navigator.of(context).maybePop(),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: DesignTokens.formBackTap,
-                    minHeight: DesignTokens.formBackTap,
-                  ),
-                  icon: Icon(
-                    AppIcons.back,
-                    size: DesignTokens.navIcon,
-                    color: colors.textPrimary,
-                  ),
                 ),
                 Expanded(
                   // The bar is a fixed 56dp: its text stops growing at 1.5x
@@ -169,11 +161,7 @@ class _PageTopBarState extends State<PageTopBar> {
                 ),
                 if (widget.actions != null && widget.actions!.isNotEmpty) ...[
                   ...widget.actions!,
-                  // The last action's circle ends on the 20dp page edge,
-                  // like the tabs' headers.
-                  const SizedBox(
-                    width: Spacing.screen - TopBarTokens.actionInset,
-                  ),
+                  const SizedBox(width: TopBarTokens.iconEdge),
                 ] else
                   const SizedBox(width: Spacing.screen),
                 ],

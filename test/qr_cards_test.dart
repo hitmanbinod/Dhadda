@@ -22,11 +22,17 @@ Future<ExpenseStore> _freshStore(Directory dir) async {
   return store;
 }
 
+final QrPicture _plain = (
+  image: Uint8List.fromList(const [1, 2, 3]),
+  original: null,
+  framing: null,
+);
+
 Future<String> _add(ExpenseStore store, String label) => store.addQrCard(
       label: label,
       holder: 'Binod',
       maskedRef: '•••• 4521',
-      imageBytes: Uint8List.fromList(const [1, 2, 3]),
+      picture: _plain,
     );
 
 void main() {
@@ -89,7 +95,7 @@ void main() {
   });
 
   group('pin rules', () {
-    test('first card pins, pin moves, deleting the pinned card pins the next',
+    test('first card pins, several can be, deleting the last pinned one pins the next',
         () async {
       final dir = await Directory.systemTemp.createTemp('dhadda-qr-pins-');
       try {
@@ -99,7 +105,17 @@ void main() {
         expect(store.qrCards.where((c) => c.isPinned).map((c) => c.id), [a]);
 
         await store.pinQrCard(b);
+        expect(store.qrCards.where((c) => c.isPinned).map((c) => c.id), [a, b]);
+        await store.unpinQrCard(a);
         expect(store.qrCards.where((c) => c.isPinned).map((c) => c.id), [b]);
+
+        // Undo of a pinned card leaves the other pins alone.
+        final card = store.qrCards.firstWhere((c) => c.id == b);
+        await store.pinQrCard(a);
+        await store.deleteQrCard(b, keepImage: true);
+        await store.restoreQrCard(card, index: 1);
+        expect(store.qrCards.where((c) => c.isPinned).map((c) => c.id), [a, b]);
+        await store.unpinQrCard(a);
 
         await store.deleteQrCard(b);
         expect(store.qrCards.single.id, a);

@@ -46,8 +46,8 @@ void main() {
         final title = find.text('September 2026');
         final rest = tester.getRect(title);
         expect(rest.right, lessThanOrEqualTo(width - 20 + 0.01));
-        for (var at = 0.0; at <= TopBarTokens.collapseRange; at += 12) {
-          controller.jumpTo(at);
+        for (var i = 0; i <= 8; i++) {
+          controller.jumpTo(TopBarTokens.collapseRange * i / 8);
           await tester.pump();
           expect(tester.getRect(title).left, closeTo(20, 0.01));
         }

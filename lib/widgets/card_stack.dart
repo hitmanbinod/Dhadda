@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import '../theme/haptics.dart';
-import '../theme/palette.dart';
-import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import 'app_card.dart';
 import 'glance_card.dart';
 import 'scroll_activity.dart';
+import 'page_dots.dart';
 
 /// One card of a [CardStack].
 typedef StackedCard = ({String id, String title, GlanceData data});
@@ -249,7 +248,11 @@ class _CardStackState extends State<CardStack>
           child: ValueListenableBuilder<int>(
             valueListenable: _named,
             builder: (context, named, _) =>
-                _Dots(count: _count, active: _at(named)),
+                PageDots(
+                  key: const Key('home-stack-dots'),
+                  count: _count,
+                  active: _at(named),
+                ),
           ),
         ),
         const SizedBox(height: 6),
@@ -283,37 +286,4 @@ class _Slide extends StatelessWidget {
       child: child,
     ),
   );
-}
-
-/// Which card is shown. Only a sign: the swipe is on the card.
-class _Dots extends StatelessWidget {
-  const _Dots({required this.count, required this.active});
-
-  final int count;
-  final int active;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return ExcludeSemantics(
-      child: Row(
-        key: const Key('home-stack-dots'),
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < count; i++)
-            AnimatedContainer(
-              duration: Motion.of(context, Motion.fast),
-              curve: Motion.ease,
-              margin: EdgeInsets.only(left: i == 0 ? 0 : 6),
-              width: i == active ? 18 : 6,
-              height: 6,
-              decoration: BoxDecoration(
-                color: i == active ? colors.accent : colors.track,
-                borderRadius: BorderRadius.circular(3),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 }

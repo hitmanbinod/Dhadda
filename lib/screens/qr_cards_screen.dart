@@ -42,7 +42,7 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
   final ScrollController _scroll = ScrollController();
   final ScrollController _cards = ScrollController();
 
-  /// Card ids from left to right: the pinned one first, then the newest. Fixed
+  /// Card ids from left to right, as [qrCardsInOrder] has them. Fixed
   /// while the page is open, so pinning never moves the card in front.
   List<String>? _order;
   int _front = 0;
@@ -74,12 +74,7 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
     final byId = {for (final c in cards) c.id: c};
     final known = _order;
     if (known == null) {
-      final sorted = [...cards]
-        ..sort((a, b) {
-          if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
-          return b.createdAt.compareTo(a.createdAt);
-        });
-      _order = [for (final c in sorted) c.id];
+      _order = [for (final c in qrCardsInOrder(cards)) c.id];
     } else {
       final added = [
         for (final c in cards)
@@ -108,7 +103,17 @@ class _QrCardsScreenState extends State<QrCardsScreen> {
 
   Future<void> _add() => _push(QrCardEditorScreen(store: widget.store));
 
-  Future<void> _open(QrCard card) => _push(QrCardViewerScreen(card: card));
+  /// The card opens on its own page of the same row, so a swipe there shows
+  /// its neighbours.
+  Future<void> _open(QrCard card) {
+    final cards = _arranged();
+    return _push(
+      QrCardViewerScreen(
+        cards: cards,
+        first: math.max(0, cards.indexWhere((c) => c.id == card.id)),
+      ),
+    );
+  }
 
   Future<void> _delete(QrCard card) async {
     final ok = await showDeleteConfirm(

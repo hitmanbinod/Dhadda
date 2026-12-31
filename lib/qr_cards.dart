@@ -99,6 +99,21 @@ List<QrCard> decodeQrCards(Object? raw) {
       .toList();
 }
 
+/// The order cards show in, everywhere: the pinned ones first, then the newest.
+List<QrCard> qrCardsInOrder(Iterable<QrCard> cards) => [...cards]
+  ..sort((a, b) {
+    if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
+    return b.createdAt.compareTo(a.createdAt);
+  });
+
+/// How a card's picture was cropped: the zoom, and where the zoomed square
+/// starts, in squares.
+typedef QrFraming = ({double scale, double dx, double dy});
+
+/// A picture to store. When it was cropped, [original] and [framing] are kept
+/// beside it, so the crop can be changed later from the whole picture.
+typedef QrPicture = ({Uint8List image, Uint8List? original, QrFraming? framing});
+
 String encodeQrCards(Iterable<QrCard> cards) =>
     jsonEncode([for (final card in cards) card.toJson()]);
 
@@ -129,20 +144,60 @@ class QrCardStore {
     await root.create(recursive: true);
   }
 
-  /// Stores the picked gallery bytes verbatim: resizing a QR can stop it
-  /// scanning. Returns the absolute path saved in the card record.
-  Future<String> savePicked(String cardId, Uint8List bytes) async {
+  /// Stores the bytes verbatim: resizing a QR can stop it scanning. Returns
+  /// the absolute path saved in the card record. The original of a cropped
+  /// picture is found from that path, see [originalOf].
+  Future<String> save(String name, QrPicture picture) async {
     await ensure();
-    final file = File(p.join(root.path, '$cardId.png'));
-    await file.writeAsBytes(bytes, flush: true);
+    final file = File(p.join(root.path, '$name.png'));
+    await file.writeAsBytes(picture.image, flush: true);
+    final original = picture.original;
+    final framing = picture.framing;
+    if (original != null && framing != null) {
+      await File(_originalPath(file.path)).writeAsBytes(original, flush: true);
+      await File(_framingPath(file.path)).writeAsString(
+        jsonEncode([framing.scale, framing.dx, framing.dy]),
+        flush: true,
+      );
+    }
     return file.path;
+  }
+
+  static String _originalPath(String imagePath) =>
+      '${p.withoutExtension(imagePath)}_original.png';
+  static String _framingPath(String imagePath) =>
+      '${p.withoutExtension(imagePath)}_crop.json';
+
+  /// The whole picture the one at [imagePath] was cropped from, and how. Null
+  /// when it was never cropped, or was cropped before originals were kept.
+  static ({File file, QrFraming framing})? originalOf(String imagePath) {
+    if (kIsWeb || imagePath.isEmpty) return null;
+    try {
+      final file = File(_originalPath(imagePath));
+      if (!file.existsSync()) return null;
+      final saved =
+          (jsonDecode(File(_framingPath(imagePath)).readAsStringSync()) as List)
+              .cast<num>();
+      return (
+        file: file,
+        framing: (
+          scale: saved[0].toDouble(),
+          dx: saved[1].toDouble(),
+          dy: saved[2].toDouble(),
+        ),
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> remove(String path) async {
     if (kIsWeb || path.isEmpty) return;
-    try {
-      await File(path).delete();
-    } catch (_) {}
+    for (final file in [path, _originalPath(path), _framingPath(path)]) {
+      try {
+        await File(file).delete();
+      } catch (_) {}
+    }
   }
 
   Future<void> clearAll() async {

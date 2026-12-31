@@ -1,18 +1,24 @@
-// One QR card held up to be scanned. It never touches the phone's brightness,
+// A QR card held up to be scanned. With more than one, a swipe shows the next,
+// in the order of the QR cards page. It never touches the phone's brightness,
 // and it closes when the app is left, so the next opening starts on the page
 // the card was opened from.
 import 'package:flutter/material.dart';
 
 import '../qr_cards.dart';
+import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import '../widgets/page_dots.dart';
 import '../widgets/page_top_bar.dart';
 import '../widgets/qr_card_face.dart';
 
 class QrCardViewerScreen extends StatefulWidget {
-  final QrCard card;
+  final List<QrCard> cards;
 
-  const QrCardViewerScreen({super.key, required this.card});
+  /// The card that shows first.
+  final int first;
+
+  const QrCardViewerScreen({super.key, required this.cards, this.first = 0});
 
   @override
   State<QrCardViewerScreen> createState() => _QrCardViewerScreenState();
@@ -23,6 +29,9 @@ class _QrCardViewerScreenState extends State<QrCardViewerScreen>
   /// As wide as the card grows on a tablet.
   static const double _maxWidth = 400;
 
+  late final _pages = PageController(initialPage: widget.first);
+  late int _shown = widget.first;
+
   @override
   void initState() {
     super.initState();
@@ -32,6 +41,7 @@ class _QrCardViewerScreenState extends State<QrCardViewerScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _pages.dispose();
     super.dispose();
   }
 
@@ -46,8 +56,24 @@ class _QrCardViewerScreenState extends State<QrCardViewerScreen>
     }
   }
 
+  Widget _card(QrCard card) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        Spacing.screen,
+        Spacing.sm,
+        Spacing.screen,
+        Spacing.xl,
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: _maxWidth),
+        child: QrCardFace.open(card: card),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
+    final cards = widget.cards;
     return Scaffold(
       backgroundColor: AppColors.of(context).background,
       body: SafeArea(
@@ -56,21 +82,31 @@ class _QrCardViewerScreenState extends State<QrCardViewerScreen>
           children: [
             const PageTopBar.round(),
             Expanded(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(
-                    Spacing.screen,
-                    Spacing.sm,
-                    Spacing.screen,
-                    Spacing.xl,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: _maxWidth),
-                    child: QrCardFace.open(card: widget.card),
-                  ),
+              child: PageView.builder(
+                key: const Key('qr-viewer-pages'),
+                controller: _pages,
+                physics: cards.length == 1
+                    ? const NeverScrollableScrollPhysics()
+                    : null,
+                itemCount: cards.length,
+                onPageChanged: (i) {
+                  Haptics.selection();
+                  setState(() => _shown = i);
+                },
+                itemBuilder: (context, i) => Semantics(
+                  container: true,
+                  label: cards.length == 1
+                      ? null
+                      : 'Card ${i + 1} of ${cards.length}',
+                  child: _card(cards[i]),
                 ),
               ),
             ),
+            if (cards.length > 1)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Spacing.xl),
+                child: PageDots(count: cards.length, active: _shown),
+              ),
           ],
         ),
       ),

@@ -1222,12 +1222,12 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('Check payments shows the count and says it', (tester) async {
+    testWidgets('Scan messages shows the count and says it', (tester) async {
       final handle = tester.ensureSemantics();
       await open(tester, 2);
       expect(find.text('2'), findsOneWidget);
       expect(
-        find.bySemanticsLabel(RegExp('Check payments[,\n ]+2 to check')),
+        find.bySemanticsLabel(RegExp('Scan messages[,\n ]+2 to check')),
         findsOneWidget,
       );
       handle.dispose();
@@ -1236,7 +1236,7 @@ void main() {
     testWidgets('no count at zero', (tester) async {
       await open(tester, 0);
       expect(find.text('0'), findsNothing);
-      expect(find.text('Check payments'), findsOneWidget);
+      expect(find.text('Scan messages'), findsOneWidget);
     });
   });
 }

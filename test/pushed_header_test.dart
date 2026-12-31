@@ -1,5 +1,5 @@
-// Every pushed page uses the one PageTopBar: back button at x=0, a 20sp
-// title, and (when it has actions) the last action's circle on the 20dp edge.
+// Every pushed page uses the one PageTopBar: a 20sp title between back and
+// (when it has actions) the last action, whose icons end on the 20dp edges.
 import 'package:expense/theme/app_icons.dart';
 import 'package:expense/qr_cards.dart';
 import 'package:expense/screens/accounts_screen.dart';
@@ -67,12 +67,16 @@ void main() {
   void expectOneHeader(WidgetTester tester, {required int actions}) {
     final bar = find.byType(PageTopBar);
     expect(bar, findsOneWidget);
-    // Back sits on the screen edge, 48dp square.
+    // Back's 24dp icon starts on the 20dp page edge, in a 48dp target.
     final back = find.descendant(
       of: bar,
-      matching: find.widgetWithIcon(IconButton, drawnIcon(Icons.arrow_back)),
+      matching: find.widgetWithIcon(TopBarAction, drawnIcon(Icons.arrow_back)),
     );
-    expect(tester.getTopLeft(back).dx, 0);
+    const half = TopBarTokens.actionIcon / 2;
+    expect(
+      tester.getCenter(back).dx,
+      TopBarTokens.horizontalPadding + half,
+    );
     expect(tester.getSize(back), const Size(48, 48));
     // 20sp title, one line.
     final title = tester.widget<Text>(
@@ -90,11 +94,11 @@ void main() {
         of: bar,
         matching: find.byType(TopBarAction),
       );
-      expect(found, findsNWidgets(actions));
-      // The last circle ends on the 20dp page edge.
+      expect(found, findsNWidgets(actions + 1)); // and back
+      // The last icon ends on the 20dp page edge, mirroring back.
       expect(
         tester.getCenter(found.last).dx,
-        width - TopBarTokens.horizontalPadding - TopBarTokens.actionVisual / 2,
+        width - TopBarTokens.horizontalPadding - half,
       );
     }
   }
@@ -123,7 +127,7 @@ void main() {
     store.qrCards = [card];
     for (final (page, buttons) in [
       (QrCardsScreen(store: store) as Widget, 2),
-      (const QrCardViewerScreen(card: card), 1),
+      (const QrCardViewerScreen(cards: [card]), 1),
     ]) {
       await pump(tester, page);
       final circles = find.descendant(

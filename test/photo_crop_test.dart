@@ -92,7 +92,7 @@ void main() {
         label: 'Savings',
         holder: '',
         maskedRef: '',
-        imageBytes: picture!,
+        picture: (image: picture!, original: null, framing: null),
       ),
     );
     await settle();
@@ -144,5 +144,37 @@ void main() {
       final (w, h, _) = await _read(File(cropped).readAsBytesSync());
       expect((w, h), (100, 100));
     });
+
+    // Opened again: the whole picture, framed as it was cropped.
+    await open();
+    expect(framing().scale, 4);
+    expect(framing().dy, closeTo(0, 0.01));
+    await tester.tap(find.text('Save'));
+    await settle();
+    expect(store.qrCards.single.imagePath, cropped, reason: 'nothing changed');
+
+    // Zoomed back out, all of it is there again.
+    await open();
+    for (var i = 0; i < 12; i++) {
+      await tester.tap(find.byKey(const Key('qr-zoom-out')));
+      await tester.pump();
+    }
+    expect(framing().scale, 1);
+    await tester.tap(find.text('Save'));
+    await settle();
+    expect(File(store.qrCards.single.imagePath).readAsBytesSync(), picture);
+    // One picture is left: the cropped one, its original and its framing went.
+    expect(dir.listSync(), hasLength(1));
+
+    // Deleting a cropped card takes its original with it.
+    await open();
+    await tester.tap(find.byKey(const Key('qr-zoom-in')));
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await settle();
+    expect(dir.listSync(), hasLength(3));
+    unawaited(store.deleteQrCard(store.qrCards.single.id));
+    await settle();
+    expect(dir.listSync(), isEmpty);
   });
 }

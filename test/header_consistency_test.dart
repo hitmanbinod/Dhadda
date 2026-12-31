@@ -51,11 +51,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // The last circle of a bar, and the avatar, end on the 20dp card edge.
+    // Home's dots stand with their icon on the 20dp card edge, and the avatar
+    // ends on it.
     const edge = width - TopBarTokens.horizontalPadding;
     const lastColumn = edge - TopBarTokens.actionVisual / 2;
     const firstColumn =
         lastColumn - TopBarTokens.actionTap - TopBarTokens.avatarGap;
+    const dotsColumn = edge - TopBarTokens.actionIcon / 2;
 
     List<double> actionColumns() {
       final actions = find.byType(TopBarAction).hitTestable();
@@ -100,14 +102,20 @@ void main() {
             await tester.pumpAndSettle();
           }
           final where = '$tab collapsed=$collapsed hidden=$hidden';
-          // Home's account switch stands still in the other tabs' column.
-          // Its 3 dots give way to the avatar (below). The other tabs have
+          // Home's account switch is 48dp from the 3 dots at rest, and in the
+          // other tabs' column once they give way to the avatar (below). The other tabs have
           // their own action beside the avatar, and while amounts are hidden
           // the eye 48dp left of it.
           expect(
             actionColumns(),
             tab == 'home'
-                ? [firstColumn, if (!collapsed) lastColumn]
+                ? [
+                    if (collapsed)
+                      firstColumn
+                    else
+                      dotsColumn - TopBarTokens.actionTap,
+                    if (!collapsed) dotsColumn,
+                  ]
                 : hidden
                 ? [firstColumn - TopBarTokens.actionTap, firstColumn]
                 : [firstColumn],
@@ -128,13 +136,22 @@ void main() {
                     }[tab]!,
                   ),
                 );
-          expect(tester.getRect(title).left, closeTo(20, 0.01), reason: where);
+          // The large titles start a little left, so their letters do not.
+          final outdent = tab == 'home' || collapsed
+              ? 0
+              : TopBarTokens.titleOutdent;
+          expect(
+            tester.getRect(title).left,
+            // The test font is wide: a long title is shrunk, and this with it.
+            inInclusiveRange(20 - outdent - 0.01, 20.01),
+            reason: where,
+          );
           expect(
             tester.getCenter(title).dy -
                 tester
                     .getCenter(find.byType(TopBarAction).hitTestable().last)
                     .dy,
-            closeTo(tab == 'home' && !collapsed ? 70 : 0, 1),
+            closeTo(tab == 'home' && !collapsed ? 50 : 0, 1),
             reason: where,
           );
           if (tab == 'home' && !collapsed) {
@@ -189,9 +206,10 @@ void main() {
         await tester.dragFrom(const Offset(width / 2, 600), Offset(0, drag));
         await tester.pumpAndSettle();
         expect(actionColumns(), [
-          if (hidden) lastColumn - 2 * TopBarTokens.actionTap,
-          lastColumn - TopBarTokens.actionTap,
-          lastColumn,
+          width - dotsColumn, // back mirrors the last icon
+          if (hidden) dotsColumn - 2 * TopBarTokens.actionTap,
+          dotsColumn - TopBarTokens.actionTap,
+          dotsColumn,
         ], reason: 'plan hidden=$hidden drag=$drag');
         expectGlyphSizes();
       }

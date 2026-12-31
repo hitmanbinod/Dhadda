@@ -12,6 +12,7 @@ import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/widgets/check_circle.dart';
 import 'package:expense/widgets/share_fallback.dart';
+import 'package:expense/widgets/page_dots.dart';
 import 'package:expense/widgets/qr_card_face.dart';
 import 'package:expense/widgets/top_bar_action.dart';
 import 'package:flutter/material.dart';
@@ -157,11 +158,64 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('qr-card-pin')));
       await tester.tap(find.byKey(const Key('qr-card-pin')));
       await tester.pumpAndSettle();
-      expect(store.qrCards.where((c) => c.isPinned).map((c) => c.id), ['b']);
+      expect(store.qrCards.where((c) => c.isPinned).map((c) => c.id), [
+        'a',
+        'b',
+      ]);
       expect(tester.getRect(find.byKey(const Key('qr-card-b'))).left, at.left);
       await tester.tap(find.byKey(const Key('qr-card-pin')));
       await tester.pumpAndSettle();
-      expect(store.qrCards.where((c) => c.isPinned), isEmpty);
+      expect(store.qrCards.where((c) => c.isPinned).map((c) => c.id), ['a']);
+    });
+
+    testWidgets('an open card swipes to the next, in the order of the page', (
+      tester,
+    ) async {
+      final store = await freshStore();
+      store.qrCards = [
+        card('new', 'Khalti', at: 9),
+        card('old', 'eSewa', pinned: true, at: 1),
+        card('mid', 'Bank', pinned: true, at: 5),
+      ];
+      await pump(tester, store, QrCardsScreen(store: store));
+      // The card in front of the page shows first.
+      await tester.tap(find.byKey(const Key('qr-card-mid')));
+      await tester.pumpAndSettle();
+      Finder open(String name) => find.descendant(
+        of: find.byType(QrCardViewerScreen),
+        matching: find.text(name).hitTestable(),
+      );
+      int dot() => tester.widget<PageDots>(find.byType(PageDots)).active;
+      expect(open('Bank'), findsOneWidget);
+      expect(dot(), 0);
+      for (final (i, name) in ['eSewa', 'Khalti'].indexed) {
+        await tester.fling(
+          find.byKey(const Key('qr-viewer-pages')),
+          const Offset(-300, 0),
+          1000,
+        );
+        await tester.pumpAndSettle();
+        expect(open(name), findsOneWidget);
+        expect(dot(), i + 1);
+      }
+    });
+
+    testWidgets('one card alone has no dots and does not swipe', (
+      tester,
+    ) async {
+      final store = await freshStore();
+      await pump(
+        tester,
+        store,
+        QrCardViewerScreen(cards: [card('a', 'eSewa', pinned: true)]),
+      );
+      expect(find.byType(PageDots), findsNothing);
+      expect(
+        tester
+            .widget<PageView>(find.byKey(const Key('qr-viewer-pages')))
+            .physics,
+        isA<NeverScrollableScrollPhysics>(),
+      );
     });
 
     testWidgets('leaving the app closes the open card', (tester) async {
@@ -201,7 +255,7 @@ void main() {
       await pump(
         tester,
         store,
-        QrCardViewerScreen(card: card('a', 'eSewa', pinned: true)),
+        QrCardViewerScreen(cards: [card('a', 'eSewa', pinned: true)]),
       );
       expect(find.bySemanticsLabel('QR code for eSewa'), findsOneWidget);
     });

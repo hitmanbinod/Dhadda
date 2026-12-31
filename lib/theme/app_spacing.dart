@@ -15,14 +15,15 @@ abstract final class AppSpacing {
   /// Label to its value (Balance -> amount).
   static const double labelToValue = 4;
 
-  /// Header row to the status bar, at rest.
+  /// Header row to the status bar, at rest. With [headerToTitle] it leaves the
+  /// same room between Home's avatar and month as between month and card.
   static const double headerTop = 30;
 
   /// Fixed header row height (avatar, name, account glyph, dots).
   static const double header = 48;
 
   /// Header row to the month-title row.
-  static const double headerToTitle = 22;
+  static const double headerToTitle = 2;
 
   /// Fixed month-title row height, identical on every tab.
   static const double titleRow = 48;

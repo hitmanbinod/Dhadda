@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -470,8 +471,29 @@ class AppPopupMenu extends StatefulWidget {
   State<AppPopupMenu> createState() => _AppPopupMenuState();
 }
 
+/// An open menu, as a page of its own above the screen, so Android's Back
+/// closes the menu and nothing else. It draws its own scrim.
+class _MenuRoute extends PopupRoute<void> {
+  // The keyboard and its field stay as they were.
+  _MenuRoute(this.builder) : super(requestFocus: false);
+
+  final WidgetBuilder builder;
+
+  @override
+  Color? get barrierColor => null;
+  @override
+  bool get barrierDismissible => false;
+  @override
+  String? get barrierLabel => null;
+  @override
+  Duration get transitionDuration => Duration.zero;
+
+  @override
+  Widget buildPage(BuildContext context, _, _) => builder(context);
+}
+
 class _AppPopupMenuState extends State<AppPopupMenu> {
-  OverlayEntry? _entry;
+  _MenuRoute? _route;
   bool _open = false;
   late final void Function(Offset?) _openCallback = _openMenu;
   late final VoidCallback _closeCallback = _close;
@@ -508,19 +530,34 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
   @override
   void dispose() {
     _detachController(widget.controller);
-    _entry?.remove();
-    _entry = null;
+    final route = _route;
+    _route = null;
+    if (route != null) {
+      // The page is being taken down: the navigator can't change until after.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _remove(route));
+    }
     super.dispose();
   }
 
+  void _remove(_MenuRoute route) {
+    if (route.isActive) route.navigator!.removeRoute(route);
+  }
+
   void _close() {
-    _entry?.remove();
-    _entry = null;
+    final route = _route;
+    if (route == null) return;
+    _closed(route);
+    _remove(route);
+  }
+
+  void _closed(_MenuRoute route) {
+    if (_route != route) return;
+    _route = null;
     if (mounted) setState(() => _open = false);
   }
 
   void _openMenu([Offset? point]) {
-    if (_entry != null) return;
+    if (_route != null) return;
     final box = context.findRenderObject()! as RenderBox;
     final origin = box.localToGlobal(Offset.zero);
     final anchor = point == null
@@ -546,8 +583,8 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
       media.padding.bottom,
     );
     final bottomLimit = media.size.height - navReserve - DesignTokens.menuGap;
-    final entry = OverlayEntry(
-      builder: (context) => Stack(
+    final route = _MenuRoute(
+      (context) => Stack(
         children: [
           Positioned.fill(
             child: GestureDetector(
@@ -602,8 +639,9 @@ class _AppPopupMenuState extends State<AppPopupMenu> {
         ],
       ),
     );
-    Overlay.of(context).insert(entry);
-    _entry = entry;
+    _route = route;
+    // Back, or anything else that pops it, ends here too.
+    unawaited(Navigator.of(context).push(route).then((_) => _closed(route)));
     setState(() => _open = true);
   }
 

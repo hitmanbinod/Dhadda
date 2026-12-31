@@ -130,19 +130,19 @@ void main() {
       ),
     );
 
-    // Size the content so the list can scroll exactly 70dp: past the 50dp
-    // snap point, short of the full 108dp collapse.
+    // Size the content so the list can scroll exactly 55dp: past the 36dp
+    // snap point, short of the full 80dp collapse.
     await tester.pumpWidget(build(600));
     await tester.pumpAndSettle();
-    final content = 600 + 70 - controller.position.maxScrollExtent;
+    final content = 600 + 55 - controller.position.maxScrollExtent;
     await tester.pumpWidget(build(content));
     await tester.pumpAndSettle();
-    expect(controller.position.maxScrollExtent, closeTo(70, 0.5));
+    expect(controller.position.maxScrollExtent, closeTo(55, 0.5));
 
     await tester.drag(find.text('Tap me'), const Offset(0, -110));
     // With the bug this never settles (pumpAndSettle times out).
     await tester.pumpAndSettle();
-    expect(controller.offset, closeTo(70, 0.5));
+    expect(controller.offset, closeTo(55, 0.5));
     expect(controller.position.isScrollingNotifier.value, isFalse);
 
     await tester.tap(find.text('Tap me'));
@@ -179,7 +179,7 @@ void main() {
     expect(scroll.physics, isA<ClampingScrollPhysics>());
     expect(scroll.controller!.position.maxScrollExtent, 0);
     final centre = tester.getCenter(message).dy;
-    expect(centre, greaterThan(164));
+    expect(centre, greaterThan(136));
     expect(centre, lessThan(800));
   });
 }

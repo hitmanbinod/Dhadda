@@ -16,6 +16,7 @@ import 'package:expense/widgets/collapsing_top_bar.dart';
 import 'package:expense/widgets/loading_placeholder.dart';
 import 'package:expense/widgets/profile_avatar.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -116,7 +117,7 @@ void main() {
       await _open(tester, tab);
       final title = _title(tab);
       final rest = tester.getRect(title);
-      expect(rest.center.dy, closeTo(124, 1), reason: tab);
+      expect(rest.center.dy, closeTo(104, 1), reason: tab);
       // Home's month keeps its 28sp; the other three are 38sp.
       final size = tab == 'home' ? 28 : 38;
       final buttons = find.descendant(
@@ -137,14 +138,15 @@ void main() {
         // The same share of the way up and of the shrink.
         expect(
           now.center.dy,
-          closeTo(rest.center.dy - 96 * at / _range, 0.5),
+          // The large titles start 1dp low, level with the icons.
+          closeTo(rest.center.dy - 76 * at / _range, tab == 'home' ? 0.5 : 1),
           reason: where,
         );
         // On the three tabs the avatar stays on the title's line.
         if (tab != 'home') {
           expect(
             tester.getCenter(buttons).dy,
-            closeTo(now.center.dy, 0.5),
+            closeTo(now.center.dy, TopBarTokens.titleDrop),
             reason: where,
           );
         }
@@ -153,7 +155,15 @@ void main() {
           closeTo(1 - (1 - 20 / size) * at / _range, 0.001),
           reason: where,
         );
-        expect(now.left, closeTo(TopBarTokens.horizontalPadding, 0.01));
+        final outdent = tab == 'home' ? 0 : TopBarTokens.titleOutdent;
+        expect(
+          now.left,
+          closeTo(
+            TopBarTokens.horizontalPadding - outdent * (1 - at / _range),
+            // The test font is wide: a long title is shrunk, and this with it.
+            outdent == 0 ? 0.01 : 0.2,
+          ),
+        );
         expect(
           tester.getSize(find.byKey(CollapsingTopBar.surfaceKey)).height,
           closeTo(TopBarTokens.expandedHeight - at, 0.01),
@@ -210,7 +220,7 @@ void main() {
     await _pumpShell(tester);
     for (final tab in _tabs) {
       await _open(tester, tab);
-      for (final (by, end) in const [(30.0, 0.0), (70.0, _range)]) {
+      for (final (by, end) in const [(24.0, 0.0), (55.0, _range)]) {
         _position(tester).jumpTo(0);
         await tester.pumpAndSettle();
         final g = await _hold(tester);
@@ -236,6 +246,63 @@ void main() {
     }
   });
 
+  testWidgets("Home's month has the same room above and below it", (
+    tester,
+  ) async {
+    await _pumpShell(tester);
+    final avatar = tester.getRect(
+      find.descendant(
+        of: find.byKey(const Key('home-profile')),
+        matching: find.byType(ProfileAvatar),
+      ),
+    );
+    final month = tester.getCenter(_title('home')).dy;
+    // The capitals of a 28sp title are 20dp high.
+    final above = month - 10 - avatar.bottom;
+    final below = TopBarTokens.expandedHeight - (month + 10);
+    expect(above, closeTo(below, 0.5));
+    // The account icon is one 48dp step from the dots, on one line with them
+    // and the avatar.
+    final account = tester.getCenter(
+      find.byKey(const Key('home-account-switch')),
+    );
+    final dots = tester.getCenter(find.byKey(const Key('home-more')));
+    expect(dots.dx - account.dx, closeTo(TopBarTokens.actionTap, 0.01));
+    expect(account.dy, closeTo(avatar.center.dy, 0.01));
+    expect(dots.dy, closeTo(avatar.center.dy, 0.01));
+  });
+
+  testWidgets('Back closes an open menu and stays on the page', (tester) async {
+    await _pumpShell(tester);
+    var left = 0;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemNavigator.pop') left++;
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final settings = find.text('Settings').hitTestable();
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byKey(const Key('home-more')));
+      await tester.pumpAndSettle();
+      expect(settings, findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(settings, findsNothing);
+      expect(left, 0, reason: 'the app stays open');
+    }
+    // With no menu open, Back leaves the app as before.
+    await tester.binding.handlePopRoute();
+    expect(left, 1);
+  });
+
   testWidgets("Home's 3 dots turn into the avatar, which opens the same menu", (
     tester,
   ) async {
@@ -258,7 +325,7 @@ void main() {
           'Edit home',
           'Plan',
           'QR cards',
-          'Check payments',
+          'Scan messages',
           'Link to PC',
           'Settings',
         ])
@@ -286,13 +353,21 @@ void main() {
       expect(opacity(greeting), closeTo((1 - 2 * t).clamp(0, 1), 0.001));
       expect(opacity(dots), closeTo((1 - 2 * t).clamp(0, 1), 0.001));
       expect(opacity(avatar), closeTo((2 * t - 1).clamp(0, 1), 0.001));
-      // It only rises, with the row it stands in.
+      // It rises with its row, and moves over for the avatar.
       expect(
         tester.getRect(account).top,
         closeTo(accountRect.top - 26 * t, 0.01),
         reason: where,
       );
-      expect(tester.getRect(account).left, accountRect.left, reason: where);
+      expect(
+        tester.getRect(account).left,
+        closeTo(
+          accountRect.left -
+              (TopBarTokens.avatarGap + TopBarTokens.restEndShift) * t,
+          0.01,
+        ),
+        reason: where,
+      );
     }
     await g.up();
     await tester.pumpAndSettle();
@@ -342,7 +417,7 @@ void main() {
                   .first,
             )
             .dy,
-        124,
+        104,
         reason: where,
       );
     }

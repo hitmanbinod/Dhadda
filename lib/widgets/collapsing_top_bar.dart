@@ -219,15 +219,34 @@ class _BarContent extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        UpdateAction(besideTitle: header == null),
-        trailing,
+        // The dots end on the 20dp edge themselves, with no room before them.
+        // The others stand 48dp from them at rest and glide to their place
+        // beside the avatar as it comes.
+        Transform.translate(
+          offset: Offset(
+            restEnd == null
+                ? 0
+                : _lerp(
+                    TopBarTokens.avatarGap + TopBarTokens.restEndShift,
+                    0,
+                    t,
+                  ),
+            0,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              UpdateAction(besideTitle: header == null),
+              trailing,
+            ],
+          ),
+        ),
         if (restEnd != null) _swappingEnd(),
       ],
     ),
   );
 
-  /// Both ends keep one place in the row, so the other actions stand still
-  /// while the scroll swaps them.
+  /// Both ends keep one place in the row while the scroll swaps them.
   Widget _swappingEnd() {
     const fadeEnd = DesignTokens.homeHeaderFadeEnd;
     return Stack(
@@ -237,7 +256,10 @@ class _BarContent extends StatelessWidget {
         Padding(
           // The room the avatar keeps before it.
           padding: const EdgeInsets.only(left: TopBarTokens.avatarGap),
-          child: _Fade(opacity: 1 - t / fadeEnd, child: restEnd!),
+          child: Transform.translate(
+            offset: const Offset(TopBarTokens.restEndShift, 0),
+            child: _Fade(opacity: 1 - t / fadeEnd, child: restEnd!),
+          ),
         ),
       ],
     );
@@ -342,7 +364,13 @@ class _BarContent extends StatelessWidget {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
-                        child: titleLine,
+                        child: Transform.translate(
+                          offset: Offset(
+                            _lerp(-TopBarTokens.titleOutdent, 0, t),
+                            _lerp(TopBarTokens.titleDrop, 0, t),
+                          ),
+                          child: titleLine,
+                        ),
                       ),
                     ),
                     _actions(),
@@ -422,7 +450,7 @@ class _BarContent extends StatelessWidget {
         .scale(1)
         .clamp(0.0, TopBarTokens.maxTitleFontScale);
     // The close glyph ends on the 20dp edge, Select all mirrors it.
-    const edge = TopBarTokens.horizontalPadding - TopBarTokens.actionInset;
+    const edge = TopBarTokens.iconEdge;
     final bottom = _titleBottom;
     return SizedBox(
       height: height,

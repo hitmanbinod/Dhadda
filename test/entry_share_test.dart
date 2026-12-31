@@ -2,6 +2,7 @@ import 'package:expense/models.dart';
 import 'package:expense/screens/entry_details_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/top_bar_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -83,14 +84,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // Same header geometry as the tabs: 48dp targets, last circle on the 20dp
-    // page edge (target ends 16dp in), actions edge to edge.
+    // The shared page bar: 48dp targets, the last icon on the 20dp page edge
+    // (its target ends 8dp in), actions edge to edge.
     final screenW =
         tester.view.physicalSize.width / tester.view.devicePixelRatio;
     final more = tester.getRect(find.byKey(const Key('entry-details-more')));
     final edit = tester.getRect(find.byKey(const Key('entry-details-edit')));
     expect(more.size, const Size(48, 48));
-    expect(more.right, screenW - 16);
+    expect(more.right, screenW - TopBarTokens.iconEdge);
     expect(edit.right, more.left);
     await tester.tap(find.byKey(const Key('entry-details-more')));
     await tester.pumpAndSettle();

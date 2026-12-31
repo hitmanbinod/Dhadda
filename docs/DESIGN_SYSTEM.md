@@ -22,21 +22,26 @@ screen and in every state. A screen never restyles its own copy.
   `test/keyboard_rebuild_test.dart` enforces it.
 - **Header actions** (`TopBarAction`): bare 24dp glyph in `textPrimary`, 48dp
   target, 40dp circle only while pressed or open. Actions sit edge to edge, so
-  centres are 48dp apart; the last circle, or the 36dp avatar (`home.avatar`),
-  ends on the 20dp card edge. Nothing in the header scales on collapse.
-  At rest the large title stands low in the bar, centred at 124dp, with open
+  glyphs are 48dp apart, centre to centre: 24dp between one 24dp icon and the
+  next, and the same 24dp before the 36dp avatar (`home.avatar`).
+  **Both sides mirror:** the first and last thing in a bar, an icon's 24dp box
+  (`TopBarTokens.iconEdge`), the avatar or a large title's first letter
+  (`titleOutdent`), stands on the 20dp card edge, on tabs and pushed pages.
+  Nothing in the header scales on collapse.
+  At rest the large title stands low in the bar, centred at 104dp, with open
   space above it. On History, Insights and Ledger it is 38sp and the actions
   and avatar stand on its line. Home's month is 28sp (`smallTitle`), under a
   row, centred at 54dp, of the avatar, the greeting (14sp) over the name
-  (16sp), the account switch and the dots. Over the first 108dp of scrolling
+  (16sp), the account switch and the dots; the month has the same 22dp above and below
+  it. Over the first 80dp of scrolling
   everything glides to the scrolled bar's centre, 28dp, and each title shrinks
   to 20sp; the greeting is gone by half of it. Beside the buttons Home's month
   shrinks further when it must (narrow phone, large text, update ring).
   **Home's last place** swaps with the scroll: the three dots are gone by half
   the collapse, the avatar fades in over the second half and opens the same
-  menu. Both end on the 20dp edge and the place keeps the avatar's width, so
-  the account switch never moves sideways and stands in the other tabs' first
-  column.
+  menu. Both end on the 20dp edge. The account switch stands 48dp from the
+  dots and glides 12dp left to the other tabs' first column as the avatar
+  comes.
   So every tab's scrolled bar ends on the avatar. The avatar is
   never blank: a photo that can't load shows the initial. History's search
   field: search, sort and clear glyphs are one 22dp size; in the scrolled bar
@@ -45,14 +50,15 @@ screen and in every state. A screen never restyles its own copy.
   enforce this on all four tabs.
   A page with its own large title (QR cards, an open QR card) uses
   `PageTopBar.round`: back and its one action as 40dp circles on `card` with a
-  hairline (`TopBarAction.raised`), one on each 20dp edge. Pushed
-  pages use the same widget: Entry details' pencil and three-dots are
-  `TopBarAction`s, followed by a `Spacing.screen - TopBarTokens.actionInset`
-  (16dp) gap so the last circle ends on the 20dp edge. `FormScaffold.actions`
-  adds that gap itself. `test/entry_share_test.dart` measures it.
+  hairline (`TopBarAction.raised`), one on each 20dp edge. Every other
+  pushed page, Entry details too, uses `PageTopBar`: back and the actions are
+  `TopBarAction`s and both ends keep `iconEdge`. `test/pushed_header_test.dart`
+  and `test/entry_share_test.dart` measure it.
+- **Menus** (`AppPopupMenu`) open as a route, so Android's Back closes the menu and stays on the page.
 - **QR cards** (`QrCardFace`): `HeroCard`'s gradient and inks in every theme, 196dp high, 12dp apart, the next one
   showing 48dp. Bank name 20/w500, number masked to its last four digits, QR on a white plate. Under them the front
   card's details (52dp rows, tap to copy) and actions (64dp rows), hairlines running to the screen's right edge.
+  Full screen, a swipe shows the next card; `PageDots`, shared with Home's card stack, stand 24dp from the bottom.
 - **Cropping** (`PhotoCrop`): one control for the profile photo and a QR card's picture: drag, pinch, or the slider
   between the two zoom buttons, inside a 2dp accent outline. The photo is a 180dp circle it always fills, 1x to 4x.
   A QR is a 240dp square on white that shows the whole picture first, 1x to 8x.
@@ -209,7 +215,7 @@ figures (`AppType.tabular`).
   sheets; the header account glyph is `TopBarTokens.actionIcon` 24).
   Spacing is deliberately symmetrical; prefer 4dp increments.
 - `lib/theme/top_bar_tokens.dart`: collapsing bar expanded
-  30+48+22+48+16 = **164dp** on every tab, collapsed 56dp, snap at 46% over 200ms.
+  30+48+2+48+8 = **136dp** on every tab, collapsed 56dp, snap at 45% over 200ms.
   Controls that tuck (`TuckSnap`, `TuckFade`) start at `collapseRange`, where the bar's own snap
   ends, so only one of them pulls. `LoadingTitle` gives the placeholders the same title row.
   `lib/widgets/collapsing_top_bar.dart` + `lib/widgets/app_screen.dart` are the

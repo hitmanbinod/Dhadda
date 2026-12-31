@@ -169,7 +169,7 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   the balance, the money bar, Recent and By category only; a saved layout is kept. Header avatar →
   Settings; tray glyph → Account switcher (All Accounts is the custom
   `assets/icons/account_all.svg`); three dots, or the avatar they turn into when scrolled → Home menu (Edit Home,
-  Plan, QR cards, Check payments, Link to PC, Settings).
+  Plan, QR cards, Scan messages, Link to PC, Settings).
 - **Taps that lead to another tab** go through `_lead` in `lib/main.dart`: it
   announces the carry to `TabCarry` (`lib/widgets/tab_carry.dart`), sets the
   filter and remembers the tab it came from, so Android Back returns there.
@@ -223,7 +223,7 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   `AppScreen` `CustomScrollView` (same physics, collapse curve, snap, fling,
   overscroll and collapsed title); `test/scroll_consistency_test.dart`
   enforces it. History's search row scrolls up under the bar once the title
-  has collapsed (right after the title's 108dp) and hands its slot to a search
+  has collapsed (right after the title's 80dp) and hands its slot to a search
   icon that replaces Export CSV in the bar, frame by frame with the finger,
   snapping to either end; tapping the icon scrolls to the top and focuses
   search (accent icon while a query is active). The pills pin in a
@@ -863,8 +863,12 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
   `QrCard.maskedRef`, kept on the phone and in backups, never sent to the computer page. An open card leaves the
   phone's brightness alone and closes when the app is left. The editor crops a new or saved picture (`PhotoCrop`,
   `cropContained`): cut from the picture's own pixels, never resized, so it still scans. Not zoomed in, the file is
-  stored as it is. A changed picture gets a new file name and the old file is deleted, so a crop can't be widened
-  again: pick the picture again.
+  stored as it is. The whole picture and the framing are kept beside a cropped one (`QrCardStore.originalOf`:
+  `_original.png`, `_crop.json`), so the editor opens it as it was cropped and it can be widened again. A changed
+  picture gets a new file name; the old files are deleted, and all of them go with the card.
+- **Several cards can be pinned.** Full screen (`QrCardViewerScreen`) a swipe shows the next card, in the page's order
+  (`qrCardsInOrder`: pinned, then newest). The Show QR shortcut and a group's Show my QR show the pinned ones, first
+  card first; from the QR cards page it is all cards, starting with the one opened.
 - **Default categories:** Food & Drinks, Travel, Fuel, Rent, Shopping, Bills, Health, Education, Fun, Other. An older
   install gets the new name (only if still "Food") and the two new ones once (`expense_default_categories_v2`).
   Restoring an older backup keeps that backup's own list.

@@ -132,16 +132,16 @@ class _GroupSettleScreenState extends State<GroupSettleScreen> {
     if (day != null && mounted) setState(() => _date = day);
   }
 
-  /// The pinned card to show the person paying you, or the list to pick from.
+  /// The pinned cards to show the person paying you, or the list to pick from.
   Future<void> _showQr() async {
-    final cards = widget.store.qrCards;
-    final pinned = cards.where((c) => c.isPinned).firstOrNull;
-    final card = pinned ?? (cards.length == 1 ? cards.first : null);
+    final cards = qrCardsInOrder(widget.store.qrCards);
+    final pinned = cards.where((c) => c.isPinned).toList();
+    final shown = pinned.isEmpty && cards.length == 1 ? cards : pinned;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => card == null
+        builder: (_) => shown.isEmpty
             ? QrCardsScreen(store: widget.store)
-            : QrCardViewerScreen(card: card),
+            : QrCardViewerScreen(cards: shown),
       ),
     );
   }

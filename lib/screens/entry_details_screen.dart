@@ -8,12 +8,10 @@ import '../format.dart';
 import '../receipts.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
-import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
-import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/account_icon.dart';
 import '../widgets/app_snack_bar.dart';
@@ -27,6 +25,7 @@ import '../widgets/receipt_viewer.dart';
 import '../widgets/sms_origin_section.dart';
 import '../widgets/split_sheet.dart';
 import '../widgets/split_with_section.dart';
+import '../widgets/page_top_bar.dart';
 import '../widgets/top_bar_action.dart';
 import 'add_screen.dart';
 import 'lent_screen.dart' show LoanAddRequest;
@@ -421,72 +420,47 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Header clears the status bar / display cutout in both themes.
-          Padding(
-            padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
-            child: SizedBox(
-              height: DesignTokens.formAppBarHeight,
-              child: Row(
-                children: [
-                  _barIcon(
-                    key: const Key('entry-details-back'),
-                    icon: AppIcons.back,
-                    tooltip: 'Back',
-                    colors: colors,
-                    onTap: () => Navigator.of(context).pop(),
+          PageTopBar(
+            title: 'Transaction details',
+            backKey: const Key('entry-details-back'),
+            onBack: () => Navigator.of(context).pop(),
+            actions: [
+              TopBarAction(
+                key: const Key('entry-details-edit'),
+                icon: AppIcons.edit,
+                tooltip: 'Edit',
+                onPressed: _openEditor,
+              ),
+              AppPopupMenu(
+                buttonBuilder: (context, open, toggle) => TopBarAction(
+                  key: const Key('entry-details-more'),
+                  icon: AppIcons.moreVertical,
+                  tooltip: 'More',
+                  onPressed: toggle,
+                  open: open,
+                ),
+                items: [
+                  PopupItem(
+                    icon: AppIcons.share,
+                    label: 'Share',
+                    onTap: _share,
                   ),
-                  Expanded(
-                    child: Text(
-                      'Transaction details',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.title.copyWith(
-                        fontSize: DesignTokens.formTitleSize,
-                        color: colors.textPrimary,
-                      ),
+                  if (!_income)
+                    PopupItem(
+                      icon: AppIcons.split,
+                      label: 'Split',
+                      onTap: _split,
                     ),
-                  ),
-                  TopBarAction(
-                    key: const Key('entry-details-edit'),
-                    icon: AppIcons.edit,
-                    tooltip: 'Edit',
-                    onPressed: _openEditor,
-                  ),
-                  AppPopupMenu(
-                    buttonBuilder: (context, open, toggle) => TopBarAction(
-                      key: const Key('entry-details-more'),
-                      icon: AppIcons.moreVertical,
-                      tooltip: 'More',
-                      onPressed: toggle,
-                      open: open,
-                    ),
-                    items: [
-                      PopupItem(
-                        icon: AppIcons.share,
-                        label: 'Share',
-                        onTap: _share,
-                      ),
-                      if (!_income)
-                        PopupItem(
-                          icon: AppIcons.split,
-                          label: 'Split',
-                          onTap: _split,
-                        ),
-                      PopupItem(
-                        icon: AppIcons.delete,
-                        label: 'Delete transaction',
-                        color: colors.expense,
-                        dividerBefore: true,
-                        onTap: _deleteEntry,
-                      ),
-                    ],
-                  ),
-                  // The last circle ends on the 20dp page edge, like the tabs.
-                  const SizedBox(
-                    width: Spacing.screen - TopBarTokens.actionInset,
+                  PopupItem(
+                    icon: AppIcons.delete,
+                    label: 'Delete transaction',
+                    color: colors.expense,
+                    dividerBefore: true,
+                    onTap: _deleteEntry,
                   ),
                 ],
               ),
-            ),
+            ],
           ),
           Expanded(
             child: SingleChildScrollView(
@@ -522,30 +496,6 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _barIcon({
-    required Key key,
-    required IconData icon,
-    required String tooltip,
-    required AppColors colors,
-    required VoidCallback onTap,
-  }) {
-    return SizedBox(
-      width: DesignTokens.menuDotsTap,
-      height: DesignTokens.menuDotsTap,
-      child: IconButton(
-        key: key,
-        tooltip: tooltip,
-        onPressed: onTap,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(
-          minWidth: DesignTokens.menuDotsTap,
-          minHeight: DesignTokens.menuDotsTap,
-        ),
-        icon: Icon(icon, size: AppIconSize.nav, color: colors.textPrimary),
       ),
     );
   }

@@ -1,5 +1,6 @@
 // Part 3: add / edit one QR card. The image is picked from the gallery and
 // copied into app-private storage on Save, cropped to what the square shows.
+// The whole picture is kept too, so the crop can be changed later.
 // The account name and number are
 // optional and stay as typed, so the QR cards page can copy them.
 import 'dart:io';
@@ -49,7 +50,12 @@ class _QrCardEditorScreenState extends State<QrCardEditorScreen> {
   /// when there is none, or its file is missing.
   ImageProvider? _image;
   Uint8List? _picked;
+
+  /// Where the picture in the square is read from when it is not [_picked]:
+  /// the original of a cropped card, else the saved picture.
+  File? _source;
   final _framing = ValueNotifier<PhotoFraming>(kUnframed);
+  PhotoFraming _savedFraming = kUnframed;
   bool _saving = false;
 
   @override
@@ -58,8 +64,21 @@ class _QrCardEditorScreenState extends State<QrCardEditorScreen> {
     _label = TextEditingController(text: widget.card?.label ?? '');
     _holder = TextEditingController(text: widget.card?.holder ?? '');
     _ref = TextEditingController(text: widget.card?.maskedRef ?? '');
-    final saved = File(widget.card?.imagePath ?? '');
-    if (saved.existsSync()) _image = FileImage(saved);
+    final path = widget.card?.imagePath ?? '';
+    final original = QrCardStore.originalOf(path);
+    final source = original?.file ?? File(path);
+    if (source.existsSync()) {
+      _source = source;
+      _image = FileImage(source);
+    }
+    if (original != null) {
+      final f = original.framing;
+      _framing.value = _savedFraming = (
+        scale: f.scale,
+        dx: f.dx * _cropSize,
+        dy: f.dy * _cropSize,
+      );
+    }
   }
 
   @override
@@ -96,20 +115,34 @@ class _QrCardEditorScreenState extends State<QrCardEditorScreen> {
     }
   }
 
-  /// The picture to store, or null to keep the saved file. Not zoomed in,
-  /// the picked file is stored as it is.
-  Future<Uint8List?> _imageToSave() async {
-    if (_image == null || _framing.value.scale <= 1) return _picked;
-    final bytes = _picked ?? await File(widget.card!.imagePath).readAsBytes();
-    return cropContained(bytes, _framing.value, _cropSize);
+  /// Whether the crop is still the one the card was saved with.
+  bool get _sameCrop {
+    final now = _framing.value;
+    return (now.scale - _savedFraming.scale).abs() < 0.001 &&
+        (now.dx - _savedFraming.dx).abs() < 0.1 &&
+        (now.dy - _savedFraming.dy).abs() < 0.1;
+  }
+
+  /// The picture to store, or null to keep the saved one. Not zoomed in, the
+  /// whole picture is stored as it is.
+  Future<QrPicture?> _pictureToSave() async {
+    if (_image == null || (_picked == null && _sameCrop)) return null;
+    final bytes = _picked ?? await _source!.readAsBytes();
+    final f = _framing.value;
+    if (f.scale <= 1) return (image: bytes, original: null, framing: null);
+    return (
+      image: await cropContained(bytes, f, _cropSize),
+      original: bytes,
+      framing: (scale: f.scale, dx: f.dx / _cropSize, dy: f.dy / _cropSize),
+    );
   }
 
   Future<void> _save() async {
     if (!_canSave) return;
     setState(() => _saving = true);
-    final Uint8List? image;
+    final QrPicture? picture;
     try {
-      image = await _imageToSave();
+      picture = await _pictureToSave();
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -121,7 +154,7 @@ class _QrCardEditorScreenState extends State<QrCardEditorScreen> {
         label: _label.text,
         holder: _holder.text,
         maskedRef: _ref.text,
-        imageBytes: image!,
+        picture: picture!,
       );
     } else {
       await widget.store.updateQrCard(
@@ -130,7 +163,7 @@ class _QrCardEditorScreenState extends State<QrCardEditorScreen> {
           holder: _holder.text,
           maskedRef: _ref.text,
         ),
-        imageBytes: image,
+        picture: picture,
       );
     }
     if (mounted) Navigator.of(context).pop();

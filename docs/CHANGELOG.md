@@ -8,14 +8,19 @@ Releases + F-Droid only.
 - The top of Home, History, Insights and Ledger is laid out as in 1.16.0 again: large headings with room above, and
   the buttons and your profile picture on the heading's line. As you scroll they glide up into the bar and the heading
   gets smaller, following your finger.
+- The top of every page is even: the left and right sides end on the same line as the cards, icons are equally spaced,
+  and Home's month has the same room above and below it.
 - Ledger: edit money you lent or borrowed. Open it and tap Edit to change the person, amount, date, account or note;
   repayments and the reminder stay.
-- QR cards: crop the picture. Zoom in and drag so that only the code shows, on a new card or one you already have.
+- QR cards: crop the picture. Zoom in and drag so that only the code shows, on a new card or one you already have. The
+  whole picture is kept, so you can change the crop later.
+- QR cards: pin more than one, and swipe between them full screen. Your first card shows first.
+- Fixed: Android's Back left the app while a menu was open. It now closes the menu.
 - Fixed: "Expense" and "Income" in the Category menu had a yellow underline.
 - Fixed: on narrow phones or with large text, Home's month could run under the buttons once scrolled.
 - Home: scrolling up swaps the three dots for your profile picture, which opens the same menu.
 - Settings: "Automatic tracking" is one page for everything that finds payments by itself. SMS import, Allowed
-  senders and My accounts moved there; "Scan messages" is now "Check payments", also in Home's menu.
+  senders and My accounts moved there, and "Scan messages" is "Check payments" there. Home's menu keeps "Scan messages".
 - Checking payments: tap a row's icon to choose its category before adding it.
 - Notification access: if Android keeps the switch locked, Dhadda shows the two steps that unlock it (part of the same
   switched-off feature).

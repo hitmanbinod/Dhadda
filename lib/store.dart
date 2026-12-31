@@ -3175,9 +3175,7 @@ class ExpenseStore extends ChangeNotifier {
 
   Future<void> restoreQrCard(QrCard card, {required int index}) async {
     if (qrCards.any((c) => c.id == card.id)) return;
-    final next = [
-      for (final c in qrCards) card.isPinned ? c.copyWith(isPinned: false) : c,
-    ];
+    final next = [...qrCards];
     _insertAt(next, index, card);
     await _writeQrCards(next);
   }
@@ -5614,16 +5612,16 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The picked bytes are copied verbatim into app-private storage; only the
-  /// path is kept in the card record. The first card is pinned automatically.
+  /// The picture is copied verbatim into app-private storage; only the path is
+  /// kept in the card record. The first card is pinned automatically.
   Future<String> addQrCard({
     required String label,
     required String holder,
     required String maskedRef,
-    required Uint8List imageBytes,
+    required QrPicture picture,
   }) async {
     final id = _uuid.v4();
-    final path = await (await QrCardStore.create()).savePicked(id, imageBytes);
+    final path = await (await QrCardStore.create()).save(id, picture);
     final card = QrCard(
       id: id,
       label: label.trim(),
@@ -5639,13 +5637,13 @@ class ExpenseStore extends ChangeNotifier {
 
   /// A new picture gets a new file name: pictures are cached by path, so the
   /// card would go on showing the old one.
-  Future<void> updateQrCard(QrCard card, {Uint8List? imageBytes}) async {
+  Future<void> updateQrCard(QrCard card, {QrPicture? picture}) async {
     final files = await QrCardStore.create();
     var imagePath = card.imagePath;
-    if (imageBytes != null) {
-      imagePath = await files.savePicked(
+    if (picture != null) {
+      imagePath = await files.save(
         '${card.id}_${DateTime.now().microsecondsSinceEpoch}',
-        imageBytes,
+        picture,
       );
     }
     await _writeQrCards([
@@ -5655,8 +5653,7 @@ class ExpenseStore extends ChangeNotifier {
     if (imagePath != card.imagePath) await purgeQrImage(card.imagePath);
   }
 
-  /// Deleting the pinned card pins the next one, so a non-empty list always
-  /// has exactly one pinned card.
+  /// Deleting the last pinned card pins the next one.
   /// With [keepImage] the file stays until [purgeQrImage], so Undo can bring
   /// the card back.
   Future<void> deleteQrCard(String id, {bool keepImage = false}) async {
@@ -5679,14 +5676,14 @@ class ExpenseStore extends ChangeNotifier {
     }
   }
 
-  /// Tapping a card's pin button makes it the pinned card and unpins the rest.
+  /// Any number of cards can be pinned.
   Future<void> pinQrCard(String id) async {
     await _writeQrCards([
-      for (final c in qrCards) c.copyWith(isPinned: c.id == id),
+      for (final c in qrCards) c.id == id ? c.copyWith(isPinned: true) : c,
     ]);
   }
 
-  /// Takes the pin off [id]; no card is pinned until another one is.
+  /// Takes the pin off [id]; the other cards keep theirs.
   Future<void> unpinQrCard(String id) async {
     await _writeQrCards([
       for (final c in qrCards) c.id == id ? c.copyWith(isPinned: false) : c,

@@ -10,7 +10,7 @@ import 'tokens.g.dart';
 /// scale, padding or timing. Units are dp/sp; the design preview's px equal dp.
 abstract final class TopBarTokens {
   // --- geometry -----------------------------------------------------------
-  /// 30 top + 48 header + 22 gap + 48 title + 16 bottom = 164, on every tab.
+  /// 30 top + 48 header + 2 gap + 48 title + 8 bottom = 136, on every tab.
   static const double expandedHeight =
       AppSpacing.headerTop +
       AppSpacing.header +
@@ -18,7 +18,7 @@ abstract final class TopBarTokens {
       AppSpacing.titleRow +
       titleBottomPadding;
   static const double collapsedHeight = 56;
-  static const double collapseRange = expandedHeight - collapsedHeight; // 108
+  static const double collapseRange = expandedHeight - collapsedHeight; // 80
 
   /// Symmetrical gutter: title on the left, trailing widgets on the right.
   /// Matches the page's 20dp margin so every tab shares one left edge.
@@ -45,6 +45,14 @@ abstract final class TopBarTokens {
   static const FontWeight titleWeight = FontWeight.w700;
   static const double titleLetterSpacing = -0.8;
 
+  /// The large title's letters sit this much above the middle of its line, so
+  /// it is drawn that much lower, level with the icons beside it.
+  static const double titleDrop = 1;
+
+  /// The room a large title's first letter keeps before its stem. It is drawn
+  /// that much further left, so the letter starts on the 20dp card edge.
+  static const double titleOutdent = 2.5;
+
   /// Home's month, and the large title of a page opened from a tab.
   static const double smallTitleFontSize = 28;
   static const double smallTitleLetterSpacing = -0.4;
@@ -61,9 +69,9 @@ abstract final class TopBarTokens {
   /// never by animating the font size.
   static const double titleFontSizeCollapsed = 20;
 
-  /// The 48dp title row ends 16dp above the open bar's edge. The scrolled bar
+  /// The 48dp title row ends 8dp above the open bar's edge. The scrolled bar
   /// centres it (4 + 48 + 4).
-  static const double titleBottomPadding = 16;
+  static const double titleBottomPadding = 8;
   static const double titleBottomPaddingCollapsed = 4;
 
   /// Where Home's row of avatar, greeting and actions starts. It rises to the
@@ -79,7 +87,7 @@ abstract final class TopBarTokens {
 
   // --- snap ----------------------------------------------------------------
   /// About half of the range.
-  static const double snapThreshold = 50;
+  static const double snapThreshold = 36;
   static const Duration snapDuration = Duration(milliseconds: 200);
   static const Curve snapCurve = Curves.easeOutCubic;
 
@@ -93,6 +101,17 @@ abstract final class TopBarTokens {
   /// this much, so its circle ends on the same edge as the cards. Home's 3
   /// dots, every tab's avatar and a pushed page's menu all end there.
   static const double actionInset = (actionTap - actionVisual) / 2;
+
+  /// A bare icon at either end of a bar: its row starts this far from the
+  /// screen, so the 24dp icon itself ends on the 20dp card edge. Back on the
+  /// left and the last icon on the right mirror each other.
+  static const double iconEdge =
+      horizontalPadding - (actionTap - actionIcon) / 2;
+
+  /// Home's 3 dots stand this much further right than an action whose circle
+  /// ends on the edge, so they end where the avatar on the left begins.
+  static const double restEndShift =
+      horizontalPadding - actionInset - iconEdge;
 
   /// The avatar ([DesignTokens.homeAvatar]) is smaller than an action's
   /// circle. Its button sits this much further right, so the avatar itself

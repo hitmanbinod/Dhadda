@@ -2910,3 +2910,15 @@ Branch `feat/motion-foundation`, one session, separate commits:
   - Arm64 release and debug builds pass. At the owner's word the release build of `062c706` went onto the red app on the
     Redmi, as an update (same version, data kept); it opens without errors. Dhadda Dev was not touched. The new
     header's smoothness and cropping a real QR are not measured on the phone yet.
+- 2026-12-31, corrections to that header, several pinned QR cards, crops that can be changed. Not pushed, version still 1.17.0:
+  - Header: 136dp at rest over an 80dp range. Titles and Home's month are centred at 104dp, 20dp higher, so the month has
+    22dp above and below it. Shown to the owner in pictures drawn by the app before the build.
+  - Both sides of every top bar end on the 20dp edge (`TopBarTokens.iconEdge`, `titleOutdent`) and glyphs are 24dp apart.
+    Pushed pages had back at 16dp and the last icon at 32dp. Entry details had its own copy of the bar; it uses
+    `PageTopBar` now. Home's dots stand 8dp nearer the edge than in Dhadda Dev, to match.
+  - Android's Back closes an open menu: `AppPopupMenu` is a `PopupRoute` instead of an overlay entry.
+  - Home's menu says "Scan messages" again, at the owner's word. How SMS is read is unchanged.
+  - QR: pinning one card no longer unpins the rest, and an open card swipes to the next. The original picture and the
+    framing are kept beside a cropped one; cards cropped before this have no original.
+  - Checks: full suite run once in two halves. Three failures, all the old header positions (the Plan columns and the two
+    History pictures), updated and rerun. Analyze no errors or warnings, tokens in sync.

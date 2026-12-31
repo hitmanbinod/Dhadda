@@ -809,7 +809,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     );
   }
 
-  /// "Show QR" shortcut: the pinned card full screen, or the cards screen's
+  /// "Show QR" shortcut: the pinned cards full screen, or the cards screen's
   /// empty state when none exists yet. Wait for the first store load on a
   /// cold start, and never run before the PIN gate has been checked.
   Future<void> _openPinnedQr() async {
@@ -829,21 +829,14 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       }
     }
     if (!mounted) return;
-    final cards = [...store.qrCards]
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    QrCard? pinned;
-    for (final card in cards) {
-      if (card.isPinned) {
-        pinned = card;
-        break;
-      }
-    }
-    final chosen = pinned ?? (cards.isEmpty ? null : cards.first);
+    final cards = qrCardsInOrder(store.qrCards);
+    final pinned = cards.where((c) => c.isPinned).toList();
+    final shown = pinned.isEmpty ? cards.take(1).toList() : pinned;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => chosen == null
+        builder: (_) => shown.isEmpty
             ? QrCardsScreen(store: store)
-            : QrCardViewerScreen(card: chosen),
+            : QrCardViewerScreen(cards: shown),
       ),
     );
   }

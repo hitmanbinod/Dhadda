@@ -705,9 +705,8 @@ class _HomeScreenState extends State<HomeScreen>
           ),
           header: _accountRow(store, colors),
           smallTitle: true,
-          // The account switch stays where it is, scrolled or not. Only the
-          // last place changes: the 3 dots give way to the avatar, which
-          // opens the same menu, so every tab's scrolled bar ends on it.
+          // The 3 dots give way to the avatar as the page scrolls. It opens
+          // the same menu, so every tab's scrolled bar ends on it.
           trailing: AccountPickerButton(
             store: store,
             semanticKey: const Key('home-account-switch'),

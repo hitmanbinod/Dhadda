@@ -97,7 +97,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 20));
   }
 
-  testWidgets('rest: 164dp bar, 38sp bold title, opaque, no blur', (
+  testWidgets('rest: 136dp bar, 38sp bold title, opaque, no blur', (
     tester,
   ) async {
     await tester.pumpWidget(harness(width: 360));
@@ -169,11 +169,11 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await slowDragBy(-42); // ~39%: expanded
+    await slowDragBy(-31); // ~39%: expanded
     expect(controller.offset, 0);
     expect(barHeight(tester), TopBarTokens.expandedHeight);
 
-    await slowDragBy(-90); // past half: collapsed
+    await slowDragBy(-62); // past half: collapsed
     expect(controller.offset, TopBarTokens.collapseRange);
     expect(barHeight(tester), TopBarTokens.collapsedHeight);
   });
