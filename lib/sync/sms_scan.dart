@@ -13,6 +13,7 @@ import '../widgets/sms_review_sheet.dart';
 import 'app_notice.dart';
 import 'capture_sort.dart';
 import 'category_guess.dart';
+import 'pay_apps.dart';
 import 'sms.dart';
 
 /// Rows asked of the phone, so other texts cannot push bank messages out.
@@ -139,8 +140,8 @@ Future<CaptureSorter> openCaptures(
         body: raw[i].body,
         dateMs: raw[i].dateMs,
       ),
-    for (final n in notices)
-      if (sinceMs == null || n.dateMs >= sinceMs) _noticeMessage(store, n),
+    // What the phone kept is waiting however old it is.
+    for (final n in notices) _noticeMessage(store, n),
   ];
   var timed = !kDebugMode;
   return ([
@@ -190,6 +191,49 @@ Future<CaptureSorter> openCaptures(
     body: reading.candidate?.body ?? '${n.title}\n${n.text}'.trim(),
     dateMs: n.dateMs,
   );
+}
+
+/// The app payments the phone keeps. Those that are no payment at all, one-time
+/// codes and those already decided are dropped on the way.
+Future<List<AppNotice>> waitingNotices(ExpenseStore store) async {
+  await payApps.refresh();
+  if (!payApps.on) return const [];
+  final status = {for (final r in store.captures) r.id: r.status};
+  final keep = <AppNotice>[];
+  final drop = <String>[];
+  for (final n in await payApps.waiting()) {
+    final message = _noticeMessage(store, n);
+    final reading = message.reading;
+    if (reading.candidate == null) {
+      reading.leftOut == null || reading.leftOut == LeftOut.code
+          ? drop.add(n.id)
+          : keep.add(n);
+      continue;
+    }
+    final id = captureId(message.sender, message.body, message.dateMs);
+    final decided =
+        const {'added', 'skipped', 'moved'}.contains(status[id]) &&
+        status[chargeId(id)] != 'held';
+    decided && !payApps.held.contains(n.id) ? drop.add(n.id) : keep.add(n);
+  }
+  await payApps.drop(drop);
+  return keep;
+}
+
+/// On open and resume. Auto adds what it may; Manual never reads the inbox and
+/// only counts the app payments. Returns the ids of the entries added.
+Future<List<String>> captureOnOpen(ExpenseStore store) async {
+  if (!store.loaded) return const [];
+  final notices = await waitingNotices(store);
+  if (store.smsMode == 'auto') {
+    return runAutoCapture(store, notices: notices);
+  }
+  if (payApps.on) {
+    final sorted = await readCaptures(store, sms: false, notices: notices);
+    // Nothing of an app is trusted, so this is every ready and check row.
+    store.smsToCheck = sorted.waiting(true);
+  }
+  return const [];
 }
 
 /// One index of past entries per store and scan.
@@ -282,9 +326,14 @@ void resetCategoryGuesses(ExpenseStore store) => _guessers[store] = null;
 Future<List<String>> runAutoCapture(
   ExpenseStore store, {
   bool Function(SmsCandidate) trusted = isTrustedSms,
+  List<AppNotice> notices = const [],
 }) async {
   if (!store.loaded || store.smsMode != 'auto') return const [];
-  if (!await SmsReader.hasPermission()) return const [];
+  final sms = await SmsReader.hasPermission();
+  if (!sms && notices.isEmpty) {
+    if (payApps.on) store.smsToCheck = 0;
+    return const [];
+  }
   // Already on Auto before the switch-on time was kept: start from now.
   if (store.smsAutoSince == 0) {
     await store.setSmsAutoSince(DateTime.now().millisecondsSinceEpoch);
@@ -296,6 +345,8 @@ Future<List<String>> runAutoCapture(
       store,
       sinceMs: store.smsAutoSince - const Duration(days: 1).inMilliseconds,
       trusted: trusted,
+      sms: sms,
+      notices: notices,
     );
   } on SmsReadFailed {
     // The next open tries again; what waited stays counted.
@@ -313,11 +364,14 @@ Future<List<String>> runAutoCapture(
     for (final r in ready)
       if (r.trusted) r,
   ];
+  // An app payment waits until it is checked, however old.
+  bool counts(CaptureRow r) =>
+      r.candidate.source.isNotEmpty || fresh(r.candidate.date);
   final waiting = [
     for (final r in sorted.check)
-      if (fresh(r.candidate.date)) r,
-    for (final r in ready)
-      if (!r.trusted) r,
+      if (counts(r)) r,
+    for (final r in sorted.ready)
+      if (!r.trusted && counts(r)) r,
   ];
   final built = buildCaptured(store, picks);
   final saved = await store.saveCaptured(
@@ -346,16 +400,16 @@ void showSmsPermissionNeeded(ScaffoldMessengerState messenger) =>
 /// Set while a scan is reading, so a second tap opens no second sheet.
 bool _scanning = false;
 
-/// Opt-in SMS import shared by Settings and the Home overflow menu. What it
-/// finds is added only from the review sheet.
+/// Check payments: the SMS and the app payments, from the tracking page and
+/// Home's menu. What it finds is added only from the review sheet.
 Future<void> scanSmsNow(BuildContext context, ExpenseStore store) async {
   if (_scanning) return;
   _scanning = true;
-  final CaptureSorter sorter;
+  final _Found found;
   try {
-    final found = await _scan(context, store);
-    if (found == null) return;
-    sorter = found;
+    final result = await _scan(context, store);
+    if (result == null) return;
+    found = result;
   } finally {
     _scanning = false;
   }
@@ -363,28 +417,45 @@ Future<void> scanSmsNow(BuildContext context, ExpenseStore store) async {
   await showSmsReviewSheet(
     context,
     store: store,
-    sorter: sorter,
+    sorter: found.sorter,
     messenger: ScaffoldMessenger.of(context),
+    notices: found.notices,
   );
 }
 
+/// [notices]: the ids of the kept notifications that were read.
+typedef _Found = ({CaptureSorter sorter, List<String> notices});
+
 /// Null when there is nothing to show.
-Future<CaptureSorter?> _scan(BuildContext context, ExpenseStore store) async {
+Future<_Found?> _scan(BuildContext context, ExpenseStore store) async {
   final messenger = ScaffoldMessenger.of(context);
   // Still there when the screen that asked has closed.
   final root = Navigator.maybeOf(context)?.context ?? context;
-  if (!await askForSms(context) || !context.mounted) return null;
+  final notices = await waitingNotices(store);
+  final apps = payApps.reading;
+  // With app payments on, a check never asks for the SMS.
+  final bool sms;
+  if (apps) {
+    sms = await SmsReader.hasPermission();
+  } else {
+    if (!context.mounted) return null;
+    sms = await askForSms(context);
+    if (!sms) return null;
+  }
+  if (!context.mounted) return null;
   // Only said when the wait can be felt.
-  final slow = Timer(const Duration(milliseconds: 400), () {
-    AppSnackBar.showOn(
-      messenger,
-      'Reading SMS…',
-      duration: const Duration(seconds: 1),
-    );
-  });
+  final slow = sms
+      ? Timer(const Duration(milliseconds: 400), () {
+          AppSnackBar.showOn(
+            messenger,
+            'Reading SMS…',
+            duration: const Duration(seconds: 1),
+          );
+        })
+      : null;
   final CaptureSorter sorter;
   try {
-    sorter = await openCaptures(store);
+    sorter = await openCaptures(store, sms: sms, notices: notices);
   } on SmsReadFailed {
     AppSnackBar.action(
       messenger,
@@ -397,8 +468,9 @@ Future<CaptureSorter?> _scan(BuildContext context, ExpenseStore store) async {
     );
     return null;
   } finally {
-    slow.cancel();
+    slow?.cancel();
   }
+  final ids = [for (final n in notices) n.id];
   final sorted = sorter();
   if (sorted.ready.isEmpty &&
       sorted.check.isEmpty &&
@@ -407,9 +479,14 @@ Future<CaptureSorter?> _scan(BuildContext context, ExpenseStore store) async {
     store.smsToCheck = 0;
     // What the owner left out is still worth opening the sheet for.
     if (sorted.skipped.isEmpty) {
-      AppSnackBar.showOn(messenger, 'No new bank/wallet SMS found.');
+      // Only repeats of what is already added.
+      await payApps.drop(ids.where((id) => !payApps.held.contains(id)));
+      AppSnackBar.showOn(
+        messenger,
+        apps ? 'No new payments found.' : 'No new bank/wallet SMS found.',
+      );
       return null;
     }
   }
-  return sorter;
+  return (sorter: sorter, notices: ids);
 }

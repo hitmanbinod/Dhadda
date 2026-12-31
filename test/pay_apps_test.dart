@@ -1,0 +1,100 @@
+// The Dart side of the payment-app channel. The channel is mocked.
+import 'package:expense/store.dart';
+import 'package:expense/sync/pay_apps.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'pay_apps_support.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(payChannel, null);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  test('a phone without the channel reads as not available', () async {
+    payApps.reset();
+    await payApps.refresh();
+    expect(payApps.available, isFalse);
+    expect(payApps.on, isFalse);
+    expect(await payApps.waiting(), isEmpty);
+    await payApps.drop(['a']);
+    await payApps.openAccess();
+    expect(await payApps.openAutostart(), isFalse);
+    await payApps.clear();
+  });
+
+  test('off Android nothing is asked', () async {
+    final phone = twoApps();
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await payApps.refresh();
+    await payApps.waiting();
+    await payApps.clear();
+    expect(phone.calls, isEmpty);
+    expect(payApps.available, isFalse);
+  });
+
+  test('status and apps are read, and a switch is passed on', () async {
+    final phone = twoApps()..app('com.example.bank', 'Eurobank', known: false);
+    await payApps.refresh();
+    expect(payApps.reading, isTrue);
+    expect(payApps.chosen, 2);
+    expect(payApps.autostart, 'off');
+    expect(payApps.apps.map((a) => a.label), ['eSewa', 'Khalti', 'Eurobank']);
+    await payApps.choose('com.khalti', false);
+    expect(payApps.chosen, 1);
+    expect(payApps.apps[1].chosen, isFalse);
+    expect(phone.calls, contains('choose'));
+    expect(phone.calls, isNot(contains('reconnect')));
+  });
+
+  test('what waits comes back as notices', () async {
+    twoApps().notice('n1', 'You paid Rs 5', date: DateTime(2026, 12, 1));
+    final waiting = await payApps.waiting();
+    expect(waiting.single.id, 'n1');
+    expect(waiting.single.package, 'com.f1soft.esewa');
+  });
+
+  test('a listener that is off is asked to reconnect', () async {
+    final phone = twoApps(connected: false);
+    await payApps.refresh();
+    expect(phone.calls, contains('reconnect'));
+    expect(payApps.stopped, isFalse);
+  });
+
+  test('stopped when it stays off', () async {
+    twoApps(connected: false, reconnects: false);
+    await payApps.refresh();
+    expect(payApps.stopped, isTrue);
+  });
+
+  test('not stopped with no app switched on', () async {
+    FakePhone(connected: false, reconnects: false);
+    await payApps.refresh();
+    expect(payApps.stopped, isFalse);
+  });
+
+  test('a refresh during a refresh reads once more', () async {
+    final phone = twoApps();
+    final first = payApps.refresh();
+    phone.allowed = false;
+    await Future.wait([first, payApps.refresh()]);
+    expect(payApps.allowed, isFalse);
+  });
+
+  test('erasing everything clears the phone store and the yes', () async {
+    SharedPreferences.setMockInitialValues({});
+    final phone = twoApps()
+      ..notice('n1', 'You paid Rs 5', date: DateTime(2026, 12, 1));
+    final store = ExpenseStore();
+    await store.load();
+    await payApps.refresh();
+    await store.eraseAll();
+    expect(phone.calls, contains('clear'));
+    expect(phone.waiting, isEmpty);
+    expect(payApps.agreed, isFalse);
+  });
+}

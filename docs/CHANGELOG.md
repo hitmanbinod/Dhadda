@@ -3,6 +3,14 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased
+
+- Settings: "Automatic tracking" is one page for everything that finds payments by itself. SMS import, Allowed
+  senders and My accounts moved there; "Scan messages" is now "Check payments", also in Home's menu.
+- Checking payments: tap a row's icon to choose its category before adding it.
+- Payment app notifications: reading, sorting and the screens are in the code but switched off, because the part
+  that listens for notifications is not built yet.
+
 ## 1.17.0 — 2026-12-31 (New look)
 
 - Opens faster: about 0.15 s sooner than 1.16.0 in our tests (typically 0.54 s against 0.69 s).

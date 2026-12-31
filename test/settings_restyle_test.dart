@@ -9,9 +9,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'pay_apps_support.dart';
+
 /// Settings now mirrors Home: titled cards, tinted icon badges, accent pills
 /// and a single account/avatar sheet. Actions themselves stay unchanged.
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(noPayApps);
+
   Future<ExpenseStore> readyStore() async {
     SharedPreferences.setMockInitialValues({});
     final store = ExpenseStore();
@@ -88,18 +93,20 @@ void main() {
       'Money',
       'Privacy',
       'Data',
-      'SMS',
       'About',
     ]) {
       expect(find.text(title), findsOneWidget, reason: title);
     }
     expect(find.text('Open sync'), findsNothing);
-    expect(find.byType(SettingsSectionTitle), findsNWidgets(7));
+    expect(find.byType(SettingsSectionTitle), findsNWidgets(6));
     expect(find.byKey(const Key('settings-widgets')), findsOneWidget);
     expect(find.byType(SettingsCard), findsWidgets);
     expect(find.byType(SettingsIconBadge), findsWidgets);
-    // Calendar toggle and SMS mode, both accent-bound pills.
-    expect(find.byType(PillSegments), findsNWidgets(2));
+    // Calendar toggle and, on the tracking page, SMS mode: accent-bound pills.
+    expect(find.byType(PillSegments), findsOneWidget);
+    await tester.tap(find.byKey(const Key('settings-tracking')));
+    await tester.pumpAndSettle();
+    expect(find.byType(PillSegments), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -972,6 +972,16 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
 - All bottom sheets clip to their rounded top (`bottomSheetTheme`).
 - One-time codes are always masked.
 
+### Automatic tracking (2026-12, unreleased)
+
+- **Page:** `PageTopBar`, one caption line, then `SettingsCard`s: what to do, Bank SMS, App notifications. A listener
+  the phone stopped is said in the expense colour on the row and in Settings, value "Fix".
+- **App rows:** `SettingsSwitchRow` with `leading` (also on `SettingsRow`): the app's own icon at 28 in the 40dp tile, or
+  its first letter. `titleMaxLines` 2.
+- **"Spent or received?"** has the look of the own-accounts question card: "Spent" tinted, "Received" and "Not sure" neutral.
+- **Row icon as a button** (`AppListRow.onIconTap`): a 48dp target around the tile, nothing moves; TalkBack gets the
+  action "Choose category".
+
 ## Copy
 
 User-facing text is minimal and never carries icons, colours or spacing of its

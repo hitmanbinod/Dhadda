@@ -2855,3 +2855,13 @@ Branch `feat/motion-foundation`, one session, separate commits:
   - GitHub's checks passed on master and on the tag, 2267 tests on Linux included, so the icon font fix in `3ed6d9d` holds there.
   - Checked on the published files: checksums, release certificate and version code 22 on all four APKs; `v1.17.0` is latest.
   - The owner's red app was updated in place over USB from 1.16.0 (21) with the published arm64 APK and opens without errors.
+- 2026-12-31, payment notifications (4.2), everything but the Android listener. Not pushed, version still 1.17.0:
+  - Reader in `3832b5c`, 88 made-up samples. Review caught a wrong rule: any wallet message with "your ... bank" was own
+    money, so "paid to X from your HDFC Bank" would have gone missing as spending. Fixed, with samples.
+  - Automatic tracking page, its sheets, the "Spent or received?" question, a category from a row's icon. Compared
+    with the approved pictures by drawing the real screens in a test.
+  - Weak: most messages that are not in English are asked, without a shop; only eSewa's and Google Wallet's wordings are
+    known, the rest is made up.
+  - The trial code in `android/app/src/debug` stays until the real listener replaces it.
+  - Still to do: listener and storage, the step for Android's restricted settings, privacy text, What's new, version.
+  - Checks: full suite 2328 passed, analyze no errors or warnings, arm64 debug build passes, tokens in sync. Not tried on a phone.

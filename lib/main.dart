@@ -436,11 +436,11 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     _autoSms(store);
   }
 
-  /// Auto mode: add what Auto may from new SMS; manual mode reads nothing.
-  /// Single-flight: boot and resume can both fire this. Later calls while one
-  /// is in flight are dropped (the next lifecycle event retries).
+  /// Auto mode adds what it may from new SMS; Manual never reads the inbox.
+  /// Both count the app payments that wait. Single-flight: boot and resume can
+  /// both fire this. Later calls while one is in flight are dropped (the next
+  /// lifecycle event retries).
   Future<void> _autoSms(ExpenseStore store) async {
-    if (store.smsMode != 'auto') return;
     if (_smsBusy) return;
     _smsBusy = true;
     try {
@@ -452,7 +452,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
 
   Future<void> _runAutoSms(ExpenseStore store) async {
     try {
-      final ids = await runAutoCapture(store);
+      final ids = await captureOnOpen(store);
       if (ids.isEmpty || !mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       final check = store.smsToCheck;

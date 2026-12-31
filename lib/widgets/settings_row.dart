@@ -143,7 +143,10 @@ class SettingsIconBadge extends StatelessWidget {
 /// trailing control. [content] lets complex rows (backup, SMS, About) keep
 /// the same anatomy while hosting their own widgets under the text.
 class SettingsRow extends StatelessWidget {
-  final IconData icon;
+  final IconData? icon;
+
+  /// Takes the badge's place (an app's own icon, in the same tile).
+  final Widget? leading;
   final Color? iconColor;
   final bool destructive;
 
@@ -166,7 +169,8 @@ class SettingsRow extends StatelessWidget {
   const SettingsRow({
     super.key,
     this.inset = Spacing.lg,
-    required this.icon,
+    this.icon,
+    this.leading,
     this.title,
     this.titleMaxLines = 1,
     this.iconColor,
@@ -177,7 +181,7 @@ class SettingsRow extends StatelessWidget {
     this.trailing,
     this.content,
     this.onTap,
-  });
+  }) : assert(icon != null || leading != null);
 
   @override
   Widget build(BuildContext context) {
@@ -203,7 +207,12 @@ class SettingsRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            SettingsIconBadge(icon, color: iconColor, destructive: destructive),
+            leading ??
+                SettingsIconBadge(
+                  icon!,
+                  color: iconColor,
+                  destructive: destructive,
+                ),
             const SizedBox(width: Spacing.md),
             Expanded(
               child: Column(
@@ -269,9 +278,11 @@ class SettingsRow extends StatelessWidget {
 /// while keeping the badge/text/switch anatomy identical to every other row.
 class SettingsSwitchRow extends StatelessWidget {
   final Key? switchKey;
-  final IconData icon;
+  final IconData? icon;
+  final Widget? leading;
   final Color? iconColor;
   final String title;
+  final int titleMaxLines;
   final String? subtitle;
   final String? note;
   final bool value;
@@ -283,8 +294,10 @@ class SettingsSwitchRow extends StatelessWidget {
   const SettingsSwitchRow({
     super.key,
     this.switchKey,
-    required this.icon,
+    this.icon,
+    this.leading,
     required this.title,
+    this.titleMaxLines = 1,
     required this.value,
     required this.onChanged,
     this.iconColor,
@@ -309,9 +322,11 @@ class SettingsSwitchRow extends StatelessWidget {
         child: SettingsRow(
           key: switchKey,
           icon: icon,
+          leading: leading,
           iconColor: iconColor,
           inset: inset,
           title: title,
+          titleMaxLines: titleMaxLines,
           subtitle: subtitle,
           note: note,
           // The Switch is visual here; the InkWell on the row owns the tap so

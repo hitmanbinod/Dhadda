@@ -2,12 +2,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:intl/intl.dart';
 
 import '../app_dates.dart';
 import '../format.dart';
 import '../store.dart';
 import '../sync/capture_sort.dart';
+import '../sync/pay_apps.dart';
 import '../sync/sms.dart';
 import '../sync/sms_banks.dart';
 import '../sync/sms_parse.dart';
@@ -23,6 +25,7 @@ import '../theme/typography.dart';
 import 'app_card.dart';
 import 'app_list_row.dart';
 import 'app_snack_bar.dart';
+import 'category_picker_sheet.dart';
 import 'check_circle.dart';
 import 'choice_grid.dart';
 import 'form/form_sheet.dart';
@@ -70,6 +73,7 @@ Future<void> showSmsReviewSheet(
   required ScaffoldMessengerState messenger,
   ReviewSource source = ReviewSource.sms,
   DateQuestion? dates,
+  List<String> notices = const [],
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
@@ -82,6 +86,7 @@ Future<void> showSmsReviewSheet(
     messenger: messenger,
     source: source,
     dates: dates,
+    notices: notices,
   ),
 );
 
@@ -93,7 +98,12 @@ class SmsReviewSheet extends StatefulWidget {
     required this.messenger,
     this.source = ReviewSource.sms,
     this.dates,
+    this.notices = const [],
   });
+
+  /// The kept notifications this was made from: all but those still waiting
+  /// for an answer are dropped once it is finished.
+  final List<String> notices;
 
   final ExpenseStore store;
   final CaptureSorter sorter;
@@ -118,6 +128,15 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
   /// "Is this yours?" for messages that name no number worth remembering;
   /// null is "Not sure".
   final _answers = <String, bool?>{};
+
+  /// "Spent or received?" by record id: true is received, null "Not sure".
+  final _ways = <String, bool?>{};
+
+  /// Rows left out as "Not sure" that were tapped, and are asked where they are.
+  final _askAgain = <String>{};
+
+  /// Categories picked from a row's icon, by record id.
+  final _categories = <String, String>{};
   bool _saving = false;
   bool _failed = false;
   bool _movedOpen = false;
@@ -126,9 +145,10 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
 
   /// How many questions this sheet started with, for "1 of 4".
   late int _asked;
+  late int _askedWays;
 
   // Put in order once per sort, not on every build.
-  late List<CaptureRow> _ready, _doubts, _skipped;
+  late List<CaptureRow> _ready, _doubts, _skipped, _wayQuestions;
   late List<List<CaptureRow>> _questions;
   late List<MovedRow> _moved;
 
@@ -140,15 +160,20 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
     super.initState();
     _show(_sorter());
     _asked = _questions.length;
+    _askedWays = _wayQuestions.length;
   }
 
   void _show(CaptureSorted sorted) {
     _sorted = sorted;
     _ready = _newestFirst(sorted.ready, (r) => r.candidate.date);
     final check = _newestFirst(sorted.check, (r) => r.candidate.date);
+    _wayQuestions = [
+      for (final r in check)
+        if (r.askWay) r,
+    ];
     _doubts = [
       for (final r in check)
-        if (!r.askOwner) r,
+        if (!r.askOwner && !r.askWay) r,
     ];
     // A bank a statement only names is one question for all its rows.
     final questions = <String, List<CaptureRow>>{};
@@ -206,9 +231,41 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
     }
     if (!mounted) return;
     setState(() {
-      _show(_sorter(_answers));
+      _resort();
       _failed = false;
     });
+  }
+
+  void _resort() {
+    _show(_sorter(_answers, _ways));
+    // An answer can raise the next kind of question.
+    _asked = math.max(_asked, _questions.length);
+  }
+
+  void _answerWay(CaptureRow row, bool? received) {
+    if (_saving) return;
+    Haptics.selection();
+    final id = row.record.id;
+    setState(() {
+      _ways[id] = received;
+      // One asked again was tapped to be added.
+      if (_askAgain.remove(id) && received != null) _choice[id] = true;
+      _resort();
+      _failed = false;
+    });
+  }
+
+  Future<void> _pickCategory(CaptureRow row) async {
+    if (_saving) return;
+    final id = row.record.id;
+    final picked = await showCategoryPicker(
+      context,
+      _store,
+      type: row.candidate.isIncome ? 'income' : 'expense',
+      selectedId: _categories[id] ?? captureCategory(_store, row),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _categories[id] = picked);
   }
 
   void _answerDate(bool dayFirst) {
@@ -221,8 +278,12 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
       // Another reading of the dates is other rows.
       _choice.clear();
       _answers.clear();
+      _ways.clear();
+      _askAgain.clear();
+      _categories.clear();
       _show(_sorter());
       _asked = _questions.length;
+      _askedWays = _wayQuestions.length;
     });
   }
 
@@ -230,10 +291,12 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
   int get _count =>
       _sorted.ready.where((r) => _ticked(r.record.id, ready: true)).length +
       _sorted.check
-          .where((r) => !r.askOwner && _ticked(r.record.id))
+          .where((r) => !r.askOwner && !r.askWay && _ticked(r.record.id))
           .length +
       _sorted.moved.where((m) => _ticked(m.records.first.id)).length +
-      _sorted.skipped.where((r) => _ticked(r.record.id)).length;
+      _sorted.skipped
+          .where((r) => !r.askWay && _ticked(r.record.id))
+          .length;
 
   Future<void> _finish() async {
     if (_saving) return;
@@ -249,7 +312,7 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
     final sides = <String, List<CaptureRecord>>{};
     for (final (rows, ready) in [(_sorted.ready, true), (_sorted.check, false)]) {
       for (final row in rows) {
-        if (row.askOwner) continue;
+        if (row.askOwner || row.askWay) continue;
         if (_ticked(row.record.id, ready: ready)) {
           picks.add(row);
         } else {
@@ -275,14 +338,19 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
     // yet, and gets one so it is not asked again.
     for (final row in _sorted.skipped) {
       final id = row.record.id;
-      if (_ticked(id)) {
+      if (!row.askWay && _ticked(id)) {
         picks.add(row);
-      } else if (_answers.containsKey(id) && _answers[id] == null) {
+      } else if (_answers.containsKey(id) && _answers[id] == null ||
+          _ways.containsKey(id) && _ways[id] == null) {
         others.add(row.record.copyWith(status: 'skipped'));
       }
     }
-    final waiting = _sorted.check.where((r) => r.askOwner).length;
-    final built = buildCaptured(_store, picks);
+    final unanswered = [
+      for (final r in _sorted.check)
+        if (r.askOwner || r.askWay) r,
+    ];
+    final waiting = unanswered.length;
+    final built = buildCaptured(_store, picks, categories: _categories);
     for (final record in built.records) {
       for (final other in sides[record.id] ?? const <CaptureRecord>[]) {
         others.add(other.copyWith(status: 'moved', txnId: record.txnId));
@@ -308,6 +376,8 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
       }
       return;
     }
+    final dropped = {...widget.notices}
+      ..removeAll([for (final r in unanswered) r.candidate.id]);
     // A statement's questions are asked again when it is imported again.
     if (!_file) _store.smsToCheck = waiting;
     final have = {for (final t in _store.transactions) t.id};
@@ -320,12 +390,25 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
     if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
       Navigator.of(context).pop();
     }
-    if (added.isEmpty || !messenger.mounted) return;
+    if (added.isEmpty || !messenger.mounted) {
+      await payApps.drop(dropped);
+      return;
+    }
+    // Undo needs their words again, so they go only once it is off offer.
+    payApps.held.addAll(dropped);
     AppSnackBar.undo(
       messenger,
-      'Added ${added.length} from ${widget.source.from}',
+      _file
+          ? 'Added ${added.length} from ${widget.source.from}'
+          : 'Added ${added.length} '
+                '${added.length == 1 ? 'payment' : 'payments'}',
       icon: widget.source.icon,
+      onExpire: () {
+        payApps.held.removeAll(dropped);
+        payApps.drop(dropped);
+      },
       onUndo: () async {
+        payApps.held.removeAll(dropped);
         if (!await store.undoCaptured(added)) {
           AppSnackBar.showOn(messenger, 'Could not undo.');
         }
@@ -390,8 +473,10 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
     required DateTime date,
     required bool? income,
     required bool ticked,
-  }) => MergeSemantics(
-    child: AppListRow(
+    VoidCallback? onIconTap,
+    VoidCallback? onTap,
+  }) {
+    final row = AppListRow(
       key: Key('sms-row-$id'),
       category: category,
       leading: leading,
@@ -405,9 +490,22 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
         padding: const EdgeInsets.only(left: Spacing.sm),
         child: CheckCircle(checked: ticked),
       ),
-      onTap: () => _toggle(id, ticked),
-    ),
-  );
+      onTap: onTap ?? () => _toggle(id, ticked),
+      onIconTap: onIconTap,
+      iconTapKey: Key('sms-category-$id'),
+    );
+    return MergeSemantics(
+      child: onIconTap == null
+          ? row
+          : Semantics(
+              customSemanticsActions: {
+                const CustomSemanticsAction(label: 'Choose category'):
+                    onIconTap,
+              },
+              child: row,
+            ),
+    );
+  }
 
   Widget _captureRow(
     CaptureRow row, {
@@ -415,7 +513,9 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
     bool skipped = false,
   }) {
     final c = row.candidate;
-    final category = _store.categoryOf(captureCategory(_store, row));
+    final category = _store.categoryOf(
+      _categories[row.record.id] ?? captureCategory(_store, row),
+    );
     // Dhadda's own file may hold an entry with a category and nothing else.
     final title = c.category.isNotEmpty && c.note.isEmpty
         ? category.name
@@ -423,6 +523,11 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
     final doubt = row.doubt;
     final remark = c.note.isNotEmpty && c.note != title
         ? c.note
+        // An app payment says where it came from, or that it named nobody.
+        : c.source.isNotEmpty && !row.isCharge
+        ? (!c.isIncome && title == '${c.source} payment'
+              ? 'no shop named'
+              : c.source)
         : !_file
         ? ''
         : c.account.isNotEmpty
@@ -439,8 +544,13 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
           : [category.name, if (remark.isNotEmpty) remark].join(' · '),
       amount: c.amount,
       date: c.date,
-      income: c.isIncome,
-      ticked: _ticked(row.record.id, ready: ready),
+      income: row.askWay ? null : c.isIncome,
+      ticked: !row.askWay && _ticked(row.record.id, ready: ready),
+      onIconTap: row.askWay ? null : () => _pickCategory(row),
+      // Which way it went has to be known before it can be added.
+      onTap: row.askWay && !_saving
+          ? () => setState(() => _askAgain.add(row.record.id))
+          : null,
     );
   }
 
@@ -498,22 +608,110 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
     onPressed: onPressed,
   );
 
+  String _weekdayAndTime(DateTime date) {
+    final time = MaterialLocalizations.of(context).formatTimeOfDay(
+      TimeOfDay.fromDateTime(date),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    return '${DateFormat.EEEE().format(date)}, $time';
+  }
+
+  /// The message's own words, three lines at most.
+  Widget _quoteBox(Key key, String quote) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      DesignTokens.listPaddingH,
+      0,
+      DesignTokens.listPaddingH,
+      Spacing.sm,
+    ),
+    child: Container(
+      key: key,
+      padding: const EdgeInsets.symmetric(
+        horizontal: Spacing.md,
+        vertical: Spacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.of(context).field,
+        borderRadius: AppShape.of(context).cornerRadius(Radii.field),
+      ),
+      child: Text(
+        '“$quote”',
+        maxLines: 3,
+        overflow: TextOverflow.ellipsis,
+        style: AppType.caption.copyWith(
+          color: AppColors.of(context).textPrimary,
+        ),
+      ),
+    ),
+  );
+
+  /// A notification's words; any long number that is not the sum is masked.
+  String _noticeQuote(SmsCandidate c) => _masked(
+    c.body
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim()
+        .replaceAllMapped(
+          RegExp(r'\p{Nd}{4,}', unicode: true),
+          (m) => double.tryParse(m[0]!) == c.amount ? m[0]! : '••••',
+        ),
+  );
+
+  /// "Spent or received?" about one app payment.
+  Widget _wayCard(CaptureRow row) {
+    final c = row.candidate;
+    final id = row.record.id;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        MergeSemantics(
+          child: AppListRow(
+            key: Key('sms-row-$id'),
+            category: _store.categoryOf('other'),
+            leading: const SettingsIconBadge(AppIcons.question),
+            title: c.source.isEmpty ? senderTitle(c.sender) : c.source,
+            subtitle: _weekdayAndTime(c.date),
+            subtitleMaxLines: _largeText ? 2 : 1,
+            amount: _money(c.amount, null),
+            amountCaption: appDayShort(c.date),
+            amountBelow: _largeText,
+          ),
+        ),
+        _quoteBox(Key('way-quote-$id'), _noticeQuote(c)),
+        _answerRow([
+          _answerButton(
+            'way-spent-$id',
+            'Spent',
+            () => _answerWay(row, false),
+            neutral: false,
+          ),
+          _answerButton(
+            'way-received-$id',
+            'Received',
+            () => _answerWay(row, true),
+          ),
+          _answerButton(
+            'way-unsure-$id',
+            'Not sure',
+            () => _answerWay(row, null),
+          ),
+        ]),
+      ],
+    );
+  }
+
   /// The one question on show.
   Widget _askCard(List<CaptureRow> rows) {
-    final colors = AppColors.of(context);
     final row = rows.first;
     final c = row.candidate;
     final id = row.record.id;
     final bank = c.otherBank;
-    final time = MaterialLocalizations.of(context).formatTimeOfDay(
-      TimeOfDay.fromDateTime(c.date),
-      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-    );
     var total = 0.0;
     for (final r in rows) {
       total += r.candidate.amount;
     }
-    final quote = _file ? '' : _quote(c);
+    // An app's words are quoted only when asking which way the money went.
+    final quote = _file || c.source.isNotEmpty ? '' : _quote(c);
     return AppCardSegment(
       first: true,
       last: true,
@@ -531,7 +729,7 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
                   : '${rows.any((r) => r.candidate.isIncome) ? 'From' : 'To'}'
                         ' $bank',
               subtitle: bank.isEmpty
-                  ? '${DateFormat.EEEE().format(c.date)}, $time'
+                  ? _weekdayAndTime(c.date)
                   : rows.length == 1
                   ? 'Once in this statement'
                   : '${rows.length} times in this statement',
@@ -545,31 +743,7 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
             ),
           ),
           if (quote.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                DesignTokens.listPaddingH,
-                0,
-                DesignTokens.listPaddingH,
-                Spacing.sm,
-              ),
-              child: Container(
-                key: const Key('sms-ask-quote'),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Spacing.md,
-                  vertical: Spacing.sm,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.field,
-                  borderRadius: AppShape.of(context).cornerRadius(Radii.field),
-                ),
-                child: Text(
-                  '“$quote”',
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.caption.copyWith(color: colors.textPrimary),
-                ),
-              ),
-            ),
+            _quoteBox(const Key('sms-ask-quote'), quote),
           _answerRow([
             _answerButton(
               'sms-mine-$id',
@@ -763,6 +937,20 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
       heading('Which date is ${dates.sample}?', null);
       items.add((_) => _dateCard(dates));
     }
+    if (_wayQuestions.isNotEmpty) {
+      final of = math.max(_askedWays, _wayQuestions.length);
+      heading(
+        'Spent or received?',
+        of > 1 ? '${of - _wayQuestions.length + 1} of $of' : null,
+      );
+      items.add(
+        (_) => AppCardSegment(
+          first: true,
+          last: true,
+          child: _wayCard(_wayQuestions.first),
+        ),
+      );
+    }
     if (_questions.isNotEmpty) {
       heading(
         'Between your own accounts?',
@@ -826,7 +1014,12 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
       );
       if (_leftOpen) {
         for (final r in skipped) {
-          row(_tileInset, (_) => _captureRow(r, ready: false, skipped: true));
+          row(
+            _tileInset,
+            (_) => _askAgain.contains(r.record.id)
+                ? _wayCard(r)
+                : _captureRow(r, ready: false, skipped: true),
+          );
         }
         for (final r in left) {
           row(DesignTokens.listPaddingH, (_) => _leftOutRow(r));
@@ -875,7 +1068,8 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
     final colors = AppColors.of(context);
     final items = _body();
     final count = _count;
-    final toCheck = _questions.length + _doubts.length;
+    final toCheck =
+        _wayQuestions.length + _questions.length + _doubts.length;
     final found = [
       if (_ready.isNotEmpty) '${_ready.length} ready',
       if (toCheck > 0) '$toCheck to check',
@@ -885,7 +1079,7 @@ class _SmsReviewSheetState extends State<SmsReviewSheet> {
       if (_sorted.already > 0) '${_sorted.already} already added',
     ].join(' · ');
     return FormSheetShell(
-      title: 'From ${widget.source.from}',
+      title: _file ? 'From ${widget.source.from}' : 'New payments',
       subtitle: summary,
       itemCount: items.length,
       itemBuilder: (context, i) => items[i](context),

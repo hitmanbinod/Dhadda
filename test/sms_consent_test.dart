@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:expense/screens/privacy_screen.dart';
 import 'package:expense/screens/settings_screen.dart';
+import 'package:expense/screens/tracking_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/sync/link_sync.dart';
 import 'package:expense/sync/sms_scan.dart';
@@ -14,6 +15,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'pay_apps_support.dart';
 
 const _refused = 'SMS permission needed - enable it to scan texts.';
 const _title = 'Read your bank SMS?';
@@ -40,6 +43,7 @@ void main() {
   });
 
   setUp(() {
+    noPayApps();
     calls.clear();
     granted = false;
     allow = true;
@@ -192,7 +196,7 @@ void main() {
       final store = await pump(
         tester,
         size: const Size(420, 5200),
-        home: (_, engine) => SettingsScreen(engine: engine),
+        home: (_, _) => const TrackingScreen(),
       );
       final auto = find.byKey(const Key('settings-sms-auto'));
       await tester.tap(auto);

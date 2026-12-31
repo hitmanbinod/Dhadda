@@ -23,7 +23,7 @@ class HomeMoreMenu extends StatefulWidget {
     this.toCheck = 0,
   });
 
-  /// Messages waiting for review, shown on "Scan messages" when above 0.
+  /// Messages waiting for review, shown on "Check payments" when above 0.
   final int toCheck;
 
   final Key? buttonKey;
@@ -70,8 +70,8 @@ class _HomeMoreMenuState extends State<HomeMoreMenu> {
           onTap: widget.onQrCards,
         ),
         PopupItem(
-          icon: AppIcons.sms,
-          label: 'Scan messages',
+          icon: AppIcons.checklist,
+          label: 'Check payments',
           value: widget.toCheck > 0 ? '${widget.toCheck}' : null,
           valueLabel: '${widget.toCheck} to check',
           onTap: widget.onScanMessages,

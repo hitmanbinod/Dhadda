@@ -168,7 +168,7 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   reordered/hidden in Edit Home (`lib/home_layout.dart`). A new install starts with
   the balance, the money bar, Recent and By category only; a saved layout is kept. Header avatar →
   Settings; tray glyph → Account switcher (All Accounts is the custom
-  `assets/icons/account_all.svg`); three dots → Home menu (Edit Home, Scan messages, Link to PC,
+  `assets/icons/account_all.svg`); three dots → Home menu (Edit Home, Check payments, Link to PC,
   Widgets).
 - **Taps that lead to another tab** go through `_lead` in `lib/main.dart`: it
   announces the carry to `TabCarry` (`lib/widgets/tab_carry.dart`), sets the
@@ -470,7 +470,7 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
 - **Settings** (`settings_screen.dart` → `menu_screen.dart`): avatar/name,
   Appearance (its own page), AD/BS calendar, hide balance,
   Edit Home, widget picker, currency, payment methods, category rules,
-  PIN/biometric, Data (Backup, Link to PC), SMS import, About, Erase all.
+  PIN/biometric, Data (Automatic tracking, Backup, Link to PC), About, Erase all.
 - **Backup** (`backup_screen.dart`, from Settings > Data): export, encrypted
   export, Include receipts, Auto backup and its folder, both imports and the
   receipts' storage. A failed auto backup also shows on the Settings row.
@@ -598,6 +598,26 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
 - **From SMS on an entry** (`lib/widgets/sms_origin_section.dart`): `SmsReader.original` finds the
   message again by the record's time and id; its text is never stored. "Moved between my accounts" is
   `ExpenseStore.moveCaptured` / `undoMove`: the entry goes, its records become `moved`.
+
+### Payment app notifications (2026-12, unreleased; the listener is not built)
+
+- **State:** everything but the Android side. Without the `expense/payapps` channel `payApps.available` is
+  false, and the page, Settings and Home's menu show bank SMS only.
+- **Reader** (`lib/sync/app_notice.dart`, `readNotice`): writes home money the way banks do, drops balances, and lets
+  `readSms` do the rest, so codes, failures, offers and requests have one set of rules. Exact rules for eSewa and
+  Google Wallet come first. A direction it is not sure of sets `SmsCandidate.askWay`; it never guesses.
+- **"Your bank" in a wallet's message** is own money only when money was sent on to it or loaded from it. "Paid to X
+  from your HDFC Bank" is spending.
+- **Sorting:** the same `sortCaptures`. `SmsCandidate.source` is the app's name (empty for SMS). SMS go first, so of a
+  payment told twice the app's is asked about. An app payment's time is part of its text key, because eSewa's QR text
+  is the same for every payment of a sum. App payments are never trusted, so Auto never adds one.
+- **"Spent or received?"**: `CaptureSorter` takes a second map, `ways`. "Not sure" is saved as `skipped`.
+- **On the phone's side** (`lib/sync/pay_apps.dart`, `payApps`): status, chosen apps, what waits. `captureOnOpen`
+  runs on open and resume; Manual never reads the inbox. One-time codes, notices that are no payment and decided
+  ones are dropped there; the rest after a review is finished, and once Undo is off offer (`payApps.held`).
+- **Page** (`lib/screens/tracking_screen.dart`, sheets in `lib/widgets/pay_app_sheets.dart`).
+- **Tests:** a widget test that scans or erases must mock the channel (`noPayApps()` in
+  `test/pay_apps_support.dart`), or it waits for an answer that never comes.
 
 ### Updates in the app (2026-12, 1.14.0)
 

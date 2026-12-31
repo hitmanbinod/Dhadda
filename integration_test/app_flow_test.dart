@@ -15,19 +15,12 @@ import 'package:integration_test/integration_test.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  /// scrollUntilVisible with an explicit Scrollable: the default lookup
-  /// (find.byType(Scrollable)) throws "Too many elements" on screens that
-  /// legitimately contain several scrollables (e.g. Menu).
-  Future<void> scrollToVisible(
-    WidgetTester tester,
-    Finder finder,
-    double delta,
-  ) async {
-    await tester.scrollUntilVisible(
-      finder,
-      delta,
-      scrollable: find.byType(Scrollable).first,
-    );
+  /// Check payments, from Home's menu.
+  Future<void> checkPayments(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Check payments'));
+    await tester.pumpAndSettle(const Duration(seconds: 5));
   }
 
   testWidgets('fresh boot reaches Home with bottom navigation', (tester) async {
@@ -58,7 +51,7 @@ void main() {
 
   /// Device-only SMS import flow (needs SMS permission pre-granted via adb
   /// and, for the full path, a synthetic bank-like SMS in the inbox).
-  /// Either outcome is correct behavior: a candidates dialog when parseable
+  /// Either outcome is correct behavior: the review sheet when parseable
   /// messages exist, or the empty-inbox snackbar otherwise. Prints which
   /// branch ran so the report is honest.
   testWidgets('SMS import flow handles inbox or empty gracefully', (
@@ -66,16 +59,8 @@ void main() {
   ) async {
     app.main();
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(NavigationDestination).at(3));
-    await tester.pumpAndSettle();
-    await scrollToVisible(
-      tester,
-      find.widgetWithText(FilledButton, 'Scan SMS now'),
-      500,
-    );
-    await tester.tap(find.widgetWithText(FilledButton, 'Scan SMS now'));
-    await tester.pumpAndSettle(const Duration(seconds: 5));
-    final dialog = find.textContaining('from SMS?');
+    await checkPayments(tester);
+    final dialog = find.text('New payments');
     final empty = find.text('No new bank/wallet SMS found.');
     final needPerm = find.textContaining('SMS permission needed');
     expect(
@@ -99,28 +84,19 @@ void main() {
   testWidgets('SMS import tap-through deduplicates on rescan', (tester) async {
     app.main();
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(NavigationDestination).at(3));
-    await tester.pumpAndSettle();
-    await scrollToVisible(
-      tester,
-      find.widgetWithText(FilledButton, 'Scan SMS now'),
-      500,
-    );
-    await tester.tap(find.widgetWithText(FilledButton, 'Scan SMS now'));
-    await tester.pumpAndSettle(const Duration(seconds: 5));
-    final dialog = find.textContaining('from SMS?');
+    await checkPayments(tester);
+    final dialog = find.text('New payments');
     if (dialog.evaluate().isEmpty) {
       // ignore: avoid_print
       print('SMS TAP-THROUGH: skipped (inbox has nothing parseable)');
       return;
     }
-    await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+    await tester.tap(find.byKey(const Key('sms-review-save')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Added '), findsOneWidget);
     // ignore: avoid_print
     print('SMS TAP-THROUGH: imported, rescanning for duplicates');
-    await tester.tap(find.widgetWithText(FilledButton, 'Scan SMS now'));
-    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await checkPayments(tester);
     expect(find.text('No new bank/wallet SMS found.'), findsOneWidget);
   });
 }

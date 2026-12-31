@@ -25,6 +25,7 @@ import 'data/tracked_map.dart';
 import 'data/drift_domain_store.dart';
 import 'data/prefs_domain_store.dart';
 import 'data/test_env.dart';
+import 'sync/pay_apps.dart';
 import 'sync/auto_backup.dart';
 import 'sync/capture_sort.dart' show CaptureRecord, mergeCaptures;
 import 'sync/sync_v2.dart';
@@ -2323,6 +2324,7 @@ class ExpenseStore extends ChangeNotifier {
     if (p == null) return;
     // First, so nothing is saved while the data goes. Its files stay.
     await autoBackup.forget();
+    await payApps.clear();
     await p.clear();
     _lastPayment = {};
     // Receipts are app-private files, not part of any database.

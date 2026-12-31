@@ -87,7 +87,14 @@ class AppListRow extends StatefulWidget {
     this.onSelect,
     this.selecting = false,
     this.selected = false,
+    this.onIconTap,
+    this.iconTapKey,
   });
+
+  /// A tap on the tile alone, in a 48dp target around it. It is left out of
+  /// TalkBack: the caller offers the same as a custom action.
+  final VoidCallback? onIconTap;
+  final Key? iconTapKey;
 
   /// Makes the row selectable: a long press calls this at once (the hop plays
   /// on) instead of [onLongPress].
@@ -373,6 +380,32 @@ class _AppListRowState extends State<AppListRow>
       ),
       child: content,
     );
+    Widget body = padded;
+    if (widget.onIconTap != null && widget.showTile) {
+      // Over the tile, without moving anything.
+      body = Stack(
+        children: [
+          padded,
+          Positioned(
+            left: widget.inset - (Sizes.minTap - AppIconTileSize.medium) / 2,
+            top: 0,
+            bottom: 0,
+            width: Sizes.minTap,
+            child: Center(
+              child: SizedBox.square(
+                dimension: Sizes.minTap,
+                child: InkResponse(
+                  key: widget.iconTapKey,
+                  radius: Sizes.minTap / 2,
+                  excludeFromSemantics: true,
+                  onTap: widget.onIconTap,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
     // The tap area is the whole row, padding included, and a press paints
     // no box of its own: the only fill is the full-width accent tint of the
     // hop (below). Hover and keyboard focus keep the theme's tint, which now
@@ -380,14 +413,14 @@ class _AppListRowState extends State<AppListRow>
     final row = Material(
       type: MaterialType.transparency,
       child: widget.onTap == null
-          ? padded
+          ? body
           : InkWell(
               onTap: _tap,
               highlightColor: Colors.transparent,
               // Only for the hold: the tile eases down and the row tints.
               onTapDown: _holds ? _down : null,
               onTapCancel: _holds ? _cancel : null,
-              child: padded,
+              child: body,
             ),
     );
     if (!_holds) return row;

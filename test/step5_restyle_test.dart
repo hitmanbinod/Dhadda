@@ -110,7 +110,6 @@ void main() {
       'Money',
       'Privacy',
       'Data',
-      'SMS',
       'About',
     ]) {
       expect(find.text(group), findsOneWidget, reason: group);

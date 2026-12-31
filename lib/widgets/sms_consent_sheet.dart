@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../sync/pay_apps.dart';
 import '../sync/sms.dart';
 import '../sync/sms_scan.dart';
 import '../theme/app_icons.dart';
@@ -20,15 +21,20 @@ Future<bool> askForSms(BuildContext context, {bool auto = false}) async {
     final messenger = ScaffoldMessenger.of(context);
     if (await SmsReader.hasPermission()) return true;
     if (!context.mounted) return false;
-    final go = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.of(context).surface2,
-      barrierColor: SheetStyle.scrimOf(context),
-      shape: SheetStyle.shape(context),
-      builder: (_) => _SmsConsentSheet(auto: auto),
+    final go = await _explain(
+      context,
+      _ConsentSheet(
+        title: 'Read your bank SMS?',
+        subtitle:
+            'Dhadda can turn payment messages into entries, so you don’t have '
+            'to type them.'
+            '${auto ? ' With Auto on, it checks when you open Dhadda and adds '
+                      'the clear ones.' : ''}',
+        points: _points,
+        key: 'sms-consent',
+      ),
     );
-    if (go != true) return false;
+    if (!go) return false;
     final allowed = await SmsReader.ensurePermission();
     if (!allowed) showSmsPermissionNeeded(messenger);
     return allowed;
@@ -36,6 +42,70 @@ Future<bool> askForSms(BuildContext context, {bool auto = false}) async {
     _asking = false;
   }
 }
+
+/// Notification access: what is read, before Android's page opens. With access
+/// already given it opens that page, where it can be taken away.
+Future<void> askForNotices(BuildContext context) async {
+  if (_asking) return;
+  _asking = true;
+  try {
+    if (!payApps.agreed) {
+      final go = await _explain(
+        context,
+        const _ConsentSheet(
+          title: 'Read notifications?',
+          subtitle:
+              'Some payment apps send no SMS. Dhadda can turn their '
+              'notifications into entries instead.',
+          points: _noticePoints,
+          key: 'notice-consent',
+        ),
+      );
+      if (!go) return;
+      await payApps.agree();
+      if (payApps.allowed) return;
+    }
+    await payApps.openAccess();
+  } finally {
+    _asking = false;
+  }
+}
+
+Future<bool> _explain(BuildContext context, Widget sheet) async =>
+    await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.of(context).surface2,
+      barrierColor: SheetStyle.scrimOf(context),
+      shape: SheetStyle.shape(context),
+      builder: (_) => sheet,
+    ) ??
+    false;
+
+const _noticePoints = [
+  (
+    AppIcons.reminder,
+    'What it reads',
+    'Only the apps you switch on. Android gives access to all, but Dhadda '
+        'skips the rest unread',
+  ),
+  (
+    AppIcons.shield,
+    'Stays on this phone',
+    'Payments wait here until you check them, then their text is deleted. '
+        'Never sent anywhere',
+  ),
+  (
+    AppIcons.checklist,
+    'What it keeps',
+    'The payment: amount, date, and the shop or person if named',
+  ),
+  (
+    AppIcons.tune,
+    'Your choice',
+    'Dhadda works without it. Turn it off here any time',
+  ),
+];
 
 const _points = [
   (
@@ -60,26 +130,30 @@ const _points = [
   ),
 ];
 
-class _SmsConsentSheet extends StatelessWidget {
-  const _SmsConsentSheet({required this.auto});
+class _ConsentSheet extends StatelessWidget {
+  const _ConsentSheet({
+    required this.title,
+    required this.subtitle,
+    required this.points,
+    required String key,
+  }) : prefix = key;
 
-  final bool auto;
+  final String title;
+  final String subtitle;
+  final List<(IconData, String, String)> points;
+  final String prefix;
 
   @override
   Widget build(BuildContext context) {
     return FormSheetShell(
-      title: 'Read your bank SMS?',
-      subtitle:
-          'Dhadda can turn payment messages into entries, so you don’t have '
-          'to type them.'
-          '${auto ? ' With Auto on, it checks when you open Dhadda and adds '
-                    'the clear ones.' : ''}',
+      title: title,
+      subtitle: subtitle,
       footer: FormSheetFooter(
         cta: 'Continue',
         enabled: true,
-        saveKey: const Key('sms-consent-continue'),
+        saveKey: Key('$prefix-continue'),
         leftAction: (
-          key: const Key('sms-consent-not-now'),
+          key: Key('$prefix-not-now'),
           label: 'Not now',
           onPressed: () => Navigator.of(context).pop(false),
         ),
@@ -88,7 +162,7 @@ class _SmsConsentSheet extends StatelessWidget {
       children: [
         SettingsCard(
           children: [
-            for (final (icon, title, text) in _points)
+            for (final (icon, title, text) in points)
               SettingsRow(
                 icon: icon,
                 title: title,

@@ -101,8 +101,14 @@ such as eSewa that send no SMS. Everything stays on the phone.
 
 ### 4.2 Payment app notifications
 
-Draft, **not approved**. Mock: `build/mocks/payment_apps.html`. Rewritten on 2026-12-26: the
-owner wants it to work for any payment app in any country, not only eSewa.
+**Approved by the owner on 2026-12-31**, as drawn in `build/mocks/notify/tracking_1.png` to
+`tracking_4.png` (git-ignored; the older `payment_apps.html` is superseded). Rewritten on
+2026-12-26: the owner wants it to work for any payment app in any country, not only eSewa.
+
+**State, 2026-12-31:** built and tested on made-up messages: the reader, sorting, the Automatic
+tracking page, its sheets and the review sheet's questions. **Not built: the Android listener**,
+its storage, the manifest entry and the privacy text. It waits for the trial. The screens
+that need it stay hidden until then.
 
 **How it reads any app**
 1. The user switches on the apps to read. The listener looks at the package name first and
@@ -139,13 +145,15 @@ app's style rather than captured.
 
 **What is built**
 1. The listener. It keeps title, text and time of the chosen apps in the app's private storage
-   until Dhadda next opens, then deletes them. The privacy text must say so before this ships.
+   until the owner has checked them, then deletes them (one-time codes and what is no payment
+   go at the next opening). The privacy text must say so before this ships.
 2. The general reader and the exact rules, tests first.
 3. The same records, duplicate checks, own-money pairing and review sheet as bank SMS. One
    payment can arrive three ways (bank SMS, bank app, Google Wallet): same amount close in time
    is asked, not added twice. Without a reference, a repeat is recognised by app, time and text.
-4. Settings: the "SMS" section becomes "Payments", with one new row, "Payment apps". It opens a
-   sheet of known payment apps found on the phone, each with a switch, and "Add another app".
+4. Settings: the "SMS" section goes, and Data gets one row, "Automatic tracking". Its page holds
+   bank SMS and app notifications, with a sheet of known payment apps found on the phone, each
+   with a switch, and "Add another app".
 5. The explanation comes first, then Android's own notification access page. The sheet and the
    row say when access is missing or the listener has stopped.
 6. Review only at first. Auto takes an app only after its rules have passed on real payments.
@@ -184,6 +192,13 @@ survive.** Read from the system log; the captured notifications were not read.
   has a page for it; other makers not checked), the row in Settings going by whether the listener
   is really connected and not by whether access is allowed, and a reconnect each time Dhadda opens.
   How to reconnect from the app is not proven: `requestRebind` may do nothing here.
+
+**Trial, second start (2026-12-31).** Access and the trial app were gone from the phone; put back at 18:45.
+- **Android's restricted settings lock** refused the access switch, because the app was installed from a
+  file. It was lifted over adb with the owner's yes, for Dhadda Dev only. Everyone who installs
+  the APK from GitHub on a recent Android can meet it. So 4.2 also needs a step that notices access is
+  still off after Android's page and explains "Allow restricted settings". To be drawn and shown first.
+- Listening since about 19:25, with Autostart off when it was checked. Nothing is known yet about a night or a real payment.
 
 **Google Play:** no rule or form for notification access was found on the policy pages (read
 2026-12-26); the general rules on explanation and consent apply. See `docs/PLAY_STORE.md`.
@@ -290,5 +305,5 @@ SMS read in the background.
 
 - **For 4.1:** bank names, and 3 or 4 SMS from each (money out, money in, wallet load,
   failed), with names, numbers and codes changed.
-- **For 4.2:** approval of the plan and mock, then the trial on the owner's phone.
+- **For 4.2:** the trial on the owner's phone: Autostart on, a night, a real payment.
 - **For 4.3:** one real eSewa statement tried in Dhadda Dev.

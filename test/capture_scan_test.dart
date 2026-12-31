@@ -3,11 +3,14 @@
 import 'package:expense/store.dart';
 import 'package:expense/sync/app_notice.dart';
 import 'package:expense/sync/capture_sort.dart';
+import 'package:expense/sync/pay_apps.dart';
 import 'package:expense/sync/sms.dart';
 import 'package:expense/sync/sms_scan.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'pay_apps_support.dart';
 
 bool _all(SmsCandidate _) => true;
 
@@ -32,6 +35,7 @@ void main() {
   final calls = <Map<Object?, Object?>>[];
 
   setUp(() {
+    noPayApps();
     inbox = [];
     calls.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -212,6 +216,106 @@ void main() {
       }
       answer('hasPermission', true);
       expect(await runAutoCapture(s, trusted: _all), hasLength(1));
+    });
+  });
+
+  group('app payments waiting on the phone', () {
+    const paid = 'You have transferred Rs. 320.0 to Hari Thapa';
+
+    /// The inbox is read only with [allowed].
+    List<String> inboxCalls({required bool allowed}) {
+      final asked = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(ch, (call) async {
+            asked.add(call.method);
+            if (call.method == 'readInbox') return inbox;
+            return allowed;
+          });
+      return asked;
+    }
+
+    FakePhone phoneWith(int hours) => twoApps()
+      ..notice('n1', paid, date: DateTime.fromMillisecondsSinceEpoch(_at(hours)));
+
+    test('Manual counts them and never reads the inbox', () async {
+      final s = await store();
+      final asked = inboxCalls(allowed: true);
+      inbox = [_sms(0, _spent(100))];
+      phoneWith(1);
+      expect(await captureOnOpen(s), isEmpty);
+      expect(s.smsToCheck, 1);
+      expect(asked, isEmpty);
+      expect(s.transactions, isEmpty);
+    });
+
+    test('Auto adds trusted SMS only, and counts the app payment', () async {
+      final s = await autoStore();
+      inbox = [_sms(0, _spent(100))];
+      final notices = await () async {
+        phoneWith(1);
+        return waitingNotices(s);
+      }();
+      expect(
+        await runAutoCapture(s, trusted: _all, notices: notices),
+        hasLength(1),
+      );
+      expect(s.transactions.single.amount, 100);
+      expect(s.smsToCheck, 1);
+    });
+
+    test('without SMS access Auto still counts them', () async {
+      final s = await autoStore();
+      final asked = inboxCalls(allowed: false);
+      phoneWith(1);
+      expect(await captureOnOpen(s), isEmpty);
+      expect(s.smsToCheck, 1);
+      expect(asked, ['hasPermission']);
+    });
+
+    test('one from before Auto was switched on still waits', () async {
+      final s = await autoStore();
+      phoneWith(-100);
+      await captureOnOpen(s);
+      expect(s.smsToCheck, 1);
+    });
+
+    test('no access: nothing is read and the count is left', () async {
+      final s = await store();
+      final phone = phoneWith(1)..allowed = false;
+      s.smsToCheck = 4;
+      await captureOnOpen(s);
+      expect(s.smsToCheck, 4);
+      expect(phone.calls, isNot(contains('waiting')));
+    });
+
+    test('no payment, a code and already decided are dropped', () async {
+      final s = await store();
+      final phone = phoneWith(1)
+        ..notice('chat', 'Sita sent a photo', date: DateTime.now())
+        ..notice(
+          'code',
+          'Your OTP for payment of Rs 500 is 123456',
+          date: DateTime.now(),
+        )
+        ..notice(
+          'failed',
+          'Your payment of Rs 500 has failed',
+          date: DateTime.now(),
+        );
+      var notices = await waitingNotices(s);
+      // A left-out one stays to be listed.
+      expect(notices.map((n) => n.id), ['n1', 'failed']);
+      expect(phone.dropped, ['chat', 'code']);
+
+      final sorted = await readCaptures(s, sms: false, notices: notices);
+      final built = buildCaptured(s, sorted.ready);
+      await s.saveCaptured(entries: built.entries, records: built.records);
+      payApps.held.add('n1');
+      expect((await waitingNotices(s)).map((n) => n.id), ['n1', 'failed']);
+      payApps.held.clear();
+      notices = await waitingNotices(s);
+      expect(notices.map((n) => n.id), ['failed']);
+      expect(phone.dropped, ['chat', 'code', 'n1']);
     });
   });
 

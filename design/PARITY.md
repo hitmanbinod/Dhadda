@@ -110,7 +110,8 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | Category picker sheet (Add budget, bill) | web pending | Part of the Plan screens the web does not have |
 | Short lists as bottom sheets; snackbar radius | web pending | Presentation only: the web keeps its own menus and toast |
 | Imported e-wallet texts filed under E-wallet (was Cash) | phone only | SMS import is on the phone |
-| Bank SMS (1.11.0): review sheet, My accounts, the "to check" counts, "Scan messages" with the message icon | phone only | Messages are on the phone, and what was done with them is not sent to the computer. Entries it adds sync like any other |
+| Bank SMS (1.11.0): review sheet, My accounts, the "to check" counts, "Check payments" (was "Scan messages") | phone only | Messages are on the phone, and what was done with them is not sent to the computer. Entries it adds sync like any other |
+| Automatic tracking page (unreleased): SMS import, payment app notifications, "Spent or received?", a category picked from a row's icon | phone only | Messages and notifications are on the phone. Entries added sync like any other |
 | Import statement (1.13.0): eSewa `.xls`, bank CSV, Dhadda's CSV | phone only | Uses the phone's records of what was already added, which are not sent to the computer. Entries it adds sync like any other |
 | Transaction details "From SMS" and "What was this?" (1.13.0) | phone only | The messages and the records of them are on the phone |
 | Home money bar: Spent, Income and Lent out open their lists (1.13.0) | web pending | The web's History has no type filter and only this or last month, and its Ledger filters can't be set from another page |
@@ -256,7 +257,7 @@ the 40 dp avatar; Insights and Lent hold just the avatar. Sync and calendar
 left the History bar (the picker is reserved for the search field). Home's
 account row moved into the expanded bar above the month title; the old
 profile row and bottom Edit Home button are gone. A 224 dp overflow menu
-holds Edit home / Sync now / Scan messages (shared SMS helper) / Link to PC
+holds Edit home / Sync now / Check payments (was Scan messages; shared SMS helper) / Link to PC
 (Settings below a hairline). The bank icon now opens the Accounts sheet: it
 lists the real Ledger books (Personal, Business and custom ones, bank icon and
 accent check on the active book) with an inline Add account field calling

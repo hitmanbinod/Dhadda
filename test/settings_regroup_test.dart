@@ -10,9 +10,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'pay_apps_support.dart';
+
 /// The regrouped Settings: rows, live Hide amounts, the PIN switch opening the
 /// keypad sheet, no Developer row, and the backup file name.
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(noPayApps);
+
   Future<ExpenseStore> pump(
     WidgetTester tester, {
     Map<String, Object> prefs = const {},
@@ -59,18 +64,19 @@ void main() {
       'Auto-category rules',
       'Hide amounts',
       'PIN lock',
+      'Automatic tracking',
       'Backup',
       'Link to PC',
-      'SMS import',
-      'Allowed senders',
-      'My accounts',
-      'Scan messages',
       'Private by design',
       'Your data stays on this phone',
       'Licences',
       'Erase all data',
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
+    }
+    // The SMS rows are on the tracking page now.
+    for (final label in ['SMS import', 'Allowed senders', 'My accounts']) {
+      expect(find.text(label), findsNothing, reason: label);
     }
     expect(find.textContaining('Developer'), findsNothing);
     expect(find.textContaining('example.com'), findsNothing);
@@ -157,6 +163,8 @@ void main() {
 
   testWidgets('Allowed senders opens a sheet that adds one', (tester) async {
     final store = await pump(tester);
+    await tester.tap(find.byKey(const Key('settings-tracking')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('settings-sms-senders')));
     await tester.pumpAndSettle();
     expect(find.text('Allowed senders'), findsWidgets);

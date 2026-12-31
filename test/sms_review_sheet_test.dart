@@ -6,21 +6,24 @@ import 'package:expense/app_dates.dart';
 import 'package:expense/models.dart';
 import 'package:expense/theme/app_icons.dart';
 import 'package:expense/screens/add_screen.dart';
-import 'package:expense/screens/settings_screen.dart';
+import 'package:expense/screens/tracking_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/sync/capture_sort.dart';
-import 'package:expense/sync/link_sync.dart';
 import 'package:expense/sync/sms_scan.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/palette.dart';
 import 'package:expense/widgets/app_list_row.dart';
 import 'package:expense/widgets/check_circle.dart';
 import 'package:expense/widgets/home_more_menu.dart';
+import 'package:expense/widgets/tonal_pill_button.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'pay_apps_support.dart';
 
 const _spent = 'Rs.1,200.00 debited from A/C ending 1234 at BHATBHATENI.';
 const _got =
@@ -60,6 +63,7 @@ void main() {
   var inbox = <Map<String, Object?>>[];
 
   setUp(() {
+    noPayApps();
     inbox = [];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(ch, (call) async {
@@ -133,7 +137,7 @@ void main() {
     await tester.tap(find.text('go'));
     // A long inbox is read in slices, with a timer between them.
     if (inbox.length > 100) {
-      for (var i = 0; i < 400 && find.text('From SMS').evaluate().isEmpty; i++) {
+      for (var i = 0; i < 400 && find.text('New payments').evaluate().isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 1));
       }
     }
@@ -238,7 +242,7 @@ void main() {
       final s = await newStore();
       messages([_spent, _got, _refund, _ask, _atm, _otp, _failed]);
       await scan(tester, s);
-      expect(find.text('From SMS'), findsOneWidget);
+      expect(find.text('New payments'), findsOneWidget);
       // Ready: the payment, the money in and the charge.
       expect(find.text('3 ready · 2 to check'), findsOneWidget);
       // The question first, then the sections, then the two folded lines.
@@ -353,7 +357,7 @@ void main() {
         s.captures.map((r) => r.status).toList()..sort(),
         ['added', 'moved', 'skipped', 'skipped', 'skipped'],
       );
-      expect(find.text('Added 1 from SMS'), findsOneWidget);
+      expect(find.text('Added 1 payment'), findsOneWidget);
       // The unanswered one stays for next time.
       expect(s.smsToCheck, 1);
       final again = await readCaptures(s);
@@ -382,7 +386,7 @@ void main() {
         s.captures.map((r) => r.status).toList()..sort(),
         ['moved', 'skipped', 'skipped'],
       );
-      expect(find.textContaining('from SMS'), findsNothing);
+      expect(find.textContaining(RegExp('^Added ')), findsNothing);
       final again = await readCaptures(s);
       expect([...again.ready, ...again.check], isEmpty);
       expect(again.moved, isEmpty);
@@ -754,7 +758,7 @@ void main() {
         expect(s.smsToCheck, 2);
         broken = false;
         await tapText(tester, 'Try again');
-        expect(find.text('From SMS'), findsOneWidget);
+        expect(find.text('New payments'), findsOneWidget);
         expect(find.text('Could not read your messages.'), findsNothing);
       });
     }
@@ -772,7 +776,11 @@ void main() {
           hasTapAction: true,
         ),
       );
-      final label = tester.getSemantics(rowWith('Bhatbhateni')).label;
+      // What TalkBack is given: the row's parts merged.
+      final label = tester
+          .getSemantics(rowWith('Bhatbhateni'))
+          .getSemanticsData()
+          .label;
       expect(label, contains('Bhatbhateni'));
       expect(label, contains('1,200'));
       expect(label, contains(appDayShort(_start)));
@@ -874,15 +882,186 @@ void main() {
     });
   });
 
+  group('app payments', () {
+    const paid = 'You have transferred Rs. 320.0 to Hari Thapa';
+    // No word of direction Dhadda knows.
+    const unknown = 'Tranzakcio NPR 1280, Kafe Atina 55667788';
+
+    FakePhone phone() => twoApps()
+      ..notice('paid', paid, date: _start)
+      ..notice(
+        'ask',
+        unknown,
+        package: 'com.example.bank',
+        label: 'Eurobank',
+        date: _start.subtract(const Duration(hours: 3)),
+      );
+
+    Future<void> pick(WidgetTester tester, String key) async {
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+
+    String wayId(WidgetTester tester) {
+      final key =
+          tester
+                  .widgetList(find.byType(TonalPillButton))
+                  .map((w) => w.key)
+                  .whereType<ValueKey<String>>()
+                  .firstWhere((k) => k.value.startsWith('way-spent-'))
+              .value;
+      return key.substring('way-spent-'.length);
+    }
+
+    testWidgets('spent or received: asked, then added and dropped', (
+      tester,
+    ) async {
+      final s = await newStore();
+      final p = phone();
+      await scan(tester, s);
+      expect(find.text('New payments'), findsOneWidget);
+      expect(find.text('Spent or received?'), findsOneWidget);
+      expect(find.text('1 ready · 1 to check'), findsOneWidget);
+      expect(find.text('Other · eSewa'), findsOneWidget);
+      expect(ctaText(tester), 'Add 1');
+      final id = wayId(tester);
+      final quote = tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(Key('way-quote-$id')),
+              matching: find.byType(Text),
+            ),
+          )
+          .data!;
+      expect(quote, contains('Kafe Atina'));
+      expect(quote, isNot(contains('55667788')));
+      await pick(tester, 'way-spent-$id');
+      expect(find.text('Spent or received?'), findsNothing);
+      expect(ctaText(tester), 'Add 2');
+      await tester.tap(cta);
+      await tester.pumpAndSettle();
+      expect(s.transactions.map((t) => t.type), ['expense', 'expense']);
+      expect(find.text('Added 2 payments'), findsOneWidget);
+      // Kept while Undo is offered.
+      expect(p.dropped, isEmpty);
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(p.dropped, unorderedEquals(['paid', 'ask']));
+    });
+
+    testWidgets('Undo keeps their words, to be checked again', (tester) async {
+      final s = await newStore();
+      final p = phone();
+      await scan(tester, s);
+      await tester.tap(cta);
+      await tester.pumpAndSettle();
+      expect(find.text('Added 1 payment'), findsOneWidget);
+      await tapText(tester, 'Undo');
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(s.transactions, isEmpty);
+      expect(p.left, ['paid', 'ask']);
+      await tapText(tester, 'go');
+      expect(find.text('1 ready · 1 to check'), findsOneWidget);
+    });
+
+    testWidgets('an unanswered one stays; a failed one goes', (tester) async {
+      final s = await newStore();
+      final p = phone()
+        ..notice(
+          'failed',
+          'Your payment of Rs 500 has failed',
+          date: _start,
+        );
+      await scan(tester, s);
+      await tapText(tester, 'Hari Thapa');
+      await tapText(tester, 'Done');
+      expect(p.dropped, unorderedEquals(['paid', 'failed']));
+      expect(p.left, ['ask']);
+      expect(s.smsToCheck, 1);
+      expect(s.captures.single.status, 'skipped');
+    });
+
+    testWidgets('Cancel drops nothing', (tester) async {
+      final s = await newStore();
+      final p = phone();
+      await scan(tester, s);
+      await tester.tap(find.byKey(const Key('form-sheet-cancel')));
+      await tester.pumpAndSettle();
+      expect(p.dropped, isEmpty);
+    });
+
+    testWidgets('Not sure is recorded; tapped later it is asked first', (
+      tester,
+    ) async {
+      final s = await newStore();
+      final p = phone();
+      await scan(tester, s);
+      final id = wayId(tester);
+      await pick(tester, 'way-unsure-$id');
+      expect(find.text('Spent or received?'), findsNothing);
+      expect(ctaText(tester), 'Add 1');
+      await tapText(tester, 'Left out');
+      expect(find.text('You left this out'), findsOneWidget);
+      await tapText(tester, 'You left this out');
+      // Not counted until the direction is known.
+      expect(ctaText(tester), 'Add 1');
+      await pick(tester, 'way-received-$id');
+      expect(ctaText(tester), 'Add 2');
+      await pick(tester, 'sms-row-$id');
+      await tester.tap(cta);
+      await tester.pumpAndSettle();
+      expect(s.transactions, hasLength(1));
+      expect(
+        s.captures.map((r) => r.status),
+        unorderedEquals(['added', 'skipped']),
+      );
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(p.left, isEmpty);
+    });
+
+    testWidgets('the icon picks the category, also from TalkBack', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final s = await newStore();
+      twoApps().notice('paid', paid, date: _start);
+      await scan(tester, s);
+      final icon = find.byWidgetPredicate(
+        (w) => '${w.key}'.contains('sms-category-'),
+      );
+      expect(tester.getSize(icon), const Size(48, 48));
+      expect(
+        tester.getSemantics(rowWith('Hari Thapa')),
+        isSemantics(
+          hasCheckedState: true,
+          customActions: [
+            const CustomSemanticsAction(label: 'Choose category'),
+          ],
+        ),
+      );
+      await tester.tap(icon);
+      await tester.pumpAndSettle();
+      expect(find.text('Choose category'), findsOneWidget);
+      await pick(tester, 'category-food');
+      // The row stays ticked.
+      expect(ticked(tester, 'Hari Thapa'), isTrue);
+      expect(find.text('Food & Drinks · eSewa'), findsOneWidget);
+      await tester.tap(cta);
+      await tester.pumpAndSettle();
+      expect(s.transactions.single.categoryId, 'food');
+      handle.dispose();
+    });
+  });
+
   group('My accounts', () {
     Future<_Store> settings(WidgetTester tester) async {
       tester.view.physicalSize = const Size(420, 5200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
       final s = await newStore();
-      final engine = LinkEngine(s);
-      addTearDown(engine.stop);
-      await tester.pumpWidget(app(s, SettingsScreen(engine: engine)));
+      await tester.pumpWidget(app(s, const TrackingScreen()));
       await tester.pumpAndSettle();
       return s;
     }
@@ -937,16 +1116,16 @@ void main() {
       expect(s.ownAccounts, ['9800000002', '****1234']);
     });
 
-    testWidgets('Scan messages says how many to check', (tester) async {
+    testWidgets('Check payments says how many to check', (tester) async {
       final s = await settings(tester);
       final scanRow = find.byKey(const Key('settings-sms-scan'));
       expect(find.textContaining('to check'), findsNothing);
       s.smsToCheck = 2;
       await tester.pumpAndSettle();
       expect(inRow(scanRow, '2 to check'), findsOneWidget);
-      expect(inRow(scanRow, 'Scan messages'), findsOneWidget);
+      expect(inRow(scanRow, 'Check payments'), findsOneWidget);
       expect(
-        find.descendant(of: scanRow, matching: find.byIcon(renderIcon(AppIcons.sms))),
+        find.descendant(of: scanRow, matching: find.byIcon(renderIcon(AppIcons.checklist))),
         findsOneWidget,
       );
     });
@@ -1043,12 +1222,12 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('Scan messages shows the count and says it', (tester) async {
+    testWidgets('Check payments shows the count and says it', (tester) async {
       final handle = tester.ensureSemantics();
       await open(tester, 2);
       expect(find.text('2'), findsOneWidget);
       expect(
-        find.bySemanticsLabel(RegExp('Scan messages[,\n ]+2 to check')),
+        find.bySemanticsLabel(RegExp('Check payments[,\n ]+2 to check')),
         findsOneWidget,
       );
       handle.dispose();
@@ -1057,7 +1236,7 @@ void main() {
     testWidgets('no count at zero', (tester) async {
       await open(tester, 0);
       expect(find.text('0'), findsNothing);
-      expect(find.text('Scan messages'), findsOneWidget);
+      expect(find.text('Check payments'), findsOneWidget);
     });
   });
 }

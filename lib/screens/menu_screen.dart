@@ -7,8 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../security.dart';
 import '../store.dart';
-import '../sync/sms.dart';
-import '../sync/sms_scan.dart';
+import '../sync/pay_apps.dart';
 import '../version.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -21,8 +20,6 @@ import '../widgets/currency_picker.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/settings_row.dart';
 import '../widgets/pin_pad_sheet.dart';
-import '../widgets/sms_consent_sheet.dart';
-import '../widgets/sms_senders_sheet.dart';
 import '../updates/update_controller.dart';
 import '../widgets/update_card.dart';
 import '../widgets/whats_new_sheet.dart';
@@ -38,6 +35,7 @@ import 'category_rules_screen.dart';
 import 'edit_home_screen.dart';
 import 'edit_insights_screen.dart';
 import 'privacy_screen.dart';
+import 'tracking_screen.dart';
 import 'use_on_computer_screen.dart';
 import 'widget_picker_screen.dart';
 
@@ -64,50 +62,38 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
   PinVault? _vault;
   bool _bioSupported = false;
 
-  /// SMS access is missing, which matters while Auto is on.
-  bool _smsBlocked = false;
-
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    autoBackup.addListener(_onAutoBackup);
+    autoBackup.addListener(_onChanged);
+    payApps.addListener(_onChanged);
     _init();
-    _checkSms();
-    if (_android) autoBackup.check();
+    if (_android) {
+      autoBackup.check();
+      payApps.refresh();
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    autoBackup.removeListener(_onAutoBackup);
+    autoBackup.removeListener(_onChanged);
+    payApps.removeListener(_onChanged);
     super.dispose();
   }
 
-  void _onAutoBackup() {
+  void _onChanged() {
     if (mounted) setState(() {});
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // It can be given or taken away in the system settings.
-    if (state == AppLifecycleState.resumed) {
-      _checkSms();
-      if (_android) autoBackup.check();
+    if (state == AppLifecycleState.resumed && _android) {
+      autoBackup.check();
+      payApps.refresh();
     }
-  }
-
-  Future<void> _checkSms() async {
-    if (!_android) return;
-    final allowed = await SmsReader.hasPermission();
-    if (mounted) setState(() => _smsBlocked = !allowed);
-  }
-
-  /// Auto only goes on, and stays usable, with access to the messages.
-  Future<void> _useAutoSms(ExpenseStore store) async {
-    final allowed = await askForSms(context, auto: true);
-    if (mounted) setState(() => _smsBlocked = !allowed);
-    if (allowed) await store.setSmsMode('auto');
   }
 
   Future<void> _init() async {
@@ -134,7 +120,6 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
-    final smsNeedsAccess = store.smsMode == 'auto' && _smsBlocked;
     final vault = _vault;
     final colors = AppColors.of(context);
 
@@ -366,6 +351,27 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
           const SettingsSectionTitle('Data'),
           SettingsCard(
             children: [
+              if (_android)
+                SettingsRow(
+                  key: const Key('settings-tracking'),
+                  icon: AppIcons.sms,
+                  title: 'Automatic tracking',
+                  titleMaxLines: 2,
+                  subtitle: payApps.stopped
+                      ? 'Stopped by your phone'
+                      : payApps.available
+                      ? 'SMS and payment apps'
+                      : 'Bank SMS',
+                  subtitleColor: payApps.stopped ? colors.expense : null,
+                  trailing: store.smsToCheck > 0
+                      ? SettingsValue('${store.smsToCheck} to check')
+                      : const SettingsChevron(),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const TrackingScreen(),
+                    ),
+                  ),
+                ),
               SettingsRow(
                 key: const Key('settings-backup'),
                 icon: AppIcons.autoBackup,
@@ -396,61 +402,6 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
               ),
             ],
           ),
-
-          // ---------- SMS (Android only) ----------
-          if (_android) ...[
-            const SettingsSectionTitle('SMS'),
-            SettingsCard(
-              children: [
-                SettingsRow(
-                  icon: AppIcons.sms,
-                  title: 'SMS import',
-                  subtitle: smsNeedsAccess ? 'Needs permission' : null,
-                  subtitleColor: colors.expense,
-                  onTap: smsNeedsAccess ? () => _useAutoSms(store) : null,
-                  trailing: PillSegments(
-                    compact: true,
-                    labels: const ['Manual', 'Auto'],
-                    keys: const [
-                      Key('settings-sms-manual'),
-                      Key('settings-sms-auto'),
-                    ],
-                    selected: store.smsMode == 'auto' ? 1 : 0,
-                    onChanged: (i) => i == 0
-                        ? store.setSmsMode('manual')
-                        : _useAutoSms(store),
-                  ),
-                ),
-                SettingsRow(
-                  key: const Key('settings-sms-senders'),
-                  icon: AppIcons.block,
-                  title: 'Allowed senders',
-                  trailing: SettingsValue('${store.smsSenders.length}',
-                  ),
-                  onTap: () => showSmsSendersSheet(context),
-                ),
-                SettingsRow(
-                  key: const Key('settings-sms-accounts'),
-                  icon: AppIcons.wallet,
-                  title: 'My accounts',
-                  subtitle: 'Moves between these aren’t spending',
-                  trailing: SettingsValue('${store.ownAccounts.length}',
-                  ),
-                  onTap: () => showMyAccountsSheet(context),
-                ),
-                SettingsRow(
-                  key: const Key('settings-sms-scan'),
-                  icon: AppIcons.sms,
-                  title: 'Scan messages',
-                  trailing: store.smsToCheck > 0
-                      ? SettingsValue('${store.smsToCheck} to check',
-                        )
-                      : const SettingsChevron(),
-                  onTap: () => _importSms(context, store),
-                ),
-              ],
-            ),
-          ],
 
           // ---------- about ----------
           const SettingsSectionTitle('About'),
@@ -570,14 +521,6 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
     await vault.setBiometric(on);
     setState(() {});
     _say(on ? 'Fingerprint unlock on.' : 'Fingerprint unlock off.');
-  }
-
-  /// Opt-in SMS import: the shared helper is also used by Home's overflow
-  /// menu, so both entry points keep the same permission/confirm flow.
-  Future<void> _importSms(BuildContext context, ExpenseStore store) async {
-    await scanSmsNow(context, store);
-    // It may have just been given, or refused.
-    await _checkSms();
   }
 
   Future<void> _erase(BuildContext context, ExpenseStore store) async {
