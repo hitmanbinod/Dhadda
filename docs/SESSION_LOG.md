@@ -2922,3 +2922,6 @@ Branch `feat/motion-foundation`, one session, separate commits:
     framing are kept beside a cropped one; cards cropped before this have no original.
   - Checks: full suite run once in two halves. Three failures, all the old header positions (the Plan columns and the two
     History pictures), updated and rerun. Analyze no errors or warnings, tokens in sync.
+  - At the owner's word the arm64 release of `c14d2c2` went onto the red app on the Redmi as an update (23:40, same
+    version, data kept); it opens without errors. Dhadda Dev was not touched. The owner is trying it; the header's
+    smoothness and a real QR's crop are still not measured on the phone.
