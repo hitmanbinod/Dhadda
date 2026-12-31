@@ -2907,3 +2907,6 @@ Branch `feat/motion-foundation`, one session, separate commits:
   - Checks: full suite run once, half by half; every failure was the old layout or row count in a test, updated and rerun,
     and `auto_backup_test` "Settings: the switch, the folder and a problem", which passes alone (timing under load).
     Analyze no errors or warnings, tokens in sync. All screens looked at in light and dark, drawn by a test.
+  - Arm64 release and debug builds pass. At the owner's word the release build of `062c706` went onto the red app on the
+    Redmi, as an update (same version, data kept); it opens without errors. Dhadda Dev was not touched. The new
+    header's smoothness and cropping a real QR are not measured on the phone yet.
