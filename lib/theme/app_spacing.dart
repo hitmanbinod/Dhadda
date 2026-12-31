@@ -36,16 +36,6 @@ abstract final class AppSpacing {
   /// Equal edge inset for anchored popup cards.
   static const double popupEdge = 16;
 
-  /// Shared popup vertical padding / divider padding.
-  static const double popupPadding = 8;
-
-  /// Popup rows.
-  static const double popupRow = 48;
-
-  /// Popup horizontal padding and icon-to-label gap.
-  static const double popupInset = 20;
-  static const double popupIconGap = 16;
-
   /// Live preview tile and emoji glyph footprint in the account editor.
   static const double previewTile = 64;
 

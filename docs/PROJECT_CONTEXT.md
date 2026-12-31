@@ -30,7 +30,7 @@ not verified is marked `UNVERIFIED:`. The older large context file is kept at
 | Web UI | plain JS/CSS PWA, hash router, vendored crypto + QR | `webapp/` |
 | Servers | phone-hosted LAN server (live); Cloudflare Worker (shelved) | `lib/sync/lan_server.dart`, `archive/cloudflare-sync/` |
 | Sync | record-level v2 merge, link/relay, direct WiFi, LAN pairing | `lib/sync/` |
-| Charts / QR / PDF | `fl_chart`, `qr_flutter`, `flutter_zxing`, `pdf` | `pubspec.yaml` |
+| Charts / QR / PDF | own painters, `qr_flutter`, `flutter_zxing`, `pdf` | `pubspec.yaml` |
 | Security | PIN with PBKDF2-HMAC-SHA256, biometric, encrypted backup (Argon2id + XChaCha20-Poly1305) | `lib/security.dart`, `lib/sync/backup_crypto.dart` |
 | Version | `1.14.0+18` | `pubspec.yaml`, `lib/version.dart` |
 
@@ -136,7 +136,9 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   backups; an older backup leaves them as they are. `ExpenseStore.accentSeed` is
   null for "From theme". On the first start after the update a saved accent
   other than Ocean stays the owner's; Ocean, the old untouched default, cannot be
-  told from a picked Ocean and becomes "From theme". Match wallpaper stays on.
+  told from a picked Ocean and becomes "From theme". Match wallpaper stays on
+  until an accent is picked. The accent choices are on the page itself
+  (`accent_picker.dart`); a colour of one's own uses `colour_picker.dart`.
 - **Home** (`lib/screens/home_screen.dart`): AD/BS month pager, the balance card
   (`HeroCard`: hide eye, comparison, and Stats as a panel in it when the two
   stand together), By category, Budgets, Events, Recent,
@@ -174,7 +176,8 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   Any other change of tab, and locking, forgets it.
 - **Performance** (Dec 2026): all four tabs stay mounted in an
   `IndexedStack` (inside `TabCarry`). Only the open tab builds on the first frame; the others warm
-  up one per frame (`_warmNextTab`) and stay built. The page widgets are cached
+  up one per frame once Home's entrance is over (`_warmNextTab`) and stay built. Nothing is laid out until
+  Android has made the window (`RootShell.build`): both use one thread. The page widgets are cached
   in the shell, so a tab hop does not rebuild hidden tabs; each page watches the
   store itself and rebuilds on store changes. The app root is a
   `Selector` over the theme settings, so `MaterialApp` and the theme
@@ -467,8 +470,10 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
 - **Settings** (`settings_screen.dart` → `menu_screen.dart`): avatar/name,
   Appearance (its own page), AD/BS calendar, hide balance,
   Edit Home, widget picker, currency, payment methods, category rules,
-  PIN/biometric, Link to PC, receipts usage, backups/export/import, sync,
-  SMS import, About, Erase all.
+  PIN/biometric, Data (Backup, Link to PC), SMS import, About, Erase all.
+- **Backup** (`backup_screen.dart`, from Settings > Data): export, encrypted
+  export, Include receipts, Auto backup and its folder, both imports and the
+  receipts' storage. A failed auto backup also shows on the Settings row.
 - **Other routes:** payment methods (`accounts_screen.dart`), auto-category
   rules, Edit Home/Insights, entry details, category entries, add loan, new
   group, split bill, group detail, QR cards (+ editor/viewer), sync, Use on
@@ -844,7 +849,7 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
 - Backups: five rolling local snapshots, JSON export (Android's Save screen, `lib/sync/backup_save.dart` and
   `BackupBridge.kt`; History's CSV still opens the share sheet) and import (file picker), optional encrypted envelope, CSV export. Old backups remain
   readable. Profile photos stay in app-private files; only paths are saved.
-- Receipts in backups: Settings > Backup > Include receipts (`backup_receipts_v1`,
+- Receipts in backups: Settings > Backup (its own page) > Include receipts (`backup_receipts_v1`,
   on by default, this phone only) adds the photos of existing entries to both
   exports, as a `receipts` list of `{entryId, name, data}` (base64) in the same
   JSON (`lib/sync/backup_receipts.dart`). Older app versions ignore the list. An

@@ -52,10 +52,12 @@ void main() {
       tab<LentScreen>(),
     ].where((f) => f.evaluate().isNotEmpty).length;
     final seen = <int>[];
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < 90; i++) {
       await tester.pump(const Duration(milliseconds: 16));
       seen.add(count());
     }
+    // Home's entrance (450 ms) has the thread to itself.
+    expect(seen.take(26), everyElement(0), reason: '$seen');
     // Never more than one new tab per frame, and all of them in the end.
     for (var i = 1; i < seen.length; i++) {
       expect(seen[i] - seen[i - 1], lessThanOrEqualTo(1), reason: '$seen');
@@ -73,6 +75,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(tab<HistoryScreen>(), findsOneWidget);
     expect(tab<InsightsScreen>(), findsOneWidget);
+    // Insights' cards come in one after another, on timers.
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('a tab hop does not rebuild the hidden tabs', (tester) async {

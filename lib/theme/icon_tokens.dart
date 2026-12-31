@@ -140,10 +140,7 @@ abstract final class AppIconLiterals {
   static const double addBadgeClose = 12;
 
   /// Circle controls: visible circle diameters, each inside a >=48dp hit box.
-  static const double eventMenuVisual = 32;
-  static const double eventMenuTap = 48;
   static const double popupMenuVisual = 40;
-  static const double popupMenuTap = 48;
   static const double photoMenuVisual = 40;
   static const double photoMenuTap = 48;
 
@@ -153,13 +150,8 @@ abstract final class AppIconLiterals {
   static const double avatarPreviewSize = 80;
   static const double avatarPhotoFrame = 188;
 
-  /// Insights share button: 32dp visual circle in a >=48dp tap area.
-  static const double shareTriggerVisual = 32;
-  static const double shareTriggerTap = 48;
-
-  /// Lock hero glyph and widget-picker avatar radius.
+  /// Lock hero glyph.
   static const double lockHeroIcon = 32;
-  static const double widgetPickerAvatarRadius = 20;
 }
 
 /// Named-exception tile styles after Phase 3c.

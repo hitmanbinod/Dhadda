@@ -21,6 +21,10 @@ import 'scroll_activity.dart';
 /// or pushed page), and turns back to glass once that route has left. Every
 /// frame of the covering animation would otherwise blur the bar again.
 ///
+/// The first one in the process, the app's own bar at launch, starts flat too:
+/// the blur made the first picture slower to draw. It turns to glass once
+/// Home's entrance is over.
+///
 /// Layers, bottom to top, inside one clip:
 /// 1. the backdrop blur, an empty box that exists only while blurring;
 /// 2. the tinted fill from [fill];
@@ -64,6 +68,8 @@ class GlassSurface extends StatefulWidget {
 
 class _GlassSurfaceState extends State<GlassSurface>
     with SingleTickerProviderStateMixin {
+  static bool _launched = false;
+
   /// 0 = glass, 1 = flat.
   late final AnimationController _flat = AnimationController(vsync: this);
   ScrollMotion? _activity;
@@ -90,22 +96,35 @@ class _GlassSurfaceState extends State<GlassSurface>
       activity?.moving.addListener(_onMoving);
       _flat.value = _busy ? 1 : 0;
     }
+    if (!_launched) {
+      _launched = true;
+      if (_restore > Duration.zero) {
+        const wait = Duration(milliseconds: 600);
+        _flat.value = 1;
+        if (!_busy) _settleAfter(wait);
+      }
+    }
     final covered = ModalRoute.isCurrentOf(context) == false;
     if (covered != _covered) {
       _covered = covered;
       if (_busy) {
         _flat.value = 1;
       } else {
-        final total = _uncover + _restore;
-        _flat.animateTo(
-          0,
-          duration: total,
-          curve: total == Duration.zero
-              ? Curves.linear
-              : Interval(_uncover.inMicroseconds / total.inMicroseconds, 1),
-        );
+        _settleAfter(_uncover);
       }
     }
+  }
+
+  /// Back to glass, once [wait] has passed.
+  void _settleAfter(Duration wait) {
+    final total = wait + _restore;
+    _flat.animateTo(
+      0,
+      duration: total,
+      curve: total == Duration.zero
+          ? Curves.linear
+          : Interval(wait.inMicroseconds / total.inMicroseconds, 1),
+    );
   }
 
   void _onMoving() {

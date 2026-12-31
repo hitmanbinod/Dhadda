@@ -75,15 +75,17 @@ class ExpenseLanDataStore implements LanDataStore {
   static String _hex(Color c) =>
       '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
-  /// The accent-driven roles the phone renders in [brightness], from the same
-  /// scheme its theme is built with (`AppColors.schemeFor`). The phone draws
-  /// the Add button, selected nav item, bars and links with `primary` and
-  /// the text on them with `onPrimary`.
+  /// The accent-driven roles the phone renders in [brightness]: the picked
+  /// colour, moved only as far as text in it needs (`AppColors.resolve`). The
+  /// phone draws the Add button, selected nav item, bars and links with
+  /// `primary` and the text on them with `onPrimary`.
   Map<String, String> _accentRoles(Brightness brightness) {
-    final scheme = AppColors.schemeFor(Color(_shownAccent), brightness);
+    final seed = Color(_shownAccent);
+    final colors = AppColors.resolve(seed: seed, brightness: brightness);
+    final scheme = AppColors.schemeFor(seed, brightness);
     return {
-      'primary': _hex(scheme.primary),
-      'onPrimary': _hex(scheme.onPrimary),
+      'primary': _hex(colors.accent),
+      'onPrimary': _hex(colors.onAccent),
       'primaryContainer': _hex(scheme.primaryContainer),
       'onPrimaryContainer': _hex(scheme.onPrimaryContainer),
     };
@@ -453,15 +455,6 @@ class ExpenseLanDataStore implements LanDataStore {
     _stampSettings();
     _sentSettings = _settingsFingerprint;
     _baseline = true;
-  }
-
-  /// Forgets the baseline; the next [takeChangedRows] sends everything.
-  void resetSent() {
-    _sentRevs = {};
-    _sentTombs = {};
-    _sentOrdered = {};
-    _sentSettings = '';
-    _baseline = false;
   }
 
   /// Rows that changed since the previous call (or since [markAllSent]).

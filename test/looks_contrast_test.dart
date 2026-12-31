@@ -92,7 +92,16 @@ void main() {
             look: look,
             pureBlack: black,
           );
-          for (final (what, text, base) in _pairs(colors)) {
+          for (final (what, text, base) in [
+            ..._pairs(colors),
+            // Tide's own light accent is 4.20 here; a picked one must read.
+            if (seed != null)
+              (
+                'accent on a tonal button',
+                colors.accent,
+                _on(colors.accent.withValues(alpha: 0.14), colors.background),
+              ),
+          ]) {
             final ratio = contrastRatio(text, base);
             if (ratio < 4.5) {
               low.add('$name: $what ${ratio.toStringAsFixed(2)}');

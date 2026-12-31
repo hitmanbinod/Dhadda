@@ -20,13 +20,6 @@ abstract final class AppType {
     fontFeatures: tabular,
   );
 
-  /// The year beside a large month title: 22/500, quieter than the month.
-  static const TextStyle yearTitle = TextStyle(
-    fontSize: 22,
-    height: 1.2,
-    fontWeight: FontWeight.w500,
-  );
-
   /// The big amount in the Add/Edit editor.
   static const TextStyle editorAmount = TextStyle(
     fontSize: 48,

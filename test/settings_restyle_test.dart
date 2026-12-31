@@ -2,7 +2,6 @@ import 'package:expense/screens/settings_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/sync/link_sync.dart';
 import 'package:expense/theme/app_theme.dart';
-import 'package:expense/theme/palette.dart';
 
 import 'package:expense/widgets/settings_row.dart';
 import 'package:flutter/material.dart';
@@ -47,44 +46,30 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Color accentDot(WidgetTester tester) {
-    final row = find.ancestor(
-      of: find.text('Accent colour'),
-      matching: find.byType(SettingsRow),
-    );
-    final dot = find.descendant(
-      of: row,
-      matching: find.byWidgetPredicate(
-        (w) =>
-            w is Container &&
-            w.decoration is BoxDecoration &&
-            (w.decoration! as BoxDecoration).shape == BoxShape.circle,
-      ),
-    );
-    return ((tester.widget<Container>(dot.first)).decoration! as BoxDecoration)
-        .color!;
-  }
+  /// Whether "From theme" is the marked choice.
+  bool themeMarked(WidgetTester tester) => tester
+      .getSemantics(find.byKey(const Key('accent-from-theme')))
+      .flagsCollection
+      .isSelected
+      .toBoolOrNull()!;
 
-  testWidgets('accent row shows the stored accent when Match wallpaper is off', (
+  testWidgets('accent section marks the stored accent when Match wallpaper is off', (
     tester,
   ) async {
     await pumpAccentRow(tester, matchWallpaper: false);
     // Untouched: the theme's own.
     expect(find.text('From theme'), findsOneWidget);
     expect(find.text('Wallpaper'), findsNothing);
-    expect(
-      accentDot(tester),
-      AppColors.of(tester.element(find.text('From theme'))).accent,
-    );
+    expect(themeMarked(tester), isTrue);
   });
 
-  testWidgets('accent row shows the wallpaper colour when Match wallpaper is on', (
+  testWidgets('accent section says Wallpaper and marks none when Match wallpaper is on', (
     tester,
   ) async {
     await pumpAccentRow(tester, matchWallpaper: true);
     expect(find.text('Wallpaper'), findsOneWidget);
     expect(find.text('From theme'), findsNothing);
-    expect(accentDot(tester), const Color(0xFF112233));
+    expect(themeMarked(tester), isFalse);
   });
 
   testWidgets('every section uses a titled card with badge rows', (tester) async {
@@ -102,15 +87,14 @@ void main() {
       'Home',
       'Money',
       'Privacy',
-      'Backup',
-      'Computer',
+      'Data',
       'SMS',
       'About',
     ]) {
       expect(find.text(title), findsOneWidget, reason: title);
     }
     expect(find.text('Open sync'), findsNothing);
-    expect(find.byType(SettingsSectionTitle), findsNWidgets(8));
+    expect(find.byType(SettingsSectionTitle), findsNWidgets(7));
     expect(find.byKey(const Key('settings-widgets')), findsOneWidget);
     expect(find.byType(SettingsCard), findsWidgets);
     expect(find.byType(SettingsIconBadge), findsWidgets);

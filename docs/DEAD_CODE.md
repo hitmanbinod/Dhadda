@@ -200,6 +200,17 @@ conditional platform imports (`*_io.dart` / `*_stub.dart`) also appear in naive
 zero-importer scans but are live. `wifi_host.dart:3` **is** imported by
 `sync_screen.dart:19` and `test/wifi_sync_e2e_test.dart:3`.
 
+## 4b. Removed 2026-12-31, at the owner's word
+
+- `lib/theme/category_palette.dart` and `lib/widgets/glass.dart` (no importer, no test).
+- Members with no use in `lib`, tests or tools: `savingRate`, `previousBuckets`, `v2ready`, `accountsForPicker`,
+  `resetSent`, `isLinked`, `markAnnounced`, `allPaid`, the unused popup, icon, radius and size constants, `yearTitle`.
+- Packages: `fl_chart`, `wakelock_plus` (nothing imported them) and `flex_color_picker` (own `ColourPicker` now).
+  `flutter_slidable` is a dev dependency: one test draws with it.
+- Still here, reached only by tests: `phone_host*`, `wifi_host*`, `cloud_sync.dart`, `link_store.dart`,
+  `lan_throttle.dart`, `http_limits.dart`, `session_pin.dart`, `mdns.dart`, `diagnostics.dart`,
+  `repeat_suggestions.dart`. The release build leaves them out, so they cost the phone nothing.
+
 ## 5. Suggested order (owner decision only)
 
 1. History dead methods + `category_entries_screen.dart` + its import.

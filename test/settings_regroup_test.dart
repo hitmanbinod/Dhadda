@@ -38,6 +38,11 @@ void main() {
     return store;
   }
 
+  Future<void> openBackup(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('settings-backup')));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('rows in the new groups; Developer and the caption are gone', (
     tester,
   ) async {
@@ -54,14 +59,7 @@ void main() {
       'Auto-category rules',
       'Hide amounts',
       'PIN lock',
-      'Export backup',
-      'Export encrypted backup',
-      'Needs a passphrase',
-      'Include receipts',
-      'Import backup',
-      'Import statement',
-      'eSewa, or a CSV file from a bank or Dhadda',
-      'Receipts',
+      'Backup',
       'Link to PC',
       'SMS import',
       'Allowed senders',
@@ -77,10 +75,35 @@ void main() {
     expect(find.textContaining('Developer'), findsNothing);
     expect(find.textContaining('example.com'), findsNothing);
     expect(find.text('Dhadda $kAppVersion'), findsOneWidget);
-    expect(find.text('Built Dec 28, 2026'), findsOneWidget);
+    expect(find.text('Built Dec 31, 2026'), findsOneWidget);
     // Change PIN and Fingerprint only appear while the lock is on.
     expect(find.byKey(const Key('settings-change-pin')), findsNothing);
     expect(find.byKey(const Key('settings-fingerprint')), findsNothing);
+    expect(find.text('Export backup'), findsNothing);
+  });
+
+  testWidgets('Backup opens its own page with every backup row', (
+    tester,
+  ) async {
+    await pump(tester);
+    await openBackup(tester);
+    for (final label in [
+      'Backup',
+      'Export backup',
+      'Export encrypted backup',
+      'Needs a passphrase',
+      'Include receipts',
+      'Import backup',
+      'Import statement',
+      'eSewa, or a CSV file from a bank or Dhadda',
+      'Receipts',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    await tester.tap(find.byKey(const Key('backup-back')));
+    await tester.pumpAndSettle();
+    expect(find.text('Export backup'), findsNothing);
+    expect(find.text('Link to PC'), findsOneWidget);
   });
 
   testWidgets('Hide amounts changes the live value', (tester) async {
@@ -96,6 +119,7 @@ void main() {
   ) async {
     final store = await pump(tester);
     expect(store.backupReceipts, isTrue);
+    await openBackup(tester);
     await tester.tap(find.byKey(const Key('settings-backup-receipts')));
     await tester.pumpAndSettle();
     expect(store.backupReceipts, isFalse);
@@ -142,21 +166,16 @@ void main() {
     expect(store.smsSenders, contains('eSewa'));
   });
 
-  testWidgets('Accent sheet applies a swatch live and Done closes it', (
+  testWidgets('An accent on the Appearance page applies at once', (
     tester,
   ) async {
     final store = await pump(tester);
     await tester.tap(find.byKey(const Key('settings-appearance')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('settings-accent')));
-    await tester.pumpAndSettle();
-    expect(find.text('Accent colour'), findsWidgets);
+    expect(find.text('Accent colour'), findsOneWidget);
     await tester.tap(find.byKey(Key('accent-swatch-${0xFFC2185B}')));
     await tester.pumpAndSettle();
     expect(store.accent, 0xFFC2185B);
-    await tester.tap(find.byKey(const Key('accent-done')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('accent-done')), findsNothing);
   });
 
   test('backup file is dhadda-YYYY-MM-DD.json', () {

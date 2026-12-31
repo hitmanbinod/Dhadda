@@ -1,10 +1,8 @@
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import 'looks.dart';
 import 'looks.g.dart';
-import 'tokens.g.dart';
 
 /// Semantic colour roles for the whole app. Screens read these through
 /// [AppColors.of] instead of picking raw Material colours, so every theme,
@@ -132,9 +130,6 @@ class AppColors extends ThemeExtension<AppColors> {
   static const AppColors dark = LookTokens.ledgerDark;
   static const AppColors light = LookTokens.ledgerLight;
 
-  /// Category swatches from the mock. Dark tones are darkened 25% in light.
-  static const List<Color> categoryPalette = DesignTokens.category;
-
   static final Map<(int, Brightness), ColorScheme> _schemes = {};
 
   /// The seeded scheme, computed once per (seed, brightness): it costs a few
@@ -145,10 +140,9 @@ class AppColors extends ThemeExtension<AppColors> {
         brightness: brightness,
       );
 
-  /// The roles of [look]. Without a [seed] the accent is the theme's own. With
-  /// one (a picked accent, the wallpaper) it comes from Material's tonal
-  /// palette, which keeps the colour readable in light and dark, and the
-  /// balance card takes a deep shade of it.
+  /// The roles of [look]. Without a [seed] the accent is the theme's own; with
+  /// one (a picked accent, the wallpaper) it is that colour, as near as text in
+  /// it stays readable. Everything else stays the theme's.
   factory AppColors.resolve({
     Color? seed,
     required Brightness brightness,
@@ -157,8 +151,7 @@ class AppColors extends ThemeExtension<AppColors> {
   }) {
     var colors = look.colors(brightness);
     if (seed != null) {
-      final scheme = schemeFor(seed, brightness);
-      colors = colors._withAccent(scheme.primary, scheme.onPrimary, brightness);
+      colors = colors._withAccent(seed);
     }
     if (pureBlack && brightness == Brightness.dark && !look.alwaysBlack) {
       colors = colors._onBlack();
@@ -166,83 +159,36 @@ class AppColors extends ThemeExtension<AppColors> {
     return colors;
   }
 
-  AppColors _withAccent(Color picked, Color onPicked, Brightness brightness) {
-    final dark = brightness == Brightness.dark;
-    // Text in the accent has to stay readable on this theme's page, card and
-    // tinted fills.
-    final accent = _readable(picked, [
-      background,
-      card,
-      surface2,
-      Color.alphaBlend(picked.withValues(alpha: accentTint.a), card),
-    ], textPrimary);
-    final tint = accent.withValues(alpha: accentTint.a);
-    // Its share of the accent, like the review card's.
-    final bar = barTint.a > 0
-        ? Color.alphaBlend(accent.withValues(alpha: 0.1), card)
-        : barTint;
-    final themed = copyWith(
-      barTint: bar,
-      accent: accent,
-      onAccent: contrastRatio(onPicked, accent) >= 4.5 ? onPicked : onAccent,
-      accentTint: tint,
-      held: Color.lerp(card, accent, 0.5),
-      review: Color.alphaBlend(accent.withValues(alpha: 0.12), card),
-      reviewMute: Color.lerp(textSecondary, textPrimary, 0.35),
+  /// The accent, and what is filled or tinted with it. The balance card and
+  /// the money bar are the theme's own and never follow a picked accent.
+  AppColors _withAccent(Color picked) {
+    Color tinted(Color c, double alpha, [Color? on]) =>
+        Color.alphaBlend(c.withValues(alpha: alpha), on ?? card);
+    // Text in the accent has to stay readable on this theme's page, card,
+    // fields and on its own tint, on a card or on the page (tonal buttons).
+    final surfaces = [background, card, Color.alphaBlend(surface2, card)];
+    final accent = _nearest(
+      picked,
+      (c) =>
+          surfaces.every((s) => contrastRatio(c, s) >= 4.5) &&
+          [card, background].every(
+            (s) => contrastRatio(c, tinted(c, _deepestTint, s)) >= 4.5,
+          ),
     );
-    // Midnight's balance is a plain outlined card: only the outline is accent.
-    if (heroEdge.a > 0) return themed.copyWith(heroEdge: accent);
-    return themed._withHero(accent, flat: heroTop == hero, dark: dark);
-  }
-
-  /// The balance card in a deep shade of [accent], darkened until every text
-  /// on it reads.
-  AppColors _withHero(Color accent, {required bool flat, required bool dark}) {
-    final hsl = HSLColor.fromColor(accent);
-    // A grey accent stays grey.
-    final depth = math.min(hsl.saturation, dark ? 0.5 : 0.6);
-    final ink = hsl.withSaturation(math.min(depth, 0.5)).withLightness(0.975);
-    final mute = hsl.withSaturation(math.min(depth, 0.28)).withLightness(0.76);
-    var lightness = 0.27;
-    while (true) {
-      final top = hsl.withSaturation(depth).withLightness(lightness).toColor();
-      final foot = flat
-          ? top
-          : hsl
-                .withSaturation(depth)
-                .withLightness(lightness * 0.62)
-                .toColor();
-      final made = copyWith(
-        heroTop: top,
-        hero: foot,
-        heroInk: ink.toColor(),
-        heroMute: mute.toColor(),
-      );
-      if (lightness < 0.08 || made._heroReads()) return made;
-      lightness -= 0.01;
+    // So does quiet text on the tint: a loud colour gets a fainter one.
+    var tint = accentTint.a;
+    while (tint > 0.05 &&
+        contrastRatio(textSecondary, tinted(accent, tint)) < 4.5) {
+      tint -= 0.01;
     }
-  }
-
-  bool _heroReads() {
-    for (final base in [heroTop, hero]) {
-      final panel = Color.alphaBlend(heroPanel, base);
-      for (final (text, on) in [
-        (heroInk, base),
-        (heroMute, base),
-        (heroIncome, base),
-        (heroInk, panel),
-        (heroMute, panel),
-        (heroIncome, panel),
-      ]) {
-        if (contrastRatio(text, on) < 4.5) return false;
-      }
-    }
-    // Red never stands at the card's lit top edge: the sentence and the money
-    // bar start halfway down, where the colour is deeper. Asking more of it
-    // is what used to wash it out to pink.
-    return contrastRatio(heroSpent, heroMiddle) >= 4.5 &&
-        contrastRatio(heroSpent, Color.alphaBlend(heroPanel, heroMiddle)) >=
-            4.5;
+    const white = Color(0xFFFFFFFF);
+    const ink = Color(0xFF14171A);
+    return copyWith(
+      accent: accent,
+      onAccent: contrastRatio(white, accent) >= 4.5 ? white : ink,
+      accentTint: accent.withValues(alpha: tint),
+      held: Color.lerp(card, accent, 0.5),
+    );
   }
 
   /// The page black, the cards just off it with a faint outline. The balance
@@ -261,14 +207,22 @@ class AppColors extends ThemeExtension<AppColors> {
     );
   }
 
-  /// The least change of [color] toward [ink] that gives it 4.5:1 on every
-  /// one of [surfaces].
-  static Color _readable(Color color, List<Color> surfaces, Color ink) {
-    for (var step = 0; step <= 20; step++) {
-      final tried = Color.lerp(color, ink, step / 20)!;
-      if (surfaces.every((s) => contrastRatio(tried, s) >= 4.5)) return tried;
+  /// The strongest tint that has text in the accent on it.
+  static const double _deepestTint = 0.16;
+
+  /// [color] itself where it [reads]; else the nearest lighter or darker shade
+  /// of the same hue that does.
+  static Color _nearest(Color color, bool Function(Color c) reads) {
+    if (reads(color)) return color;
+    final hsl = HSLColor.fromColor(color);
+    for (var step = 0.01; step <= 1; step += 0.01) {
+      for (final l in [hsl.lightness - step, hsl.lightness + step]) {
+        if (l < 0 || l > 1) continue;
+        final tried = hsl.withLightness(l).toColor();
+        if (reads(tried)) return tried;
+      }
     }
-    return ink;
+    return color;
   }
 
   static AppColors of(BuildContext context) {

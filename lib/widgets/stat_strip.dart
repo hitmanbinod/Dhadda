@@ -193,7 +193,9 @@ class StatStrip extends StatelessWidget {
     return HeroCard.bar(
       child: ClipRRect(
         borderRadius: AppShape.of(context).panelRadius,
-        child: strip,
+        // A bar whose figures change as a list scrolls redraws only them,
+        // not the gradient behind them.
+        child: morph == null ? strip : RepaintBoundary(child: strip),
       ),
     );
   }
@@ -317,8 +319,8 @@ class StatStrip extends StatelessWidget {
   /// unscaled text path as [RollingAmount] and [MoneyText].
   static double _textWidth(StatItem item, TextStyle base, double scale) {
     final style = base.copyWith(fontSize: (base.fontSize ?? 17) * scale);
-    final painter = TextPainter(
-      text: TextSpan(
+    return _widthOf(
+      TextSpan(
         text: _prefix(item),
         style: style,
         children: [
@@ -328,12 +330,35 @@ class StatStrip extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  /// Widths already measured. History's pinned bar asks for the same few again
+  /// with every day that scrolls past. Emptied when fonts load.
+  static final Map<TextSpan, double> _widths = {};
+  static bool _watchesFonts = false;
+
+  static double _widthOf(TextSpan text) {
+    if (!_watchesFonts) {
+      _watchesFonts = true;
+      PaintingBinding.instance.systemFonts.addListener(_forgetWidths);
+    }
+    final known = _widths[text];
+    if (known != null) return known;
+    final painter = TextPainter(
+      text: text,
       textDirection: TextDirection.ltr,
       maxLines: 1,
     )..layout();
-    final w = painter.width;
+    final width = painter.width;
     painter.dispose();
-    return w;
+    if (_widths.length >= 200) _widths.clear();
+    return _widths[text] = width;
+  }
+
+  static void _forgetWidths() {
+    _widths.clear();
+    _Metrics._last = null;
   }
 
   /// One font-size factor (at most 1) for every cell: the widest amount must
@@ -343,13 +368,8 @@ class StatStrip extends StatelessWidget {
     if (sized.isEmpty || avail <= 0) return 1;
     var widest = 0.0;
     for (final item in sized) {
-      final painter = TextPainter(
-        text: TextSpan(text: _text(item), style: value),
-        textDirection: TextDirection.ltr,
-        maxLines: 1,
-      )..layout();
-      if (painter.width > widest) widest = painter.width;
-      painter.dispose();
+      final width = _widthOf(TextSpan(text: _text(item), style: value));
+      if (width > widest) widest = width;
     }
     return widest <= avail ? 1 : avail / widest;
   }
@@ -363,7 +383,11 @@ class _Metrics {
   final double height;
   final double baseline;
 
+  static (TextStyle, _Metrics)? _last;
+
   factory _Metrics.of(TextStyle value) {
+    final last = _last;
+    if (last != null && last.$1 == value) return last.$2;
     final painter = TextPainter(
       text: TextSpan(text: '0', style: value),
       textDirection: TextDirection.ltr,
@@ -374,6 +398,7 @@ class _Metrics {
       painter.computeDistanceToActualBaseline(TextBaseline.alphabetic),
     );
     painter.dispose();
+    _last = (value, m);
     return m;
   }
 }

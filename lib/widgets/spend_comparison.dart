@@ -7,7 +7,6 @@ import '../theme/app_icons.dart';
 import '../app_dates.dart';
 import '../calendar/period.dart';
 import '../format.dart';
-import '../models.dart';
 import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
 import '../theme/typography.dart';
@@ -102,8 +101,8 @@ SpendComparison? monthToDateComparison(Iterable<Txn> txns, DateTime now) {
   );
 }
 
-/// Small muted insight under the Balance amount: an arrow and one sentence
-/// in quiet ink. No filled pill, no colour.
+/// Small insight under the Balance amount: an arrow and one sentence. No
+/// filled pill.
 class SpendComparisonLine extends StatelessWidget {
   const SpendComparisonLine({
     super.key,
@@ -169,8 +168,9 @@ class SpendComparisonLine extends StatelessWidget {
   }
 }
 
-/// An arrow and one sentence, all in quiet ink: "less" and "more" already say
-/// which way it goes. Home's comparison and the period review both draw it.
+/// An arrow and one sentence. The arrow and the figure are red for more spent
+/// and green for less, the rest is quiet ink. Home's comparison and the period
+/// review both draw it.
 class TrendLine extends StatelessWidget {
   const TrendLine({
     super.key,
@@ -197,6 +197,11 @@ class TrendLine extends StatelessWidget {
     final colors = AppColors.of(context);
     final quiet = onHero ? colors.heroMute : colors.textSecondary;
     final muted = AppType.label.copyWith(color: quiet);
+    final tint = switch (direction) {
+      0 => quiet,
+      < 0 => onHero ? colors.heroIncome : colors.income,
+      _ => onHero ? colors.heroSpent : colors.expense,
+    };
     return Semantics(
       label: direction == 0 ? same : '$figure $tail',
       child: ExcludeSemantics(
@@ -205,12 +210,25 @@ class TrendLine extends StatelessWidget {
             Icon(
               direction > 0 ? AppIcons.arrowUp : AppIcons.arrowDown,
               size: 16,
-              color: quiet,
+              color: tint,
             ),
             const SizedBox(width: AppSpacing.labelToValue),
             Expanded(
-              child: Text(
-                direction == 0 ? same : '$figure $tail',
+              child: Text.rich(
+                direction == 0
+                    ? TextSpan(text: same)
+                    : TextSpan(
+                        children: [
+                          TextSpan(
+                            text: figure,
+                            style: TextStyle(
+                              color: tint,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          TextSpan(text: ' $tail'),
+                        ],
+                      ),
                 style: muted,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

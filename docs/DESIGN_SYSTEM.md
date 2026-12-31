@@ -45,21 +45,27 @@ screen and in every state. A screen never restyles its own copy.
   14sp label, 16/w500 value in even-width figures. A negative value reads "−रू 100".
 - **A row's amount** is at most 160dp wide (`listAmountMax(context)`), 120 on a phone under 360dp or
   with large text, then shrinks to fit. Up to billions it keeps its size, so a list reads evenly.
-- **Red and green** (2026-12-30, the owner's board "Less red and green"): the sign and the label already
-  say which way a number goes, so amounts are ink. Colour is kept for a limit passed (over budget, over
-  plan, late, an error), the two Ledger totals (To receive green, To pay back red, also where Insights and
-  To settle repeat them, and a group's own balance) and deleting. The money bars have it too, at the owner's
-  word after living with plain ones: Spent red (`barSpent`, `heroSpent`), Income green (`barIncome`,
-  `heroIncome`), the third figure ink. Not for comparisons, lists,
-  category lists, charts, calendars or loan rows. In a list an expense is `textPrimary` with a minus, money
-  in is `moneyIn` (quiet ink) with a plus. Charts use the theme's own colour: `held` for Spent, `earned` for
+- **Red and green** (2026-12-31, the owner's word after living with "Less red and green" of 30 Dec; the
+  1.16.0 colours are back where money is read):
+  - Home's balance: `heroIncome` when more came in, `heroSpent` when more went out, ink at zero or hidden.
+    No minus sign; screen readers hear "minus".
+  - The comparison line (`TrendLine`, Home and the period review): arrow and figure red for more spent,
+    green for less; the rest of the line stays quiet.
+  - An entry's amount in History, in Home's Recent and inside an event: `expense` with a minus, `income`
+    with a plus. The total beside an event's name and a day's total stay ink.
+  - The money bars: Spent red (`barSpent`, `heroSpent`), Income green (`barIncome`, `heroIncome`), History's
+    Net by its own direction, any other third figure ink.
+  - Also a limit passed (over budget, over plan, late, an error), the two Ledger totals (To receive green,
+    To pay back red, also where Insights and To settle repeat them, and a group's own balance) and deleting.
+  - Not for category lists, charts, calendars, loan rows or the lists in Insights, where money in is
+    `moneyIn` (quiet ink) with a plus. Charts use the theme's own colour: `held` for Spent, `earned` for
   Earned, `accent` for progress. A loan row's caption says "to pay back" or "to receive".
   Left as it was: Income is still green on Add, whose redesign waits.
 - **One red and one green in every theme** (2026-12-30): `#FF6666` and `#4CC97F` in dark mode and on the deep
   cards, `#C62828` and `#1D7746` in light mode. A test holds all eight themes to it. The old red was pale
   because a strong one cannot reach 4.5:1 on a lighter blue, so `heroTop` and `hero` are deeper now. Red never
   stands at the card's lit top edge, so it is measured from halfway down (`AppColors.heroMiddle`).
-  A total below zero carries a minus and keeps the text colour (Home's balance too).
+  A total below zero carries a minus; only Home's balance goes without, by its colour.
   Past three digits a change reads "999%+" (`percentText`).
   A cell with `StatItem.onTap` is a button over the whole cell (Home's three); a
   tap on it opens and does not replay the glide.
@@ -100,13 +106,25 @@ writes `lib/theme/looks.g.dart`. Nothing about a theme is written in a widget.
 - **Outline, top gleam and shadow** differ too. `AppCard` and `CardDecoration`
   paint them. The outline is inside the card and always takes 1dp, seen or not,
   so content starts `Spacing.cardInset` (19) from it: 20 in all.
+  The shadow is a mesh (`CardShadow`), not a `MaskFilter.blur`: the blur cost
+  over 1 ms a frame in History. `test/card_shadow_test.dart` holds the two
+  within 2 of 255. Never give a list row a live blur.
+- Each card on Home stands on its own layer (`RepaintBoundary` in `cardSection`),
+  as in Insights, so a scroll moves the cards and does not redraw them. The
+  same goes for what stays put over a list: the top bar, `PinnedStrip` and the
+  figures of History's pinned bar (over its gradient).
 - **Pure black** (dark only, off by default): page #000, cards the theme's card
   colour at 58% over black with an 8% white outline, track at 85%, no gleam.
   Accent and balance card stay. Midnight is black already: its switch shows on
   and cannot be moved. Say nothing about battery life.
 - **Accent**: "From theme" is the theme's own. A picked accent or the wallpaper
-  goes through Material's tones, is moved until text in it reads, and gives the
-  balance card a deep shade of itself.
+  is used as it is; only where text in it would not read is it made lighter or
+  darker, in the same hue. It colours buttons, links, marks and tints. The balance
+  card and the money bars are the theme's own and never follow it.
+  All choices are on the Appearance page (`AccentPicker`): From theme, 16 presets,
+  Custom, six in a row (five on a phone under 360dp), 32dp in a 48dp target, a 2dp
+  ring on the one in use. Custom opens a sheet with the accent on a light and a
+  dark card and `ColourPicker`: shade square, hue bar, six-digit code.
 - **Contrast**: every pair of text and ground is 4.5:1 or better in every theme,
   mode, preset and a wheel of wallpaper colours (`test/looks_contrast_test.dart`).
 - **A new theme** is a block in `themes` plus a line in `AppLook`.
@@ -117,16 +135,11 @@ Event and category colours are the owner's and never change with a theme: the
 tile is the colour at 14%, and a glyph lifts only when it would not read.
 
 Category palette (8): `#7BDCC0 #E7BC73 #8EA7F2 #BE9CEB #F2A092 #7FCBEA
-#EE9DB9 #A8CF7F`. The Edit category colour row offers eight named keys (red,
-pink, purple, blue, teal, green, amber, brown) as 32dp round swatches; the
-selected key has a 2dp accent ring with a 3dp gap. Keys are stored per category
-in settings (`lib/theme/category_palette.dart`), not as hex values: light uses
-the existing `kColorChoices` shades and dark uses the palette tokens (brown is
-derived from its token). Categories without a key keep their original colour.
+#EE9DB9 #A8CF7F` (`category` in `design/tokens.json`).
 Preset accents (16) and avatar ring swatches are in `lib/store.dart`. A picked
 accent is never replaced. Material You can seed the accent on Android 12+; while
-Match wallpaper is on, the accent row shows the wallpaper colour and the label
-"Wallpaper".
+Match wallpaper is on, the accent section says "Wallpaper". Picking an accent
+switches Match wallpaper off.
 
 **Never invent a colour.** Use a role or an existing token. Phase 5 (2026-12-09)
 removed the last raw `Colors.green/red/white/black` and hardcoded hexes from
@@ -267,7 +280,8 @@ figures (`AppType.tabular`).
   (`ScrollActivityScope`, `motion.glassGrace` 100 ms, `motion.glassRestore`
   150 ms; zero under reduced motion). It is also flat while any other route
   (sheet, dialog, menu, pushed page) covers it, and is glass again 350 ms after
-  that route starts to leave. A new frosted surface must use `GlassSurface`.
+  that route starts to leave. At launch it starts flat and turns to glass after
+  Home's entrance. A new frosted surface must use `GlassSurface`.
 - **No popup blurs the screen behind it.** The scrim alone separates it. A
   full-screen blur is redrawn on every frame of the entrance.
 - **The pinned strip** (`PinnedStrip`, `lib/widgets/pinned_strip.dart`, formerly
@@ -365,7 +379,7 @@ Emoji tab before a pick, the preview keeps the selected icon.
   panel's top limit is the real status bar inset (`View.viewPadding`), since
   screens consume `MediaQuery.padding.top`. History day totals are
   right-aligned on the entry amount edge (`listPaddingH`) and hidden on days
-  that hold only events.
+  that hold only events or a single entry.
 - Merchant field (`lib/widgets/form/merchant_field.dart`): the "Add …" row is
   label-only — no leading `+` icon or extra icon gap. It keeps the 44dp
   suggestion row height, 15sp accent label and the 16dp card content edge.

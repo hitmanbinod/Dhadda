@@ -53,13 +53,11 @@ void main() {
     expect(accent['onAccent'], isNotEmpty);
     for (final b in Brightness.values) {
       final scheme = AppColors.schemeFor(const Color(0xFF336699), b);
-      // The phone paints its accent with AppColors.accent == scheme.primary.
       final colors = AppColors.resolve(seed: const Color(0xFF336699), brightness: b);
-      expect(colors.accent, scheme.primary);
       final roles = accent[b.name] as Map;
       expect(roles, {
-        'primary': _hex(scheme.primary),
-        'onPrimary': _hex(scheme.onPrimary),
+        'primary': _hex(colors.accent),
+        'onPrimary': _hex(colors.onAccent),
         'primaryContainer': _hex(scheme.primaryContainer),
         'onPrimaryContainer': _hex(scheme.onPrimaryContainer),
       });
@@ -75,7 +73,7 @@ void main() {
     final accent = _value(data.rows(), 'accent') as Map;
     expect(accent['hex'], '#994433');
     expect((accent['dark'] as Map)['primary'],
-        _hex(AppColors.schemeFor(const Color(0xFF994433), Brightness.dark).primary));
+        _hex(AppColors.resolve(seed: const Color(0xFF994433), brightness: Brightness.dark).accent));
   });
 
   test('currency symbol is the one the phone shows', () async {

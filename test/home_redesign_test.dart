@@ -182,7 +182,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final colors = AppColors.of(tester.element(find.byType(HomeScreen)));
-    // Screen readers hear "minus".
+    // The colour alone shows the sign; screen readers hear "minus".
     Color heroColor(double amount, {bool negative = false}) {
       final rich = tester.widget<RichText>(
         find.descendant(
@@ -195,7 +195,7 @@ void main() {
       return (rich.text as TextSpan).children!.last.style!.color!;
     }
 
-    expect(heroColor(450, negative: true), colors.heroInk);
+    expect(heroColor(450, negative: true), colors.heroSpent);
 
     await store.addTransaction(
       type: 'income',
@@ -206,7 +206,7 @@ void main() {
       mode: 'bank',
     );
     await tester.pumpAndSettle();
-    expect(heroColor(550), colors.heroInk);
+    expect(heroColor(550), colors.heroIncome);
   });
 
   testWidgets('shared bar collapses on scroll and re-expands at the top', (

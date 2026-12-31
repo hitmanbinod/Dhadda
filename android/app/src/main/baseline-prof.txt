@@ -1,0 +1,8 @@
+# What Android compiles when Dhadda is installed or updated, instead of
+# interpreting it: the code between the tap on the icon and the first picture.
+HSPLcom/dhadda/expense/**->**(**)**
+Lcom/dhadda/expense/**;
+HSPLio/flutter/**->**(**)**
+Lio/flutter/**;
+HSPLcom/github/dart_lang/**->**(**)**
+Lcom/github/dart_lang/**;

@@ -635,8 +635,8 @@ class _EventThreadCardState extends State<EventThreadCard> {
                     fontFeatures: AppType.tabular,
                     color: ink(
                       t.type == 'income'
-                          ? colors.moneyIn
-                          : colors.textPrimary,
+                          ? colors.income
+                          : colors.expense,
                     ),
                   ),
                 ),

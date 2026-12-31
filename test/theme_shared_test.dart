@@ -2,7 +2,6 @@ import 'package:expense/format.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/page_transition.dart';
 import 'package:expense/theme/palette.dart';
-import 'package:expense/theme/tokens.dart';
 import 'package:expense/theme/typography.dart';
 import 'package:expense/widgets/amount_text.dart';
 import 'package:expense/widgets/app_card.dart';

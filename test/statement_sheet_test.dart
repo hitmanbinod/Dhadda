@@ -285,6 +285,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settings-backup')));
+    await tester.pumpAndSettle();
     final row = find.byKey(const Key('settings-import-statement'));
     expect(
       find.descendant(of: row, matching: find.byIcon(renderIcon(AppIcons.statement))),

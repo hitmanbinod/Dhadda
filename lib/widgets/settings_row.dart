@@ -68,6 +68,38 @@ class SettingsSectionTitle extends StatelessWidget {
   }
 }
 
+/// The end of a row: its value ("NPR", "12 photos · 3.4 MB"), then the chevron.
+class SettingsValue extends StatelessWidget {
+  final String value;
+  final bool chevron;
+
+  const SettingsValue(this.value, {super.key, this.chevron = true});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Flexible(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 160),
+          child: Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppType.caption.copyWith(
+              color: AppColors.of(context).textSecondary,
+            ),
+          ),
+        ),
+      ),
+      if (chevron) ...[
+        const SizedBox(width: Spacing.xs),
+        const SettingsChevron(),
+      ],
+    ],
+  );
+}
+
 /// One grouped card per topic: hairlines start at the row text and stop at
 /// the card edge, never after the last row.
 class SettingsCard extends StatelessWidget {

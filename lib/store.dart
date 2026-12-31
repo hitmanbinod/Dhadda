@@ -139,9 +139,6 @@ class ExpenseStore extends ChangeNotifier {
 
   bool _v2ready = false;
 
-  /// True once revision metadata is initialized (always true after [load]).
-  bool get v2ready => _v2ready;
-
   /// Counts for privacy-safe diagnostics (no content exposed).
   int get tombstoneCount => _tombs.length;
   int get revisionCount => _revs.length;
@@ -1655,6 +1652,9 @@ class ExpenseStore extends ChangeNotifier {
   Future<void> setAccent(int v) async {
     accent = v;
     accentFromTheme = false;
+    // A picked colour is the one to show: the wallpaper's would hide it.
+    materialYou = false;
+    dynamicSeedArgb = null;
     _saveAll();
     notifyListeners();
   }
@@ -1662,6 +1662,8 @@ class ExpenseStore extends ChangeNotifier {
   Future<void> setAccentFromTheme() async {
     accent = kDefaultAccent;
     accentFromTheme = true;
+    materialYou = false;
+    dynamicSeedArgb = null;
     _saveAll();
     notifyListeners();
   }
@@ -3185,18 +3187,6 @@ class ExpenseStore extends ChangeNotifier {
   /// accounts' history. Used to explain why an account cannot be deleted.
   int accountEntryCount(String id) =>
       transactions.where((t) => t.effectiveAccountId == id).length;
-
-  /// All accounts ordered for a picker. When editing an entry that already
-  /// uses an archived account, [includeArchivedId] keeps that one visible so
-  /// the current choice is not silently replaced.
-  List<Account> accountsForPicker({String? includeArchivedId}) {
-    final active = activeAccounts;
-    if (includeArchivedId == null || includeArchivedId.isEmpty) return active;
-    final extra = accounts.where(
-      (a) => a.archived && a.id == includeArchivedId,
-    );
-    return [...active, ...extra];
-  }
 
   /// SMS/legacy modes map to the first active account of the matching type,
   /// with a graceful fallback to the first active account.

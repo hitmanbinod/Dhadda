@@ -29,14 +29,10 @@ the packaged `LICENSE*` header; then scanned the committed `pubspec.lock` for
 | shelf / shelf_router | on-device HTTP servers | BSD-3-Clause / Apache-2.0 | yes | none | none |
 | http | sync clients | BSD-3-Clause | yes | none | none |
 | qr_flutter | render QR | BSD-3-Clause | yes | none | none |
-| fl_chart | Home pie | MIT | yes | none | none |
 | local_auth | biometric | BSD-3-Clause | yes | none (AndroidX Biometric, no GMS) | none |
 | dynamic_color | Material You | Apache-2.0 | yes | none | none |
-| flex_color_picker | accent wheel | BSD-3-Clause | yes | none | none |
-| wakelock_plus | serving awake | BSD-3-Clause | yes | none | none |
 | flutter_local_notifications | reminders | BSD-3-Clause | yes | none | none |
 | timezone / flutter_timezone | zoned schedules | BSD-3-Clause / Apache-2.0 | yes | none | none |
-| flutter_slidable | swipe delete | MIT | yes | none | none |
 | flutter_zxing | QR scan (no ML Kit) | MIT (+ zxing-cpp native, Apache-2.0, compiled from source) | yes | none (no Play Services — the reason it was chosen) | none known |
 | flutter_lints / flutter_launcher_icons (dev) | lints, icons | BSD-3-Clause / MIT | yes | none | none |
 

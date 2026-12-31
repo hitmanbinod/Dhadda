@@ -261,6 +261,8 @@ void main() {
       }
 
       await settle();
+      await tester.tap(find.byKey(const Key('settings-backup')));
+      await settle();
       expect(find.text('To a folder you choose'), findsOneWidget);
       expect(find.text('Backup folder'), findsNothing);
 
@@ -283,6 +285,14 @@ void main() {
       await tester.tap(find.byKey(const Key('settings-auto-backup')));
       await settle();
       expect(calls.where((c) => c == 'pickFolder'), hasLength(1));
+
+      // A problem also shows on the row in Settings.
+      await tester.runAsync(autoBackup.check);
+      await settle();
+      await tester.tap(find.byKey(const Key('backup-back')));
+      await settle();
+      expect(find.byKey(const Key('settings-backup')), findsOneWidget);
+      expect(find.text('Folder not found. Choose it again.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     } finally {
       debugDefaultTargetPlatformOverride = null;

@@ -61,15 +61,6 @@ abstract final class Radii {
   static const BorderRadius cardRadius = BorderRadius.all(
     Radius.circular(card),
   );
-  static const BorderRadius cardLargeRadius = BorderRadius.all(
-    Radius.circular(cardLarge),
-  );
-  static const BorderRadius segmentedRadius = BorderRadius.all(
-    Radius.circular(segmented),
-  );
-  static const BorderRadius fieldRadius = BorderRadius.all(
-    Radius.circular(field),
-  );
   static const BorderRadius sheetRadius = BorderRadius.all(
     Radius.circular(sheet),
   );
@@ -83,20 +74,15 @@ abstract final class Radii {
 abstract final class Sizes {
   static const double minTap = 48;
   static const double iconTile = 36;
-  static const double iconGlyph = 19;
   static const double navIcon = 22;
   static const double segmentedHeight = 48;
   static const double searchHeight = 40;
-  static const double amountColumn = 80;
 
   /// Account glyph in the Home header (bare, no tile or border).
   static const double accountIcon = 26;
 
   /// Rounded tile used by account rows and the add-account dashed tile.
   static const double accountTile = AppIconTileSize.medium;
-
-  /// Picker tile in the Add/Edit account sheet (5 columns).
-  static const double accountPickerTile = 56;
 
   /// Unified outline weight for the account glyph family.
   static const double accountIconStroke = 1.75;

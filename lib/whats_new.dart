@@ -78,6 +78,20 @@ class WhatsNewPhone {
 /// Release notes by version: up to three rows each. A version with no entry
 /// shows nothing. Copy follows the Copy rules in docs/DESIGN_SYSTEM.md.
 const Map<String, List<WhatsNewItem>> kWhatsNew = {
+  '1.17.0': [
+    WhatsNewItem(
+      title: 'A new look',
+      caption: 'Every page redrawn. Eight themes in Appearance.',
+    ),
+    WhatsNewItem(
+      title: 'Smoother and simpler',
+      caption: 'Home scrolls better, and Add is tidier.',
+    ),
+    WhatsNewItem(
+      title: 'Auto backup',
+      caption: 'Pick a folder in Settings and it saves daily.',
+    ),
+  ],
   '1.16.0': [
     WhatsNewItem(
       title: 'Spending calendar',
@@ -237,6 +251,12 @@ const Map<String, List<WhatsNewItem>> kWhatsNew = {
 /// Each release's picture: three mini phones, left, centre, right. A version
 /// with no entry shows no picture.
 const Map<String, List<WhatsNewPhone>> kWhatsNewHeroes = {
+  // Themes, the new Home, Backup's own page.
+  '1.17.0': [
+    WhatsNewPhone(title: 'Appearance', rows: 5),
+    WhatsNewPhone(title: 'Poush 2083', safe: true, rows: 4),
+    WhatsNewPhone(title: 'Backup', rows: 5),
+  ],
   '1.16.0': _hero115,
   '1.15.1': _hero115,
   '1.15.0': _hero115,

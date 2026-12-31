@@ -109,8 +109,7 @@ void main() {
       'Home',
       'Money',
       'Privacy',
-      'Backup',
-      'Computer',
+      'Data',
       'SMS',
       'About',
     ]) {

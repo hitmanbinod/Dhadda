@@ -23,8 +23,6 @@ class LinkEngine {
 
   LinkEngine(this.store);
 
-  bool get isLinked => store.linked;
-
   void start() {
     if (_started) return;
     _started = true;
@@ -53,11 +51,6 @@ class LinkEngine {
   /// Forgets what was last announced (used after unpair/repair).
   void reset() {
     _lastPushedAt = null;
-  }
-
-  /// Records an externally completed converge so the next poll stays quiet.
-  void markAnnounced(String updatedAt) {
-    _lastPushedAt = updatedAt;
   }
 
   /// One full cycle: merge every peer in, announce the union.

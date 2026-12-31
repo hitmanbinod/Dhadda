@@ -371,7 +371,6 @@ class InsightData {
   final double billsDue;
 
   double get net => income - spend;
-  double get savingRate => income > 0 ? net / income : 0;
   double get averagePerDay => elapsedDays > 0 ? spend / elapsedDays : 0;
 
   /// Per-day figure under the hero: the full selected range, not just the
@@ -470,9 +469,6 @@ class InsightData {
   }
 
   List<InsightBucket> get buckets => _buckets(byDay);
-
-  /// Previous-period buckets aligned to the same bucket index.
-  List<InsightBucket> get previousBuckets => _buckets(previousByDay);
 
   List<InsightBucket> _buckets(Map<int, (double, double)> source) {
     final result = <InsightBucket>[];

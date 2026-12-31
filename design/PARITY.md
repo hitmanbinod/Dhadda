@@ -15,7 +15,7 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 |---|---|---|
 | All Accounts icon (custom tray SVG) | done | `assets/icons/account_all.svg` shared; web `glyphs.ui.accountAll` URL, drawn as a mask (Home fallback, account picker) |
 | Home: month, balance, money bar, by category, recent, payment, lent out | done | Rows 2/3 + 1/3; lists fill their card; Lent out is one line until someone owes |
-| Home: balance colour and "N% less/more than this time last month" | done (comparison), web pending (colour) | Since 2026-12-30 the phone's balance is always in the text colour with a minus below zero, and amounts and comparisons are plain ink (red and green only for a limit passed, Ledger's two totals and delete); the web keeps its colours until its own redesign. Same rule and glyphs as `lib/widgets/spend_comparison.dart` (2026-12-15); months follow AD or BS on both (2026-12-25) |
+| Home: balance colour and "N% less/more than this time last month" | done (comparison), web pending (balance, entry amounts) | Since 2026-12-31 the phone colours the balance, the comparison and entry amounts (Home, History, events) red and green; the web colours only the comparison, and gets the rest with its own redesign. Same rule and glyphs as `lib/widgets/spend_comparison.dart` (2026-12-15); months follow AD or BS on both (2026-12-25) |
 | Currency symbol (रू, ₹, $ …) follows the phone | done | Phone sends `currencySymbol`; amount fields read "रू 0" like the phone |
 | Home: Edit Home (section order and visibility) | done | Follows the phone's layout; card widths now persist on the phone (`home_spans_v1`) |
 | Home small cards: Today, Daily rhythm (dates), Forecast, Coming up, Goals, To settle, Spending calendar (week figure, squares, two months side by side) | web pending | The web Home has its own cards; these come with its next Home round. The figures' rules are in `lib/home_glance.dart` and `lib/month_dots.dart` |
@@ -32,6 +32,7 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | First Home of a new install: balance, money bar, Recent, By category | web pending | The web draws the phone's saved order; its own default order and Reset to default change with its redesign. Welcome is phone only |
 | Pure black | web pending | Same reason: comes with the themes |
 | Accent "From theme" | web pending | Same reason: the page gets the last picked accent, Ocean if none |
+| Accent section and the custom colour picker (Settings > Appearance) | phone only | The page follows the accent the phone sends; it is picked on the phone (2026-12-31) |
 | Font: Google Sans, phone, Nunito, Source Serif 4 | web pending | Same reason; the files would also have to be served by the phone |
 | Redrawn Home (balance card with money bar, titles in cards, tick bar) and the 112dp header | web pending | Same reason |
 | Appearance page | phone only | The phone's own setting; the page follows it |
@@ -80,7 +81,7 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | 48dp targets, screen-reader names, large-text fit (Home, Add, Welcome, What's new) | phone only | Touch-target sizes and Android text scaling; the segmented control track is 48dp on the phone (token `segmented.height`) and the web has no such control (2026-12-16) |
 | Scan, receipts photos, QR cards | phone only | Need the camera and phone storage |
 | PIN lock, home-screen widgets, SMS import | phone only | Phone features |
-| Backup (with Auto backup and its folder), import, sync and web-access settings | phone only | Must be done on the phone (source of truth) |
+| Backup (its own page since 2026-12-31, with Auto backup and its folder), import, sync and web-access settings | phone only | Must be done on the phone (source of truth) |
 | History filter order and words: This month, Type, Category, Payment, Account, Event; "Type" while inactive; "All types / categories / methods / accounts / events"; "Custom range" (History and Insights) | done (order), phone only (words) | The web History filters now read Period, Category, Payment, Account, Sort (the web has no Type or Event filter). The phone's pill labels and menu row words have no web counterpart (native selects). 2026-12-16 |
 | History: no day total for a day with one plain entry; sort icon in the accent while not newest first; 48dp sort/clear buttons; day header names for screen readers; loading placeholder | phone only | Touch-target sizes, screen readers and the Flutter loading gate. The web History rows keep their day totals |
 | Export file name follows the period shown (`dhadda-2026-12.csv`, `dhadda-fy-2083-84.csv`, `dhadda-all.csv`, `dhadda-<from>-to-<to>.csv`) | web pending | The web export (`js/export.js`) names its own files; align it with the phone's `historyExportName` in a later web pass |

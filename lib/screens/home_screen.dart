@@ -423,7 +423,10 @@ class _HomeScreenState extends State<HomeScreen>
           slivers.add(
             SliverPadding(
               padding: EdgeInsets.symmetric(horizontal: hPad),
-              sliver: SliverToBoxAdapter(child: _enter(entranceStep++, child)),
+              sliver: SliverToBoxAdapter(
+                // On its own layer: a scroll moves the card, not redraws it.
+                child: _enter(entranceStep++, RepaintBoundary(child: child)),
+              ),
             ),
           );
         }
@@ -1061,8 +1064,15 @@ class _HomeScreenState extends State<HomeScreen>
     Widget? panel,
   }) {
     final hidden = store.hideBalance;
-    // Always in the card's own text colour; a shortfall carries a minus.
-    final figure = AppType.balance.copyWith(color: colors.heroInk);
+    // Direction is carried by colour alone: red when more went out than came
+    // in, green when more came in. No minus sign, and no hint while hidden.
+    final figure = AppType.balance.copyWith(
+      color: hidden || balance == 0
+          ? colors.heroInk
+          : balance < 0
+          ? colors.heroSpent
+          : colors.heroIncome,
+    );
     const top = Spacing.screen - 2;
     const inset = EdgeInsets.fromLTRB(
       Spacing.screen - Spacing.sm,
@@ -1120,8 +1130,9 @@ class _HomeScreenState extends State<HomeScreen>
                                 )
                               : RollingAmount(
                                   value: balance.abs(),
-                                  negative: balance < 0,
                                   digitsStyle: figure,
+                                  // Colour alone carries the sign on screen;
+                                  // say it.
                                   semanticsLabel:
                                       'Balance ${balance < 0 ? 'minus ' : ''}'
                                       '${money(balance.abs())}',
@@ -1582,7 +1593,7 @@ class _HomeScreenState extends State<HomeScreen>
         amount:
             '${income ? '+' : '\u2212'}'
             '${moneyOrHidden(txn.amount, store.hideBalance)}',
-        amountColor: income ? colors.moneyIn : colors.textPrimary,
+        amountColor: income ? colors.income : colors.expense,
         amountCaption: appDayNear(txn.dateTime, DateTime.now()),
         inset: Spacing.cardInset,
         onTap: () => showEntryActions(context, store, txn),

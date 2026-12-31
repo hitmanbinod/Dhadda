@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/palette.dart';
 import '../theme/shape.dart';
 import '../theme/tokens.dart';
+import 'card_shadow.dart';
 import 'press_scale.dart';
 
 /// Grouped surface used for every block of content. Its corners, outline, lit
@@ -239,8 +240,61 @@ class CardDecoration extends Decoration {
   bool hitTest(Size size, Offset position, {TextDirection? textDirection}) =>
       radius.toRRect(Offset.zero & size).contains(position);
 
-  void paintShadow(Canvas canvas, Rect rect) {
+  /// The shadow under a card, or under one row of it: an open end is where the
+  /// card goes on in the next row.
+  void paintShadow(
+    Canvas canvas,
+    Rect rect, {
+    bool openTop = false,
+    bool openBottom = false,
+  }) {
     if (shadow.a == 0) return;
+    final corner = radius.topLeft;
+    if (fill.a == 1 &&
+        corner.x == corner.y &&
+        radius == BorderRadius.all(corner)) {
+      CardShadow.paint(
+        canvas,
+        rect,
+        radius: corner.x,
+        color: shadow,
+        sigma: shadowBlur / 2,
+        drop: shadowY,
+        openTop: openTop,
+        openBottom: openBottom,
+      );
+      return;
+    }
+    // Seen through its card, or with corners of its own: the real blur.
+    if (openTop || openBottom) {
+      const out = shadowBlur + shadowY;
+      canvas
+        ..save()
+        ..clipRect(
+          Rect.fromLTRB(
+            rect.left - out,
+            openTop ? rect.top : rect.top - out,
+            rect.right + out,
+            openBottom ? rect.bottom : rect.bottom + out,
+          ),
+          doAntiAlias: false,
+        );
+      _blurredShadow(
+        canvas,
+        Rect.fromLTRB(
+          rect.left,
+          openTop ? rect.top - _segmentReach : rect.top,
+          rect.right,
+          openBottom ? rect.bottom + _segmentReach : rect.bottom,
+        ),
+      );
+      canvas.restore();
+    } else {
+      _blurredShadow(canvas, rect);
+    }
+  }
+
+  void _blurredShadow(Canvas canvas, Rect rect) {
     canvas.drawRRect(
       radius.toRRect(rect).shift(const Offset(0, shadowY)),
       Paint()
@@ -319,29 +373,45 @@ class _SegmentPainter extends CustomPainter {
     required this.card,
   });
 
+  /// A row between the first and the last has straight sides only, and a long
+  /// list is made of them: plain rectangles.
+  void _paintMiddle(Canvas canvas, Size size) {
+    final bottom = size.height + 1;
+    canvas.drawRect(
+      Rect.fromLTRB(0, 0, size.width, bottom),
+      Paint()..color = card.fill,
+    );
+    if (card.edge.a > 0) {
+      final edge = Paint()..color = card.edge;
+      canvas
+        ..drawRect(Rect.fromLTRB(0, 0, _cardBorderWidth, bottom), edge)
+        ..drawRect(
+          Rect.fromLTRB(size.width - _cardBorderWidth, 0, size.width, bottom),
+          edge,
+        );
+    }
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
+    // The shadow is see-through, so it stops exactly at the next row: an
+    // overlap would draw a darker line there.
+    card.paintShadow(
+      canvas,
+      Offset.zero & size,
+      openTop: !first,
+      openBottom: !last,
+    );
+    if (!first && !last && card.fill.a == 1) {
+      _paintMiddle(canvas, size);
+      return;
+    }
     final whole = Rect.fromLTRB(
       0,
       first ? 0 : -_segmentReach,
       size.width,
       last ? size.height : size.height + _segmentReach,
     );
-    // The shadow is see-through, so it stops exactly at the next row: an
-    // overlap would draw a darker line there.
-    const out = CardDecoration.shadowBlur + CardDecoration.shadowY;
-    canvas.save();
-    canvas.clipRect(
-      Rect.fromLTRB(
-        -out,
-        first ? -out : 0,
-        size.width + out,
-        last ? size.height + out : size.height,
-      ),
-      doAntiAlias: false,
-    );
-    card.paintShadow(canvas, whole);
-    canvas.restore();
     // 2dp of room so that an anti-aliased clip does not thin the outline.
     canvas.save();
     canvas.clipRect(
@@ -406,6 +476,17 @@ class _SegmentClipper extends CustomClipper<Path> {
 
   @override
   Path getClip(Size size) {
+    if (!first && !last) {
+      return Path()
+        ..addRect(
+          Rect.fromLTRB(
+            _cardBorderWidth,
+            -_segmentReach,
+            size.width - _cardBorderWidth,
+            size.height + _segmentReach,
+          ),
+        );
+    }
     final top = first ? 0.0 : -_segmentReach;
     final bottom = last ? size.height : size.height + _segmentReach;
     final outer = radius.toRRect(

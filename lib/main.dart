@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import 'theme/app_icons.dart';
 
@@ -496,7 +497,11 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      WidgetBridge.refresh();
+      if (_locked || !_built.contains(false)) {
+        WidgetBridge.refresh();
+      } else {
+        _refreshWidgetsOnceOpen = true;
+      }
       _link.syncNow();
       final store = context.read<ExpenseStore>();
       Reminders.refresh(store);
@@ -619,6 +624,14 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   final List<bool> _built = [true, false, false, false];
   bool _warmPending = false;
 
+  /// Repainting the home-screen widgets runs on the thread that is opening the
+  /// app, so at launch it waits for the last tab.
+  bool _refreshWidgetsOnceOpen = false;
+
+  /// Frames the hidden tabs still wait for Home's entrance, at the most: about
+  /// a second, should something else be moving without an end.
+  int _warmWait = 120;
+
   /// The page widgets are created once and reused. The same instance lets
   /// Flutter skip a hidden tab when the shell rebuilds (a tab hop, a store
   /// change): every page watches the store itself, so none needs the shell
@@ -666,13 +679,26 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   };
 
   /// Builds the next hidden tab, one per frame, so the first frame lays out
-  /// one tab instead of four.
+  /// one tab instead of four. Home's entrance goes first: a tab takes longer
+  /// than a frame to build, and would make it stutter.
   void _warmNextTab() {
-    _warmPending = false;
     if (!mounted) return;
+    if (_warmWait > 0 && SchedulerBinding.instance.transientCallbackCount > 0) {
+      _warmWait--;
+      // The animation may stop without one more frame.
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) => _warmNextTab())
+        ..scheduleFrame();
+      return;
+    }
+    _warmPending = false;
     final next = _built.indexOf(false);
     if (next < 0) return;
     setState(() => _built[next] = true);
+    if (_refreshWidgetsOnceOpen && !_built.contains(false)) {
+      _refreshWidgetsOnceOpen = false;
+      WidgetBridge.refresh();
+    }
   }
 
   /// The Ledger segment decides whether the shared + button is available.
@@ -1037,6 +1063,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       // drawn on a cold start: the first frame is held until below.
       return const Scaffold(body: SizedBox.expand());
     }
+    // Android has not made the window yet. Laying Home out for it would be
+    // thrown away, and hold the window up: both use the same thread.
+    if (MediaQuery.sizeOf(context).isEmpty) return const SizedBox.shrink();
     // Lock state known: the lock screen, Welcome or Home (with data, or its
     // placeholder after the load gate's delay) can be drawn now.
     if (store.loaded || _locked) releaseFirstFrame();

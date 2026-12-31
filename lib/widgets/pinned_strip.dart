@@ -121,7 +121,8 @@ class _PinnedStripState extends State<PinnedStrip> {
           Positioned.fill(
             child: ColoredBox(key: widget.fillKey, color: colors.background),
           ),
-        widget.child,
+        // On its own layer: pinned, it stands still while the list scrolls.
+        RepaintBoundary(child: widget.child),
       ],
     );
   }

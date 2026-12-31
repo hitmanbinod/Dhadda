@@ -5,8 +5,6 @@ import 'package:expense/models.dart';
 import 'package:expense/screens/home_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
-import 'package:expense/theme/tokens.dart';
-import 'package:expense/theme/tokens.g.dart';
 import 'package:expense/theme/top_bar_tokens.dart';
 import 'package:expense/widgets/account_switcher_sheet.dart';
 import 'package:flutter/material.dart';

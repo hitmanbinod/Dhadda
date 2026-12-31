@@ -2583,6 +2583,17 @@ class _Glide extends StatelessWidget {
   }
 }
 
+/// Whether a card or chart is simply there, without its entrance: under
+/// reduced motion, and when a scroll brings it in. A fade needs a layer of the
+/// whole card, which cost up to 30 ms in the middle of a fling.
+bool _arrivesAtOnce(BuildContext context) =>
+    (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ||
+    (Scrollable.maybeOf(
+          context,
+          axis: Axis.vertical,
+        )?.position.isScrollingNotifier.value ??
+        false);
+
 /// Cards fade in and slide up 8dp once, 30ms apart in page order.
 class _CardEntrance extends StatefulWidget {
   const _CardEntrance({required this.index, required this.child});
@@ -2608,7 +2619,7 @@ class _CardEntranceState extends State<_CardEntrance>
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+    if (_arrivesAtOnce(context)) {
       _controller.value = 1;
     } else {
       Future<void>.delayed(_Metrics.stagger * widget.index, () {
@@ -2664,7 +2675,7 @@ class _ChartEntranceState extends State<_ChartEntrance>
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+    if (_arrivesAtOnce(context)) {
       _controller.value = 1;
     } else {
       _controller.forward();

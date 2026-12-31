@@ -93,7 +93,6 @@ class AppIcons {
   static const IconData monthlyPlan = DhaddaIcons.savings;
   static const IconData review = DhaddaIcons.eventAvailable;
   static const IconData goal = DhaddaIcons.savings;
-  static const IconData allPaid = DhaddaIcons.doneAll;
   static const IconData skip = DhaddaIcons.eventBusy;
   static const IconData pay = DhaddaIcons.paymentsLine;
   static const IconData lateReminder = DhaddaIcons.notificationsActive;

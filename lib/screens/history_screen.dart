@@ -1372,7 +1372,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
         StatItem(
           'Net',
           net.abs(),
-          colors.barInk,
+          net == 0
+              ? colors.barInk
+              : net < 0
+              ? colors.barSpent
+              : colors.barIncome,
           negative: net < 0,
         ),
       ];
@@ -1384,7 +1388,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     // for it from the start so the figures never shrink between taps.
     final widest = [
       ...range,
-      StatItem('Net', math.max(sums.$1, sums.$2), colors.barInk,
+      StatItem('Net', math.max(sums.$1, sums.$2), colors.barSpent,
           negative: true),
     ];
 
@@ -2000,7 +2004,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  /// A day card's title, and at its end what the card's entries add up to.
+  /// A day card's title, and at its end what the card's entries add up to. A
+  /// day with one entry shows no total: it would only repeat the row.
   Widget _dayHeader(
     AppColors colors,
     _DayGroup day,
@@ -2011,14 +2016,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
       0,
       (sum, t) => sum + (t.isExpense ? -t.amount : t.amount),
     );
-    final total =
-        '${net >= 0 ? '+' : '\u2212'}${moneyOrHidden(net.abs(), hidden)}';
+    final total = day.plain.length < 2
+        ? null
+        : '${net >= 0 ? '+' : '\u2212'}${moneyOrHidden(net.abs(), hidden)}';
     final label = _dayLabel(day.date);
     return Semantics(
       header: true,
-      label:
-          '$label, ${net >= 0 ? 'plus' : 'minus'} '
-          '${moneyOrHidden(net.abs(), hidden)}',
+      label: total == null
+          ? label
+          : '$label, ${net >= 0 ? 'plus' : 'minus'} '
+                '${moneyOrHidden(net.abs(), hidden)}',
       child: ExcludeSemantics(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -2030,7 +2037,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           child: CardHead(
             label,
             // Hidden while the pinned bar shows this very day.
-            trailing: ListenableBuilder(
+            trailing: total == null ? null : ListenableBuilder(
               listenable: _focusChanged,
               builder: (context, child) => AnimatedOpacity(
                 key: ValueKey('history-day-total-fade-${day.date}'),
@@ -2129,7 +2136,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         amount:
             '${txn.type == 'income' ? '+' : '\u2212'}'
             '${moneyOrHidden(txn.amount, store.hideBalance)}',
-        amountColor: txn.type == 'income' ? colors.moneyIn : null,
+        amountColor: txn.type == 'income' ? colors.income : colors.expense,
         bottom: last ? Spacing.cardRows : 0,
         trailing: receiptMark,
         trailingGap: 0,

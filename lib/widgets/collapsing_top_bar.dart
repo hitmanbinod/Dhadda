@@ -317,15 +317,18 @@ class _BarContent extends StatelessWidget {
               color: colors.background,
             ),
           ),
-          if (selection == null)
-            content
-          else
-            ListenableBuilder(
-              listenable: selection!.changes,
-              builder: (context, _) => selection!.count() == 0
-                  ? content
-                  : _selecting(context, selection!, height),
-            ),
+          // On its own layer: once collapsed it stands still, and the list
+          // scrolling under it does not redraw it.
+          RepaintBoundary(
+            child: selection == null
+                ? content
+                : ListenableBuilder(
+                    listenable: selection!.changes,
+                    builder: (context, _) => selection!.count() == 0
+                        ? content
+                        : _selecting(context, selection!, height),
+                  ),
+          ),
         ],
       ),
     );

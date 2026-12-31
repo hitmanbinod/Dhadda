@@ -1,17 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import '../app_dates.dart';
 import '../theme/app_icons.dart';
 import 'package:flutter/rendering.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:provider/provider.dart';
 
-import '../receipts.dart';
 import '../security.dart';
 import '../store.dart';
 import '../sync/sms.dart';
 import '../sync/sms_scan.dart';
-import '../sync/statement_import.dart';
 import '../version.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -23,8 +20,6 @@ import '../widgets/app_snack_bar.dart';
 import '../widgets/currency_picker.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/settings_row.dart';
-import '../widgets/backup_import.dart';
-import '../widgets/backup_password.dart';
 import '../widgets/pin_pad_sheet.dart';
 import '../widgets/sms_consent_sheet.dart';
 import '../widgets/sms_senders_sheet.dart';
@@ -35,13 +30,10 @@ import '../whats_new.dart';
 import '../sync/lan_host.dart';
 import '../sync/link_sync.dart';
 import '../sync/reminders.dart';
-import '../sync/backup_crypto.dart';
 import '../sync/auto_backup.dart';
-import '../sync/backup_receipts.dart';
-import '../sync/backup_save.dart';
-import '../sync/file_sync.dart';
 import 'accounts_screen.dart';
 import 'appearance_screen.dart';
+import 'backup_screen.dart';
 import 'category_rules_screen.dart';
 import 'edit_home_screen.dart';
 import 'edit_insights_screen.dart';
@@ -50,10 +42,6 @@ import 'use_on_computer_screen.dart';
 import 'widget_picker_screen.dart';
 
 /// Menu tab: sync entry, appearance, security, currency, data, about.
-/// Off the UI thread: photos make this take seconds.
-Future<String> _encryptBackup((String, String) input) =>
-    BackupCrypto.encrypt(input.$1, input.$2);
-
 class MenuScreen extends StatefulWidget {
   final LinkEngine engine;
   final LanHostController? host;
@@ -75,18 +63,6 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
   LanHostController get _lanHost => widget.host ?? lanHost;
   PinVault? _vault;
   bool _bioSupported = false;
-
-  /// Created once so store-driven rebuilds (and scrolling back to the row)
-  /// never re-open the receipts store just to re-read the same usage.
-  Future<({int count, int bytes})> _receiptUsage =
-      ReceiptStore.create().then((s) => s.usage());
-
-  void _refreshReceiptUsage() {
-    if (!mounted) return;
-    setState(() {
-      _receiptUsage = ReceiptStore.create().then((s) => s.usage());
-    });
-  }
 
   /// SMS access is missing, which matters while Auto is on.
   bool _smsBlocked = false;
@@ -153,79 +129,6 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
   void _say(String msg) {
     if (!mounted) return;
     AppSnackBar.show(context, msg);
-  }
-
-  /// What an export holds: everything recorded and, while Include receipts is
-  /// on, the photos. Null when a photo could not be read (told).
-  Future<String?> _backupJson(ExpenseStore store) async {
-    final json = store.exportJson();
-    if (!store.backupReceipts) return json;
-    try {
-      return await addReceiptsToBackup(json, {
-        for (final t in store.transactions) t.id,
-      });
-    } catch (_) {
-      _say('Could not add the receipts. Switch off Include receipts to '
-          'export without them.');
-      return null;
-    }
-  }
-
-  /// Top-level backup export (import is the shared `importBackupFile`).
-  Future<void> _exportBackup(BuildContext context, ExpenseStore store) async {
-    final json = await _backupJson(store);
-    if (json == null || !context.mounted) return;
-    await saveBackup(
-      context,
-      json,
-      FileSync.fileNameFor(DateTime.now()),
-    );
-  }
-
-  /// The first time it goes on, and from the Backup folder row, the user picks
-  /// the folder on Android's own screen.
-  Future<void> _autoBackupFolder(ExpenseStore store) async {
-    try {
-      await autoBackup.chooseFolder(store);
-    } catch (_) {
-      _say('Could not use that folder. Choose another.');
-    }
-  }
-
-  String _autoBackupStatus(BuildContext context) {
-    if (!autoBackup.on) return 'To a folder you choose';
-    final at = autoBackup.last;
-    if (at == null) return autoBackup.saving ? 'Saving…' : 'No backup yet';
-    final day = appDayNear(at, DateTime.now());
-    final time = MaterialLocalizations.of(context).formatTimeOfDay(
-      TimeOfDay.fromDateTime(at),
-      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-    );
-    return 'Last backup '
-        '${day == 'Today' || day == 'Yesterday' ? day.toLowerCase() : day}, '
-        '$time';
-  }
-
-  /// Password-gated encrypted export (additive; plaintext Export untouched).
-  Future<void> _exportEncrypted(
-    BuildContext context,
-    ExpenseStore store,
-  ) async {
-    final pw = await askBackupPassword(context, confirm: true);
-    if (pw == null || !context.mounted) return;
-    final json = await _backupJson(store);
-    if (json == null || !context.mounted) return;
-    try {
-      final enc = await compute(_encryptBackup, (json, pw));
-      if (!context.mounted) return;
-      await saveBackup(
-        context,
-        enc,
-        FileSync.fileNameFor(DateTime.now()).replaceFirst('.json', '.enc.json'),
-      );
-    } catch (e) {
-      _say(e is FormatException ? e.message : 'Could not encrypt the backup.');
-    }
   }
 
   @override
@@ -303,14 +206,14 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                 key: const Key('settings-currency'),
                 icon: AppIcons.currency,
                 title: 'Display currency',
-                trailing: _valueWithChevron(colors, store.currency),
+                trailing: SettingsValue(store.currency),
                 onTap: () => _currencyDialog(context, store),
               ),
               SettingsRow(
                 key: const Key('settings-appearance'),
                 icon: AppIcons.palette,
                 title: 'Appearance',
-                trailing: _valueWithChevron(colors, store.look.label),
+                trailing: SettingsValue(store.look.label),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const AppearanceScreen()),
                 ),
@@ -459,101 +362,27 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
             ],
           ),
 
-          // ---------- backup ----------
-          const SettingsSectionTitle('Backup'),
+          // ---------- data ----------
+          const SettingsSectionTitle('Data'),
           SettingsCard(
             children: [
               SettingsRow(
-                key: const Key('settings-export'),
-                icon: AppIcons.upload,
-                title: 'Export backup',
-                onTap: () => _exportBackup(context, store),
-              ),
-              SettingsRow(
-                key: const Key('settings-export-encrypted'),
-                icon: AppIcons.password,
-                title: 'Export encrypted backup',
-                subtitle: 'Needs a passphrase',
-                onTap: () => _exportEncrypted(context, store),
-              ),
-              SettingsSwitchRow(
-                switchKey: const Key('settings-backup-receipts'),
-                icon: AppIcons.gallery,
-                title: 'Include receipts',
-                subtitle: 'Photos make the backup larger',
-                value: store.backupReceipts,
-                onChanged: store.setBackupReceipts,
-              ),
-              if (_android)
-                SettingsSwitchRow(
-                  switchKey: const Key('settings-auto-backup'),
-                  icon: AppIcons.autoBackup,
-                  title: 'Auto backup',
-                  subtitle: _autoBackupStatus(context),
-                  value: autoBackup.on,
-                  onChanged: (v) => !v
-                      ? autoBackup.turnOff()
-                      : autoBackup.folder.isEmpty
-                      ? _autoBackupFolder(store)
-                      : autoBackup.turnOn(store),
+                key: const Key('settings-backup'),
+                icon: AppIcons.autoBackup,
+                title: 'Backup',
+                // A backup that stopped has to be seen without opening the page.
+                subtitle:
+                    autoBackup.problem?.text ?? 'Export, import and receipts',
+                subtitleColor: autoBackup.problem == null
+                    ? null
+                    : colors.expense,
+                trailing: autoBackup.on
+                    ? const SettingsValue('Auto')
+                    : const SettingsChevron(),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const BackupScreen()),
                 ),
-              if (_android && autoBackup.on)
-                SettingsRow(
-                  key: const Key('settings-auto-backup-folder'),
-                  icon: AppIcons.folder,
-                  title: 'Backup folder',
-                  subtitle: autoBackup.problem?.text,
-                  subtitleColor: colors.expense,
-                  trailing: autoBackup.problem == null
-                      ? _valueWithChevron(colors, autoBackup.folder)
-                      : const SettingsChevron(),
-                  onTap: () => _autoBackupFolder(store),
-                ),
-              SettingsRow(
-                key: const Key('settings-import'),
-                icon: AppIcons.download,
-                title: 'Import backup',
-                onTap: () async {
-                  await importBackupFile(context, store);
-                  _refreshReceiptUsage();
-                },
               ),
-              SettingsRow(
-                key: const Key('settings-import-statement'),
-                icon: AppIcons.statement,
-                title: 'Import statement',
-                subtitle: 'eSewa, or a CSV file from a bank or Dhadda',
-                onTap: () => importStatement(context, store),
-              ),
-              FutureBuilder(
-                future: _receiptUsage,
-                builder: (context, snapshot) {
-                  final usage = snapshot.data;
-                  return SettingsRow(
-                    key: const Key('settings-receipts'),
-                    icon: AppIcons.receipt,
-                    title: 'Receipts',
-                    trailing: usage == null
-                        ? null
-                        : _valueWithChevron(
-                            colors,
-                            '${usage.count} photos · '
-                            '${formatBytes(usage.bytes)}',
-                            chevron: usage.count > 0,
-                          ),
-                    onTap: usage == null || usage.count == 0
-                        ? null
-                        : () => _clearReceipts(context),
-                  );
-                },
-              ),
-            ],
-          ),
-
-          // ---------- computer ----------
-          const SettingsSectionTitle('Computer'),
-          SettingsCard(
-            children: [
               SettingsRow(
                 key: const Key('settings-link-pc'),
                 icon: AppIcons.computer,
@@ -596,9 +425,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                   key: const Key('settings-sms-senders'),
                   icon: AppIcons.block,
                   title: 'Allowed senders',
-                  trailing: _valueWithChevron(
-                    colors,
-                    '${store.smsSenders.length}',
+                  trailing: SettingsValue('${store.smsSenders.length}',
                   ),
                   onTap: () => showSmsSendersSheet(context),
                 ),
@@ -607,9 +434,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                   icon: AppIcons.wallet,
                   title: 'My accounts',
                   subtitle: 'Moves between these aren’t spending',
-                  trailing: _valueWithChevron(
-                    colors,
-                    '${store.ownAccounts.length}',
+                  trailing: SettingsValue('${store.ownAccounts.length}',
                   ),
                   onTap: () => showMyAccountsSheet(context),
                 ),
@@ -618,9 +443,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                   icon: AppIcons.sms,
                   title: 'Scan messages',
                   trailing: store.smsToCheck > 0
-                      ? _valueWithChevron(
-                          colors,
-                          '${store.smsToCheck} to check',
+                      ? SettingsValue('${store.smsToCheck} to check',
                         )
                       : const SettingsChevron(),
                   onTap: () => _importSms(context, store),
@@ -703,34 +526,6 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
     return 'Built ${months[d.month - 1]} ${d.day}, ${d.year}';
   }
 
-  /// A secondary value ("NPR", "12 photos · 3.4 MB") then the chevron.
-  Widget _valueWithChevron(
-    AppColors colors,
-    String value, {
-    bool chevron = true,
-  }) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 160),
-            child: Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppType.caption.copyWith(color: colors.textSecondary),
-            ),
-          ),
-        ),
-        if (chevron) ...[
-          const SizedBox(width: Spacing.xs),
-          const SettingsChevron(),
-        ],
-      ],
-    );
-  }
-
   /// One sheet for the account name and avatar. Tapping the account card,
   /// its avatar or the pencil all land here.
   Future<void> _accountDialog(BuildContext context, ExpenseStore store) =>
@@ -743,53 +538,6 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
     await store.setCurrency(picked);
     _say('Currency set to $picked.');
   }
-
-  Future<void> _clearReceipts(BuildContext context) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Clear all receipts?'),
-        content: const Text(
-          'This deletes every receipt photo on this phone. Entries and '
-          'amounts are not affected.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Clear'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !context.mounted) return;
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Last chance'),
-        content: const Text('There is no undo for deleted photos.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete photos'),
-          ),
-        ],
-      ),
-    );
-    if (sure != true || !context.mounted) return;
-    await (await ReceiptStore.create()).clearAll();
-    if (!context.mounted) return;
-    _refreshReceiptUsage();
-    _say('All receipts cleared.');
-  }
-
 
   // ---------- PIN (4 digits) ----------
 

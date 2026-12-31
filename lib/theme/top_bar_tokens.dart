@@ -72,9 +72,6 @@ abstract final class TopBarTokens {
 
   // --- trailing widgets ---------------------------------------------------
 
-  /// Minimum *visual* tap target at t = 1 after the 0.88 scale is applied.
-  static const double minTapTarget = 48;
-
   // --- snap ----------------------------------------------------------------
   /// 45% of the 56dp collapse range.
   static const double snapThreshold = 25;

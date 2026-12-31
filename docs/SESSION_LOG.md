@@ -2807,3 +2807,23 @@ Branch `feat/motion-foundation`, one session, separate commits:
   - Two different builds now carry 1.16.0 (21). The updater offers only a higher version, and What's new stays quiet, so
     the next published version needs a new number and new notes. Analyzer: one warning, an unused import in
     `test/theme_shared_test.dart`, from before this session.
+- 2026-12-31, from the owner's notes on the new look (picture approved with "Build it"), version 1.17.0 (22):
+  - Backup on its own page; Home's balance card keeps the theme's colour with any accent; balance, the comparison line,
+    entries and History's Net red and green as in 1.16.0; no day total for a day with one entry; the accent choices
+    on the Appearance page with an own colour picker (the old package failed without its translations). Insights and
+    Ledger rows stay ink. On the computer page only the comparison is coloured: the rest is "web pending" in PARITY.
+  - Removed: `fl_chart`, `flex_color_picker`, `wakelock_plus`, `glass.dart`, `accent_sheet.dart`, `category_palette.dart` and
+    unused members. Parked code only tests reach was left (`docs/DEAD_CODE.md` 4b).
+  - Speed, on the Redmi, profile builds, Skia, the same dense data and script as v1.16.0 (slow = over 8.3 ms): Home
+    21% to 7%, tabs worst 40 to 13 ms, Insights 67-103 to 47-60 slow frames, Add, Settings and Ledger level or better. History:
+    less drawing per frame (5.0 to 4.3 ms) and as many slow frames, but 0-8 over 16.7 ms against 0-2, in one slow
+    drag of some runs, with the frame waiting for the screen. Not solved.
+    What did it: `CardShadow` (a mesh, no live blur), layers for Home's cards, the top bar, `PinnedStrip` and the pinned
+    figures, remembered text widths, and no fade for Insights cards that a scroll brings in.
+  - Opening: about 690 ms before (release build, process dropped by Android). In the .dev build 1,042 to about 880 ms, first
+    raster 110 to 40 ms. Home was laid out once before Android had made the window, on the thread that makes it; the
+    bar's blur was in the first picture; the hidden tabs and the widgets' repaint ran during Home's entrance. Also
+    `baseline-prof.txt` for our own startup code. Measure with `am kill`, not `am force-stop`: that makes
+    Android repaint every home-screen widget during the start.
+  - Found, not changed: Tide's own light accent on a tonal button reads 4.20 on the page (4.5 wanted). The runbook's
+    `build_embedded_web.dart --check` fails since that bundle was archived (39d8ca9); no release needs it.

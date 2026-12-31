@@ -12,7 +12,7 @@ import '../theme/palette.dart';
 import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
-import '../widgets/accent_sheet.dart';
+import '../widgets/accent_picker.dart';
 import '../widgets/app_card.dart';
 import '../widgets/card_head.dart';
 import '../widgets/page_top_bar.dart';
@@ -158,68 +158,37 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
     );
   }
 
-  Widget _colourCard(BuildContext context, ExpenseStore store) {
-    final colors = AppColors.of(context);
-    // With Match wallpaper on and a resolved seed, the app really uses the
-    // wallpaper colour; the row shows that, not the stored accent.
-    final wallpaper = store.materialYou && store.dynamicSeedArgb != null;
-    final seed = store.accentSeed;
-    return AppCard(
-      padding: _cardPadding,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _inset(const CardHead('Colour')),
-          const SizedBox(height: Spacing.sm),
-          SettingsRow(
-            key: const Key('settings-accent'),
-            inset: Spacing.cardInset,
-            icon: AppIcons.palette,
-            title: 'Accent colour',
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 14,
-                  height: 14,
-                  decoration: BoxDecoration(
-                    color: seed == null ? colors.accent : Color(seed),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: Spacing.sm),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 104),
-                  child: Text(
-                    wallpaper
-                        ? 'Wallpaper'
-                        : store.accentFromTheme
-                        ? 'From theme'
-                        : ExpenseStore.accentName(store.accent),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.label.copyWith(color: colors.textSecondary),
-                  ),
-                ),
-                const SizedBox(width: Spacing.xs),
-                const SettingsChevron(),
-              ],
-            ),
-            onTap: () => showAccentSheet(context),
+  Widget _colourCard(BuildContext context, ExpenseStore store) => AppCard(
+    padding: _cardPadding,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _inset(
+          CardHead(
+            'Accent colour',
+            trailing: CardHeadNote(AccentPicker.nameOf(store)),
           ),
-          if (_android)
-            SettingsSwitchRow(
-              switchKey: const Key('appearance-wallpaper'),
-              inset: Spacing.cardInset,
-              icon: AppIcons.wallpaper,
-              title: 'Match wallpaper',
-              value: store.materialYou,
-              onChanged: store.setMaterialYou,
-            ),
-        ],
-      ),
-    );
-  }
+        ),
+        const SizedBox(height: Spacing.sm),
+        // The colours, not their 48dp targets, end on the card's edges.
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Spacing.cardInset - Spacing.sm,
+          ),
+          child: AccentPicker(store: store),
+        ),
+        if (_android)
+          SettingsSwitchRow(
+            switchKey: const Key('appearance-wallpaper'),
+            inset: Spacing.cardInset,
+            icon: AppIcons.wallpaper,
+            title: 'Match wallpaper',
+            value: store.materialYou,
+            onChanged: store.setMaterialYou,
+          ),
+      ],
+    ),
+  );
 
   Widget _fontCard(BuildContext context, ExpenseStore store) => AppCard(
     padding: _cardPadding,

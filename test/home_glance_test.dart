@@ -140,7 +140,7 @@ void main() {
       final forecast = _glance(store).forecast()!;
       expect(_digits(forecast.figure), '${31 * 200 + 1500 + 700}');
       expect(forecast.unit, 'by Dec 31');
-      expect((forecast.graphic! as PaceChart).end, '16 days left');
+      expect((forecast.graphic as PaceChart).end, '16 days left');
       final insights = computeInsightData(
         txns: store.transactions,
         filters: const InsightFilters(),
@@ -223,7 +223,7 @@ void main() {
     expect(_digits(today.figure), '5000000300');
     expect(today.unit, 'today');
     expect(today.figureAlert, isFalse);
-    expect((today.graphic! as DayLegend).keys, hasLength(2));
+    expect((today.graphic as DayLegend).keys, hasLength(2));
     expect((ring.figure, ring.caption), (left, 'left in plan'));
   });
 
@@ -238,7 +238,7 @@ void main() {
     final ring = today.aside! as DayRing;
     expect(_digits(ring.figure), '500');
     expect(ring.caption, 'usual day');
-    final legend = today.graphic! as DayLegend;
+    final legend = today.graphic as DayLegend;
     expect(legend.keys, isEmpty);
     expect(legend.empty, 'Nothing spent yet today');
   });
@@ -258,7 +258,7 @@ void main() {
     expect(_digits(coming.figure), '1500');
     expect(coming.meta, '2 bills, first in 2 days');
     expect(
-      (coming.graphic! as DueStrip).legend.map((k) => k.name),
+      (coming.graphic as DueStrip).legend.map((k) => k.name),
       ['Internet, Thu', 'Water, Dec 24'],
     );
 
@@ -274,7 +274,7 @@ void main() {
       );
     }
     final goals = _glance(store).goals()!;
-    final slab = goals.graphic! as GoalSlab;
+    final slab = goals.graphic as GoalSlab;
     expect(slab.goal.name, 'New phone');
     expect(slab.by, 'by September 2027');
     expect(slab.share, closeTo(0.1, 1e-9));
@@ -287,7 +287,7 @@ void main() {
     final settle = _glance(store).toSettle()!;
     expect(_digits(settle.figure), '700');
     expect(settle.unit, 'in your favour');
-    expect((settle.graphic! as SettleTiles).note, 'Hari is due on Dec 20');
+    expect((settle.graphic as SettleTiles).note, 'Hari is due on Dec 20');
     expect(settle.meta, '2 people');
   });
 

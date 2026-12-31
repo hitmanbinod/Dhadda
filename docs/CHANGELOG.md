@@ -3,8 +3,11 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
-## Unreleased (New look)
+## 1.17.0 — 2026-12-31 (New look)
 
+- Opens faster: about 0.15 s sooner in our tests, with the first picture drawn in less than half the time.
+- Smoother: Home scrolls with a third of the slow frames it had in 1.16.0, and changing tabs and opening Add or
+  Settings are quicker too. Cards in Insights no longer fade in again while you scroll.
 - New icons everywhere, picked one by one: solid, even in size, and from one family. Buttons use thin lines, and the
   open tab is filled in. On the phone and on the computer page. Your categories, colours and emoji stay as they are.
 - Eight themes in Settings > Appearance: Ledger (the default), Midnight, Paper, Graphite, Tide, Indigo, Moss and
@@ -20,7 +23,7 @@ Releases + F-Droid only.
 - Home, Recent: a day under each amount and how it was paid. The account is named when All accounts is shown.
 - History, Insights and Ledger, redrawn to match Home: titles inside the cards, one coloured bar for the totals
   (pale in light, deep in dark), rounder tabs and filters, fewer lines and calmer spacing.
-- History: a day is one card with its total beside the date. Expenses are no longer red.
+- History: a day is one card with its total beside the date. A day with one entry shows no total.
 - Insights: the Calendar shows each day's spending as a bar, and names the day a bill is due. Where it went
   opens on your largest category. Money on loan, No-spend days and the lists of parts are easier to compare.
 - Ledger: To receive and To pay back share one bar under the tabs. An event has a visible menu (three dots).
@@ -32,9 +35,14 @@ Releases + F-Droid only.
 - Paying a bill uses the same slim payment line; new groups and group expenses use the same rows of five.
 - Home, Today: counts everything you spent today. Before, spending in a category without a budget, and bills, were
   left out when you had a plan.
-- Home: the balance is always in the normal text colour, with a minus below zero.
-- Less red and green: amounts are plain text, a plus or minus says which way they go. Colour is kept for the money
-  bars (Spent red, Income green), going over a limit, something late, Ledger's two totals and deleting.
+- Home: the balance is green when more came in and red when more went out. "10% less than this time last month" is
+  green for less and red for more.
+- Entries are red for an expense and green for income in History, in Recent and inside events. Insights and Ledger keep
+  colour for limits, late items and Ledger's two totals.
+- Home's balance card always wears the theme's own colour. Your accent is for buttons, links and marks.
+- Accent colour: every choice is on the Appearance page. The custom colour works again, with a new picker, a preview in
+  light and dark and a colour code. Your colour is used as you picked it. Picking one switches Match wallpaper off.
+- Settings: Backup has a page of its own, with export, auto backup, import and receipts together.
 - One clear red and one green, the same in all eight themes. The balance card is a little deeper so they read well.
 - Home starts clean on a new install: balance, money bar, Recent and By category. Add the rest in Edit home. Your
   own Home stays as it is.
