@@ -86,6 +86,52 @@ void main() {
     expect(one(_file(name, size: 0)), isNull);
   });
 
+  group('the gzipped copy', () {
+    const name = 'dhadda-v2.0.0-arm64-v8a.apk';
+    Map<String, Object?> gz({Object? size = 15600000, Object? sha256}) => {
+      'size': size,
+      'sha256': sha256 ?? 'c' * 64,
+    };
+    AppUpdate one(Object? packed) =>
+        read(_release([{..._file(name), 'packed': packed}]))!;
+
+    test('is the download when the release has one', () {
+      final found = one(gz());
+      expect('${found.packed!.url}', '${found.url}.gz');
+      expect(found.downloadSize, 15600000);
+      expect(found.size, 31000000);
+      expect(found.plain.packed, isNull);
+      expect(found.plain.downloadSize, 31000000);
+      expect(found.plain.notes, hasLength(1));
+      final back = AppUpdate.decode(found.encode())!;
+      expect(back.packed, found.packed);
+    });
+
+    test('cannot name another place', () {
+      final found = one({...gz(), 'url': 'https://evil.example/x', 'name': 'y'});
+      expect('${found.packed!.url}', '${found.url}.gz');
+    });
+
+    test('is left out when it cannot be checked; the APK stays', () {
+      for (final odd in [
+        null,
+        3,
+        'x',
+        <String, Object?>{},
+        gz(size: 0),
+        gz(size: -5),
+        gz(size: '15600000'),
+        gz(size: 31000000),
+        gz(sha256: 'abc'),
+        gz(sha256: 7),
+      ]) {
+        final found = one(odd);
+        expect(found.packed, isNull, reason: '$odd');
+        expect(found.downloadSize, 31000000);
+      }
+    });
+  });
+
   group('the release script', () {
     late Directory dir;
     setUp(() => dir = Directory.systemTemp.createTempSync('dhadda_release'));
@@ -111,6 +157,26 @@ void main() {
       ]);
       // 1.14 and 1.15 read only the notes from it.
       expect(ReleaseNotes.fromJson(json)!.version, kAppVersion);
+    });
+
+    test('lists a gzipped copy, and stops at a wrong one', () {
+      final all = apk('dhadda-v$kAppVersion.apk');
+      final arm = apk('dhadda-v$kAppVersion-arm64-v8a.apk')
+        ..writeAsStringSync('code ' * 2000);
+      final gz = File('${arm.path}.gz')
+        ..writeAsBytesSync(gzip.encode(arm.readAsBytesSync()));
+      final json = jsonDecode(jsonEncode(manifestFor(kAppVersion, [all, arm])));
+      final update = read(json, current: '1.0.0')!;
+      expect(update.size, 10000);
+      expect(update.downloadSize, gz.lengthSync());
+      expect(
+        update.packed!.sha256,
+        '${sha256.convert(gz.readAsBytesSync())}',
+      );
+      expect(read(json, current: '1.0.0', abis: ['x86_64'])!.packed, isNull);
+
+      gz.writeAsBytesSync(gzip.encode([1, 2, 3]));
+      expect(() => manifestFor(kAppVersion, [all, arm]), throwsStateError);
     });
 
     test('stops without the all-phones file', () {

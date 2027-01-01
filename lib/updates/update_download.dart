@@ -4,6 +4,8 @@ import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 
+import 'app_update.dart' show PackedApk;
+
 /// Why an update did not arrive.
 enum UpdateProblem {
   /// No internet, or it dropped too many times.
@@ -28,6 +30,12 @@ class DownloadProgress extends DownloadEvent {
   final int received;
 }
 
+/// The gzipped copy was no good: the plain APK is coming instead, and progress
+/// starts again against its size.
+class DownloadPlain extends DownloadEvent {
+  const DownloadPlain();
+}
+
 class DownloadDone extends DownloadEvent {
   const DownloadDone();
 }
@@ -45,6 +53,7 @@ typedef _Job = ({
   String path,
   int size,
   String sha256,
+  PackedApk? packed,
   bool keptOnly,
   Duration retryStep,
 });
@@ -53,6 +62,10 @@ typedef _Job = ({
 /// nor the hashing ever takes time from the isolate that draws the app. The
 /// file appears at [path] only once its size and SHA-256 are right; until then
 /// it is `path.part`, which a later try continues.
+///
+/// With a [PackedApk] the gzipped copy comes first, as `path.gz.part`, and is
+/// unpacked here. Anything wrong with it (missing, damaged, no room to unpack)
+/// only means that the plain APK is downloaded, as if there were no copy.
 class UpdateDownload {
   UpdateDownload._(this.events);
 
@@ -68,6 +81,7 @@ class UpdateDownload {
     required String path,
     required int size,
     required String sha256,
+    PackedApk? packed,
     bool keptOnly = false,
     Duration retryStep = const Duration(seconds: 1),
   }) {
@@ -86,8 +100,8 @@ class UpdateDownload {
         case final SendPort control:
           download._control = control;
           if (download._cancelled) control.send(null);
-        case final DownloadProgress progress:
-          if (!out.isClosed) out.add(progress);
+        case DownloadProgress() || DownloadPlain():
+          if (!out.isClosed) out.add(message as DownloadEvent);
         case final DownloadEvent end:
           finish(end);
         // The isolate ended (null) or threw (a list) without a word.
@@ -101,6 +115,7 @@ class UpdateDownload {
       path: path,
       size: size,
       sha256: sha256,
+      packed: packed,
       keptOnly: keptOnly,
       retryStep: retryStep,
     );
@@ -141,23 +156,61 @@ class UpdateDownload {
     job.out.send(control.sendPort);
 
     final part = File('${job.path}.part');
+    final packedPart = File('${job.path}.gz.part');
+    final unpacked = File('${job.path}.unpacked');
     final done = File(job.path);
     DownloadEvent end;
     try {
       await done.parent.create(recursive: true);
-      if (await done.exists() && await _matches(done, job)) {
+      if (await done.exists() &&
+          await _matches(done, (
+            url: job.url,
+            size: job.size,
+            sha256: job.sha256,
+          ))) {
         end = const DownloadDone();
       } else if (job.keptOnly) {
         if (await done.exists()) await done.delete();
         end = const DownloadStopped(null);
       } else {
-        end = await _fetch(job, client, part, () => cancelled, stop.future);
-        if (end is DownloadDone) {
-          if (!await _matches(part, job)) {
-            end = const DownloadStopped(UpdateProblem.damaged);
-          } else if (!cancelled) {
-            await part.rename(done.path);
+        DownloadEvent? small;
+        if (job.packed case final packed?) {
+          // A plain download that was under way carries on as it is.
+          if (!await part.exists()) {
+            small = await _fetchPacked(
+              job,
+              packed,
+              client,
+              packedPart,
+              unpacked,
+              () => cancelled,
+              stop.future,
+            );
           }
+          if (small == null && !cancelled) {
+            await _remove(packedPart);
+            await _remove(unpacked);
+            job.out.send(const DownloadPlain());
+          }
+        }
+        if (small != null) {
+          end = small;
+        } else {
+          final plain = (url: job.url, size: job.size, sha256: job.sha256);
+          end = await _fetch(
+            job,
+            plain,
+            client,
+            part,
+            () => cancelled,
+            stop.future,
+          );
+          if (end is DownloadDone && !await _matches(part, plain)) {
+            end = const DownloadStopped(UpdateProblem.damaged);
+          }
+        }
+        if (end is DownloadDone && !cancelled) {
+          await (small == null ? part : unpacked).rename(done.path);
         }
       }
     } on FileSystemException {
@@ -166,25 +219,70 @@ class UpdateDownload {
     if (cancelled) end = const DownloadStopped(null);
     // A damaged or cancelled file must not be continued later.
     if (end case DownloadStopped(problem: null || UpdateProblem.damaged)) {
-      try {
-        if (await part.exists()) await part.delete();
-      } on FileSystemException {
-        // The next try starts by checking it again.
-      }
+      await _remove(part);
+      await _remove(packedPart);
     }
+    if (end is DownloadDone) await _remove(packedPart);
+    await _remove(unpacked);
     client.close(force: true);
     control.close();
     job.out.send(end);
   }
 
-  static Future<bool> _matches(File file, _Job job) async {
-    if (await file.length() != job.size) return false;
+  static Future<void> _remove(File file) async {
+    try {
+      if (await file.exists()) await file.delete();
+    } on FileSystemException {
+      // The next try starts by checking it again.
+    }
+  }
+
+  static Future<bool> _matches(File file, PackedApk wanted) async {
+    if (await file.length() != wanted.size) return false;
     final digest = await sha256.bind(file.openRead()).first;
-    return digest.toString() == job.sha256;
+    return digest.toString() == wanted.sha256;
+  }
+
+  /// Leaves the checked APK at [unpacked]. Null when the plain APK has to be
+  /// downloaded instead.
+  static Future<DownloadEvent?> _fetchPacked(
+    _Job job,
+    PackedApk packed,
+    HttpClient client,
+    File part,
+    File unpacked,
+    bool Function() cancelled,
+    Future<void> stop,
+  ) async {
+    final end = await _fetch(job, packed, client, part, cancelled, stop);
+    if (end case DownloadStopped(:final problem)) {
+      return problem == UpdateProblem.damaged ? null : end;
+    }
+    try {
+      if (!await _matches(part, packed)) return null;
+      var size = 0;
+      final file = await unpacked.open(mode: FileMode.write);
+      try {
+        await for (final chunk in part.openRead().transform(gzip.decoder)) {
+          if (cancelled()) return const DownloadStopped(null);
+          size += chunk.length;
+          if (size > job.size) return null;
+          file.writeFromSync(chunk);
+        }
+      } finally {
+        file.closeSync();
+      }
+      final apk = (url: job.url, size: job.size, sha256: job.sha256);
+      return await _matches(unpacked, apk) ? end : null;
+    } on Exception {
+      // Not gzip, or no room for both files: the plain APK needs less.
+      return null;
+    }
   }
 
   static Future<DownloadEvent> _fetch(
     _Job job,
+    PackedApk from,
     HttpClient client,
     File part,
     bool Function() cancelled,
@@ -193,7 +291,7 @@ class UpdateDownload {
     final clock = Stopwatch()..start();
     var told = -1;
     void tell(int received) {
-      final percent = received * 100 ~/ job.size;
+      final percent = received * 100 ~/ from.size;
       // A few times a second at most, and only when the number changes.
       if (percent == told || (told >= 0 && clock.elapsedMilliseconds < 250)) {
         return;
@@ -206,15 +304,15 @@ class UpdateDownload {
     var failures = 0;
     while (!cancelled()) {
       var have = await part.exists() ? await part.length() : 0;
-      if (have > job.size) {
+      if (have > from.size) {
         await part.delete();
         have = 0;
       }
-      if (have == job.size) return const DownloadDone();
+      if (have == from.size) return const DownloadDone();
       tell(have);
       final before = have;
       try {
-        final request = await client.getUrl(job.url);
+        final request = await client.getUrl(from.url);
         if (have > 0) request.headers.set('range', 'bytes=$have-');
         final response = await request.close().timeout(
           const Duration(seconds: 30),
@@ -224,6 +322,9 @@ class UpdateDownload {
             '${response.headers.value('content-range')}'.startsWith(
               'bytes $have-',
             );
+        if (from.url != job.url && response.statusCode == HttpStatus.notFound) {
+          return const DownloadStopped(UpdateProblem.damaged);
+        }
         if (!resumed && response.statusCode != HttpStatus.ok) {
           if (response.statusCode ==
               HttpStatus.requestedRangeNotSatisfiable) {
@@ -240,7 +341,7 @@ class UpdateDownload {
           await for (final chunk in response.timeout(
             const Duration(seconds: 30),
           )) {
-            if (have + chunk.length > job.size) {
+            if (have + chunk.length > from.size) {
               return const DownloadStopped(UpdateProblem.damaged);
             }
             file.writeFromSync(chunk);
@@ -250,7 +351,7 @@ class UpdateDownload {
         } finally {
           file.closeSync();
         }
-        if (have == job.size) return const DownloadDone();
+        if (have == from.size) return const DownloadDone();
       } on FileSystemException {
         rethrow;
       } on Exception {

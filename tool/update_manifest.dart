@@ -21,6 +21,7 @@ Map<String, Object?> manifestFor(String version, List<File> apks) {
         'name': apk.uri.pathSegments.last,
         'size': apk.lengthSync(),
         'sha256': '${sha256.convert(apk.readAsBytesSync())}',
+        'packed': ?_packed(apk),
       },
   ];
   if (!files.any((f) => f['name'] == 'dhadda-v$version.apk')) {
@@ -34,6 +35,20 @@ Map<String, Object?> manifestFor(String version, List<File> apks) {
     ).toJson(),
     'files': files,
   };
+}
+
+/// The gzipped copy beside [apk] (`x.apk.gz`), about half the download for
+/// versions that know it; older ones read only the APK. Fails when it does not
+/// unpack to that very APK.
+Map<String, Object?>? _packed(File apk) {
+  final file = File('${apk.path}.gz');
+  if (!file.existsSync()) return null;
+  final bytes = file.readAsBytesSync();
+  if (sha256.convert(gzip.decode(bytes)) !=
+      sha256.convert(apk.readAsBytesSync())) {
+    throw StateError('${file.path} is not ${apk.path}');
+  }
+  return {'size': bytes.length, 'sha256': '${sha256.convert(bytes)}'};
 }
 
 void main(List<String> args) {

@@ -20,7 +20,10 @@ void main() {
   late String version;
   late bool wrongFile;
   late bool busy;
+  late bool packed;
+  late bool packedMissing;
   final body = Uint8List.fromList(List.generate(200000, (i) => i * 31 % 256));
+  final small = gzip.encode(body);
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -31,6 +34,8 @@ void main() {
     version = '9.1.0';
     wrongFile = false;
     busy = false;
+    packed = false;
+    packedMissing = false;
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     // Laid out like GitHub: "latest" sends on to the release's own files.
     server.listen((r) async {
@@ -56,12 +61,20 @@ void main() {
                 'name': 'dhadda-v$version-arm64-v8a.apk',
                 'size': body.length,
                 'sha256': '${sha256.convert(body)}',
+                if (packed)
+                  'packed': {
+                    'size': small.length,
+                    'sha256': '${sha256.convert(small)}',
+                  },
               },
             ],
           }),
         );
       } else if (path == '$files/dhadda-v$version-arm64-v8a.apk') {
         res.add(wrongFile ? Uint8List(body.length) : body);
+      } else if (!packedMissing &&
+          path == '$files/dhadda-v$version-arm64-v8a.apk.gz') {
+        res.add(small);
       } else {
         res.statusCode = HttpStatus.notFound;
       }
@@ -109,6 +122,53 @@ void main() {
 
     expect(await c.install(), isTrue);
     expect(platform.installed.single, endsWith('dhadda-9.1.0.apk'));
+  });
+
+  test('a release with a gzipped copy downloads that one', () async {
+    packed = true;
+    final c = await started();
+    final found = (c.state.value as UpdateAvailable).update;
+    expect(found.downloadSize, small.length);
+    expect(found.size, body.length);
+    final seen = <UpdateDownloading>[];
+    c.state.addListener(() {
+      if (c.state.value case final UpdateDownloading s) seen.add(s);
+    });
+    await c.download();
+    expect(c.state.value, isA<UpdateReady>());
+    expect(seen.every((s) => s.update.downloadSize == small.length), isTrue);
+    expect(
+      File('${platform.folder}/dhadda-9.1.0.apk').readAsBytesSync(),
+      body,
+    );
+    // Still ready after the app was closed.
+    expect((await started()).state.value, isA<UpdateReady>());
+  });
+
+  test('without its gzipped copy the plain APK comes, by its size', () async {
+    packed = packedMissing = true;
+    final c = await started();
+    final seen = <UpdateDownloading>[];
+    c.state.addListener(() {
+      if (c.state.value case final UpdateDownloading s) seen.add(s);
+    });
+    await c.download();
+    expect(c.state.value, isA<UpdateReady>());
+    expect(seen.last.update.downloadSize, body.length);
+    expect(seen.every((s) => s.percent <= 100), isTrue);
+  });
+
+  test('a gzipped download the app was closed on carries on', () async {
+    packed = true;
+    await started();
+    File('${platform.folder}/dhadda-9.1.0.apk.gz.part')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(small.sublist(0, 100));
+    final next = await started();
+    while (next.state.value is! UpdateReady) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(Directory(platform.folder!).listSync(), hasLength(1));
   });
 
   test('asks GitHub every four hours at most, across openings', () async {

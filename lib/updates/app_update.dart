@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import '../whats_new.dart';
 
+/// The same APK, gzipped: about half the download. See `update_download.dart`.
+typedef PackedApk = ({Uri url, int size, String sha256});
+
 /// A newer version on GitHub, with the one file this phone needs.
 class AppUpdate {
   const AppUpdate({
@@ -9,6 +12,7 @@ class AppUpdate {
     required this.url,
     required this.size,
     required this.sha256,
+    this.packed,
     this.notes = const [],
     this.hero,
   });
@@ -21,6 +25,22 @@ class AppUpdate {
   /// Lower-case hex.
   final String sha256;
 
+  /// Null when the release has no gzipped copy; then the APK is downloaded.
+  final PackedApk? packed;
+
+  /// What the phone downloads, in bytes.
+  int get downloadSize => packed?.size ?? size;
+
+  /// This update as the plain APK, for when the gzipped copy is no good.
+  AppUpdate get plain => AppUpdate(
+    version: version,
+    url: url,
+    size: size,
+    sha256: sha256,
+    notes: notes,
+    hero: hero,
+  );
+
   /// What the release says is new; empty when it says nothing readable.
   final List<WhatsNewItem> notes;
   final List<WhatsNewPhone>? hero;
@@ -30,6 +50,7 @@ class AppUpdate {
     url: url,
     size: size,
     sha256: sha256,
+    packed: packed,
     notes: notes.items,
     hero: notes.hero,
   );
@@ -39,6 +60,12 @@ class AppUpdate {
     'url': '$url',
     'size': size,
     'sha256': sha256,
+    if (packed case final packed?)
+      'packed': {
+        'url': '${packed.url}',
+        'size': packed.size,
+        'sha256': packed.sha256,
+      },
     ...ReleaseNotes(version: version, items: notes, hero: hero).toJson(),
   });
 
@@ -50,6 +77,15 @@ class AppUpdate {
         url: Uri.parse(json['url']! as String),
         size: json['size']! as int,
         sha256: json['sha256']! as String,
+        packed: switch (json['packed']) {
+          {
+            'url': final String url,
+            'size': final int size,
+            'sha256': final String sha256,
+          } =>
+            (url: Uri.parse(url), size: size, sha256: sha256),
+          _ => null,
+        },
       ).withNotes(ReleaseNotes.fromJson(json) ?? ReleaseNotes.none);
     } catch (_) {
       return null;
@@ -120,16 +156,31 @@ AppUpdate? readRelease(
       if (file is! Map || file['name'] != name) continue;
       final size = file['size'];
       final sha256 = file['sha256'];
-      if (size is! int || size <= 0 || sha256 is! String) continue;
-      if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(sha256)) continue;
+      if (size is! int || size <= 0 || !_isSha256(sha256)) continue;
+      // From releases/latest/download/ to this very release's files.
+      final url = feed.resolve('../../download/v$version/$name');
       return AppUpdate(
         version: version,
-        // From releases/latest/download/ to this very release's files.
-        url: feed.resolve('../../download/v$version/$name'),
+        url: url,
         size: size,
-        sha256: sha256,
+        sha256: sha256 as String,
+        packed: switch (file['packed']) {
+          {'size': final int packedSize, 'sha256': final String packedSha256}
+              when packedSize > 0 &&
+                  packedSize < size &&
+                  _isSha256(packedSha256) =>
+            (
+              url: feed.resolve('../../download/v$version/$name.gz'),
+              size: packedSize,
+              sha256: packedSha256,
+            ),
+          _ => null,
+        },
       ).withNotes(notes);
     }
   }
   return null;
 }
+
+bool _isSha256(Object? text) =>
+    text is String && RegExp(r'^[0-9a-f]{64}$').hasMatch(text);

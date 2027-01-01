@@ -114,7 +114,8 @@ jobs:
             > android/key.properties
       # Other builds are explicitly-marked dev artifacts for testing only.
       # --split-debug-info keeps Dart symbol names out of the APK (~1.5 MB per
-      # ABI); the symbols artifact decodes stack traces (`flutter symbolize`).
+      # ABI); the symbols artifact
+      # decodes stack traces (`flutter symbolize`).
       - name: Build release APK (signed for a new version, dev-marked otherwise)
         env:
           NEW: ${{ steps.version.outputs.new }}
@@ -126,7 +127,8 @@ jobs:
           fi
           mkdir -p dist
           mv build/app/outputs/flutter-apk/app-release.apk dist/
-      # What the app downloads: a file per phone type (a third of the size) and
+      # What the app downloads: a file per phone type (a third of the size), the
+      # same file gzipped (half of that; the app falls back to the plain one) and
       # the release's What's new. All files share one version code, so a phone
       # can move between them. The checks stop a release that phones would
       # refuse, or that could never update itself again.
@@ -138,6 +140,7 @@ jobs:
             --android-project-arg force-version-code-ignoring-abi=true
           for abi in arm64-v8a armeabi-v7a x86_64; do
             mv "build/app/outputs/flutter-apk/app-$abi-release.apk" "dist/dhadda-$TAG-$abi.apk"
+            gzip -9 -n -k "dist/dhadda-$TAG-$abi.apk"
           done
           dart run tool/update_manifest.dart dist/update.json "$TAG"
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
@@ -206,7 +209,8 @@ jobs:
       - run: |
           cd dist
           test -f "dhadda-$TAG.apk" && test -f update.json
-          sha256sum dhadda-*.apk update.json > SHA256SUMS
+          test "$(ls dhadda-*.apk.gz | wc -l)" = 3
+          sha256sum dhadda-*.apk dhadda-*.apk.gz update.json > SHA256SUMS
           cat SHA256SUMS
       - name: Draft release (signed APKs, update.json and checksums only)
         run: |
@@ -214,4 +218,4 @@ jobs:
           if grep -q false <<< "$old"; then echo "::error::$TAG is out already"; exit 1; fi
           for _ in $old; do gh release delete "$TAG" --yes; done
           gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "$TAG" --notes "" \
-            dist/dhadda-*.apk dist/update.json dist/SHA256SUMS
+            dist/dhadda-*.apk dist/dhadda-*.apk.gz dist/update.json dist/SHA256SUMS

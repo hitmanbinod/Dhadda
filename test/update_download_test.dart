@@ -168,4 +168,210 @@ void main() {
     expect(exists(path), isFalse);
     expect(asked, isEmpty);
   });
+
+  group('the gzipped copy', () {
+    // Repeats, so that it packs well, like an APK's code.
+    final apk = Uint8List.fromList([
+      for (var i = 0; i < 400000; i++) (i % 977) * (i ~/ 40000 + 1) % 251,
+    ]);
+    final apkHash = '${sha256.convert(apk)}';
+    final small = Uint8List.fromList(gzip.encode(apk));
+    late Map<String, Uint8List?> files;
+    late List<String> got;
+    int? dropSmallAt;
+
+    setUp(() {
+      files = {'/x.apk': apk, '/x.apk.gz': small};
+      got = [];
+      dropSmallAt = null;
+      answer = (r, from) async {
+        final name = r.uri.path;
+        got.add(from > 0 ? '$name from $from' : name);
+        final file = files[name];
+        if (file == null) {
+          r.response.statusCode = 404;
+          return r.response.close();
+        }
+        r.response.statusCode = from > 0 ? 206 : 200;
+        if (from > 0) {
+          r.response.headers.set(
+            'content-range',
+            'bytes $from-${file.length - 1}/${file.length}',
+          );
+        }
+        r.response.contentLength = file.length - from;
+        final stop = name.endsWith('.gz') && from == 0 ? dropSmallAt : null;
+        if (stop == null) {
+          r.response.add(file.sublist(from));
+          return r.response.close();
+        }
+        final socket = await r.response.detachSocket();
+        socket.add(file.sublist(from, stop));
+        await socket.flush();
+        socket.destroy();
+      };
+    });
+
+    UpdateDownload fetch({Uint8List? packed, bool keptOnly = false}) {
+      final gz = packed ?? small;
+      return UpdateDownload.start(
+        url: Uri.parse('http://127.0.0.1:${server.port}/x.apk'),
+        path: path,
+        size: apk.length,
+        sha256: apkHash,
+        packed: (
+          url: Uri.parse('http://127.0.0.1:${server.port}/x.apk.gz'),
+          size: gz.length,
+          sha256: '${sha256.convert(gz)}',
+        ),
+        keptOnly: keptOnly,
+        retryStep: const Duration(milliseconds: 10),
+      );
+    }
+
+    /// Only the whole, right APK is left in the folder.
+    void expectApkAlone() {
+      expect(File(path).readAsBytesSync(), apk);
+      expect(File(path).parent.listSync(), hasLength(1));
+    }
+
+    test('is all that is fetched, and becomes the same APK', () async {
+      final events = await fetch().events.toList();
+      expect(events.last, isA<DownloadDone>());
+      expect(events.whereType<DownloadPlain>(), isEmpty);
+      expect(got, ['/x.apk.gz']);
+      expect(small.length, lessThan(apk.length ~/ 2));
+      for (final e in events.whereType<DownloadProgress>()) {
+        expect(e.received, lessThanOrEqualTo(small.length));
+      }
+      expectApkAlone();
+    });
+
+    test('carries on after a dropped line', () async {
+      dropSmallAt = 900;
+      expect((await fetch().events.toList()).last, isA<DownloadDone>());
+      expect(got, ['/x.apk.gz', '/x.apk.gz from 900']);
+      expectApkAlone();
+    });
+
+    test('not there: the plain APK comes at once', () async {
+      files['/x.apk.gz'] = null;
+      final events = await fetch().events.toList();
+      expect(events.last, isA<DownloadDone>());
+      expect(events.whereType<DownloadPlain>(), hasLength(1));
+      expect(got, ['/x.apk.gz', '/x.apk']);
+      expectApkAlone();
+    });
+
+    test('damaged on the way: the plain APK comes', () async {
+      files['/x.apk.gz'] = Uint8List.fromList(small)..[700] ^= 1;
+      expect((await fetch().events.toList()).last, isA<DownloadDone>());
+      expect(got, ['/x.apk.gz', '/x.apk']);
+      expectApkAlone();
+    });
+
+    test('longer than promised: the plain APK comes', () async {
+      files['/x.apk.gz'] = Uint8List(small.length + 500);
+      expect((await fetch().events.toList()).last, isA<DownloadDone>());
+      expect(got.last, '/x.apk');
+      expectApkAlone();
+    });
+
+    final wrong = <String, Uint8List>{
+      'not gzip at all': Uint8List.fromList(List.filled(5000, 7)),
+      'another file inside': Uint8List.fromList(
+        gzip.encode(Uint8List(apk.length)),
+      ),
+      'a file inside that is too long': Uint8List.fromList(
+        gzip.encode(Uint8List(apk.length * 40)),
+      ),
+      'cut short': small.sublist(0, small.length - 400),
+    };
+    for (final MapEntry(key: what, value: bytes) in wrong.entries) {
+      test('$what: the plain APK comes', () async {
+        files['/x.apk.gz'] = bytes;
+        final events = await fetch(packed: bytes).events.toList();
+        expect(events.last, isA<DownloadDone>());
+        expect(events.whereType<DownloadPlain>(), hasLength(1));
+        expect(got, ['/x.apk.gz', '/x.apk']);
+        expectApkAlone();
+      });
+    }
+
+    test('both wrong: nothing is kept', () async {
+      files['/x.apk.gz'] = Uint8List(small.length);
+      files['/x.apk'] = Uint8List(apk.length);
+      final events = await fetch().events.toList();
+      expect((events.last as DownloadStopped).problem, UpdateProblem.damaged);
+      expect(Directory(File(path).parent.path).listSync(), isEmpty);
+    });
+
+    test('offline keeps what came, and a later try asks for the rest', () async {
+      final serve = answer;
+      answer = (r, from) {
+        if (from == 0) return serve(r, from);
+        r.response.statusCode = 503;
+        return r.response.close();
+      };
+      dropSmallAt = 1000;
+      final events = await fetch().events.toList();
+      expect((events.last as DownloadStopped).problem, UpdateProblem.offline);
+      expect(events.whereType<DownloadPlain>(), isEmpty);
+      expect(File('$path.gz.part').lengthSync(), 1000);
+
+      answer = serve;
+      got.clear();
+      expect((await fetch().events.toList()).last, isA<DownloadDone>());
+      expect(got, ['/x.apk.gz from 1000']);
+      expectApkAlone();
+    });
+
+    test('a plain download that was under way carries on as it is', () async {
+      File('$path.part')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(apk.sublist(0, 250000));
+      final events = await fetch().events.toList();
+      expect(events.first, isA<DownloadPlain>());
+      expect(events.last, isA<DownloadDone>());
+      expect(got, ['/x.apk from 250000']);
+      expectApkAlone();
+    });
+
+    test('what a closed app left half unpacked does no harm', () async {
+      File('$path.unpacked')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(List.filled(900000, 3));
+      expect((await fetch().events.toList()).last, isA<DownloadDone>());
+      expectApkAlone();
+    });
+
+    test('cancel leaves nothing', () async {
+      final hold = Completer<void>();
+      answer = (r, from) async {
+        r.response.contentLength = small.length;
+        r.response.add(small.sublist(0, small.length ~/ 2));
+        await r.response.flush();
+        await hold.future;
+      };
+      final download = fetch();
+      DownloadEvent? last;
+      await for (final event in download.events) {
+        last = event;
+        if (event is DownloadProgress) download.cancel();
+      }
+      hold.complete();
+      expect((last! as DownloadStopped).problem, isNull);
+      expect(Directory(File(path).parent.path).listSync(), isEmpty);
+    });
+
+    test('a finished APK is checked, not fetched', () async {
+      await fetch().events.drain<void>();
+      got.clear();
+      expect(
+        (await fetch(keptOnly: true).events.toList()).single,
+        isA<DownloadDone>(),
+      );
+      expect(got, isEmpty);
+    });
+  });
 }

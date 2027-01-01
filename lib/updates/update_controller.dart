@@ -36,7 +36,7 @@ class UpdateDownloading extends UpdateFound {
   final int received;
 
   /// 0 to 100.
-  int get percent => (received * 100 ~/ update.size).clamp(0, 100);
+  int get percent => (received * 100 ~/ update.downloadSize).clamp(0, 100);
 }
 
 class UpdateReady extends UpdateFound {
@@ -207,7 +207,8 @@ class UpdateController {
     await _clearFolder(keep: file.path);
     if (await file.exists()) {
       await _fetch(update, keptOnly: true);
-    } else if (await File('${file.path}.part').exists()) {
+    } else if (await File('${file.path}.part').exists() ||
+        await File('${file.path}.gz.part').exists()) {
       // Asked for before the app was closed; cancelling removes this file.
       unawaited(_fetch(update));
     }
@@ -255,12 +256,17 @@ class UpdateController {
       path: path,
       size: update.size,
       sha256: update.sha256,
+      packed: update.packed,
       keptOnly: keptOnly,
     );
+    var coming = update;
     await for (final event in download.events) {
       switch (event) {
         case DownloadProgress(:final received):
-          _state.value = UpdateDownloading(update, received);
+          _state.value = UpdateDownloading(coming, received);
+        case DownloadPlain():
+          coming = update.plain;
+          _state.value = UpdateDownloading(coming, 0);
         case DownloadDone():
           if (await platform.verify(path)) {
             _state.value = UpdateReady(update);
