@@ -335,7 +335,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Daily rhythm'), findsNothing);
       expect(find.text('Forecast'), findsNothing);
-      expect(find.text('Today'), findsNothing);
+      // By its key: an entry dated today says 'Today' too, on the 2nd to the 4th.
+      expect(find.byKey(const Key('home-today-card')), findsNothing);
 
       await tester.tap(find.byKey(const Key('home-more')));
       await tester.pumpAndSettle();
