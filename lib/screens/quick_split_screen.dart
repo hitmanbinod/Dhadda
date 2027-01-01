@@ -125,6 +125,7 @@ class _QuickSplitScreenState extends State<QuickSplitScreen> {
   }
 
   Future<void> _pickPayer() async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final picked = await pickGroupMember(
       context,
       title: 'Paid by',
@@ -148,6 +149,7 @@ class _QuickSplitScreenState extends State<QuickSplitScreen> {
   }
 
   Future<void> _pickDate() async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final day = await pickGroupDate(context, _date);
     if (day != null && mounted) setState(() => _date = day);
   }

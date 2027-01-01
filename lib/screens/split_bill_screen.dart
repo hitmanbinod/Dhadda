@@ -157,6 +157,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
   }
 
   Future<void> _pickGroup() async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final picked = await showPopupChoice<String>(
       context: context,
       title: 'Group',
@@ -181,6 +182,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
   }
 
   Future<void> _pickPayer() async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final picked = await pickGroupMember(
       context,
       title: 'Paid by',
@@ -204,6 +206,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
   }
 
   Future<void> _pickDate() async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final day = await pickGroupDate(context, _date);
     if (day != null && mounted) setState(() => _date = day);
   }

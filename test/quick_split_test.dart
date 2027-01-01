@@ -126,6 +126,8 @@ void main() {
     await addName(tester, 'Anish');
     await addName(tester, 'Bina');
     await pick(tester, 'split-payer', 'Anish');
+    // Choosing does not bring the keyboard back.
+    expect(tester.testTextInput.isVisible, isFalse);
     // No category is needed: nothing is spent.
     expect(find.textContaining('You owe Anish'), findsOneWidget);
     await tapSave(tester);
