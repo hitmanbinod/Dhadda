@@ -163,7 +163,8 @@ class AppIcons {
     (rest: DhaddaIcons.navLedger, open: DhaddaIcons.navLedgerSolid),
   ];
 
-  /// The custom "All Accounts" glyph (open tray under two stacked lines).
+  /// The custom "All Accounts" glyph (open tray under two stacked lines), for
+  /// the computer page. The phone draws the same shapes itself: `AccountAllGlyph`.
   static const String accountAll = 'assets/icons/account_all.svg';
 }
 

@@ -8,7 +8,6 @@ import 'package:expense/theme/tokens.dart';
 import 'package:expense/widgets/account_icon.dart';
 import 'package:expense/widgets/account_mode_icon.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -79,24 +78,18 @@ void main() {
         final finder = find.byKey(Key('account-mode-${mode.name}'));
         expect(finder, findsOneWidget, reason: 'mode $mode');
         if (mode == AccountMode.all) {
-          // All Accounts is our own SVG (tray under two lines), not a font icon.
-          final svg = tester.widget<SvgPicture>(
-            find.descendant(of: finder, matching: find.byType(SvgPicture)),
-          );
-          expect(svg.width, Sizes.accountIcon);
-          expect(svg.height, Sizes.accountIcon);
-          expect(
-            svg.bytesLoader,
-            isA<SvgAssetLoader>().having(
-              (l) => l.assetName,
-              'assetName',
-              'assets/icons/account_all.svg',
-            ),
+          // All Accounts is our own drawing (tray under two lines), not a font
+          // icon.
+          final glyph = find.descendant(
+            of: finder,
+            matching: find.byType(AccountAllGlyph),
           );
           expect(
-            svg.colorFilter,
-            ColorFilter.mode(expected, BlendMode.srcIn),
+            tester.getSize(glyph),
+            const Size.square(Sizes.accountIcon),
           );
+          expect(tester.widget<AccountAllGlyph>(glyph).color, expected);
+          expect(glyph, paints..path(color: expected));
           expect(
             find.descendant(of: finder, matching: find.byType(Icon)),
             findsNothing,

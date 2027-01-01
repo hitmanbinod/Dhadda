@@ -32,9 +32,9 @@ Sources: `lib/widgets/account_icon.dart`, `lib/models.dart`,
 
 - **Style:** bare Material glyph, **no tile, fill or border** around the control.
 - **Weight:** every font glyph uses `weight: 400`. `kAccountIconAll` (`'all'`) is the
-  exception in kind, not weight: it is our own stroke SVG
-  (`assets/icons/account_all.svg`, `AccountAllGlyph`), tinted with a `srcIn`
-  colour filter in the same square box as an `Icon`. No `strokeWidth` is set on
+  exception in kind, not weight: it is our own drawing
+  (`assets/icons/account_all.svg` on the web; `AccountAllGlyph` paints the same
+  path on the phone), in the same square box as an `Icon`. No `strokeWidth` is set on
   font glyphs.
 - **Sizes:** default `size = Sizes.accountIcon = 26dp`.
   - Header / account switcher: 26dp (`account_icon.dart:21`, `account_picker_menu.dart:53,59`).

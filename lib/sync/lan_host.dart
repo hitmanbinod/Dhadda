@@ -16,6 +16,12 @@ import 'lan_store_adapter.dart';
 /// Shared controller: one phone-hosted server per app process.
 final LanHostController lanHost = LanHostController();
 
+/// The app's own copy of a file the computer page asks for. The page's logo is
+/// the app icon, so the app carries that picture once.
+String lanAssetKey(String name) => name == 'webapp/assets/logo.png'
+    ? 'assets/icon/app_icon.png'
+    : name;
+
 class LanHostController extends ChangeNotifier {
   LanServer? _server;
   ExpenseStore? _store;
@@ -110,7 +116,7 @@ class LanHostController extends ChangeNotifier {
     try {
       _store = store;
       configureLanAssetLoader((name) async {
-        final data = await rootBundle.load(name);
+        final data = await rootBundle.load(lanAssetKey(name));
         return data.buffer.asUint8List(
             data.offsetInBytes, data.lengthInBytes);
       });
