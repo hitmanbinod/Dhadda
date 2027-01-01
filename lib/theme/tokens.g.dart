@@ -156,6 +156,9 @@ abstract final class DesignTokens {
   static const double noticeHeroHeight = 104.0;
   static const double noticeHeroRadius = 12.0;
   static const double noticeHeroPhone = 62.0;
+  static const double noticeScrimAlpha = 0.3;
+  static const double noticeLightFillAlpha = 0.85;
+  static const double noticeTrackAlpha = 0.14;
   static const double noticeRing = 26.0;
   static const double noticeRingStroke = 2.5;
   static const double noticeRingText = 9.0;

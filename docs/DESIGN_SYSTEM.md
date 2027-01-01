@@ -298,7 +298,7 @@ figures (`AppType.tabular`).
   `BackdropFilter.grouped` under RootShell's `BackdropGroup`, so they share
   one screen read per frame (same pixels; about 1.4x the frame rate on a
   mid-range GPU). A new backdrop blur in the shell must also be grouped.
-- **Glass is only for the bottom navigation capsule** (Dec 2026). The collapsing
+- **Glass is only for the bottom navigation capsule and the notice card** (Jan 2027). The collapsing
   top bar and the pinned filter strip are the plain page background
   (`colors.background`, alpha 1, no `BackdropFilter`) at rest, while collapsing
   and while scrolling, in both themes, so nothing shows through. The capsule
@@ -310,8 +310,9 @@ figures (`AppType.tabular`).
   (sheet, dialog, menu, pushed page) covers it, and is glass again 350 ms after
   that route starts to leave. At launch it starts flat and turns to glass after
   Home's entrance. A new frosted surface must use `GlassSurface`.
-- **No popup blurs the screen behind it.** The scrim alone separates it. A
-  full-screen blur is redrawn on every frame of the entrance.
+- **No popup blurs the whole screen behind it.** The scrim alone separates it. A
+  full-screen blur is redrawn on every frame of the entrance. The notice card
+  blurs only what is under itself, and only at rest (`GlassSurface.hold`).
 - **The pinned strip** (`PinnedStrip`, `lib/widgets/pinned_strip.dart`, formerly
   `PinnedGlassStrip`): the controls pinned under the collapsed bar (History
   pills, Insights period tabs + pills) are a solid background like the bar.
@@ -723,7 +724,12 @@ Emoji tab before a pick, the preview keeps the selected icon.
   is added in Edit home. A saved Home keeps its order; "Reset to default" gives the clean one.
 - **Notice card** (2026-12-27; `lib/widgets/notice_card.dart`, tokens `notice.*`): the one small centred
   card for What's new and Software update. 270dp wide (up to 1.4x with large text, never past the 20dp
-  edges), 20dp radius, surface colour, over the sheets' scrim, no blur. Title 17/600, one 13sp line, an
+  edges), 20dp radius. Since 2027-01-01 it is the bottom bar's glass: `nav.blur` 20 under the card colour at
+  `nav.capsuleFillAlpha` 0.72 in dark and `notice.lightFillAlpha` 0.85 in light, the least that keeps grey text at
+  4.5:1 over the balance card in all eight themes; `glass.plainAlpha` 0.94 in light while its line is a problem in red. The
+  progress bar's track is the text colour at `notice.trackAlpha` 0.14: `track` is lost on glass. Its
+  scrim is `notice.scrimAlpha` 0.3, lighter than a sheet's 0.58, or the glass turns grey. Solid while it moves, then
+  the glass fades in over `motion.glassRestore`. Title 17/600, one 13sp line, an
   optional 4dp progress bar, an optional hairline with a 12/600 label, picture, up to three title and
   caption pairs, then 48dp hairline-divided text buttons, the first bold. Large text scrolls the body; the
   buttons stay. Entrance `Motion.base` on `Easing.emphasizedDecelerate`: fade and scale from 0.94, as one

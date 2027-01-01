@@ -732,7 +732,8 @@ Rules and numbers: `docs/DESIGN_SYSTEM.md`.
   the app version and the user is onboarded. Notes are one const map keyed by
   version (up to three rows); a version with no entry shows nothing and is
   just marked seen. Any dismissal writes `lastSeenVersion`; Start writes the
-  current version so a new install never sees it.
+  current version so a new install never sees it. The card is the bottom bar's
+  glass (`GlassSurface`), shared with Software update.
 - **Home on a new ledger:** when the active ledger has no entries at all, Home
   shows the header, month, Balance and money bar, then one "No entries yet"
   `EmptyState` card; every section that would only show its own empty is

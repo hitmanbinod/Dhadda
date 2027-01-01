@@ -4,8 +4,10 @@ import 'package:expense/screens/settings_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/sync/link_sync.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/tokens.g.dart';
 import 'package:expense/updates/update_controller.dart';
 import 'package:expense/updates/update_download.dart';
+import 'package:expense/widgets/glass_surface.dart';
 import 'package:expense/widgets/notice_card.dart';
 import 'package:expense/widgets/update_action.dart';
 import 'package:expense/widgets/update_card.dart';
@@ -105,6 +107,40 @@ void main() {
     await tester.tap(find.byKey(const Key('update-install')));
     await tester.pumpAndSettle();
     expect(platform.installed.single, 'folder/dhadda-9.1.0.apk');
+  });
+
+  testWidgets('the card is the same glass and width in every state', (
+    tester,
+  ) async {
+    updates.debugState = UpdateAvailable(testUpdate);
+    await openCard(tester);
+    for (final (state, alpha) in [
+      (UpdateAvailable(testUpdate), DesignTokens.noticeLightFillAlpha),
+      (
+        UpdateDownloading(testUpdate, 12400000),
+        DesignTokens.noticeLightFillAlpha,
+      ),
+      (UpdateReady(testUpdate), DesignTokens.noticeLightFillAlpha),
+      (
+        UpdateFailed(testUpdate, UpdateProblem.offline),
+        DesignTokens.glassPlainAlpha,
+      ),
+    ]) {
+      updates.debugState = state;
+      await tester.pumpAndSettle();
+      final glass = find.descendant(
+        of: find.byType(NoticeCard),
+        matching: find.byType(GlassSurface),
+      );
+      final reason = '${state.runtimeType}';
+      expect(tester.widget<GlassSurface>(glass).glassAlpha, alpha);
+      expect(
+        find.descendant(of: glass, matching: find.byType(BackdropFilter)),
+        findsOneWidget,
+        reason: reason,
+      );
+      expect(tester.getSize(glass).width, 270, reason: reason);
+    }
   });
 
   testWidgets('tapping outside puts it off like Later', (tester) async {

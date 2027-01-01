@@ -137,6 +137,9 @@
   --notice-hero-height:104px;
   --notice-hero-radius:12px;
   --notice-hero-phone:62px;
+  --notice-scrim-alpha:0.3px;
+  --notice-light-fill-alpha:0.85px;
+  --notice-track-alpha:0.14px;
   --notice-ring:26px;
   --notice-ring-stroke:2.5px;
   --notice-ring-text:9px;

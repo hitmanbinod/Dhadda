@@ -2973,3 +2973,10 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - 2027-01-01, QR pages checked in dark and light at the owner's word, for 1.18.0:
   - Fixed: the empty "Choose image" box on Add QR card was fixed white; it is the theme's `field` now. The other QR pages
     are right, and every other fixed white in the app is behind a QR code, over the camera or on the shared report.
+- 2027-01-01, What's new card on the bottom bar's glass, from a mock the owner chose ("B, firmer in light"), for 1.18.0. Not pushed:
+  - `NoticeCard` uses `GlassSurface`, so Software update and "One thing first" match. New tokens `notice.scrimAlpha` 0.3 and
+    `notice.lightFillAlpha` 0.85. `GlassSurface.hold` keeps it solid while it opens and closes.
+  - Every Software update state drawn in dark and light: the download bar's track vanished on light glass, so it is the text
+    colour at the new `notice.trackAlpha` 0.14.
+  - Mock and its throwaway test: `build/mocks/whats_new` (not in git).
+  - Not measured on the phone: run `integration_test/popup_perf_test.dart` if it ever feels slow.

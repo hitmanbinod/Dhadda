@@ -6,8 +6,9 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import 'scroll_activity.dart';
 
-/// The frosted material of the floating nav capsule, the only glass left in
-/// the app (the top bar and the pinned strips are solid background).
+/// The frosted material of the floating nav capsule and the notice card, the
+/// only glass left in the app (the top bar and the pinned strips are solid
+/// background).
 ///
 /// At rest it is a blurred, translucent fill. While a list under the nearest
 /// [ScrollActivityScope] is moving, the blur is dropped and the same tint is
@@ -20,6 +21,9 @@ import 'scroll_activity.dart';
 /// It is also flat while another route covers this one (a sheet, dialog, menu
 /// or pushed page), and turns back to glass once that route has left. Every
 /// frame of the covering animation would otherwise blur the bar again.
+///
+/// [hold] keeps it flat for a reason of the caller's own, such as a card that
+/// is still moving.
 ///
 /// The first one in the process, the app's own bar at launch, starts flat too:
 /// the blur made the first picture slower to draw. It turns to glass once
@@ -42,6 +46,7 @@ class GlassSurface extends StatefulWidget {
     required this.child,
     this.radius,
     this.clipBehavior = Clip.antiAlias,
+    this.hold = false,
   });
 
   /// Blur sigma at rest. Zero or less draws no blur at all.
@@ -60,6 +65,9 @@ class GlassSurface extends StatefulWidget {
   /// Clip corners; null clips to the rectangle.
   final BorderRadius? radius;
   final Clip clipBehavior;
+
+  /// Flat while true; the glass fades in once it turns false.
+  final bool hold;
   final Widget child;
 
   @override
@@ -79,7 +87,14 @@ class _GlassSurfaceState extends State<GlassSurface>
   /// How long a leaving route gets before the glass comes back.
   Duration _uncover = Duration.zero;
 
-  bool get _busy => _covered || _activity?.moving.value == true;
+  bool get _busy =>
+      widget.hold || _covered || _activity?.moving.value == true;
+
+  @override
+  void didUpdateWidget(GlassSurface old) {
+    super.didUpdateWidget(old);
+    if (old.hold != widget.hold) _onMoving();
+  }
 
   @override
   void didChangeDependencies() {
@@ -95,6 +110,8 @@ class _GlassSurfaceState extends State<GlassSurface>
       _activity = activity;
       activity?.moving.addListener(_onMoving);
       _flat.value = _busy ? 1 : 0;
+    } else if (widget.hold) {
+      _flat.value = 1;
     }
     if (!_launched) {
       _launched = true;

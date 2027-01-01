@@ -1,6 +1,10 @@
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/looks.dart';
+import 'package:expense/theme/palette.dart';
+import 'package:expense/theme/tokens.g.dart';
 import 'package:expense/version.dart';
 import 'package:expense/whats_new.dart';
+import 'package:expense/widgets/glass_surface.dart';
 import 'package:expense/widgets/notice_card.dart';
 import 'package:expense/widgets/whats_new_sheet.dart';
 import 'package:flutter/material.dart';
@@ -148,19 +152,61 @@ void main() {
     expect(latestWhatsNewVersion, kAppVersion);
   });
 
-  testWidgets('never blurs the screen, opening or closing', (tester) async {
+  testWidgets('glass at rest, solid while opening or closing', (tester) async {
+    // The first glass in a run starts flat, for the launch: let that pass.
     await open(tester);
-    for (var i = 0; i < 20; i++) {
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('whats-new-done')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    for (var i = 0; i < 15; i++) {
       await tester.pump(const Duration(milliseconds: 16));
       expect(find.byType(BackdropFilter), findsNothing);
     }
     await tester.pumpAndSettle();
+    final blur = find.descendant(
+      of: find.byType(NoticeCard),
+      matching: find.byType(BackdropFilter),
+    );
+    expect(blur, findsOneWidget);
+    // Only the card blurs, never the whole screen.
+    expect(tester.getSize(blur), tester.getSize(find.byType(GlassSurface)));
     await tester.tap(find.byKey(const Key('whats-new-done')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byType(BackdropFilter), findsNothing);
     await tester.pumpAndSettle();
     expect(find.text("What's new in 1.10"), findsNothing);
+  });
+
+  testWidgets('light glass is firmer than the bottom bar', (tester) async {
+    await open(tester);
+    await tester.pumpAndSettle();
+    final glass = tester.widget<GlassSurface>(find.byType(GlassSurface));
+    expect(glass.blur, DesignTokens.navBlur);
+    expect(glass.glassAlpha, DesignTokens.noticeLightFillAlpha);
+  });
+
+  test('grey text reads on light glass over the balance card', () {
+    for (final look in AppLook.values) {
+      final c = look.colors(Brightness.light);
+      for (final behind in [c.heroTop, c.hero, c.background, c.accent]) {
+        final dimmed = Color.alphaBlend(
+          Colors.black.withValues(alpha: DesignTokens.noticeScrimAlpha),
+          behind,
+        );
+        final glass = Color.alphaBlend(
+          c.card.withValues(alpha: DesignTokens.noticeLightFillAlpha),
+          dimmed,
+        );
+        expect(
+          contrastRatio(c.textSecondary, glass),
+          greaterThanOrEqualTo(4.5),
+          reason: look.name,
+        );
+      }
+    }
   });
 
   testWidgets('dark theme renders', (tester) async {

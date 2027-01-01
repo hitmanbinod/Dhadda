@@ -12,11 +12,13 @@ import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import '../whats_new.dart';
 import 'form/sheet_style.dart';
+import 'glass_surface.dart';
 import 'whats_new_hero.dart';
 
-/// Opens a [NoticeCard] over the same dimmed screen as every sheet. No blur:
-/// re-blurring the whole screen on every frame is what made it lag. Resolves
-/// when dismissed any way: a button, tapping outside or back.
+/// Opens a [NoticeCard] over the dimmed screen, lighter than a sheet's so that
+/// the card's glass has something to show. Only the card blurs, and only at
+/// rest: re-blurring the whole screen on every frame is what made it lag.
+/// Resolves when dismissed any way: a button, tapping outside or back.
 Future<T?> showNoticeCard<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -25,7 +27,9 @@ Future<T?> showNoticeCard<T>(
     context: context,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: SheetStyle.scrimOf(context),
+    barrierColor: SheetStyle.scrimOf(
+      context,
+    ).withValues(alpha: DesignTokens.noticeScrimAlpha),
     transitionDuration: Motion.of(context),
     pageBuilder: (context, _, _) => builder(context),
     // The card moves itself ([_CardMotion]).
@@ -38,9 +42,11 @@ Future<T?> showNoticeCard<T>(
 /// letter again at a new size on each frame, and fading it needs a second
 /// full pass. At rest it is the live card again.
 class _CardMotion extends StatefulWidget {
-  const _CardMotion({required this.child});
+  const _CardMotion({required this.builder});
 
-  final Widget child;
+  /// Builds the card; true while it moves, when it must be solid: a picture
+  /// cannot hold the blur of what is behind it.
+  final Widget Function(bool moving) builder;
 
   @override
   State<_CardMotion> createState() => _CardMotionState();
@@ -49,6 +55,7 @@ class _CardMotion extends StatefulWidget {
 class _CardMotionState extends State<_CardMotion> {
   final SnapshotController _picture = SnapshotController();
   _CardMotionPainter? _painter;
+  bool _moving = false;
 
   @override
   void didChangeDependencies() {
@@ -58,11 +65,13 @@ class _CardMotionState extends State<_CardMotion> {
     _release();
     _painter = _CardMotionPainter(route);
     route.addStatusListener(_onStatus);
-    _onStatus(route.status);
+    _picture.allowSnapshotting = _moving = route.isAnimating;
   }
 
-  void _onStatus(AnimationStatus status) =>
-      _picture.allowSnapshotting = status.isAnimating;
+  void _onStatus(AnimationStatus status) {
+    if (status.isAnimating == _moving) return;
+    setState(() => _picture.allowSnapshotting = _moving = status.isAnimating);
+  }
 
   void _release() {
     _painter?.route.removeStatusListener(_onStatus);
@@ -82,7 +91,7 @@ class _CardMotionState extends State<_CardMotion> {
     painter: _painter!,
     mode: SnapshotMode.permissive,
     autoresize: true,
-    child: widget.child,
+    child: widget.builder(_moving),
   );
 }
 
@@ -161,7 +170,7 @@ typedef NoticeAction = ({Key key, String label, VoidCallback onTap});
 
 /// The small centred card of What's new and Software update: title, one line,
 /// what is inside, then full-width text buttons. Long text scrolls; the title
-/// and the buttons' height never change.
+/// and the buttons' height never change. It is the bottom bar's glass.
 class NoticeCard extends StatelessWidget {
   const NoticeCard({
     super.key,
@@ -190,6 +199,15 @@ class NoticeCard extends StatelessWidget {
   final List<WhatsNewItem> items;
   final List<NoticeAction> actions;
 
+  /// The bottom bar's glass. Light mode is firmer: grey text has to read over
+  /// the dark balance card, and red text needs it nearly solid.
+  double _glassAlpha(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? DesignTokens.navCapsuleFillAlpha
+      : warn
+      ? DesignTokens.glassPlainAlpha
+      : DesignTokens.noticeLightFillAlpha;
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
@@ -211,8 +229,8 @@ class NoticeCard extends StatelessWidget {
               explicitChildNodes: true,
               label: title,
               child: _CardMotion(
-                child: Material(
-                  color: colors.card,
+                builder: (moving) => Material(
+                  color: colors.card.withValues(alpha: 0),
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: AppShape.of(context).cornerRadius(DesignTokens.noticeRadius),
@@ -222,24 +240,32 @@ class NoticeCard extends StatelessWidget {
                     ),
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Flexible(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.fromLTRB(
-                            DesignTokens.noticePadding,
-                            18,
-                            DesignTokens.noticePadding,
-                            14,
+                  child: GlassSurface(
+                    hold: moving,
+                    blur: DesignTokens.navBlur,
+                    tint: colors.card,
+                    glassAlpha: _glassAlpha(context),
+                    plainAlpha: 1,
+                    fill: (color) => ColoredBox(color: color),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Flexible(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(
+                              DesignTokens.noticePadding,
+                              18,
+                              DesignTokens.noticePadding,
+                              14,
+                            ),
+                            child: _content(colors),
                           ),
-                          child: _content(colors),
                         ),
-                      ),
-                      for (final (i, action) in actions.indexed)
-                        _button(context, colors, action, i == 0),
-                    ],
+                        for (final (i, action) in actions.indexed)
+                          _button(context, colors, action, i == 0),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -283,7 +309,10 @@ class NoticeCard extends StatelessWidget {
               child: SizedBox(
                 height: DesignTokens.noticeBarHeight,
                 child: ColoredBox(
-                  color: colors.track,
+                  // See-through ink: the solid track colour is lost on glass.
+                  color: colors.textPrimary.withValues(
+                    alpha: DesignTokens.noticeTrackAlpha,
+                  ),
                   child: FractionallySizedBox(
                     alignment: Alignment.centerLeft,
                     widthFactor: progress!.clamp(0.0, 1.0),
