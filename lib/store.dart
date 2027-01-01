@@ -5376,17 +5376,7 @@ class ExpenseStore extends ChangeNotifier {
   Future<bool> removeGroupMember(String groupId, String memberId) async {
     final group = groups.where((g) => g.id == groupId).firstOrNull;
     if (group == null || memberId == kYouMemberId) return false;
-    final used = group.expenses.any(
-      (e) =>
-          e.paidByMemberId == memberId ||
-          e.shares.any((s) => s.memberId == memberId),
-    );
-    if (used) return false;
-    if (group.settlements.any(
-      (s) => s.fromMemberId == memberId || s.toMemberId == memberId,
-    )) {
-      return false;
-    }
+    if (groupMemberInUse(group, memberId)) return false;
     await _writeGroups([
       for (final g in groups)
         if (g.id == groupId)

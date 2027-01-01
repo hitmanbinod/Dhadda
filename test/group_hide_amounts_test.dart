@@ -4,7 +4,7 @@
 import 'package:expense/models.dart';
 import 'package:expense/screens/group_detail_screen.dart';
 import 'package:expense/screens/group_expense_screen.dart';
-import 'package:expense/screens/group_settle_screen.dart';
+import 'package:expense/screens/group_balances_screen.dart';
 import 'package:expense/screens/split_bill_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
@@ -105,17 +105,16 @@ void main() {
     expect(text.any((t) => t.contains('•')), isTrue, reason: 'no dots shown');
   }
 
-  testWidgets('Group detail: both tabs and the delete-payment dialog', (
+  testWidgets('Group detail, Balances, Settle and the delete-payment dialog', (
     tester,
   ) async {
     await pump(tester, GroupDetailScreen(store: store, groupId: groupId));
     expectMasked(tester);
 
-    tester.widget<SegmentedTabs>(find.byType(SegmentedTabs)).onChanged(1);
+    await tester.tap(find.byKey(const Key('settle-pay-0')));
     await tester.pumpAndSettle();
     expectMasked(tester);
-
-    tester.widget<SegmentedTabs>(find.byType(SegmentedTabs)).onChanged(0);
+    await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(Key('group-payment-$paymentId')));
     await tester.pumpAndSettle();
@@ -137,8 +136,8 @@ void main() {
     expectMasked(tester);
   });
 
-  testWidgets('Settle up suggestions are masked', (tester) async {
-    await pump(tester, GroupSettleScreen(store: store, groupId: groupId));
+  testWidgets('Balances are masked', (tester) async {
+    await pump(tester, GroupBalancesScreen(store: store, groupId: groupId));
     expectMasked(tester);
   });
 
@@ -149,7 +148,9 @@ void main() {
     await tester.enterText(find.byKey(const Key('amount-input')), '4321');
     await tester.pumpAndSettle();
     expectMasked(tester);
-    for (var method = 1; method < 4; method++) {
+    await tester.tap(find.byKey(const Key('split-method')));
+    await tester.pumpAndSettle();
+    for (var method = 0; method < 4; method++) {
       tester.widget<SegmentedTabs>(find.byType(SegmentedTabs)).onChanged(method);
       await tester.pumpAndSettle();
       final text = drawn(tester);

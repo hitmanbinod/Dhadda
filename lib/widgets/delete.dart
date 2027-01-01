@@ -556,26 +556,6 @@ Future<void> deleteGroupWithUndo(
   );
 }
 
-/// Returns false when the member has shares or payments and must stay.
-Future<bool> removeGroupMemberWithUndo(
-  BuildContext context,
-  ExpenseStore store,
-  Group group,
-  String memberId,
-) async {
-  final messenger = ScaffoldMessenger.of(context);
-  final index = group.members.indexWhere((m) => m.id == memberId);
-  if (index < 0) return false;
-  final member = group.members[index];
-  if (!await store.removeGroupMember(group.id, memberId)) return false;
-  _deletedSnack(
-    messenger,
-    _named(member.name, 'Member'),
-    onUndo: () => store.restoreGroupMember(group.id, member, index: index),
-  );
-  return true;
-}
-
 Future<void> deleteQrCardWithUndo(
   BuildContext context,
   ExpenseStore store,

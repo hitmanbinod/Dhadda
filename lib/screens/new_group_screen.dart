@@ -8,6 +8,7 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../widgets/app_card.dart';
+import '../widgets/app_snack_bar.dart';
 import '../widgets/app_filter_chip.dart';
 import '../widgets/choice_grid.dart';
 import '../widgets/form/form.dart';
@@ -18,8 +19,7 @@ import 'group_detail_screen.dart';
 
 /// Create or edit a group: its name, what it is for and, when creating, who is
 /// in it. "You" is pre-added by the store and cannot be removed; only this
-/// device's names are stored. Members of an existing group are managed on its
-/// Members tab.
+/// device's names are stored. Nothing changes until Save, people included.
 class NewGroupScreen extends StatefulWidget {
   final ExpenseStore store;
   final Group? editing;
@@ -56,6 +56,9 @@ class _NewGroupScreenState extends State<NewGroupScreen> {
   int _sheetDepth = 0;
   final List<String> _extraNames = [];
 
+  /// Members of the edited group taken out, until Save.
+  final Set<String> _removed = {};
+
   /// A member name still sitting in the input.
   String _typed = '';
   bool _saving = false;
@@ -73,13 +76,49 @@ class _NewGroupScreenState extends State<NewGroupScreen> {
   bool _isMember(String name) {
     final key = name.toLowerCase();
     return key == kYouMemberName.toLowerCase() ||
+        _kept.any((m) => m.name.toLowerCase() == key) ||
         _extraNames.any((n) => n.toLowerCase() == key);
+  }
+
+  /// The edited group's people who stay.
+  List<GroupMember> get _kept => [
+    for (final m in widget.editing?.members ?? const <GroupMember>[])
+      if (!_removed.contains(m.id)) m,
+  ];
+
+  void _remove(String id) {
+    final editing = widget.editing;
+    if (editing != null && editing.members.any((m) => m.id == id)) {
+      if (groupMemberInUse(editing, id)) {
+        AppSnackBar.show(
+          context,
+          '${editing.memberName(id)} has expenses or payments here.',
+        );
+        return;
+      }
+      setState(() => _removed.add(id));
+      return;
+    }
+    setState(() => _extraNames.removeWhere((n) => 'draft-$n' == id));
   }
 
   void _add(String raw) {
     final name = raw.trim();
     if (name.isEmpty || _isMember(name)) return;
-    setState(() => _extraNames.add(name));
+    // Someone just taken out comes back as the same member.
+    final back = [
+      for (final m in widget.editing?.members ?? const <GroupMember>[])
+        if (_removed.contains(m.id) &&
+            m.name.toLowerCase() == name.toLowerCase())
+          m.id,
+    ];
+    setState(() {
+      if (back.isEmpty) {
+        _extraNames.add(name);
+      } else {
+        _removed.remove(back.first);
+      }
+    });
   }
 
   /// Names from other groups that are not in this one yet, newest group first.
@@ -112,6 +151,8 @@ class _NewGroupScreenState extends State<NewGroupScreen> {
     if (!_canSave || _saving) return;
     _saving = true;
     final editing = widget.editing;
+    final typed = _typed.trim();
+    if (typed.isNotEmpty) _add(typed);
     try {
       if (editing != null) {
         await widget.store.updateGroup(
@@ -119,13 +160,18 @@ class _NewGroupScreenState extends State<NewGroupScreen> {
           name: _name.text,
           kind: _kind,
         );
+        for (final name in _extraNames) {
+          await widget.store.addGroupMember(editing.id, name);
+        }
+        for (final id in _removed) {
+          await widget.store.removeGroupMember(editing.id, id);
+        }
         if (mounted) Navigator.of(context).pop();
         return;
       }
-      final typed = _typed.trim();
       final id = await widget.store.addGroup(
         _name.text,
-        memberNames: [..._extraNames, if (typed.isNotEmpty) typed],
+        memberNames: _extraNames,
         kind: _kind,
       );
       if (!mounted) return;
@@ -149,50 +195,52 @@ class _NewGroupScreenState extends State<NewGroupScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final suggestions = _creating ? _suggestions : const <String>[];
-    final count = _extraNames.length + 1;
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: FormScaffold(
-        title: _creating ? 'New group' : 'Edit group',
-        saveLabel: _creating ? 'Create group' : 'Save',
-        onSave: _canSave ? _save : null,
-        saveBarVisible: _sheetDepth == 0,
-        onBack: () {
-          if (_kindGrid.currentState?.exitEditing() ?? false) return;
-          Navigator.of(context).pop();
-        },
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: Spacing.sm),
-            _nameCard(colors),
-            const SizedBox(height: AppSpacing.sectionGap),
-            GroupKindGrid(
-              store: widget.store,
-              gridKey: _kindGrid,
-              selectedId: _kind,
-              openOnSelected: !_creating,
-              runSheet: _runSheet,
-              onSelect: (id) {
-                if (mounted) setState(() => _kind = id);
-              },
-            ),
-            if (_creating) ...[
+    final suggestions = _suggestions;
+    final members = [
+      if (_creating)
+        const GroupMember(id: kYouMemberId, name: kYouMemberName)
+      else
+        ..._kept,
+      for (final name in _extraNames)
+        GroupMember(id: 'draft-$name', name: name),
+    ];
+    return SnackBarInset(
+      bottom: PinnedSaveBar.snackInset(context),
+      child: Scaffold(
+        backgroundColor: colors.background,
+        body: FormScaffold(
+          title: _creating ? 'New group' : 'Edit group',
+          saveLabel: _creating ? 'Create group' : 'Save',
+          onSave: _canSave ? _save : null,
+          saveBarVisible: _sheetDepth == 0,
+          onBack: () {
+            if (_kindGrid.currentState?.exitEditing() ?? false) return;
+            Navigator.of(context).pop();
+          },
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: Spacing.sm),
+              _nameCard(colors),
               const SizedBox(height: AppSpacing.sectionGap),
-              FormSectionTitle('Members · $count'),
+              GroupKindGrid(
+                store: widget.store,
+                gridKey: _kindGrid,
+                selectedId: _kind,
+                openOnSelected: !_creating,
+                runSheet: _runSheet,
+                onSelect: (id) {
+                  if (mounted) setState(() => _kind = id);
+                },
+              ),
+              const SizedBox(height: AppSpacing.sectionGap),
+              FormSectionTitle('Members · ${members.length}'),
               const SizedBox(height: AppSpacing.headingToCard),
               GroupMembersCard(
-                members: [
-                  const GroupMember(id: kYouMemberId, name: kYouMemberName),
-                  for (final name in _extraNames)
-                    GroupMember(id: 'draft-$name', name: name),
-                ],
+                members: members,
                 onAdd: _add,
                 onTyped: (value) => _typed = value,
-                onRemove: (id) => setState(
-                  () => _extraNames.removeWhere((n) => 'draft-$n' == id),
-                ),
+                onRemove: _remove,
               ),
               if (suggestions.isNotEmpty) ...[
                 const SizedBox(height: Spacing.section),
@@ -214,9 +262,9 @@ class _NewGroupScreenState extends State<NewGroupScreen> {
                   ],
                 ),
               ],
+              const SizedBox(height: AppSpacing.sectionGap),
             ],
-            const SizedBox(height: AppSpacing.sectionGap),
-          ],
+          ),
         ),
       ),
     );

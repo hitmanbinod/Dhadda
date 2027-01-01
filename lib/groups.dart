@@ -418,6 +418,32 @@ double? expenseEffectOnYou(GroupExpense e) {
   return roundMoney(paid - yours);
 }
 
+/// Has shares or payments in the group, so removing them would break its sums.
+bool groupMemberInUse(Group group, String memberId) =>
+    group.expenses.any(
+      (e) =>
+          e.paidByMemberId == memberId ||
+          e.shares.any((s) => s.memberId == memberId),
+    ) ||
+    group.settlements.any(
+      (s) => s.fromMemberId == memberId || s.toMemberId == memberId,
+    );
+
+/// The group something was last added to, or the newest one: the likeliest
+/// place for the next expense. Null when there is none.
+Group? latestGroup(Iterable<Group> groups) {
+  int last(Group g) => [
+    g.createdAt,
+    for (final e in g.expenses) e.createdAt,
+    for (final s in g.settlements) s.createdAt,
+  ].reduce((a, b) => a > b ? a : b);
+  Group? best;
+  for (final g in groups) {
+    if (best == null || last(g) > last(best)) best = g;
+  }
+  return best;
+}
+
 /// Nothing recorded yet: a new group, which is active rather than settled.
 bool groupIsNew(Group group) =>
     group.expenses.isEmpty && group.settlements.isEmpty;
@@ -529,6 +555,29 @@ Map<String, double> splitByShares(
     remaining--;
   }
   return {for (final e in paisa.entries) e.key: e.value / 100};
+}
+
+/// Split by typed amounts, in paisa units. Of [memberIds], whoever is not in
+/// [typed] shares what is left equally; a typed 0 leaves that person out.
+/// Someone who ends up with nothing to pay is not listed.
+Map<String, double> splitByAmounts(
+  double total,
+  Map<String, double> typed,
+  List<String> memberIds,
+  String payerId,
+) {
+  final blank = [
+    for (final id in memberIds)
+      if (!typed.containsKey(id)) id,
+  ];
+  final left = roundMoney(total - sumMoney(typed.values));
+  final rest = left > 0
+      ? splitEqually(left, blank, payerId)
+      : const <String, double>{};
+  return {
+    for (final id in memberIds)
+      if ((typed[id] ?? rest[id] ?? 0) > 0) id: typed[id] ?? rest[id]!,
+  };
 }
 
 /// Split by percentages, in paisa units. Each share is rounded down to the

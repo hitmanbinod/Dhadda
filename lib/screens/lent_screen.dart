@@ -13,14 +13,12 @@ import '../store.dart';
 import '../sync/reminders.dart';
 import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
-import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_filter_chip.dart';
-import '../widgets/app_icon.dart';
 import '../widgets/app_screen.dart';
 import '../widgets/app_snack_bar.dart';
 import '../widgets/loan_row.dart';
@@ -39,6 +37,7 @@ import '../widgets/hide_amounts_action.dart';
 import '../widgets/page.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/pair_bar.dart';
+import '../widgets/popup_menu.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/top_bar_action.dart';
 import '../widgets/delete.dart';
@@ -245,6 +244,41 @@ class _LentScreenState extends State<LentScreen> {
     }
   }
 
+  /// The + button on Groups. An expense needs a group, so with none yet it goes
+  /// straight to making one.
+  Future<void> _addInGroups(ExpenseStore store) async {
+    var expense = false;
+    if (store.groups.isNotEmpty) {
+      final picked = await showPopupChoice<bool>(
+        context: context,
+        title: 'Add',
+        items: [
+          PopupItem(
+            itemKey: const Key('groups-add-expense'),
+            icon: AppIcons.split,
+            label: 'Group expense',
+            onTap: () => Navigator.of(context, rootNavigator: true).pop(true),
+          ),
+          PopupItem(
+            itemKey: const Key('groups-add-group'),
+            icon: AppIcons.group,
+            label: 'New group',
+            onTap: () => Navigator.of(context, rootNavigator: true).pop(false),
+          ),
+        ],
+      );
+      if (picked == null || !mounted) return;
+      expense = picked;
+    }
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => expense
+            ? SplitBillScreen(store: store)
+            : NewGroupScreen(store: store),
+      ),
+    );
+  }
+
   /// The shared + button: its action follows the selected segment.
   Future<void> _applySectionAdd() async {
     final request = widget.addRequest;
@@ -262,10 +296,7 @@ class _LentScreenState extends State<LentScreen> {
         case 'events':
           await showNewEventSheet(context, store);
         case 'groups':
-          await Navigator.of(context).push<void>(
-            MaterialPageRoute(builder: (_) => NewGroupScreen(store: store)),
-          );
-          break;
+          await _addInGroups(store);
       }
     } finally {
       _addDialogOpen = false;
@@ -356,15 +387,6 @@ class _LentScreenState extends State<LentScreen> {
               child: _groupSummary(store, colors),
             ),
           ),
-          // Splitting needs a group; until one exists the empty state below
-          // offers Create group instead of a form that cannot be saved.
-          if (groups.isNotEmpty)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(hPad, Spacing.block, hPad, 0),
-                child: _splitBillCard(store, colors),
-              ),
-            ),
         ],
         if (chips != null) SliverToBoxAdapter(child: chips),
         if (_section == 'loans')
@@ -515,56 +537,6 @@ class _LentScreenState extends State<LentScreen> {
         label: 'To pay back',
         amount: moneyOrHidden(groupsYouOwe(store.groups), hidden),
         tone: colors.barSpent,
-      ),
-    );
-  }
-
-  Widget _splitBillCard(ExpenseStore store, AppColors colors) {
-    return AppCard(
-      key: const Key('groups-split-bill'),
-      onTap: () async {
-        await Navigator.of(context).push<void>(
-          MaterialPageRoute(builder: (_) => SplitBillScreen(store: store)),
-        );
-      },
-      padding: const EdgeInsets.symmetric(
-        horizontal: Spacing.cardInset,
-        vertical: 16,
-      ),
-      child: Row(
-        children: [
-          AppIconTile(
-            style: AppIconTiles.medium,
-            tint: colors.accent,
-            alwaysFilled: true,
-            child: AppIcon(
-              AppIcons.split,
-              size: AppIconSize.nav,
-              color: colors.accent,
-            ),
-          ),
-          const SizedBox(width: Spacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Split a bill',
-                  style: AppType.value.copyWith(color: colors.textPrimary),
-                ),
-                Text(
-                  'Divide an expense among members',
-                  style: AppType.label.copyWith(color: colors.textSecondary),
-                ),
-              ],
-            ),
-          ),
-          Icon(
-            AppIcons.chevronRight,
-            size: AppIconSize.nav,
-            color: colors.textSecondary,
-          ),
-        ],
       ),
     );
   }

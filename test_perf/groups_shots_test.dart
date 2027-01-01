@@ -118,6 +118,9 @@ void main() {
     await shot(tester, store, SplitBillScreen(store: store, groupId: id), 'add_exact',
         then: () async {
       await tester.enterText(find.byKey(const Key('amount-input')), '900');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('split-method')));
+      await tester.pumpAndSettle();
       tester.widget<SegmentedTabs>(find.byType(SegmentedTabs)).onChanged(1);
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('split-share-$kYouMemberId')), '400');
@@ -129,7 +132,7 @@ void main() {
     final (store, id) = await sample();
     await shot(tester, store, GroupDetailScreen(store: store, groupId: id), 'settle',
         then: () async {
-      await tester.tap(find.byKey(const Key('group-settle-up')));
+      await tester.tap(find.byKey(const Key('settle-pay-0')));
       await tester.pumpAndSettle();
     });
   });

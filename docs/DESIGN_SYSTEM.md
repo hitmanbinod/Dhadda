@@ -584,17 +584,21 @@ Emoji tab before a pick, the preview keeps the selected icon.
   centred, ellipsis on narrow screens).
   Loan rows: avatar, name, "Lent Nov 20 · to receive · reminder Dec 28" (a second line
   when needed), repayment bar in the accent in the text column, amount due, over "of total" once part of it is back.
-- Group page (`group_detail_screen.dart`): balance card, Add expense / Settle
-  up, then `SegmentedTabs` Expenses / Balances / Members. Rows are `GroupRow`
-  (`widgets/group_widgets.dart`): a 40dp tile (category, receipt, payment or
-  avatar), title, subtitle, a small label over the amount in `income` or
-  `expense`. Totals use `StatStrip`; form rows use `GroupField` /
-  `GroupTextField`. Deletes confirm, then offer Undo.
+- Group page (`group_detail_screen.dart`), no tabs: one balance card (label, 28sp total, at most three people with a
+  compact `TonalPillButton` "Settle", a hairline, "All balances" with "N more"), the Expenses section, and "Add expense"
+  on `PinnedSaveBar`. Rows are `GroupRow` (`widgets/group_widgets.dart`): a 40dp tile (category, receipt, payment or
+  avatar), title, subtitle, the amount with "Your share" under it. In a sheet they take `GroupRow.sheetInset`, so they
+  start on the sheet's edge. Form rows use `GroupField` / `GroupTextField`. Deletes confirm, then offer Undo.
+- Balances (`group_balances_screen.dart`): `StatStrip`, "To settle up", "Everyone", then a text button.
+- Group expense form (`split_bill_screen.dart`): amount, what and category, then Paid by / Split / Date, then a card with
+  what it means for you. Every choice is one `FormRow` that opens a sheet. A fresh form shows no error: Save is only grey.
+  The split sheet (`widgets/group_split_sheet.dart`) shows in quiet ink what a blank box comes to.
+- The normal Add page has no split option and stays minimal (owner, 2027-01-01).
 - `ChoiceGrid` (`widgets/choice_grid.dart`) is the one picker for things the
   owner can add to: a section title with "New", tiles five across by two rows per page (72dp high, a name of two words may take two lines,
   12sp name that shrinks to fit; four across below 56dp per tile or above 1.3x
   text, `ChoiceGrid.columnsFor`), long press
-  to edit and reorder. `CategoryGrid` (Add expense/income, group expense) and
+  to edit and reorder. `CategoryGrid` (Add expense/income) and
   `GroupKindGrid` (New / Edit group) wrap it with their sheets. Never copy it
   into a screen. Form section headings use `FormSectionTitle`. Its pager is as
   wide as the screen, with the 20dp margins inside each page, so two pages are
@@ -603,7 +607,7 @@ Emoji tab before a pick, the preview keeps the selected icon.
   fills. It takes the touch at once, so the sheet never scrolls instead. Empty,
   the circle itself opens the gallery.
 - New / Edit group (`new_group_screen.dart`): name card with the type's 40dp
-  tile, `GroupKindGrid`, then Members and "Added before" `AppFilterChip`s.
+  tile, `GroupKindGrid`, then Members and "Suggestions" `AppFilterChip`s, in both.
   Group list rows show the type's `GroupKindTile` and member names.
   `GroupMembersCard`'s input shares the rows' 16dp edges.
 - Tab bar pill slides 300ms on `Cubic(0.77, 0, 0.175, 1)`; tabs press to 0.94.

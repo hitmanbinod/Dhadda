@@ -14,7 +14,10 @@ import '../theme/typography.dart';
 import 'app_icon.dart';
 import 'category_icon.dart';
 import 'category_tile.dart';
+import 'empty_state.dart';
 import 'money_label.dart';
+import 'page_top_bar.dart';
+import 'popup_menu.dart';
 import 'share_fallback.dart';
 
 /// Money as the group screens show it: masked while amounts are hidden.
@@ -110,6 +113,57 @@ Widget groupExpenseTile(ExpenseStore store, GroupExpense e, AppColors colors) {
       ? groupIconTile(AppIcons.receipt, colors.accent)
       : CategoryTile(category: category);
 }
+
+/// "Ana pays you", "You pay Ana", "Ana pays Bikash".
+String groupPaysText(Group group, GroupTransfer t) => t.from == kYouMemberId
+    ? 'You pay ${groupMemberLabel(group, t.to)}'
+    : '${groupMemberLabel(group, t.from)} pays '
+          '${t.to == kYouMemberId ? 'you' : groupMemberLabel(group, t.to)}';
+
+/// A group page whose group was deleted while it was open.
+class GroupNotFound extends StatelessWidget {
+  const GroupNotFound({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppColors.of(context).background,
+    body: const Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PageTopBar(title: 'Group'),
+        Expanded(
+          child: EmptyStateFill(
+            icon: AppIcons.group,
+            title: 'Group not found',
+            message: 'It may have been deleted.',
+            bottomInset: Spacing.xl,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The one member chooser of the group forms. Returns the picked id.
+Future<String?> pickGroupMember(
+  BuildContext context, {
+  required String title,
+  required List<GroupMember> members,
+  required String selectedId,
+}) => showPopupChoice<String>(
+  context: context,
+  title: title,
+  items: [
+    for (final m in members)
+      PopupItem(
+        itemKey: Key('group-pick-${m.id}'),
+        icon: AppIcons.person,
+        label: m.name,
+        selected: m.id == selectedId,
+        onTap: () => Navigator.of(context).pop(m.id),
+      ),
+  ],
+);
 
 /// Picks the day something happened, keeping the time of day so same-day
 /// items stay in the order they were entered.
@@ -234,7 +288,12 @@ class GroupRow extends StatelessWidget {
     this.subtitleLines = 1,
     this.mergeSemantics = true,
     this.titleColor,
+    this.inset = padding,
   });
+
+  /// A sheet's rows start on the sheet's own edge: [sheetInset].
+  final EdgeInsets inset;
+  static const EdgeInsets sheetInset = EdgeInsets.symmetric(vertical: 6);
 
   /// The accent for a "New …" row; primary text otherwise.
   final Color? titleColor;
@@ -273,7 +332,7 @@ class GroupRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: minHeight),
         child: Padding(
-          padding: padding,
+          padding: inset,
           child: Row(
             children: [
               if (leading != null) ...[

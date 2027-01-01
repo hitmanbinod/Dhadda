@@ -4,7 +4,7 @@
 import 'package:expense/qr_cards.dart';
 import 'package:expense/screens/add_loan_screen.dart';
 import 'package:expense/screens/group_detail_screen.dart';
-import 'package:expense/screens/group_settle_screen.dart';
+import 'package:expense/screens/group_balances_screen.dart';
 import 'package:expense/screens/qr_card_viewer_screen.dart';
 import 'package:expense/screens/qr_cards_screen.dart';
 import 'package:expense/screens/split_bill_screen.dart';
@@ -318,7 +318,7 @@ void main() {
       await pump(
         tester,
         store,
-        GroupSettleScreen(store: store, groupId: 'gone'),
+        GroupBalancesScreen(store: store, groupId: 'gone'),
       );
       expect(find.text('Group not found'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -351,11 +351,19 @@ void main() {
       final store = await freshStore();
       final id = await store.addGroup('Trip', memberNames: ['Ana']);
       await pump(tester, store, SplitBillScreen(store: store));
-      expect(find.text('Split a bill'), findsOneWidget);
+      expect(find.text('Add expense'), findsOneWidget);
+      // No group given: the form asks which one.
+      expect(find.byKey(const Key('split-group')), findsOneWidget);
       // Members are include/exclude checks, announced as checked.
+      await tester.tap(find.byKey(const Key('split-method')));
+      await tester.pumpAndSettle();
       expect(find.byType(CheckCircle), findsNWidgets(2));
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
       await pump(tester, store, SplitBillScreen(store: store, groupId: id));
       expect(find.text('Add expense'), findsOneWidget);
+      expect(find.byKey(const Key('split-group')), findsNothing);
+      expect(find.text('Trip'), findsOneWidget);
     });
   });
 

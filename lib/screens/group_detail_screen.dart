@@ -4,7 +4,6 @@ import '../app_dates.dart';
 import '../format.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
-import '../theme/app_spacing.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
@@ -13,25 +12,24 @@ import '../widgets/app_card.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/app_snack_bar.dart';
 import '../widgets/delete.dart';
-import '../widgets/group_members_card.dart';
+import '../widgets/form/form.dart';
+import '../widgets/group_settle_sheet.dart';
 import '../widgets/group_widgets.dart';
 import '../widgets/popup_menu.dart';
-import '../widgets/press_scale.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/section_header.dart';
-import '../widgets/segmented_tabs.dart';
 import '../widgets/page_top_bar.dart';
-import '../widgets/stat_strip.dart';
 import '../widgets/tonal_pill_button.dart';
 import '../widgets/top_bar_action.dart';
+import 'group_balances_screen.dart';
 import 'group_expense_screen.dart';
-import 'group_settle_screen.dart';
 import 'new_group_screen.dart';
 import 'split_bill_screen.dart';
 import '../widgets/money_label.dart';
 
-/// Group page: where you stand, add an expense or settle up, then three tabs:
-/// what was spent, who owes whom, and who is in the group.
+/// Group page: where you stand and with whom, each with Settle, then what was
+/// spent. Everyone's position is one tap away in "All balances"; who is in the
+/// group is changed in Edit group.
 class GroupDetailScreen extends StatefulWidget {
   final ExpenseStore store;
   final String groupId;
@@ -47,10 +45,10 @@ class GroupDetailScreen extends StatefulWidget {
 }
 
 class _GroupDetailScreenState extends State<GroupDetailScreen> {
-  static const _expensesTab = 0;
-  static const _balancesTab = 1;
+  /// A big group must not push the expenses off the screen; the rest are in
+  /// "All balances".
+  static const _maxPeople = 3;
 
-  int _tab = _expensesTab;
   final ScrollController _scroll = ScrollController();
 
   @override
@@ -72,20 +70,6 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
 
   Future<void> _addExpense(Group group) =>
       _push(SplitBillScreen(store: widget.store, groupId: group.id));
-
-  Future<void> _settleUp(Group group, [int initial = 0]) async {
-    if (simplifyDebts(groupBalances(group)).isEmpty) {
-      AppSnackBar.show(context, 'All settled up.');
-      return;
-    }
-    await _push(
-      GroupSettleScreen(
-        store: widget.store,
-        groupId: group.id,
-        initial: initial,
-      ),
-    );
-  }
 
   Future<void> _editGroup(Group group) =>
       _push(NewGroupScreen(store: widget.store, editing: group));
@@ -131,18 +115,6 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     await deleteGroupPaymentWithUndo(context, widget.store, group, s);
   }
 
-  Future<void> _removeMember(Group group, String memberId) async {
-    final removed = await removeGroupMemberWithUndo(
-      context,
-      widget.store,
-      group,
-      memberId,
-    );
-    if (!removed && mounted) {
-      AppSnackBar.show(context, 'A member with shares cannot be removed.');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     // The page follows the store, so new expenses and payments show at once.
@@ -155,81 +127,75 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
   Widget _page(BuildContext context) {
     final colors = AppColors.of(context);
     final group = _group;
-    if (group == null) {
-      return Scaffold(
+    if (group == null) return const GroupNotFound();
+    final alone = group.members.length < 2 && groupIsNew(group);
+
+    return SnackBarInset(
+      bottom: PinnedSaveBar.snackInset(context),
+      child: Scaffold(
         backgroundColor: colors.background,
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PageTopBar(title: 'Group'),
+            _header(group, colors),
             Expanded(
-              child: EmptyStateFill(
-                icon: AppIcons.group,
-                title: 'Group not found',
-                message: 'It may have been deleted.',
-                bottomInset: Spacing.xl,
+              child: SingleChildScrollView(
+                controller: _scroll,
+                padding: const EdgeInsets.fromLTRB(
+                  Spacing.screen,
+                  Spacing.sm,
+                  Spacing.screen,
+                  Spacing.section,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: groupIsNew(group)
+                      ? [_empty(group, alone)]
+                      : [
+                          _balanceCard(group, colors),
+                          const SizedBox(height: Spacing.section),
+                          const SectionHeader('Expenses'),
+                          const SizedBox(height: Spacing.md),
+                          ..._expenses(group, colors),
+                        ],
+                ),
               ),
+            ),
+            PinnedSaveBar(
+              key: const Key('group-detail-add'),
+              label: 'Add expense',
+              onPressed: alone ? null : () => _addExpense(group),
             ),
           ],
         ),
-      );
-    }
-    final transfers = simplifyDebts(groupBalances(group));
-
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _header(group, colors),
-          Expanded(
-            child: SingleChildScrollView(
-              controller: _scroll,
-              padding: const EdgeInsets.fromLTRB(
-                Spacing.screen,
-                Spacing.sm,
-                Spacing.screen,
-                AppSpacing.sectionGap,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _balanceCard(group, transfers, colors),
-                  const SizedBox(height: Spacing.block),
-                  _actions(group, colors),
-                  const SizedBox(height: Spacing.block),
-                  SegmentedTabs(
-                    labels: const ['Expenses', 'Balances', 'Members'],
-                    selectedIndex: _tab,
-                    onChanged: (i) => setState(() => _tab = i),
-                  ),
-                  const SizedBox(height: Spacing.block),
-                  ...switch (_tab) {
-                    _expensesTab => _expenses(group, colors),
-                    _balancesTab => _balances(group, transfers, colors),
-                    _ => [
-                      GroupMembersCard(
-                        members: group.members,
-                        onAdd: (name) =>
-                            widget.store.addGroupMember(group.id, name),
-                        onRemove: (id) => _removeMember(group, id),
-                      ),
-                    ],
-                  },
-                ],
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
 
+  /// Nothing recorded yet. With nobody to split with, people come first.
+  Widget _empty(Group group, bool alone) => AppCard(
+    child: alone
+        ? EmptyState(
+            icon: AppIcons.group,
+            title: 'Only you so far',
+            message: 'Add the people you share costs with.',
+            actionLabel: 'Add people',
+            actionIcon: AppIcons.add,
+            onAction: () => _editGroup(group),
+            padding: EdgeInsets.zero,
+          )
+        : const EmptyState(
+            icon: AppIcons.receipt,
+            title: 'No expenses yet',
+            message: 'Add the first one.',
+            padding: EdgeInsets.zero,
+          ),
+  );
+
   Widget _header(Group group, AppColors colors) {
-    final count = group.members.length;
     return PageTopBar(
       title: group.name,
-      subtitle: '$count ${count == 1 ? 'member' : 'members'}',
+      subtitle: groupMemberSummary(group, names: 4),
       scrollController: _scroll,
       actions: [
         AppPopupMenu(
@@ -267,49 +233,104 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     );
   }
 
-  /// Your overall position.
-  Widget _balanceCard(
-    Group group,
-    List<GroupTransfer> transfers,
-    AppColors colors,
-  ) {
+  /// Your overall position, who it is with, and the way to everyone's.
+  Widget _balanceCard(Group group, AppColors colors) {
+    final store = widget.store;
     final net = groupNetForYou(group);
     final settled = net.abs() <= kGroupEpsilon;
-    final tone = settled
-        ? colors.textPrimary
-        : net > 0
-        ? colors.income
-        : colors.expense;
+    final transfers = simplifyDebts(groupBalances(group));
+    final yours = [
+      for (final t in transfers)
+        if (t.from == kYouMemberId || t.to == kYouMemberId) t,
+    ];
+    final more = yours.length - _maxPeople;
     return AppCard(
       key: const Key('group-balance'),
+      padding: EdgeInsets.zero,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            settled
-                ? 'Your balance'
-                : net > 0
-                ? 'To receive'
-                : 'To pay back',
-            style: AppType.caption.copyWith(color: colors.textSecondary),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              Spacing.cardInset,
+              Spacing.lg,
+              Spacing.cardInset,
+              yours.isEmpty ? Spacing.lg : Spacing.sm,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  settled
+                      ? 'Your balance'
+                      : net > 0
+                      ? 'To receive'
+                      : 'To pay back',
+                  style: AppType.caption.copyWith(color: colors.textSecondary),
+                ),
+                const SizedBox(height: Spacing.xs),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: MoneyLabel(
+                    !settled
+                        ? store.showMoney(net.abs())
+                        : transfers.isEmpty
+                        ? 'All settled up'
+                        : 'You are settled up',
+                    style: AppType.statValue.copyWith(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.5,
+                      color: settled
+                          ? colors.textPrimary
+                          : net > 0
+                          ? colors.income
+                          : colors.expense,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: Spacing.xs),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: MoneyLabel(
-              !settled
-                  ? widget.store.showMoney(net.abs())
-                  : groupIsNew(group)
-                  ? 'No expenses yet'
-                  : transfers.isEmpty
-                  ? 'All settled up'
-                  : 'You are settled up',
-              style: AppType.statValue.copyWith(
-                fontSize: 28,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.5,
-                color: tone,
+          for (final (i, t) in yours.take(_maxPeople).indexed)
+            _personRow(group, t, i),
+          Divider(height: 1, thickness: 1, color: colors.hairline),
+          InkWell(
+            key: const Key('group-all-balances'),
+            onTap: () => _push(
+              GroupBalancesScreen(store: store, groupId: group.id),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Sizes.minTap),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Spacing.cardInset,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'All balances',
+                        style: AppType.body.copyWith(color: colors.textPrimary),
+                      ),
+                    ),
+                    if (more > 0) ...[
+                      Text(
+                        '$more more',
+                        style: AppType.label.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(width: Spacing.xs),
+                    ],
+                    Icon(
+                      AppIcons.chevronRight,
+                      size: 20,
+                      color: colors.textSecondary,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -318,61 +339,29 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     );
   }
 
-  /// Add expense is the main action; Settle up sits beside it, quieter.
-  Widget _actions(Group group, AppColors colors) {
-    return Row(
-      children: [
-        Expanded(
-          child: _button(
-            key: const Key('group-detail-add'),
-            icon: AppIcons.add,
-            label: 'Add expense',
-            fill: colors.accent,
-            ink: colors.onAccent,
-            onPressed: () => _addExpense(group),
-          ),
-        ),
-        const SizedBox(width: Spacing.md),
-        Expanded(
-          child: _button(
-            key: const Key('group-settle-up'),
-            icon: AppIcons.loan,
-            label: 'Settle up',
-            fill: colors.accent.withValues(alpha: 0.12),
-            ink: colors.accent,
-            onPressed: () => _settleUp(group),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _button({
-    required Key key,
-    required IconData icon,
-    required String label,
-    required Color fill,
-    required Color ink,
-    required VoidCallback onPressed,
-  }) {
-    return PressScale(
-      child: SizedBox(
-        height: DesignTokens.formSaveHeight,
-        child: FilledButton.icon(
-          key: key,
-          onPressed: onPressed,
-          icon: Icon(icon, size: 20),
-          // Two buttons share a row, so the label must stay on one line.
-          label: Text(label, maxLines: 1, softWrap: false),
-          style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
-            backgroundColor: fill,
-            foregroundColor: ink,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(DesignTokens.formSaveRadius),
-            ),
-          ),
-        ),
+  /// One person you settle with: "Owes you रू 500" and its Settle button.
+  Widget _personRow(Group group, GroupTransfer t, int i) {
+    final youPay = t.from == kYouMemberId;
+    final name = groupMemberLabel(group, youPay ? t.to : t.from);
+    return GroupRow(
+      key: Key('group-owes-${youPay ? t.to : t.from}'),
+      mergeSemantics: false,
+      leading: ProfileAvatar(
+        name: name,
+        size: DesignTokens.lentAvatar,
+        style: 'initial',
+        showRing: false,
+      ),
+      title: name,
+      subtitle:
+          '${youPay ? 'You owe' : 'Owes you'} '
+          '${widget.store.showMoney(t.amount)}',
+      trailing: TonalPillButton(
+        key: Key('settle-pay-$i'),
+        label: 'Settle',
+        compact: true,
+        onPressed: () =>
+            showGroupSettleSheet(context, widget.store, group, transfer: t),
       ),
     );
   }
@@ -383,21 +372,6 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
       for (final e in group.expenses) (e.createdAt, e),
       for (final s in group.settlements) (s.createdAt, s),
     ]..sort((a, b) => b.$1.compareTo(a.$1));
-    if (activity.isEmpty) {
-      return [
-        AppCard(
-          child: EmptyState(
-            icon: AppIcons.receipt,
-            title: 'No expenses yet',
-            message: 'Add the first one.',
-            actionLabel: 'Add expense',
-            actionIcon: AppIcons.add,
-            onAction: () => _addExpense(group),
-            padding: EdgeInsets.zero,
-          ),
-        ),
-      ];
-    }
     final months = <String, List<Object>>{};
     for (final (at, item) in activity) {
       final month = monthStr(DateTime.fromMillisecondsSinceEpoch(at));
@@ -419,19 +393,13 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     ];
   }
 
-  /// "Ana paid रू 1,200 · Dec 3" with what it means for you on the right.
+  /// "Ana paid · Dec 3", with the bill and your part of it on the right.
   Widget _expenseRow(Group group, GroupExpense e, AppColors colors) {
-    final effect = expenseEffectOnYou(e);
     final date = appDayShort(DateTime.fromMillisecondsSinceEpoch(e.createdAt));
-    final (label, value, tone) = effect == null || effect.abs() <= kGroupEpsilon
-        ? (
-            effect == null ? 'Not involved' : 'No balance',
-            '',
-            colors.textSecondary,
-          )
-        : effect > 0
-        ? ('To receive', widget.store.showMoney(effect), colors.textPrimary)
-        : ('To pay back', widget.store.showMoney(-effect), colors.textPrimary);
+    final yours = [
+      for (final s in e.shares)
+        if (s.memberId == kYouMemberId) s.amount,
+    ];
     return GroupRow(
       key: Key('group-expense-${e.id}'),
       onTap: () => _push(
@@ -441,22 +409,19 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
           expenseId: e.id,
         ),
       ),
+      titleLines: 2,
       leading: groupExpenseTile(widget.store, e, colors),
       title: e.title.isEmpty ? 'Group expense' : e.title,
-      subtitle:
-          '${groupMemberLabel(group, e.paidByMemberId)} paid '
-          '${widget.store.showMoney(e.total)} · $date',
-      trailing: _owing(label, value, tone),
+      subtitle: '${groupMemberLabel(group, e.paidByMemberId)} paid · $date',
+      trailing: GroupRowAmount(
+        amount: widget.store.showMoney(e.total),
+        tone: colors.textPrimary,
+        caption: yours.isEmpty
+            ? 'Not your share'
+            : 'Your share ${widget.store.showMoney(sumMoney(yours))}',
+      ),
     );
   }
-
-  /// A small label over an amount, right-aligned.
-  Widget _owing(String label, String value, Color tone) => GroupRowAmount(
-    amount: value,
-    tone: tone,
-    caption: label,
-    captionFirst: true,
-  );
 
   Widget _paymentRow(Group group, GroupSettlement s, AppColors colors) {
     final date = appDayShort(DateTime.fromMillisecondsSinceEpoch(s.createdAt));
@@ -472,111 +437,6 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
       trailing: GroupRowAmount(
         amount: widget.store.showMoney(s.amount),
         tone: colors.textPrimary,
-      ),
-    );
-  }
-
-  /// The group's totals, each member's position, then the fewest payments
-  /// that clear it.
-  List<Widget> _balances(
-    Group group,
-    List<GroupTransfer> transfers,
-    AppColors colors,
-  ) {
-    final balances = groupBalances(group);
-    return [
-      StatStrip(
-        masked: widget.store.hideBalance,
-        items: [
-          StatItem('Spent', group.totalExpenses, colors.barSpent),
-          StatItem(
-            'You paid',
-            paidByMember(group, kYouMemberId),
-            colors.barInk,
-          ),
-          StatItem(
-            'Your share',
-            shareOfMember(group, kYouMemberId),
-            colors.barInk,
-          ),
-        ],
-      ),
-      const SizedBox(height: Spacing.block),
-      AppCard.rows(
-        children: [
-          for (final m in group.members)
-            _memberBalance(m, balances[m.id] ?? 0, colors),
-        ],
-      ),
-      if (transfers.isNotEmpty) ...[
-        const SizedBox(height: Spacing.section),
-        const SectionHeader('Suggested payments'),
-        const SizedBox(height: Spacing.md),
-        AppCard.rows(
-          children: [
-            for (var i = 0; i < transfers.length; i++)
-              _debtRow(group, transfers[i], i, colors),
-          ],
-        ),
-      ],
-    ];
-  }
-
-  Widget _memberBalance(GroupMember member, double net, AppColors colors) {
-    final (label, value, tone) = net.abs() <= kGroupEpsilon
-        ? ('Settled', '', colors.textSecondary)
-        : net > 0
-        ? ('To receive', widget.store.showMoney(net), colors.textPrimary)
-        : ('To pay back', widget.store.showMoney(-net), colors.textPrimary);
-    return GroupRow(
-      key: Key('group-member-balance-${member.id}'),
-      leading: ProfileAvatar(
-        name: member.name,
-        size: DesignTokens.lentAvatar,
-        style: 'initial',
-        showRing: false,
-      ),
-      title: member.name,
-      trailing: _owing(label, value, tone),
-    );
-  }
-
-  /// "Ana owes you रू 500" with a button that opens the filled-in payment.
-  Widget _debtRow(Group group, GroupTransfer t, int i, AppColors colors) {
-    final youPay = t.from == kYouMemberId;
-    final youGet = t.to == kYouMemberId;
-    final from = groupMemberLabel(group, t.from);
-    final to = groupMemberLabel(group, t.to);
-    final sentence = youPay
-        ? 'You owe $to'
-        : youGet
-        ? '$from owes you'
-        : '$from owes $to';
-    return GroupRow(
-      mergeSemantics: false,
-      titleLines: 2,
-      leading: ProfileAvatar(
-        name: youPay ? to : from,
-        size: DesignTokens.lentAvatar,
-        style: 'initial',
-        showRing: false,
-      ),
-      title: sentence,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          GroupRowAmount(
-            key: Key('settle-amount-$i'),
-            amount: widget.store.showMoney(t.amount),
-            tone: colors.textPrimary,
-          ),
-          const SizedBox(width: Spacing.md),
-          TonalPillButton(
-            key: Key('settle-pay-$i'),
-            label: 'Settle',
-            onPressed: () => _settleUp(group, i),
-          ),
-        ],
       ),
     );
   }

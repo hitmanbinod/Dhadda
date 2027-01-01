@@ -88,8 +88,8 @@ const Map<String, List<WhatsNewItem>> kWhatsNew = {
       caption: 'Change the person, amount or date.',
     ),
     WhatsNewItem(
-      title: 'Better QR cards',
-      caption: 'Crop the picture, and pin more than one.',
+      title: 'Easier groups',
+      caption: 'See who owes you, split a bill and settle up faster.',
     ),
   ],
   '1.17.0': [
@@ -265,11 +265,11 @@ const Map<String, List<WhatsNewItem>> kWhatsNew = {
 /// Each release's picture: three mini phones, left, centre, right. A version
 /// with no entry shows no picture.
 const Map<String, List<WhatsNewPhone>> kWhatsNewHeroes = {
-  // The tracking page, the payments it found, QR cards.
+  // The tracking page, the payments it found, a group.
   '1.18.0': [
     WhatsNewPhone(title: 'Automatic tracking', rows: 5),
     WhatsNewPhone(title: 'New payments', ticks: 3, rows: 5),
-    WhatsNewPhone(title: 'QR cards', rows: 5),
+    WhatsNewPhone(title: 'Groups', rows: 5),
   ],
   // Themes, the new Home, QR cards.
   '1.17.0': [

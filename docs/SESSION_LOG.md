@@ -2936,3 +2936,14 @@ Branch `feat/motion-foundation`, one session, separate commits:
     (Windows still held the old file) and passes alone. Analyze no errors or warnings, tokens in sync, arm64 debug build passes.
   - Not checked: the new listener has not run on a phone; lists, repeats and ongoing notices are untested there, as is the
     Autostart reading and where HyperOS has "Allow restricted settings".
+- 2027-01-01, groups and bill splitting redrawn (1.18.0). Not pushed, not installed:
+  - Approved from a mock: group page without tabs, one-screen group expense form, split sheet (a blank shares the rest),
+    settle sheet, Balances page, people in Edit group, + on Ledger > Groups. `group_settle_screen.dart` is gone. Stored data
+    is unchanged.
+  - The owner turned down a split option on the normal Add page. Ledger > Loans does not show group balances yet: decide
+    after the new screens have been used. Spent still counts the full amount of a split bill.
+  - What's new: "Easier groups" took the place of "Better QR cards" (three rows at most).
+  - Checks: full suite 2377 passed, 1 skipped, 1 failed. The failure, `photo_crop_test` "a saved card can be cropped", is a
+    fixed 0.3 s wait for a file: alone it passed 3 of 4 runs here and 4 of 4 on the previous commit. Analyze no errors or
+    warnings, tokens in sync, arm64 debug build passes. Screens compared with the mock in light and dark, drawn by tests.
+  - Not checked: the new screens on a phone, with its real keyboard.

@@ -373,18 +373,24 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   by amounts, percent or share counts; a group has a type that picks its
   icon, and types can be added, edited, deleted and reordered like categories;
   new names can be tapped from other groups, creating one opens it, and
-  a group with nothing recorded counts as active; group page = your balance, Add expense /
-  Settle up, then Expenses (by month, tap for details with Edit/Delete),
-  Balances (totals, each member, suggested payments, share as text) and
-  Members; three dots: share, edit, delete with Undo; expenses carry a date
-  and an optional category picked from the same grid as Add expense; payments a date and note, plus "Show my QR"
-  when you are being paid; one payer per expense),
+  a group with nothing recorded counts as active; group page = your balance with up to three people you settle with,
+  each with Settle, and "All balances" (`group_balances_screen.dart`: totals, the fewest payments, everyone, "Record
+  another payment"), then Expenses by month (tap for details with Edit/Delete) and a pinned Add expense; three dots:
+  share, edit, delete with Undo; people are changed in Edit group and only on Save, and someone with expenses or payments
+  stays (`groupMemberInUse`); expenses carry a date and an optional category; payments (`widgets/group_settle_sheet.dart`)
+  a date and note, plus "Show my QR" when you are being paid; one payer per expense),
   Events (project pots, shown with History's
   `EventThreadCard`: tap to expand, three dots for Edit/Share/Delete). Three dots → QR cards.
   The + button follows the selected segment. An open loan's Edit opens `AddLoanScreen(loan:)`: lent or borrowed,
   person, amount, date, account, note (`ExpenseStore.updateLoan`, synced like any loan change). Repayments, top-ups
   and the reminder stay. The amount can't go below what is already repaid; a split's loan stays lent, keeps one
   loan per person and can't exceed what the expense has left.
+- **Group expense form** (`split_bill_screen.dart`): opens as paid by You, split equally between all. The choices of the
+  split sheet are one value, `GroupSplit` (`lib/group_split.dart`: shares, problem, summary, label). By amount and by
+  percent, a blank shares what is left equally and a typed 0 leaves the person out; the stored expense keeps the same
+  fields as before (`splitMethod`, `shares`). Editing gives whoever was not part of it a 0, so a changed total never pulls
+  them in. Opened from Ledger's + it asks for the group and starts on the one last used (`latestGroup`). Group money still
+  never reaches Loans, History, Insights or Spent.
 - **Shared form sheet** (`lib/widgets/form/form_sheet.dart` +
   `form_sections.dart`): the single bottom sheet used by New/Edit category,
   New/Edit event, Add account and payment methods, plus the Account & avatar

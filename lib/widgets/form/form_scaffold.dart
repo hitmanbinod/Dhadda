@@ -9,6 +9,9 @@ import 'pinned_save_bar.dart';
 /// a pinned save bar. A hairline fades in under the bar once the body scrolls.
 class FormScaffold extends StatefulWidget {
   final String title;
+
+  /// What the form belongs to, such as a group's name.
+  final String? subtitle;
   final Widget body;
   final List<Widget>? actions;
   final String saveLabel;
@@ -25,6 +28,7 @@ class FormScaffold extends StatefulWidget {
   const FormScaffold({
     super.key,
     required this.title,
+    this.subtitle,
     required this.body,
     required this.saveLabel,
     this.actions,
@@ -59,6 +63,7 @@ class _FormScaffoldState extends State<FormScaffold> {
       children: [
         PageTopBar(
           title: widget.title,
+          subtitle: widget.subtitle,
           actions: widget.actions,
           onBack: widget.onBack,
           scrollController: _controller,

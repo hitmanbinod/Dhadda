@@ -1,7 +1,7 @@
 import 'package:expense/format.dart';
 import 'package:expense/screens/add_loan_screen.dart';
 import 'package:expense/screens/add_screen.dart';
-import 'package:expense/screens/group_settle_screen.dart';
+import 'package:expense/widgets/group_settle_sheet.dart';
 import 'package:expense/screens/split_bill_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
@@ -74,8 +74,10 @@ void main() {
   final screens = <String, Future<Widget> Function(ExpenseStore)>{
     'add': (s) async => AddScreen(onSaved: () {}),
     'loan': (s) async => AddLoanScreen(store: s),
-    'settle': (s) async =>
-        GroupSettleScreen(store: s, groupId: await groupWithDebt(s)),
+    'settle': (s) async {
+      await groupWithDebt(s);
+      return GroupSettleSheet(store: s, group: s.groups.single);
+    },
     'split': (s) async => SplitBillScreen(
       store: s,
       groupId: await s.addGroup('Trip', memberNames: ['Ana']),
@@ -405,28 +407,27 @@ void main() {
 
     // Settle up: 30 + 20 of the 50 owed.
     store = await freshStore();
-    final id = await groupWithDebt(store);
+    await groupWithDebt(store);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(
-      shell(store, GroupSettleScreen(store: store, groupId: id)),
+      shell(store, GroupSettleSheet(store: store, group: store.groups.single)),
     );
     await tester.pumpAndSettle();
     await type(tester, '30+20');
-    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.tap(find.byKey(const Key('settle-save')));
     await tester.pumpAndSettle();
     expect(store.groups.single.settlements.single.amount, 50);
 
     store = await freshStore();
-    final id2 = await groupWithDebt(store);
+    await groupWithDebt(store);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(
-      shell(store, GroupSettleScreen(store: store, groupId: id2)),
+      shell(store, GroupSettleSheet(store: store, group: store.groups.single)),
     );
     await tester.pumpAndSettle();
     await type(tester, '30+');
     expect(
-      tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save'))
-          .onPressed,
+      tester.widget<FilledButton>(find.byKey(const Key('settle-save'))).onPressed,
       isNull,
       reason: 'an unfinished sum disables Save, as an empty amount does',
     );
@@ -443,7 +444,7 @@ void main() {
     await type(tester, '10+0.5');
     await tester.enterText(find.byKey(const Key('split-title')), 'Tea');
     await tester.pumpAndSettle();
-    expect(find.textContaining('5.25 each'), findsOneWidget);
+    expect(find.textContaining('5.25'), findsNWidgets(2));
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
     final expense = store.groups.single.expenses.single;
