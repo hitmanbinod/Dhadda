@@ -188,7 +188,7 @@ class _QrCardEditorScreenState extends State<QrCardEditorScreen> {
                 height: 180,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: DesignTokens.lightSurface,
+                  color: colors.field,
                   borderRadius: radius,
                 ),
                 child: Icon(AppIcons.addPhoto, size: 28, color: colors.accent),

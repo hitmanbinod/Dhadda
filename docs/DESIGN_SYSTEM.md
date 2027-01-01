@@ -62,6 +62,7 @@ screen and in every state. A screen never restyles its own copy.
 - **Cropping** (`PhotoCrop`): one control for the profile photo and a QR card's picture: drag, pinch, or the slider
   between the two zoom buttons, inside a 2dp accent outline. The photo is a 180dp circle it always fills, 1x to 4x.
   A QR is a 240dp square on white that shows the whole picture first, 1x to 8x.
+  Before there is a picture, the box to choose one is `field`, like any empty control: white is only for a real QR.
 - **Money bars** (`StatStrip`): one coloured bar on every tab, `HeroCard.bar`: pale in light, deep
   in dark (`barTop`, `bar` and the `bar*` inks in `AppColors`, one `barTint` per theme). History
   has Spent, Income, Net on it (`StatStrip.onBar`), Ledger To receive and To pay back (`PairBar`),

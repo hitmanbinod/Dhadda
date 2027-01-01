@@ -8,7 +8,9 @@ import 'dart:ui' as ui;
 import 'package:expense/qr_cards.dart';
 import 'package:expense/screens/qr_card_editor_screen.dart';
 import 'package:expense/store.dart';
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/theme/palette.dart';
 import 'package:expense/widgets/photo_crop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +38,35 @@ Future<(int, int, Set<int>)> _read(Uint8List png) async {
 }
 
 void main() {
+  for (final brightness in Brightness.values) {
+    testWidgets('the empty picture box follows the theme, ${brightness.name}', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.build(const Color(0xFF009688), brightness),
+          home: QrCardEditorScreen(store: ExpenseStore()),
+        ),
+      );
+      final pick = find.byKey(const Key('qr-card-pick-image'));
+      final colors = AppColors.of(tester.element(pick));
+      final box = tester.widget<Container>(
+        find
+            .ancestor(
+              of: find.descendant(
+                of: pick,
+                matching: find.byIcon(AppIcons.addPhoto),
+              ),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      expect((box.decoration! as BoxDecoration).color, colors.field);
+      expect(colors.field, isNot(colors.card));
+    });
+  }
+
   test('the square maps to the pixels it shows', () {
     Rect rect(PhotoFraming f) => containCropRect(200, 400, f, 240);
     expect(rect(kUnframed), const Rect.fromLTWH(0, 0, 200, 400));

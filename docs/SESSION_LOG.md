@@ -2970,3 +2970,6 @@ Branch `feat/motion-foundation`, one session, separate commits:
     unsaved form without asking, like every form in the app.
   - Checks: full suite 2383 passed, 1 skipped; analyze no errors or warnings; arm64 debug build passes; the new tests fail on
     the old code; all four fixes seen on the phone.
+- 2027-01-01, QR pages checked in dark and light at the owner's word, for 1.18.0:
+  - Fixed: the empty "Choose image" box on Add QR card was fixed white; it is the theme's `field` now. The other QR pages
+    are right, and every other fixed white in the app is behind a QR code, over the camera or on the shared report.

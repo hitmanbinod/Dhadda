@@ -24,6 +24,7 @@ Releases + F-Droid only.
 - QR cards: crop the picture. Zoom in and drag so that only the code shows, on a new card or one you already have. The
   whole picture is kept, so you can change the crop later.
 - QR cards: pin more than one, and swipe between them full screen. Your first card shows first.
+- Fixed: the "Choose image" box on Add QR card was white in every theme. It is dark in dark mode now, and shows in light mode.
 - Fixed: Android's Back left the app while a menu was open. It now closes the menu.
 - Fixed: "Expense" and "Income" in the Category menu had a yellow underline.
 - Fixed: on narrow phones or with large text, Home's month could run under the buttons once scrolled.
