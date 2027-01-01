@@ -13,6 +13,7 @@ import '../widgets/empty_state.dart';
 import '../widgets/app_snack_bar.dart';
 import '../widgets/delete.dart';
 import '../widgets/form/form.dart';
+import '../widgets/group_people.dart';
 import '../widgets/group_settle_sheet.dart';
 import '../widgets/group_widgets.dart';
 import '../widgets/popup_menu.dart';
@@ -29,7 +30,7 @@ import '../widgets/money_label.dart';
 
 /// Group page: where you stand and with whom, each with Settle, then what was
 /// spent. Everyone's position is one tap away in "All balances"; who is in the
-/// group is changed in Edit group.
+/// group is changed in People, from the top bar.
 class GroupDetailScreen extends StatefulWidget {
   final ExpenseStore store;
   final String groupId;
@@ -73,6 +74,9 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
 
   Future<void> _editGroup(Group group) =>
       _push(NewGroupScreen(store: widget.store, editing: group));
+
+  Future<void> _people(Group group) =>
+      showGroupPeopleSheet(context, widget.store, group.id);
 
   Future<void> _deleteGroup(Group group) async {
     final ok = await showDeleteConfirm(
@@ -178,8 +182,8 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
             title: 'Only you so far',
             message: 'Add the people you share costs with.',
             actionLabel: 'Add people',
-            actionIcon: AppIcons.add,
-            onAction: () => _editGroup(group),
+            actionIcon: AppIcons.personAdd,
+            onAction: () => _people(group),
             padding: EdgeInsets.zero,
           )
         : const EmptyState(
@@ -196,6 +200,12 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
       subtitle: groupMemberSummary(group, names: 4),
       scrollController: _scroll,
       actions: [
+        TopBarAction(
+          key: const Key('group-people'),
+          icon: AppIcons.personAdd,
+          tooltip: 'People',
+          onPressed: () => _people(group),
+        ),
         AppPopupMenu(
           items: [
             PopupItem(

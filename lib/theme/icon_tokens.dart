@@ -114,6 +114,13 @@ abstract final class AppIconTiles {
     fillAlpha: 0.16,
   );
 
+  /// A tile in a list of people: round and tinted like their avatars.
+  static const AppIconTileStyle person = AppIconTileStyle(
+    size: AppIconTileSize.medium,
+    radius: AppIconTileSize.medium / 2,
+    fillAlpha: 0.12,
+  );
+
   static const AppIconTileStyle large = AppIconTileStyle(
     size: AppIconTileSize.large,
     radius: 16,

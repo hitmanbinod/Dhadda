@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../theme/palette.dart';
 import '../../theme/tokens.dart';
+import '../../theme/typography.dart';
 import '../keyboard_builder.dart';
 import '../page_top_bar.dart';
 import 'calculator_keys.dart';
@@ -22,6 +24,13 @@ class FormScaffold extends StatefulWidget {
   /// Optional caption rendered just above the pinned save button.
   final Widget? saveCaption;
 
+  /// Why Save is greyed out. Shown above it, not above the keyboard.
+  final String? saveHint;
+
+  /// Runs on the round check, before it closes the keyboard: a form keeps
+  /// what was typed but not added yet.
+  final VoidCallback? onKeyboardDone;
+
   /// Hidden while a modal add/customise sheet is open over the form.
   final bool saveBarVisible;
 
@@ -36,6 +45,8 @@ class FormScaffold extends StatefulWidget {
     this.onBack,
     this.saveBarKey,
     this.saveCaption,
+    this.saveHint,
+    this.onKeyboardDone,
     this.saveBarVisible = true,
   });
 
@@ -45,7 +56,9 @@ class FormScaffold extends StatefulWidget {
 
 class _FormScaffoldState extends State<FormScaffold> {
   final ScrollController _controller = ScrollController();
-  final CalculatorHost _calculator = CalculatorHost();
+  late final CalculatorHost _calculator = CalculatorHost(
+    onDone: () => widget.onKeyboardDone?.call(),
+  );
 
   @override
   void dispose() {
@@ -89,7 +102,16 @@ class _FormScaffoldState extends State<FormScaffold> {
                 key: widget.saveBarKey,
                 label: widget.saveLabel,
                 onPressed: widget.onSave,
-                caption: widget.saveCaption,
+                caption:
+                    widget.saveCaption ??
+                    (keyboardUp || widget.saveHint == null
+                        ? null
+                        : Text(
+                            widget.saveHint!,
+                            style: AppType.caption.copyWith(
+                              color: AppColors.of(context).textSecondary,
+                            ),
+                          )),
                 keyboardRow: keyboardUp
                     ? CalculatorKeys(
                         host: _calculator,

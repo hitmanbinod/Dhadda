@@ -23,6 +23,11 @@ class CalculatorTarget {
 /// keys are not shown). A form screen owns one; the box that has the focus
 /// attaches itself and lets go when it loses the focus.
 class CalculatorHost extends ChangeNotifier {
+  CalculatorHost({this.onDone});
+
+  /// Runs on the check key before the keyboard goes.
+  final VoidCallback? onDone;
+
   CalculatorTarget? _target;
   CalculatorTarget? get target => _target;
 
@@ -57,6 +62,7 @@ class CalculatorHost extends ChangeNotifier {
   /// keyboard goes. It never saves.
   void done() {
     equals();
+    onDone?.call();
     dropKeyboard();
   }
 

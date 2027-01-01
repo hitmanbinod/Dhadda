@@ -5372,6 +5372,39 @@ class ExpenseStore extends ChangeNotifier {
     ]);
   }
 
+  /// Expenses and payments point at the member's id, so they all show the new
+  /// name and no amount changes. A name someone else here has is refused.
+  Future<bool> renameGroupMember(
+    String groupId,
+    String memberId,
+    String name,
+  ) async {
+    final clean = name.trim();
+    final group = groups.where((g) => g.id == groupId).firstOrNull;
+    if (group == null || clean.isEmpty || memberId == kYouMemberId) {
+      return false;
+    }
+    final key = clean.toLowerCase();
+    if (!group.members.any((m) => m.id == memberId) ||
+        group.members.any(
+          (m) => m.id != memberId && m.name.toLowerCase() == key,
+        )) {
+      return false;
+    }
+    return _writeGroups([
+      for (final g in groups)
+        if (g.id == groupId)
+          g.copyWith(
+            members: [
+              for (final m in g.members)
+                if (m.id == memberId) m.copyWith(name: clean) else m,
+            ],
+          )
+        else
+          g,
+    ]);
+  }
+
   /// Refuses to remove "You" or a member who already has shares/settlements.
   Future<bool> removeGroupMember(String groupId, String memberId) async {
     final group = groups.where((g) => g.id == groupId).firstOrNull;

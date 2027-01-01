@@ -591,6 +591,12 @@ Emoji tab before a pick, the preview keeps the selected icon.
   on `PinnedSaveBar`. Rows are `GroupRow` (`widgets/group_widgets.dart`): a 40dp tile (category, receipt, payment or
   avatar), title, subtitle, the amount with "Your share" under it. In a sheet they take `GroupRow.sheetInset`, so they
   start on the sheet's edge. Form rows use `GroupField` / `GroupTextField`. Deletes confirm, then offer Undo.
+- People (`widgets/group_people.dart`), from the group page's `personAdd` action and New group, always the same
+  `GroupPeopleCard`: one sideways row of suggested names, a card with the "Add a name" row first, then people newest
+  first with a pencil, You last. The name row's tile is round (`AppIconTiles.person`) like the avatars under it. Tapping a
+  person opens "Edit person". A problem is said under the box it is about.
+- A text row opens the keyboard from edge to edge: `TapToType` (built into `FormRow`).
+- A greyed Save may say why with `FormScaffold.saveHint`; `onKeyboardDone` keeps what was typed but not added.
 - Balances (`group_balances_screen.dart`): `StatStrip`, "To settle up", "Everyone", then a text button.
 - Group expense form (`split_bill_screen.dart`): amount, what and category, then Paid by / Split / Date, then a card with
   what it means for you. Every choice is one `FormRow` that opens a sheet. A fresh form shows no error: Save is only grey.
@@ -609,9 +615,8 @@ Emoji tab before a pick, the preview keeps the selected icon.
   fills. It takes the touch at once, so the sheet never scrolls instead. Empty,
   the circle itself opens the gallery.
 - New / Edit group (`new_group_screen.dart`): name card with the type's 40dp
-  tile, `GroupKindGrid`, then Members and "Suggestions" `AppFilterChip`s, in both.
-  Group list rows show the type's `GroupKindTile` and member names.
-  `GroupMembersCard`'s input shares the rows' 16dp edges.
+  tile, `GroupKindGrid`, then, when new, `GroupPeopleCard`. Edit group is the name and type only.
+  Group list rows show the type's `GroupKindTile` and member names. The Other type draws the category Other's icon.
 - Tab bar pill slides 300ms on `Cubic(0.77, 0, 0.175, 1)`; tabs press to 0.94.
 - Segmented controls (`segmented_tabs.dart`), avatars (`profile_avatar.dart`,
   `character_avatar.dart`, 16 canvas characters), floating bottom bar (blurred

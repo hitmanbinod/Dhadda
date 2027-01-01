@@ -309,6 +309,9 @@ class GroupRow extends StatelessWidget {
   /// The row never gets shorter than this, whatever it holds.
   static const double minHeight = 60;
 
+  /// Above and below a 48dp button in a row that stays [minHeight] tall.
+  static const double targetInset = (minHeight - Sizes.minTap) / 2;
+
   static const EdgeInsets padding = EdgeInsets.symmetric(
     horizontal: Spacing.cardInset,
     vertical: 10,

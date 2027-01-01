@@ -73,6 +73,7 @@ class AppIcons {
   static const IconData merchant = DhaddaIcons.storefront;
   static const IconData event = DhaddaIcons.event;
   static const IconData person = DhaddaIcons.personOutline;
+  static const IconData personAdd = DhaddaIcons.personAdd;
   static const IconData group = DhaddaIcons.groups;
   // A group type opens its editor on these, so they are Material icons like
   // every other code point the app can store.
@@ -82,7 +83,8 @@ class AppIcons {
   static const IconData groupFamily = Icons.family_restroom_outlined;
   static const IconData groupOffice = Icons.work_outline_rounded;
   static const IconData groupParty = Icons.celebration_outlined;
-  static const IconData groupOther = Icons.more_horiz;
+  // "Other" looks the same here as in the categories.
+  static const IconData groupOther = Icons.category_outlined;
   static const IconData account = DhaddaIcons.accountBalanceLine;
   static const IconData category = DhaddaIcons.categoryLine;
   static const IconData reminder = DhaddaIcons.notificationsNone;

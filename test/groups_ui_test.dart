@@ -112,14 +112,16 @@ void main() {
     await tester.enterText(find.byKey(const Key('group-member-input')), 'Typo');
     await tester.tap(find.byKey(const Key('group-member-add')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Remove Typo'));
+    await tester.tap(find.text('Typo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('group-person-remove')));
     await tester.pumpAndSettle();
     expect(find.text('Typo'), findsNothing);
 
-    await tester.tap(find.byKey(const Key('new-group-suggestion-Dipa')));
+    await tester.tap(find.byKey(const Key('group-suggestion-Dipa')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('new-group-suggestion-Dipa')), findsNothing);
-    expect(find.text('Members · 2'), findsOneWidget);
+    expect(find.byKey(const Key('group-suggestion-Dipa')), findsNothing);
+    expect(find.text('People · 2'), findsOneWidget);
 
     // Typed but never added with +: it still joins.
     await tester.enterText(find.byKey(const Key('group-member-input')), 'Bina');
@@ -752,43 +754,199 @@ void main() {
     expect(store.groups.single.expenses.single.categoryId, 'food');
   });
 
-  testWidgets('people change in Edit group, and only on Save', (tester) async {
-    tall(tester);
+  Future<String> openPeople(
+    WidgetTester tester,
+    ExpenseStore store,
+    String id,
+  ) async {
+    await tester.pumpWidget(
+      shell(store, GroupDetailScreen(store: store, groupId: id)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('group-people')));
+    await tester.pumpAndSettle();
+    return id;
+  }
+
+  List<String> names(ExpenseStore store) => [
+    for (final m in store.groups.single.members) m.name,
+  ];
+
+  testWidgets('People adds names from the group page', (tester) async {
+    final store = await freshStore();
+    final (id, _) = await dinner(store);
+    await openPeople(tester, store, id);
+    final input = find.byKey(const Key('group-member-input'));
+    final add = find.byKey(const Key('group-member-add'));
+    expect(find.text('People · 2'), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isFalse);
+
+    // Empty, Add opens the keyboard instead of doing nothing.
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    await tester.enterText(input, ' Chet ');
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(find.text('People · 3'), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    // The keyboard's own check adds too, and the box is ready again.
+    await tester.enterText(input, 'Dipa');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(input).controller!.text, isEmpty);
+    expect(names(store), [kYouMemberName, 'Ana', 'Chet', 'Dipa']);
+    // Newest right under the box, You last.
+    double y(String name) => tester.getTopLeft(find.text(name).last).dy;
+    expect(y('Dipa') < y('Chet') && y('Chet') < y('Ana'), isTrue);
+    expect(y('Ana') < y(kYouMemberName), isTrue);
+
+    // Done keeps a name that was typed but not added.
+    await tester.enterText(input, 'Esha');
+    await tester.tap(find.byKey(const Key('group-people-done')));
+    await tester.pumpAndSettle();
+    expect(names(store).last, 'Esha');
+    expect(input, findsNothing);
+    // The dinner before them is unchanged.
+    expect(store.groups.single.expenses.single.shares.length, 2);
+  });
+
+  testWidgets('a name that is taken says so', (tester) async {
+    final store = await freshStore();
+    final (id, _) = await dinner(store);
+    await openPeople(tester, store, id);
+    final input = find.byKey(const Key('group-member-input'));
+    await tester.enterText(input, 'ana');
+    await tester.tap(find.byKey(const Key('group-people-done')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ana is already here'), findsOneWidget);
+    expect(names(store).length, 2);
+    await tester.enterText(input, 'you');
+    await tester.pumpAndSettle();
+    expect(find.text('Ana is already here'), findsNothing);
+    await tester.tap(find.byKey(const Key('group-member-add')));
+    await tester.pumpAndSettle();
+    expect(find.text('You are already here'), findsOneWidget);
+  });
+
+  testWidgets('a person is renamed everywhere, and no amount moves', (
+    tester,
+  ) async {
     final store = await freshStore();
     final (id, anaId) = await dinner(store);
+    await store.addGroupMember(id, 'Bina');
+    final before = groupBalances(store.groups.single);
+    await openPeople(tester, store, id);
+    await tester.tap(find.byKey(Key('group-person-$anaId')));
+    await tester.pumpAndSettle();
+    // Part of the dinner: she stays, and the sheet says why.
+    expect(find.byKey(const Key('group-person-remove')), findsNothing);
+    expect(find.textContaining('can’t be removed'), findsOneWidget);
+
+    final name = find.byKey(const Key('group-person-name'));
+    final save = find.byKey(const Key('group-person-save'));
+    await tester.enterText(name, 'bina');
+    await tester.pumpAndSettle();
+    expect(find.text('Bina is already here'), findsOneWidget);
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+
+    await tester.enterText(name, 'Anish');
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(names(store), [kYouMemberName, 'Anish', 'Bina']);
+    expect(store.groups.single.members[1].id, anaId);
+    expect(groupBalances(store.groups.single), before);
+    await tester.tap(find.byKey(const Key('group-people-done')));
+    await tester.pumpAndSettle();
+    expect(find.text('Anish'), findsOneWidget);
+    expect(find.text('Ana'), findsNothing);
+  });
+
+  testWidgets('someone without expenses can be removed', (tester) async {
+    final store = await freshStore();
+    final (id, _) = await dinner(store);
     await store.addGroupMember(id, 'Chet');
-    Future<void> edit() async {
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(
-        ChangeNotifierProvider<ExpenseStore>.value(
-          value: store,
-          child: MaterialApp(
-            theme: AppTheme.build(const Color(0xFF009688), Brightness.light),
-            home: NewGroupScreen(store: store, editing: store.groups.single),
-          ),
-        ),
-      );
+    await openPeople(tester, store, id);
+    Future<void> remove() async {
+      await tester.tap(find.text('Chet').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('group-person-remove')));
       await tester.pumpAndSettle();
     }
 
-    await edit();
-    await tester.tap(find.byTooltip('Remove Chet'));
+    await remove();
+    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
     await tester.pumpAndSettle();
-    expect(find.text('Members · 2'), findsOneWidget);
-    expect(store.groups.single.members.length, 3);
-    // Ana is part of the dinner, so she stays.
-    await tester.tap(find.byTooltip('Remove Ana'));
+    expect(names(store), contains('Chet'));
+    await remove();
+    await tester.tap(find.byKey(const Key('group-person-remove-confirm')));
     await tester.pumpAndSettle();
-    expect(find.text('Ana has expenses or payments here.'), findsOneWidget);
-    // The message sits above Save, which stays within reach.
-    await tester.enterText(find.byKey(const Key('group-member-input')), 'Dipa');
-    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    expect(names(store), [kYouMemberName, 'Ana']);
+    expect(find.text('People · 2'), findsOneWidget);
+  });
+
+  testWidgets('renaming refuses blank and taken names, and You', (
+    tester,
+  ) async {
+    final store = await freshStore();
+    final (id, anaId) = await dinner(store);
+    expect(await store.renameGroupMember(id, anaId, '  '), isFalse);
+    expect(await store.renameGroupMember(id, anaId, 'You'), isFalse);
+    expect(await store.renameGroupMember(id, kYouMemberId, 'Me'), isFalse);
+    expect(await store.renameGroupMember(id, anaId, 'ANA'), isTrue);
+    expect(names(store), [kYouMemberName, 'ANA']);
+  });
+
+  testWidgets('New group: the round check adds the name, and Create explains', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(393, 873);
+    addTearDown(tester.view.reset);
+    final store = await freshStore();
+    await tester.pumpWidget(shell(store, NewGroupScreen(store: store)));
     await tester.pumpAndSettle();
-    expect(
-      [for (final m in store.groups.single.members) m.name],
-      [kYouMemberName, 'Ana', 'Dipa'],
+    const hint = 'Give the group a name to create it';
+    expect(find.text(hint), findsNothing);
+
+    final input = find.byKey(const Key('group-member-input'));
+    await tester.ensureVisible(input);
+    await tester.enterText(input, 'Ram');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 285);
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Done'));
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await tester.pumpAndSettle();
+    expect(find.text('People · 2'), findsOneWidget);
+    expect(find.text(hint), findsOneWidget);
+
+    // The row's edge, not just its text, opens the keyboard.
+    final name = find.byKey(const Key('new-group-name'));
+    await tester.ensureVisible(name);
+    await tester.pumpAndSettle();
+    await tester.tapAt(tester.getRect(name).centerRight + const Offset(10, 20));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
+    await tester.enterText(name, 'Flat');
+    await tester.pumpAndSettle();
+    expect(find.text(hint), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, 'Create group'));
+    await tester.pumpAndSettle();
+    expect(names(store), [kYouMemberName, 'Ram']);
+  });
+
+  testWidgets('Edit group is only the name and type', (tester) async {
+    final store = await freshStore();
+    await dinner(store);
+    await tester.pumpWidget(
+      shell(store, NewGroupScreen(store: store, editing: store.groups.single)),
     );
-    expect(store.groups.single.members[1].id, anaId);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('group-member-input')), findsNothing);
+    expect(find.textContaining('People'), findsNothing);
   });
 
   testWidgets('the name box stays above the keyboard as people are added', (
@@ -841,7 +999,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add people'));
     await tester.pumpAndSettle();
-    expect(find.byType(NewGroupScreen), findsOneWidget);
+    // Ready to type.
+    expect(find.text('Who shares the costs'), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isTrue);
   });
 
   testWidgets('a group with no expenses is listed as active', (tester) async {

@@ -377,7 +377,8 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   each with Settle, and "All balances" (`group_balances_screen.dart`: totals, who pays whom (`simplifyDebts`:
   matched in member order, so a payment changes only its own transfer), everyone, "Record
   another payment"), then Expenses by month (tap for details with Edit/Delete) and a pinned Add expense; three dots:
-  share, edit, delete with Undo; people are changed in Edit group and only on Save, and someone with expenses or payments
+  share, edit, delete with Undo; the person-plus button opens People (`widgets/group_people.dart`), where adding, renaming
+  (`renameGroupMember`: shares and payments point at the id) and removing save at once, and someone with expenses or payments
   stays (`groupMemberInUse`); expenses carry a date and an optional category; payments (`widgets/group_settle_sheet.dart`)
   a date and note, plus "Show my QR" when you are being paid; one payer per expense),
   Events (project pots, shown with History's

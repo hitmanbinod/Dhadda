@@ -103,9 +103,9 @@ void main() {
     }
   }
 
-  testWidgets('Group detail: menu ends on the 20dp edge', (tester) async {
+  testWidgets('Group detail: People and the menu, ending on the 20dp edge', (tester) async {
     await pump(tester, GroupDetailScreen(store: store, groupId: groupId));
-    expectOneHeader(tester, actions: 1);
+    expectOneHeader(tester, actions: 2);
   });
 
   testWidgets('Group expense: Edit and Delete', (tester) async {

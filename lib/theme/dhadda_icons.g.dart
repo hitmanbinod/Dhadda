@@ -12,7 +12,7 @@ abstract final class DhaddaIcons {
     fontFamily: family,
   );
   static const IconData accountBalanceWallet = IconData(
-    0x100135,
+    0x100137,
     fontFamily: family,
   );
   static const IconData accountCircle = IconData(
@@ -228,7 +228,7 @@ abstract final class DhaddaIcons {
     fontFamily: family,
   );
   static const IconData localBar = IconData(
-    0x10013a,
+    0x10013c,
     fontFamily: family,
   );
   static const IconData localFireDepartment = IconData(
@@ -248,7 +248,7 @@ abstract final class DhaddaIcons {
     fontFamily: family,
   );
   static const IconData localLaundryService = IconData(
-    0x100136,
+    0x100138,
     fontFamily: family,
   );
   static const IconData localParking = IconData(
@@ -400,7 +400,7 @@ abstract final class DhaddaIcons {
     fontFamily: family,
   );
   static const IconData subscriptions = IconData(
-    0x100134,
+    0x100136,
     fontFamily: family,
   );
   static const IconData templeHindu = IconData(
@@ -444,7 +444,7 @@ abstract final class DhaddaIcons {
     fontFamily: family,
   );
   static const IconData wifi = IconData(
-    0x100137,
+    0x100139,
     fontFamily: family,
   );
   static const IconData work = IconData(
@@ -995,6 +995,14 @@ abstract final class DhaddaIcons {
     0x100131,
     fontFamily: family,
   );
+  static const IconData personAdd = IconData(
+    0x100135,
+    fontFamily: family,
+  );
+  static const IconData personAddSolid = IconData(
+    0x100134,
+    fontFamily: family,
+  );
   static const IconData personOutline = IconData(
     0x100132,
     fontFamily: family,
@@ -1308,27 +1316,27 @@ abstract final class DhaddaIcons {
     fontFamily: family,
   );
   static const IconData wifiOff = IconData(
-    0x100139,
-    fontFamily: family,
-  );
-  static const IconData wifiOffSolid = IconData(
-    0x100138,
-    fontFamily: family,
-  );
-  static const IconData zoomIn = IconData(
-    0x10013c,
-    fontFamily: family,
-  );
-  static const IconData zoomInSolid = IconData(
     0x10013b,
     fontFamily: family,
   );
-  static const IconData zoomOut = IconData(
+  static const IconData wifiOffSolid = IconData(
+    0x10013a,
+    fontFamily: family,
+  );
+  static const IconData zoomIn = IconData(
     0x10013e,
     fontFamily: family,
   );
-  static const IconData zoomOutSolid = IconData(
+  static const IconData zoomInSolid = IconData(
     0x10013d,
+    fontFamily: family,
+  );
+  static const IconData zoomOut = IconData(
+    0x100140,
+    fontFamily: family,
+  );
+  static const IconData zoomOutSolid = IconData(
+    0x10013f,
     fontFamily: family,
   );
   static const IconData categoryLine = IconData(
@@ -1514,6 +1522,7 @@ const Map<int, IconData> kDhaddaArt = {
   0xe482: DhaddaIcons.payments, // payments
   0xe488: DhaddaIcons.peopleOutline, // people_outline
   0xe491: DhaddaIcons.person, // person
+  0xe492: DhaddaIcons.personAdd, // person_add
   0xe497: DhaddaIcons.personOutline, // person_outline
   0xe4a1: DhaddaIcons.pets, // pets
   0xe4a3: DhaddaIcons.phoneAndroid, // phone_android
@@ -1721,6 +1730,7 @@ const Map<int, IconData> kDhaddaArt = {
   0xf25e: DhaddaIcons.password, // password_outlined
   0xf266: DhaddaIcons.payments, // payments_outlined
   0xf26b: DhaddaIcons.peopleOutline, // people_outline_outlined
+  0xf278: DhaddaIcons.personAdd, // person_add_outlined
   0xf27a: DhaddaIcons.personOutline, // person_outline_outlined
   0xf27b: DhaddaIcons.person, // person_outlined
   0xf285: DhaddaIcons.pets, // pets_outlined
@@ -1930,6 +1940,7 @@ const Map<int, IconData> kDhaddaArt = {
   0xf0050: DhaddaIcons.password, // password_rounded
   0xf0058: DhaddaIcons.payments, // payments_rounded
   0xf005d: DhaddaIcons.peopleOutline, // people_outline_rounded
+  0xf006a: DhaddaIcons.personAdd, // person_add_rounded
   0xf006c: DhaddaIcons.personOutline, // person_outline_rounded
   0xf0071: DhaddaIcons.person, // person_rounded
   0xf0077: DhaddaIcons.pets, // pets_rounded
@@ -2152,7 +2163,8 @@ const Map<int, IconData> kDhaddaSolid = {
   0x10012e: DhaddaIcons.keyboardArrowUpSolid,
   0x100130: DhaddaIcons.uploadSolid,
   0x100132: DhaddaIcons.personOutlineSolid,
-  0x100139: DhaddaIcons.wifiOffSolid,
-  0x10013c: DhaddaIcons.zoomInSolid,
-  0x10013e: DhaddaIcons.zoomOutSolid,
+  0x100135: DhaddaIcons.personAddSolid,
+  0x10013b: DhaddaIcons.wifiOffSolid,
+  0x10013e: DhaddaIcons.zoomInSolid,
+  0x100140: DhaddaIcons.zoomOutSolid,
 };

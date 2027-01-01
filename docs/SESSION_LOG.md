@@ -2992,3 +2992,14 @@ Branch `feat/motion-foundation`, one session, separate commits:
     that step alone fixed it.
   - Checked: every GitHub job passed, all 4 APKs match `SHA256SUMS` and `update.json`, the arm64 file has the release signer and
     version code 23, and `releases/latest/download/update.json` names 1.18.0. The update itself not yet seen on a phone.
+- 2027-01-01, adding people to a group (1.18.1, build 24), from the owner's report and a mock they approved on Doop:
+  - Found on an emulator as a new user: + with an empty name did nothing, the row's edges did not open the keyboard, the
+    round check dropped the typed name, people could only be added later under three dots > Edit group, a name could not be
+    corrected, and a repeated name vanished without a word.
+  - Now one `GroupPeopleCard` (`lib/widgets/group_people.dart`) in New group and in the People sheet of the group page; tap a
+    person to rename (`renameGroupMember`) or remove them. Edit group is name and type. `TapToType` opens the keyboard from a
+    whole form row, in every form.
+  - Icons, at the owner's word: "Other" group type draws the category Other's icon; `user-add` drawn from our own `user-3` and
+    `add` for the font (321 drawings); the name row's tile is round like the avatars.
+  - Checks: full suite 2394 passed, 1 failed (it counted one header button on the group page; now two), then the touched files
+    106 passed; analyze no errors or warnings; debug build passes; the whole flow tried on the emulator, no crash.

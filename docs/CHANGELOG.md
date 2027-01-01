@@ -3,6 +3,19 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## 1.18.1 — 2027-01-01 (Adding people to a group)
+
+- Groups: a button at the top of a group opens People. Type a name and tap Add, or the keyboard's check, and go on with
+  the next. Names from your other groups are one tap away.
+- Groups: tap a person to correct the name. It changes in every expense of the group; no amount does.
+- Groups: someone without expenses or payments can be removed there. Otherwise the page says why not.
+- New group: people are added the same way. The round check adds the name you typed before it closes the keyboard, and
+  "Create group" says when the name is missing. Edit group is the name and type only.
+- Fixed: a name that was already in the group disappeared without a word. It now says so.
+- Fixed: the + beside an empty name did nothing. Add opens the keyboard.
+- Forms: tapping anywhere in a text row opens the keyboard, not only on the text.
+- The "Other" group type has the same icon as the "Other" category.
+
 ## 1.18.0 — 2027-01-01 (Payments from your apps)
 
 - The top of Home, History, Insights and Ledger is laid out as in 1.16.0 again: large headings with room above, and

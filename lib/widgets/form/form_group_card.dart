@@ -4,6 +4,7 @@ import '../app_card.dart';
 import '../../theme/palette.dart';
 import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
+import 'tap_to_type.dart';
 
 /// Grouped form card whose separators are inset to the row text, not the
 /// card edge. Pair with [FormRow] children.
@@ -52,7 +53,7 @@ class FormRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return ConstrainedBox(
+    final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: DesignTokens.formRowHeight),
       child: InkWell(
         onTap: onTap,
@@ -82,5 +83,7 @@ class FormRow extends StatelessWidget {
         ),
       ),
     );
+    // A row with nothing to open may hold a text field: all of it types.
+    return onTap == null ? TapToType(child: row) : row;
   }
 }
