@@ -26,6 +26,15 @@ List<Txn> synthetic(ExpenseStore store) {
   final cats = store.categories.map((c) => c.id).toList();
   const notes = ['momo', 'bus', 'tea', 'rent', 'groceries', 'fuel', 'movie'];
   const modes = ['cash', 'bank', 'card', 'ewallet'];
+  // Screens open on this month: on its first day too it has enough to scroll.
+  final month = DateTime(now.year, now.month);
+  DateTime dated(int i) {
+    final date = now.subtract(Duration(minutes: i * 52));
+    return i < 40 && date.isBefore(month)
+        ? month.add(Duration(seconds: 40 - i))
+        : date;
+  }
+
   final out = <Txn>[
     for (var i = 0; i < _n; i++)
       Txn(
@@ -33,9 +42,7 @@ List<Txn> synthetic(ExpenseStore store) {
         type: i % 9 == 0 ? 'income' : 'expense',
         amount: 50.0 + (i * 37) % 4000,
         categoryId: cats[i % cats.length],
-        date: now
-            .subtract(Duration(minutes: i * 52))
-            .millisecondsSinceEpoch, // ~1 year
+        date: dated(i).millisecondsSinceEpoch, // ~1 year
         note: notes[i % notes.length],
         mode: modes[i % modes.length],
         merchant: i % 3 == 0 ? 'Shop ${i % 40}' : null,
@@ -142,7 +149,9 @@ void main() {
     print('BENCH $_n entries, median of $_runs (ms):');
     for (final e in results.entries) {
       // ignore: avoid_print
-      print('BENCH ${e.key.padRight(26)} ${_median(e.value).toStringAsFixed(1)}');
+      print(
+        'BENCH ${e.key.padRight(26)} ${_median(e.value).toStringAsFixed(1)}',
+      );
     }
     expect(tester.takeException(), isNull);
   });

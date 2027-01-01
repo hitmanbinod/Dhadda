@@ -2956,3 +2956,7 @@ Branch `feat/motion-foundation`, one session, separate commits:
   - `photo_crop_test` and `auto_backup_test` waited a fixed time for a file and failed on a busy computer; they wait for the file.
   - Checks: full suite in two halves, 2379 passed, 1 skipped; those two failed there and pass since. Analyze no errors or warnings,
     tokens in sync.
+  - On the Redmi (Dhadda Dev, `e3e1e3c`): the new list, lists in notifications, an app switched on while it shows a payment, and a
+    group from creating to settling all work. Test entries removed.
+  - GitHub's first run failed two tests: at 4 in the morning of the 1st their made-up entries left January almost empty.
+    `synthetic` in `test_perf/ui_bench_test.dart` now always gives the current month at least 40 entries.
