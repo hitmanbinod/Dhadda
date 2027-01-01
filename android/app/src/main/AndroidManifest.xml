@@ -49,6 +49,18 @@
             android:name=".DhaddaHostService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <!-- Optional: payments from the notifications of the apps the owner
+             switches on. Exported so that Android can bind it; the permission
+             means nobody else can. Off until notification access is given. -->
+        <service
+            android:name=".PaymentListener"
+            android:exported="true"
+            android:label="${appLabel}"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -226,5 +238,34 @@
             <action android:name="android.intent.action.GET_CONTENT" />
             <data android:mimeType="image/*" />
         </intent>
+        <!-- Payment apps offered by name in Automatic tracking: the same list
+             as PaymentStore.KNOWN. Dhadda never asks for the list of all
+             installed apps. -->
+        <package android:name="com.f1soft.esewa" />
+        <package android:name="com.khalti" />
+        <package android:name="com.swifttech.imepaymobile" />
+        <package android:name="com.prabhutech.prabhupay" />
+        <package android:name="com.f1soft.banksmart.siddhartha" />
+        <package android:name="com.google.android.apps.walletnfcrel" />
+        <package android:name="com.samsung.android.spay" />
+        <package android:name="com.paypal.android.p2pmobile" />
+        <package android:name="com.revolut.revolut" />
+        <package android:name="com.transferwise.android" />
+        <package android:name="com.google.android.apps.nbu.paisa.user" />
+        <package android:name="com.phonepe.app" />
+        <package android:name="net.one97.paytm" />
+        <package android:name="in.org.npci.upiapp" />
+        <package android:name="pk.com.telenor.phoenix" />
+        <package android:name="com.techlogix.mobilinkcustomer" />
+        <package android:name="com.bKash.customerapp" />
+        <package android:name="com.konasl.nagad" />
+        <package android:name="de.number26.android" />
+        <package android:name="co.uk.getmondo" />
+        <package android:name="com.starlingbank.android" />
+        <package android:name="com.bunq.android" />
+        <package android:name="com.venmo" />
+        <package android:name="com.squareup.cash" />
+        <package android:name="com.safaricom.mpesa.lifestyle" />
+        <package android:name="com.eg.android.AlipayGphone" />
     </queries>
 </manifest>

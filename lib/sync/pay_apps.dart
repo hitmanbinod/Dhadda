@@ -100,6 +100,17 @@ class PayApps extends ChangeNotifier {
     return null;
   }
 
+  bool _listening = false;
+
+  /// The phone says so when the listener connects or is stopped.
+  void _listen() {
+    if (_listening) return;
+    _listening = true;
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'changed') await refresh();
+    });
+  }
+
   Future<void>? _running;
   bool _again = false;
 
@@ -123,6 +134,7 @@ class PayApps extends ChangeNotifier {
   Future<bool> _status() async {
     final map = await _call<Map<Object?, Object?>>('status');
     if (map == null) return false;
+    _listen();
     available = true;
     agreed = map['agreed'] == true;
     allowed = map['allowed'] == true;

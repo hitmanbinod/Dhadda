@@ -1035,7 +1035,7 @@ void main() {
       final map = jsonDecode(
         _fixture('snapshot_populated.json'),
       ) as Map<String, dynamic>;
-      map['updatedAt'] = '2027-01-01T00:00:00.000Z';
+      map['updatedAt'] = '2099-01-01T00:00:00.000Z';
       (map['transactions'] as List).add({
         'id': 'txn-new',
         'type': 'expense',

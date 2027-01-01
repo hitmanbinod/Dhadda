@@ -55,13 +55,17 @@ void main() {
       value: store,
       child: MaterialApp(
         theme: AppTheme.build(const Color(0xFF009688), brightness),
-        home: Scaffold(
-          body: HistoryScreen(
-            onOpenSettings: onOpenSettings,
-          ),
-        ),
+        home: Scaffold(body: HistoryScreen(onOpenSettings: onOpenSettings)),
       ),
     );
+  }
+
+  /// Yesterday is last month on the 1st, and History opens on this month.
+  Future<void> showAllTime(WidgetTester tester) async {
+    await tester.tap(find.text('This month'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All time'));
+    await tester.pumpAndSettle();
   }
 
   testWidgets('large title, count, tabs, and day groups', (tester) async {
@@ -72,6 +76,7 @@ void main() {
 
     await tester.pumpWidget(shell(store));
     await tester.pumpAndSettle();
+    await showAllTime(tester);
     expect(tester.takeException(), isNull);
 
     expect(find.text('History'), findsOneWidget);
@@ -96,6 +101,7 @@ void main() {
 
     await tester.pumpWidget(shell(store));
     await tester.pumpAndSettle();
+    await showAllTime(tester);
 
     // Filters are pills now: tap the pill, then pick a row from its popup.
     Future<void> pick(String pillLabel, String itemLabel) async {
@@ -149,6 +155,7 @@ void main() {
 
     await tester.pumpWidget(shell(store));
     await tester.pumpAndSettle();
+    await showAllTime(tester);
 
     await tester.enterText(find.byKey(const Key('history-search')), 'momo');
     await tester.pump(const Duration(milliseconds: 350));
@@ -176,7 +183,11 @@ void main() {
     await tester.ensureVisible(row);
     await tester.pumpAndSettle();
     // A real finger moves in steps; the swipe claims after 26dp sideways.
-    await tester.timedDrag(row, const Offset(-300, 0), const Duration(milliseconds: 300));
+    await tester.timedDrag(
+      row,
+      const Offset(-300, 0),
+      const Duration(milliseconds: 300),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Delete'));
     await tester.pumpAndSettle();
@@ -206,6 +217,7 @@ void main() {
 
       await tester.pumpWidget(shell(store));
       await tester.pumpAndSettle();
+      await showAllTime(tester);
 
       expect(find.text('Momo'), findsOneWidget);
       expect(find.text('Bus'), findsOneWidget);
@@ -213,16 +225,12 @@ void main() {
       expect(find.text('Jeep'), findsOneWidget);
 
       // The Categories tab is gone: the pill narrows the same day list.
-      await tester.drag(
-        find.byType(SingleChildScrollView),
-        const Offset(-160, 0),
+      final category = find.byWidgetPredicate(
+        (w) => w is AppFilterChip && w.label == 'Category',
       );
+      await tester.ensureVisible(category);
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.byWidgetPredicate(
-          (w) => w is AppFilterChip && w.label == 'Category',
-        ),
-      );
+      await tester.tap(category);
       await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(

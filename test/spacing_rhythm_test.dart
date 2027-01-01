@@ -123,6 +123,11 @@ void main() {
   ) async {
     await pumpShell(tester);
     await open(tester, 'history');
+    // On the 1st, yesterday's group is in last month.
+    await tester.tap(find.text('This month').hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All time'));
+    await tester.pumpAndSettle();
     final search = rect(tester, find.byKey(const Key('history-search-field')));
     final pill = rect(tester, visible(find.byType(AppFilterChip)));
     final summary = rect(tester, visible(find.byType(StatStrip)));

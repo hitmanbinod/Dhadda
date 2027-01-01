@@ -86,7 +86,7 @@ void main() {
       type: 'expense',
       amount: 100,
       categoryId: 'food',
-      date: DateTime(2026, 12, 10, 12),
+      date: DateTime.now(),
       note: 'Lunch',
       mode: 'cash',
     );

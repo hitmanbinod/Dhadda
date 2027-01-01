@@ -50,7 +50,8 @@ void main() {
         paidByMemberId: kYouMemberId,
         splitMethod: 'equal',
         shares: [
-          for (final m in members) GroupShare(id: m.id, memberId: m.id, amount: 320),
+          for (final m in members)
+            GroupShare(id: m.id, memberId: m.id, amount: 320),
         ],
       );
     });
@@ -96,7 +97,13 @@ void main() {
         ]) {
           await tester.pumpWidget(const SizedBox());
           await tester.pumpWidget(
-            lookApp(store, look, brightness, pureBlack: black, screen: screen()),
+            lookApp(
+              store,
+              look,
+              brightness,
+              pureBlack: black,
+              screen: screen(),
+            ),
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull, reason: '${look.id} $mode');
@@ -291,7 +298,10 @@ void main() {
       add('x3', 'travel', 5698559884.96),
       add('x4', 'health', 65886552.09),
       add('x5', 'shopping', 50000.69),
-      ...store.transactions.skip(2),
+      // On the 1st the whole sample falls on today too.
+      ...store.transactions
+          .skip(2)
+          .where((t) => !DateUtils.isSameDay(t.dateTime, DateTime.now())),
     ];
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(lookApp(store, AppLook.ledger, Brightness.dark));
@@ -330,9 +340,7 @@ void main() {
       await shoot(tester, kPage, 'welcome-$mode');
 
       setSize(tester, const Size(393, 1500));
-      await tester.pumpWidget(
-        lookApp(store, AppLook.ledger, brightness),
-      );
+      await tester.pumpWidget(lookApp(store, AppLook.ledger, brightness));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('Recent'), findsOneWidget);

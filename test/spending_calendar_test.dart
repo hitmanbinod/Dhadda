@@ -8,6 +8,7 @@ import 'package:expense/screens/bill_screen.dart';
 import 'package:expense/screens/history_screen.dart';
 import 'package:expense/screens/insights_screen.dart';
 import 'package:expense/store.dart';
+import 'package:expense/theme/app_icons.dart';
 import 'package:expense/widgets/spending_calendar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -442,7 +443,13 @@ void main() {
     await _add(tester, store, DateTime(2026, 12, 6, 9), 100);
     await _show(tester, store);
     await _pick(tester, 'Range', 'Custom range');
-    // The dialog opens on 1-15 December; narrow it to 5-10.
+    // The dialog opens on today's month; go back to December, pick 5-10.
+    final now = DateTime.now();
+    final back = (now.year - 2026) * 12 + now.month - 12;
+    for (var i = 0; i < back; i++) {
+      await tester.tap(find.byIcon(AppIcons.chevronLeft).last);
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.text('5').last);
     await tester.tap(find.text('10').last);
     await tester.pumpAndSettle();

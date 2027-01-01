@@ -1,6 +1,6 @@
 # Dhadda privacy
 
-Last changed: 28 December 2026
+Last changed: 1 January 2027
 
 ## In short
 
@@ -9,6 +9,10 @@ No account, no ads, no tracking. What you record stays on this phone unless you 
 ## SMS
 
 Read only if you allow it, on this phone, to find payments. Whole messages are never saved or sent. Dhadda keeps a code for each payment message so it isn’t added twice and can be shown from its entry. Entries made from messages are yours to edit or delete.
+
+## Payment notifications
+
+Read only if you allow it, and only from the apps you switch on. Android then shows Dhadda every app’s notifications, but of the other apps it keeps only the name. What it reads waits on this phone until you check it, then its text is deleted, after 90 days at the latest. It is never sent anywhere.
 
 ## Your computer
 

@@ -602,13 +602,25 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   message again by the record's time and id; its text is never stored. "Moved between my accounts" is
   `ExpenseStore.moveCaptured` / `undoMove`: the entry goes, its records become `moved`.
 
-### Payment app notifications (2026-12, unreleased; the listener is not built)
+### Payment app notifications (2027-01, from 1.18.0)
 
-- **State:** everything but the Android side. Without the `expense/payapps` channel `payApps.available` is
-  false, and the page, Settings and Home's menu show bank SMS only.
+- **Android side:** `PaymentListener.kt` (the system binds it once access is given), `PaymentStore.kt` (preferences file
+  `dhadda_payapps`: agreed, chosen apps, seen names, at most 300 waiting notices for 90 days) and
+  `PaymentAppsBridge.kt` (channel `expense/payapps`). The package is checked first: of an app that is not switched on only
+  the name is noted. Skipped: group summaries, ongoing ones unless from a known payment app, text without a digit.
+  The same words again within 10 seconds are one payment. When only a list (`EXTRA_TEXT_LINES`) has the amounts, each
+  line that was not there last time is kept; only fingerprints of a list's lines are remembered. Nothing is logged.
+- **One unreadable message never stops a scan** (`_safely` in `sms_scan.dart`). Such a notice stays on the phone.
+- **Known payment apps** are in `PaymentStore.KNOWN` and, the same list, in the manifest's `<queries>`; a test compares
+  them. `QUERY_ALL_PACKAGES` is never used.
+- **Reconnecting** is `requestRebind` only. Switching the component off and on is avoided: newer Android versions may take
+  the access away. The phone sends `changed` when the listener connects or stops. On Xiaomi it only comes back after a
+  swipe with Autostart on.
+- Without the channel (web, tests) `payApps.available` is false, and only bank SMS is shown.
 - **Reader** (`lib/sync/app_notice.dart`, `readNotice`): writes home money the way banks do, drops balances, and lets
   `readSms` do the rest, so codes, failures, offers and requests have one set of rules. Exact rules for eSewa and
   Google Wallet come first. A direction it is not sure of sets `SmsCandidate.askWay`; it never guesses.
+- **A greeting** ("Dear Sita,") and eSewa's "Thank you. eSewa." are taken off before reading; real eSewa messages have both.
 - **"Your bank" in a wallet's message** is own money only when money was sent on to it or loaded from it. "Paid to X
   from your HDFC Bank" is spending.
 - **Sorting:** the same `sortCaptures`. `SmsCandidate.source` is the app's name (empty for SMS). SMS go first, so of a

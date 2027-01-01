@@ -86,20 +86,22 @@ const _marks = [
   r'$', '£', '€', '¥', '￥', '₩', '₱', '৳', '₦', '₫', '฿', '元', '円',
 ];
 
-/// Grouped by , . or a space, or not at all, with up to two decimals.
+/// Grouped in threes by one of , . or a space, in twos as in 1,25,000, or not
+/// at all, with up to two decimals. Never on into the date that follows.
 const _number =
-    '(?:\\d{1,3}(?:[,.\u00a0\u202f ]\\d{2,3}(?!\\d))+|\\d+)'
-    r'(?:[.,]\d{1,2}(?!\d))?';
+    r'(?:\d{1,3}(?:,\d{2})+,\d{3}(?!\d)'
+    '|\\d{1,3}(?<sep>[,.\u00a0\u202f ])\\d{3}(?!\\d)(?:\\k<sep>\\d{3}(?!\\d))*'
+    r'|\d+)(?:[.,]\d{1,2}(?!\d))?|[.]\d{1,2}(?!\d)';
 const _gap = '[ \u00a0\u202f]*';
 
 final _markPattern = _marks.map(RegExp.escape).join('|');
 final _before = RegExp(
-  '(?<![\\p{L}])($_markPattern)\\.?$_gap[:\\-]?$_gap($_number)(?![\\d])',
+  '(?<![\\p{L}])($_markPattern)(?:(?<=[\\p{L}\\p{M}])\\.)?$_gap[:\\-]?$_gap($_number)(?![\\d])',
   caseSensitive: false,
   unicode: true,
 );
 final _after = RegExp(
-  '(?<![\\d.,/:\\-*#])($_number)$_gap($_markPattern)(?![\\p{L}])'
+  '(?<![\\d.,/*#]|\\d:|[\\p{L}\\d]-)($_number)$_gap($_markPattern)(?![\\p{L}])'
   '(?!\\.?$_gap[:\\-]?$_gap\\d)',
   caseSensitive: false,
   unicode: true,
@@ -114,7 +116,12 @@ final _separator = RegExp('[,.\u00a0\u202f ]');
 
 /// The last separator before one or two digits is the decimal point; any
 /// other groups thousands.
-double? _value(String raw) {
+double? _value(String raw, String currency) {
+  // In rupees a point never groups: "Rs. 7.000" is seven.
+  if ((currency == 'NPR' || currency == 'INR') &&
+      _threeDecimals.hasMatch(raw)) {
+    return double.tryParse(raw);
+  }
   final last = raw.lastIndexOf(_separator);
   final decimals = last >= 0 && raw.length - last - 1 <= 2;
   // "0.500" is not five hundred.
@@ -128,6 +135,8 @@ double? _value(String raw) {
   );
 }
 
+final _threeDecimals = RegExp(r'^\d+\.\d{3}$');
+
 typedef _Money = ({int start, int end, double value, bool home});
 
 List<_Money> _money(String text, String currency) {
@@ -138,7 +147,7 @@ List<_Money> _money(String text, String currency) {
     if (mark.toLowerCase() == 'try' && mark != 'TRY') return;
     if (found.any((x) => m.start < x.end && x.start < m.end)) return;
     if (_scale.hasMatch(text.substring(m.end))) return;
-    final value = _value(raw);
+    final value = _value(raw, currency);
     if (value == null || value <= 0) return;
     found.add((
       start: m.start,
@@ -152,7 +161,7 @@ List<_Money> _money(String text, String currency) {
     add(m, m[1]!, m[2]!);
   }
   for (final m in _after.allMatches(text)) {
-    add(m, m[2]!, m[1]!);
+    add(m, m[3]!, m[1]!);
   }
   return found..sort((a, b) => a.start.compareTo(b.start));
 }
@@ -160,12 +169,15 @@ List<_Money> _money(String text, String currency) {
 final _balanceLead = RegExp(
   r'(?:\b(?:bal|balance|available|avail|avl|remaining|limit|saldo|kontostand'
   r'|solde|guthaben|disponible|disponibile)\b|υπόλοιπο|मौज्दात|बाँकी|ब्यालेन्स'
-  r'|बैलेंस|शेष)(?:\s*(?:is|of|now|:|=|-|\.))*\s*$',
+  r'|बैलेंस|शेष)(?:\s+in\s+(?:your\s+)?(?:a/c|acct|account))?(?:\s*(?:is|of|now|:|=|-|\.))*\s*$',
   caseSensitive: false,
 );
+
+/// "NPR 90 left", but not "NPR 90 Available balance: NPR 500".
 final _balanceTail = RegExp(
-  r'^\s*(?:is\s+)?(?:(?:your|the)\s+)?(?:(?:available|current|new|remaining)\s+)?'
-  r'(?:balance|bal\b|available|left\b|remaining)',
+  r'^[^\S\r\n]*(?:is\s+)?(?:(?:your|the)\s+)?(?:(?:available|current|new|remaining)\s+)?'
+  r'(?:balance|bal\b|available|left\b|remaining)'
+  '(?!\\s*(?:is|of|now)?\\s*[:=.\\-]?\\s*(?:$_markPattern)\\.?\\s*\\d)',
   caseSensitive: false,
 );
 
@@ -226,6 +238,13 @@ final _requestMore = RegExp(
   r'|\bbill\b[^.]{0,40}\b(?:generated|ready)\b',
 );
 
+/// A bill, a limit or someone's request, however finished it sounds.
+final _notYetPaid = RegExp(
+  r'\bcollect request\b|\bapprove or decline\b|\bbill\b[\s\S]{0,80}?\bdue by\b'
+  r'|\b(?:mandate|autopay)\b(?:[^.]|\.\d){0,80}\b(?:registered|revoked|created|paused|set up)\b',
+);
+final _moved = RegExp(r'\b(?:debited|charged|paid|spent|deducted)\b');
+
 /// Points are not money, even when "received".
 final _points = RegExp(r'\bnpr [\d.]+ (?:reward |loyalty )?points\b');
 final _paid = RegExp(
@@ -247,7 +266,10 @@ final _inWay = RegExp(
   '|\\b(?:paid|sent|transferred) ${_money1}to you\\b'
   r'|\bsent to you\b|\bpaid to you\b'
   r"|\byou(?:'ve|’ve| have)? (?:just )?(?:received|got)\b(?! an? (?:request|invoice|message))"
-  r'|\b(?:been|got|you were) paid\b|\breceived by you\b'
+  r"|\b(?:you(?:'ve|’ve| have) been|got|you were) paid\b"
+  r'|\blanded in\b'
+  '|\\byou earned ${_money1}interest\\b'
+  r'|\breceived by you\b'
   r'|\bpaid your (?:(?:money|payment) )?request\b'
   '|\\badded $_money1?to your\\b'
   '|\\b$_money1(?:has been )?added to your\\b',
@@ -259,8 +281,29 @@ final _outWay = RegExp(
   r'|(?<!\byou )(?<!\bhave )\breceived your (?:payment|money|transfer)\b'
   '|\\bpayment (?:of $_money1)?to\\b'
   '|\\b(?:paid|sent|transferred) ${_money1}to (?!you\\b)'
-  r'|\bpayment to\b',
+  r'|\bpayment to\b'
+  '|\\breceived ${_money1}from your (?:[a-z]+ ){0,3}?(?:a/c|acct|account)\\b'
+  r'|\byour (?:[a-z]+ )?(?:transaction|transfer)\b(?:[^.!?]|\.\d){0,100}?\bcredited to (?!your\b)'
+  // "Acct 51 debited for NPR 180.00 on 10-Nov; GREEN HOTEL credited."
+  '|\\bdebited (?:for|with|by) $_money1[^;.]{0,20}; ?(?:bal balance )?'
+  r'(?!(?:your )?(?:acct|a/c|account)\b)[^;.]{2,40}? credited\b',
 );
+
+/// A card used somewhere is money out, unless it came back.
+const _on = r'(?:[^.!?\n]|\.\d)';
+final _cardUse = RegExp(
+  '\\b(?:transaction|trx|txn|purchase)\\b$_on{0,80}?\\bat (?!your|our|the )[\\p{L}]'
+  '|\\bmade an? ${_money1}transaction with\\b'
+  '|\\bcard (?:purchase|transaction)\\b'
+  '|\\bcard\\b$_on{0,60}?\\bused (?:at|for)\\b'
+  '|\\busing (?:your )?(?:[a-z]+ ){0,3}card\\b$_on{0,40}?\\bat\\b'
+  '|\\bat $_on{2,40}? on (?:your )?card ending\\b',
+  unicode: true,
+);
+final _cameBack = RegExp(
+  r'\b(?:refund|revers|credited|cash ?back|deposit|received|returned)',
+);
+final _cardUsed = RegExp(r'\bcard has been used (?:at|for)\b');
 
 /// Somebody else paid, sent or got it, and it is not said to or from whom.
 final _third = RegExp(
@@ -275,8 +318,11 @@ final _unsureWay = RegExp(
   '|\\bpayment (?:of $_money1)?from (?!your\\b|my\\b)'
   // A charge on a card, or in some apps only a request for money.
   r'|\bcharged you\b|\byou charged\b|\byou earned\b'
-  r'|\bpayment received\b(?! (?:from|by)\b)',
+  r'|\bpayment received\b(?! (?:from|by)\b)'
+  // Paying off a card or loan, as the app that sent it tells it.
+  '|\\bpayment\\b$_on{0,80}?\\bcredited (?:to|towards) your (?:[a-z]+ ){0,4}?(?:card|loan)\\b',
 );
+
 /// Money that came back, or was sent by someone: the other words would be
 /// read the wrong way round.
 final _turned = RegExp(r'\b(?:was|has been|been) returned\b');
@@ -320,6 +366,9 @@ bool? _ownMove(String low) {
   final out = _outWay.hasMatch(low);
   if (into && out) return (income: null, unsure: true);
   if (into || out) return (income: into, unsure: false);
+  if (_cardUse.hasMatch(low) && !_cameBack.hasMatch(low)) {
+    return (income: false, unsure: false);
+  }
   final third = _third.allMatches(low).any((m) => !_notWho.contains(m[1]));
   final unsure = third || _sentBy.hasMatch(low) || _unsureWay.hasMatch(low);
   return (income: null, unsure: unsure);
@@ -343,6 +392,45 @@ final _shopAt = RegExp(
   caseSensitive: false,
   unicode: true,
 );
+
+/// Where else a name stands when neither reader above has found one.
+final _labelledName = RegExp(
+  r'(?:^|[\n.;,]\s*)(?:merchant(?: name)?|at|location|payee|beneficiary|store|shop)\s*:\s*([^\n;]+)',
+  caseSensitive: false,
+);
+final _paidPlaces = [
+  RegExp(
+    r'; ?(?:bal balance )?([^;.]{2,40}?) credited\b',
+    caseSensitive: false,
+  ),
+  RegExp(r'\b(?:towards|trf to) ([^\n]+)', caseSensitive: false),
+  RegExp(
+    '\\bpaid\\b$_on{0,40}? via [^.\\n]{2,30}? for ([^\\n]+)',
+    caseSensitive: false,
+  ),
+  RegExp(
+    '\\b(?:spent|transaction|purchase|booking)\\b$_on{0,80}?\\bon '
+    r'(?!(?:your|my|card|the|mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b)'
+    r'([\p{L}][^\n]*)',
+    caseSensitive: false,
+    unicode: true,
+  ),
+];
+final _rail = RegExp(
+  r'^(?:neft|imps|rtgs|upi|ach|ecs|atm|refund|interest|reward|recurring|bill|loan|emi)\b',
+  caseSensitive: false,
+);
+
+String _named(List<RegExp> places, String copy, String label) {
+  for (final place in places) {
+    for (final m in place.allMatches(copy)) {
+      final name = _clean(cleanName(m[1]!.trim(), label), label);
+      if (name.isNotEmpty && !_rail.hasMatch(name)) return name;
+    }
+  }
+  return '';
+}
+
 final _moneyTail = RegExp(r'\s*\b(?:npr|usd)\b.*$', caseSensitive: false);
 final _verbTail = RegExp(
   r'\s+(?:(?:has|have|was|is|been)\s+)*(?:credited|debited|received|paid|sent)$',
@@ -352,10 +440,7 @@ final _notNameChars = RegExp(r'[^\p{L}0-9]', unicode: true);
 
 /// Without money left in it, and never the app's own name.
 String _clean(String name, String label) {
-  final s = name
-      .replaceAll(_moneyTail, '')
-      .replaceAll(_verbTail, '')
-      .trim();
+  final s = name.replaceAll(_moneyTail, '').replaceAll(_verbTail, '').trim();
   String letters(String x) => x.toLowerCase().replaceAll(_notNameChars, '');
   final a = letters(s), b = letters(label);
   if (a.isEmpty || (b.length >= 3 && (a.contains(b) || b.contains(a)))) {
@@ -387,6 +472,17 @@ final _esewaGot = RegExp(
 final _notPlain = RegExp(r'load|receive|refund|cashback|reversal|request');
 final _phoneOrMask = RegExp(r'^[\d*Xx# +\-]{7,}$');
 final _bankWord = RegExp(r'\bbank\b', caseSensitive: false);
+
+/// "Dear Sita," before the message, and eSewa's "Thank you. eSewa." after it.
+final _greeting = RegExp(
+  r"^\s*(?:dear|hi|hello|hey|namaste)(?:\s+[\p{L}\p{M}.'’\-]+){0,4}\s*[,!]\s*",
+  caseSensitive: false,
+  unicode: true,
+);
+final _esewaBye = RegExp(
+  r'\s*\bthank you[.!,]?\s*(?:team )?e-?sewa\.?\s*$',
+  caseSensitive: false,
+);
 
 SmsCandidate? _readEsewa(
   String text,
@@ -474,13 +570,15 @@ SmsReading readNotice({
   final head = title.trim();
   final shown = head.isNotEmpty && head.toLowerCase() != name.toLowerCase();
   final body = shown ? '$head\n$text' : text;
+  var said = text.replaceFirst(_greeting, '');
+  if (package == _esewa) said = said.replaceFirst(_esewaBye, '');
 
   String digits(String s) =>
       s.replaceAllMapped(_devanagari, (m) => '${m[0]!.codeUnitAt(0) - 0x0966}');
   // eSewa is in Nepali rupees whatever "Rs" means where the phone is.
   final home = package == _esewa && currency != 'NPR' ? '' : currency;
   final top = _rewrite(shown ? digits(head) : '', home);
-  final main = _rewrite(digits(text), home);
+  final main = _rewrite(digits(said), home);
   final amounts = [...top.home, ...main.home];
   final foreign = top.foreign || main.foreign;
   if (amounts.isEmpty && !foreign) return nothing;
@@ -512,13 +610,18 @@ SmsReading readNotice({
     allowedSenders: [sender],
   );
   final low = copy.toLowerCase();
-  if (read.leftOut case final why? when why != LeftOut.otherCurrency) {
+  final used = _cardUsed.hasMatch(low);
+  if (read.leftOut case final why?
+      when why != LeftOut.otherCurrency && !(used && why == LeftOut.offer)) {
     return out(why);
   }
   if (amounts.isEmpty) return out(LeftOut.otherCurrency);
   if (_codeMore.hasMatch(low)) return out(LeftOut.code);
   if (_failedMore.hasMatch(low)) return out(LeftOut.failed);
   if (_requestMore.hasMatch(low) && !_paid.hasMatch(low)) {
+    return out(LeftOut.request);
+  }
+  if (_notYetPaid.hasMatch(low) && !_moved.hasMatch(low)) {
     return out(LeftOut.request);
   }
   if (_points.hasMatch(low) ||
@@ -574,7 +677,7 @@ SmsReading readNotice({
     );
   }
   if (package == _esewa) {
-    final exact = _readEsewa(digits(text).trim(), made);
+    final exact = _readEsewa(digits(said).trim(), made);
     if (exact != null && home.isNotEmpty) return found(exact);
   }
 
@@ -602,14 +705,19 @@ SmsReading readNotice({
   }
 
   final isIncome = way.income ?? c!.isIncome;
-  var merchant = _clean(
-    (isIncome ? _paidMe : _paidName).firstMatch(copy)?[1] ??
-        // Read for the other direction, the name would be the wrong side.
-        (c != null && c.isIncome == isIncome ? c.merchant : ''),
-    name,
-  );
-  if (merchant.isEmpty && c == null) {
-    // The SMS reader found no verb it knows; "from X" still names the side.
+  // "Location: X" says it outright, and comes before any guess.
+  var merchant = _named([_labelledName], copy, name);
+  if (merchant.isEmpty) {
+    merchant = _clean(
+      (isIncome ? _paidMe : _paidName).firstMatch(copy)?[1] ??
+          // Read for the other direction, the name would be the wrong side.
+          (c != null && c.isIncome == isIncome ? c.merchant : ''),
+      name,
+    );
+  }
+  if (merchant.isEmpty && (c == null || c.isIncome != isIncome)) {
+    // The SMS reader found no verb it knows, or read it the other way round;
+    // "from X" still names the side.
     final side = RegExp(
       isIncome
           ? r'\bfrom ([\p{L}][\p{L}\p{M} ]{0,30})'
@@ -617,8 +725,9 @@ SmsReading readNotice({
       caseSensitive: false,
       unicode: true,
     ).firstMatch(copy)?[1];
-    merchant = _clean(side ?? '', name);
+    merchant = _clean(cleanName(side ?? '', name), name);
   }
+  if (merchant.isEmpty && !isIncome) merchant = _named(_paidPlaces, copy, name);
 
   var kind = c?.kind ?? MoneyKind.payment;
   var otherName = c?.otherName ?? '';

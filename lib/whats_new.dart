@@ -78,6 +78,20 @@ class WhatsNewPhone {
 /// Release notes by version: up to three rows each. A version with no entry
 /// shows nothing. Copy follows the Copy rules in docs/DESIGN_SYSTEM.md.
 const Map<String, List<WhatsNewItem>> kWhatsNew = {
+  '1.18.0': [
+    WhatsNewItem(
+      title: 'Payments from your apps',
+      caption: 'Set it up in Automatic tracking.',
+    ),
+    WhatsNewItem(
+      title: 'Edit lent and borrowed money',
+      caption: 'Change the person, amount or date.',
+    ),
+    WhatsNewItem(
+      title: 'Better QR cards',
+      caption: 'Crop the picture, and pin more than one.',
+    ),
+  ],
   '1.17.0': [
     WhatsNewItem(
       title: 'A new look',
@@ -251,6 +265,12 @@ const Map<String, List<WhatsNewItem>> kWhatsNew = {
 /// Each release's picture: three mini phones, left, centre, right. A version
 /// with no entry shows no picture.
 const Map<String, List<WhatsNewPhone>> kWhatsNewHeroes = {
+  // The tracking page, the payments it found, QR cards.
+  '1.18.0': [
+    WhatsNewPhone(title: 'Automatic tracking', rows: 5),
+    WhatsNewPhone(title: 'New payments', ticks: 3, rows: 5),
+    WhatsNewPhone(title: 'QR cards', rows: 5),
+  ],
   // Themes, the new Home, QR cards.
   '1.17.0': [
     WhatsNewPhone(title: 'Appearance', rows: 5),

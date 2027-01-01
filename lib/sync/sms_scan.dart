@@ -28,6 +28,17 @@ const _sliceMicros = 6000;
 final _read = <(String, int), ({String sender, String body, SmsReading was})>{};
 String _readFor = '';
 
+/// One message that breaks the reader must never keep the others from being
+/// read. Null when it did; only the error's kind is printed, never content.
+SmsReading? _safely(SmsReading Function() read) {
+  try {
+    return read();
+  } catch (e) {
+    debugPrint('A message could not be read: ${e.runtimeType}');
+    return null;
+  }
+}
+
 Future<List<SmsReading>> _readAll(ExpenseStore store, List<_Raw> raw) async {
   final allowed = List<String>.of(store.smsSenders);
   if (_readFor != allowed.join('\n')) {
@@ -60,13 +71,17 @@ Future<List<SmsReading>> _readAll(ExpenseStore store, List<_Raw> raw) async {
     } else if (done(m)) {
       out.add(const SmsReading());
     } else {
-      final was = readSms(
-        id: m.id,
-        sender: m.sender,
-        body: m.body,
-        dateMs: m.dateMs,
-        allowedSenders: allowed,
-      );
+      final was =
+          _safely(
+            () => readSms(
+              id: m.id,
+              sender: m.sender,
+              body: m.body,
+              dateMs: m.dateMs,
+              allowedSenders: allowed,
+            ),
+          ) ??
+          const SmsReading();
       _read[(m.id, m.dateMs)] = (sender: m.sender, body: m.body, was: was);
       out.add(was);
     }
@@ -75,11 +90,10 @@ Future<List<SmsReading>> _readAll(ExpenseStore store, List<_Raw> raw) async {
 }
 
 /// Sorts messages already read, against what the store holds at the time.
-typedef CaptureSorter =
-    CaptureSorted Function([
-      Map<String, bool?> answers,
-      Map<String, bool?> ways,
-    ]);
+typedef CaptureSorter = CaptureSorted Function([
+  Map<String, bool?> answers,
+  Map<String, bool?> ways,
+]);
 
 /// Reads the inbox from [sinceMs] and sorts what it finds. Messages in the
 /// old imported list stay skipped.
@@ -141,7 +155,14 @@ Future<CaptureSorter> openCaptures(
         dateMs: raw[i].dateMs,
       ),
     // What the phone kept is waiting however old it is.
-    for (final n in notices) _noticeMessage(store, n),
+    for (final n in notices)
+      if (_noticeMessage(store, n) case (
+        reading: final reading?,
+        :final sender,
+        :final body,
+        :final dateMs,
+      ))
+        (reading: reading, sender: sender, body: body, dateMs: dateMs),
   ];
   var timed = !kDebugMode;
   return ([
@@ -171,24 +192,26 @@ Future<CaptureSorter> openCaptures(
   };
 }
 
-({SmsReading reading, String sender, String body, int dateMs}) _noticeMessage(
+({SmsReading? reading, String sender, String body, int dateMs}) _noticeMessage(
   ExpenseStore store,
   AppNotice n,
 ) {
-  final reading = readNotice(
-    id: n.id,
-    package: n.package,
-    label: n.label,
-    title: n.title,
-    text: n.text,
-    dateMs: n.dateMs,
-    currency: store.currency,
+  final reading = _safely(
+    () => readNotice(
+      id: n.id,
+      package: n.package,
+      label: n.label,
+      title: n.title,
+      text: n.text,
+      dateMs: n.dateMs,
+      currency: store.currency,
+    ),
   );
   return (
     reading: reading,
     sender: n.package,
     // A left-out one has no candidate to carry the text.
-    body: reading.candidate?.body ?? '${n.title}\n${n.text}'.trim(),
+    body: reading?.candidate?.body ?? '${n.title}\n${n.text}'.trim(),
     dateMs: n.dateMs,
   );
 }
@@ -204,6 +227,11 @@ Future<List<AppNotice>> waitingNotices(ExpenseStore store) async {
   for (final n in await payApps.waiting()) {
     final message = _noticeMessage(store, n);
     final reading = message.reading;
+    // Kept for a version that can read it.
+    if (reading == null) {
+      keep.add(n);
+      continue;
+    }
     if (reading.candidate == null) {
       reading.leftOut == null || reading.leftOut == LeftOut.code
           ? drop.add(n.id)

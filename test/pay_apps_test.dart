@@ -1,7 +1,10 @@
 // The Dart side of the payment-app channel. The channel is mocked.
+import 'dart:io';
+
 import 'package:expense/store.dart';
 import 'package:expense/sync/pay_apps.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -75,6 +78,38 @@ void main() {
     FakePhone(connected: false, reconnects: false);
     await payApps.refresh();
     expect(payApps.stopped, isFalse);
+  });
+
+  test('the phone says when the listener connects', () async {
+    final phone = twoApps(connected: false, reconnects: false);
+    await payApps.refresh();
+    expect(payApps.stopped, isTrue);
+    phone.connected = true;
+    await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .handlePlatformMessage(
+          payChannel.name,
+          payChannel.codec.encodeMethodCall(const MethodCall('changed')),
+          (_) {},
+        );
+    expect(payApps.stopped, isFalse);
+  });
+
+  test('the manifest names exactly the payment apps Dhadda knows', () {
+    const main = 'android/app/src/main';
+    final manifest = File('$main/AndroidManifest.xml').readAsStringSync();
+    final store = File('$main/kotlin/com/dhadda/expense/PaymentStore.kt')
+        .readAsStringSync();
+    final known = RegExp(r'KNOWN = listOf\(([\s\S]*?)\n    \)')
+        .firstMatch(store)![1]!;
+    List<String> all(String pattern, String from) => [
+      for (final m in RegExp(pattern).allMatches(from)) m[1]!,
+    ];
+    final ids = all('"([^"]+)"', known);
+    expect(ids, contains('com.f1soft.esewa'));
+    expect(ids.toSet(), hasLength(ids.length));
+    expect(all('<package android:name="([^"]+)"', manifest), ids);
+    // The list of every installed app is never asked for.
+    expect(manifest, isNot(contains('QUERY_ALL_PACKAGES')));
   });
 
   test('a refresh during a refresh reads once more', () async {

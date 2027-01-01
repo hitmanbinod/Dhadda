@@ -24,7 +24,7 @@ void main() {
       type: 'expense',
       amount: 450,
       categoryId: 'food',
-      date: DateTime(now.year, now.month, now.day - 1, 12),
+      date: DateTime(now.year, now.month, now.day),
       note: 'Lunch',
       mode: 'cash',
       projectId: project,

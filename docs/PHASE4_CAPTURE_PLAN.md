@@ -162,7 +162,7 @@ app's style rather than captured.
 **Finding the apps without seeing every app.** Google Play treats the list of installed apps as
 personal data and restricts `QUERY_ALL_PACKAGES`, so it is not used. Known payment apps are named
 one by one in the manifest, which Android allows. "Add another app" lists apps that have sent a
-notification since access was given: name only, text unread. **Not proven yet**; part of the trial.
+notification since access was given: name only, text unread. Proven in the trial.
 
 **Limits, to be said plainly**
 - Only payments made after it is switched on, and only apps that notify them.
@@ -198,13 +198,59 @@ survive.** Read from the system log; the captured notifications were not read.
   file. It was lifted over adb with the owner's yes, for Dhadda Dev only. Everyone who installs
   the APK from GitHub on a recent Android can meet it. So 4.2 also needs a step that notices access is
   still off after Android's page and explains "Allow restricted settings". Approved from a picture and
-  built on the Dart side the same day (`build/mocks/notify/tracking_5.png`). The listener's channel must add
+  built on the Dart side the same day (`build/mocks/notify/tracking_5.png`). The listener's channel has
   `openAppInfo` and `lockable` in `status` (false below Android 13 and for a copy a store installed).
   **To check on a phone before it ships:** that App info really has "Allow restricted settings" under the three
   dots on HyperOS. It was never seen there, because the lock was lifted over adb.
 - Listening since about 19:25 with Autostart off. Autostart was turned on over adb with the owner's yes, and the trial's
-  own explanation and four app switches were only on from 20:00:45, so the night counts from there. Nothing is known yet
-  about a night or a real payment.
+  own explanation and four app switches were only on from 20:00:45, so the night counts from there.
+
+**Trial passed (2027-01-01, 08:08).** Read over adb: times and counts, and with the owner's yes two eSewa messages.
+- Still listening in the morning. Closed twice by the phone and back by itself: swiped away at 21:45 (2 seconds),
+  "clear all" at 23:48 (22 seconds). Short drops in between reconnected within a second.
+- eSewa: a real payment arrived in under a second. The other notice was a saved QR picture, which is no payment.
+- Seen again after a reconnect, a notice was not stored twice. 17 app names noted, 16 from Android and 1 from the notification.
+- **The reader was wrong on the real payment:** eSewa greets and signs its messages, so the exact rules did not match and
+  it would have asked "Spent or received?". Fixed, with made-up samples in that shape.
+- Not seen: Khalti, PrabhuPAY and BankSmart messages, money received, an eSewa QR payment.
+
+**Built (2027-01-01):** the listener, its storage and channel; the trial code is gone.
+
+**Measured against PennyWise (2027-01-01).** Its public source (main branch, 2026-12-31) was read, and the 483 made-up
+messages of its own tests in the currencies Dhadda has were run through both readers. Its *general* reader is the fair
+match: PennyWise uses it for every app but the eight banks it has rules for. It was copied roughly into a throwaway
+script, and its name and noise checks are simplified there. Messages and script are not in the project (AGPL).
+
+| Of 483 messages | PennyWise's general reader | Dhadda before | Dhadda now |
+|---|---|---|---|
+| Payment missed | 173 | 10 | 4 |
+| Wrong amount | 1 | 7 | 0 |
+| Wrong direction | 6 | 9 | 2 |
+| Not a payment, but read as one | 2 | 1, and 5 asked about | 1, and 1 asked about |
+| Direction asked, not guessed | never asks | 97 | 52 |
+| Name missing or different | 139 | 169 | 167 |
+
+- "Before" is after the crash below was fixed. "Now" flatters Dhadda: the rules were improved while looking at these
+  messages. Most missing names are labels PennyWise's bank rules make up ("UPI Transaction"). For its eight banks
+  PennyWise's own rules stay more exact about names.
+- **Crash found and fixed, in bank SMS too:** a word such as "load" or "sent" in long remarks at the end of a message
+  broke the reader, and with it the whole scan. 1.17.0 has this. One message can no longer stop the others.
+- **Wrong amounts fixed:** "NPR 5,000.00 15/06/2026" was read as 500,000.15 in a notification. Bank SMS was not affected.
+
+| Staying alive and keeping everything | PennyWise | Dhadda |
+|---|---|---|
+| Notices still on screen after the phone stopped it | not picked up | picked up |
+| Asks Android to connect again | no | yes |
+| Says so when the phone stopped it, with the way to fix it | no | yes |
+| Kept until dealt with | retries for 3 days | 90 days |
+| Payments of an app without its own rules | a suggestion, if it sees an account or a name | always shown |
+| Direction not clear | takes the first word it knows | asks |
+| Text in a list ("3 new messages") | yes | yes, new lines only |
+| The same notice posted again at once | dropped | dropped (10 seconds) |
+| Notice that stays up | apps the user picked | known payment apps |
+| Tells you the moment a payment arrives | yes | **no**, needs the owner's word and a picture first |
+
+Read from code, not from running PennyWise. Still to do on a phone: the same test notifications sent to both apps.
 
 **Google Play:** no rule or form for notification access was found on the policy pages (read
 2026-12-26); the general rules on explanation and consent apply. See `docs/PLAY_STORE.md`.

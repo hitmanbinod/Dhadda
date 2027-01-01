@@ -994,7 +994,7 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
 - All bottom sheets clip to their rounded top (`bottomSheetTheme`).
 - One-time codes are always masked.
 
-### Automatic tracking (2026-12, unreleased)
+### Automatic tracking (from 1.18.0)
 
 - **Page:** `PageTopBar`, one caption line, then `SettingsCard`s: what to do, Bank SMS, App notifications. A listener
   the phone stopped is said in the expense colour on the row and in Settings, value "Fix".

@@ -2925,3 +2925,14 @@ Branch `feat/motion-foundation`, one session, separate commits:
   - At the owner's word the arm64 release of `c14d2c2` went onto the red app on the Redmi as an update (23:40, same
     version, data kept); it opens without errors. Dhadda Dev was not touched. The owner is trying it; the header's
     smoothness and a real QR's crop are still not measured on the phone.
+- 2027-01-01, payment notifications on the phone (4.2, 1.18.0+23). Not pushed, not installed:
+  - The one-night trial passed; its code is replaced by `PaymentListener`, `PaymentStore` and `PaymentAppsBridge`. Privacy
+    text, What's new, PARITY and PLAY_STORE updated.
+  - eSewa's real message (greeting and sign-off) is read exactly. Nothing of the real messages is in the project.
+  - Measured against PennyWise, see PHASE4_CAPTURE_PLAN 4.2. That found a crash in the reader which also affects bank SMS in
+    1.17.0 (words in long remarks); fixed.
+  - Eleven tests failed only because it was the 1st of January (entries "yesterday", fixed 2027 dates). Changed in the tests.
+  - Checks: full suite in two halves, 2360 passed, 1 skipped; `photo_crop_test` "a saved card can be cropped" failed once under load
+    (Windows still held the old file) and passes alone. Analyze no errors or warnings, tokens in sync, arm64 debug build passes.
+  - Not checked: the new listener has not run on a phone; lists, repeats and ongoing notices are untested there, as is the
+    Autostart reading and where HyperOS has "Allow restricted settings".

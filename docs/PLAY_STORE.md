@@ -29,7 +29,7 @@ Google Play does not let an app update itself from anywhere else. The updater an
 `REQUEST_INSTALL_PACKAGES` are left out of an app bundle automatically (`updaterBuild` in
 `android/app/build.gradle.kts`). Before submitting, check that the bundle's manifest does not list it.
 
-## Notifications (planned for 4.2, payment apps)
+## Notifications (4.2, payment apps, from 1.18.0)
 
 Read on 2026-12-26: Google Play's
 [permissions policy](https://support.google.com/googleplay/android-developer/answer/16558241) has

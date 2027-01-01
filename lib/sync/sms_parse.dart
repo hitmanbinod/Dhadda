@@ -238,7 +238,7 @@ final _signature = RegExp(
 
 // "Dr. by NPR 5" and "NPR 5 Cr." are how some banks say debited and credited.
 final _drCr = RegExp(
-  r'\b([dc])r\b\.?(?= (?:by|with|for) (?:npr|nrs|rs))|(?<=\d )([dc])r\b\.?(?! [a-z])',
+  r'\b([dc])r\b\.?(?= (?:(?:by|with|for) )?(?:npr|nrs|inr|rs)\b)|(?<=\d )([dc])r\b\.?(?! [a-z])',
   caseSensitive: false,
 );
 
@@ -785,13 +785,18 @@ const _notNames = {
 final _numberOrMask = RegExp(r'\d{3,}|[*#]|x{3,}', caseSensitive: false);
 final _alphanumeric = RegExp('[A-Za-z0-9]');
 final _notLetters = RegExp('[^a-z]');
-final _notAName = RegExp(r'^(?:www\.|https?\b)|\byour\b|\b(?:account|wallet)$');
+final _notAName = RegExp(
+  r'^(?:www\.|https?\b)|\byour\b|\b(?:account|wallet)$'
+  // "Reply STOP to stop all texts", "from registered mobile".
+  r'|^(?:stop(?! ?&| n )|dispute|use|opt|unsubscribe|registered|top[- ]?up|merchant site)\b',
+);
 
 String _letters(String s) => s.toLowerCase().replaceAll(_notLetters, '');
 
 final _joinedRemark = RegExp(r'\s+-\s|(?<=[A-Z]{2})-(?=[a-z\u0900-\u097F])');
 
-String _cleanName(String raw, String sender) {
+/// The name [raw] starts with, or nothing when it is not one.
+String cleanName(String raw, String sender) {
   var s = raw.split(_joinedRemark).first;
   final stop = _nameStop.firstMatch(s.toLowerCase());
   if (stop != null) s = s.substring(0, stop.start);
@@ -832,7 +837,7 @@ String _merchant(
   final tagged = words.matches(_taggedName, low,
       const ['qr', 'fpqr', 'nqr', 'cips', 'ibft']).firstOrNull;
   if (tagged != null) {
-    final name = _cleanName(
+    final name = cleanName(
         text.substring(tagged.end - tagged.group(1)!.length, tagged.end),
         sender);
     if (name.isNotEmpty) return name;
@@ -841,7 +846,7 @@ String _merchant(
   for (final lead in isIncome ? const ['from', 'at'] : const ['at', 'to', 'from']) {
     for (final m in leads) {
       if (m.group(1) != lead) continue;
-      final name = _cleanName(text.substring(m.end), sender);
+      final name = cleanName(text.substring(m.end), sender);
       if (name.isNotEmpty) return name;
     }
   }
@@ -1029,8 +1034,12 @@ SmsReading readSms({
 
   // Remarks can hold words like "received"; read direction without them first.
   final remarks = _remarks(words, text, low);
-  final withoutRemarks =
-      verbText.replaceRange(remarks.start, remarks.end, ' ');
+  // Blanked, not cut: every word is looked up at its place in the message.
+  final withoutRemarks = verbText.replaceRange(
+    remarks.start,
+    remarks.end,
+    ' ' * (remarks.end - remarks.start),
+  );
   final wallet = _walletSender.hasMatch(from);
   // A bank's money message is never dropped for using words not known here.
   final direction = _direction(words, withoutRemarks, amount, wallet) ??

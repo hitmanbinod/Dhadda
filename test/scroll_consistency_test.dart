@@ -36,10 +36,10 @@ void main() {
       ]),
     );
     final now = DateTime.now().millisecondsSinceEpoch;
-    // Today always has rows down to the finger. Soon after midnight it would
-    // have only a few, and the finger would land on a date heading.
+    // Today always has rows down to the finger, and enough to fling. Soon after
+    // midnight, or on the 1st, it would have only a few.
     store.transactions = [
-      for (var i = 0; i < 14; i++)
+      for (var i = 0; i < 40; i++)
         Txn(
           id: 'today$i',
           type: 'expense',

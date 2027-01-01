@@ -21,6 +21,7 @@ class MainActivity : FlutterFragmentActivity() {
     private val media by lazy { MediaBridge(this) }
     private val backup by lazy { BackupBridge(this) }
     private val widgetPicker by lazy { WidgetPickerBridge(this) }
+    private var payApps: PaymentAppsBridge? = null
     private var permResult: MethodChannel.Result? = null
     /** Android is bringing back an activity it had closed, old intent and all. */
     private var restored = false
@@ -121,6 +122,10 @@ class MainActivity : FlutterFragmentActivity() {
         RendererPolicy.register(this, flutterEngine.dartExecutor.binaryMessenger)
         UpdateBridge(this).register(flutterEngine.dartExecutor.binaryMessenger)
         backup.register(flutterEngine.dartExecutor.binaryMessenger)
+        payApps = PaymentAppsBridge(
+            this,
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "expense/payapps"),
+        ).also { it.attach() }
         // Haptics vocabulary: CONFIRM / REJECT exist from API 30; Dart falls
         // back to impacts below that, so "unsupported" is a normal answer.
         MethodChannel(
@@ -307,6 +312,11 @@ class MainActivity : FlutterFragmentActivity() {
                 result.notImplemented()
             }
         }
+    }
+
+    override fun onDestroy() {
+        payApps?.detach()
+        super.onDestroy()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

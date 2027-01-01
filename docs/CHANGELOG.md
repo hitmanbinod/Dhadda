@@ -3,7 +3,7 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
-## Unreleased
+## 1.18.0 — unreleased (Payments from your apps)
 
 - The top of Home, History, Insights and Ledger is laid out as in 1.16.0 again: large headings with room above, and
   the buttons and your profile picture on the heading's line. As you scroll they glide up into the bar and the heading
@@ -22,10 +22,12 @@ Releases + F-Droid only.
 - Settings: "Automatic tracking" is one page for everything that finds payments by itself. SMS import, Allowed
   senders and My accounts moved there, and "Scan messages" is "Check payments" there. Home's menu keeps "Scan messages".
 - Checking payments: tap a row's icon to choose its category before adding it.
-- Notification access: if Android keeps the switch locked, Dhadda shows the two steps that unlock it (part of the same
-  switched-off feature).
-- Payment app notifications: reading, sorting and the screens are in the code but switched off, because the part
-  that listens for notifications is not built yet.
+- New: payments from your apps' notifications, for apps that send no SMS, such as eSewa or Google Wallet. Off until you
+  switch it on in Settings > Automatic tracking, and only for the apps you choose. Nothing is added before you check it.
+- Fixed: a bank message with certain words in its remarks, such as "Load eSewa", could stop the whole message scan.
+- If a message doesn't say whether money went out or came in, Dhadda asks.
+- If your phone stops the reading, Automatic tracking says so. "Keep it working" shows what your phone needs.
+- If Android keeps notification access locked, Dhadda shows the two steps that unlock it.
 
 ## 1.17.0 — 2026-12-31 (New look)
 

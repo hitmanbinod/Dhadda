@@ -630,6 +630,33 @@ void main() {
     expect(watch.elapsedMilliseconds, lessThan(10000));
   });
 
+  test('words inside long remarks at the end never break the reader', () {
+    for (final sender in ['LBBL_ALERT', 'eSewa', 'com.example.bank']) {
+      final r = readSms(
+        id: 'x',
+        sender: sender,
+        body:
+            'Dear Customer, NPR 740.00 has been withdrawn from your A/C 021##77 '
+            'on 2/05/2026. Remarks: 98XXXXXXXX wallet topup Load eSewa transfer '
+            'sent paid;5521',
+        dateMs: 1700000000000,
+      );
+      expect(r.candidate?.amount, 740);
+      expect(r.candidate?.isIncome, isFalse, reason: sender);
+    }
+  });
+
+  test('a verb after the remarks is still found', () {
+    final r = readSms(
+      id: 'x',
+      sender: 'MY_BANK',
+      body: 'NPR 640.00 Remarks: order of books, please note it was debited.',
+      dateMs: 1700000000000,
+    );
+    expect(r.candidate?.isIncome, isFalse);
+    expect(r.candidate?.askWay, isFalse);
+  });
+
   test('categories match whole words', () {
     final cats = defaultCategories();
     String cat(String body) =>

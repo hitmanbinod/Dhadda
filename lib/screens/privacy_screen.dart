@@ -26,9 +26,17 @@ const kPrivacySections = <({String title, String body})>[
         'entry. Entries made from messages are yours to edit or delete.',
   ),
   (
-    title: 'Your computer',
+    title: 'Payment notifications',
     body:
-        'If you link one, your entries go to it over your own network.',
+        'Read only if you allow it, and only from the apps you switch on. '
+        'Android then shows Dhadda every app’s notifications, but of the other '
+        'apps it keeps only the name. What it reads waits on this phone until '
+        'you check it, then its text is deleted, after 90 days at the latest. '
+        'It is never sent anywhere.',
+  ),
+  (
+    title: 'Your computer',
+    body: 'If you link one, your entries go to it over your own network.',
   ),
   (
     title: 'Camera and photos',

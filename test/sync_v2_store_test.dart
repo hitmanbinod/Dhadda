@@ -573,13 +573,13 @@ void main() {
       // Ambient v1 sync carrying the deleted record: deletion stands.
       final incoming = jsonDecode(a.exportJson()) as Map<String, dynamic>;
       (incoming['transactions'] as List).add(doomed.toJson());
-      incoming['updatedAt'] = '2027-01-01T00:00:00.000Z';
+      incoming['updatedAt'] = '2099-01-01T00:00:00.000Z';
       final msg = await a.importSnapshotString(jsonEncode(incoming));
       expect(msg, startsWith('Synced'));
       expect(a.transactions.any((t) => t.id == doomed.id), isFalse);
       // User-picked file with the record: resurrects (file-restore UX,
       // now via the record-level merge instead of the updatedAt gate).
-      incoming['updatedAt'] = '2027-06-01T00:00:00.000Z';
+      incoming['updatedAt'] = '2099-06-01T00:00:00.000Z';
       final msg2 = await a.importFilePayload(jsonEncode(incoming));
       expect(msg2, startsWith('Imported'));
       expect(a.transactions.any((t) => t.id == doomed.id), isTrue);
