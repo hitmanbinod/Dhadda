@@ -355,12 +355,11 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
     account (or for Insights' "All accounts"), so its total matches the cell.
   - Each day is a bar, as high as its share of the busiest day.
   - Not part of the shared report or "Choose sections".
-- **Split with** (Entry details, expenses only): menu Share, Split, Delete transaction.
-  The Split sheet (`widgets/split_sheet.dart`, on `FormSheetShell`) picks people from
-  Ledger loan names, group members or a typed "+ Person", Equal (`equalSplit`: people +
-  you, leftover paisa to the first people, you last) or By amount (Your part must stay
-  >= 0). Saving calls `ExpenseStore.splitTransaction`: one lent-out loan per person
-  (transaction date, note "Split · <note or category>", same ledger, `splitOf`).
+- **Split with** (Entry details, expenses only): the row "Split with someone" opens the Split sheet
+  (`widgets/split_sheet.dart`): people from Ledger loan names, group members or typed (`BillPeople` on `GroupPeopleCard`),
+  and the group forms' `GroupSplit` (equally, by amount, percent or shares; the odd paisa is yours). Saving calls
+  `ExpenseStore.splitTransaction`: one lent-out loan per person
+  (transaction date, note "Split · <note or category>", same ledger, `splitOf`). Taking everyone off undoes the split.
   **Money rule ("full amount"):** the transaction keeps the full amount paid; Spent,
   Insights, budgets and widgets do not change; the other people's parts are loans.
   Entry details shows a "Split with" section (Pending / Paid back, Your part; a row
@@ -368,6 +367,10 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   sheet, and removing a person with repayments asks first. Deleting the transaction asks
   whether to keep or delete its loans (`deleteWithUndo`); Undo restores both
   (`restoreSplitDeletion`). Web shows the list read-only.
+- **Split a bill** (`quick_split_screen.dart`, Ledger > Groups > +): a new bill shared with anyone, no group made or needed.
+  Paid by you: `ExpenseStore.addSplitBill` saves the expense (payment method last used, full amount) and splits it as above.
+  Paid by someone else: one borrowed loan for your share (`addBorrow`), nothing in Spent; the other people's shares are
+  between them and the payer and are not kept (owner, 2027-01-01). Saving shows Ledger > Loans.
 - **Ledger** (`lent_screen.dart`; formerly "Lent"): Loans (pending/settled,
   lend/borrow, top-ups, repayments, reminders), Groups (split bills equally,
   by amounts, percent or share counts; a group has a type that picks its

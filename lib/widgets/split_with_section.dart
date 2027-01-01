@@ -2,18 +2,23 @@ import 'package:flutter/material.dart';
 
 import '../format.dart';
 import '../store.dart';
+import '../theme/app_icons.dart';
+import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import 'app_card.dart';
+import 'app_icon.dart';
+import 'group_widgets.dart';
 import 'loan_row.dart';
 import 'profile_avatar.dart';
 import 'section_header.dart';
 
 /// Entry details: who shared this expense. One row per lent-out loan made by
 /// Split (avatar, name, Pending / Paid back, the part), then "Your part".
-/// Draws nothing while the transaction has no split. [onEdit] is null for a
-/// read-only view; [onOpenLoan] opens that loan in Ledger.
+/// Without a split it is one row that starts one. [onEdit] is null for a
+/// read-only view, which then draws nothing; [onOpenLoan] opens that loan in
+/// Ledger.
 class SplitWithSection extends StatelessWidget {
   const SplitWithSection({
     super.key,
@@ -34,8 +39,10 @@ class SplitWithSection extends StatelessWidget {
       listenable: store,
       builder: (context, _) {
         final loans = store.splitsOf(txn.id);
-        if (loans.isEmpty) return const SizedBox.shrink();
         final colors = AppColors.of(context);
+        if (loans.isEmpty) {
+          return onEdit == null ? const SizedBox.shrink() : _invite(colors);
+        }
         final symbol = store.currencySymbol;
         String show(double v) =>
             moneyOrHidden(v, store.hideBalance, symbol);
@@ -93,4 +100,33 @@ class SplitWithSection extends StatelessWidget {
       },
     );
   }
+
+  Widget _invite(AppColors colors) => Padding(
+    padding: const EdgeInsets.only(top: Spacing.block),
+    child: AppCard.rows(
+      children: [
+        GroupRow(
+          key: const Key('split-with-someone'),
+          onTap: onEdit,
+          leading: AppIconTile(
+            style: AppIconTiles.person,
+            tint: colors.accent,
+            alwaysFilled: true,
+            child: AppIcon(
+              AppIcons.personAdd,
+              size: AppIconSize.tile,
+              color: colors.accent,
+            ),
+          ),
+          title: 'Split with someone',
+          subtitle: 'Each part is added to Ledger',
+          trailing: Icon(
+            AppIcons.chevronRight,
+            size: DesignTokens.formRowIcon,
+            color: colors.textSecondary,
+          ),
+        ),
+      ],
+    ),
+  );
 }

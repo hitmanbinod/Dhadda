@@ -3,6 +3,7 @@ import '../../theme/palette.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
 import '../keyboard_builder.dart';
+import '../money_label.dart';
 import '../page_top_bar.dart';
 import 'calculator_keys.dart';
 import 'pinned_save_bar.dart';
@@ -106,7 +107,7 @@ class _FormScaffoldState extends State<FormScaffold> {
                     widget.saveCaption ??
                     (keyboardUp || widget.saveHint == null
                         ? null
-                        : Text(
+                        : MoneyLabel(
                             widget.saveHint!,
                             style: AppType.caption.copyWith(
                               color: AppColors.of(context).textSecondary,

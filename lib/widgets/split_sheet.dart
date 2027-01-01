@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../format.dart';
-import '../split_math.dart';
+import '../group_split.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
-import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
-import 'app_filter_chip.dart';
 import 'form/form.dart';
-import 'profile_avatar.dart';
+import 'group_people.dart';
+import 'group_split_sheet.dart';
+import 'group_widgets.dart';
+import 'money_label.dart';
 
 /// Names offered as chips: people already in Ledger loans, then bill-group
 /// members (never "You"), newest first, each name once.
@@ -34,6 +35,54 @@ List<String> splitNameChoices(ExpenseStore store) {
   return out;
 }
 
+/// The people sharing one bill outside a group: You, then whoever is added.
+/// Their ids only live as long as the form.
+class BillPeople {
+  BillPeople([Iterable<Loan> split = const []]) {
+    for (final l in split) {
+      members.add(GroupMember(id: l.id, name: l.person));
+    }
+  }
+
+  final List<GroupMember> members = [
+    const GroupMember(id: kYouMemberId, name: kYouMemberName),
+  ];
+  int _next = 0;
+
+  /// Someone Dhadda already knows keeps the spelling they have.
+  void add(ExpenseStore store, String name) {
+    final key = name.trim().toLowerCase();
+    final known = splitNameChoices(store).where((n) => n.toLowerCase() == key);
+    members.add(
+      GroupMember(id: 'new-${_next++}', name: known.firstOrNull ?? name.trim()),
+    );
+  }
+
+  void remove(GroupMember member) =>
+      members.removeWhere((m) => m.id == member.id);
+
+  List<String> suggestions(ExpenseStore store) => splitNameChoices(
+    store,
+  ).where((n) => groupMemberNamed(members, n) == null).take(8).toList();
+
+  /// What each other person owes; nobody with nothing to pay.
+  List<SplitPart> parts(Map<String, double> shares) => [
+    for (final m in members)
+      if (m.id != kYouMemberId && (shares[m.id] ?? 0) > 0)
+        SplitPart(m.name, shares[m.id]!),
+  ];
+
+  /// Each person's part as their row shows it. Empty until there is an amount
+  /// and someone to split it with.
+  Map<String, String> shown(
+    ExpenseStore store,
+    double? total,
+    Map<String, double> shares,
+  ) => total == null || members.length < 2
+      ? const {}
+      : {for (final m in members) m.id: store.showMoney(shares[m.id] ?? 0)};
+}
+
 /// Opens the Split sheet for an expense. [existing] prefills it when editing a
 /// split. Resolves with one part per person, or null when cancelled.
 Future<List<SplitPart>?> showSplitSheet(
@@ -48,31 +97,22 @@ Future<List<SplitPart>?> showSplitSheet(
     backgroundColor: AppColors.of(context).surface2,
     barrierColor: SheetStyle.scrimOf(context),
     shape: SheetStyle.shape(context),
-    builder: (_) => SplitSheet(
-      total: txn.amount,
-      symbol: store.currencySymbol,
-      choices: splitNameChoices(store),
-      existing: existing,
-    ),
+    builder: (_) => SplitSheet(store: store, txn: txn, existing: existing),
   );
 }
 
-/// "Split रू 900": pick who shared the bill, split it equally or by amount;
-/// whatever is left is your part. Each other person becomes a lent-out loan.
+/// "Split रू 900": who shared an expense you paid, and each one's part. Every
+/// other person becomes a lent-out loan.
 class SplitSheet extends StatefulWidget {
   const SplitSheet({
     super.key,
-    required this.total,
-    required this.choices,
-    this.symbol,
+    required this.store,
+    required this.txn,
     this.existing = const [],
   });
 
-  final double total;
-  final String? symbol;
-
-  /// Names offered as chips (see [splitNameChoices]).
-  final List<String> choices;
+  final ExpenseStore store;
+  final Txn txn;
 
   /// The loans of the split being edited (empty for a new split).
   final List<Loan> existing;
@@ -82,281 +122,110 @@ class SplitSheet extends StatefulWidget {
 }
 
 class _SplitSheetState extends State<SplitSheet> {
-  /// Chosen people in the order they were picked.
-  final List<String> _people = [];
+  final _peopleCard = GlobalKey<GroupPeopleCardState>();
+  late final _people = BillPeople(widget.existing);
+  late GroupSplit _split = _initialSplit();
 
-  /// Names typed with "+ Person" that are not in [SplitSheet.choices].
-  final List<String> _typed = [];
-  final Map<String, TextEditingController> _amounts = {};
-  final TextEditingController _newName = TextEditingController();
-  bool _adding = false;
-  bool _byAmount = false;
+  double get _total => widget.txn.amount;
 
-  @override
-  void initState() {
-    super.initState();
-    final existing = widget.existing;
-    if (existing.isEmpty) return;
-    for (final l in existing) {
-      _people.add(l.person);
-      if (!_inChoices(l.person)) _typed.add(l.person);
+  /// Equal when the saved parts are; otherwise their amounts, with your own
+  /// left blank so it stays what is left over.
+  GroupSplit _initialSplit() {
+    const equal = GroupSplit();
+    final shares = equal.shares(_total, _people.members, kYouMemberId);
+    return widget.existing.every((l) => sameMoney(l.lent, shares[l.id] ?? 0))
+        ? equal
+        : GroupSplit(
+            method: kSplitExact,
+            amounts: {for (final l in widget.existing) l.id: l.lent},
+          );
+  }
+
+  Map<String, double> get _shares =>
+      _split.shares(_total, _people.members, kYouMemberId);
+
+  String? get _problem =>
+      _split.problem(_total, _people.members, widget.store.showMoney);
+
+  /// Taking everyone out of a saved split undoes it.
+  bool get _canSave =>
+      _problem == null &&
+      (_people.parts(_shares).isNotEmpty || widget.existing.isNotEmpty);
+
+  Future<void> _pickSplit() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final picked = await showGroupSplitSheet(
+      context,
+      store: widget.store,
+      members: _people.members,
+      payerId: kYouMemberId,
+      total: _total,
+      split: _split,
+    );
+    if (picked != null && mounted) setState(() => _split = picked);
+  }
+
+  void _save() {
+    // A name still in the box changes the parts: show them before saving.
+    final people = _peopleCard.currentState;
+    if (people != null && people.hasTyped) {
+      people.commit();
+      return;
     }
-    final equal = equalSplit(widget.total, _people.length).people;
-    final same = [
-      for (var i = 0; i < existing.length; i++)
-        sameMoney(existing[i].lent, equal[i]),
-    ].every((b) => b);
-    _byAmount = !same;
-    for (final l in existing) {
-      _controller(l.person).text = amountInputText(l.lent);
-    }
-  }
-
-  @override
-  void dispose() {
-    _newName.dispose();
-    for (final c in _amounts.values) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  bool _inChoices(String name) => widget.choices.any(
-    (c) => c.toLowerCase() == name.trim().toLowerCase(),
-  );
-
-  bool _picked(String name) =>
-      _people.any((p) => p.toLowerCase() == name.toLowerCase());
-
-  TextEditingController _controller(String name) =>
-      _amounts.putIfAbsent(name.toLowerCase(), () => TextEditingController());
-
-  void _toggle(String name) {
-    setState(() {
-      if (_picked(name)) {
-        _people.removeWhere((p) => p.toLowerCase() == name.toLowerCase());
-        _typed.removeWhere((p) => p.toLowerCase() == name.toLowerCase());
-      } else {
-        _people.add(name);
-      }
-    });
-  }
-
-  void _addTyped() {
-    final name = _newName.text.trim();
-    if (name.isEmpty) return;
-    setState(() {
-      if (!_picked(name)) {
-        _people.add(name);
-        if (!_inChoices(name) &&
-            !_typed.any((t) => t.toLowerCase() == name.toLowerCase())) {
-          _typed.add(name);
-        }
-      }
-      _newName.clear();
-      _adding = false;
-    });
-  }
-
-  void _setMode(int index) {
-    final byAmount = index == 1;
-    if (byAmount == _byAmount) return;
-    setState(() {
-      if (byAmount) {
-        // Start from the equal shares, so each field has a sensible value.
-        final equal = equalSplit(widget.total, _people.length).people;
-        for (var i = 0; i < _people.length; i++) {
-          final c = _controller(_people[i]);
-          if (c.text.isEmpty) c.text = amountInputText(equal[i]);
-        }
-      }
-      _byAmount = byAmount;
-    });
-  }
-
-  /// One amount per chosen person, in order. Null where a typed value is
-  /// missing or not an amount.
-  List<double?> get _values {
-    if (!_byAmount) {
-      return equalSplit(widget.total, _people.length).people;
-    }
-    return [for (final p in _people) parseAmount(_controller(p).text)];
-  }
-
-  double get _yourPart {
-    if (!_byAmount) return equalSplit(widget.total, _people.length).you;
-    return yourPart(widget.total, _values.whereType<double>());
-  }
-
-  bool get _over => _byAmount && moneyCents(_yourPart) < 0;
-
-  bool get _valid {
-    if (_people.isEmpty) return false;
-    final values = _values;
-    if (values.any((v) => v == null)) return false;
-    return splitIsValid(widget.total, values.cast<double>());
-  }
-
-  void _submit() {
-    if (!_valid) return;
-    final values = _values.cast<double>();
-    Navigator.of(context).pop([
-      for (var i = 0; i < _people.length; i++)
-        SplitPart(_people[i], values[i]),
-    ]);
+    if (!_canSave) return;
+    Navigator.of(context).pop(_people.parts(_shares));
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final symbol = widget.symbol;
-    final names = [
-      ...widget.choices,
-      ..._typed.where((t) => !_inChoices(t)),
-    ];
+    final store = widget.store;
+    final problem = _problem;
+    final note = widget.txn.note.trim();
     return FormSheetShell(
-      title: 'Split ${money(widget.total, symbol)}',
-      subtitle: 'Each part is added to Ledger as lent out',
+      title: 'Split ${store.showMoney(_total)}',
+      subtitle: note.isEmpty
+          ? store.categoryOf(widget.txn.categoryId).name
+          : note,
       footer: FormSheetFooter(
-        cta: 'Split',
-        enabled: _valid,
-        onSave: _submit,
+        cta: 'Save',
+        enabled: _canSave,
+        onSave: _save,
         saveKey: const Key('split-cta'),
       ),
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            'With',
-            style: AppType.caption.copyWith(color: colors.textSecondary),
-          ),
+        GroupPeopleCard(
+          key: _peopleCard,
+          members: _people.members,
+          suggestions: _people.suggestions(store),
+          parts: _people.shown(store, _total, _shares),
+          onAdd: (name) => setState(() => _people.add(store, name)),
+          onRemove: (member) => setState(() => _people.remove(member)),
         ),
-        const SizedBox(height: Spacing.xs),
-        Wrap(
-          spacing: AppFilterChip.gap,
-          runSpacing: AppFilterChip.gap,
+        const SizedBox(height: Spacing.md),
+        FormGroupCard(
           children: [
-            for (final name in names)
-              AppFilterChip(
-                key: Key('split-chip-$name'),
-                label: name,
-                active: _picked(name),
-                onCard: true,
-                onTap: () => _toggle(name),
+            FormRow(
+              key: const Key('split-method'),
+              icon: AppIcons.split,
+              onTap: _pickSplit,
+              child: GroupField(
+                label: 'Split',
+                value: _split.label(_total, _people.members, kYouMemberId),
               ),
-            AppFilterChip(
-              key: const Key('split-add-person'),
-              label: 'Person',
-              leadingIcon: AppIcons.add,
-              active: _adding,
-              onCard: true,
-              onTap: () => setState(() => _adding = !_adding),
             ),
           ],
         ),
-        if (_adding) ...[
-          const SizedBox(height: Spacing.md),
-          FormSheetField(
-            label: 'Name',
-            controller: _newName,
-            fieldKey: const Key('split-person-name'),
-            textCapitalization: TextCapitalization.words,
-            onSubmitted: (_) => _addTyped(),
-            trailingIcon: AppIcons.check,
-            trailingIconColor: colors.accent,
-          ),
-        ],
-        const SizedBox(height: Spacing.md),
-        FormSegmented(
-          labels: const ['Equal', 'By amount'],
-          selectedIndex: _byAmount ? 1 : 0,
-          selectedColor: colors.accent,
-          onChanged: _setMode,
-        ),
-        const SizedBox(height: Spacing.md),
-        for (final person in _people) _personRow(person, colors),
-        _yourPartRow(colors),
-        if (_over) ...[
-          const SizedBox(height: Spacing.xs),
-          Text(
-            'More than ${money(widget.total, symbol)}',
-            key: const Key('split-error'),
-            style: AppType.caption.copyWith(color: colors.expense),
+        if (problem != null) ...[
+          const SizedBox(height: Spacing.sm),
+          MoneyLabel(
+            problem,
+            key: const Key('split-problem'),
+            style: AppType.caption.copyWith(
+              color: AppColors.of(context).expense,
+            ),
           ),
         ],
       ],
-    );
-  }
-
-  Widget _personRow(String person, AppColors colors) {
-    final index = _people.indexOf(person);
-    final value = _values[index];
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Spacing.sm),
-      child: Row(
-        key: Key('split-row-$person'),
-        children: [
-          ProfileAvatar(
-            name: person,
-            size: DesignTokens.lentAvatar,
-            style: 'initial',
-          ),
-          const SizedBox(width: Spacing.md),
-          Expanded(
-            child: Text(
-              person,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppType.title.copyWith(color: colors.textPrimary),
-            ),
-          ),
-          const SizedBox(width: Spacing.md),
-          if (_byAmount)
-            SizedBox(
-              width: 150,
-              child: FormSheetField(
-                label: 'Amount',
-                controller: _controller(person),
-                fieldKey: Key('split-amount-$person'),
-                prefixText: '${displaySymbol(widget.symbol)} ',
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                inputFormatters: const [AmountInputFormatter()],
-                onChanged: (_) => setState(() {}),
-              ),
-            )
-          else
-            Text(
-              money(value ?? 0, widget.symbol),
-              key: Key('split-equal-$person'),
-              style: AppType.amount.copyWith(color: colors.textPrimary),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _yourPartRow(AppColors colors) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              'Your part',
-              style: AppType.body.copyWith(color: colors.textSecondary),
-            ),
-          ),
-          Text(
-            money(_yourPart, widget.symbol),
-            key: const Key('split-your-part'),
-            style: AppType.amount.copyWith(
-              color: _over ? colors.expense : colors.textPrimary,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

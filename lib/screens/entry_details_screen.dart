@@ -445,12 +445,6 @@ class _EntryDetailsScreenState extends State<EntryDetailsScreen> {
                     label: 'Share',
                     onTap: _share,
                   ),
-                  if (!_income)
-                    PopupItem(
-                      icon: AppIcons.split,
-                      label: 'Split',
-                      onTap: _split,
-                    ),
                   PopupItem(
                     icon: AppIcons.delete,
                     label: 'Delete transaction',

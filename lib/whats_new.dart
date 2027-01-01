@@ -80,16 +80,16 @@ class WhatsNewPhone {
 const Map<String, List<WhatsNewItem>> kWhatsNew = {
   '1.18.1': [
     WhatsNewItem(
+      title: 'Split a bill with anyone',
+      caption: 'No group needed. Ledger, Groups, then the plus.',
+    ),
+    WhatsNewItem(
       title: 'Add people to a group',
       caption: 'Tap the person with a plus. Type names one after another.',
     ),
     WhatsNewItem(
       title: 'Fix a name',
       caption: 'Tap a person. It changes in every expense of the group.',
-    ),
-    WhatsNewItem(
-      title: 'Payments from your apps',
-      caption: 'Set it up in Automatic tracking.',
     ),
   ],
   '1.18.0': [
@@ -279,11 +279,11 @@ const Map<String, List<WhatsNewItem>> kWhatsNew = {
 /// Each release's picture: three mini phones, left, centre, right. A version
 /// with no entry shows no picture.
 const Map<String, List<WhatsNewPhone>> kWhatsNewHeroes = {
-  // A group, its people, the tracking page.
+  // Groups, a bill split with people, a group's people.
   '1.18.1': [
     WhatsNewPhone(title: 'Groups', rows: 5),
+    WhatsNewPhone(title: 'Split a bill', rows: 5),
     WhatsNewPhone(title: 'People', rows: 5),
-    WhatsNewPhone(title: 'Automatic tracking', rows: 5),
   ],
   // The tracking page, the payments it found, a group.
   '1.18.0': [

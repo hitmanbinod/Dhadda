@@ -4,12 +4,13 @@ import 'package:expense/screens/lent_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/palette.dart';
+import 'package:expense/widgets/group_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Split with: the details menu, the Split sheet, the "Split with" section
+/// Split with: its row on the details page, the Split sheet, the "Split with" section
 /// and the delete choice.
 void main() {
   late ExpenseStore store;
@@ -83,80 +84,88 @@ void main() {
     await store.load();
   });
 
-  testWidgets('menu order is Share, Split, Delete transaction', (tester) async {
+  Future<void> openSplit(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('split-with-someone')));
+    await tester.pumpAndSettle();
+  }
+
+  /// Types a name into the sheet's box and presses the keyboard's check.
+  Future<void> addName(WidgetTester tester, String name) async {
+    await tester.enterText(find.byKey(const Key('group-member-input')), name);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+  }
+
+  /// Opens the ways to split and picks By amount.
+  Future<void> byAmount(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('split-method')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Amounts'));
+    await tester.pumpAndSettle();
+  }
+
+  VoidCallback? press(WidgetTester tester, String key) =>
+      tester.widget<FilledButton>(find.byKey(Key(key))).onPressed;
+
+  /// The part on a person's row.
+  Finder part(String person, String digits) => find.descendant(
+    of: find.ancestor(of: find.text(person), matching: find.byType(GroupRow)),
+    matching: find.textContaining(digits),
+  );
+
+  testWidgets('Split stands on the page, not in the menu', (tester) async {
     final id = await addTxn(tester);
     await open(tester, id);
+    expect(find.text('Split with someone'), findsOneWidget);
+    expect(find.text('Split with'), findsNothing);
     await openMenu(tester);
+    expect(find.text('Split'), findsNothing);
     final share = tester.getTopLeft(find.text('Share')).dy;
-    final split = tester.getTopLeft(find.text('Split')).dy;
     final del = tester.getTopLeft(find.text('Delete transaction')).dy;
-    expect(share, lessThan(split));
-    expect(split, lessThan(del));
+    expect(share, lessThan(del));
   });
 
-  testWidgets('income has no Split and no Split with section', (tester) async {
+  testWidgets('income cannot be split', (tester) async {
     final id = await addTxn(tester, type: 'income', note: 'Pay');
     await open(tester, id);
-    await openMenu(tester);
-    expect(find.text('Share'), findsOneWidget);
-    expect(find.text('Split'), findsNothing);
+    expect(find.text('Split with someone'), findsNothing);
     expect(find.text('Split with'), findsNothing);
   });
 
-  testWidgets('an unsplit expense shows no Split with section', (tester) async {
-    final id = await addTxn(tester);
-    await open(tester, id);
-    expect(find.text('Split with'), findsNothing);
-  });
-
-  testWidgets('by amount: your part must stay at or above zero', (
+  testWidgets('by amount: the parts cannot be more than the bill', (
     tester,
   ) async {
-    await tester.runAsync(() => store.addLoan(
-      person: 'Asha',
-      amount: 10,
-      date: DateTime(2026, 12, 1),
-    ));
+    await tester.runAsync(
+      () => store.addLoan(
+        person: 'Asha',
+        amount: 10,
+        date: DateTime(2026, 12, 1),
+      ),
+    );
     final id = await addTxn(tester);
     await open(tester, id);
-    await openMenu(tester);
-    await tester.tap(find.text('Split'));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('900'), findsWidgets);
-    expect(find.text('Each part is added to Ledger as lent out'), findsOneWidget);
+    await openSplit(tester);
     // Nobody chosen yet.
-    FilledButton cta() => tester.widget<FilledButton>(
-      find.byKey(const Key('split-cta')),
-    );
-    expect(cta().onPressed, isNull);
+    expect(press(tester, 'split-cta'), isNull);
 
-    await tester.tap(find.byKey(const Key('split-chip-Asha')));
+    await tester.tap(find.byKey(const Key('group-suggestion-Asha')));
     await tester.pumpAndSettle();
-    expect(cta().onPressed, isNotNull);
+    expect(press(tester, 'split-cta'), isNotNull);
     // Equal: Asha and you take 450 each.
-    expect(find.byKey(const Key('split-equal-Asha')), findsOneWidget);
-    expect(
-      tester.widget<Text>(find.byKey(const Key('split-your-part'))).data,
-      contains('450'),
-    );
+    expect(part('Asha', '450'), findsOneWidget);
+    expect(part('You', '450'), findsOneWidget);
 
-    await tester.tap(find.text('By amount'));
+    await byAmount(tester);
+    final box = find.byKey(const Key('split-share-new-0'));
+    await tester.enterText(box, '950');
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('split-amount-Asha')), '950');
+    expect(find.textContaining('more than the bill'), findsOneWidget);
+    expect(press(tester, 'group-split-done'), isNull);
+    await tester.enterText(box, '300');
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('split-error')), findsOneWidget);
-    expect(cta().onPressed, isNull);
-    final errorColor = tester
-        .widget<Text>(find.byKey(const Key('split-error')))
-        .style!
-        .color;
-    expect(errorColor, AppColors.of(tester.element(find.byKey(const Key('split-cta')))).expense);
-
-    await tester.enterText(find.byKey(const Key('split-amount-Asha')), '300');
+    await tester.tap(find.byKey(const Key('group-split-done')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('split-error')), findsNothing);
-    expect(cta().onPressed, isNotNull);
+    expect(part('You', '600'), findsOneWidget);
     await tester.tap(find.byKey(const Key('split-cta')));
     await settle(tester);
 
@@ -166,42 +175,52 @@ void main() {
     expect(loans.single.lent, 300);
     // The card appears: person row and Your part (the rest, 600).
     expect(find.text('Split with'), findsOneWidget);
+    expect(find.text('Split with someone'), findsNothing);
     expect(find.text('Pending'), findsOneWidget);
     expect(find.text('Your part'), findsOneWidget);
     expect(find.textContaining('600'), findsWidgets);
   });
 
-  testWidgets('+ Person adds a typed name; equal shares add up', (
+  testWidgets('typed names split equally; a name left in the box is shown first', (
     tester,
   ) async {
     final id = await addTxn(tester, amount: 100);
     await open(tester, id);
-    await openMenu(tester);
-    await tester.tap(find.text('Split'));
+    await openSplit(tester);
+    await addName(tester, 'Binod');
+    await addName(tester, 'binod');
+    expect(find.text('Binod is already here'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('group-member-input')),
+      'Chitra',
+    );
     await tester.pumpAndSettle();
-    for (final name in ['Binod', 'Chitra']) {
-      await tester.tap(find.byKey(const Key('split-add-person')));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('split-person-name')), name);
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pumpAndSettle();
-    }
-    // 100 among two people and you: 33.34, 33.33, you 33.33.
-    expect(
-      tester.widget<Text>(find.byKey(const Key('split-equal-Binod'))).data,
-      contains('33.34'),
-    );
-    expect(
-      tester.widget<Text>(find.byKey(const Key('split-equal-Chitra'))).data,
-      contains('33.33'),
-    );
-    expect(
-      tester.widget<Text>(find.byKey(const Key('split-your-part'))).data,
-      contains('33.33'),
-    );
     await tester.tap(find.byKey(const Key('split-cta')));
     await settle(tester);
-    expect(store.splitsOf(id).map((l) => l.person), ['Binod', 'Chitra']);
+    expect(store.loans, isEmpty);
+    expect(part('Chitra', '33.33'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('split-cta')));
+    await settle(tester);
+    final loans = store.splitsOf(id);
+    expect(loans.map((l) => l.person), ['Binod', 'Chitra']);
+    // The odd paisa is yours.
+    expect(loans.map((l) => l.lent), [33.33, 33.33]);
+  });
+
+  testWidgets('taking everyone off a saved split undoes it', (tester) async {
+    final id = await addTxn(tester);
+    await tester.runAsync(
+      () => store.splitTransaction(id, const [SplitPart('Asha', 450)]),
+    );
+    await open(tester, id);
+    await tester.tap(find.byKey(const Key('split-with-edit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove Asha'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('split-cta')));
+    await settle(tester);
+    expect(store.loans, isEmpty);
+    expect(find.text('Split with someone'), findsOneWidget);
   });
 
   testWidgets('Split with rows: Pending, Settled, colours, opens the loan', (
@@ -250,19 +269,13 @@ void main() {
     await open(tester, id);
     await tester.tap(find.byKey(const Key('split-with-edit')));
     await tester.pumpAndSettle();
-    // 250 is not the equal share, so it opens on By amount, prefilled.
-    final field = tester.widget<TextField>(
-      find.descendant(
-        of: find.byKey(const Key('split-amount-Asha')),
-        matching: find.byType(TextField),
-      ).evaluate().isEmpty
-          ? find.byKey(const Key('split-amount-Asha'))
-          : find.descendant(
-              of: find.byKey(const Key('split-amount-Asha')),
-              matching: find.byType(TextField),
-            ),
-    );
-    expect(field.controller!.text, '250');
+    // 250 is not the equal share, so it opens by amount; yours is the rest.
+    expect(find.textContaining('By amount'), findsOneWidget);
+    expect(part('Asha', '250'), findsOneWidget);
+    expect(part('You', '650'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('split-cta')));
+    await settle(tester);
+    expect(store.splitsOf(id).single.lent, 250);
   });
 
   testWidgets('deleting a split transaction asks; Undo restores the loans', (

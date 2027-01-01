@@ -8,14 +8,13 @@ import 'package:expense/data/domain_store.dart';
 import 'package:expense/data/drift_domain_store.dart';
 import 'package:expense/models.dart';
 import 'package:expense/money_math.dart';
-import 'package:expense/split_math.dart';
 import 'package:expense/store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite3;
 
 /// "Split with": the nullable `splitOf` link on loans, the store operations
-/// and the equal / by-amount maths.
+/// and the paisa maths.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -123,31 +122,6 @@ void main() {
   group('maths', () {
     test('splitMoney of 100 among 3 is 33.34 / 33.33 / 33.33', () {
       expect(splitMoney(100, 3), [33.34, 33.33, 33.33]);
-    });
-
-    test('equal split: 100 among 3 people + you', () {
-      final s = equalSplit(100, 3);
-      expect(s.people, [25, 25, 25]);
-      expect(s.you, 25);
-    });
-
-    test('equal split with remainder cents puts you last', () {
-      final s = equalSplit(100, 2);
-      expect(s.people, [33.34, 33.33]);
-      expect(s.you, 33.33);
-      expect(sumMoney([...s.people, s.you]), 100);
-      final t = equalSplit(100, 6);
-      expect(sumMoney([...t.people, t.you]), 100);
-    });
-
-    test('by amount: your part is the rest and must stay >= 0', () {
-      expect(yourPart(900, [300, 300]), 300);
-      expect(yourPart(900, [450, 450]), 0);
-      expect(yourPart(900, [500, 450]), lessThan(0));
-      expect(splitIsValid(900, [450, 450]), isTrue);
-      expect(splitIsValid(900, [500, 450]), isFalse);
-      expect(splitIsValid(900, [0, 100]), isFalse, reason: 'empty part');
-      expect(splitIsValid(900, const []), isFalse);
     });
   });
 

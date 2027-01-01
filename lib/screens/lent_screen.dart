@@ -8,6 +8,7 @@ import '../format.dart';
 import 'add_loan_screen.dart';
 import 'group_detail_screen.dart';
 import 'new_group_screen.dart';
+import 'quick_split_screen.dart';
 import 'split_bill_screen.dart';
 import '../store.dart';
 import '../sync/reminders.dart';
@@ -244,39 +245,57 @@ class _LentScreenState extends State<LentScreen> {
     }
   }
 
-  /// The + button on Groups. An expense needs a group, so with none yet it goes
-  /// straight to making one.
+  /// The + button on Groups. A bill needs no group; a group expense does, so it
+  /// is only offered once there is one.
   Future<void> _addInGroups(ExpenseStore store) async {
-    var expense = false;
-    if (store.groups.isNotEmpty) {
-      final picked = await showPopupChoice<bool>(
-        context: context,
-        title: 'Add',
-        items: [
-          PopupItem(
-            itemKey: const Key('groups-add-expense'),
-            icon: AppIcons.split,
-            label: 'Group expense',
-            onTap: () => Navigator.of(context, rootNavigator: true).pop(true),
+    PopupItem item(String key, IconData icon, String label, Widget page) =>
+        PopupItem(
+          itemKey: Key(key),
+          icon: icon,
+          label: label,
+          onTap: () => Navigator.of(context, rootNavigator: true).pop(page),
+        );
+    final page = await showPopupChoice<Widget>(
+      context: context,
+      title: 'Add',
+      items: [
+        item(
+          'groups-add-split',
+          AppIcons.split,
+          'Split a bill',
+          QuickSplitScreen(store: store),
+        ),
+        if (store.groups.isNotEmpty)
+          item(
+            'groups-add-expense',
+            AppIcons.receipt,
+            'Group expense',
+            SplitBillScreen(store: store),
           ),
-          PopupItem(
-            itemKey: const Key('groups-add-group'),
-            icon: AppIcons.group,
-            label: 'New group',
-            onTap: () => Navigator.of(context, rootNavigator: true).pop(false),
-          ),
-        ],
-      );
-      if (picked == null || !mounted) return;
-      expense = picked;
-    }
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => expense
-            ? SplitBillScreen(store: store)
-            : NewGroupScreen(store: store),
-      ),
+        item(
+          'groups-add-group',
+          AppIcons.group,
+          'New group',
+          NewGroupScreen(store: store),
+        ),
+      ],
     );
+    if (page == null || !mounted) return;
+    final saved = await Navigator.of(
+      context,
+    ).push<Object?>(MaterialPageRoute(builder: (_) => page));
+    if (saved == true && page is QuickSplitScreen && mounted) _showNewLoans();
+  }
+
+  /// A split bill went to Loans, so that is where it is shown.
+  void _showNewLoans() {
+    setState(() {
+      _section = 'loans';
+      _filter = 'pending';
+      _typeFilter = null;
+    });
+    if (_scrollCtrl.hasClients) _scrollCtrl.jumpTo(0);
+    widget.addRequest?.setSection('loans');
   }
 
   /// The shared + button: its action follows the selected segment.

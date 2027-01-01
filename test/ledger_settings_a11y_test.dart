@@ -5,6 +5,7 @@ import 'package:expense/screens/category_rules_screen.dart';
 import 'package:expense/screens/group_detail_screen.dart';
 import 'package:expense/screens/lent_screen.dart';
 import 'package:expense/screens/settings_screen.dart';
+import 'package:expense/screens/quick_split_screen.dart';
 import 'package:expense/screens/split_bill_screen.dart';
 import 'package:expense/screens/use_on_computer_screen.dart';
 import 'package:expense/store.dart';
@@ -78,6 +79,17 @@ void main() {
     ),
     'Add loan': (() => AddLoanScreen(store: store), null),
     'Split bill': (() => SplitBillScreen(store: store, groupId: groupId), null),
+    'Split a bill': (
+      () => QuickSplitScreen(store: store),
+      (t) async {
+        await t.enterText(find.byType(TextField).first, '1200');
+        for (final name in ['Anish', 'Bina']) {
+          await t.enterText(find.byKey(const Key('group-member-input')), name);
+          await t.testTextInput.receiveAction(TextInputAction.done);
+          await t.pumpAndSettle();
+        }
+      },
+    ),
     'Payment methods': (() => const AccountsScreen(), null),
     'Rules': (() => const CategoryRulesScreen(), null),
     'Link to PC': (() => UseOnComputerScreen(host: host), null),
@@ -123,6 +135,7 @@ void main() {
     'Group detail',
     'Add loan',
     'Split bill',
+    'Split a bill',
     'Payment methods',
     'Rules',
     'Link to PC',

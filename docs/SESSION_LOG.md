@@ -3003,3 +3003,13 @@ Branch `feat/motion-foundation`, one session, separate commits:
     `add` for the font (321 drawings); the name row's tile is round like the avatars.
   - Checks: full suite 2394 passed, 1 failed (it counted one header button on the group page; now two), then the touched files
     106 passed; analyze no errors or warnings; debug build passes; the whole flow tried on the emulator, no crash.
+- 2027-01-01, split a bill without a group (also 1.18.1, build 24), from a mock the owner approved on Doop:
+  - It existed since 1.8.0 but only under an expense's three dots, and only when you paid. Now Ledger > Groups > + has
+    "Split a bill" (`quick_split_screen.dart`), and an expense's page has "Split with someone".
+  - The owner chose: when someone else paid, only what you owe is kept (a borrowed loan), not as spending.
+  - Both use the group forms' parts: `GroupPeopleCard` (with parts and a cross) and `GroupSplit`. `lib/split_math.dart` is gone.
+  - Save never stores amounts that were not shown: a name still in the box is added first, and the next tap saves.
+  - The name box had a 22dp TalkBack target, in groups too; now 48dp.
+  - Checks: full suite 2361 passed, 1 skipped; one test ran on code edited meanwhile, and `sms_review_sheet_test` stood still
+    until stopped. Both files and the split tests then passed on the final code (136). Analyze no errors or warnings.
+  - The 1.18.1 draft of `07525ae` was held back at the owner's word, so both changes go out as one update.

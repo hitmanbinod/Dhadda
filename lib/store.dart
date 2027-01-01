@@ -4829,8 +4829,8 @@ class ExpenseStore extends ChangeNotifier {
   /// they match [parts] (one per person). The transaction itself is never
   /// changed. Returns false, changing nothing, when the transaction is
   /// missing or not an expense, a part is empty or repeated, the parts add up
-  /// to more than the amount, or a person with repayments would be removed
-  /// without [confirmRemovals].
+  /// to more than the amount, a person with repayments would be removed
+  /// without [confirmRemovals], or persisting failed.
   Future<bool> splitTransaction(
     String txnId,
     List<SplitPart> parts, {
@@ -4889,7 +4889,7 @@ class ExpenseStore extends ChangeNotifier {
     final removedIds = {for (final l in removed) l.id};
     loans.removeWhere((l) => removedIds.contains(l.id));
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       for (final id in upserted) {
         final rm = _bumpRev(SyncType.loan, id);
         await d.upsertLoan(
@@ -4905,7 +4905,35 @@ class ExpenseStore extends ChangeNotifier {
     });
     notifyListeners();
     _loansChanged();
-    return true;
+    return ok;
+  }
+
+  /// A bill you paid and shared outside a group: the expense, then its split.
+  /// Trying again with the same [id] does not add the expense twice.
+  Future<bool> addSplitBill({
+    required String id,
+    required double amount,
+    required String categoryId,
+    required DateTime date,
+    required String note,
+    required String mode,
+    required String accountId,
+    required List<SplitPart> parts,
+  }) async {
+    if (!transactions.any((t) => t.id == id)) {
+      final ok = await addTransaction(
+        id: id,
+        type: 'expense',
+        amount: amount,
+        categoryId: categoryId,
+        date: date,
+        note: note,
+        mode: mode,
+        accountId: accountId,
+      );
+      if (!ok) return false;
+    }
+    return splitTransaction(id, parts);
   }
 
   /// Deletes a transaction that has split loans. The loans are deleted with

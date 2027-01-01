@@ -3,8 +3,13 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
-## 1.18.1 — 2027-01-01 (Adding people to a group)
+## 1.18.1 — 2027-01-01 (Split a bill with anyone)
 
+- Split a bill without a group: Ledger > Groups, the + button, Split a bill. Enter the amount, tap people you know or type
+  a name, and save. It starts as paid by you and split equally; amounts, percent and shares work too.
+- Before you save, a line says who will owe whom. If you paid, the bill is saved as your expense and each part goes to
+  Ledger > Loans. If someone else paid, only what you owe them goes there, and it does not count as spending.
+- An expense's page has "Split with someone", no longer hidden in the three dots. Take everyone off to undo a split.
 - Groups: a button at the top of a group opens People. Type a name and tap Add, or the keyboard's check, and go on with
   the next. Names from your other groups are one tap away.
 - Groups: tap a person to correct the name. It changes in every expense of the group; no amount does.

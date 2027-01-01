@@ -1,5 +1,5 @@
-// Who is in a group: the one list New group and the group page share, and the
-// sheets to add, rename and remove people.
+// Who shares a cost: the one list New group, the group page and both ways to
+// split a bill share, and the sheets to rename and remove people of a group.
 import 'package:flutter/material.dart';
 
 import '../format.dart';
@@ -59,7 +59,9 @@ class GroupPeopleCard extends StatefulWidget {
     super.key,
     required this.members,
     required this.onAdd,
-    required this.onTap,
+    this.onTap,
+    this.onRemove,
+    this.parts = const {},
     this.suggestions = const [],
     this.autofocus = false,
   });
@@ -69,7 +71,15 @@ class GroupPeopleCard extends StatefulWidget {
 
   /// A name nobody here has yet.
   final ValueChanged<String> onAdd;
-  final ValueChanged<GroupMember> onTap;
+
+  /// Opens a person to edit them. Null where people are only added and removed.
+  final ValueChanged<GroupMember>? onTap;
+
+  /// Takes a person off this bill with the cross on their row.
+  final ValueChanged<GroupMember>? onRemove;
+
+  /// What each person pays, by member id, already formatted.
+  final Map<String, String> parts;
   final bool autofocus;
 
   @override
@@ -111,7 +121,7 @@ class GroupPeopleCardState extends State<GroupPeopleCard> {
   void _tap(GroupMember member) {
     // The edit sheet brings its own keyboard.
     _focus.unfocus();
-    widget.onTap(member);
+    widget.onTap?.call(member);
   }
 
   @override
@@ -215,7 +225,11 @@ class GroupPeopleCardState extends State<GroupPeopleCard> {
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
                         isDense: true,
-                        contentPadding: EdgeInsets.zero,
+                        // A 48dp target for TalkBack. The row is that tall
+                        // anyway; with a message below, it is taller.
+                        contentPadding: EdgeInsets.symmetric(
+                          vertical: _problem == null ? 13 : 0,
+                        ),
                       ),
                     ),
                     if (_problem != null)
@@ -253,6 +267,7 @@ class GroupPeopleCardState extends State<GroupPeopleCard> {
 
   Widget _row(GroupMember member, AppColors colors) {
     final you = member.id == kYouMemberId;
+    if (widget.onRemove != null) return _billRow(member, you, colors);
     return GroupRow(
       key: Key('group-person-${member.id}'),
       onTap: you ? null : () => _tap(member),
@@ -271,6 +286,49 @@ class GroupPeopleCardState extends State<GroupPeopleCard> {
               color: colors.textSecondary,
               semanticLabel: 'Edit',
             ),
+    );
+  }
+
+  /// A person on a bill: their part, then the cross that takes them off it.
+  Widget _billRow(GroupMember member, bool you, AppColors colors) {
+    // The cross stands in its 48dp target; it ends on the card's inset.
+    const spare = (Sizes.minTap - DesignTokens.formRowIcon) / 2;
+    return GroupRow(
+      key: Key('group-person-${member.id}'),
+      mergeSemantics: you,
+      inset: const EdgeInsets.fromLTRB(
+        Spacing.cardInset,
+        GroupRow.targetInset,
+        Spacing.cardInset - spare,
+        GroupRow.targetInset,
+      ),
+      leading: ProfileAvatar(
+        name: member.name,
+        size: DesignTokens.lentAvatar,
+        style: 'initial',
+        showRing: false,
+      ),
+      title: member.name,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          GroupRowAmount(
+            amount: widget.parts[member.id] ?? '',
+            tone: colors.textPrimary,
+          ),
+          if (you)
+            const SizedBox(width: Sizes.minTap)
+          else
+            IconButton(
+              key: Key('group-person-remove-${member.name}'),
+              tooltip: 'Remove ${member.name}',
+              iconSize: DesignTokens.formRowIcon,
+              color: colors.textSecondary,
+              onPressed: () => widget.onRemove!(member),
+              icon: const Icon(AppIcons.close),
+            ),
+        ],
+      ),
     );
   }
 }
